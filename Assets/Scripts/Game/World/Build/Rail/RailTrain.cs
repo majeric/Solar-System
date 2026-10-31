@@ -23,8 +23,8 @@ namespace World
 	public class RailTrain : MonoBehaviour
 	{
 		public const float Cruise = 22, Accelerate = 0.8f, Brake = 1.0f;
-		/// How far before a line's end it stops (m): none, as a terminus stands at the end of its line
-		private const float EndMargin = 0;
+		/// How far before a line's end it stops (m): its nose at the end of the rails
+		private const float EndMargin = LayoutRailway.TrainReach;
 		/// The floor's top above the rails' foot line, level with the platform's top
 		private const float FloorTop = 0.95f;
 		/// The cars' middles along the train (front, middle, rear: TrainGraphs.CarPitch apart) and each car's bogies'
@@ -348,6 +348,9 @@ namespace World
 		/// Whether the doors are open (fully, or near enough to walk through)
 		public bool DoorsOpen => _open >= 0.5f;
 
+		/// Whether the doors are fully shut, so it may start
+		public bool DoorsShut => _open <= 0;
+
 		/// What a cab says
 		public string Message(int direction)
 		{
@@ -426,35 +429,42 @@ namespace World
 				return;
 			}
 
-			float dt = Time.fixedDeltaTime;
-			if (Direction != 0)
-			{
-				// The most it may run at: braking for the line's end, or for the stop it was asked to stop at
-				float left = Room(Direction);
-				if (_stopping && StoppingAt != null)
-				{
-					left = Mathf.Min(left, (StoppingAt.S - S) * Direction);
-				}
-
-				float allowed = Mathf.Sqrt(2 * Brake * Mathf.Max(0, left));
-				float target = _stopping && StoppingAt == null ? 0 : Mathf.Min(Cruise, allowed);
-				// It moves only once its doors are shut
-				if (_open > 0 && Speed < 0.01f)
-				{
-					target = 0;
-				}
-				Speed = Speed < target ? Mathf.Min(target, Speed + Accelerate * dt) : Mathf.Max(target, Speed - Brake * dt);
-				S += Direction * Speed * dt;
-				if (Speed < 0.05f && (left < 0.5f || _stopping))
-				{
-					Speed = 0;
-					Direction = 0;
-					_stopping = false;
-				}
-			}
-
+			Drive(Time.fixedDeltaTime);
 			Place(!_placed);
 			Shield();
+		}
+
+		/// A step of the driver's hand along the line (each physics step; tests run a whole line this way, without the clock)
+		public void Drive(float dt)
+		{
+			if (Direction == 0)
+			{
+				return;
+			}
+
+			// The most it may run at: braking for the line's end, or for the stop it was asked to stop at
+			float left = Room(Direction);
+			if (_stopping && StoppingAt != null)
+			{
+				left = Mathf.Min(left, (StoppingAt.S - S) * Direction);
+			}
+
+			float allowed = Mathf.Sqrt(2 * Brake * Mathf.Max(0, left));
+			float target = _stopping && StoppingAt == null ? 0 : Mathf.Min(Mathf.Min(Cruise, allowed), Line.SpeedAt(S, Direction));
+			// It moves only once its doors are shut
+			if (_open > 0 && Speed < 0.01f)
+			{
+				target = 0;
+			}
+
+			Speed = Speed < target ? Mathf.Min(target, Speed + Accelerate * dt) : Mathf.Max(target, Speed - Brake * dt);
+			S += Direction * Speed * dt;
+			if (Speed < 0.05f && (left < 0.5f || _stopping))
+			{
+				Speed = 0;
+				Direction = 0;
+				_stopping = false;
+			}
 		}
 
 		/// Stands the train still at a distance along its line (tests)
@@ -601,6 +611,37 @@ namespace World
 					across = Mathf.Max(across, Vector3.ProjectOnPlane(off, up).magnitude);
 				}
 			}
+		}
+
+		/// The least room inside a bore's lining round the train where it stands now (m): each car's roof corners, and the
+		/// pantograph's collector, each at its offset from the line there; infinite with no car in a bore
+		public float BoreRoom(out float collector)
+		{
+			float least = float.PositiveInfinity;
+			collector = float.PositiveInfinity;
+			for (int k = 0; k < 3; k++)
+			{
+				CarPose(k, out Vector3 position, out Quaternion rotation);
+				for (float z = -CarReach; z <= CarReach + 0.01f; z += CarReach / 2)
+				{
+					float s = S + Offsets[k] + z;
+					int i = Mathf.Clamp(Mathf.RoundToInt(s / RailLine.Spacing), 0, Line.Count - 1);
+					if (Line.Kind[i] != 'T')
+					{
+						continue;
+					}
+
+					Vector3 off = position + rotation * new Vector3(0, 0, z) - Track(s, out Vector3 up);
+					float rise = Vector3.Dot(off, up), across = Vector3.ProjectOnPlane(off, up).magnitude;
+					least = Mathf.Min(least, RailClearance.BoreRoom(RailClearance.CarHalfWidth + across, RailClearance.CarRoof + rise));
+					if (k == 1 && Mathf.Abs(z) < 0.01f)
+					{
+						collector = RailClearance.BoreRoom(RailClearance.CollectorHalf + across, RailClearance.CollectorTop + rise);
+					}
+				}
+			}
+
+			return least;
 		}
 
 		/// Moves the cars to their places on the line at the end of this step, carried by the planet's end-of-step pose

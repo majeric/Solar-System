@@ -30,6 +30,11 @@ namespace World
 		private const float StationStraight = 70;
 		private const int Smoothing = 16, ShortestRun = 10;
 
+		/// What a passenger is asked to bear (m/s^2): sideways round a curve, and up or down over a change of grade
+		private const float LateralLimit = 1.2f, VerticalLimit = 0.6f;
+		/// How far either side a curve is read (samples): the length of a car
+		private const int ReadingSamples = 3;
+
 		public PlanRail Plan;
 		public string Name;
 		public readonly List<Vector3> Up = new();
@@ -54,6 +59,73 @@ namespace World
 			float t = f - i;
 			up = Vector3.Slerp(Up[i], Up[i + 1], t).normalized;
 			return up * (radius + Mathf.Lerp(Level[i], Level[i + 1], t));
+		}
+
+		/// The fastest a train may go at each sample going ahead along the line and back (m/s)
+		private float[] _ahead, _back;
+
+		/// Works out the speed along the line: the layout's curves have no cant and no transitions, so each is taken flat at
+		/// LateralLimit, and each change of grade at VerticalLimit; held for the train's whole length, and braked for in time
+		public void Speeds(float cruise, float brake)
+		{
+			int n = Count;
+			float[] limit = new float[n];
+			for (int i = 0; i < n; i++)
+			{
+				int a = Mathf.Max(0, i - ReadingSamples), b = Mathf.Min(n - 1, i + ReadingSamples);
+				if (i == a || i == b)
+				{
+					limit[i] = cruise;
+					continue;
+				}
+
+				// (the two chords' middles are half the reading's length apart)
+				float length = (b - a) * Spacing / 2;
+				Vector3 up = Up[i];
+				Vector3 before = Vector3.ProjectOnPlane(Up[i] - Up[a], up).normalized, after = Vector3.ProjectOnPlane(Up[b] - Up[i], up).normalized;
+				float turn = Vector3.Angle(before, after) * Mathf.Deg2Rad;
+				float grades = Mathf.Abs((Level[b] - Level[i]) / ((b - i) * Spacing) - (Level[i] - Level[a]) / ((i - a) * Spacing));
+				float curve = turn > 1e-5f ? length / turn : float.PositiveInfinity;
+				float rise = grades > 1e-5f ? length / grades : float.PositiveInfinity;
+				limit[i] = Mathf.Min(cruise, Mathf.Sqrt(LateralLimit * curve), Mathf.Sqrt(VerticalLimit * rise));
+			}
+
+			float[] held = new float[n];
+			int train = Mathf.CeilToInt(LayoutRailway.TrainReach / Spacing);
+			for (int i = 0; i < n; i++)
+			{
+				held[i] = cruise;
+				for (int k = Mathf.Max(0, i - train); k <= Mathf.Min(n - 1, i + train); k++)
+				{
+					held[i] = Mathf.Min(held[i], limit[k]);
+				}
+			}
+
+			_ahead = (float[])held.Clone();
+			_back = (float[])held.Clone();
+			for (int i = n - 2; i >= 0; i--)
+			{
+				_ahead[i] = Mathf.Min(_ahead[i], Mathf.Sqrt(_ahead[i + 1] * _ahead[i + 1] + 2 * brake * Spacing));
+			}
+
+			for (int i = 1; i < n; i++)
+			{
+				_back[i] = Mathf.Min(_back[i], Mathf.Sqrt(_back[i - 1] * _back[i - 1] + 2 * brake * Spacing));
+			}
+		}
+
+		/// The fastest a train may go here, going that way along the line
+		public float SpeedAt(float s, int direction)
+		{
+			float[] speeds = direction >= 0 ? _ahead : _back;
+			if (speeds == null)
+			{
+				return float.PositiveInfinity;
+			}
+
+			float f = Mathf.Clamp(s / Spacing, 0, Count - 1.001f);
+			int i = (int)f;
+			return Mathf.Lerp(speeds[i], speeds[i + 1], f - i);
 		}
 
 		/// The direction of travel at a sample, level with the ground

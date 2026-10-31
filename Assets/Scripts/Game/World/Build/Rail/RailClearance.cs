@@ -16,6 +16,20 @@ namespace World
 		/// and the margin added all round
 		public const float HalfWidth = 1.7f, Floor = 0.4f, Roof = 4.6f, Margin = 0.3f;
 
+		/// The train as built (TrainGraphs): half its body's width and its roof over the rails, and the pantograph's
+		/// collector on the middle car's roof, half its width and its top
+		public const float CarHalfWidth = 1.45f, CarRoof = 3.3f, CollectorHalf = 0.95f, CollectorTop = 5.03f;
+
+		/// The bore's horseshoe as built (RailGraphs): straight sides to the spring, a half circle over them, 6.6 m wide and
+		/// 5.2 m high over the ballast
+		public const float BoreHalfWidth = 3.3f, BoreSpring = 1.9f;
+
+		/// How far a corner of something (out from the line's centre, up from the ballast) stands inside the bore's lining (m)
+		public static float BoreRoom(float across, float up)
+		{
+			return up <= BoreSpring ? BoreHalfWidth - across : BoreHalfWidth - new Vector2(across, up - BoreSpring).magnitude;
+		}
+
 		public sealed class Hit
 		{
 			public string Line;
@@ -71,7 +85,7 @@ namespace World
 				{
 					(RailLine line, int i) = where[k];
 					float over = Mathf.Max(ground[3 * k], Mathf.Max(ground[3 * k + 1], ground[3 * k + 2])) - line.Level[i];
-					if (over > Floor - Margin)
+					if (over > Floor)
 					{
 						hits.Add(new Hit { Line = line.Name, S = i * RailLine.Spacing, Kind = line.Kind[i], Layer = "ground", What = $"{over:F1} m over the line" });
 						groundHits++;
@@ -117,7 +131,9 @@ namespace World
 				}
 			}
 
-			Vector3 half = new Vector3(HalfWidth + Margin, (Roof - Floor) / 2 + Margin, RailLine.Spacing / 2);
+			// (the margin at the sides and over the roof, not under the floor: what lies on the ballast, a level crossing's
+			// panels and the bed's own ground, stands under the train)
+			Vector3 half = new Vector3(HalfWidth + Margin, (Roof + Margin - Floor) / 2, RailLine.Spacing / 2);
 			HashSet<Object> seen = new HashSet<Object>();
 			// The colliders are where physics has them: the planet's rigidbody pose, not its transform (interpolated
 			// between steps, it put the gauge a metre or more off the ground's colliders, 2026-10-24)
@@ -129,7 +145,7 @@ namespace World
 			{
 				Vector3 up = turn * line.Up[i];
 				Quaternion rotation = Quaternion.LookRotation(turn * line.Tangent(i, radius), up);
-				Vector3 centre = toPhysics.MultiplyPoint3x4(line.Point(i, radius)) + up * ((Roof + Floor) / 2);
+				Vector3 centre = toPhysics.MultiplyPoint3x4(line.Point(i, radius)) + up * ((Roof + Margin + Floor) / 2);
 				int n = Physics.OverlapBoxNonAlloc(centre, half, overlaps, rotation, ~0, QueryTriggerInteraction.Ignore);
 				bool any = false;
 				for (int k = 0; k < n; k++)
@@ -147,7 +163,7 @@ namespace World
 
 				loaded += any ? 1 : 0;
 				// Renderers' bounds follow the transforms
-				centre = body.TransformPoint(line.Point(i, radius)) + body.TransformDirection(line.Up[i]) * ((Roof + Floor) / 2);
+				centre = body.TransformPoint(line.Point(i, radius)) + body.TransformDirection(line.Up[i]) * ((Roof + Margin + Floor) / 2);
 				rotation = Quaternion.LookRotation(body.TransformDirection(line.Tangent(i, radius)), body.TransformDirection(line.Up[i]));
 				Bounds box = new Bounds(centre, Vector3.zero);
 				foreach (Vector3 corner in new[] { new Vector3(-1, -1, -1), new Vector3(1, 1, 1), new Vector3(-1, 1, 1), new Vector3(1, -1, -1) })
