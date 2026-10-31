@@ -187,3 +187,13 @@ The Before column is the mean of two runs; the others are one run. Tried and dro
 rays (under 10% on giants, and it darkened them visibly). Light reuse adds a little grain deep in the haze. Not built: temporal reprojection.
 
 Renders: `docs/urp-spike/clouds/`. The review camera differs from the Game view: a copy gets no star fade, so stars show by day in shots only.
+
+## Addendum: glass on URP (glass-agent)
+
+The elevator's glass was opaque because `SpaceElevator` set Standard's `_Mode`, blend and `_ALPHAPREMULTIPLY_ON` on a
+URP/Lit material, which reads `_Surface`, `_Blend` and `_SURFACE_TYPE_TRANSPARENT`. `UrpMaterials.MakeTransparent` (Assets/Scripts/Game)
+now sets a URP material up for glass in one place (premultiplied or plain alpha, no depth write, no shadow, Transparent queue);
+the elevator uses it, and `SetSmoothness` for URP's `_Smoothness`. `Heliopause/Vertex Glass` already worked (the shuttle canopy
+reads clear from the seat). The two saved ship window materials (Fade on main) lost their state in the move: `UrpGlassFix.Fix`
+(Heliopause/URP menu) restores them, `UrpGlassFix.Report` lists every transparent material. Renders: docs/urp-spike/glass/.
+Planet effects run after the skybox and before transparents, so glass is not hazed by the atmosphere at long range.
