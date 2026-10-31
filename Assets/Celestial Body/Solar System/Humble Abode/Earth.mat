@@ -47,6 +47,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _HiddenCells:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: f5c8f5ca9c4e64acd865c37e279ec79a, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -87,6 +91,7 @@ Material:
     - _BlendNoiseScale: 0.05
     - _BlendNoiseStrength: 0.1
     - _BumpScale: 1
+    - _CellHiding: 0
     - _CliffThreshold: 0
     - _CoastDamp: 0.6
     - _CoastReach: 200
@@ -203,6 +208,6 @@ Material:
     - _SteepHigh: {r: 0.14901961, g: 0.06666667, b: 0, a: 1}
     - _SteepLow: {r: 0.5294118, g: 0.49019608, b: 0.1882353, a: 1}
     - _TestParams: {r: -0.36, g: -0.05, b: 0.38, a: 0}
-    - heightMinMax: {r: 0.9184, g: 1.1354783, b: 0, a: 0}
+    - heightMinMax: {r: 0.9184, g: 1.1356037, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -228,7 +228,11 @@ Shader "Hidden/PlanetClouds"
 					float3 faceUV = DirectionToFaceUV(q);
 					float4 flowA = UNITY_SAMPLE_TEX2DARRAY_LOD(_FlowA, faceUV, 0);
 					float4 flowB = UNITY_SAMPLE_TEX2DARRAY_LOD(_FlowB, faceUV, 0);
-					windPos = normalize(lerp(q, flowB.xyz, layerColour[k].w)) * r;
+					// The warp grows with height, so each height reads the noise from a different place: one warp at every
+					// height carried the 2D flow's fine streaks straight up through the layer as curtains, seen from inside
+					// it (2026-10-29). The top, which is what shows from orbit, keeps the full warp
+					float warp = layerColour[k].w * lerp(0.4, 1, saturate(heightPercent));
+					windPos = normalize(lerp(q, flowB.xyz, warp)) * r;
 					storm = flowB.w;
 					// The clouds take on the colour of the gas's bands where they are
 					colour = lerp(colour, flowA.rgb, layerHazeFalloff[k].z);
@@ -257,8 +261,17 @@ Shader "Hidden/PlanetClouds"
 				// Lumpy tops and bases: the height profile is shifted up and down by the noise, so a layer's underside is
 				// an uneven ceiling rather than a flat wall
 				float lumpyHeight = heightPercent + (NoiseTex.SampleLevel(samplerNoiseTex, uvw * 1.7 + float3(0.7, 0.3, 0.1), 0).r - 0.5) * 0.6;
-				float heightGradient = smoothstep(0, shell.z, lumpyHeight) * (1 - smoothstep(1 - shell.w, 1, lumpyHeight));
 				float coverageShift = ((guided ? guide : weather.r) - 0.5) * variety.y + storm * motion.z;
+				if (guided)
+				{
+					// The guide is a 2D map, the same at every height, so its edges stood as vertical walls the whole
+					// depth of the layer, seen from inside it (2026-10-29). Clouds rise from the layer's base as high as
+					// the guide is strong, as convection builds cumulus where it is strongest: towers in the thick of a
+					// zone, low decks at its edges, and the walls become slopes and domes
+					float reach = saturate(0.3 + guide * 0.85 + storm * 0.5);
+					lumpyHeight /= reach;
+				}
+				float heightGradient = smoothstep(0, shell.z, lumpyHeight) * (1 - smoothstep(1 - shell.w, 1, lumpyHeight));
 				float smallMask = smoothstep(0.35, 0.65, weather.g) * variety.w;
 
 				float4 normalizedShapeWeights = shapeNoiseWeights / dot(shapeNoiseWeights, 1);

@@ -14,6 +14,8 @@ using UnityEngine;
 public static class WorkshopCatalog
 {
 	private const string SceneFolder = "Assets/Scenes";
+	private const string WorkshopFolder = "Assets/Celestial Body/Workshop";
+	private const string WorkshopSystemName = "Workshop";
 	// Scenes that aren't solar systems worth editing (LargerSolarSystem is an abandoned earlier attempt)
 	private static readonly string[] Excluded = { "PlanetWorkshop", "LargerSolarSystem" };
 
@@ -152,7 +154,59 @@ public static class WorkshopCatalog
 			}
 		}
 
+		AddWorkshopSystem(systems);
 		return systems;
+	}
+
+	/// Settings made for the workshop itself (copies being tried out) belong to no scene, so the scan would never
+	/// find them. They are listed as a system of their own, each after the scene body it was copied from (found by
+	/// name) so the two can be compared, and they take that body's radius.
+	private static void AddWorkshopSystem(List<PlanetWorkshop.SystemEntry> systems)
+	{
+		if (!AssetDatabase.IsValidFolder(WorkshopFolder))
+		{
+			return;
+		}
+
+		PlanetWorkshop.SystemEntry workshop = new PlanetWorkshop.SystemEntry { name = WorkshopSystemName, scenePath = "" };
+		foreach (string guid in AssetDatabase.FindAssets("t:CelestialBodySettings", new[] { WorkshopFolder }))
+		{
+			CelestialBodySettings settings = AssetDatabase.LoadAssetAtPath<CelestialBodySettings>(AssetDatabase.GUIDToAssetPath(guid));
+			if (!settings)
+			{
+				continue;
+			}
+
+			PlanetWorkshop.BodyEntry original = null;
+			foreach (PlanetWorkshop.SystemEntry system in systems)
+			{
+				foreach (PlanetWorkshop.BodyEntry body in system.bodies)
+				{
+					if (settings.name.StartsWith(body.name) && (original == null || body.name.Length > original.name.Length))
+					{
+						original = body;
+					}
+				}
+			}
+
+			if (original != null && original.name != settings.name && !workshop.bodies.Any(b => b.settings == original.settings))
+			{
+				workshop.bodies.Add(original);
+			}
+
+			workshop.bodies.Add(new PlanetWorkshop.BodyEntry
+			{
+				name = settings.name,
+				settings = settings,
+				radius = original != null ? original.radius : 1000,
+				type = original != null ? original.type : CelestialBody.BodyType.Planet
+			});
+		}
+
+		if (workshop.bodies.Count > 0)
+		{
+			systems.Add(workshop);
+		}
 	}
 
 	/// Names of the other bodies (in any system) that share this body's settings, shape, or shading assets

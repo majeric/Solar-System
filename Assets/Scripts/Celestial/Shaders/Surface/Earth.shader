@@ -44,6 +44,7 @@ Shader "Celestial/Earth"
 
 		_FlatColBlend("Colour Blend", Range(0,3)) = 1.5
 		_FlatColBlendNoise("Blend Noise", Range(0,1)) = 0.3
+		_DappleFill("Dapple Fill", Range(0,1)) = 0.35
 		_ShoreHeight("Shore Height", Range(0,0.2)) = 0.05
 		_ShoreBlend("Shore Blend", Range(0,0.2)) = 0.03
 		_MaxFlatHeight("Max Flat Height", Range(0,1)) = 0.5
@@ -103,6 +104,7 @@ Shader "Celestial/Earth"
 		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/Math.cginc"
 		#include "../Includes/PolarIce.cginc"
+		#include "../Includes/FarSunShadow.cginc"
 
 		float4 _TestParams;
 		float4 _FresnelCol;
@@ -128,6 +130,7 @@ Shader "Celestial/Earth"
 		void vert (inout appdata_full v, out Input o)
 		{
 			UNITY_INITIALIZE_OUTPUT(Input, o);
+			FoldFarSunShadow(v.vertex);
 			// A hidden cell's vertex (uv3.x is its cell plus one; 0 for none) moves to the centre: its triangles,
 			// whose corners are all that cell's, fold to nothing and are not drawn
 			if (_CellHiding > 0.5 && v.texcoord3.x > 0.5)
@@ -246,6 +249,7 @@ Shader "Celestial/Earth"
 
 		float _FlatColBlend;
 		float _FlatColBlendNoise;
+		float _DappleFill;
 		float _ShoreHeight;
 		float _ShoreBlend;
 		float _MaxFlatHeight;
@@ -336,6 +340,12 @@ Shader "Celestial/Earth"
 			float dryness = saturate((1 - Wetness(latitude, normalize(IN.vertPos))) * _DryStrength + (texNoise.g - 0.5) * _DryNoise);
 			float3 warmTerrainCol = lerp(flatTerrainColA, flatTerrainColC, dryness);
 			float3 flatTerrainCol = lerp(warmTerrainCol, flatTerrainColB, biomeWeight);
+
+			// The dapple above draws a circle towards the palette's middle, so where the height already sits on that
+			// middle (about 210 m up on Humble Abode, the pad's meadows among it) it had nothing to draw and the ground
+			// went flat. There the circles shade the colour instead, fading out as the dapple above takes over
+			float dappleGap = 1 - abs(flatColBlendWeight * 2 - 1);
+			flatTerrainCol *= 1 + (0.54 - texNoise.a) * _DappleFill * dappleGap;
 
 			// Shore
 			float shoreBlendWeight = 1-Blend(_ShoreHeight, _ShoreBlend, flatHeight01);

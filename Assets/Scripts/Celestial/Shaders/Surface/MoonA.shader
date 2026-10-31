@@ -58,11 +58,12 @@
 		LOD 200
 
 		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert noambient
+		#pragma surface surf Standard fullforwardshadows vertex:vert noambient addshadow
 		#pragma target 3.5
 
 		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/Math.cginc"
+		#include "../Includes/FarSunShadow.cginc"
 		#include "../Includes/PolarIce.cginc"
 
 		sampler2D _MainTex;
@@ -119,6 +120,7 @@
 
 		void vert (inout appdata_full v, out Input o) {
 			UNITY_INITIALIZE_OUTPUT (Input,o);
+			FoldFarSunShadow(v.vertex);
 			o.vertPos = v.vertex;
 			o.terrainData = v.texcoord;
 			o.normal = v.normal;

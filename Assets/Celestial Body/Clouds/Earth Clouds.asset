@@ -25,13 +25,23 @@ MonoBehaviour:
   coverageVariation: 5
   smallCloudRatio: 4
   sizeVariation: 1
+  flowGuide: 0
+  flowSpeed: 1
+  flowOffset: 0
+  flowWarp: 1
+  stormClouds: 3
   bottomFade: 0.01
   topFade: 0.677
+  hazeColour: {r: 0.45, g: 0.25, b: 0.15, a: 1}
+  hazeOpticalDepth: 0
+  hazeFalloff: 3
+  hazeAbsorption: {r: 0, g: 0, b: 0, a: 1}
   colour: {r: 1, g: 1, b: 1, a: 1}
   brightness: 1.4
   atmosphereInfluence: 1
   ambientStrength: 0.1
-  surfaceTint: 0.523
+  surfaceTint: 0
+  bandColour: 0
   lightAbsorptionThroughCloud: 0.48
   lightAbsorptionTowardSun: 0.25
   darknessThreshold: 0.245
