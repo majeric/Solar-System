@@ -240,7 +240,7 @@ namespace HumbleAbode
 		/// The planet whose ground a world point is near (within half its radius above it), or null
 		private static IPlanetGround Under(Vector3 world)
 		{
-			foreach (CelestialBody body in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 			{
 				if (body.bodyName != "Humble Abode")
 				{

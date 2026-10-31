@@ -13,13 +13,23 @@ public class GameSetUp : MonoBehaviour
 	public StartCondition startCondition;
 	public CelestialBody startBody;
 
+	/// The start has finished placing everything (the shuttle start seats the astronaut seconds in, once it has
+	/// berthed): the physics tests wait for it, as one begun earlier had the astronaut taken from under it
+	public bool Done { get; private set; }
+
 	private IEnumerator Start()
+	{
+		yield return Begin();
+		Done = true;
+	}
+
+	private IEnumerator Begin()
 	{
 		// Planets generate their meshes and colliders in their own Start, so wait a frame before looking for ground
 		yield return null;
 
 		Ship ship = Ship.Main;
-		PlayerController player = FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 
 		if (startCondition == StartCondition.InShip)
 		{
@@ -83,6 +93,12 @@ public class GameSetUp : MonoBehaviour
 				{
 					yield return new WaitForSeconds(1);
 					shuttle.PilotShip();
+					// Parked with its iris open, as the jalopy's door is: taking the seat shuts it, and standing up at the
+					// start found it shut (taking off shuts it again: ShipFlight)
+					if (!shuttle.HatchOpen)
+					{
+						shuttle.ToggleHatch();
+					}
 				}
 			}
 			else if (startBody)
@@ -118,7 +134,7 @@ public class GameSetUp : MonoBehaviour
 	{
 		PlanetRotation spin = body.GetComponent<PlanetRotation>();
 		CelestialBody sun = null;
-		foreach (CelestialBody b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody b in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (b.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -252,7 +268,7 @@ public class GameSetUp : MonoBehaviour
 	{
 		Vector3 centre = startBody.transform.position;
 		Vector3 toSun = Vector3.right;
-		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID))
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun && body != startBody)
 			{

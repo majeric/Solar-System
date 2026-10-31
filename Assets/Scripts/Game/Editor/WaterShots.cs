@@ -74,7 +74,7 @@ public static class WaterShots
 			return "the body has no generator";
 		}
 
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		Vector3 from = player ? player.transform.position : Camera.main.transform.position;
 		Vector3 centre = _body.Position;
 		Vector3 up = (from - centre).normalized;
@@ -133,7 +133,7 @@ public static class WaterShots
 	public static string RingLight()
 	{
 		HabitatWater water = HabitatWater.All.Count > 0 ? HabitatWater.All[0] : null;
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		CelestialBody sun = null;
 		foreach (CelestialBody body in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
@@ -160,7 +160,7 @@ public static class WaterShots
 	public static string RingShot(string path, float height = 3, bool back = false, float fov = 70)
 	{
 		HabitatWater water = HabitatWater.All.Count > 0 ? HabitatWater.All[0] : null;
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		if (!water || !player)
 		{
 			return "no ring or player";
@@ -226,7 +226,7 @@ public static class WaterShots
 		float dip = Mathf.Atan2(Mathf.Sqrt(2 * _body.radius * Mathf.Max(height, 1)), _body.radius) * Mathf.Rad2Deg;
 		Quaternion rotation = Quaternion.AngleAxis(dip + 8, Vector3.Cross(up, forward)) * Quaternion.LookRotation(forward, up);
 
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		if (player)
 		{
 			IRotatingFrame frame = RotatingFrame.Of(_body);

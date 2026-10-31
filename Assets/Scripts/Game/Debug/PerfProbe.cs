@@ -141,7 +141,7 @@ public class PerfProbe : MonoBehaviour
 	// but rel = body - camera is unaffected by the shift itself.
 	private void SampleJitter(Vector3 camPos)
 	{
-		CelestialBody nearest = NBodySimulation.Bodies.OrderBy(b => (b.transform.position - camPos).sqrMagnitude - b.radius * b.radius).First();
+		CelestialBody nearest = GameWorld.Current.Bodies.OrderBy(b => (b.transform.position - camPos).sqrMagnitude - b.radius * b.radius).First();
 		if (nearest != tracked)
 		{
 			tracked = nearest;

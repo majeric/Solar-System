@@ -53,7 +53,7 @@ public static class ShipSnapshots
 			return "no ship";
 		}
 		var ladder = ship.GetComponentInChildren<Ladder>();
-		var player = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		var player = GameWorld.CurrentOrScene.Player;
 		var local = player ? ship.transform.InverseTransformPoint(player.Rigidbody.position) : Vector3.zero;
 		var foot = ladder ? ship.transform.InverseTransformPoint(ladder.Foot) : Vector3.zero;
 		var cats = ship.GetComponentsInChildren<CatVoice>().Count(cat => cat.asleep);

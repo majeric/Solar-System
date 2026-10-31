@@ -15,6 +15,20 @@ public static class Charts
 	private const string SaveKey = "ChartedBodies";
 	private const string PlacePrefix = "place:";
 	private static HashSet<string> _charted;
+	// A place's key in the saved list, made once: the HUD asks about every target every frame, and building the key
+	// (the name is built too) each time was garbage
+	private static readonly Dictionary<NavTarget, string> PlaceKeys = new();
+
+	private static string PlaceKey(NavTarget target)
+	{
+		if (!PlaceKeys.TryGetValue(target, out string key))
+		{
+			key = PlacePrefix + target.Name;
+			PlaceKeys[target] = key;
+		}
+
+		return key;
+	}
 
 	private static HashSet<string> Charted
 	{
@@ -55,7 +69,7 @@ public static class Charts
 		{
 			return IsCharted(target.Body);
 		}
-		return Charted.Contains(PlacePrefix + target.Name);
+		return Charted.Contains(PlaceKey(target));
 	}
 
 	public static void Chart(NavTarget target)
@@ -70,12 +84,13 @@ public static class Charts
 			return;
 		}
 
-		if (target.Kind == NavTargetKind.Crewmate || !Charted.Add(PlacePrefix + target.Name))
+		string key = PlaceKey(target);
+		if (target.Kind == NavTargetKind.Crewmate || !Charted.Add(key))
 		{
 			return;
 		}
 		Save();
-		Added?.Invoke(PlacePrefix + target.Name);
+		Added?.Invoke(key);
 	}
 
 	/// Charted by this player: a body's name, or a place's key (multiplayer passes it on: CrewWorld)
@@ -109,5 +124,6 @@ public static class Charts
 	{
 		PlayerPrefs.DeleteKey(SaveKey);
 		_charted = null;
+		PlaceKeys.Clear();
 	}
 }

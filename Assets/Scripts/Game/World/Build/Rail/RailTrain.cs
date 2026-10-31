@@ -493,7 +493,7 @@ namespace World
 		{
 			if (!_player)
 			{
-				_player = FindFirstObjectByType<PlayerController>();
+				_player = GameWorld.CurrentOrScene.ActivePlayer;
 				if (!_player)
 				{
 					return;
@@ -646,7 +646,7 @@ namespace World
 		/// Puts the astronaut on board, standing in the middle car's aisle (tests and renders); what it did
 		public string Board()
 		{
-			PlayerController player = FindFirstObjectByType<PlayerController>();
+			PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 			if (!player)
 			{
 				return "no player";
@@ -770,7 +770,7 @@ namespace World
 		/// Sits the astronaut down here (tests and renders too)
 		public void Sit()
 		{
-			PlayerController player = FindFirstObjectByType<PlayerController>();
+			PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 			if (!player || !player.gameObject.activeInHierarchy || !eye)
 			{
 				return;

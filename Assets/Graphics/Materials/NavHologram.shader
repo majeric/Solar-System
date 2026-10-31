@@ -13,11 +13,15 @@ Shader "Heliopause/Nav Hologram"
 		_Intensity ("Intensity", Float) = 1
 		_ScanDensity ("Scan lines per metre", Float) = 260
 		_ScanStrength ("Scan line strength", Range(0, 1)) = 0.3
+		// The navigation station's display sets Always: it stands over the desk and the desk hid its far half (Majeric,
+		// 2026-10-29: "The display is overtop the 3D geometry of the workstation"); the nav ball keeps LessEqual
+		[Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 4
 	}
 	SubShader
 	{
 		Tags { "Queue" = "Transparent+20" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
 		ZWrite Off
+		ZTest [_ZTest]
 		Cull Off
 		Blend One One
 

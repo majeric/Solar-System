@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 ﻿using System.Collections.Generic;
 using FairWeather;
@@ -42,6 +43,70 @@ public class Hud : MonoBehaviour
 	private float _eventUntil;
 	private bool _wasInAir;
 	private readonly List<Rect> _labels = new();
+
+	// Reused every frame so the HUD makes no garbage: the lists it fills, and the words it shows (a TextMemo each,
+	// rebuilt only when what it shows changes at the precision shown)
+	private readonly List<(string, bool)> _rows = new();
+	private readonly List<(string, bool)> _lines = new();
+	private readonly List<(string, bool)> _status = new();
+	private readonly List<(string, bool)> _approachRows = new();
+	private readonly List<(string name, string reading, bool warn, bool on, float level)> _lights = new();
+	private readonly List<(string name, string reading, bool warn, bool on, float level)> _shipLights = new();
+	private readonly List<(float bearing, string label, bool sun)> _marks = new();
+	private readonly List<(string label, string value, bool ok)> _gauges = new();
+	private readonly List<(string name, float distance, bool locked, int depth)> _listRows = new();
+	private readonly List<NavTarget> _tops = new();
+	private readonly Dictionary<NavTarget, List<NavTarget>> _children = new();
+	private readonly List<List<NavTarget>> _listPool = new();
+	private readonly Dictionary<NavTarget, string> _names = new();
+	private readonly Dictionary<NavTarget, string> _targetFacts = new();
+	private readonly Dictionary<NavTarget, (TextMemo memo, string prefix)> _markerLabels = new();
+	private Comparison<NavTarget> _byDistanceOrder;
+	private Vector3 _sortFrom;
+	private readonly TextMemo[] _lightLabels = MakeMemos(8);
+	private readonly TextMemo[] _listDistances = MakeMemos(MostListRows);
+	private readonly TextMemo[] _gaugeValues = MakeMemos(6);
+	private readonly TextMemo _mInsideHead = new(), _mFloodHead = new(), _mFlood = new(), _mOutsideHead = new(), _mOutside = new();
+	private readonly TextMemo _mGases = new(), _mGasesBody = new(), _mHullTemp = new(), _mHull = new(), _mDrag = new(), _mGravity = new();
+	private readonly TextMemo _mEngines = new(), _mDoor = new(), _mLadder = new(), _mShip = new(), _mCats = new();
+	private readonly TextMemo _mCompassShip = new(), _mHeading = new(), _mFacts = new(), _mHereHead = new(), _mHereGases = new();
+	private readonly TextMemo _mSuitTemp = new(), _mAirHead = new(), _mJetpack = new(), _mAcross = new(), _mUp = new(), _mShipMarker = new();
+	private readonly TextMemo _mSpeed = new(), _mSpeedCaption = new(), _mHeightCaption = new(), _mHeight = new(), _mClimb = new();
+	private readonly TextMemo _mTargetNumber = new(), _mTargetClosing = new(), _mCardDistance = new(), _mCardClosing = new();
+	private readonly TextMemo _mBeltRow = new(), _mMore = new(), _mUncharted = new(), _mCruise = new(), _mStation = new();
+	private readonly TextMemo _mDocked = new(), _mInRange = new(), _mCharting = new(), _mAutopilot = new(), _mAutopilotWarp = new();
+	private readonly TextMemo _mDrift = new(), _mOut = new(), _mOff = new(), _mHold = new(), _mPull = new(), _mCaptured = new();
+	private readonly TextMemo _mCabinHead = new(), _mHullLightTemp = new();
+	private static readonly string[] DegreeLabels = MakeDegreeLabels();
+	private static readonly (string key, string action)[] NoKeys = new (string, string)[0];
+	private static readonly (string key, string action)[] WarpKeys = { (",", null), (".", null) };
+	private static readonly (string key, string action)[] WarpKey = { (".", "warp") };
+	private static readonly (string key, string action)[] DockedKeys = { ("V", "docking view"), ("K", "undock") };
+	private static readonly (string key, string action)[] InRangeKeys = { ("V", "docking view") };
+	private const string UnknownBody = "Unknown body";
+	private const string UnknownObject = "Unknown object";
+
+	private static TextMemo[] MakeMemos(int count)
+	{
+		TextMemo[] memos = new TextMemo[count];
+		for (int i = 0; i < count; i++)
+		{
+			memos[i] = new TextMemo();
+		}
+
+		return memos;
+	}
+
+	private static string[] MakeDegreeLabels()
+	{
+		string[] labels = new string[12];
+		for (int i = 0; i < labels.Length; i++)
+		{
+			labels[i] = (i * 30).ToString();
+		}
+
+		return labels;
+	}
 
 	[Header("Target lock")]
 	[Tooltip("Tab cycles the lock through the charted bodies and places, nearest first")]
@@ -88,6 +153,7 @@ public class Hud : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
+		_byDistanceOrder = (a, b) => a.SurfaceDistance(_sortFrom).CompareTo(b.SurfaceDistance(_sortFrom));
 		_canvas = HudCanvas.Create(transform);
 	}
 
@@ -325,7 +391,7 @@ public class Hud : MonoBehaviour
 			// Talking to the crew (CrewVoice): above the message bar while the talk key is held
 			if (CrewVoice.Talking)
 			{
-				DrawBar(new Vector2(_canvas.Size.x * 0.5f, 130), "Talking to the crew", false);
+				DrawBar(new Vector2(_canvas.Size.x * 0.5f, 130), "Talking to the crew", false, NoKeys);
 			}
 #endif
 		}
@@ -344,42 +410,54 @@ public class Hud : MonoBehaviour
 		{
 			return y;
 		}
-		string message;
-		bool warn;
 		double now = GameClock.Now;
 		float size = NavPlan.Burns[0].DeltaV.magnitude;
-		string more = NavPlan.Burns.Count > 1 ? $", then {NavPlan.Burns.Count - 1} more" : "";
-		string lasts = seconds < 10 ? $"{seconds:F1}" : $"{seconds:F0}";
-		switch (autopilot.Now)
+		int more = NavPlan.Burns.Count - 1;
+		NavAutopilot.Phase phase = autopilot.Now;
+		bool firing = phase == NavAutopilot.Phase.Firing;
+		long lastsKey = seconds < 10 ? TextMemo.Q((float)seconds, 10) : TextMemo.Q((float)seconds, 1);
+		// The words change when a shown digit does: a countdown once a second, not every frame
+		long fireKey = firing ? 0 : TimeKey(System.Math.Max(0, fireAt - now));
+		long turnKey = firing || phase == NavAutopilot.Phase.Turning ? 0 : TimeKey(System.Math.Max(0, turnAt - now));
+		if (_mAutopilot.Changed((long)phase * 64 + more, lastsKey, TextMemo.Q(size, 10), autopilot.Status, null, fireKey, turnKey))
 		{
-			case NavAutopilot.Phase.Firing:
-				message = $"Autopilot: {autopilot.Status}{more}";
-				warn = true;
-				break;
-			case NavAutopilot.Phase.Turning:
-				message = $"Autopilot turning: burn in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}";
-				warn = true;
-				break;
-			default:
-				message = $"Autopilot: turns in {NavHologram.FormatTime(System.Math.Max(0, turnAt - now))}, burns in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}";
-				warn = false;
-				break;
+			string moreText = more > 0 ? $", then {more} more" : "";
+			string lasts = seconds < 10 ? $"{seconds:F1}" : $"{seconds:F0}";
+			switch (phase)
+			{
+				case NavAutopilot.Phase.Firing:
+					_mAutopilot.Text = $"Autopilot: {autopilot.Status}{moreText}";
+					break;
+				case NavAutopilot.Phase.Turning:
+					_mAutopilot.Text = $"Autopilot turning: burn in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){moreText}";
+					break;
+				default:
+					_mAutopilot.Text = $"Autopilot: turns in {NavHologram.FormatTime(System.Math.Max(0, turnAt - now))}, burns in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){moreText}";
+					break;
+			}
 		}
+		string message = _mAutopilot.Text;
+		bool warn = phase == NavAutopilot.Phase.Firing || phase == NavAutopilot.Phase.Turning;
 
 		// The warp drops by itself before the turn
 		Vector2 at = new Vector2(_canvas.Size.x * 0.5f, y);
 		if (TimeWarp.OnRails)
 		{
-			string reaching = TimeWarp.Achieved < TimeWarp.Factor * 0.9f ? $" (x{TimeWarp.Achieved:F0})" : "";
-			DrawBar(at, $"{message}   warp x{TimeWarp.Factor}{reaching}", warn, (",", null), (".", null));
+			bool reaching = TimeWarp.Achieved < TimeWarp.Factor * 0.9f;
+			if (_mAutopilotWarp.Changed(TimeWarp.Factor, reaching ? 1 + TextMemo.Q(TimeWarp.Achieved, 1) : 0, 0, message))
+			{
+				string reachingText = reaching ? $" (x{TimeWarp.Achieved:F0})" : "";
+				_mAutopilotWarp.Text = $"{message}   warp x{TimeWarp.Factor}{reachingText}";
+			}
+			DrawBar(at, _mAutopilotWarp.Text, warn, WarpKeys);
 		}
 		else if (TimeWarp.Blocked.Length == 0)
 		{
-			DrawBar(at, message, warn, (".", "warp"));
+			DrawBar(at, message, warn, WarpKey);
 		}
 		else
 		{
-			DrawBar(at, message, warn);
+			DrawBar(at, message, warn, NoKeys);
 		}
 		return y - HudLayout.BarStep;
 	}
@@ -398,45 +476,67 @@ public class Hud : MonoBehaviour
 	{
 		Vector2 size = _canvas.Size;
 		Vector3 position = _ship.Rigidbody.position;
-		List<(string, bool)> rows = new List<(string, bool)>();
+		List<(string, bool)> rows = _rows;
+		rows.Clear();
 		ShipCabin cabin = ShipCabin.Of(_ship);
 		if (cabin)
 		{
 			Surroundings.Conditions inside = cabin.Conditions;
-			rows.Add((Surroundings.Headline(inside), !inside.breathable));
+			rows.Add((Headline(_mInsideHead, inside), !inside.breathable));
 			Surroundings.Conditions flood = cabin.FloodedWith;
 			if (flood.medium != Medium.Vacuum && flood.medium != Medium.Air)
 			{
-				rows.Add(($"  flooding with {Surroundings.Headline(flood)}", true));
+				rows.Add((Joined(_mFlood, "  flooding with ", Headline(_mFloodHead, flood)), true));
 			}
 		}
 
 		Surroundings.Conditions outside = Surroundings.Outside(position);
-		rows.Add(($"Outside  {Surroundings.Headline(outside)}", false));
+		rows.Add((Joined(_mOutside, "Outside  ", Headline(_mOutsideHead, outside)), false));
 		if (outside.medium == Medium.Air || outside.medium == Medium.Envelope)
 		{
-			rows.Add(($"  {Surroundings.FormatGases(outside.gases)}", false));
+			rows.Add((Joined(_mGases, "  ", Gases(_mGasesBody, outside.gases)), false));
 		}
-		rows.Add(($"Hull  {SurfaceTemperature(outside)}", SurfaceTooHarsh(outside.surfaceTemperature)));
+		rows.Add((Joined(_mHull, "Hull  ", SurfaceTemperature(_mHullTemp, outside)), SurfaceTooHarsh(outside.surfaceTemperature)));
 		float drag = _ship.AirDragNow;
 		if (drag > 0.001f)
 		{
-			rows.Add(($"Air drag  {drag:F2} m/s²", false));
+			rows.Add((Number(_mDrag, "Air drag  ", drag, 100, "F2", " m/s²"), false));
 		}
-		rows.Add(($"Gravity  {NBodySimulation.CalculateAcceleration(position).magnitude:F2} m/s²", false));
+		rows.Add((Number(_mGravity, "Gravity  ", NBodySimulation.CalculateAcceleration(position).magnitude, 100, "F2", " m/s²"), false));
 
 		rows.Add(("", false));
-		string engines = _ship.AutoFiring ? "firing (autopilot)" : _ship.ThrusterInput != Vector3.zero ? "firing" : "idle";
-		rows.Add(($"Engines  {engines}{(NavPlan.Engaged ? "   autopilot engaged" : "")}", false));
-		rows.Add(($"Door  {(_ship.HatchOpen ? "open" : "shut")}", _ship.HatchOpen && !outside.breathable));
+		int engineState = _ship.AutoFiring ? 2 : _ship.ThrusterInput != Vector3.zero ? 1 : 0;
+		if (_mEngines.Changed(engineState, NavPlan.Engaged ? 1 : 0))
+		{
+			string engines = engineState == 2 ? "firing (autopilot)" : engineState == 1 ? "firing" : "idle";
+			_mEngines.Text = $"Engines  {engines}{(NavPlan.Engaged ? "   autopilot engaged" : "")}";
+		}
+		rows.Add((_mEngines.Text, false));
+		if (_mDoor.Changed(_ship.HatchOpen ? 1 : 0))
+		{
+			_mDoor.Text = $"Door  {(_ship.HatchOpen ? "open" : "shut")}";
+		}
+		rows.Add((_mDoor.Text, _ship.HatchOpen && !outside.breathable));
 		if (_ladder)
 		{
-			rows.Add(($"Ladder  {(_ladder.Deployed ? "out" : _ladder.Stowed ? "stowed" : "moving")}", false));
+			if (_mLadder.Changed(_ladder.Deployed ? 1 : _ladder.Stowed ? 2 : 3))
+			{
+				_mLadder.Text = $"Ladder  {(_ladder.Deployed ? "out" : _ladder.Stowed ? "stowed" : "moving")}";
+			}
+			rows.Add((_mLadder.Text, false));
 		}
 		ShipDocking docking = ShipDocking.Instance;
 		bool docked = docking && docking.Nearby && docking.Nearby.Latched;
-		rows.Add(($"Ship  {(docked ? "docked at the " + docking.Nearby.portName : _ship.IsParked ? "parked" : "in flight")}", false));
-		rows.Add(($"Cats aboard  {CatRescue.Rescued} of {CatRescue.Total}", false));
+		if (_mShip.Changed(docked ? 1 : _ship.IsParked ? 2 : 3, 0, 0, docked ? docking.Nearby.portName : null))
+		{
+			_mShip.Text = $"Ship  {(docked ? "docked at the " + docking.Nearby.portName : _ship.IsParked ? "parked" : "in flight")}";
+		}
+		rows.Add((_mShip.Text, false));
+		if (_mCats.Changed(CatRescue.Rescued, CatRescue.Total))
+		{
+			_mCats.Text = $"Cats aboard  {CatRescue.Rescued} of {CatRescue.Total}";
+		}
+		rows.Add((_mCats.Text, false));
 
 		DrawPanel(new Vector2(HudLayout.Column, size.y * 0.5f + 150), "Engineering", rows);
 	}
@@ -481,11 +581,12 @@ public class Hud : MonoBehaviour
 		north.Normalize();
 		Vector3 forward = Vector3.ProjectOnPlane(_cam.transform.forward, up).normalized;
 		float heading = Heading(north, forward, up);
-		List<(float bearing, string label, bool sun)> marks = new List<(float, string, bool)>();
+		List<(float bearing, string label, bool sun)> marks = _marks;
+		marks.Clear();
 		float shipDistance = _ship ? (_ship.transform.position - position).magnitude : 0;
 		if (_ship && shipDistance > ShipMarkerFrom)
 		{
-			marks.Add((Heading(north, Vector3.ProjectOnPlane(_ship.transform.position - position, up).normalized, up), $"Ship {FormatDistance(shipDistance)}", false));
+			marks.Add((Heading(north, Vector3.ProjectOnPlane(_ship.transform.position - position, up).normalized, up), Distance(_mCompassShip, "Ship ", shipDistance), false));
 		}
 		Vector3 toSun = _sun ? (_sun.Position - position).normalized : Vector3.zero;
 		float elevation = Mathf.Asin(Mathf.Clamp(Vector3.Dot(toSun, up), -1, 1)) * Mathf.Rad2Deg;
@@ -502,55 +603,77 @@ public class Hud : MonoBehaviour
 		// sunset or sunrise on one line; the air's make-up only when it can't be breathed
 		if (!cabin)
 		{
-			List<(string, bool)> lines = new List<(string, bool)>();
+			_lines.Clear();
 			if (region != null)
 			{
-				lines.Add((region.name, false));
+				_lines.Add((region.name, false));
 			}
-			List<string> facts = new List<string>();
+			float gravity = float.NaN;
 			if (habitat)
 			{
-				float g = habitat.spinGravity * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius);
-				facts.Add($"{g / 9.81f:F2} g spin");
+				gravity = habitat.spinGravity * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius) / 9.81f;
 			}
 			else if (body)
 			{
 				float r = (position - body.Position).magnitude;
-				facts.Add($"{Universe.gravitationalConstant * body.Mass / (r * r) / 9.81f:F2} g");
-			}
-			if (here.breathable)
-			{
-				facts.Add($"air {here.pressure:F2} atm");
+				gravity = Universe.gravitationalConstant * body.Mass / (r * r) / 9.81f;
 			}
 			IRotatingFrame turning = habitat ? habitat : RotatingFrame.Of(body);
+			float next = -1;
 			if (_sun && turning != null)
 			{
-				float next = NextSunCrossing(turning, up, toSun, elevation > 0);
+				next = NextSunCrossing(turning, up, toSun, elevation > 0);
+			}
+			long sunKey = next < 0 ? 0 : next >= 60 ? 1 + TextMemo.Whole(next) : 1 + TextMemo.Q(next, 1);
+			long flags = (habitat ? 1 : 0) | (body ? 2 : 0) | (here.breathable ? 4 : 0) | (elevation > 0 ? 8 : 0) | (next >= 60 ? 16 : 0);
+			if (_mFacts.Changed(TextMemo.Q(gravity, 100), here.breathable ? TextMemo.Q(here.pressure, 100) : 0, sunKey * 32 + flags))
+			{
+				List<string> facts = new List<string>();
+				if (habitat)
+				{
+					facts.Add($"{gravity:F2} g spin");
+				}
+				else if (body)
+				{
+					facts.Add($"{gravity:F2} g");
+				}
+				if (here.breathable)
+				{
+					facts.Add($"air {here.pressure:F2} atm");
+				}
 				if (next >= 0)
 				{
 					facts.Add($"{(elevation > 0 ? "sunset" : "sunrise")} in {FormatTime(next)}");
 				}
+				_mFacts.Text = string.Join("   ", facts);
 			}
-			lines.Add((string.Join("   ", facts), false));
+			_lines.Add((_mFacts.Text, false));
 			if (!here.breathable)
 			{
-				AddMediumRows(lines, here);
-				lines[lines.Count - 1] = (lines[lines.Count - 1].Item1, true);
+				AddMediumRows(_lines, here);
+				_lines[_lines.Count - 1] = (_lines[_lines.Count - 1].Item1, true);
 			}
-			DrawPanel(new Vector2(HudLayout.Column, HudLayout.SlotTopY(size)), body ? body.bodyName : "Space", lines);
+			DrawPanel(new Vector2(HudLayout.Column, HudLayout.SlotTopY(size)), body ? body.bodyName : "Space", _lines);
 		}
 
 		// ---- suit, air and jetpack as lights (bottom left): amber with a reading when out of the ordinary, the jetpack
 		// a bar while it's in use or refilling
 		bool harsh = SurfaceTooHarsh(here.surfaceTemperature);
 		float fuel = _player.JetpackFuel;
-		List<(string, string, bool, bool, float)> lights = new List<(string, string, bool, bool, float)>
+		string jetpack = null;
+		if (fuel < 0.2f)
 		{
-			("Suit", harsh ? SurfaceTemperature(here) : null, harsh, true, -1),
-			("Air", here.breathable ? null : Surroundings.Headline(here), !here.breathable, true, -1),
-			("Jetpack", fuel < 0.2f ? $"{fuel:P0}" : null, fuel < 0.2f, _player.UsingJetpack, _player.UsingJetpack || fuel < 0.99f ? fuel : -1)
-		};
-		DrawLights(lights, cabin);
+			if (_mJetpack.Changed(TextMemo.Q(fuel, 100)))
+			{
+				_mJetpack.Text = $"{fuel:P0}";
+			}
+			jetpack = _mJetpack.Text;
+		}
+		_lights.Clear();
+		_lights.Add(("Suit", harsh ? SurfaceTemperature(_mSuitTemp, here) : null, harsh, true, -1));
+		_lights.Add(("Air", here.breathable ? null : Headline(_mAirHead, here), !here.breathable, true, -1));
+		_lights.Add(("Jetpack", jetpack, fuel < 0.2f, _player.UsingJetpack, _player.UsingJetpack || fuel < 0.99f ? fuel : -1));
+		DrawLights(_lights, cabin);
 
 		// ---- how fast, only while flying or falling (by the crosshair, as in the cockpit)
 		Vector3 reference = body ? body.VelocityAt(position) : Vector3.zero;
@@ -559,7 +682,8 @@ public class Hud : MonoBehaviour
 		if (_player.UsingJetpack || !_player.Grounded && !_player.OnLadder && !_player.Swimming && vertical < -3)
 		{
 			float across = (relative - up * vertical).magnitude;
-			DrawReadoutBox(size * 0.5f, true, across >= 100 ? $"{across:F0}" : $"{across:F1}", "m/s", "over the ground", $"{vertical:+0.0;-0.0} m/s up", vertical < -8);
+			string across01 = across >= 100 ? Number(_mAcross, null, across, 1, "F0", null) : Number(_mSpeed, null, across, 10, "F1", null);
+			DrawReadoutBox(size * 0.5f, true, across01, "m/s", "over the ground", Number(_mUp, null, vertical, 10, "+0.0;-0.0", " m/s up"), vertical < -8);
 		}
 
 		// ---- the ship: the suit tracks only the ship (the planets and moons are the ship's business, in the cockpit).
@@ -569,7 +693,7 @@ public class Hud : MonoBehaviour
 			if (_canvas.WorldToCanvas(_cam, _ship.transform.position, out Vector2 shipPos) && OnScreen(shipPos, size))
 			{
 				_canvas.Brackets(new Rect(shipPos - new Vector2(12, 12), new Vector2(24, 24)), 6, line);
-				_canvas.Text(shipPos + new Vector2(16, 4), $"Ship  {FormatDistance(shipDistance)}", HudLayout.Caption, text);
+				_canvas.Text(shipPos + new Vector2(16, 4), Distance(_mShipMarker, "Ship  ", shipDistance), HudLayout.Caption, text);
 			}
 			else
 			{
@@ -635,7 +759,7 @@ public class Hud : MonoBehaviour
 			_canvas.Line(new Vector2(x, y), new Vector2(x, y - (major ? 12 : 6)), major ? line : dim, 1.2f);
 			if (major)
 			{
-				string label = h switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{h:0}" };
+				string label = h switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => DegreeLabels[(int)Mathf.Round(h / 30f) % 12] };
 				_canvas.Text(new Vector2(x, y - 16), label, HudLayout.Caption, text, TextAnchor.UpperCenter);
 			}
 		}
@@ -674,7 +798,12 @@ public class Hud : MonoBehaviour
 		// Pointer and the heading itself
 		_canvas.Line(new Vector2(centreX - 6, y + 10), new Vector2(centreX, y + 2), line);
 		_canvas.Line(new Vector2(centreX + 6, y + 10), new Vector2(centreX, y + 2), line);
-		_canvas.Text(new Vector2(centreX, y + 12), $"{Mathf.Repeat(heading, 360):000}°", HudLayout.Title, text, TextAnchor.LowerCenter);
+		float shownHeading = Mathf.Repeat(heading, 360);
+		if (_mHeading.Changed(TextMemo.Q(shownHeading, 1)))
+		{
+			_mHeading.Text = $"{shownHeading:000}°";
+		}
+		_canvas.Text(new Vector2(centreX, y + 12), _mHeading.Text, HudLayout.Title, text, TextAnchor.LowerCenter);
 	}
 
 
@@ -757,7 +886,12 @@ public class Hud : MonoBehaviour
 
 		// Distant bodies often line up: skip any whose label would overlap one already drawn, except the ones
 		// we're locked on or aiming at, which always show
-		string label = $"{other.Name}  {FormatDistance(other.SurfaceDistance(_cam.transform.position))}";
+		if (!_markerLabels.TryGetValue(other, out (TextMemo memo, string prefix) marker))
+		{
+			marker = (new TextMemo(), $"{other.Name}  ");
+			_markerLabels[other] = marker;
+		}
+		string label = Distance(marker.memo, marker.prefix, other.SurfaceDistance(_cam.transform.position));
 		Vector2 at = centre + new Vector2(half + 6, half * 0.3f);
 		Rect box = new Rect(centre.x - half, at.y - 4, half * 2 + label.Length * 8 + 14, 24);
 		bool important = other == LockedTarget || other == _aimed;
@@ -799,7 +933,8 @@ public class Hud : MonoBehaviour
 		}
 		_byDistance.Clear();
 		_byDistance.AddRange(NavTargets.All);
-		_byDistance.Sort((a, b) => a.SurfaceDistance(position).CompareTo(b.SurfaceDistance(position)));
+		_sortFrom = position;
+		_byDistance.Sort(_byDistanceOrder);
 		_aimed = FindAimedTarget();
 
 		// Where the voyage starts is known (the body, and a pad the ship sits on); everything else must be found through
@@ -895,10 +1030,10 @@ public class Hud : MonoBehaviour
 		// ---- an unknown body under the reticle: the telescope station charts it
 		if (_aimed != null && !Charts.IsCharted(_aimed))
 		{
-			string what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
+			string unknown = _aimed.Kind == NavTargetKind.Body ? UnknownBody : UnknownObject;
 			Vector2 at = centre + new Vector2(-120, -110);
-			_canvas.Text(at, $"Unknown {what}", HudLayout.Row, text, TextAnchor.MiddleLeft);
-			_canvas.KeyCap(at + new Vector2(TextWidth($"Unknown {what}", HudLayout.Row) + 12, 0), "2", "telescope", line);
+			_canvas.Text(at, unknown, HudLayout.Row, text, TextAnchor.MiddleLeft);
+			_canvas.KeyCap(at + new Vector2(TextWidth(unknown, HudLayout.Row) + 12, 0), "2", "telescope", line);
 		}
 
 		// ---- the target card (left): what's locked, how far, how fast we're closing; Tab opens the list under it
@@ -938,27 +1073,33 @@ public class Hud : MonoBehaviour
 		}
 
 		// ---- status bars (top): a warning first, then the autopilot, cruise, station keeping, a port in range
-		List<(string, bool)> status = new List<(string, bool)>();
+		List<(string, bool)> status = _status;
+		status.Clear();
 		if (_ship.CruiseEngaged)
 		{
-			status.Add(($"Cruise  x{_ship.CruiseMultiplier:F0}{(_ship.CruiseBraking ? "  auto-braking" : "")}", _ship.CruiseBraking));
+			status.Add((Number(_mCruise, "Cruise  x", _ship.CruiseMultiplier, 1, "F0", _ship.CruiseBraking ? "  auto-braking" : ""), _ship.CruiseBraking));
 		}
 
 		if (_orbitTeleport && _orbitTeleport.StationKeeping)
 		{
-			status.Add((_orbitTeleport.StationKeepingText, true));
+			// Its words change only when the station does: look twice a second
+			if (_mStation.Changed(Time.frameCount / 30))
+			{
+				_mStation.Text = _orbitTeleport.StationKeepingText;
+			}
+			status.Add((_mStation.Text, true));
 		}
 
 		float y = size.y - HudLayout.BarsFromTop;
 		if (_ship.IsPiloted && _night.Warning != null)
 		{
-			DrawBar(new Vector2(size.x * 0.5f, y), _night.Warning, true);
+			DrawBar(new Vector2(size.x * 0.5f, y), _night.Warning, true, NoKeys);
 			y -= HudLayout.BarStep;
 		}
 		y = DrawAutopilotBar(y);
 		foreach ((string message, bool warn) in status)
 		{
-			DrawBar(new Vector2(size.x * 0.5f, y), message, warn);
+			DrawBar(new Vector2(size.x * 0.5f, y), message, warn, NoKeys);
 			y -= HudLayout.BarStep;
 		}
 
@@ -969,11 +1110,11 @@ public class Hud : MonoBehaviour
 			AirlockPort port = docking.Nearby;
 			if (port.Latched)
 			{
-				DrawBar(new Vector2(size.x * 0.5f, y), $"Docked at the {port.portName}", false, ("V", "docking view"), ("K", "undock"));
+				DrawBar(new Vector2(size.x * 0.5f, y), Joined(_mDocked, "Docked at the ", port.portName), false, DockedKeys);
 			}
 			else
 			{
-				DrawBar(new Vector2(size.x * 0.5f, y), $"{port.portName} in range", false, ("V", "docking view"));
+				DrawBar(new Vector2(size.x * 0.5f, y), Joined(_mInRange, port.portName, " in range"), false, InRangeKeys);
 			}
 		}
 
@@ -1009,7 +1150,11 @@ public class Hud : MonoBehaviour
 				string what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
 				float done = Mathf.Clamp01(_chartingFor / chartingTime);
 				Vector2 at = centre + new Vector2(0, -70);
-				_canvas.Text(at, $"Charting unknown {what}  {done:P0}", HudLayout.Title, text, TextAnchor.MiddleCenter);
+				if (_mCharting.Changed(TextMemo.Q(done, 100), 0, 0, what))
+				{
+					_mCharting.Text = $"Charting unknown {what}  {done:P0}";
+				}
+				_canvas.Text(at, _mCharting.Text, HudLayout.Title, text, TextAnchor.MiddleCenter);
 				Rect bar = new Rect(centre.x - 100, at.y - 26, 200, 6);
 				_canvas.Box(bar, dim, 1);
 				_canvas.Fill(new Rect(bar.x, bar.y, bar.width * done, bar.height), line);
@@ -1030,7 +1175,7 @@ public class Hud : MonoBehaviour
 
 		if (note != null)
 		{
-			DrawBar(new Vector2(size.x * 0.5f, HudLayout.MessageY), note, true);
+			DrawBar(new Vector2(size.x * 0.5f, HudLayout.MessageY), note, true, NoKeys);
 		}
 	}
 
@@ -1038,16 +1183,17 @@ public class Hud : MonoBehaviour
 	/// ordinary (bad air, a hull too hot or cold, the afterburner), amber; the full detail is at the engineering station
 	private List<(string name, string reading, bool warn, bool on, float level)> ShipLights(Vector3 position)
 	{
-		List<(string, string, bool, bool, float)> lights = new List<(string, string, bool, bool, float)>();
+		List<(string name, string reading, bool warn, bool on, float level)> lights = _shipLights;
+		lights.Clear();
 		ShipCabin cabin = ShipCabin.Of(_ship);
 		if (cabin)
 		{
 			Surroundings.Conditions inside = cabin.Conditions;
-			lights.Add(("Cabin", inside.breathable ? null : Surroundings.Headline(inside), !inside.breathable, true, -1));
+			lights.Add(("Cabin", inside.breathable ? null : Headline(_mCabinHead, inside), !inside.breathable, true, -1));
 		}
 		Surroundings.Conditions outside = Surroundings.Outside(position);
 		bool harsh = SurfaceTooHarsh(outside.surfaceTemperature);
-		lights.Add(("Hull", harsh ? SurfaceTemperature(outside) : null, harsh, true, -1));
+		lights.Add(("Hull", harsh ? SurfaceTemperature(_mHullLightTemp, outside) : null, harsh, true, -1));
 		bool firing = _ship.ThrusterInput != Vector3.zero;
 		lights.Add(("Engines", _ship.Afterburning ? "afterburner" : null, _ship.Afterburning, firing, -1));
 		return lights;
@@ -1060,13 +1206,15 @@ public class Hud : MonoBehaviour
 	private void DrawLights(List<(string name, string reading, bool warn, bool on, float level)> lights, bool onlyWarnings)
 	{
 		float x = HudLayout.Column;
+		int drawn = 0;
 		foreach ((string name, string reading, bool warn, bool on, float level) in lights)
 		{
 			if (onlyWarnings && !warn)
 			{
 				continue;
 			}
-			string label = reading != null ? $"{name}  {reading}" : name;
+			string label = reading != null ? Joined(_lightLabels[Mathf.Min(drawn, _lightLabels.Length - 1)], name, "  ", reading) : name;
+			drawn++;
 			float width = 30 + TextWidth(label, HudLayout.Caption) + 10 + (level >= 0 ? 70 : 0);
 			Rect rect = new Rect(x, HudLayout.LightsY - 13, width, 26);
 			Color colour = warn ? warning : line;
@@ -1168,9 +1316,9 @@ public class Hud : MonoBehaviour
 	/// How fast, against the reference, named: over the ground, over a habitat's floor, round a body
 	private void DrawSpeedBox(Vector2 centre, float speed, CelestialBody reference, bool overGround, SpinHabitat habitat)
 	{
-		string number = speed >= 1000 ? $"{speed / 1000:F2}" : speed >= 100 ? $"{speed:F0}" : $"{speed:F1}";
+		string number = speed >= 1000 ? Number(_mSpeed, null, speed / 1000, 100, "F2", null) : speed >= 100 ? Number(_mSpeed, null, speed, 1, "F0", null) : Number(_mSpeed, null, speed, 10, "F1", null);
 		string unit = speed >= 1000 ? "km/s" : "m/s";
-		string caption = !reference ? "" : habitat ? $"over {reference.bodyName}'s floor" : overGround ? "over the ground" : $"round {reference.bodyName}";
+		string caption = !reference ? "" : habitat ? Joined(_mSpeedCaption, "over ", reference.bodyName, "'s floor") : overGround ? "over the ground" : Joined(_mSpeedCaption, "round ", reference.bodyName);
 		DrawReadoutBox(centre, true, number, unit, caption, null, false);
 	}
 
@@ -1202,10 +1350,10 @@ public class Hud : MonoBehaviour
 		else
 		{
 			height = (position - reference.Position).magnitude - reference.radius;
-			caption = $"above {reference.bodyName}'s sea level";
+			caption = Joined(_mHeightCaption, "above ", reference.bodyName, "'s sea level");
 		}
-		string number = SplitDistance(height, out string unit);
-		DrawReadoutBox(centre, false, number, unit, caption, $"{climb:+0.0;-0.0} m/s climb", sinking);
+		string number = SplitDistance(_mHeight, height, out string unit);
+		DrawReadoutBox(centre, false, number, unit, caption, Number(_mClimb, null, climb, 10, "+0.0;-0.0", " m/s climb"), sinking);
 	}
 
 	/// In space, the locked target's distance and how fast we're closing on it (against its own motion: a dock turns
@@ -1217,26 +1365,26 @@ public class Hud : MonoBehaviour
 		Vector3 v = _ship.Velocity - t.VelocityAt(position);
 		float gap = t.SurfaceDistance(position);
 		float closing = -Vector3.Dot(v, r.normalized);
-		string number = SplitDistance(gap, out string unit);
-		DrawReadoutBox(centre, false, number, unit, t.Kind == NavTargetKind.Body ? "to its surface" : "to the target", $"closing {FormatClosing(closing)}", closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20);
+		string number = SplitDistance(_mTargetNumber, gap, out string unit);
+		DrawReadoutBox(centre, false, number, unit, t.Kind == NavTargetKind.Body ? "to its surface" : "to the target", Closing(_mTargetClosing, closing), closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20);
 	}
 
 	/// A distance as a number and its unit, for the big readouts
-	private static string SplitDistance(float metres, out string unit)
+	private static string SplitDistance(TextMemo memo, float metres, out string unit)
 	{
 		metres = Mathf.Abs(metres);
 		if (metres >= 1e6f)
 		{
 			unit = "Mm";
-			return $"{metres / 1e6f:F2}";
+			return Number(memo, null, metres / 1e6f, 100, "F2", null);
 		}
 		if (metres >= 1e3f)
 		{
 			unit = "km";
-			return metres >= 1e4f ? $"{metres / 1e3f:F1}" : $"{metres / 1e3f:F2}";
+			return metres >= 1e4f ? Number(memo, null, metres / 1e3f, 10, "F1", null) : Number(memo, null, metres / 1e3f, 100, "F2", null);
 		}
 		unit = "m";
-		return metres >= 10 ? $"{metres:F0}" : $"{metres:F1}";
+		return metres >= 10 ? Number(memo, null, metres, 1, "F0", null) : Number(memo, null, metres, 10, "F1", null);
 	}
 
 	/// The locked target in one small card: its name, how far it is and how fast we're closing on it (unless the box by
@@ -1245,8 +1393,8 @@ public class Hud : MonoBehaviour
 	private Rect DrawTargetCard(Vector3 position, Vector2 topLeft, bool withDistance)
 	{
 		NavTarget t = LockedTarget;
-		string name = t != null ? t.Name : "No target";
-		string facts = t != null ? TargetFacts(t) : null;
+		string name = t != null ? NameOf(t) : "No target";
+		string facts = t != null ? FactsOf(t) : null;
 		float cap = HudCanvas.KeyCapWidth("Tab", "next", HudLayout.Caption);
 		float width = Mathf.Max(HudLayout.PanelWidth, TextWidth(name, HudLayout.Title) + cap + 44);
 		float height = t == null ? 40 : 40 + (withDistance ? 26 : 0) + (facts != null ? 20 : 0);
@@ -1268,8 +1416,8 @@ public class Hud : MonoBehaviour
 			float gap = t.SurfaceDistance(position);
 			float closing = -Vector3.Dot(v, r.normalized);
 			y -= 26;
-			_canvas.Text(new Vector2(x, y), FormatDistance(gap), HudLayout.Row, text, TextAnchor.UpperLeft);
-			_canvas.Text(new Vector2(x + 110, y), $"closing {FormatClosing(closing)}", HudLayout.Row, closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20 ? warning : text, TextAnchor.UpperLeft);
+			_canvas.Text(new Vector2(x, y), Distance(_mCardDistance, null, gap), HudLayout.Row, text, TextAnchor.UpperLeft);
+			_canvas.Text(new Vector2(x + 110, y), Closing(_mCardClosing, closing), HudLayout.Row, closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20 ? warning : text, TextAnchor.UpperLeft);
 		}
 		if (facts != null)
 		{
@@ -1279,6 +1427,17 @@ public class Hud : MonoBehaviour
 	}
 
 	/// What's worth knowing about a target before going there: a body's gravity and day, a place's size
+	private string FactsOf(NavTarget t)
+	{
+		if (!_targetFacts.TryGetValue(t, out string facts))
+		{
+			facts = TargetFacts(t);
+			_targetFacts[t] = facts;
+		}
+
+		return facts;
+	}
+
 	private static string TargetFacts(NavTarget t)
 	{
 		CelestialBody body = t.Kind == NavTargetKind.Body ? t.Body : null;
@@ -1292,10 +1451,16 @@ public class Hud : MonoBehaviour
 			: gravity;
 	}
 
-	/// Closing speed with its sign: one decimal under 100 m/s, km/s from 1,000
-	private static string FormatClosing(float metresPerSecond)
+	/// "closing +1.2 m/s": the closing speed with its sign, one decimal under 100 m/s, km/s from 1,000
+	private static string Closing(TextMemo memo, float metresPerSecond)
 	{
-		return Mathf.Abs(metresPerSecond) >= 1000 ? $"{metresPerSecond / 1000:+0.00;-0.00} km/s" : Mathf.Abs(metresPerSecond) >= 100 ? $"{metresPerSecond:+0;-0} m/s" : $"{metresPerSecond:+0.0;-0.0} m/s";
+		if (Mathf.Abs(metresPerSecond) >= 1000)
+		{
+			return Number(memo, "closing ", metresPerSecond / 1000, 100, "+0.00;-0.00", " km/s");
+		}
+		return Mathf.Abs(metresPerSecond) >= 100
+			? Number(memo, "closing ", metresPerSecond, 1, "+0;-0", " m/s")
+			: Number(memo, "closing ", metresPerSecond, 10, "+0.0;-0.0", " m/s");
 	}
 
 	private const int MostListRows = 12;
@@ -1305,7 +1470,14 @@ public class Hud : MonoBehaviour
 	private void DrawTargetList(Vector3 position, Vector2 topLeft)
 	{
 		List<(string name, float distance, bool locked, int depth)> rows = ListRows(position);
-		int unknown = NavTargets.All.Count(t => Charts.ChartedOnItsOwn(t) && !Charts.IsCharted(t));
+		int unknown = 0;
+		foreach (NavTarget t in NavTargets.All)
+		{
+			if (Charts.ChartedOnItsOwn(t) && !Charts.IsCharted(t))
+			{
+				unknown++;
+			}
+		}
 		int shown = Mathf.Min(rows.Count, MostListRows);
 		bool more = rows.Count > shown;
 		float width = HudLayout.PanelWidth;
@@ -1323,18 +1495,26 @@ public class Hud : MonoBehaviour
 			(string name, float distance, bool locked, int depth) = rows[i];
 			Color colour = locked ? warning : text;
 			_canvas.Text(new Vector2(rect.xMin + 14 + depth * 16, y), name, HudLayout.Row, colour, TextAnchor.UpperLeft);
-			_canvas.Text(new Vector2(rect.xMax - 14, y), FormatDistance(distance), HudLayout.Row, colour, TextAnchor.UpperRight);
+			_canvas.Text(new Vector2(rect.xMax - 14, y), Distance(_listDistances[i], null, distance), HudLayout.Row, colour, TextAnchor.UpperRight);
 			y -= HudLayout.RowHeight;
 		}
 		y -= 2;
 		if (more)
 		{
-			_canvas.Text(new Vector2(rect.xMin + 14, y), $"and {rows.Count - shown} more", HudLayout.Caption, line, TextAnchor.UpperLeft);
+			if (_mMore.Changed(rows.Count - shown))
+			{
+				_mMore.Text = $"and {rows.Count - shown} more";
+			}
+			_canvas.Text(new Vector2(rect.xMin + 14, y), _mMore.Text, HudLayout.Caption, line, TextAnchor.UpperLeft);
 			y -= 20;
 		}
 		if (unknown > 0)
 		{
-			_canvas.Text(new Vector2(rect.xMin + 14, y), $"{unknown} uncharted: the telescope station charts them", HudLayout.Caption, line, TextAnchor.UpperLeft);
+			if (_mUncharted.Changed(unknown))
+			{
+				_mUncharted.Text = $"{unknown} uncharted: the telescope station charts them";
+			}
+			_canvas.Text(new Vector2(rect.xMin + 14, y), _mUncharted.Text, HudLayout.Caption, line, TextAnchor.UpperLeft);
 			y -= 20;
 		}
 		_canvas.Text(new Vector2(rect.xMin + 14, y), "Click a marker to lock it", HudLayout.Caption, line, TextAnchor.UpperLeft);
@@ -1343,8 +1523,13 @@ public class Hud : MonoBehaviour
 	/// The list's rows: groups in order of their nearest member, a planet first and its moons and places under it
 	private List<(string name, float distance, bool locked, int depth)> ListRows(Vector3 position)
 	{
-		List<NavTarget> tops = new List<NavTarget>();
-		Dictionary<NavTarget, List<NavTarget>> children = new Dictionary<NavTarget, List<NavTarget>>();
+		_tops.Clear();
+		foreach (List<NavTarget> used in _children.Values)
+		{
+			used.Clear();
+			_listPool.Add(used);
+		}
+		_children.Clear();
 		NavTarget belt = null;
 		int hills = 0;
 		foreach (NavTarget t in _byDistance)
@@ -1355,39 +1540,54 @@ public class Hud : MonoBehaviour
 				if (belt == null)
 				{
 					belt = t;
-					tops.Add(t);
+					_tops.Add(t);
 				}
 				continue;
 			}
 			NavTarget top = GroupOf(t);
-			if (!children.ContainsKey(top))
+			if (!_children.ContainsKey(top))
 			{
-				children[top] = new List<NavTarget>();
-				tops.Add(top);
+				List<NavTarget> list;
+				if (_listPool.Count > 0)
+				{
+					list = _listPool[_listPool.Count - 1];
+					_listPool.RemoveAt(_listPool.Count - 1);
+				}
+				else
+				{
+					list = new List<NavTarget>();
+				}
+				_children[top] = list;
+				_tops.Add(top);
 			}
 			if (top != t)
 			{
-				children[top].Add(t);
+				_children[top].Add(t);
 			}
 		}
 
-		List<(string, float, bool, int)> rows = new List<(string, float, bool, int)>();
-		foreach (NavTarget top in tops)
+		List<(string name, float distance, bool locked, int depth)> rows = _listRows;
+		rows.Clear();
+		foreach (NavTarget top in _tops)
 		{
 			if (top == belt)
 			{
 				bool beltLocked = LockedTarget != null && LockedTarget.Kind == NavTargetKind.Rock;
-				rows.Add(($"Asteroid belt  ({hills} hills)", belt.SurfaceDistance(position), beltLocked, 0));
+				if (_mBeltRow.Changed(hills))
+				{
+					_mBeltRow.Text = $"Asteroid belt  ({hills} hills)";
+				}
+				rows.Add((_mBeltRow.Text, belt.SurfaceDistance(position), beltLocked, 0));
 				if (beltLocked)
 				{
-					rows.Add((LockedTarget.Name, LockedTarget.SurfaceDistance(position), true, 1));
+					rows.Add((NameOf(LockedTarget), LockedTarget.SurfaceDistance(position), true, 1));
 				}
 				continue;
 			}
-			rows.Add((top.Name, top.SurfaceDistance(position), top == LockedTarget, 0));
-			foreach (NavTarget child in children[top])
+			rows.Add((NameOf(top), top.SurfaceDistance(position), top == LockedTarget, 0));
+			foreach (NavTarget child in _children[top])
 			{
-				rows.Add((child.Name, child.SurfaceDistance(position), child == LockedTarget, 1));
+				rows.Add((NameOf(child), child.SurfaceDistance(position), child == LockedTarget, 1));
 			}
 		}
 		return rows;
@@ -1445,10 +1645,9 @@ public class Hud : MonoBehaviour
 	{
 		Vector3 r = position - dock.Position;
 		Vector3 v = _ship.Velocity - dock.VelocityAt(position);
-		List<(string, bool)> rows = new List<(string, bool)>
-		{
-			($"Drift  {Vector3.ProjectOnPlane(v, r.normalized).magnitude:F1} m/s across", false)
-		};
+		List<(string, bool)> rows = _approachRows;
+		rows.Clear();
+		rows.Add((Number(_mDrift, "Drift  ", Vector3.ProjectOnPlane(v, r.normalized).magnitude, 10, "F1", " m/s across"), false));
 		AirlockPort port = dock.Port;
 		if (port)
 		{
@@ -1456,13 +1655,17 @@ public class Hud : MonoBehaviour
 			Vector3 outward = port.Rotation * Vector3.forward;
 			float along = Vector3.Dot(position - port.Position, outward);
 			float off = Vector3.ProjectOnPlane(position - port.Position, outward).magnitude;
-			rows.Add(($"Out from the airlock  {FormatDistance(along)}", along < 0));
-			rows.Add(($"Off its line  {FormatDistance(off)}", false));
-			rows.Add(($"Hold {DockTarget.HoldOut:F0} m out, tail to the airlock", false));
+			rows.Add((Distance(_mOut, "Out from the airlock  ", along), along < 0));
+			rows.Add((Distance(_mOff, "Off its line  ", off), false));
+			if (_mHold.Changed(TextMemo.Q(DockTarget.HoldOut, 1)))
+			{
+				_mHold.Text = $"Hold {DockTarget.HoldOut:F0} m out, tail to the airlock";
+			}
+			rows.Add((_mHold.Text, false));
 		}
 		if (dock.Elevator)
 		{
-			rows.Add(($"Pull at the station  {dock.Elevator.DockPull / 9.81f:F2} g", false));
+			rows.Add((Number(_mPull, "Pull at the station  ", dock.Elevator.DockPull / 9.81f, 100, "F2", " g"), false));
 		}
 		DrawPanel(new Vector2(HudLayout.Right(size) - HudLayout.PanelWidth, HudLayout.SlotTopY(size)), "Approach", rows, true);
 	}
@@ -1521,22 +1724,28 @@ public class Hud : MonoBehaviour
 		// ticks); the keys as key caps. The dock's own panel folds into this one
 		(string title, bool warn) = port.Now switch
 		{
-			AirlockPort.State.Capturing => ($"Captured: drawing in  {port.Progress * 100:F0}%", true),
+			AirlockPort.State.Capturing => (Number(_mCaptured, "Captured: drawing in  ", port.Progress * 100, 1, "F0", "%"), true),
 			AirlockPort.State.Latched => ("Docked: collar latched", false),
 			AirlockPort.State.Retracting => ("Collar retracting", true),
 			_ => !port.Armed ? ("Released: move clear to dock again", true)
 				: aligned ? _ship.HasThrustInput ? ("In the window: thrusters off", true) : ("In the window: capturing", false)
 				: ("Bring the tail to the collar", true)
 		};
-		List<(string label, string value, bool ok)> gauges = new List<(string, string, bool)>();
+		List<(string label, string value, bool ok)> gauges = _gauges;
+		gauges.Clear();
 		if (port.Now == AirlockPort.State.Idle)
 		{
-			gauges.Add(("Gap", $"{r.gap:F2} m", r.gap <= port.reach && r.gap >= -0.05f));
-			gauges.Add(("Closing", $"{r.closing:+0.00;-0.00} m/s", Mathf.Abs(r.closing) <= port.closingTolerance));
-			gauges.Add(("Offset", $"{Side(r.offset.x, "right", "left")}  {Side(r.offset.y, "up", "down")}", r.offset.magnitude <= port.lateralTolerance));
-			gauges.Add(("Drift", $"{r.drift.magnitude:F2} m/s", r.drift.magnitude <= port.driftTolerance));
-			gauges.Add(("Angle", $"{r.angle:F1}°", r.angle <= port.angleTolerance));
-			gauges.Add(("Roll", $"{r.roll:+0.0;-0.0}°", Mathf.Abs(r.roll) <= port.angleTolerance));
+			gauges.Add(("Gap", Number(_gaugeValues[0], null, r.gap, 100, "F2", " m"), r.gap <= port.reach && r.gap >= -0.05f));
+			gauges.Add(("Closing", Number(_gaugeValues[1], null, r.closing, 100, "+0.00;-0.00", " m/s"), Mathf.Abs(r.closing) <= port.closingTolerance));
+			TextMemo offset = _gaugeValues[2];
+			if (offset.Changed(TextMemo.Q(r.offset.x, 100), TextMemo.Q(r.offset.y, 100), (r.offset.x > 0 ? 1 : 0) + (r.offset.y > 0 ? 2 : 0)))
+			{
+				offset.Text = $"{Side(r.offset.x, "right", "left")}  {Side(r.offset.y, "up", "down")}";
+			}
+			gauges.Add(("Offset", offset.Text, r.offset.magnitude <= port.lateralTolerance));
+			gauges.Add(("Drift", Number(_gaugeValues[3], null, r.drift.magnitude, 100, "F2", " m/s"), r.drift.magnitude <= port.driftTolerance));
+			gauges.Add(("Angle", Number(_gaugeValues[4], null, r.angle, 10, "F1", "°"), r.angle <= port.angleTolerance));
+			gauges.Add(("Roll", Number(_gaugeValues[5], null, r.roll, 10, "+0.0;-0.0", "°"), Mathf.Abs(r.roll) <= port.angleTolerance));
 		}
 
 		float height = 58 + gauges.Count * HudLayout.RowHeight + 38;
@@ -1581,7 +1790,7 @@ public class Hud : MonoBehaviour
 	}
 
 	/// A bar of one line at the top or foot of the view, centred, with key caps after its text if given
-	private void DrawBar(Vector2 centre, string message, bool warn, params (string key, string action)[] keys)
+	private void DrawBar(Vector2 centre, string message, bool warn, (string key, string action)[] keys)
 	{
 		float caps = 0;
 		foreach ((string key, string action) in keys)
@@ -1688,6 +1897,98 @@ public class Hud : MonoBehaviour
 		return best;
 	}
 
+	// =================================================================== words that rebuild only when they change
+	/// A target's name, read once: the names don't change, and some are built (a dock's, a belt hill's)
+	private string NameOf(NavTarget target)
+	{
+		if (!_names.TryGetValue(target, out string name))
+		{
+			name = target.Name;
+			_names[target] = name;
+		}
+
+		return name;
+	}
+
+	/// "prefix" + value + "suffix" (or without the last), built again only when a part changes
+	private static string Joined(TextMemo memo, string first, string second, string third = null)
+	{
+		if (memo.Changed(third == null ? 0 : third.GetHashCode(), third == null ? 0 : third.Length, 0, first, second))
+		{
+			memo.Text = string.Concat(first, second, third);
+		}
+
+		return memo.Text;
+	}
+
+	/// A number to the step 1 / scale in the given format, between a prefix and a suffix (either may be null); built
+	/// again only when the shown number changes
+	private static string Number(TextMemo memo, string prefix, float value, float scale, string format, string suffix)
+	{
+		if (memo.ChangedValue(value, scale, prefix, suffix))
+		{
+			memo.Text = string.Concat(prefix, value.ToString(format), suffix);
+		}
+
+		return memo.Text;
+	}
+
+	/// A distance to the precision FormatDistance shows, after an optional prefix
+	private static string Distance(TextMemo memo, string prefix, float metres)
+	{
+		metres = Mathf.Abs(metres);
+		long unit = metres >= 1e6f ? 2 : metres >= 1e3f ? 1 : 0;
+		long shown = unit == 2 ? TextMemo.Q(metres / 1e6f, 100) : unit == 1 ? TextMemo.Q(metres / 1e3f, 10) : TextMemo.Q(metres, 10);
+		if (memo.Changed(shown, unit, 0, prefix))
+		{
+			memo.Text = prefix == null ? FormatDistance(metres) : string.Concat(prefix, FormatDistance(metres));
+		}
+
+		return memo.Text;
+	}
+
+	/// Surroundings.Headline, built again only when the pressure (to the digits shown), medium or state changes
+	private static string Headline(TextMemo memo, Surroundings.Conditions c)
+	{
+		long pressure = c.pressure >= 0.1f ? TextMemo.Q(c.pressure, 100) : -1 - TextMemo.Q(c.pressure, 1000);
+		long state = (c.inCabin ? 1 : 0) | (c.cabinSealed ? 2 : 0) | (c.breathable ? 4 : 0) | ((long)c.medium << 3);
+		if (memo.Changed(pressure, state, 0, c.name))
+		{
+			memo.Text = Surroundings.Headline(c);
+		}
+
+		return memo.Text;
+	}
+
+	/// Surroundings.FormatGases, built again only when the mixture (a table's array) is another
+	private static string Gases(TextMemo memo, Gas[] gases)
+	{
+		if (memo.Changed(0, 0, 0, gases))
+		{
+			memo.Text = Surroundings.FormatGases(gases);
+		}
+
+		return memo.Text;
+	}
+
+	/// SurfaceTemperature, built again only when the degree shown (or the sunlight) changes
+	private static string SurfaceTemperature(TextMemo memo, Surroundings.Conditions c)
+	{
+		long state = (c.inCabin ? 1 : 0) | (c.sunlit ? 2 : 0) | ((long)c.medium << 2);
+		if (memo.Changed(TextMemo.Q(c.surfaceTemperature, 1), state))
+		{
+			memo.Text = SurfaceTemperature(c);
+		}
+
+		return memo.Text;
+	}
+
+	/// A countdown as FormatTime shows it, as a key: seconds under a minute, then minutes and seconds, then minutes
+	private static long TimeKey(double seconds)
+	{
+		return seconds < 60 ? (long)System.Math.Round(seconds) : seconds < 3600 ? 1000 + TextMemo.Whole(seconds) : 100000 + TextMemo.Whole(seconds / 60);
+	}
+
 	// =================================================================== helpers
 	private static float Heading(Vector3 north, Vector3 direction, Vector3 up)
 	{
@@ -1695,12 +1996,12 @@ public class Hud : MonoBehaviour
 	}
 
 	/// The medium around the suit and its pressure, amber when it can't be breathed; and in a gas, what it's made of
-	private static void AddMediumRows(List<(string, bool)> lines, Surroundings.Conditions here)
+	private void AddMediumRows(List<(string, bool)> lines, Surroundings.Conditions here)
 	{
-		lines.Add((Surroundings.Headline(here), !here.breathable));
+		lines.Add((Headline(_mHereHead, here), !here.breathable));
 		if (here.medium == Medium.Air || here.medium == Medium.Envelope)
 		{
-			lines.Add(($"  {Surroundings.FormatGases(here.gases)}", false));
+			lines.Add((Joined(_mHereGases, "  ", Gases(_mGasesBody, here.gases)), false));
 		}
 	}
 

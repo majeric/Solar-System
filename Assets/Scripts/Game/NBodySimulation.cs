@@ -8,9 +8,16 @@ public class NBodySimulation : MonoBehaviour
 
 	private void Awake()
 	{
+		instance = this;
 		bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		GameWorld.Begin(this, bodies);
 		Time.fixedDeltaTime = Universe.physicsTimeStep;
 		Debug.Log("Setting fixedDeltaTime to: " + Universe.physicsTimeStep);
+	}
+
+	private void OnDestroy()
+	{
+		GameWorld.End(this);
 	}
 
 	private void FixedUpdate()
@@ -67,9 +74,7 @@ public class NBodySimulation : MonoBehaviour
 				continue;
 			}
 
-			Vector3d offset = bodies[j].SimPosition - position;
-			double sqrDst = offset.SqrMagnitude;
-			acceleration += offset * (Universe.gravitationalConstant * (double)bodies[j].Mass / (sqrDst * System.Math.Sqrt(sqrDst)));
+			acceleration += Gravity.Pull(bodies[j].SimPosition - position, Gravity.Mu((double)bodies[j].Mass));
 		}
 
 		return acceleration;
@@ -92,24 +97,25 @@ public class NBodySimulation : MonoBehaviour
 			{
 				float sqrDst = (body.Position - point).sqrMagnitude;
 				Vector3 forceDir = (body.Position - point).normalized;
-				float radius = body.radius;
-				if (sqrDst < radius * radius)
-				{
-					// Inside the body (e.g. deep in a gas giant): only the mass below pulls, so for a uniform sphere
-					// gravity weakens linearly towards the centre instead of growing without bound
-					acceleration += forceDir * Universe.gravitationalConstant * body.Mass * Mathf.Sqrt(sqrDst) / (radius * radius * radius);
-				}
-				else
-				{
-					acceleration += forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
-				}
+				// Inside the body (e.g. deep in a gas giant) gravity weakens linearly towards the centre
+				acceleration += Gravity.Pull(forceDir, body.Mass, sqrDst, body.radius);
 			}
 		}
 
 		return acceleration;
 	}
 
-	public static CelestialBody[] Bodies => Instance.bodies;
+	/// Forwards to the world (GameWorld.Current.Bodies); null before the simulation wakes
+	public static CelestialBody[] Bodies => GameWorld.Current?.Bodies;
+
+	/// True once a simulation has woken and listed its bodies (not in the menus, the workshop or edit mode)
+	public static bool Running => GameWorld.Current != null;
+
+	/// Forwards to the world (GameWorld.CurrentOrScene.Bodies): the running list, else a scene search
+	public static CelestialBody[] BodiesOrScene()
+	{
+		return GameWorld.CurrentOrScene.Bodies;
+	}
 
 	/// Adds a body made while running (a companion star)
 	public static void Add(CelestialBody body)
@@ -121,6 +127,10 @@ public class NBodySimulation : MonoBehaviour
 		}
 		list.Add(body);
 		Instance.bodies = list.ToArray();
+		if (GameWorld.Current != null)
+		{
+			GameWorld.Current.Bodies = Instance.bodies;
+		}
 	}
 
 	private static NBodySimulation Instance

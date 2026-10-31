@@ -219,6 +219,9 @@ public class NavHologram : MonoBehaviour
 		transform.localRotation = Quaternion.LookRotation(forward, up);
 
 		_material = new Material(shader) { name = "Navigation Hologram" };
+		// Drawn over everything: a projection of light stands in front of the desk it rises from, and the desk's top
+		// hid the display's far half
+		_material.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
 		_block = new MaterialPropertyBlock();
 		_sphere = SphereMesh(16, 12);
 		_view = Child("Display", transform);
@@ -270,7 +273,7 @@ public class NavHologram : MonoBehaviour
 		if (near && NBodySimulation.Bodies != null)
 		{
 			bool seated = InUse;
-			bool interactive = seated && !Ship.InputBlocked && Time.timeScale > 0;
+			bool interactive = seated && GameWorld.ShipInputOpen && Time.timeScale > 0;
 			if (interactive)
 			{
 				HandleInput(cam);

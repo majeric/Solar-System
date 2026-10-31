@@ -15,9 +15,15 @@ public class Flashlight : MonoBehaviour
 	[Range(1, 179)] public float spotAngle = 55;
 	[Range(0, 179)] public float innerSpotAngle = 25;
 	public LightShadows shadows = LightShadows.Soft;
+	[Tooltip("Brightness in full daylight, as a share of the night's: the lamp plus the sun clipped sunlit ground to flat yellow")]
+	[Range(0, 1)] public float dayShare = 0.08f;
+	[Tooltip("Seconds for the lamp to change between day and night")]
+	public float blendTime = 2.5f;
 
 	private Light _light;
 	private bool _on;
+	private float _day;
+	private float _dayVelocity;
 
 	/// Shining now (on, and the astronaut up and about): for the crew to see (CrewSync)
 	public bool Shining => _on && isActiveAndEnabled;
@@ -59,6 +65,8 @@ public class Flashlight : MonoBehaviour
 
 		if (_light)
 		{
+			_day = Mathf.SmoothDamp(_day, Daylight.At(_light.transform.position), ref _dayVelocity, blendTime);
+			_light.intensity = intensity * Mathf.Lerp(1, dayShare, _day);
 			_light.enabled = _on;
 		}
 	}

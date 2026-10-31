@@ -170,8 +170,20 @@ public class PlayerController : GravityObject
 	private bool _debugPlayerFrozen;
 	private Animator _animator;
 
+	private void OnDestroy()
+	{
+		if (GameWorld.Current != null && GameWorld.Current.Player == this)
+		{
+			GameWorld.Current.Player = null;
+		}
+	}
+
 	private void Awake()
 	{
+		if (GameWorld.Current != null)
+		{
+			GameWorld.Current.Player = this;
+		}
 		_cam = GetComponentInChildren<Camera>();
 		_cameraLocalPos = _cam.transform.localPosition;
 		if (!_cam.GetComponent<SelfieCamera>())
@@ -438,7 +450,7 @@ public class PlayerController : GravityObject
 
 		HandleMovement();
 
-		CelestialBody[] bodies = NBodySimulation.Bodies;
+		CelestialBody[] bodies = GameWorld.Current.Bodies;
 		Vector3 gravityOfNearestBody = Vector3.zero;
 		float nearestSurfaceDst = float.MaxValue;
 		Vector3 applied = Vector3.zero;   // the accelerations added this step, for the ladder to hold against

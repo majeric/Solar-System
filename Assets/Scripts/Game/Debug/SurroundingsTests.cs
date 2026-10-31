@@ -21,7 +21,7 @@ public static class SurroundingsTests
 		_failures = 0;
 
 		CelestialBody sun = null, home = null, gasGiant = null;
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (var body in GameWorld.Current.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{

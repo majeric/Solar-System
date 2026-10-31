@@ -152,7 +152,7 @@ public class CatRescue : MonoBehaviour
 
 		// Let the planets build their terrain and the town its meshes, so there is something to stand on
 		yield return new WaitForSeconds(2);
-		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		_player = GameWorld.CurrentOrScene.Player;
 		_ship = Ship.Main;
 
 		foreach (Spot spot in Spots.Where(spot => !_rescued.Contains(spot.id)))
@@ -176,7 +176,7 @@ public class CatRescue : MonoBehaviour
 
 	private Transform PlaceWild(Spot spot)
 	{
-		CelestialBody body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == spot.body);
+		CelestialBody body = GameWorld.CurrentOrScene.Bodies.FirstOrDefault(b => b.bodyName == spot.body);
 		if (!body)
 		{
 			return null;
@@ -273,10 +273,7 @@ public class CatRescue : MonoBehaviour
 			}
 			Transform bed = _beds[_sleeping.Count];
 			cat = Instantiate(_prefab, bed);
-			cat.transform.position = bed.position + _ship.transform.up * BedLift;
-			// The model's empties keep Blender's axes (Z up, -Y the way they face), so the cat is turned to match
-			cat.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward) * Quaternion.Euler(0, Random.Range(-15f, 15f), 0);
-			cat.transform.localScale = Vector3.one * Scale / Mathf.Max(0.001f, bed.lossyScale.x / _ship.transform.lossyScale.x);
+			PoseOnBed(cat.transform, bed, _ship.transform, Random.Range(-15f, 15f));
 		}
 		else
 		{
@@ -302,9 +299,24 @@ public class CatRescue : MonoBehaviour
 		_sleeping.Add(cat.transform);
 	}
 
+	/// How far (m) a cat lies from its bed's middle toward the cabin's aisle. The shelves are above head height, so a
+	/// cat deep on its shelf is hidden behind the slab; at the netting's edge it shows over it. A field, so the audit can
+	/// try values
+	public static float AisleShift = 0.06f;
+
+	/// Lays a cat on a bed of the model, lifted onto the shelf. The model's empties keep Blender's axes (Z up, -Y the
+	/// way they face), so the cat is turned to match; the audit (CatBedAudit) poses its cats the same way
+	public static void PoseOnBed(Transform cat, Transform bed, Transform ship, float yaw)
+	{
+		float side = Mathf.Sign(ship.InverseTransformPoint(bed.position).x);
+		cat.position = bed.position + ship.up * BedLift - ship.right * side * AisleShift;
+		cat.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward) * Quaternion.Euler(0, yaw, 0);
+		cat.localScale = Vector3.one * Scale / Mathf.Max(0.001f, bed.lossyScale.x / ship.lossyScale.x);
+	}
+
 	/// A bed between two of the model's (Bed_00 and Bed_01 are 1.4 m apart on the port shelf: room for a cat between),
 	/// facing the way the second does
-	private static Transform ExtraBed(Transform a, Transform b)
+	public static Transform ExtraBed(Transform a, Transform b)
 	{
 		Transform bed = new GameObject("Bed_12 (between Bed_00 and Bed_01)").transform;
 		bed.SetParent(a.parent, false);

@@ -440,7 +440,10 @@ namespace FairWeather
 		{
 			if (!_player)
 			{
-				_player = FindAnyObjectByType<PlayerController>()?.transform;
+				// The world keeps the astronaut (also while the ship has them switched off); the loop below skips
+				// an inactive one, as a search that found none did
+				PlayerController player = GameWorld.Current?.Player;
+				_player = player ? player.transform : null;
 			}
 			if (!_ship)
 			{

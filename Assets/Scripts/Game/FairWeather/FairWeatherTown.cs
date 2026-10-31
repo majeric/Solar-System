@@ -89,7 +89,7 @@ namespace FairWeather
 			Transform habitat = transform.parent ? transform.parent : transform;
 			if (!_sun)
 			{
-				foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+				foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 				{
 					if (body.bodyType == CelestialBody.BodyType.Sun)
 					{

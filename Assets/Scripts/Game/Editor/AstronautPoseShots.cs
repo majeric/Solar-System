@@ -18,7 +18,7 @@ public static class AstronautPoseShots
 
 	private static readonly Dictionary<string, Transform> Figures = new Dictionary<string, Transform>();
 
-	private static PlayerController Player => Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+	private static PlayerController Player => GameWorld.CurrentOrScene.Player;
 
 	/// A figure on the ground at right, ahead metres from the player (in the player's frame), turned yaw degrees from the
 	/// player's facing, with the animator's Speed (0 idle, 0.5 walking at walk speed, 1 running) and Grounded

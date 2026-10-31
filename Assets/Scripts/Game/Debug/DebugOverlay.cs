@@ -15,7 +15,13 @@ public class DebugOverlay : MonoBehaviour
 	// (F4, not Tab: Tab is the HUD's target list)
 	private const KeyCode GravityKey = KeyCode.F4;
 	private const KeyCode FpsKey = KeyCode.F3;
+	private const KeyCode ClockKey = KeyCode.F6;
+	/// The clock's rates F6 steps through: the day goes by faster (Majeric, 2026-10-30: "night time comes too soon and
+	/// so I can't test"). Time.timeScale steps the same physics more often a frame, so a walker and a parked ship stay
+	/// as they are, on foot or near the ground, where the time warp refuses; the frame rate falls as the rate rises
+	private static readonly float[] ClockRates = { 1, 5, 20 };
 	private const float RefreshSeconds = 0.25f;
+	private int _clockRate;
 	private const int FrameWindow = 30;
 	private static readonly Color GoodColour = new Color(0.36f, 0.95f, 0.45f);
 	private static readonly Color FairColour = new Color(1f, 0.85f, 0.25f);
@@ -105,6 +111,20 @@ public class DebugOverlay : MonoBehaviour
 			_worst = Mathf.Max(_worst, Time.unscaledDeltaTime);
 		}
 		var enabledTools = DebugTools.Enabled;
+		if (enabledTools && Input.GetKeyDown(ClockKey) && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
+		{
+			_clockRate = (_clockRate + 1) % ClockRates.Length;
+			OrbitTeleport messages = Ship.Flown ? Ship.Flown.GetComponent<OrbitTeleport>() : null;
+			if (messages)
+			{
+				messages.ShowMessage($"Clock x{ClockRates[_clockRate]:0}");
+			}
+		}
+		// Each frame, as the menus put the clock back to 1 (or stop it) when they close and open
+		if (_clockRate > 0 && Time.timeScale > 0 && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
+		{
+			Time.timeScale = ClockRates[_clockRate];
+		}
 		if (enabledTools && Input.GetKeyDown(GravityKey))
 		{
 			_showGravity = !_showGravity;
@@ -199,7 +219,7 @@ public class DebugOverlay : MonoBehaviour
 		}
 		var point = cam.transform.position;
 		_pulls.Clear();
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (var body in GameWorld.Current.Bodies)
 		{
 			if (!body)
 			{
@@ -210,7 +230,7 @@ public class DebugOverlay : MonoBehaviour
 			{
 				continue;
 			}
-			_pulls.Add((Universe.gravitationalConstant * body.Mass / sqrDistance, body.gameObject.name));
+			_pulls.Add((Gravity.Acceleration(body.Mass, sqrDistance), body.gameObject.name));
 		}
 
 		_pulls.Sort((a, b) => b.acceleration.CompareTo(a.acceleration));

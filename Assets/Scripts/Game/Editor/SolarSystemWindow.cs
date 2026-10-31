@@ -190,11 +190,7 @@ public class SolarSystemWindow : EditorWindow
 		List<Body> list = new List<Body>();
 		if (Application.isPlaying)
 		{
-			CelestialBody[] live = null;
-			if (FindFirstObjectByType<NBodySimulation>())
-			{
-				live = NBodySimulation.Bodies;
-			}
+			CelestialBody[] live = GameWorld.Current?.Bodies;
 
 			if (live != null)
 			{

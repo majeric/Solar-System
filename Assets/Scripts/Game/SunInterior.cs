@@ -50,7 +50,7 @@ public class SunInterior : MonoBehaviour
 		{
 			_material = new Material(shader) { hideFlags = HideFlags.DontSave };
 		}
-		foreach (CelestialBody body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in GameWorld.Current.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -66,7 +66,7 @@ public class SunInterior : MonoBehaviour
 	{
 		// Ember joins the simulation after this starts, so look through the bodies each frame (there are only a dozen)
 		_inside = null;
-		foreach (CelestialBody body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in GameWorld.Current.Bodies)
 		{
 			if (body.bodyType != CelestialBody.BodyType.Sun && body.bodyType != CelestialBody.BodyType.Star)
 			{

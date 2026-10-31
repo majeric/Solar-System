@@ -53,7 +53,7 @@ public class HabitatAtmosphere : MonoBehaviour
 	private void Awake()
 	{
 		_habitat = GetComponent<SpinHabitat>();
-		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{

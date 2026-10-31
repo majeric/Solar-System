@@ -79,7 +79,7 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 			_lookAgain = Time.unscaledTime + 1;
 		}
 
-		if (!_ship || !_simulation || NBodySimulation.Bodies == null)
+		if (!_ship || !_simulation || GameWorld.Current == null)
 		{
 			return;
 		}

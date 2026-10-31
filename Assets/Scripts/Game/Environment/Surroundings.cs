@@ -103,8 +103,6 @@ public static class Surroundings
 	private static readonly Dictionary<CelestialBody, CelestialBodyGenerator> Generators = new();
 	private static float _homeDistance;
 	private static CelestialBody _homeSun;
-	private static NBodySimulation _simulation;
-	private static int _simulationLookFrame = -1;
 	private static readonly CelestialBody[] NoBodies = new CelestialBody[0];
 
 	/// The make-up of every body's air and seas: Resources/Surroundings if there is one, else the built-in defaults
@@ -381,7 +379,7 @@ public static class Surroundings
 		CelestialBodyGenerator generator = GeneratorOf(body);
 		GasGiantSettings gasGiant = GasOf(generator);
 		float r = (point - body.Position).magnitude;
-		float gravity = Universe.gravitationalConstant * body.Mass / (r * r);
+		float gravity = Gravity.Acceleration(body.Mass, r * r);
 		float weight = entry.liquidDensity * gravity * depth / PascalsPerAtmosphere;
 
 		c.medium = Medium.Liquid;
@@ -844,14 +842,8 @@ public static class Surroundings
 	{
 		get
 		{
-			// NBodySimulation.Bodies throws without a simulation (menus, the workshop); look for one once a frame
-			if (!_simulation && _simulationLookFrame != Time.frameCount)
-			{
-				_simulationLookFrame = Time.frameCount;
-				_simulation = Object.FindFirstObjectByType<NBodySimulation>();
-			}
-
-			return _simulation ? NBodySimulation.Bodies : NoBodies;
+			// No world in the menus or the workshop
+			return GameWorld.Current != null ? GameWorld.Current.Bodies : NoBodies;
 		}
 	}
 

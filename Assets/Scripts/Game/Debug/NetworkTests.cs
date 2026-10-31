@@ -337,7 +337,7 @@ public class NetworkTests : MonoBehaviour
 		int before = _pilot.Clocks;
 		yield return Until(() => _pilot.Clocks >= before + 3 && _crew.Clocks >= 3, 5);
 		Check(_pilot.Clocks >= before + 3, "the pilot (over the bad network) heard the clock only " + (_pilot.Clocks - before) + " times");
-		Check(_crew.LastBodies == NBodySimulation.Bodies.Length, $"the clock carries {_crew.LastBodies} bodies, not {NBodySimulation.Bodies.Length}");
+		Check(_crew.LastBodies == GameWorld.Current.Bodies.Length, $"the clock carries {_crew.LastBodies} bodies, not {GameWorld.Current.Bodies.Length}");
 		Check(Math.Abs(_crew.LastStep - CrewClock.Step) < 60, $"the bot's last step {_crew.LastStep} is far from the host's {CrewClock.Step}");
 		Note($"host step {CrewClock.Step}, bots heard {_pilot.LastStep} and {_crew.LastStep}");
 	}
@@ -345,7 +345,7 @@ public class NetworkTests : MonoBehaviour
 	// ---------------------------------------------------------------- in the game
 
 	private static Ship Ship => Ship.Main;
-	private static PlayerController Player => FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+	private static PlayerController Player => GameWorld.CurrentOrScene.Player;
 
 	private IEnumerator SeatedCrewmate()
 	{

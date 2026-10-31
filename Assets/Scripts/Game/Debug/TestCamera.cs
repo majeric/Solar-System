@@ -55,7 +55,7 @@ public class TestCamera : MonoBehaviour
 	/// pitch (degrees down)
 	public static string AboveAstronaut(float height, float heading, float pitch)
 	{
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		if (!player)
 		{
 			return Report = "no astronaut";
@@ -72,7 +72,7 @@ public class TestCamera : MonoBehaviour
 	/// the astronaut)
 	public static string Place(Vector3 local, Vector3 target)
 	{
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		if (!Take(player ? player.transform.position : Vector3.zero))
 		{
 			return Report;
@@ -206,7 +206,7 @@ public class TestCamera : MonoBehaviour
 		t.rotation = Quaternion.Inverse(nearest.transform.rotation) * main.transform.rotation;
 
 		// The astronaut still, and nothing of theirs steering the camera
-		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		if (player)
 		{
 			if (player.enabled)

@@ -19,7 +19,7 @@ public class FeedbackSnapshot : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		if (FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include) && !FindFirstObjectByType<FeedbackSnapshot>())
+		if (GameWorld.CurrentOrScene.Player && !FindFirstObjectByType<FeedbackSnapshot>())
 		{
 			new GameObject("Feedback Snapshot").AddComponent<FeedbackSnapshot>();
 		}
@@ -58,7 +58,7 @@ public class FeedbackSnapshot : MonoBehaviour
 	{
 		var sb = new StringBuilder();
 		string V(Vector3 v) => $"({v.x:F2}, {v.y:F2}, {v.z:F2})";
-		var player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		var player = GameWorld.CurrentOrScene.Player;
 		var ship = Ship.Main;
 		var cam = Camera.main;
 		sb.AppendLine($"Heliopause snapshot, {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, game time {Time.time:F1} s, scene {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");

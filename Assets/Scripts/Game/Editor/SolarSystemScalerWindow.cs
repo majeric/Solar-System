@@ -166,7 +166,7 @@ public class SolarSystemScalerWindow : EditorWindow
 				ship.thrustStrength *= shipThrustScale;
 			}
 
-			PlayerController player = FindFirstObjectByType<PlayerController>();
+			PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 			if (player)
 			{
 				Undo.RecordObject(player, "Scale player");

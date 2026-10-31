@@ -733,7 +733,7 @@ namespace World
 		/// chunks round it first (renders: the sun's shadows and the sky's light follow the main camera)
 		public string PlaceAstronaut(RailLine line, int sample, float lift)
 		{
-			PlayerController player = FindFirstObjectByType<PlayerController>();
+			PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 			if (!player)
 			{
 				return "no player";

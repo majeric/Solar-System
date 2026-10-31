@@ -57,7 +57,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	{
 		_body = GetComponent<CelestialBody>();
 		_rb = GetComponent<Rigidbody>();
-		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -109,7 +109,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	private void Start()
 	{
 		List<Rigidbody> list = new List<Rigidbody>();
-		PlayerController player = FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
+		PlayerController player = GameWorld.CurrentOrScene.Player;
 		// Every ship, the crew's and any other craft (the shuttle)
 		foreach (Ship craft in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
 		{

@@ -48,7 +48,7 @@ public class LiquidBody : MonoBehaviour
 	// ocean-only: it does nothing on bodies that turn out to have no ocean
 	private static void AddToOceanPlanetsInScene()
 	{
-		foreach (CelestialBody celestialBody in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody celestialBody in NBodySimulation.BodiesOrScene())
 		{
 			if (celestialBody.bodyType != CelestialBody.BodyType.Sun && celestialBody.bodyType != CelestialBody.BodyType.Station && celestialBody.bodyType != CelestialBody.BodyType.Star && !celestialBody.GetComponent<LiquidBody>())
 			{
@@ -125,7 +125,7 @@ public class LiquidBody : MonoBehaviour
 			}
 
 			float immersion = Mathf.Clamp01(depth / liquid.immersionDepth);
-			float gravity = Universe.gravitationalConstant * liquid.body.Mass / (distance * distance);
+			float gravity = Gravity.Acceleration(liquid.body.Mass, distance * distance);
 			acceleration += offset / distance * (gravity * liquid.buoyancy * immersion);
 			acceleration -= (velocity - liquid.body.VelocityAt(position)) * (liquid.drag * immersion);
 		}

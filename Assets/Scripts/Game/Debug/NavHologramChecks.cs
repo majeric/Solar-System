@@ -46,7 +46,7 @@ public static class NavHologramChecks
 			return "no hologram, ship or " + around;
 		}
 		var body = bodies[index];
-		var mu = Universe.gravitationalConstant * (double)body.Mass;
+		var mu = global::Gravity.Mu((double)body.Mass);
 		var r = new Vector3d(ship.Rigidbody.position) - body.SimPosition;
 		var v = (new Vector3d(ship.Rigidbody.linearVelocity) - body.SimVelocity) * speedFactor;
 		// The orbit's period from its energy (a circle's, if it's unbound)

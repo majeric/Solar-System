@@ -228,7 +228,7 @@ public class CrewSync : MonoBehaviour
 		}
 		_nextLook = Time.time + 1;
 		_ship = Ship.Main;
-		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		_player = GameWorld.CurrentOrScene.Player;
 		if (!_ship || !_player)
 		{
 			return false;
