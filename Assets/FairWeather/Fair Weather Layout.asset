@@ -136,7 +136,7 @@ MonoBehaviour:
     ChannelDepth: 2
     PadFlat: 0.6
   lanes:
-    LaneWidth: 4
+    LaneWidth: 3
     HedgeWidth: 1.5
     WallWidth: 1
     FenceWidth: 0.3
@@ -230,13 +230,13 @@ MonoBehaviour:
       core: 127
       margin: 0
   streets:
-    StreetWidth: 6
-    EdgePathWidth: 4
+    StreetWidth: 4
+    EdgePathWidth: 3
     TerracePathWidth: 2.5
-    CorePlot: 150
-    OuterPlot: 700
-    OuterRing: 4
-    PlotDepth: 22
+    CorePlot: 80
+    OuterPlot: 300
+    OuterRing: 2
+    PlotDepth: 14
     CoreJitter: 0.3
     OuterJitter: 0.05
     SmallestPlot: 40

@@ -74,6 +74,7 @@ namespace Layout
 		private WorldRegions regions;
 		private string regionsNote;
 		private Texture2D regionsImage;
+		private Texture2D ringExhibitsImage;
 		private WorldRivers rivers;
 		private Texture2D riversImage;
 		private WorldClimate climate;
@@ -162,6 +163,7 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 			if (Ring())
 			{
+				DrawRingPlaces();
 				settings?.ApplyModifiedProperties();
 				EditorGUILayout.EndScrollView();
 				return;
@@ -765,6 +767,59 @@ namespace Layout
 			{
 				EditorGUILayout.HelpBox("No shoreline labelled yet.", MessageType.Info);
 			}
+		}
+
+		/// A ring's regions, places, paths and woods: planned from the tram and the exhibits, and written for its own builders
+		private void DrawRingPlaces()
+		{
+			if (Shore() == null)
+			{
+				return;
+			}
+			EditorGUILayout.Space();
+			EditorGUILayout.LabelField("Regions, places, paths and woods", EditorStyles.boldLabel);
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				EditorGUILayout.BeginHorizontal();
+				if (GUILayout.Button("Plan regions and places"))
+				{
+					Apply();
+					Run("ring places", () => StripPlacesBaker.PlanAndSave(bodyName, Settings()));
+				}
+				if (GUILayout.Button("Lay the paths"))
+				{
+					Apply();
+					Run("ring paths", () => StripWorldBaker.PathsAndSave(bodyName, Settings()));
+				}
+				if (GUILayout.Button("Plant the woods"))
+				{
+					Apply();
+					Run("ring woods", () => StripWorldBaker.WoodsAndSave(bodyName, Settings()));
+				}
+				EditorGUILayout.EndHorizontal();
+			}
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				EditorGUILayout.BeginHorizontal();
+				if (GUILayout.Button("Cut the cell plans"))
+				{
+					Apply();
+					Run("ring cell plans", () => StripInputsBaker.CutPlans(bodyName, Settings()));
+				}
+				if (GUILayout.Button("Open the Cell Inspector"))
+				{
+					CellInspectorWindow.Inspect(bodyName, Mathf.Max(0, clickedCell));
+				}
+				EditorGUILayout.EndHorizontal();
+			}
+			if (!string.IsNullOrEmpty(lastResult))
+			{
+				EditorGUILayout.HelpBox(lastResult, MessageType.None);
+			}
+			DrawMap(LoadImage(ref ringExhibitsImage, StripPlacesBaker.ExhibitsMapPathFor(bodyName)), "The 35 exhibits along the banks, each its own colour");
+			DrawMap(LoadImage(ref regionsImage, WorldRegionsBaker.MapPathFor(bodyName)), "The 8 regions, one to a tram stop, each seat marked");
+			DrawMap(LoadImage(ref settlementsImage, WorldSettlementsBaker.MapPathFor(bodyName)), "Cities at the Centrals, towns at the Halts, villages out in the country");
+			DrawMap(LoadImage(ref landUseImage, WorldLandUseBaker.MapPathFor(bodyName)), "What each cell holds");
 		}
 
 		private void DrawClimate()
@@ -1518,6 +1573,11 @@ namespace Layout
 				DestroyImmediate(claimsImage);
 			}
 			claimsImage = null;
+			if (ringExhibitsImage)
+			{
+				DestroyImmediate(ringExhibitsImage);
+			}
+			ringExhibitsImage = null;
 			if (specialImage)
 			{
 				DestroyImmediate(specialImage);
