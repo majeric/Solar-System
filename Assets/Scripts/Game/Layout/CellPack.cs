@@ -274,7 +274,7 @@ namespace Layout
 			Vector3 centre = ToWorld(portal.centre);
 			return new PadEdit
 			{
-				portal = true, centre = centre, forward = Vector3.ProjectOnPlane(ToWorld(portal.centre + portal.forward * 10) - centre, centre.normalized).normalized, height = portal.bed,
+				portal = true, centre = centre, forward = Vector3.ProjectOnPlane(ToWorld(portal.centre + portal.forward * 10) - centre, surface.Up(centre)).normalized, height = portal.bed,
 				sides = portal.sides, radius = portal.radius,
 			};
 		}

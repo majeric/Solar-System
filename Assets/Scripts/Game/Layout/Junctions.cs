@@ -201,10 +201,10 @@ namespace Layout
 				float size = 0;
 				foreach (int m in group)
 				{
-					sum += corners[m].normalized;
-					size += corners[m].magnitude;
+					sum += surface.Foot(corners[m]);
+					size += surface.Level(corners[m]);
 				}
-				return place[root] = sum.normalized * (size / group.Count);
+				return place[root] = surface.At(surface.Foot(sum), size / group.Count);
 			}
 
 			merged = refused = 0;
@@ -327,9 +327,9 @@ namespace Layout
 					Vector3 middle = Vector3.zero;
 					foreach (int m in group)
 					{
-						middle += corners[m].normalized;
+						middle += surface.Foot(corners[m]);
 					}
-					middle = middle.normalized * corners[group[0]].magnitude;
+					middle = surface.At(surface.Foot(middle), surface.Level(corners[group[0]]));
 					bool wide = false;
 					foreach (int m in group)
 					{

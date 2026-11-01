@@ -517,17 +517,13 @@ namespace Layout
 		public static IEnumerable<Vector3> Samples(WorldCells cells, int cell, float spacing)
 		{
 			Vector3 seed = cells.Seeds[cell];
-			float radius = seed.magnitude;
-			Vector3 up = seed / radius;
-			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
-			Vector3 north = Vector3.Cross(up, east);
+			ISurface surface = cells.Surface;
 			int corners = cells.CornerCount(cell);
 			Vector2[] polygon = new Vector2[corners];
 			float reach = 0;
 			for (int k = 0; k < corners; k++)
 			{
-				Vector3 d = cells.Corner(cell, k) - seed;
-				polygon[k] = new Vector2(Vector3.Dot(d, east), Vector3.Dot(d, north));
+				polygon[k] = Tangent(surface, seed, cells.Corner(cell, k));
 				reach = Mathf.Max(reach, polygon[k].magnitude);
 			}
 			int steps = Mathf.CeilToInt(reach / spacing);
@@ -538,10 +534,18 @@ namespace Layout
 					Vector2 p = new Vector2((x + 0.5f) * spacing, (y + 0.5f) * spacing);
 					if (Inside(polygon, p))
 					{
-						yield return (seed + east * p.x + north * p.y).normalized * radius;
+						yield return surface.ToWorld(seed, p);
 					}
 				}
 			}
+		}
+
+		/// A point in a seed's frame as it stands, without projecting it onto the frame's plane first
+		private static Vector2 Tangent(ISurface surface, Vector3 seed, Vector3 point)
+		{
+			surface.Frame(seed, out Vector3 east, out Vector3 north);
+			Vector3 d = point - seed;
+			return new Vector2(Vector3.Dot(d, east), Vector3.Dot(d, north));
 		}
 
 		/// Whether a point is inside a convex polygon whose corners go round one way

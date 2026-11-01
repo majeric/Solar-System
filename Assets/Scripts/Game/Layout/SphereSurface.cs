@@ -19,6 +19,8 @@ namespace Layout
 
 		public Vector3 At(Vector3 foot, float level) => foot * level;
 
+		public float FootScale(float level) => level;
+
 		/// East and north across the plane touching the planet at the seed (the same as the claims' sampling, so both agree)
 		public void Frame(Vector3 seed, out Vector3 east, out Vector3 north)
 		{

@@ -694,7 +694,7 @@ namespace Layout
 		{
 			HashSet<int> found = new HashSet<int>();
 			Vector3 along = b - a;
-			Vector3 up = ((a + b) / 2).normalized;
+			Vector3 up = cells.Surface.Up((a + b) / 2);
 			Vector3 side = along.sqrMagnitude > 1e-6f ? Vector3.Cross(up, along).normalized : Vector3.Cross(up, Vector3.right).normalized;
 			Vector3 forward = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.Cross(side, up);
 			foreach (Vector3 p in new[] { a, (a + b) / 2, b })
@@ -705,6 +705,8 @@ namespace Layout
 			}
 			found.Add(cells.CellAt(a - forward * reach));
 			found.Add(cells.CellAt(b + forward * reach));
+			// Past a ring's wall there's no cell
+			found.Remove(-1);
 			return found;
 		}
 

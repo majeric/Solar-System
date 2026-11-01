@@ -121,6 +121,8 @@ Until step 6 the ring keeps today's plain path decks.
    same back-up first, then bakes from "clearing the old lanes and edits". Baking twice in a row without that doesn't compare equal, because
    rail levels read the lakes and the railways lower the lakes, so each partial bake moves the next one's start.
 3. **Moves stay moves:** each `SphereSurface` member is today's expression in the same order, because floats change if it's rewritten.
+   That includes where a sum is cut: moving part of `a * b + c` into a method rounds it early and changed Way Seats at step 2, so such sums
+   stay whole and the surface gives only a term.
 4. **Runtime has no bake.** `LayoutEdges.Prepare` and `WoodStands.Plan` run in edit mode, so a checksum over every cell needs no play
    session; that's new validation, for Majeric to allow, under 2 minutes a run. Otherwise it's Majeric's eyes on a standard stretch at
    each step.

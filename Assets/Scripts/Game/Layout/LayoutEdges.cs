@@ -635,7 +635,7 @@ namespace Layout
 				pieces.Add((what, kind, directions.Count, n, length));
 				for (int i = 0; i < n; i++)
 				{
-					directions.Add(plan.ToWorld(Vector2.Lerp(a, b, i / (float)(n - 1))).normalized);
+					directions.Add(surface.Foot(plan.ToWorld(Vector2.Lerp(a, b, i / (float)(n - 1)))));
 				}
 			}
 
@@ -654,7 +654,7 @@ namespace Layout
 					pieces.Add((o == 0 ? label : "", EdgeKind.Lane, directions.Count, n, s1 - s0));
 					for (int i = 0; i < n; i++)
 					{
-						directions.Add(Vector3.Lerp(p0, p1, i / (float)(n - 1)).normalized);
+						directions.Add(surface.Foot(Vector3.Lerp(p0, p1, i / (float)(n - 1))));
 					}
 				}
 			}
@@ -665,7 +665,7 @@ namespace Layout
 			{
 				Vector3 p0 = Junctions.AtNode(surface, aWorld, bWorld, s, 0);
 				float length = (socket - p0).magnitude;
-				Vector3 up0 = p0.normalized, upS = socket.normalized;
+				Vector3 up0 = surface.Up(p0), upS = surface.Up(socket);
 				Vector3 heading = (Junctions.AtNode(surface, aWorld, bWorld, s + 1, 0) - p0).normalized * (forward ? 1 : -1);
 				Vector3 left = (Junctions.AtNode(surface, aWorld, bWorld, s, 1) - p0).normalized;
 				float side = Vector3.Dot(Vector3.Cross(up0, heading), left) >= 0 ? 1 : -1;
@@ -680,8 +680,8 @@ namespace Layout
 						float t = i / (float)(n - 1), u = 1 - t;
 						Vector3 point = u * u * u * p0 + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * socket;
 						Vector3 tangent = 3 * u * u * (c1 - p0) + 6 * u * t * (c2 - c1) + 3 * t * t * (socket - c2);
-						Vector3 across = i == n - 1 ? acrossS : Vector3.Cross(point.normalized, tangent).normalized * side;
-						directions.Add(i == 0 ? Junctions.AtNode(surface, aWorld, bWorld, s, offsets[o]).normalized : (point + across * offsets[o]).normalized);
+						Vector3 across = i == n - 1 ? acrossS : Vector3.Cross(surface.Up(point), tangent).normalized * side;
+						directions.Add(surface.Foot(i == 0 ? Junctions.AtNode(surface, aWorld, bWorld, s, offsets[o]) : point + across * offsets[o]));
 					}
 				}
 			}
@@ -694,7 +694,7 @@ namespace Layout
 					(int crossing, float start, float end) = built[i];
 					if (refused.Exists(r => r.start < end + 1 && r.end > start - 1))
 					{
-						deadEnds.Add(directions[crossings[crossing].from] * plan.seed.magnitude);
+						deadEnds.Add(surface.At(directions[crossings[crossing].from], surface.Level(plan.seed)));
 						crossings.RemoveAt(crossing);
 						crossingWays.RemoveAt(crossing);
 					}
@@ -710,7 +710,7 @@ namespace Layout
 				Vector3 p1 = gapEnd >= end ? Junctions.AtNode(surface, bWorld, aWorld, total - gapEnd, 0) : Junctions.AtNode(surface, aWorld, bWorld, gapEnd, 0);
 				for (int i = 0; i < n; i++)
 				{
-					directions.Add(Vector3.Lerp(p0, p1, i / (float)(n - 1)).normalized);
+					directions.Add(surface.Foot(Vector3.Lerp(p0, p1, i / (float)(n - 1))));
 				}
 				return n;
 			}
@@ -926,13 +926,13 @@ namespace Layout
 				pieces.Add(($"{(junction.paved ? "Street junction" : "Junction")} {++junctions}{place}", EdgeKind.Lane, directions.Count, junction.points.Length, 0));
 				foreach (Vector2 p in junction.points)
 				{
-					directions.Add(plan.ToWorld(p).normalized);
+					directions.Add(surface.Foot(plan.ToWorld(p)));
 				}
 			}
 			int featureStart = directions.Count;
 			foreach (CellFeature feature in plan.features)
 			{
-				directions.Add(plan.ToWorld(feature.at).normalized);
+				directions.Add(surface.Foot(plan.ToWorld(feature.at)));
 			}
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
@@ -981,7 +981,7 @@ namespace Layout
 						rails.Add(($"{(bored ? "Bore" : structure ? "Viaduct" : "Track")} {rails.Count + 1}", directions.Count, runHeights.Length, runHeights, structure, bored, piers));
 						for (int k = start; k <= end; k++)
 						{
-							directions.Add(plan.ToWorld(piece.points[k]).normalized);
+							directions.Add(surface.Foot(plan.ToWorld(piece.points[k])));
 						}
 					}
 					// The next run starts where this one ends
@@ -1009,7 +1009,7 @@ namespace Layout
 				(string _, LaneCrossing _, int from, int n, float _, float _) = crossings[i];
 				if (!Meets(directions[from], i) || !Meets(directions[from + n - 1], i))
 				{
-					deadEnds.Add(directions[from] * plan.seed.magnitude);
+					deadEnds.Add(surface.At(directions[from], surface.Level(plan.seed)));
 					crossings.RemoveAt(i);
 					crossingWays.RemoveAt(i);
 				}

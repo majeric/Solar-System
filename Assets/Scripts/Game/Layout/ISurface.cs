@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using FairWeather;
+using UnityEngine;
 
 namespace Layout
 {
@@ -19,6 +20,9 @@ namespace Layout
 		/// The point on a foot's up line at a level (Foot and Level's inverse)
 		Vector3 At(Vector3 foot, float level);
 
+		/// What a distance between two feet is multiplied by to give metres at a level
+		float FootScale(float level);
+
 		/// A frame round a point: east and north across the ground there, with east cross north up
 		void Frame(Vector3 seed, out Vector3 east, out Vector3 north);
 
@@ -27,5 +31,13 @@ namespace Layout
 
 		/// A point in a frame round a seed back onto the surface, at the seed's level
 		Vector3 ToWorld(Vector3 seed, Vector2 local);
+	}
+
+	/// The surface a body's layout stands on
+	public static class LayoutSurfaces
+	{
+		private static readonly ISurface Ring = new StripSurface(GroundSpace.Ring);
+
+		public static ISurface For(string bodyName) => bodyName == "Fair Weather" ? Ring : SphereSurface.Instance;
 	}
 }

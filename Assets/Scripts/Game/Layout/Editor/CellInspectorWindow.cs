@@ -90,7 +90,7 @@ namespace Layout
 			}
 			try
 			{
-				using CellPack.Reader reader = new CellPack.Reader(path);
+				using CellPack.Reader reader = new CellPack.Reader(path, LayoutSurfaces.For(bodyName));
 				cell = Mathf.Clamp(wanted, 0, reader.Count - 1);
 				plan = reader.Read(cell);
 				size = reader.Size(cell);
@@ -152,11 +152,11 @@ namespace Layout
 		/// A pixel of the area map back onto the planet, as LayoutPictures.CloseUp lays it out (north up)
 		private Vector3 AreaPoint(float x, float y)
 		{
-			float radius = areaCentre.magnitude;
-			Vector3 up = areaCentre.normalized;
+			ISurface surface = LayoutSurfaces.For(bodyName);
+			Vector3 up = surface.Up(areaCentre);
 			Vector3 east = Vector3.Cross(Vector3.up, up).sqrMagnitude > 1e-6f ? Vector3.Cross(Vector3.up, up).normalized : Vector3.right;
 			Vector3 north = Vector3.Cross(up, east);
-			return (up + (east * (x / AreaSize - 0.5f) + north * (y / AreaSize - 0.5f)) * (areaMetres / radius)).normalized * radius;
+			return surface.At(surface.Foot(areaCentre + (east * (x / AreaSize - 0.5f) + north * (y / AreaSize - 0.5f)) * areaMetres), surface.Level(areaCentre));
 		}
 
 		/// The planet's map to click on, and the ground round the click with every cell to pick from
@@ -352,7 +352,7 @@ namespace Layout
 
 		private void FindNext(System.Func<CellPlan, bool> wanted)
 		{
-			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(bodyName));
+			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(bodyName), LayoutSurfaces.For(bodyName));
 			for (int step = 1; step < reader.Count; step++)
 			{
 				int c = (cell + step) % reader.Count;

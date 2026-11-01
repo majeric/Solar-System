@@ -45,7 +45,8 @@ namespace Layout
 			for (int c = 0; c < cells.Count; c++)
 			{
 				BakeProgress.Report(c, cells.Count, "cutting cells");
-				int corners = cells.CornerCount(c);
+				// A ring's wall cell, its corners all the way round, holds nothing a plan could say (other cells have 10 at most)
+				int corners = cells.CornerCount(c) > 32 ? 0 : cells.CornerCount(c);
 				CellPlan plan = new CellPlan
 				{
 					cell = c, surface = cells.Surface, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
@@ -453,7 +454,7 @@ namespace Layout
 				}
 			}
 			float half = settings.LaneWidth / 2;
-			float radius = plans.Count > 0 ? plans[0].seed.magnitude : 1;
+			float radius = plans.Count > 0 ? plans[0].surface.Level(plans[0].seed) : 1;
 			Dictionary<(int, int), float> endAt = new Dictionary<(int, int), float>();
 			List<Vector2> directions = new List<Vector2>();
 			List<float> halves = new List<float>();
@@ -476,7 +477,7 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector3 node = lanes.NodeAt(cells, entry.Value[0].corner).normalized * radius;
+				Vector3 node = cells.Surface.At(cells.Surface.Foot(lanes.NodeAt(cells, entry.Value[0].corner)), radius);
 				directions.Clear();
 				halves.Clear();
 				int junctionOwner = int.MaxValue;
@@ -672,7 +673,7 @@ namespace Layout
 		/// A town way's end as a node, to the centimetre (the streets layer gives ways that meet the same end point)
 		public static Vector3Int NodeKey(Vector3 point, List<CellPlan> plans)
 		{
-			Vector3 p = point.normalized * (plans.Count > 0 ? plans[0].seed.magnitude : 1) * 100;
+			Vector3 p = (plans.Count > 0 ? plans[0].surface.At(plans[0].surface.Foot(point), plans[0].surface.Level(plans[0].seed)) : point.normalized) * 100;
 			return new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
 		}
 
@@ -727,7 +728,7 @@ namespace Layout
 		private static Dictionary<(Vector3Int, Vector3Int), float[]> TownJunctions(List<StreetPath>[] cellPaths, List<CellPlan> plans,
 			Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> laneArms, float laneHalf, Dictionary<(int corner, int other), float> laneTrims)
 		{
-			float radius = plans.Count > 0 ? plans[0].seed.magnitude : 1;
+			float radius = plans.Count > 0 ? plans[0].surface.Level(plans[0].seed) : 1;
 			Dictionary<Vector3Int, List<(StreetPath path, bool atA)>> nodes = new Dictionary<Vector3Int, List<(StreetPath, bool)>>();
 			Dictionary<Vector3Int, HashSet<int>> cellsAt = new Dictionary<Vector3Int, HashSet<int>>();
 			HashSet<(Vector3Int, Vector3Int)> seen = new HashSet<(Vector3Int, Vector3Int)>();
@@ -767,7 +768,7 @@ namespace Layout
 			foreach (KeyValuePair<Vector3Int, List<(StreetPath path, bool atA)>> node in nodes)
 			{
 				List<(StreetPath path, bool atA)> ways = node.Value;
-				Vector3 at = (ways[0].atA ? ways[0].path.a : ways[0].path.b).normalized * radius;
+				Vector3 at = plans[0].surface.At(plans[0].surface.Foot(ways[0].atA ? ways[0].path.a : ways[0].path.b), radius);
 				directions.Clear();
 				halves.Clear();
 				foreach ((StreetPath path, bool atA) in ways)

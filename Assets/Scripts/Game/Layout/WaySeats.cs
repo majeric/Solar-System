@@ -138,7 +138,7 @@ namespace Layout
 				if (seat.a == seat.b)
 				{
 					// A round seat: a corner of a cell can poke in between the few points Reached tries
-					Vector3 up = seat.a.normalized, right = Vector3.Cross(up, Vector3.up).normalized, forward = Vector3.Cross(right, up);
+					Vector3 up = cells.Surface.Up(seat.a), right = Vector3.Cross(up, Vector3.up).normalized, forward = Vector3.Cross(right, up);
 					for (int i = 0; i < RoundSamples; i++)
 					{
 						float angle = i * 2 * Mathf.PI / RoundSamples;
@@ -167,13 +167,14 @@ namespace Layout
 			{
 				LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, c);
 				CellPlan plan = prepared.plan;
-				float radius = plan.seed.magnitude;
+				ISurface surface = plan.surface;
+				float radius = surface.Level(plan.seed);
 				List<Vector3> d = prepared.directions;
 				foreach (CellTile tile in plan.tiles)
 				{
 					if (tile.own)
 					{
-						TileSeats(tile, seats, heights);
+						TileSeats(surface, tile, seats, heights);
 					}
 				}
 
@@ -217,7 +218,7 @@ namespace Layout
 					(Vector3 start, Vector3 end, float _) = prepared.crossingWays[i];
 					// (an approach stands clear of the water all round it, a bend of the river beside it too)
 					float clear = width / 2 + Shoulder + Blend + Approach;
-					Vector3 first = d[from] * radius, last = d[from + count - 1] * radius;
+					Vector3 first = surface.At(d[from], radius), last = surface.At(d[from + count - 1], radius);
 					float half = width / 2 + Shoulder;
 					if (!Fresh(first, last))
 					{
@@ -248,7 +249,7 @@ namespace Layout
 					}
 					if (what.Contains("unction"))
 					{
-						Vector3 hub = d[from] * radius;
+						Vector3 hub = surface.At(d[from], radius);
 						if (!RiverBy(hub, Shoulder + Blend + 6, out float _) || !Fresh(hub, hub))
 						{
 							continue;
@@ -256,18 +257,18 @@ namespace Layout
 						float reach = 0;
 						for (int i = 1; i < n; i++)
 						{
-							reach = Mathf.Max(reach, (d[from + i] * radius - hub).magnitude);
+							reach = Mathf.Max(reach, (surface.At(d[from + i], radius) - hub).magnitude);
 						}
 						seats.Add(new WaySeat { a = hub, b = hub, half = reach + Shoulder, sides = Blend, levelA = Level(hub), levelB = Level(hub), endA = Blend, endB = Blend });
 						continue;
 					}
 					// The middle line is the second of a way's three; its half the first's distance from that
 					int middle = prepared.pieces[p + 1].from;
-					float half = (d[from] - d[middle]).magnitude * radius + LayoutEdges.VergeWidth + Shoulder;
+					float half = (d[from] - d[middle]).magnitude * surface.FootScale(radius) + LayoutEdges.VergeWidth + Shoulder;
 					for (int i = 0; i < n - 1; i += ChunkSteps)
 					{
 						int j = Mathf.Min(i + ChunkSteps, n - 1);
-						Vector3 a = d[middle + i] * radius, b = d[middle + j] * radius;
+						Vector3 a = surface.At(d[middle + i], radius), b = surface.At(d[middle + j], radius);
 						Vector3 along = (b - a).normalized;
 						if (RiverBy((a + b) / 2, half + Blend + (a - b).magnitude / 2, out float _) && Fresh(a, b))
 						{
@@ -286,7 +287,7 @@ namespace Layout
 
 		/// The ground a join tile stands on (docs/world-tiles.md), level on its plane, blending outward, over everything else
 		/// there: all of it for a tile on open ground; a crossing's two approaches, whatever it crosses left alone
-		private static void TileSeats(CellTile tile, List<WaySeat> seats, WorldHeights heights)
+		private static void TileSeats(ISurface surface, CellTile tile, List<WaySeat> seats, WorldHeights heights)
 		{
 			TileDefinition kind = TileKit.All[tile.kind];
 			TileShape shape = kind.Shape;
@@ -294,7 +295,7 @@ namespace Layout
 			if (kind.Channel == null)
 			{
 				List<(Vector3 from, Vector3 outward)> rim = new List<(Vector3, Vector3)>();
-				Vector3 right = Vector3.Cross(tile.at.normalized, tile.forward);
+				Vector3 right = Vector3.Cross(surface.Up(tile.at), tile.forward);
 				for (int i = 0; i < 16; i++)
 				{
 					float angle = i * 22.5f * Mathf.Deg2Rad;
@@ -308,8 +309,8 @@ namespace Layout
 			float from = kind == TileKit.LaneBridge ? TileKit.BridgeDeck / 2 : TileKit.CrossingPanels / 2;
 			foreach (float way in new[] { 1f, -1f })
 			{
-				Vector3 a = (tile.at + tile.forward * (way * from)).normalized * tile.at.magnitude, b = (tile.at + tile.forward * (way * shape.Apothem)).normalized * tile.at.magnitude;
-				Vector3 across = Vector3.Cross(tile.at.normalized, tile.forward), past = tile.forward * way;
+				Vector3 a = surface.At(surface.Foot(tile.at + tile.forward * (way * from)), surface.Level(tile.at)), b = surface.At(surface.Foot(tile.at + tile.forward * (way * shape.Apothem)), surface.Level(tile.at));
+				Vector3 across = Vector3.Cross(surface.Up(tile.at), tile.forward), past = tile.forward * way;
 				float half = Socket.Lane.HalfWidth + Shoulder;
 				float sides = BlendFor(tile.level, new List<(Vector3, Vector3)> { (a + across * half, across), (a - across * half, -across), (b + across * half, across), (b - across * half, -across), (b, past) }, heights);
 				seats.Add(new WaySeat { a = a, b = b, half = Socket.Lane.HalfWidth + Shoulder, sides = sides, levelA = tile.level, levelB = tile.level, endA = Abutment, endB = sides, firm = true, flatOn = tile.at });

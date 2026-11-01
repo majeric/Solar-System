@@ -69,7 +69,13 @@ namespace Layout
 		public static WorldCells Load(string bodyName)
 		{
 			string path = PathFor(bodyName);
-			return System.IO.File.Exists(path) ? WorldCells.FromBytes(System.IO.File.ReadAllBytes(path)) : null;
+			if (!System.IO.File.Exists(path))
+			{
+				return null;
+			}
+			WorldCells cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+			cells.Surface = LayoutSurfaces.For(bodyName);
+			return cells;
 		}
 	}
 }
