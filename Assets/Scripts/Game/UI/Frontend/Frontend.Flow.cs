@@ -341,15 +341,6 @@ public partial class Frontend
 			ctx.Get(FrontendKey).EnterPaused();
 		}
 
-		/// The physics tests drive the game themselves and need it running
-		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
-		{
-			if (TestsRunning())
-			{
-				ctx.DispatchEvent(ResumeEvent);
-			}
-		}
-
 		/// Back resumes (the chart's transition); this only plays the sound
 		public override bool OnEvent(IStateContext ctx, HFSMEvent evt)
 		{

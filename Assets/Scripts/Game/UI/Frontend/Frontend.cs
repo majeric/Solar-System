@@ -674,13 +674,4 @@ public partial class Frontend : MonoBehaviour
 			HoldBack(effects);
 		}
 	}
-
-	private static bool TestsRunning()
-	{
-#if UNITY_EDITOR
-		return PhysicsTests.Status != null && PhysicsTests.Status.StartsWith("running");
-#else
-		return false;
-#endif
-	}
 }
