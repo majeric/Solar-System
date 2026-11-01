@@ -213,8 +213,7 @@ namespace Layout
 			}
 			if (!library)
 			{
-				FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>(FindObjectsInactive.Include);
-				library = town ? town.prototypes : null;
+				library = PlantLibrary.Find();
 				if (!library)
 				{
 					InstancePrototypes[] loaded = Resources.FindObjectsOfTypeAll<InstancePrototypes>();

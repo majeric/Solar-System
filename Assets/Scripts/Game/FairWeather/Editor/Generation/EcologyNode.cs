@@ -1013,42 +1013,26 @@ namespace FairWeather.Generation
 	{
 		public static void Ensure(InstancePrototypes library, IEnumerable<string> layerPaths)
 		{
-			List<TextAsset> layers = layerPaths.Select(AssetDatabase.LoadAssetAtPath<TextAsset>).Where(t => t).ToList();
 			GameObject root = PrefabUtility.LoadPrefabContents(TerrainSurfaceNode.PrefabPath);
 			try
 			{
-				Transform holder = root.transform.Find("Instances");
+				PlantLibrary holder = root.GetComponentInChildren<PlantLibrary>(true);
 				if (!holder)
 				{
-					holder = new GameObject("Instances").transform;
-					holder.SetParent(root.transform, false);
+					GameObject made = new GameObject("Plant Library");
+					made.transform.SetParent(root.transform, false);
+					holder = made.AddComponent<PlantLibrary>();
 				}
 
-				FairWeatherInstances renderer = holder.GetComponent<FairWeatherInstances>() ?? holder.gameObject.AddComponent<FairWeatherInstances>();
-				bool changed = renderer.prototypes != library;
-				renderer.prototypes = library;
-				foreach (TextAsset layer in layers)
+				if (holder.prototypes != library)
 				{
-					if (!renderer.layers.Contains(layer))
-					{
-						renderer.layers.Add(layer);
-						changed = true;
-					}
-				}
-
-				if (changed)
-				{
+					holder.prototypes = library;
 					PrefabUtility.SaveAsPrefabAsset(root, TerrainSurfaceNode.PrefabPath);
 				}
 			}
 			finally
 			{
 				PrefabUtility.UnloadPrefabContents(root);
-			}
-
-			foreach (FairWeatherInstances renderer in UnityEngine.Object.FindObjectsByType<FairWeatherInstances>(FindObjectsSortMode.None))
-			{
-				renderer.Reload();
 			}
 		}
 	}

@@ -7,8 +7,8 @@ namespace FairWeather
 {
 	/// The budget check for Fair Weather's chunk meshes (the raised ways): what they draw from a spot,
 	/// with and without their far levels of detail, and where the busiest chunks are. Call from play (a console or
-	/// an editor script), e.g. FairWeatherBudget.Report() standing in a city centre at night. Trees and props drawn
-	/// by FairWeatherInstances have no renderers to count here: the editor's frame stats (in Report) include them.
+	/// an editor script), e.g. FairWeatherBudget.Report() standing in a city centre at night. Plants drawn in batches
+	/// have no renderers to count here: the editor's frame stats (in Report) include them.
 	public static class FairWeatherBudget
 	{
 		private static IEnumerable<(string system, Transform owner, ChunkLod lod)> Systems()

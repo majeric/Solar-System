@@ -13,8 +13,8 @@ namespace Layout
 		/// Further than the ring is across, so the far side stays built
 		private const float WholeRing = 4000;
 
-		/// How far trees and small plants are drawn, and how far the fine ground reaches (m)
-		private const float TreesTo = 3300, SmallTo = 950, FineTo = 300;
+		/// How far the fine ground reaches (m)
+		private const float FineTo = 300;
 
 		private readonly RingStrip space = GroundSpace.Ring;
 		private WorldHeights heights;
@@ -120,18 +120,12 @@ namespace Layout
 
 		public float WoodReach => WholeRing;
 
-		public float TreeEnd => TreesTo;
-
-		public float SmallEnd => SmallTo;
-
 		public float GroundReach => FineTo;
 
 		/// Heights are metres already
 		public float UnitMetres => 1;
 
 		public float HeightOf(float metres) => metres;
-
-		public Vector3 Stand(Vector3 foot, float height) => Surface.At(foot, height);
 
 		public INearGround NearGround => this;
 

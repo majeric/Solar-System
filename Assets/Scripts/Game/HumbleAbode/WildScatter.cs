@@ -386,11 +386,7 @@ namespace HumbleAbode
 
 			if (!prototypes)
 			{
-				FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>();
-				if (town)
-				{
-					prototypes = town.prototypes;
-				}
+				prototypes = PlantLibrary.Find();
 			}
 
 			if (!prototypes)

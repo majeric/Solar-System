@@ -318,9 +318,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5476443739551394947}
-  - component: {fileID: 7388278990547583839}
+  - component: {fileID: 1482668509997373219}
   m_Layer: 0
-  m_Name: Instances
+  m_Name: Plant Library
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -341,7 +341,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8686087710988859355}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7388278990547583839
+--- !u!114 &1482668509997373219
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -350,20 +350,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 6961121876849663560}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 47f7e849ec4cc634f8d8e98590564857, type: 3}
+  m_Script: {fileID: 11500000, guid: d1485fade38f4fa0b4f123a86db05750, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.FairWeatherInstances
+  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.PlantLibrary
   prototypes: {fileID: 11400000, guid: 7efe1a0f634453144b366cdacdedee82, type: 2}
-  layers:
-  - {fileID: 4900000, guid: 1e373f5f36c565144a9fea1d8d6edef2, type: 3}
-  - {fileID: 4900000, guid: 5740372a139a5a4478732b7c9aad4cf7, type: 3}
-  nearDistance: 160
-  farDistance: 3400
-  smallFarDistance: 700
-  smallHeight: 3
-  smallNearDistance: 110
-  shadowDistance: 60
-  colliderDistance: 110
 --- !u!1 &7903384554512682940
 GameObject:
   m_ObjectHideFlags: 0

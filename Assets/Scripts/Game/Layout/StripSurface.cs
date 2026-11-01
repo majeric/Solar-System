@@ -97,22 +97,8 @@ namespace Layout
 			return space.ToLocal(space.Wrap(from.x + local.x), from.y + local.y, from.z);
 		}
 
-		/// How far apart two points are along the ground; a ring has no radius to take into account
-		public float Apart(Vector3 a, Vector3 b, float radius)
-		{
-			Vector3 from = space.FromLocal(a);
-			Vector3 to = space.FromLocal(b);
-			return space.Distance(from.x, from.y, to.x, to.y);
-		}
-
 		/// What a distance between feet is scaled by at a level: a ring's feet are real floor points, so nothing
 		public float FootScale(float level) => 1;
-
-		/// A ring has no horizon: the far side is always in view
-		public float HorizonFrom(Vector3 point, float sea) => float.PositiveInfinity;
-
-		/// How far from a level a point is, either way, so a camera outside the hull counts as far off
-		public float HeightOver(Vector3 point, float level) => Mathf.Abs(Level(point) - level);
 
 		/// The foot at a weighted mean of three feet. Weights may be 0. Feet are real floor points, so the mean holds at the seam
 		public Vector3 Blend(Vector3 a, float wa, Vector3 b, float wb, Vector3 c, float wc) => Foot((a * wa + b * wb + c * wc) / (wa + wb + wc));
