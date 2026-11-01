@@ -86,7 +86,8 @@ namespace Layout
 					};
 					for (int i = 0; i < n; i++)
 					{
-						piece.points[i] = CellPlan.ToLocal(plan.seed, corridor.points[first + i]);
+						// The edit's own points: a river's stop at the waterline, short of its course (WorldGroundEdits.MeetSea)
+						piece.points[i] = CellPlan.ToLocal(plan.seed, edit.points[i]);
 						piece.widths[i] = corridor.widths[first + i];
 						if (piece.track != null)
 						{
@@ -176,6 +177,7 @@ namespace Layout
 
 			// The paths inside the settlements reaching each cell, and each settled cell's plots
 			streets.ByCell(cells, out List<StreetPath>[] cellPaths, out List<Plot>[] cellPlots);
+			GiveLanesToTowns(cells, lanes, streets, plans);
 			// (a lane coming into a town at one of its ways' nodes is solved with the town's ways there, one patch for all)
 			LaneSettings laneSettings = LayoutSettingsAssets.For(bodyName).lanes;
 			Dictionary<(int corner, int other), float> laneTrims = new Dictionary<(int, int), float>();
@@ -520,6 +522,11 @@ namespace Layout
 				{
 					int a = cells.CellCorners[cells.Start[c] + k];
 					int b = cells.CellCorners[cells.Start[c] + (k + 1) % count];
+					if (lanes.UnderWay(a, b))
+					{
+						plan.laneEnds[k] = new Vector2(float.NaN, float.NaN);
+						continue;
+					}
 					float atA = endAt.TryGetValue((a, b), out float ta) ? ta : -half;
 					float atB = endAt.TryGetValue((b, a), out float tb) ? tb : -half;
 					// A short lane between two junctions keeps a little of its own path (close junctions are merged, so only
@@ -672,6 +679,26 @@ namespace Layout
 		/// that has a way there (the builder lays it once, by its place, as it does the ways)
 		/// Every lane's ends, by the node they are at (as NodeKey), each with its corner, the corner at its other end (and
 		/// where it is) and the two cells it parts
+		/// Every lane between the same two nodes as one of a town's ways gives way to it (WorldLanes.GiveWayToTown)
+		private static void GiveLanesToTowns(WorldCells cells, WorldLanes lanes, WorldStreets streets, List<CellPlan> plans)
+		{
+			HashSet<(Vector3Int, Vector3Int)> ways = new HashSet<(Vector3Int, Vector3Int)>();
+			foreach (StreetPath path in streets.Paths)
+			{
+				Vector3Int a = NodeKey(path.a, plans);
+				Vector3Int b = NodeKey(path.b, plans);
+				ways.Add((a, b));
+				ways.Add((b, a));
+			}
+			foreach (CellEdge edge in lanes.Edges)
+			{
+				if (edge.kind == EdgeKind.Lane && ways.Contains((NodeKey(lanes.NodeAt(cells, edge.from), plans), NodeKey(lanes.NodeAt(cells, edge.to), plans))))
+				{
+					lanes.GiveWayToTown(edge);
+				}
+			}
+		}
+
 		private static Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> LaneArms(WorldCells cells, WorldLanes lanes, List<CellPlan> plans)
 		{
 			Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>> arms = new Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>>();

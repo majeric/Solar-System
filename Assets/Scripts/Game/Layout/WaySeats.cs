@@ -161,6 +161,7 @@ namespace Layout
 		{
 			List<WaySeat> seats = new List<WaySeat>();
 			HashSet<Vector3Int> done = new HashSet<Vector3Int>();
+			Dictionary<int, CellPlan> read = new Dictionary<int, CellPlan>();
 			bool Fresh(Vector3 a, Vector3 b) => done.Add(Vector3Int.RoundToInt((a + b) * 2));
 			for (int c = 0; c < reader.Count; c++)
 			{
@@ -176,11 +177,38 @@ namespace Layout
 					}
 				}
 
+				// Whether a river reaches a point, and its highest water there. The neighbours' plans are asked too: a way on a
+				// cell's edge can be in one plan and the river beside it only in the next, and it was laid down in the channel
+				bool RiverBy(Vector3 p, float beyond, out float water)
+				{
+					water = float.NaN;
+					if (WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, p), beyond, out float level))
+					{
+						water = level;
+					}
+					foreach (int n in plan.neighbours)
+					{
+						if (n < 0)
+						{
+							continue;
+						}
+						if (!read.TryGetValue(n, out CellPlan next))
+						{
+							read[n] = next = reader.Read(n);
+						}
+						if (WayCrossings.RiverAt(next, CellPlan.ToLocal(next.seed, p), beyond, out level) && !(level <= water))
+						{
+							water = level;
+						}
+					}
+					return !float.IsNaN(water);
+				}
+
 				// The ground a point of a way wants: its own, or clear of the river's water
 				float Level(Vector3 p, float beyond = Shoulder + Blend + Approach)
 				{
 					float natural = heights.HeightAt(p);
-					return WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, p), beyond, out float water) ? Mathf.Max(natural, water + Freeboard) : natural;
+					return RiverBy(p, beyond, out float water) ? Mathf.Max(natural, water + Freeboard) : natural;
 				}
 
 				for (int i = 0; i < prepared.crossings.Count; i++)
@@ -221,7 +249,7 @@ namespace Layout
 					if (what.Contains("unction"))
 					{
 						Vector3 hub = d[from] * radius;
-						if (!WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, hub), Shoulder + Blend + 6, out float _) || !Fresh(hub, hub))
+						if (!RiverBy(hub, Shoulder + Blend + 6, out float _) || !Fresh(hub, hub))
 						{
 							continue;
 						}
@@ -241,8 +269,7 @@ namespace Layout
 						int j = Mathf.Min(i + ChunkSteps, n - 1);
 						Vector3 a = d[middle + i] * radius, b = d[middle + j] * radius;
 						Vector3 along = (b - a).normalized;
-						Vector2 local = CellPlan.ToLocal(plan.seed, (a + b) / 2);
-						if (WayCrossings.RiverAt(plan, local, half + Blend + (a - b).magnitude / 2, out float _) && Fresh(a, b))
+						if (RiverBy((a + b) / 2, half + Blend + (a - b).magnitude / 2, out float _) && Fresh(a, b))
 						{
 							// (the stretch's own ends a little further: its edges run past its middle where it meets a patch on the slant)
 							float levelA = Level(a), levelB = Level(b);

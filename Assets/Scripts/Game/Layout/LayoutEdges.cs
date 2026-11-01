@@ -724,8 +724,8 @@ namespace Layout
 				// junction to where it meets the next's (the plan's lane ends: Junctions); a plan without them carries it on
 				// half its width past each corner, the paths overlapping there
 				// It runs between its corners' nodes, which are merged junctions where corners lay too close (WorldLanes.Merged);
-				// one merged away has nothing left to lay
-				if (isLane && cell < plan.neighbours[k] && plan.NodeAt(k) != plan.NodeAt((k + 1) % count))
+				// one merged away has nothing left to lay, and nor has one a town's way has taken over (its ends NaN)
+				if (isLane && cell < plan.neighbours[k] && plan.NodeAt(k) != plan.NodeAt((k + 1) % count) && (plan.laneEnds == null || !float.IsNaN(plan.laneEnds[k].x)))
 				{
 					Vector2 ends = plan.laneEnds != null ? plan.laneEnds[k] : new Vector2(-lane / 2, -lane / 2);
 					Vector3 aWorld = plan.ToWorld(plan.NodeAt(k)), bWorld = plan.ToWorld(plan.NodeAt((k + 1) % count));

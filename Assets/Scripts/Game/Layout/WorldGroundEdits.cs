@@ -121,7 +121,7 @@ namespace Layout
 		private const float BridgeClear = 1.6f;
 
 		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
-			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null)
+			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null, float seaLevel = float.NaN)
 		{
 			List<Vector3> underpasses = new List<Vector3>();
 			if (lanes != null)
@@ -145,6 +145,7 @@ namespace Layout
 				}
 			}
 			List<PadEdit> pads = new List<PadEdit>();
+			List<int> mouths = new List<int>();
 			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
 			for (int k = 0; k < lines.Length; k++)
 			{
@@ -237,8 +238,17 @@ namespace Layout
 						line.height[i] = lowest - settings.ChannelDepth;
 					}
 					MeetLakes(line, corridor.points, lakes);
+					if (MeetSea(line, heights, seaLevel))
+					{
+						mouths.Add(k);
+					}
 				}
 				lines[k] = line;
+			}
+
+			foreach (int mouth in mouths)
+			{
+				ShortMouth(lines, corridors, mouth);
 			}
 
 			foreach (Node node in corridors.Nodes)
@@ -333,6 +343,130 @@ namespace Layout
 
 		/// A river's end this near a lake's water is at the lake (m); how far an outlet's bed takes to ease down (m)
 		private const float LakeReach = 22, LakeEase = 30;
+
+		/// A river's end at the sea (Majeric, 2026-10-31: "It looks terrible"): a course runs on to the first grid corner
+		/// under the sea, and a bed cut below the ground took the water down the sea bed with it, 21 m under the surface at
+		/// the worst one looked at. So the edit stops at the waterline, a copy of the course's points cut short there, and
+		/// the bed is held up to the sea's depth, so the water comes down to the sea and meets it. Over its last MouthReach
+		/// metres the channel opens out, which is also how the builder knows to thin the water and bed away (MouthShare).
+		/// True when the river ends at the sea
+		private static bool MeetSea(LineEdit line, WorldHeights heights, float seaLevel)
+		{
+			int n = line.points.Length;
+			if (float.IsNaN(seaLevel) || n < 2 || heights.HeightAt(line.points[n - 1]) > seaLevel + SeaReach)
+			{
+				return false;
+			}
+			int end = n - 1;
+			for (int i = 1; i < n; i++)
+			{
+				if (heights.HeightAt(line.points[i]) <= seaLevel)
+				{
+					end = i;
+					break;
+				}
+			}
+			Vector3 land = line.points[end - 1];
+			Vector3 sea = line.points[end];
+			for (int i = 0; i < WaterlineSteps; i++)
+			{
+				Vector3 middle = (land + sea) / 2;
+				if (heights.HeightAt(middle) > seaLevel)
+				{
+					land = middle;
+				}
+				else
+				{
+					sea = middle;
+				}
+			}
+			int count = end + 1;
+			Vector3[] points = new Vector3[count];
+			System.Array.Copy(line.points, points, count);
+			points[end] = sea;
+			line.points = points;
+			System.Array.Resize(ref line.half, count);
+			System.Array.Resize(ref line.sides, count);
+			System.Array.Resize(ref line.height, count);
+			float bed = seaLevel - LayoutRivers.WaterDepth;
+			line.height[end] = bed;
+			for (int i = end; i >= 0; i--)
+			{
+				line.height[i] = Mathf.Max(line.height[i], bed);
+			}
+			OpenMouth(line);
+			return true;
+		}
+
+		/// A river's channel opening out over its last MouthReach metres
+		private static void OpenMouth(LineEdit line)
+		{
+			float along = 0;
+			for (int i = line.points.Length - 1; i >= 0 && along < MouthReach; i--)
+			{
+				float share = 1 - along / MouthReach;
+				line.half[i] += MouthExtra(line.half[i]) * share * share;
+				along += i > 0 ? Vector3.Distance(line.points[i], line.points[i - 1]) : 0;
+			}
+		}
+
+		/// Rivers joining just short of the sea leave a stub of a river too short to have a mouth of its own, whose wide
+		/// water lay over both of theirs in a dark box (Majeric, 2026-11-01). So the stub is all mouth, its water and bed
+		/// thinned right away, and the rivers flowing into it open out to where they meet it instead
+		private static void ShortMouth(LineEdit[] lines, WorldCorridors corridors, int mouth)
+		{
+			LineEdit stub = lines[mouth];
+			float length = 0;
+			for (int i = 0; i + 1 < stub.points.Length; i++)
+			{
+				length += Vector3.Distance(stub.points[i], stub.points[i + 1]);
+			}
+			if (length >= MouthStub)
+			{
+				return;
+			}
+			bool joined = false;
+			foreach (LineEdit line in lines)
+			{
+				if (line != stub && !line.railway && Vector3.Distance(line.points[line.points.Length - 1], stub.points[0]) < StubReach)
+				{
+					OpenMouth(line);
+					joined = true;
+				}
+			}
+			if (joined)
+			{
+				for (int i = 0; i < stub.points.Length; i++)
+				{
+					float natural = corridors.Corridors[mouth].widths[i] / 2;
+					stub.half[i] = natural + MouthExtra(natural);
+				}
+			}
+		}
+
+		/// How far along its opening mouth a river's point lies, 0 upstream of it to 1 at the waterline, from how much
+		/// wider its channel is than the river there
+		public static float MouthShare(float half, float width)
+		{
+			float natural = width / 2;
+			return Mathf.Clamp01((half - natural) / Mathf.Max(0.01f, MouthExtra(natural)));
+		}
+
+		/// How much a channel of this half width opens out by the waterline (m)
+		private static float MouthExtra(float natural)
+		{
+			return Mathf.Min(natural * MouthWiden, MouthWidest);
+		}
+
+		/// A river ending this near the sea is at the sea (m: rounding its corners can stop its last point just short);
+		/// halvings to find the waterline between two points; how far the mouth reaches back (m), how much it widens as a
+		/// share of the river, and the most it widens either side (m)
+		private const float SeaReach = 0.5f, MouthReach = 30, MouthWiden = 1.5f, MouthWidest = 6;
+
+		/// A river shorter than this that others flow into is all mouth (m), and a river ending this near its start flows
+		/// into it (m)
+		private const float MouthStub = 25, StubReach = 25;
+		private const int WaterlineSteps = 8;
 
 		/// How far a bench holds a point a given distance inside its edge: none at the edge, all of it a bank's width in
 		public static float Bank(float fromEdge, float bankWidth)
@@ -468,9 +602,16 @@ namespace Layout
 					distance = d;
 					half = Mathf.Lerp(line.half[s], line.half[s + 1], t);
 					sides = Mathf.Lerp(line.sides[s], line.sides[s + 1], t);
-					// A point on a structure's stretch takes no edit; between a structure and earth, the earth's height
+					// A point on a structure's stretch takes no edit; between a structure and earth, the line's own level: the earth's
+					// height carried on to the structure's end stood a climbing line's bank over the rails there, up to 0.9 m
 					float h0 = line.height[s];
 					float h1 = line.height[s + 1];
+					if (float.IsNaN(h0) != float.IsNaN(h1) && line.ceiling != null)
+					{
+						h0 = float.IsNaN(h0) ? line.ceiling[s] + BridgeClear : h0;
+						h1 = float.IsNaN(h1) ? line.ceiling[s + 1] + BridgeClear : h1;
+					}
+
 					height = float.IsNaN(h0) ? h1 : float.IsNaN(h1) ? h0 : Mathf.Lerp(h0, h1, t);
 					if (float.IsNaN(h0) && float.IsNaN(h1))
 					{

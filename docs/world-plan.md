@@ -889,6 +889,17 @@ First step when work starts: the fixed fine ground per cell.
   edge matches a neighbour's, normal included) and `CheckLaid(root, names)` (every laid vertex measured straight down
   to the drawn ground). Overnight: 2,600 seam vertices, 0 unmatched; 40,788 bed and 16,120 path vertices all 3.8 to
   4.4 cm above the ground, none below.
+- **Rivers meet the sea by numbers** (2026-10-31, awaiting Majeric's look): as with lakes, a river's water now comes to the
+  sea's level. The ground edit stops at the waterline (`WorldGroundEdits.MeetSea`, a copy of the course cut short, so the
+  corridors and railways are untouched), the bed is held at the sea's depth, and the channel opens out over its last 30 m.
+  The builder reads that widening (`MouthShare`) to thin the water and bed away. Rivers here are small and arrive on steep
+  coasts (median 4 m wide, 1 in 2.5 over the last 100 m), so shaped mouths would need ground built out, such as gravel fans.
+- **A town's way takes over a lane on the same line** (2026-10-31): the cell plans lay no lane between the same two nodes
+  as a town's way (`WorldLanes.GiveWayToTown`), so the two no longer fight; its `laneEnds` are NaN and it joins no junction.
+- **Ways by rivers** (2026-10-31, awaiting Majeric's look): a way's seat now reads the neighbouring cells' plans too, so a way
+  on a cell's edge stands clear of a river that is only in the next plan, and a river's bed thins away round ways, verges and
+  junction patches as really laid (`LayoutRivers.KeepBedOffWays`). `tools/layer-scan.py` reads the plans, so it still lists
+  these overlaps. Ways can still follow a river's line and hide it (to-do `bug-ways-on-top-of-rivers`).
 - **Not yet:** where rivers join, their water still overlaps (a first try at cutting it is switched off:
   `LayoutRivers.ShapeConfluences`); paths and beds end at the fine cells' edge (about 250 m).
 
