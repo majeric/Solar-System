@@ -2,6 +2,17 @@
 
 namespace Layout
 {
+	/// Where the join tiles are used while they are tried out (docs/world-tiles.md, step 2)
+	[System.Serializable]
+	public struct TileSettings
+	{
+		[Tooltip("Use the join tiles in one province, with today's joins everywhere else; off, every join is today's")]
+		public bool Use;
+
+		[Tooltip("The province (region number) that uses them")]
+		public int Province;
+	}
+
 	/// One planet's world layout settings, every layer's in one asset kept in git beside the planet's shape and shading,
 	/// so the plan is the same on every machine and is remade from what is saved here. Edited in the World Layout
 	/// window (Heliopause > World Layout); each layer's bake reads its part
@@ -66,5 +77,8 @@ namespace Layout
 
 		[Header("16. Inside settlements")]
 		public StreetSettings streets = StreetSettings.Default;
+
+		[Header("17. Join tiles")]
+		public TileSettings tiles;
 	}
 }

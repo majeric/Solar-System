@@ -10,6 +10,9 @@ namespace Layout
 	{
 		public static string PathFor(string body) => $"{WorldHeightsBaker.Folder}/{body} Cells Plan.pack";
 
+		/// Set, Cut only surveys the join tiles (all provinces at once) and hands them here, saving nothing
+		public static System.Action<TilePicks> TileSurvey;
+
 		public static List<CellPlan> Cut(string bodyName)
 		{
 			WorldCells cells = WorldCellsBaker.Load(bodyName);
@@ -78,8 +81,8 @@ namespace Layout
 					int n = edit.points.Length;
 					CellPiece piece = new CellPiece
 					{
-						kind = corridor.kind, margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin, points = new Vector2[n],
-						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height, bore = edit.bore,
+						kind = corridor.kind, margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin, firstPoint = first, points = new Vector2[n],
+						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height, editCeiling = edit.ceiling, bore = edit.bore,
 					};
 					for (int i = 0; i < n; i++)
 					{
@@ -93,6 +96,20 @@ namespace Layout
 					plan.pieces.Add(piece);
 				}
 			}
+			// The turnouts, each in the cell it stands in
+			foreach (Node node in corridors.Nodes)
+			{
+				if (node.kind == NodeKind.Turnout)
+				{
+					CellPlan plan = plans[cells.CellAt(node.centre)];
+					Vector2 centre = CellPlan.ToLocal(plan.seed, node.centre);
+					plan.turnouts.Add(new CellTurnout
+					{
+						centre = centre, along = (CellPlan.ToLocal(plan.seed, node.centre + node.along * 10) - centre).normalized, level = node.level, side = node.side, radius = node.legRadius,
+					});
+				}
+			}
+
 			// The railway portals: to every cell their ground reaches, and built by the cell each stands in
 			foreach (PadEdit portal in edits.Pads)
 			{
@@ -216,8 +233,23 @@ namespace Layout
 			}
 
 			ClaimRules rules = LayoutSettingsAssets.For(bodyName).claimRules ?? ClaimRules.Default;
-			Sides(plans, cells, lanes, climate, shore, claims, laneSettings, rules, laneTrims);
-			Crossings(plans, lanes, WorldHeightsBaker.Load(bodyName), laneSettings.FordWidth, laneSettings.LaneWidth, laneSettings.SquareSine, laneSettings.BridgeFrom);
+			WorldHeights worldHeights = WorldHeightsBaker.Load(bodyName);
+			Crossings(plans, lanes, worldHeights, laneSettings.FordWidth, laneSettings.LaneWidth, laneSettings.SquareSine, laneSettings.BridgeFrom);
+			// The tiles before the borders and features, so they keep off them
+			TileSettings tileSettings = LayoutSettingsAssets.For(bodyName).tiles;
+			TilePicks picks = null;
+			if (TileSurvey != null)
+			{
+				TileSurvey(new TilePicker(plans, cells, lanes, worldHeights, rules, laneSettings, laneTrims).Survey());
+				return plans;
+			}
+			if (tileSettings.Use)
+			{
+				picks = new TilePicker(plans, cells, lanes, worldHeights, rules, laneSettings, laneTrims).Pick(tileSettings.Province);
+				Apply(picks, plans, cells);
+				Debug.Log("Join tiles, " + picks.Report(tileSettings.Province));
+			}
+			Sides(plans, cells, lanes, climate, shore, claims, laneSettings, rules, laneTrims, picks);
 
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)
@@ -321,13 +353,37 @@ namespace Layout
 
 		private static HashSet<int> Reached(WorldCells cells, Vector3 a, Vector3 b, float reach) => WorldGroundEdits.Reached(cells, a, b, reach);
 
+		/// Writes what the picker chose into the plans: each tile to the cells its claim reaches, each lane's cuts to the
+		/// cell that lays it, and the crossings it took over out of theirs
+		private static void Apply(TilePicks picks, List<CellPlan> plans, WorldCells cells)
+		{
+			foreach (CellTile tile in picks.Tiles)
+			{
+				int home = cells.CellAt(tile.at);
+				HashSet<int> reached = Reached(cells, tile.at, tile.at, tile.clear);
+				reached.Add(home);
+				foreach (int c in reached)
+				{
+					plans[c].tiles.Add(tile.CopyFor(c == home));
+				}
+			}
+			foreach ((int cell, CellWayGap gap) in picks.Gaps)
+			{
+				plans[cell].wayGaps.Add(gap);
+			}
+			foreach ((int cell, CellCrossing crossing) in picks.Crossings)
+			{
+				plans[cell].crossings.Remove(crossing);
+			}
+		}
+
 		/// Every cell's side of each edge and the features where lanes meet (LaneSides): along a lane a farmed cell lines
 		/// its side with its own border, the whole way, at the corners or not at all, and one of its lane sides has a gap
 		/// into it; between two fields with no lane the lower-numbered cell's border stands on the edge, now and then
 		/// with a gap; where three or more lanes meet a signpost or a tree, and now and then a tree at a lane's bend, on
 		/// the lowest-numbered land cell there
 		private static void Sides(List<CellPlan> plans, WorldCells cells, WorldLanes lanes, WorldClimate climate, WorldShore shore, WorldClaims claims,
-			LaneSettings settings, ClaimRules rules, Dictionary<(int corner, int other), float> townTrims)
+			LaneSettings settings, ClaimRules rules, Dictionary<(int corner, int other), float> townTrims, TilePicks picks)
 		{
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
 			List<int> none = new List<int>();
@@ -378,6 +434,12 @@ namespace Layout
 				foreach (int corner in new[] { lanes.Edges[e].from, lanes.Edges[e].to })
 				{
 					Vector3Int key = NodeKey(lanes.NodeAt(cells, corner), plans);
+					// (a tile's node has no patch, and a lane's end given up isn't part of the one that's left)
+					int far = corner == lanes.Edges[e].from ? lanes.Edges[e].to : lanes.Edges[e].from;
+					if (picks != null && (picks.Tiled.Contains(key) || picks.Dropped.Contains((corner, far))))
+					{
+						continue;
+					}
 					if (!lanesOf.TryGetValue(key, out List<(int, int)> list))
 					{
 						lanesOf[key] = list = new List<(int, int)>();
@@ -575,7 +637,8 @@ namespace Layout
 				for (float s = from; s <= to + 1e-3f; s += Sample)
 				{
 					float at = Mathf.Min(s, to);
-					bool blocked = !claims.Allows(plan.ToWorld(Vector2.Lerp(start, end, at / length)), -1, Occupant.Border, rules, lines, spots);
+					bool blocked = !claims.Allows(plan.ToWorld(Vector2.Lerp(start, end, at / length)), -1, Occupant.Border, rules, lines, spots) ||
+					               !rules.TilesAllow(plan, Vector2.Lerp(start, end, at / length), Occupant.Border);
 					if (!blocked && float.IsNaN(openFrom))
 					{
 						openFrom = at;
@@ -597,7 +660,7 @@ namespace Layout
 		}
 
 		/// A town way's end as a node, to the centimetre (the streets layer gives ways that meet the same end point)
-		private static Vector3Int NodeKey(Vector3 point, List<CellPlan> plans)
+		public static Vector3Int NodeKey(Vector3 point, List<CellPlan> plans)
 		{
 			Vector3 p = point.normalized * (plans.Count > 0 ? plans[0].seed.magnitude : 1) * 100;
 			return new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));

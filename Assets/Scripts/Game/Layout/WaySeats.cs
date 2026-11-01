@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
+using Heliopause.GeometryNodes;
 using UnityEngine;
 
 namespace Layout
@@ -14,6 +15,9 @@ namespace Layout
 
 		/// A crossing's approach, whose level the crossing itself sets: over any stretch of way overlapping it
 		public bool firm;
+
+		/// A tile's middle where the seat lies on a flat tile's plane rather than the planet's curve; zero: it follows the curve
+		public Vector3 flatOn;
 	}
 
 	/// The ground the ways sit on (Majeric, 2026-10-30: "this bridge doesn't join seamlessly to the path"): a way's
@@ -24,7 +28,7 @@ namespace Layout
 	public class WaySeats
 	{
 		private const int Magic = 0x53575049; // "IPWS"
-		private const int Version = 2;
+		private const int Version = 3;
 
 		/// How far a seat runs past the way's edges before it starts to blend back (m), and how far it blends
 		private const float Shoulder = 1, Blend = 3;
@@ -40,6 +44,15 @@ namespace Layout
 
 		/// How sharply a seat stops under a crossing's end (m)
 		private const float Abutment = 1;
+
+		/// A tile's ground blends back over at least this, at most that (m), in these steps: as short as keeps the blend's
+		/// lean off the ground's own under BankLean (1 in 5). A short blend read as a crop circle from above and, on a
+		/// crossing's narrow seats, as a black bank and a bright one (Majeric's step 2 renders, 2026-10-31)
+		private const float ShortestBlend = 10, LongestBlend = 48, BlendStep = 4, BankLean = 0.2f;
+
+		/// How much a metre of another edit (a railway's bank, a river's channel, a terrace) makes a tile's blend give way to
+		/// it, so a long blend doesn't lift what those built. Never its full hold: a tile's own ground stays level
+		private const float GiveWay = 8;
 
 		/// A chunk of a way by a river, in the way's own 2 m steps
 		private const int ChunkSteps = 3;
@@ -59,27 +72,41 @@ namespace Layout
 			Vector3 ap = point - seat.a;
 			if (length < 0.01f)
 			{
-				level = seat.levelA;
+				level = seat.levelA + Rise(seat, point);
 				return Mathf.SmoothStep(0, 1, 1 - Mathf.Clamp01((ap.magnitude - seat.half) / Mathf.Max(0.01f, seat.sides)));
 			}
 			float along = Vector3.Dot(ap, ab) / length;
 			float across = Mathf.Sqrt(Mathf.Max(0, ap.sqrMagnitude - along * along));
 			float past = along < 0 ? -along / Mathf.Max(0.01f, seat.endA) : along > length ? (along - length) / Mathf.Max(0.01f, seat.endB) : 0;
 			float side = 1 - Mathf.Clamp01((across - seat.half) / Mathf.Max(0.01f, seat.sides));
-			level = Mathf.Lerp(seat.levelA, seat.levelB, along / length);
+			level = Mathf.Lerp(seat.levelA, seat.levelB, along / length) + Rise(seat, point);
 			return Mathf.SmoothStep(0, 1, side * (1 - Mathf.Clamp01(past)));
 		}
 
-		/// A point's height with the seats reaching it, over what the other edits made. Where seats overlap they blend by how
-		/// far each holds, a crossing's approach over the rest and the highest of those over the lower (each was worked
-		/// out from one cell's plan, which may not hold the river next door), smoothly, so no step shows
-		public static float Apply(Vector3 point, float height, List<WaySeat> seats)
+		/// How far a tile's flat plane stands over the planet's curve at a point: 3 cm at 20 m, which would show at a socket
+		private static float Rise(in WaySeat seat, Vector3 point) => seat.flatOn == Vector3.zero ? 0 : (point - seat.flatOn).sqrMagnitude / (2 * point.magnitude);
+
+		/// A point's height with the seats reaching it, over what the other edits made of the ground (natural: the ground
+		/// before them). Where seats overlap they blend by how far each holds, a crossing's approach over the rest and the
+		/// highest of those over the lower (each was worked out from one cell's plan, which may not hold the river next
+		/// door), smoothly, so no step shows. Tiles' seats then pull on the result, each by hold / (1 - hold) against the ground's
+		/// one: alone that is plain Lerp by its hold; together any order gives the same, with no ring where two long blends
+		/// overlap, and a tile's own ground, holding fully, wins outright
+		public static float Apply(Vector3 point, float height, float natural, List<WaySeat> seats)
 		{
-			float most = 0, weight = 0, sum = 0, first = float.NaN;
+			float most = 0, weight = 0, sum = 0, first = float.NaN, tilePull = 0, tileSum = 0;
+			float moved = Mathf.Min(1, Mathf.Abs(height - natural));
 			foreach (WaySeat seat in seats)
 			{
 				float hold = Hold(seat, point, out float level);
-				if (hold > 0)
+				if (hold > 0 && seat.flatOn != Vector3.zero)
+				{
+					hold = Mathf.Pow(hold, 1 + GiveWay * moved);
+					float tile = hold / Mathf.Max(FullHold, 1 - hold);
+					tilePull += tile;
+					tileSum += tile * level;
+				}
+				else if (hold > 0)
 				{
 					first = float.IsNaN(first) ? level : first;
 					float pull = hold * Mathf.Exp(Mathf.Clamp(level - first, -6, 6) * 2) * (seat.firm ? Firm : 1);
@@ -88,20 +115,39 @@ namespace Layout
 					sum += pull * level;
 				}
 			}
-			return most > 0 ? Mathf.Lerp(height, sum / weight, most) : height;
+			height = most > 0 ? Mathf.Lerp(height, sum / weight, most) : height;
+			return tilePull > 0 ? (height + tileSum) / (1 + tilePull) : height;
 		}
 
 		/// How much more a crossing's approach counts than a stretch of way
 		private const float Firm = 1e8f;
 
+		/// As near to holding fully as a tile's pull counts
+		private const float FullHold = 1e-6f;
+
 		/// The seats reaching each cell
+		private const int RoundSamples = 24;
+
 		public List<WaySeat>[] ByCell(WorldCells cells)
 		{
 			List<WaySeat>[] byCell = new List<WaySeat>[cells.Count];
 			foreach (WaySeat seat in Seats)
 			{
 				float reach = seat.half + seat.sides + Mathf.Max(seat.endA, seat.endB);
-				foreach (int c in WorldGroundEdits.Reached(cells, seat.a, seat.b, reach))
+				HashSet<int> reached = WorldGroundEdits.Reached(cells, seat.a, seat.b, reach);
+				if (seat.a == seat.b)
+				{
+					// A round seat: a corner of a cell can poke in between the few points Reached tries
+					Vector3 up = seat.a.normalized, right = Vector3.Cross(up, Vector3.up).normalized, forward = Vector3.Cross(right, up);
+					for (int i = 0; i < RoundSamples; i++)
+					{
+						float angle = i * 2 * Mathf.PI / RoundSamples;
+						Vector3 outward = right * Mathf.Cos(angle) + forward * Mathf.Sin(angle);
+						reached.Add(cells.CellAt(seat.a + outward * seat.half));
+						reached.Add(cells.CellAt(seat.a + outward * reach));
+					}
+				}
+				foreach (int c in reached)
 				{
 					(byCell[c] ??= new List<WaySeat>()).Add(seat);
 				}
@@ -122,6 +168,13 @@ namespace Layout
 				CellPlan plan = prepared.plan;
 				float radius = plan.seed.magnitude;
 				List<Vector3> d = prepared.directions;
+				foreach (CellTile tile in plan.tiles)
+				{
+					if (tile.own)
+					{
+						TileSeats(tile, seats, heights);
+					}
+				}
 
 				// The ground a point of a way wants: its own, or clear of the river's water
 				float Level(Vector3 p, float beyond = Shoulder + Blend + Approach)
@@ -204,6 +257,74 @@ namespace Layout
 			return new WaySeats(seats.ToArray());
 		}
 
+		/// The ground a join tile stands on (docs/world-tiles.md), level on its plane, blending outward, over everything else
+		/// there: all of it for a tile on open ground; a crossing's two approaches, whatever it crosses left alone
+		private static void TileSeats(CellTile tile, List<WaySeat> seats, WorldHeights heights)
+		{
+			TileDefinition kind = TileKit.All[tile.kind];
+			TileShape shape = kind.Shape;
+			float radius = shape.Radius;
+			if (kind.Channel == null)
+			{
+				List<(Vector3 from, Vector3 outward)> rim = new List<(Vector3, Vector3)>();
+				Vector3 right = Vector3.Cross(tile.at.normalized, tile.forward);
+				for (int i = 0; i < 16; i++)
+				{
+					float angle = i * 22.5f * Mathf.Deg2Rad;
+					Vector3 outward = tile.forward * Mathf.Cos(angle) + right * Mathf.Sin(angle);
+					rim.Add((tile.at + outward * (radius + Shoulder), outward));
+				}
+				float sides = BlendFor(tile.level, rim, heights);
+				seats.Add(new WaySeat { a = tile.at, b = tile.at, half = radius + Shoulder, sides = sides, levelA = tile.level, levelB = tile.level, endA = sides, endB = sides, firm = true, flatOn = tile.at });
+				return;
+			}
+			float from = kind == TileKit.LaneBridge ? TileKit.BridgeDeck / 2 : TileKit.CrossingPanels / 2;
+			foreach (float way in new[] { 1f, -1f })
+			{
+				Vector3 a = (tile.at + tile.forward * (way * from)).normalized * tile.at.magnitude, b = (tile.at + tile.forward * (way * shape.Apothem)).normalized * tile.at.magnitude;
+				Vector3 across = Vector3.Cross(tile.at.normalized, tile.forward), past = tile.forward * way;
+				float half = Socket.Lane.HalfWidth + Shoulder;
+				float sides = BlendFor(tile.level, new List<(Vector3, Vector3)> { (a + across * half, across), (a - across * half, -across), (b + across * half, across), (b - across * half, -across), (b, past) }, heights);
+				seats.Add(new WaySeat { a = a, b = b, half = Socket.Lane.HalfWidth + Shoulder, sides = sides, levelA = tile.level, levelB = tile.level, endA = Abutment, endB = sides, firm = true, flatOn = tile.at });
+			}
+		}
+
+		/// The shortest blend from a level out to the ground along these lines that leans no more than BankLean off the
+		/// ground's own lean anywhere, as Hold's smooth step shapes it; the longest there is if none does
+		private static float BlendFor(float level, List<(Vector3 from, Vector3 outward)> lines, WorldHeights heights)
+		{
+			for (float blend = ShortestBlend; blend < LongestBlend; blend += BlendStep)
+			{
+				if (LeansWithin(level, lines, blend, heights))
+				{
+					return blend;
+				}
+			}
+			return LongestBlend;
+		}
+
+		private static bool LeansWithin(float level, List<(Vector3 from, Vector3 outward)> lines, float blend, WorldHeights heights)
+		{
+			const int Samples = 12;
+			float step = blend / Samples;
+			foreach ((Vector3 from, Vector3 outward) in lines)
+			{
+				float was = 0;
+				for (int i = 0; i <= Samples; i++)
+				{
+					float t = i / (float)Samples;
+					// How far the blend stands off the ground here: its lean is how fast that changes
+					float off = (level - heights.HeightAt(from + outward * (t * blend))) * (1 - Mathf.SmoothStep(0, 1, t));
+					if (i > 0 && Mathf.Abs(off - was) > BankLean * step)
+					{
+						return false;
+					}
+					was = off;
+				}
+			}
+			return true;
+		}
+
 		public byte[] ToBytes()
 		{
 			using MemoryStream stream = new MemoryStream();
@@ -224,6 +345,9 @@ namespace Layout
 					writer.Write(f);
 				}
 				writer.Write(seat.firm);
+				writer.Write(seat.flatOn.x);
+				writer.Write(seat.flatOn.y);
+				writer.Write(seat.flatOn.z);
 			}
 			writer.Flush();
 			return stream.ToArray();
@@ -244,7 +368,7 @@ namespace Layout
 				{
 					a = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), b = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
 					half = reader.ReadSingle(), sides = reader.ReadSingle(), levelA = reader.ReadSingle(), levelB = reader.ReadSingle(), endA = reader.ReadSingle(), endB = reader.ReadSingle(),
-					firm = reader.ReadBoolean(),
+					firm = reader.ReadBoolean(), flatOn = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
 				};
 			}
 			return new WaySeats(seats);

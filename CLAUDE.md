@@ -30,10 +30,9 @@ you add small, correct and up to date; fix it when it turns out wrong.
 
 - **Interactive developer mode** (Majeric is here, talking with you): Majeric asks, you build it, **Majeric tests
   it**. Don't run your own tests, fly-overs or screenshots; implement, compile, say "ready to test" and what to look
-  for. Once Majeric is happy, you may ask to build, set up or run automated tests before committing.
-- **Independent agent mode** (Majeric is away, e.g. asleep, and has left you work): test judiciously. Don't spend
-  tokens testing every micro step; make a substantive change, then test it. Adjust how often you test until it
-  balances the cost of fixing bugs found late against overspending tokens on testing.
+  for.
+- **Independent agent mode** (Majeric is away, e.g. asleep, and has left you work): build and compile, and leave testing until
+  Majeric gives permission (see the testing rule under Testing).
 
 - **Check with Majeric before non-essential extras.** Before doing work beyond the explicit request that is not
   necessary to complete it, briefly explain the extra task and wait for approval. This includes optional features,
@@ -88,13 +87,34 @@ Majeric often plays while agents work, and several agents may share the one edit
    **Auto-refresh is off** (Majeric, 2026-10-01): the editor doesn't see changed files until refreshed. The test scripts,
    `gn-examples` and `play` refresh and compile first by themselves; before anything else (a render, an eval of new
    code), run `python tools/unity.py compile`. If the editor doesn't answer, it may be busy, not playing: wait and ask again.
-4. **Type-check without the editor:** `python tools/typecheck.py` compiles every assembly (the Geometry Nodes package's GeometryNodes and GeometryNodes.Editor, the game's Heliopause.GeometryNodes and .Editor, and Assembly-CSharp and -Editor) with Roslyn outside
+4. **Agents play unfocused** (Majeric, 2026-10-31): entering play mode, set Play Unfocused first (`UnityEditor.PlayModeWindow.SetPlayModeFocused(false)`), so the editor doesn't take the keyboard from whatever Majeric is doing. `unity.py play` does this; anything else that enters play must too.
+5. **Type-check without the editor:** `python tools/typecheck.py` compiles every assembly (the Geometry Nodes package's GeometryNodes and GeometryNodes.Editor, the game's Heliopause.GeometryNodes and .Editor, and Assembly-CSharp and -Editor) with Roslyn outside
    Unity, new files included. Use it before touching the editor.
    For Geometry Nodes, `python tools/geonodes-harness.py <file.cs>` also runs node code outside Unity for real
    numbers (see the `geometry-nodes` skill).
-5. See the `unity-editor-ops` skill for the eval limits, running long jobs, compiling, renders and play-mode tests.
+6. See the `unity-editor-ops` skill for the eval limits, running long jobs, compiling, renders and play-mode tests.
 
 ## Testing
+
+**The testing rule** (Majeric, 2026-10-31; it overrides everything else in this file and every skill, and binds every agent):
+
+1. **No new test and no test run without Majeric's express permission.** Each time. A brief or a to-do item doesn't count.
+2. **Give an estimate of how long it will take when asking,** whether creating a test or running one.
+3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits. A test still going at
+   5 minutes is ended there and then, whatever state it's in, and reported as cut short with what it had shown.
+4. **A new feature gets at most a test that takes 5 minutes to run.**
+
+**Why:** testing was eating Majeric's time and machine without moving the game forward. One rail agent ran for over 90
+minutes, much of it repeated play sessions, for fixes much smaller than that. There's one shared editor, so every run
+blocked Majeric and the other agents. Majeric was there to look, yet briefs gave agents long lists of proof to meet, which
+kept them running. A flaky test took much of that time and was probably a false alarm, while Majeric found the real
+problems faster by riding the train and looking. Majeric asked for faster testing twice, and it took "stop" to end it.
+So these rules put the decision with Majeric: they choose what gets tested, they know the cost up front, and nothing can
+run away for hours.
+
+All automated tests and their scripts were deleted at Majeric's request on 2026-10-31 (`e8272c1`; `461d43a` has them). Lines
+below and in skills that call for them no longer apply: they describe how to set up a test once Majeric has allowed one.
+Compiling and `python tools/typecheck.py` are not tests.
 
 - Physics tests are for changes to **how physics works** (the player, the ship, vehicles, frames, gravity, contacts
   code). New geometry, colliders, places or visuals are not a physics change: no physics test (Majeric, 2026-09-30).
@@ -121,7 +141,7 @@ Majeric often plays while agents work, and several agents may share the one edit
 - **Art from code or CC0 packs only**; never AI model generators. The style is Quaternius's middle ground: low poly,
   flat colours, stylised but not toy-like. Textured realistic packs and chunky cartoon kits are both out. See the
   `asset-sourcing` skill.
-- **Every place has a hero item** (Majeric, 2026-10-01): one thing that answers "why am I here?". In a forest, an
+- **Places have hero items, not every cell** (Majeric, 2026-10-31: "I think I over stated my 'hero' rule given that Voronoi cells are as small as they are. They all don't have to have hero items. Only some."). A hero item is one thing that answers "why am I here?" (2026-10-01). In a forest, an
   unusual tree; in a city, a stand-out building. Generated places pick theirs on purpose, not by chance.
 - Organic surfaces use Humble Abode's dappled noise texturing (the Earth shader's look).
 - Fair Weather's brief: a hard-SF megastructure holding a soft, optimistic solarpunk civilisation (white curved

@@ -24,7 +24,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		public static readonly string[] Names =
 		{
-			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Bore", "Rail Hill Portal", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
+			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Tall Pier", "Rail Pier Head", "Rail Bore", "Rail Hill Portal", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
 			"Lane Bridge", "Rail Level Crossing",
 		};
 
@@ -62,6 +62,8 @@ namespace Heliopause.GeometryNodes.Editor
 			Add("Rail Viaduct", ViaductGraph);
 			Add("Rail Viaduct Deck", ViaductDeckGraph);
 			Add("Rail Pier", PierGraph);
+			Add("Rail Tall Pier", TallPierGraph);
+			Add("Rail Pier Head", PierHeadGraph);
 			Add("Rail Bore", BoreGraph);
 			Add("Rail Hill Portal", HillPortalGraph);
 			Add("Rail Mountain Portal", MountainPortalGraph);
@@ -255,11 +257,31 @@ namespace Heliopause.GeometryNodes.Editor
 		/// reach the ground
 		private static void PierGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Pier Columns", PierColumns), Plain), "Geometry");
 
-		/// The deck: a tray section with parapets, and a planted strip each side of the ballast
+		/// A tall viaduct's tower (Layout.RailPiers): three white tiers a metre tall in all, hanging from the deck's underside
+		/// (the origin), a copy of it scaled to reach the ground, so a tall tower has tall tiers
+		private static void TallPierGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Tower Tiers", TowerTiers), Plain), "Geometry");
+
+		private static GraphBuilder.NodeRef TowerTiers(GraphBuilder b) => Join(b, BoxAt(b, new Vector3(4.4f, 0.5f, 2.6f), new Vector3(0, -0.25f, 0), Concrete).Label("Top tier"),
+			BoxAt(b, new Vector3(5.8f, 0.3f, 3.6f), new Vector3(0, -0.65f, 0), Concrete).Label("Middle tier"), BoxAt(b, new Vector3(7.4f, 0.2f, 4.8f), new Vector3(0, -0.9f, 0), Concrete).Label("Foot tier"));
+
+		/// The girder a tower carries, 60 m long and deepest over the tower (haunched, as a balanced cantilever is), its top at
+		/// the deck's underside: the deck alone can't span so far
+		private static void PierHeadGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Haunched Girder", HaunchedGirder), Plain), "Geometry");
+
+		private static GraphBuilder.NodeRef HaunchedGirder(GraphBuilder b)
+		{
+			const float half = 30, shallow = 0.6f, deep = 5, haunch = 4;
+			GraphBuilder.NodeRef across = Path(b, new[] { new Vector3(-2.4f, 0, 0), new Vector3(2.4f, 0, 0) });
+			GraphBuilder.NodeRef side = Poly(b, -half, 0, half, 0, half, -shallow, haunch, -deep, -haunch, -deep, -half, -shallow);
+			return Paint(b, Sweep(b, across, side), Concrete).Label("Girder");
+		}
+
+		/// The deck: a slab and two parapets, and a planted strip each side of the ballast. Three closed sections rather than one
+		/// tray: a sweep's end cap is a fan, which across a tray's concave section stood a wall over the track at every run's end
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
-			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Poly(b, -3f, 0.55f, -2.8f, 0.55f, -2.8f, -0.05f, 2.8f, -0.05f, 2.8f, 0.55f, 3f, 0.55f, 3f, -DeckDepth, -3f, -DeckDepth)), Concrete), Plain)
+			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f, 0.55f), Rect(b, 2.8f, 3f, -0.05f, 0.55f))), Concrete), Plain)
 				.Label("Deck with parapets");
 			GraphBuilder.NodeRef planting = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f, 0.12f))), Grass), Dappled)
 				.Label("Planted deck edges");

@@ -28,6 +28,9 @@ public class ElevatorSeat : Interactable
 
 	protected override bool Holds => Occupied == this;
 
+	/// Looked at like every seat (Interactable.SeatPoint): the eye is the seat's, whichever way it was last turned
+	protected override Transform SeatPoint => eye;
+
 	protected override void ShowInteractMessage()
 	{
 		GameUI.DisplayInteractionInfo(Occupied == this ? "Press F to stand up" : "Press F to sit");

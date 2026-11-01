@@ -41,6 +41,12 @@ namespace Layout
 		/// A line that ends in a bore comes out to the daylight this far before its end (m)
 		public const float OpenAtEnd = 40;
 
+		/// A line stays in the open this far from where it meets others (m), unless the bore carries on through the meeting:
+		/// by then a leg leaving at a turnout is well clear of the line it left, so each portal has its own cutting. A bore
+		/// never carries on through a station, and a line alone on its side of one opens only past its own platform and
+		/// turnouts (Corridor.startClear): a platform needs open air, and a further opening is only a deeper cutting
+		public const float OpenAtMeeting = 200;
+
 		/// Another line's end this near (m) meets this one, and may carry the bore on
 		private const float Meets = 20;
 
@@ -94,8 +100,8 @@ namespace Layout
 					System.Array.Fill(bore, true, from, to - from + 1);
 				}
 			});
-			bool first = LongEnd(line, 0, heights, settings) && Carried(corridor, 0, corridors, heights, settings);
-			bool last = LongEnd(line, n - 1, heights, settings) && Carried(corridor, n - 1, corridors, heights, settings);
+			bool first = !line.startStation && LongEnd(line, 0, heights, settings) && Carried(corridor, 0, corridors, heights, settings);
+			bool last = !line.endStation && LongEnd(line, n - 1, heights, settings) && Carried(corridor, n - 1, corridors, heights, settings);
 			Runs(bore, true, (from, to) =>
 			{
 				bool carried = from == 0 && first || to == n - 1 && last;
@@ -104,15 +110,33 @@ namespace Layout
 					System.Array.Fill(bore, false, from, to - from + 1);
 				}
 			});
-			for (int i = 0; i < n && !first && along[i] < OpenAtEnd; i++)
+			float openFirst = line.startStation ? line.startClear : MeetsAnother(corridor, 0, corridors) ? OpenAtMeeting : OpenAtEnd;
+			float openLast = line.endStation ? line.endClear : MeetsAnother(corridor, n - 1, corridors) ? OpenAtMeeting : OpenAtEnd;
+			for (int i = 0; i < n && !first && along[i] < openFirst; i++)
 			{
 				bore[i] = false;
 			}
-			for (int i = n - 1; i >= 0 && !last && along[n - 1] - along[i] < OpenAtEnd; i--)
+			for (int i = n - 1; i >= 0 && !last && along[n - 1] - along[i] < openLast; i--)
 			{
 				bore[i] = false;
 			}
 			return bore;
+		}
+
+		/// Whether another line's end meets a line's end here
+		private static bool MeetsAnother(int corridor, int end, WorldCorridors corridors)
+		{
+			Vector3 at = corridors.Corridors[corridor].points[end];
+			for (int k = 0; k < corridors.Corridors.Length; k++)
+			{
+				Corridor other = corridors.Corridors[k];
+				if (k != corridor && WorldCorridors.IsRailway(other.kind) && other.track != null &&
+				    ((other.points[0] - at).sqrMagnitude < Meets * Meets || (other.points[other.points.Length - 1] - at).sqrMagnitude < Meets * Meets))
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		private static bool Deep(Corridor line, int i, WorldHeights heights, RouteSettings settings) => line.track[i] - heights.HeightAt(line.points[i]) <= -settings.TunnelFrom;

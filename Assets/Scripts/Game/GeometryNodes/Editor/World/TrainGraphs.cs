@@ -26,7 +26,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public const float CarLength = 20f, CarPitch = 21f, NoseEnd = 12.6f;
 		public const float FloorTop = 0.95f, OuterX = 1.45f, InnerX = 1.30f, CeilingY = 3.10f, DoorHalf = 0.70f, DoorTop = 3.05f, DoorTravel = 1.55f;
 
-		private const float SlabBottom = 0.62f, SlabTop = 0.93f, SillTop = 1.55f, WindowTop = 2.60f, WallTop = 3.30f, CabFront = 10.6f;
+		private const float SlabBottom = 0.62f, SlabTop = 0.93f, SillTop = 1.30f, WindowTop = 2.80f, WallTop = 3.30f, CabFront = 10.6f;
 		private static readonly Color Underframe = new(0.40f, 0.42f, 0.45f);
 		private static readonly Color Deck = new(0.66f, 0.54f, 0.40f);
 		private static readonly Color SeatCloth = new(0.27f, 0.52f, 0.50f);
@@ -342,7 +342,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				foreach ((float from, float to) in plan.Solids())
 				{
-					list.Add(Sd(s, InnerX - 0.03f, InnerX, FloorTop, 1.50f, from + 0.05f, to - 0.05f, CutWood));
+					list.Add(Sd(s, InnerX - 0.03f, InnerX, FloorTop, SillTop - 0.03f, from + 0.05f, to - 0.05f, CutWood));
 				}
 			}
 			return list;
@@ -494,10 +494,10 @@ namespace Heliopause.GeometryNodes.Editor
 				foreach ((float from, float to) in plan.Windows.Where(w => w.To < 10f - 0.1f && w.To - w.From < 3f))
 				{
 					float a = from - 0.15f, c = to + 0.15f;
-					list.Add(Sd(s, 0.80f, 1.28f, 2.62f, 2.65f, a, c, Metal));
-					list.Add(Sd(s, 0.78f, 0.82f, 2.65f, 2.75f, a, c, Metal));
-					list.Add(Sd(s, 0.80f, 1.28f, 2.55f, 2.62f, a, a + 0.04f, Metal));
-					list.Add(Sd(s, 0.80f, 1.28f, 2.55f, 2.62f, c - 0.04f, c, Metal));
+					list.Add(Sd(s, 0.80f, 1.28f, 2.82f, 2.85f, a, c, Metal));
+					list.Add(Sd(s, 0.78f, 0.82f, 2.85f, 2.95f, a, c, Metal));
+					list.Add(Sd(s, 0.80f, 1.28f, 2.75f, 2.82f, a, a + 0.04f, Metal));
+					list.Add(Sd(s, 0.80f, 1.28f, 2.75f, 2.82f, c - 0.04f, c, Metal));
 				}
 			}
 			return list;

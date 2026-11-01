@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Body for the Crew</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Crew &middot; the astronaut, animated</span>
+</nav>
+
+<header class="hero">
+  <img src="img/hub/crew.jpg" alt="The ship's cabin in the game, looking forward along the aisle past the consoles">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Crew</div>
+    <h1>A Body for the Crew</h1>
+    <p class="dek">A stand-in astronaut became Quaternius's spacesuit with a library of animations, and the first thing the animations showed was an avatar with its arms 70 degrees off. Then the crew had to float.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>70&deg;</b><span>the arms' error in the first avatar</span></div>
+      <div><b>27&deg;</b><span>the suit's own pelvis twist at rest</span></div>
+      <div><b>6 / 10 m/s</b><span>walk and run, feet matched</span></div>
+      <div><b>0.62 m</b><span>the pilot's cushion, from 1.38 m</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Graphics/Models/Spacesuit.controller</code> &middot; <code>Game/Editor/HumanoidTPose.cs</code> &middot; <code>Game/Controllers/PlayerController.cs</code> &middot; <code>Game/SuitPalette.cs</code> &middot; Quaternius's Astronaut and Universal Animation Library (CC0)</p>
+
+    <h2>A crew needs bodies</h2>
+    <p>The ship had four seats and, in <a href="crew.html">A Crew of Four, Built</a>, four players to fill them. The astronaut that walked about was still a stand-in. On 2 October the player became Quaternius's Astronaut (CC0): a spacesuit with its own idle, walk and run animations and a Suit Colours setting, so each player could be recoloured. Majeric also asked for every trace of Meshy, an AI model generator, to be removed, since the project's art rule is code or CC0 only. The Meshy prefab, controller, material and folders went that day.</p>
+    <p>The next day the suit got Quaternius's Universal Animation Library (CC0): idle, walk, jog, sprint, jump, sitting at a station and driving at the pilot's seat. Matching clips to a different character is called retargeting, and that is where the work was.</p>
+
+    <h2>Arms 70 degrees off</h2>
+    <p>Unity retargets with an <em>avatar</em>, which maps a model's bones to a standard humanoid. The avatar's most important part is its reference pose, the T-pose, because every clip is written as an offset from it. Whatever is wrong in the T-pose is wrong in every clip.</p>
+    <p>The spacesuit's own rest pose was a stance: pelvis turned 27 degrees, one leg turned out 55, one foot ahead. An avatar built from that made every walk twist and splay, and the arms were 70 degrees off where they should be. The fix was to stop trusting the model's pose and build the avatar from a clean one. A small editor tool (<code>HumanoidTPose</code>) poses a copy of the suit bone by bone: hips square, legs straight down with toes forward, soles on the floor, arms out with palms down, fingers straight. It builds the avatar from that. Spine, head, shoulders and thumbs keep the model's own rest.</p>
+    <p>The lesson went into the project's <code>character-animation</code> skill: look at the T-pose clip on the model from the side first. Legs straight and together, nothing twisted, before looking at any walk.</p>
+
+    <h2>Making the feet match the ground</h2>
+    <p>The library's clips are drawn in place, and each was made for one ground speed. If the feet slide, the animation is playing at the wrong rate for the speed the astronaut moves. So each clip's blend threshold is its stride speed (how fast a planted toe moves back), and its playback rate is the game's speed over its stride speed. The game's speeds were retuned along the way:</p>
+    <div class="tablewrap"><table class="rules">
+      <tr><th>Clip</th><th>Stride speed (m/s)</th></tr>
+      <tr><td>Walk</td><td>0.93</td></tr>
+      <tr><td>Jog</td><td>5.9</td></tr>
+      <tr><td>Sprint</td><td>8.4</td></tr>
+    </table></div>
+    <p>The game walks at 6 m/s and runs at 10, swims at 5, and the jetpack has twice the fuel it had. The blend parameter, <em>Speed</em>, isn't metres a second. It is the speed over the walking speed, halved, up to walking (0.5 at 6 m/s), and over the running speed above that, so a clip's ground speed must be converted before it is used as a threshold.</p>
+
+    <h2>Sitting, and a chair that was too big</h2>
+    <p>Seated crewmates are placed by their hips: where the hips bone must be, given the chair. After any change to the avatar or the clips, the sitting clip's hip height is measured again and the offset above the cushion (0.35 m) is set so the boots reach the floor. The station chairs were lowered to fit the sitting clip. Then Majeric, seeing a crewmate in it, said the captain's chair was a bit big. It was Lague's seat as modelled: a 1.38 m cushion 0.97 m over the floor. It is now a person's size, a 0.62 m cushion 0.38 m over the floor, with the pilot's view and controls where they were. That change is awaiting Majeric's look.</p>
+
+    <h2>Colours, and later, hands</h2>
+    <p>Each player gets a suit colour (<code>SuitPalette</code>). The Player prefab's camera is antialiased (MSAA) so the suit's edges don't crawl.</p>
+    <p>One flaw was left for later. On 8 October Majeric noted the hands were still broken. Unity had taken the palm bone as the first finger bone, so every curl folded the palm into a claw, and the library's clips clench tight fists. Those have their own fixes (fingers mapped from the knuckle, a Hands layer that relaxes them), recorded in the skill, but they came after the period this article covers.</p>
+
+    <h2>Floating, and the controls for it</h2>
+    <p>Orbit made the crew float, and floating needed its own rules.</p>
+    <p>In space, away from any ground, the astronaut floats free: Q and E roll at 60 degrees a second and the jetpack steers up to 5 m/s, 10 with Shift. Inside the cabin that is far too much. The note beside the setting says it: those speeds &ldquo;threw the astronaut across a 7 m cabin at 10-20 m/s&rdquo;. So the cabin has its own limits: 2 m/s (4 with Shift), at a quarter of the jetpack's push.</p>
+    <p>Two bugs came out of this. In the cabin in orbit, a quarter-turn roll would snap back: a foot touched the floor or a wall, the game counted the astronaut as standing and turned them upright towards the planet. Now, in a ship's cabin with no ground but the ship within 50 m below, the astronaut always floats free. There is no walking in orbit. The other was on a moon. Majeric: &ldquo;I think I'm upside down&rdquo;, on Constant Companion, 132 m above its base radius. Height was measured from the body's base radius, so among hills and crater rims more than 50 m up the astronaut counted as floating free and kept any tilt. Now a ray along gravity finds the ground below, and that height counts. The second was verified by Majeric; the first awaits his look.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>The avatar's reference pose is everything. Build it clean and every clip benefits.</li>
+      <li>Convert a clip's ground speed into the blend's unit before using it as a threshold, and play it at game speed over stride speed.</li>
+      <li>Place a seated figure by its hips, and measure them again whenever the avatar or clips change.</li>
+      <li>A control that suits open space can fling you across a cabin: give the cabin its own limits.</li>
+      <li>Decide &ldquo;floating&rdquo; from the ground that is really below you, not from the body's nominal radius.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="sunken-feet.html"><small>Previous</small>Feet in the Ground</a>
+      <a class="next" href="stations.html"><small>Next</small>One Seat Each</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Astronaut and Universal Animation Library by Quaternius (CC0). Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

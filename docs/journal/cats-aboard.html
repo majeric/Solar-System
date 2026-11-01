@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cats, Beds and Ground</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Cats &middot; the new model and where it sleeps</span>
+</nav>
+
+<header class="hero">
+  <img src="img/cats/ship.jpg" alt="Inside the ship's dim cabin looking forward towards the bright round window: small white cats asleep on the shelves and fittings along both sides">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Cats</div>
+    <h1>Cats, Beds and Ground</h1>
+    <p class="dek">A new model, thirteen cats for twelve beds, beds drawn 12 cm under the shelves they were on, and one cat that stood 2.87 m underground in the orchard.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>13</b><span>cats, each with a bed</span></div>
+      <div><b>12 cm</b><span>how far under the shelf the beds lay</span></div>
+      <div><b>2.87 m</b><span>how deep the orchard cat stood</span></div>
+      <div><b>300 m</b><span>the radius cats are re-grounded in</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Cats/CatRescue.cs</code> (<code>BedLift</code>, <code>RegroundNearbyCats</code>, <code>DebugAllAboard</code>) &middot; <code>Game/Editor/ShipGraph.cs</code> (the beds) &middot; byzmod3d's cat (CC0)</p>
+
+    <h2>A new cat</h2>
+    <p>The cats of <a href="cats.html">Cats to Rescue</a> started as Quaternius's, with a sleep pose made in code. The cats are now byzmod3d's cat from the Low Poly Animal Pack (WIP) on OpenGameArt (CC0), animated on the mesh2motion fox rig, with its own sleep animation. Quaternius's cat and the code-made pose (<code>CatPose</code>) were removed, and the cats article credits the new model. A rescue is also now told to the other players (<code>CatRescued</code>).</p>
+    <p>With a model that sleeps by itself, the work moved to where it sleeps.</p>
+
+    <h2>Thirteen cats, twelve beds</h2>
+    <p>Majeric's request was: &ldquo;put all 13 cats in the ship ... debug their placement such that they are all visible and their head isn't clipping geometry.&rdquo;</p>
+    <p>Two things were wrong, and both were in how the cabin was drawn. The ship model's twelve beds (<code>Bed_00</code> to <code>Bed_11</code>) sit 12 cm under the tops of the cat shelves: in the ship graph the beds are at 5.75 m and the shelf top at 5.87. A cat lying on its bed was mostly inside the shelf and showed as a sliver through the netting. And there were thirteen cats for twelve beds, so one had nowhere to go.</p>
+    <p>The fix: cats are lifted 13 cm onto the shelf (<code>CatRescue.BedLift</code>), and a thirteenth bed was made on the port shelf between <code>Bed_00</code> and <code>Bed_01</code>. For checking there is a debug call, <code>CatRescue.DebugAllAboard()</code>, which puts every cat to bed without counting it as rescued. It was checked from the aisle at eye height and close up: all thirteen visible. Majeric checked it in the to-do window.</p>
+  </div>
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 760 250" role="img" aria-label="Two side views of a cat shelf. On the left, the bed lies 12 cm below the shelf top and a sleeping cat on it mostly hides below the shelf. On the right, the cat is lifted 13 cm so it sits above the shelf top.">
+        
+        <rect x="20" y="140" width="300" height="36" class="box f"/>
+        <line x1="20" y1="140" x2="320" y2="140" class="ground"/>
+        <line x1="50" y1="182" x2="290" y2="182" class="coll"/>
+        <rect x="110" y="120" width="120" height="62" rx="26" class="fillA"/>
+        <text x="20" y="30" class="t">Before: the bed is 12 cm under the shelf top</text>
+        <text x="20" y="48" class="small">the cat shows as a sliver through the netting</text>
+        
+        <rect x="420" y="140" width="300" height="36" class="box f"/>
+        <line x1="420" y1="140" x2="720" y2="140" class="ground"/>
+        <line x1="450" y1="137" x2="690" y2="137" class="coll"/>
+        <rect x="510" y="75" width="120" height="62" rx="26" class="fillA"/>
+        <text x="420" y="30" class="t">After: lifted 13 cm</text>
+        <text x="420" y="48" class="small">the whole cat is above the shelf</text>
+        <text x="22" y="204" class="mono">shelf top 5.87 m, bed 5.75 m</text>
+        <text x="422" y="204" class="mono">CatRescue.BedLift = 13 cm</text>
+        <text x="22" y="232" class="small">Orange: the bed. Blue: the cat. Not to scale in width.</text>
+      </svg>
+    </div>
+    <figcaption>Why the cats showed as slivers: the model's beds were drawn below the shelf. The fix lifts the cat, not the bed.</figcaption>
+  </figure>
+  <div class="col">
+
+    <h2>The buried cat</h2>
+    <p>A hidden cat was found on Fair Weather the other way round. Majeric sent a screenshot with the pick-up prompt showing and the words &ldquo;This cat is not visible&rdquo;. He was standing at the cat and there was no cat.</p>
+    <p>The cats are placed two seconds after the world loads, when Fair Weather's distant chunks are still coarse, and the ray that finds the ground had landed on the coarse surface. The orchard cat lay 2.87 m under the finished ground. So now hidden cats within 300 m of the astronaut look down again every second and stand on the ground there (<code>CatRescue.RegroundNearbyCats</code>), and a debug key, Shift+C, visits the nearest hidden cat.</p>
+    <p>The first version of that fix made a new problem. Majeric: &ldquo;cat is teleporting&rdquo;. Fair Weather's ring is drawn interpolated between physics steps, metres from its colliders at the floor's speed, and the cat was being put on the physics ground in the drawn space every second. So it jumped by the gap. Now the cat is re-grounded in the body's physics pose and set in its local space. Both were verified by Majeric.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Check a sleeping pose against where the furniture actually is. Here, the model's beds were under the shelves they were meant to be on.</li>
+      <li>When the count changes (twelve cats to thirteen), look for the thing sized to the old count.</li>
+      <li>A ground found early can be wrong later. Ask the ground again, and in the frame the ground really is in: a ring drawn interpolated is not where its colliders are.</li>
+      <li>Leave a debug call that puts everything in place at once (<code>DebugAllAboard</code>), so a placement can be checked in a second.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="stations.html"><small>Previous</small>One Seat Each</a>
+      <a class="next" href="state-machines.html"><small>Next</small>Which Mode Are We In?</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Cat model by byzmod3d (Low Poly Animal Pack (WIP), CC0), animated on the mesh2motion fox rig. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

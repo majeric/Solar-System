@@ -52,7 +52,7 @@ namespace Layout
 		/// Rocks this big or bigger (their scale) cast shadows; nothing smaller does
 		private const float ShadowFrom = 0.6f;
 
-		private const string Folder = "Assets/Generated/Layout";
+		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
 		/// The plants and stones, from the Wild graphs: river grass, reeds and two kinds of rock
 		private static readonly string[] Kinds = { "Tussock", "Reeds", "Rock", "Mossy Rock" };
@@ -1488,14 +1488,10 @@ namespace Layout
 			}
 		}
 
-		/// A Wild graph by name (from the asset database in the editor, as the lanes' graphs are)
+		/// A Wild graph by name
 		private static GeometryGraph WildGraph(string graphName)
 		{
-#if UNITY_EDITOR
-			return UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"Assets/GeometryNodes/Wild/{graphName}.asset");
-#else
-			return null;
-#endif
+			return GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/Wild/{graphName}.asset");
 		}
 
 		/// A graph's meshes, each with its material and where it sits in the graph's own frame, built once under an

@@ -7,7 +7,7 @@ description: Drive Heliopause's shared Unity editor safely from the CLI - checki
 
 **Use `python tools/unity.py`** for the common steps: `playing`, `eval "<C#>"`, `compile` (refuses while playing,
 prints errors), `play` (waits until the world is ready), `stop`, `site <name>`, `sun`, `wait-sun <min> <max>`,
-`shoot <png> [right up forward fov]` (a render from the ship's frame), `sheet <png> <images...> --labels ...`. It still
+`shoot <png> [right up forward fov]` (a render from the ship's frame), `sheet <png> <images...> --labels ...` (needs Pillow: re-runs itself under python3 or py if the default python lacks it). It still
 takes turns through its editor lock (Temp/editor.lock): compile, gn-examples and the test scripts wait in line for
 whoever holds it; wrap a sequence (or a play-mode session) in `python tools/unity.py --who <name> locked "<what>" -- ...`.
 
@@ -22,7 +22,12 @@ Parse the JSON: the value is at `data.result.result`; `success: false` carries c
    `unity.py playing` and the editor commands stop it for you. Start your own sessions with `unity.py play` (it
    records you in Temp/play-owner.json, so nobody stops yours) and end them with `unity.py stop`.
    (If *you* entered play mode, you may leave it: `UnityEditor.EditorApplication.isPlaying = false;`.)
-2. **Other agents?** No messages needed: the lock queues you (`python tools/unity.py lock-status` shows who has it).
+2. **Other agents?** No messages needed: the lock queues you, first come, first served (tickets in
+   `Temp/editor-queue`, so a long job isn't starved by short ones), and nobody gets in while another agent's play
+   session runs (`Temp/play-owner.json`; your own session, or `--mine`, is not held up). `play` takes its turn in the
+   line too, then lets go once play has begun. `python tools/unity.py lock-status` shows the holder, the play
+   session and who is waiting. Name yourself with `--who`, the same every call, or the play owner can't be told from
+   the others. (Callers of older copies of the tool still just race for the lock file.)
 3. **Type-check first** outside Unity: `python tools/typecheck.py`.
 
 ## The eval limit
@@ -52,6 +57,11 @@ return "queued";
 every few seconds until the first word is False. Second word True means errors: read them from the Editor log
 (`%LOCALAPPDATA%\Unity\Editor\Editor.log`). The Pipeline can't connect at all if the project is in Safe Mode after
 compile errors: `unity pipeline list`.
+
+**Stopping a task does not stop its script.** TaskStop (or a killed shell) ends the shell, but a Python child keeps running, with no editor
+lock, and `--mine` passes for any agent's session. On 2026-10-30 an orphaned fly-over kept moving the camera and evaluating for 8 minutes under
+another agent's test run. After any stop, look for leftovers (`tasklist`, or `Get-CimInstance Win32_Process` for the script's name) and kill them
+before handing the editor on.
 
 ## Play-mode checks
 

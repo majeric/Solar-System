@@ -65,7 +65,7 @@ namespace Layout
 		private static readonly ProfilerMarker SwapMarker = new ProfilerMarker("LayoutCellGround.Swap");
 		private static readonly ProfilerMarker MeshesMarker = new ProfilerMarker("LayoutCellGround.Meshes");
 
-		private const string Folder = "Assets/Generated/Layout";
+		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
 		public string Report { get; private set; } = "";
 

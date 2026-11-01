@@ -1,0 +1,184 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Rail Pier Head
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 22}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 22}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 0, y: 88}
+    label: Haunched Girder
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 1224705786433259285}
+    debugView: 0
+  - id: 4
+    type: Mesh/Set Material
+    position: {x: 290, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 5
+  notes: 
+  formatVersion: 1
+--- !u!114 &1224705786433259285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Haunched Girder
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 960, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -2.4,0,0; 2.4,0,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 0, y: 212}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -30,0,0; 30,0,0; 30,-0.6,0; 4,-5,0; -4,-5,0; -30,-0.6,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Curve/Curve to Mesh
+    position: {x: 290, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Color
+    position: {x: 580, y: 0}
+    label: Girder
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 5
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 5
+    toPort: Profile Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 7
+  notes: 
+  formatVersion: 1

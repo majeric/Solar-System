@@ -13,7 +13,7 @@ namespace Layout
 	/// cells some edit reaches looked at further, with the same query the cell plans give (WorldGroundEdits.Edited)
 	public static class LayoutGround
 	{
-		private const string Folder = "Assets/Generated/Layout";
+		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
 		/// Set true to leave the planet's ground as the shape makes it
 		public static bool Off;
@@ -238,7 +238,8 @@ namespace Layout
 				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				if (seats[c] != null)
 				{
-					height = WaySeats.Apply(point, height, seats[c]);
+					float seated = WaySeats.Apply(point, height, ground, seats[c]);
+					height = seated > height ? Mathf.Min(seated, Mathf.Max(height, WorldGroundEdits.BedLimit(point, lines[c] ?? noLines, edits.Settings.SideSlope))) : seated;
 				}
 				if (Mathf.Abs(height - ground) < 1e-3f)
 				{

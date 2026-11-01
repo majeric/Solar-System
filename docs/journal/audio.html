@@ -197,6 +197,9 @@ if (helmet &amp;&amp; hearing.Audible) { hearing.gain *= 0.8f; hearing.cutoff = 
     <p>Every sound belongs to a channel, and the Settings screen has a slider for five of them: Music, Effects, Ambience, UI and Voice, under the master volume. The ship, the suit and the animals are finer groups that follow the Effects slider for now, kept apart so they can have sliders of their own later. There's no Unity AudioMixer asset: <code>GameAudio</code> sets every source's volume from its channel each frame. Music starts at 70%, to sit behind the world rather than over it.</p>
     <p>All seventeen picks are now wired to their moments: the thruster loop follows the thrust, the footsteps change with the surface underfoot, the hatch sounds with the hatch, and charting a body or rescuing a cat gets its chime. The ship's sounds travel through its hull and the suit's through the suit, so in vacuum you still hear your own engines and footsteps, and nothing else. The volumes are first guesses, waiting for Majeric's ears.</p>
 
+    <h2>A console that lists every sound</h2>
+    <p>While picking sounds, Majeric asked for a way to see them: &ldquo;an in-game console at the bottom of the screen that I can toggle ... The first thing I want to feed to that console is when a sound is played.&rdquo; The key under Escape toggles it, and <code>GameConsole.Log</code> can be called from anywhere. The audio logs each sound it plays: the clip, the channel, what it follows, the distance and the volume. Sounds out of range appear as not played; interface sounds, flat sounds and missing clips are listed, and so are looped emitters and the music director's tracks. It was verified by Majeric.</p>
+
     <h2>Recap</h2>
     <ol>
       <li>Give sound a rule, like light: nothing crosses vacuum. Then the air has a job you can hear.</li>

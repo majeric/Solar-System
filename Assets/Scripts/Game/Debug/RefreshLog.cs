@@ -48,7 +48,9 @@ public static class RefreshLog
 
 	public static void Write(string who, string what)
 	{
-		if (!Enabled || !Application.isPlaying)
+		// Editor only: a build run beside the open editor can't open its Temp file, and the exception stopped the planets
+		// drawing, since this is called from their tiles' OnPreCull
+		if (!Enabled || !Application.isPlaying || !Application.isEditor)
 		{
 			return;
 		}

@@ -43,6 +43,7 @@ public partial class Frontend : MonoBehaviour
 	public enum Page { Splash, Home, Loading, Playing, Paused }
 
 	private Page _page = Page.Splash;
+	private bool _quitChosen;
 
 	/// The page showing: the music picks its mood from it, and the world's sounds pause under the pause menu
 	public Page CurrentPage => _page;
@@ -103,6 +104,7 @@ public partial class Frontend : MonoBehaviour
 		Instance = this;
 		_handledScene = SceneManager.GetActiveScene().handle;
 		SceneManager.sceneLoaded += OnSceneLoaded;
+		Application.logMessageReceived += NoteLoadMessage;
 		ListenToLobby(true);
 		BuildUI();
 		// From the installer: after the scene's Awake calls, before any Start, in time for the flow to hold the planets
@@ -127,6 +129,7 @@ public partial class Frontend : MonoBehaviour
 	private void OnDestroy()
 	{
 		SceneManager.sceneLoaded -= OnSceneLoaded;
+		Application.logMessageReceived -= NoteLoadMessage;
 		ListenToLobby(false);
 		_flow?.Stop();
 		if (Instance == this)
@@ -447,16 +450,33 @@ public partial class Frontend : MonoBehaviour
 
 	private void ConfirmQuitGame()
 	{
-		Confirm("Quit", _page == Page.Paused ? "Quit the game?\nUnsaved progress will be lost." : "Quit the game?", "Quit", QuitApplication);
+		Confirm("Quit", _page == Page.Paused ? "Quit the game?\nYour progress will be saved." : "Quit the game?", "Quit", QuitApplication);
 	}
 
-	private static void QuitApplication()
+	private void QuitApplication()
 	{
+		_quitChosen = true;
 #if UNITY_EDITOR
 		UnityEditor.EditorApplication.isPlaying = false;
 #else
 		Application.Quit();
 #endif
+	}
+
+	/// Saves over the one save on any way out of a game in progress: the Quit button, closing the window. In the editor
+	/// only for the Quit button: stopping play there (tests included) is not the player leaving
+	private void OnApplicationQuit()
+	{
+		bool inGame = _page == Page.Playing || _page == Page.Paused;
+		if (!inGame || !_ship || !_player || Application.isEditor && !_quitChosen)
+		{
+			return;
+		}
+
+		if (!GameSave.Write(GameSave.Capture(_ship, _player), out string error))
+		{
+			Debug.LogError($"Saving on quit failed: {error}");
+		}
 	}
 
 	// =================================================================== scene changes
@@ -653,14 +673,5 @@ public partial class Frontend : MonoBehaviour
 		{
 			HoldBack(effects);
 		}
-	}
-
-	private static bool TestsRunning()
-	{
-#if UNITY_EDITOR
-		return PhysicsTests.Status != null && PhysicsTests.Status.StartsWith("running");
-#else
-		return false;
-#endif
 	}
 }

@@ -1,0 +1,158 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Which Mode Are We In?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; state machines (HFSM Opus)</span>
+</nav>
+
+<header class="hero">
+  <img src="img/hub/autopilot.jpg" alt="The holographic nav ball over Humble Abode: a see-through teal sphere with pitch and heading lines and the flight's coloured markers, under the label 212 m/s round Humble Abode">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Which Mode Are We In?</h1>
+    <p class="dek">Majeric's own state-machine package went into the game: first the ship's flight modes, then the app's scenes. The first ship chart was three flags with new names, and the point of a hierarchical machine is the hierarchy.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>3 &rarr; 0</b><span>allocations a tick, in the package</span></div>
+      <div><b>16 &rarr; 0</b><span>allocations for a pair of events</span></div>
+      <div><b>5</b><span>flight modes: Flying, Resting, Landed, Anchored, Following</span></div>
+      <div><b>2</b><span>machines so far: the ship and the app</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>docs/architecture/hfsm-integration.md</code> &middot; <code>Resources/StateCharts/Ship.json</code> &middot; <code>Game/Ship/ShipFlight.cs</code> &middot; <code>Resources/StateCharts/App.json</code> &middot; <code>Game/UI/Frontend/Frontend.Flow.cs</code></p>
+
+    <h2>Three bugs with one cause</h2>
+    <p>HFSM Opus is Majeric's own state-machine package: hierarchical charts written in JSON that say <em>when</em> a mode changes, with small C# state classes saying <em>what</em> each mode does. It has a graph editor, a live debugger, parallel regions and a blackboard of typed values. It was installed on 29 October, and the plan for using it, <code>docs/architecture/hfsm-integration.md</code>, starts from a complaint about the game.</p>
+    <p>Heliopause's modes were scattered. The ship's mode was the combination of <code>_parked</code>, <code>_anchored</code>, <code>_following</code>, <code>_hatchOpen</code> and <code>_shipIsPiloted</code>; the astronaut's a mix of grounded, swimming, floating, ladder and anchored; the front end had a page, a load stage, a curtain and a multiplayer view. The nav ball, the HUD and the music each read a different subset. The plan names three bugs that came from this: the nav ball's haywire landed state, a shuttle start that left the iris shut, and the seat tests that broke when the start changed. All three are two systems disagreeing about which mode we're in.</p>
+    <p>The rule the plan draws from that is the seam rule from the project's rules again, applied to modes: <strong>one machine owns each fact</strong>. The HUD, the nav ball and the music read the machine; they don't keep their own copy.</p>
+
+    <h2>A package that must not make garbage</h2>
+    <p>The game's target is 60 fps, so before the first machine went in, the package was read for per-frame cost. Two things allocated. Every tick, polling the transitions looped with <code>foreach</code> over an interface-typed list, which boxes the enumerator: one small allocation per active state, even when nothing changes. And dispatching an event copied the active states with <code>ToArray</code>. Majeric decided the fix belonged in the package, not in workarounds in the game. An index loop and a reused buffer later, a new test, <code>AllocationTests</code>, ticks a nested chart with a parallel region and counts garbage: 3 allocations a tick and 16 for each pair of events before, none after. (Writing a value-type key into the machine's blackboard still boxes, which is why the plan says to write a key only when its value changes.)</p>
+
+    <h2>Flags in a trench coat</h2>
+    <p>The ship was first. The first chart replaced the three flags, parked, anchored and following, with three states, and the ship's code still asked the same questions of it. Majeric spotted it:</p>
+    <div class="said">
+      <p>&ldquo;So, the whole point of a HFSM is that it's hierarchical...&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <p>He was right. Three flat states are three flags with a different spelling. The point is that a parent can say what is true of all its children, and that leaving a parent ends everything inside it. So the chart was redone. The Flight region has two parents. <strong>Free</strong> is a dynamic body, either Flying or Resting on the ground from below. <strong>Held</strong> is kinematic, carried round in a frame: Landed, Anchored (to an airlock) or Following (the pilot's ship, in multiplayer). Free settles into Landed when the ship has been quiet and level long enough; Held lets go on thrust or on a Release event.</p>
+    <p>The behaviour went where the state is. Entering Held tells the ship it is held, Landed holds it in the ground's frame, and leaving Held lets go. Taking off, the transition from Resting to Flying runs an action that shuts the door, which replaced a <code>_wasResting</code> check in the ship's code (&ldquo;an open door means the ship is parked or docked&rdquo;). <code>_parked</code>, <code>_anchored</code> and <code>_following</code> are gone from <code>Ship</code>; the machine ticks in <code>FixedUpdate</code> after the forces are worked out, and the settled and thrusting flags are written only when they change.</p>
+  </div>
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 960 400" role="img" aria-label="Two nested charts. The ship's Flight region contains Free, which holds Flying and Resting, and Held, which holds Landed, Anchored and Following. The app chart contains Launch, Splash, Menu with Home, Session with Loading (Covering, Loading Scene, Generating, Settling, Warming Up, Applying, Restoring) and Running (Playing, Paused), and Leaving.">
+        <text x="10" y="22" class="t">The ship: Flight region</text>
+        <rect class="box a" x="10" y="34" width="430" height="300" rx="10"/>
+        <text x="24" y="56" class="mono">Flight</text>
+        <rect class="box" x="26" y="70" width="190" height="150" rx="8"/>
+        <text x="38" y="90" class="mono">Free  (a dynamic body)</text>
+        <rect class="box" x="40" y="108" width="160" height="30" rx="6"/><text x="120.0" y="128" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Flying</text>
+        <rect class="box" x="40" y="164" width="160" height="30" rx="6"/><text x="120.0" y="184" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Resting</text>
+        <rect class="box w" x="236" y="70" width="190" height="236" rx="8"/>
+        <text x="248" y="90" class="mono">Held  (kinematic, carried)</text>
+        <rect class="box" x="250" y="108" width="160" height="30" rx="6"/><text x="330.0" y="128" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Landed</text>
+        <rect class="box" x="250" y="164" width="160" height="30" rx="6"/><text x="330.0" y="184" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Anchored</text>
+        <rect class="box" x="250" y="220" width="160" height="30" rx="6"/><text x="330.0" y="240" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Following</text>
+        <text x="26" y="244" class="small">Flying to Resting: skids touch</text>
+        <text x="26" y="262" class="small">Resting to Flying: shuts the door</text>
+        <text x="26" y="280" class="small">Free to Landed: settled</text>
+        <text x="26" y="298" class="small">Held to Free: thrust, or Release</text>
+        <text x="10" y="362" class="small">The nav ball reads one question: is the ship Flying?</text>
+
+        <text x="480" y="22" class="t">The app: scenes, loading, pause</text>
+        <rect class="box a" x="480" y="34" width="470" height="350" rx="10"/>
+        <rect class="box" x="496" y="50" width="100" height="30" rx="6"/><text x="546.0" y="70" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Launch</text>
+        <rect class="box" x="606" y="50" width="100" height="30" rx="6"/><text x="656.0" y="70" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Splash</text>
+        <rect class="box" x="496" y="92" width="438" height="52" rx="8"/>
+        <text x="508" y="110" class="mono">Menu</text>
+        <rect class="box" x="560" y="106" width="100" height="30" rx="6"/><text x="610.0" y="126" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Home</text>
+        <rect class="box w" x="496" y="156" width="438" height="190" rx="8"/>
+        <text x="508" y="174" class="mono">Session</text>
+        <rect class="box" x="508" y="184" width="414" height="86" rx="8"/>
+        <text x="518" y="200" class="mono">Loading</text>
+        <rect class="box" x="518" y="208" width="90" height="30" rx="6"/><text x="563.0" y="228" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Covering</text>
+        <rect class="box" x="612" y="208" width="100" height="30" rx="6"/><text x="662.0" y="228" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">LoadingScene</text>
+        <rect class="box" x="716" y="208" width="100" height="30" rx="6"/><text x="766.0" y="228" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Generating</text>
+        <rect class="box" x="820" y="208" width="96" height="30" rx="6"/><text x="868.0" y="228" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Settling</text>
+        <text x="518" y="256" class="small">then WarmingUp, Applying, Restoring</text>
+        <rect class="box" x="508" y="280" width="270" height="56" rx="8"/>
+        <text x="518" y="296" class="mono">Running</text>
+        <rect class="box" x="584" y="298" width="80" height="30" rx="6"/><text x="624.0" y="318" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Playing</text>
+        <rect class="box" x="672" y="298" width="80" height="30" rx="6"/><text x="712.0" y="318" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Paused</text>
+        <rect class="box" x="496" y="352" width="120" height="30" rx="6"/><text x="556.0" y="372" text-anchor="middle" class="mono" style="font-size:12px;fill:var(--ink)">Leaving</text>
+      </svg>
+    </div>
+    <figcaption>The ship's Flight region (left, built) and the app's flow (right, step one built). The pilot, hatch and ladder regions for the ship, and windows and network for the app, come later.</figcaption>
+  </figure>
+  <div class="col">
+
+    <h2>The nav ball that freaked out</h2>
+    <p>A small payoff came because of the nesting. A landed ship's skids settle, and for a moment the physics says it is neither flying nor parked. The nav ball's orbit markers, which are meant for flight, flickered in that time: Majeric said they &ldquo;freaked out&rdquo; while a landed ship settled, and he wasn't sure how to fix it cleanly. Resting is the clean answer. The state exists for exactly that moment: the markers fade as the skids touch, and the nav ball says Landed whenever the ship isn't Flying, with no timer to tune.</p>
+    <p>Four physics tests that touch the change ran alone and passed: park on Humble Abode's ground, take off from the ground, and dock through the airlock, twice (one earlier docking run failed at 1.57 m/s against a limit of 1.5, a borderline flake). A fifth, landing on Tansyport Pad, couldn't be run because the pads aren't planned yet. The ship's chart is built and the nav ball reads it; this is awaiting Majeric's look.</p>
+
+    <h2>One machine for the whole app</h2>
+    <p>With the ship done, Majeric widened the idea:</p>
+    <div class="said">
+      <p>&ldquo;I want to use it for scene management, Window Management, Network management. Those should all be connected.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <p>The plan answered that with one app machine, in which the hierarchy is the connection. Each window and network state lives inside the part of the game it belongs to, so leaving a parent ends everything under it. Solo play is a Session whose network is Solo, so solo and multiplayer load the same way, and losing the connection is a single transition back to the menu.</p>
+    <p>Step one is built: scenes and loading. The chart is <code>App.json</code> and its states are in <code>Frontend.Flow.cs</code>. Launch, Splash, Menu with Home, Session with Loading (Covering, LoadingScene, Generating, Settling, WarmingUp, Applying, Restoring) and Running (Playing, Paused), and Leaving. The front end's <code>LoadStage</code> enum, its step method, its progress and its load coroutines are gone; Escape raises a Back event that the deepest state handles. Windows (settings, lobby screens, dialogs) and the network (the lobby's states) are steps two and three, then the ship and astronaut machines will live and die with Playing. This too awaits Majeric's look.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Give each fact one owner, and make everything else a reader.</li>
+      <li>Measure a library's per-frame garbage before you build on it, and fix it in the library when you own it.</li>
+      <li>Flat states are flags in a trench coat. The value of a hierarchy is what a parent says about its children, and that leaving it ends them.</li>
+      <li>A state for the in-between moment (Resting) beats a timer in the readout that needs it.</li>
+      <li>Connect scenes, windows and network by nesting them, not by having them watch each other.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="cats-aboard.html"><small>Previous</small>Cats, Beds and Ground</a>
+      <a class="next" href="claims.html"><small>Next</small>Who Gets the Ground</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

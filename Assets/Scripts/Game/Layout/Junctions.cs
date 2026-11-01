@@ -123,6 +123,31 @@ namespace Layout
 		/// How far a point lies from a node, in the node's own frame
 		public static float Distance(Vector3 node, Vector3 other) => CellPlan.ToLocal(node, other).magnitude;
 
+		/// How long the two handles of a lane's ease onto a socket are, as a share of the ease's length
+		public const float EaseHandle = 0.4f;
+
+		/// The tightest bend (m) of a lane's ease, in plan: leaving the point start heading along heading, arriving at end
+		/// heading against facing. LayoutEdges lays this same curve
+		public static float EaseBend(Vector2 start, Vector2 heading, Vector2 end, Vector2 facing)
+		{
+			const int Samples = 24;
+			float handle = (end - start).magnitude * EaseHandle;
+			Vector2 c1 = start + heading * handle, c2 = end + facing * handle;
+			float tightest = float.MaxValue;
+			for (int i = 0; i <= Samples; i++)
+			{
+				float t = i / (float)Samples, u = 1 - t;
+				Vector2 first = 3 * u * u * (c1 - start) + 6 * u * t * (c2 - c1) + 3 * t * t * (end - c2);
+				Vector2 second = 6 * u * (c2 - 2 * c1 + start) + 6 * t * (end - 2 * c2 + c1);
+				float cross = Mathf.Abs(first.x * second.y - first.y * second.x);
+				if (cross > 1e-6f)
+				{
+					tightest = Mathf.Min(tightest, Mathf.Pow(first.magnitude, 3) / cross);
+				}
+			}
+			return tightest;
+		}
+
 		/// Each way keeps at least this much of its own between the patches at its ends (m); a shorter one is merged away
 		public const float ShortestWay = 1.5f;
 

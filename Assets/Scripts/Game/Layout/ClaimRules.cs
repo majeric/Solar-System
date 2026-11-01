@@ -94,6 +94,7 @@ namespace Layout
 				Row(ClaimKind.ElevatorSite, All | Occupant.Way),
 				Row(ClaimKind.LandingPad, All | Occupant.Way),
 				Row(ClaimKind.RailPortal, All | Occupant.Way),
+				Row(ClaimKind.JoinTile, All),
 			};
 		}
 
@@ -149,7 +150,7 @@ namespace Layout
 		}
 
 		/// Where the game reads a planet's rules (beside its cell plans)
-		public static string PathFor(string body) => $"Assets/Generated/Layout/{body} Claim Rules.json";
+		public static string PathFor(string body) => GameAssets.Data($"Assets/Generated/Layout/{body} Claim Rules.json");
 
 		public void Save(string body) => System.IO.File.WriteAllText(PathFor(body), JsonUtility.ToJson(new ClaimRules { rows = Complete() }, true));
 
@@ -205,6 +206,10 @@ namespace Layout
 						return false;
 					}
 				}
+			}
+			if (!TilesAllow(plan, local, who))
+			{
+				return false;
 			}
 			foreach (CellSpot spot in plan.spots)
 			{
@@ -263,6 +268,23 @@ namespace Layout
 					{
 						return false;
 					}
+				}
+			}
+			return true;
+		}
+
+		/// Whether the join tiles reaching a cell leave a point free for this occupant
+		public bool TilesAllow(CellPlan plan, Vector2 local, Occupant who)
+		{
+			if (!Excludes(ClaimKind.JoinTile, false, who))
+			{
+				return true;
+			}
+			foreach (CellTile tile in plan.tiles)
+			{
+				if ((CellPlan.ToLocal(plan.seed, tile.at) - local).sqrMagnitude <= tile.clear * tile.clear)
+				{
+					return false;
 				}
 			}
 			return true;

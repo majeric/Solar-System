@@ -240,7 +240,8 @@ public class NavBall : MonoBehaviour
 		{
 			_lastOrbit = overGround ? null : Orbit(body, position - body.Position, velocity, _orbitText, out _lastLow);
 		}
-		string orbit = _lastOrbit;
+		// (The orbit is the navigator's business: at the navigation station only)
+		string orbit = _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Navigation ? _lastOrbit : null;
 		// Landed, the caption says where instead; the two cross-fade
 		string place = _flight < 0.999f ? Place(body, overGround) : null;
 		bool tall = (orbit != null && _flight > 0.001f) || place != null;

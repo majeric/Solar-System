@@ -1117,3 +1117,15 @@
 .fe-narrow .fe-title-block .fe-title { font-size: 70px; }
 .fe-narrow .fe-title-block .fe-letter { margin-right: 12px; }
 .fe-narrow .fe-title-block .fe-letter--last { margin-right: 0; }
+
+.fe-loading__debug {
+    display: none;
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    margin: 0;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 13px;
+    -unity-text-align: lower-left;
+}

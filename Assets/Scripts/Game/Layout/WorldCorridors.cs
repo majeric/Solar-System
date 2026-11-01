@@ -21,16 +21,19 @@ namespace Layout
 
 		/// Where a river rises: its spring, capped with rocks
 		Spring,
+
+		/// A line leaving another along its direction: the switch rails at the centre, the frog a turnout's length on
+		Turnout,
 	}
 
 	/// The curves and crossings layer's settings, tunable in the World Layout window
 	[System.Serializable]
 	public struct CorridorSettings
 	{
-		[Tooltip("The tightest curve a main line may take (m of radius)")]
+		[Tooltip("The tightest curve a main line may take (m of radius): 300 m is about 80 km/h with full cant")]
 		[Range(30, 1000)] public float MainRadius;
 
-		[Tooltip("The tightest curve a branch line may take (m of radius)")]
+		[Tooltip("The tightest curve a branch line may take (m of radius): 190 m is the curve of a 1 in 9 turnout, so a branch leaves its main line and carries on at one radius")]
 		[Range(20, 600)] public float BranchRadius;
 
 		[Tooltip("How far a railway's curve may stray from its cells' path (m), so smoothing never carries it into the sea or over a hill")]
@@ -54,9 +57,22 @@ namespace Layout
 		[Tooltip("How far a railway keeps off a river beyond both their widths (m): the river's banks and the line's margin")]
 		[Range(0, 30)] public float RiverClearance;
 
+		[Tooltip("A turnout's length, toe to the end of its frog (m): the next turnout on a ladder stands this far on, and lines stay level this far past their last")]
+		[Range(20, 100)] public float TurnoutLength;
+
+		[Tooltip("The straight a line keeps either side of a station (m), for the platform: its turnouts stand beyond it, in the throat")]
+		[Range(0, 150)] public float StationStraight;
+
+		[Tooltip("How far the laid-out line may cut the routed path's wiggles without a corner of its own (m)")]
+		[Range(5, 80)] public float AlignTolerance;
+
+		[Tooltip("Junctions joined by a link shorter than this (m) become one ladder on one straight")]
+		[Range(0, 800)] public float MergeBelow;
+
 		public static CorridorSettings Default => new CorridorSettings
 		{
-			MainRadius = 200, BranchRadius = 100, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50, RiverClearance = 7,
+			MainRadius = 300, BranchRadius = 190, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50, RiverClearance = 7,
+			TurnoutLength = 40, StationStraight = 50, AlignTolerance = 20, MergeBelow = 500,
 		};
 	}
 
@@ -69,6 +85,15 @@ namespace Layout
 		public Vector3[] points;
 		public float[] widths;
 		public float[] track;
+
+		/// A railway's steepest climb (rise over run): its kind's, or its route's where the route needs more
+		public float grade;
+
+		/// Whether a railway's ends are at stations: every line meeting at one, so all of them come out into the open there
+		public bool startStation, endStation;
+
+		/// How far from each end a railway's platform and turnouts reach (m), which a bore must stay clear of
+		public float startClear, endClear;
 	}
 
 	/// One crossing: what meets there, where, the ground it claims round it, and the corridors meeting
@@ -80,6 +105,14 @@ namespace Layout
 		public float radius;
 		public int first;
 		public int second;
+
+		/// A junction's or turnout's direction, flat on the surface, and the track's height there
+		public Vector3 along;
+		public float level;
+
+		/// Which side of its direction a turnout's leg leaves on (1 to the right, -1 to the left), and the leg's radius
+		public int side;
+		public float legRadius;
 	}
 
 	/// Curves and crossings: the long lines' final shapes, decided whole before they are cut into the cells they cross
@@ -94,11 +127,15 @@ namespace Layout
 	public class WorldCorridors
 	{
 		private const int Magic = 0x52575049; // "IWPR"
-		private const int Version = 1;
+		private const int Version = 3;
 
 		public readonly CorridorSettings Settings;
 		public readonly Corridor[] Corridors;
 		public readonly Node[] Nodes;
+
+		/// What laying out the railways did, for the report: stretches that could only be joined by a loop, links merged
+		public int Looped, MergedLinks;
+		public string LoopNotes = "";
 
 		public WorldCorridors(CorridorSettings settings, Corridor[] corridors, Node[] nodes)
 		{
@@ -110,15 +147,23 @@ namespace Layout
 		public static bool IsRailway(ClaimKind kind) => kind == ClaimKind.MainLine || kind == ClaimKind.BranchLine;
 
 		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings,
-			RiverCourse[] gridRivers = null)
+			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null)
 		{
 			List<Corridor> corridors = new List<Corridor>();
 			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
 			List<Node> junctions = new List<Node>();
+			int looped = 0, merged = 0;
+			string notes = "";
 			if (routes != null)
 			{
-				corridors.AddRange(RailNetwork(cells, routes, settlements, settings, junctions));
+				corridors.AddRange(RailNetwork(cells, routes, settlements, settings));
 				KeepRailwaysOffRivers(corridors, settings);
+				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake);
+				junctions.AddRange(aligned.Junctions);
+				junctions.AddRange(aligned.Turnouts);
+				looped = aligned.Looped;
+				merged = aligned.Merged;
+				notes = aligned.Notes;
 			}
 			List<Node> nodes = FindCrossings(corridors, cells, settlements, settings);
 			nodes.AddRange(junctions);
@@ -126,18 +171,19 @@ namespace Layout
 			{
 				nodes.AddRange(Springs(gridRivers, cells));
 			}
-			return new WorldCorridors(settings, corridors.ToArray(), nodes.ToArray());
+			return new WorldCorridors(settings, corridors.ToArray(), nodes.ToArray()) { Looped = looped, MergedLinks = merged, LoopNotes = notes };
 		}
 
 		/// The railways merged into one network over the cells: every step any line takes is one edge, a main line's if
 		/// any main line takes it, the track's height in each cell the mean of the lines through it. Stretches run between
 		/// the network's nodes (stations, and cells where lines part) and each is smoothed once; where lines part out in
 		/// the country there is a junction
-		private static List<Corridor> RailNetwork(WorldCells cells, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings, List<Node> junctions)
+		private static List<Corridor> RailNetwork(WorldCells cells, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings)
 		{
 			Dictionary<int, HashSet<int>> links = new Dictionary<int, HashSet<int>>();
 			HashSet<(int, int)> mainSteps = new HashSet<(int, int)>();
 			Dictionary<int, (float sum, int count)> heights = new Dictionary<int, (float, int)>();
+			Dictionary<(int, int), float> stepGrades = new Dictionary<(int, int), float>();
 			HashSet<int> stations = new HashSet<int>();
 			foreach (Route route in routes.Routes)
 			{
@@ -154,9 +200,11 @@ namespace Layout
 					int b = route.cells[i - 1];
 					(links.TryGetValue(c, out HashSet<int> lc) ? lc : links[c] = new HashSet<int>()).Add(b);
 					(links.TryGetValue(b, out HashSet<int> lb) ? lb : links[b] = new HashSet<int>()).Add(c);
+					(int, int) step = (Mathf.Min(b, c), Mathf.Max(b, c));
+					stepGrades[step] = Mathf.Max(route.grade, stepGrades.TryGetValue(step, out float already) ? already : 0);
 					if (route.main)
 					{
-						mainSteps.Add((Mathf.Min(b, c), Mathf.Max(b, c)));
+						mainSteps.Add(step);
 					}
 				}
 			}
@@ -181,11 +229,13 @@ namespace Layout
 					int previous = start;
 					int here = first;
 					bool main = false;
+					float grade = 0;
 					while (true)
 					{
 						walked.Add((previous, here));
 						walked.Add((here, previous));
 						main |= mainSteps.Contains((Mathf.Min(previous, here), Mathf.Max(previous, here)));
+						grade = Mathf.Max(grade, stepGrades[(Mathf.Min(previous, here), Mathf.Max(previous, here))]);
 						stretch.Add(here);
 						if (IsNode(here))
 						{
@@ -209,16 +259,11 @@ namespace Layout
 						path.Add(cells.Seeds[c]);
 						track.Add(heights[c].sum / heights[c].count);
 					}
-					corridors.Add(Railway(path, track, main, routes.Settings, settings));
-				}
-			}
-
-			// Junctions: where three or more stretches meet out in the country
-			foreach (KeyValuePair<int, HashSet<int>> node in links)
-			{
-				if (node.Value.Count >= 3 && settlements.SettlementOf[node.Key] < 0)
-				{
-					junctions.Add(new Node { kind = NodeKind.Junction, centre = cells.Seeds[node.Key], radius = settings.JunctionRadius, first = -1, second = -1 });
+					Corridor railway = Railway(path, track, main, routes.Settings, settings);
+					railway.grade = grade;
+					railway.startStation = stations.Contains(stretch[0]);
+					railway.endStation = stations.Contains(stretch[stretch.Count - 1]);
+					corridors.Add(railway);
 				}
 			}
 			return corridors;
@@ -637,13 +682,15 @@ namespace Layout
 			}
 		}
 
-		/// The tightest radius along a curve (m): the circle through each point and its neighbours
+		/// The tightest radius along a curve (m): the circle through each point and the ones three either side. Next-door
+		/// points 10 m apart on a 6 km sphere round to a sagitta too small to measure in single precision
 		public static float TightestCurve(Vector3[] points)
 		{
 			float tightest = float.PositiveInfinity;
-			for (int i = 1; i < points.Length - 1; i++)
+			int reach = Mathf.Min(3, (points.Length - 1) / 2);
+			for (int i = reach; reach > 0 && i < points.Length - reach; i++)
 			{
-				tightest = Mathf.Min(tightest, CurveRadius(points[i - 1], points[i], points[i + 1]));
+				tightest = Mathf.Min(tightest, CurveRadius(points[i - reach], points[i], points[i + reach]));
 			}
 			return tightest;
 		}
@@ -759,7 +806,7 @@ namespace Layout
 			}
 			if (railA && railB)
 			{
-				if (settlements.SettlementOf[cells.CellAt(at)] >= 0 || InThroat(a, b, at, settings.JunctionRadius * 4))
+				if (settlements.SettlementOf[cells.CellAt(at)] >= 0 || InThroat(a, b, at, settings.JunctionRadius * 6))
 				{
 					return null;
 				}
@@ -832,11 +879,19 @@ namespace Layout
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
+			writer.Write(Looped);
+			writer.Write(MergedLinks);
+			writer.Write(LoopNotes);
 			writer.Write(Corridors.Length);
 			foreach (Corridor corridor in Corridors)
 			{
 				writer.Write((byte)corridor.kind);
 				writer.Write(corridor.track != null);
+				writer.Write(corridor.grade);
+				writer.Write(corridor.startStation);
+				writer.Write(corridor.endStation);
+				writer.Write(corridor.startClear);
+				writer.Write(corridor.endClear);
 				writer.Write(corridor.points.Length);
 				for (int i = 0; i < corridor.points.Length; i++)
 				{
@@ -860,6 +915,12 @@ namespace Layout
 				writer.Write(node.radius);
 				writer.Write(node.first);
 				writer.Write(node.second);
+				writer.Write(node.along.x);
+				writer.Write(node.along.y);
+				writer.Write(node.along.z);
+				writer.Write(node.level);
+				writer.Write(node.side);
+				writer.Write(node.legRadius);
 			}
 			writer.Flush();
 			return stream.ToArray();
@@ -879,11 +940,19 @@ namespace Layout
 				throw new InvalidDataException($"world corridors version {version}, expected {Version}: shape them again");
 			}
 			CorridorSettings settings = JsonUtility.FromJson<CorridorSettings>(reader.ReadString());
+			int looped = reader.ReadInt32();
+			int merged = reader.ReadInt32();
+			string notes = reader.ReadString();
 			Corridor[] corridors = new Corridor[reader.ReadInt32()];
 			for (int k = 0; k < corridors.Length; k++)
 			{
 				Corridor corridor = new Corridor { kind = (ClaimKind)reader.ReadByte() };
 				bool hasTrack = reader.ReadBoolean();
+				corridor.grade = reader.ReadSingle();
+				corridor.startStation = reader.ReadBoolean();
+				corridor.endStation = reader.ReadBoolean();
+				corridor.startClear = reader.ReadSingle();
+				corridor.endClear = reader.ReadSingle();
 				int n = reader.ReadInt32();
 				corridor.points = new Vector3[n];
 				corridor.widths = new float[n];
@@ -905,10 +974,11 @@ namespace Layout
 				nodes[i] = new Node
 				{
 					kind = (NodeKind)reader.ReadByte(), centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(),
-					first = reader.ReadInt32(), second = reader.ReadInt32(),
+					first = reader.ReadInt32(), second = reader.ReadInt32(), along = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), level = reader.ReadSingle(),
+					side = reader.ReadInt32(), legRadius = reader.ReadSingle(),
 				};
 			}
-			return new WorldCorridors(settings, corridors, nodes);
+			return new WorldCorridors(settings, corridors, nodes) { Looped = looped, MergedLinks = merged, LoopNotes = notes };
 		}
 	}
 }

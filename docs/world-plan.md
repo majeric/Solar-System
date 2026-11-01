@@ -294,13 +294,53 @@ the bridges where they cross) belongs to the corridors and intersections still t
 crossings panel; the claims now follow them). The long lines' final shapes, decided whole before they are cut into the
 cells. Rivers are joined from their stretches into whole courses (source or confluence to mouth or confluence) and
 rounded by corner cutting. Railways sharing cells share one corridor: the lines are merged into one network over the
-cells, and each stretch between stations and junctions is smoothed once, a main line if any main line uses it, until no
-curve is tighter than 200 m (main) or 100 m (branch), never straying more than 60 m from the cells it was routed
-through; the track's height is carried along. Then the crossings are found and typed: a bridge where a railway crosses
+cells, and each stretch between stations and junctions is smoothed once, then laid out as straights and curves (see
+How trains split and merge, below); the track's height is carried along. Then the crossings are found and typed: a bridge where a railway crosses
 a river, a junction where lines part out in the country, a confluence where rivers join, a grade crossing where two
 railways truly cross (none on Humble Abode: crossings beside a shared station or junction belong to it). Each claims
 its ground. Humble Abode: 172 river courses, 78 railway stretches, 59 bridges, 19 junctions, 43 confluences; 15
 stretches keep a curve tighter than their kind allows where the stray limit holds them near their path.
+
+**How trains split and merge, built 2026-10-30** (`RailAlignment`; Majeric: "it splits at right angles and obviously
+trains can't make those kinds of turns"). Real railways: a line only ever leaves another along its direction, through a
+turnout, and then curves away; the frog is 1 in N (1:9 about 40 km/h on the diverging road, 1:12 about 60, 1:15 about
+80, each about 32, 38 and 47 m long; rule of thumb, twice the frog number in mph); a curve's speed comes from
+r = G v^2 / (g (cant + deficiency)), so 160 mm cant and 100 mm deficiency give about 120 km/h at 630 m; a 100 km/h line
+wants 40 to 80 m of transition; level junctions cross on the flat under signals, flying ones lift a line over; a station
+keeps a straight for its platform with a ladder of turnouts (the throat) beyond. Games: OpenTTD can forbid 90 degree
+turns outright; Transport Fever's tracks are curves with a speed that falls with radius, and a switch forms where a
+new track leaves another at a tangent (from memory: the searches found no primary source for either).
+
+The numbers we use, in the Curves and crossings panel (`CorridorSettings`, kept beside the smoothing they replace, not
+moved to `RouteSettings`): main line 300 m (about 80 km/h with cant); branch 190 m, the curve of a 1:9 turnout, so a
+branch leaves and carries on at one radius; turnout 40 m, the ladder's pitch; station straight 50 m each way (the
+platform is 76 m); junctions under 500 m apart merge into one ladder (two sets of turnouts plus their curves need that).
+Lines stay level one and a half turnouts past their last turnout, and bores keep 200 m off a meeting
+(`WorldTunnels.OpenAtMeeting`).
+
+How it's laid out: each node takes one direction, from the straightest pair of lines, main lines first; those run
+through and the others leave at turnouts, widest first; a line that would have to loop leaves the other way along the
+node. Each end is joined to the routed path 3 to 6 radii out by the shortest curve, straight and curve (a Dubins path);
+between those the path's corners become circular curves at the tangent points a surveyor would use, corners too close
+to turn being merged or dropped. Heights are fitted afterwards over the network, so the grade holds. Humble Abode: 66
+stretches became 49 (17 short links merged), 27 turnouts, 0 stretches under their radius (16 before, tightest 11% of
+it), the worst angle at a node 2.4 degrees over the first 10 m (89.7 before), and no point over its line's grade (21
+times it before). Not modelled: transition curves and cant (the curve starts abruptly; the train is kinematic) and double
+track (a line is one centreline). 14 lines are still marked as rack lines by `Route.grade`, up to 25%, because
+their stations stand further apart in height than a grade can climb: routing's question, not this one's.
+
+**Heights over the real ground, built 2026-10-31** (`RailAlignment.FitHeights`, found running the train). The heights
+were the cells' means carried along, so they knew nothing of the ground between seeds: stations stood 125 m under or
+71 m over their towns, and grades changed at a point. Now the track is fitted to `WorldHeights` itself along the laid
+line (the sea's level, a lake's surface and a little, 14 m up over the elevator's drum at Central Station). Stations
+take the level of their ground and give way a tenth as readily as a junction. **Vertical curves:** real lines use
+parabolas of 2000 m and more (about 0.35 V^2 at V km/h); here a moving average over 2 x grade x radius, which provably
+keeps both limits (the mean of grades can't exceed them, and changes by at most 2g over the window), 160 m at most, so
+steep lines run about 800 m. A grade can rise to reach a station: 6% on a plain line, 12% on one already steep, 45% on
+a rack line no train runs (a funicular's, for cliff towns). **Stations are never in a bore:** a bore can't carry on
+through one, and a line alone on its side opens only past its platform and turnouts. **Trestles** (`RailPiers`): real
+ones stop at about 40 m. Over that, stepped towers every 60 m with a haunched girder; heights themselves are the
+terrain's (a deep valley on a 3% line), and only routing can go round: still up to 282 m over land.
 
 **Lanes, hedges and walls, built 2026-10-25** (`WorldLanes`, `Editor/WorldLanesBaker`, the window's Lanes panel; the
 claims take them in). Every cell edge stored once (its two corners, the two cells it parts, what runs along it). Lanes

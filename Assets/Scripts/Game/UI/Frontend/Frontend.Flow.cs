@@ -193,6 +193,7 @@ public partial class Frontend
 			{
 				frontend.EnterLoading("Charting the solar system");
 			}
+			frontend._status = "Charting the solar system";
 		}
 
 		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
@@ -277,6 +278,7 @@ public partial class Frontend
 		{
 			Frontend frontend = ctx.Get(FrontendKey);
 			Time.timeScale = 1;
+			frontend._status = "Letting the world run";
 			_from = frontend._loadProgress;
 			_until = Time.time + _seconds;
 		}
@@ -337,15 +339,6 @@ public partial class Frontend
 		public override void OnEnter(IStateContext ctx)
 		{
 			ctx.Get(FrontendKey).EnterPaused();
-		}
-
-		/// The physics tests drive the game themselves and need it running
-		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
-		{
-			if (TestsRunning())
-			{
-				ctx.DispatchEvent(ResumeEvent);
-			}
 		}
 
 		/// Back resumes (the chart's transition); this only plays the sound

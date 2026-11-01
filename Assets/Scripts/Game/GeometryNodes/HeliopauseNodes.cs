@@ -52,6 +52,14 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new PlanetCellsNode());
 			m.Add(() => new WildPlantsNode());
 
+			m.Add(() => new SocketSectionNode());
+			m.Add(() => new TileGroundNode());
+			m.Add(() => new DeadEndPlateNode());
+			m.Add(() => new VergeRampsNode());
+			m.Add(() => new JunctionPlateNode());
+			m.Add(() => new TileYardSpotsNode());
+			m.Add(() => new TileYardRunsNode());
+
 			m.Add(() => new AlongWayNode());
 			m.Add(() => new PlotsAlongWayNode());
 			m.Add(() => new RuinWallNode());

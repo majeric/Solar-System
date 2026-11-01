@@ -17,6 +17,10 @@ public class ShipStation : Interactable
 
 	public string Name => kind.ToString().ToLower();
 
+	/// One of a single seat's functions (Ship.GiveSeatItsFunctions): reached by the number keys, never by looking at the
+	/// chair, which is the pilot's
+	[System.NonSerialized] public bool keysOnly;
+
 	private void Awake()
 	{
 		if (!ship)
@@ -28,7 +32,7 @@ public class ShipStation : Interactable
 	protected override bool Holds => ship && ship.SeatedAt == this;
 
 	/// Looking at the chair offers the seat too, without walking round it into the zone
-	protected override Transform SeatPoint => seatPoint;
+	protected override Transform SeatPoint => keysOnly ? null : seatPoint;
 
 	/// Another player sitting here (multiplayer): then the seat isn't offered
 	private string Holder => ship.SeatedAt == this ? null : CrewSync.SeatHolder(CrewSync.SeatOf(this));

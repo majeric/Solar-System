@@ -5,7 +5,8 @@ using UnityEngine;
 /// (the cabin's stations and door controls overlap), F goes only to the one they're looking at, so one press can't
 /// fire two things (the old gangplank's zone overlapping the door's toggled the door twice: open, then shut). A seat
 /// (the pilot's, a station's) can also be taken by looking at its chair from a few metres away, without walking round
-/// it into the zone (Majeric, 2026-10-05: getting round the chairs was irritating).
+/// it into the zone (Majeric, 2026-10-05: getting round the chairs was irritating). Every seat follows one rule, by
+/// giving its SeatPoint: it's aimed at by its chair, and only offered while the astronaut faces that chair.
 public class Interactable : MonoBehaviour
 {
 	public string interactMessage = "Press F to interact";
@@ -19,6 +20,10 @@ public class Interactable : MonoBehaviour
 	/// How far away a seat's chair can be looked at to take it, how near the look must pass its middle, and how far below
 	/// the seated eyes (the seat point) that middle is
 	private const float SeatReach = 3.5f, ChairRadius = 0.55f, ChairBelowEyes = 0.45f;
+
+	/// A seat's zone only offers it within this many degrees of the middle of the view: the cabin's zones overlap, and
+	/// walking through one to the next chair mustn't sit the astronaut there (Majeric, 2026-10-31)
+	private const float SeatView = 40;
 	private static Interactable _aimed, _shown;
 	private static int _aimedFrame = -1;
 
@@ -42,15 +47,20 @@ public class Interactable : MonoBehaviour
 				{
 					continue;
 				}
+				if (zone.Holds)
+				{
+					_aimed = zone;
+					break;
+				}
+
 				float angle;
 				if (zone.playerInInteractionZone)
 				{
-					if (zone.Holds)
-					{
-						_aimed = zone;
-						break;
-					}
 					angle = camera ? Vector3.Angle(camera.transform.forward, zone.AimPoint - camera.transform.position) : 0;
+					if (zone.SeatPoint && angle > SeatView)
+					{
+						continue;
+					}
 				}
 				else if (!zone.ChairLookedAt(camera, out angle))
 				{
@@ -88,7 +98,7 @@ public class Interactable : MonoBehaviour
 			return false;
 		}
 		Transform view = camera.transform;
-		Vector3 to = seat.position - seat.up * ChairBelowEyes - view.position;
+		Vector3 to = ChairMiddle(seat) - view.position;
 		float along = Vector3.Dot(to, view.forward);
 		if (along <= 0 || to.sqrMagnitude > SeatReach * SeatReach || (to - view.forward * along).sqrMagnitude > ChairRadius * ChairRadius)
 		{
@@ -105,8 +115,10 @@ public class Interactable : MonoBehaviour
 		return true;
 	}
 
-	/// The point the astronaut aims at
-	public Vector3 AimPoint => aimPoint ? aimPoint.position : TryGetComponent(out Collider zone) ? zone.bounds.center : transform.position;
+	private static Vector3 ChairMiddle(Transform seat) => seat.position - seat.up * ChairBelowEyes;
+
+	/// The point the astronaut aims at: a seat's is its chair, wherever its zone's middle happens to be
+	public Vector3 AimPoint => SeatPoint ? ChairMiddle(SeatPoint) : aimPoint ? aimPoint.position : TryGetComponent(out Collider zone) ? zone.bounds.center : transform.position;
 
 	protected virtual void OnEnable()
 	{

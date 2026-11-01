@@ -20,9 +20,10 @@ namespace Layout
 			Ground,
 			Edges,
 			Rivers,
+			Woods,
 		}
 
-		private const int Count = 3;
+		private const int Count = 4;
 
 		/// What a build step yields while it waits on a worker, a job or the GPU: its builder stops for this frame
 		/// rather than asking again and again (asking until the budget ran out spent the frame's whole budget waiting)

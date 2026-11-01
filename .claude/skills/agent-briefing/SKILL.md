@@ -22,9 +22,9 @@ cover the points below. Short beats vague: list facts with file paths.
 6. **Limits:** time-box (stop and report after ~20 minutes stuck); side bugs to the to-do list via
    `tools/todo.py`; no commits; no downloads; no scene saves with unsaved changes; only real lights; art from code
    or CC0.
-7. **The world check:** any work on Humble Abode's world (plan, ground, countryside, settlements, rail, water, sites)
-   must pass Heliopause > World > World Check (`World.WorldCheck.Run()`, report in Temp/world-check.txt, views on
-   Temp/world-check/sheet.png) before it is called done, and the report quotes its summary line.
+7. **The world check:** there is none for the current world (the layout) yet: the old World Check only drove the old
+   streamers and was retired on 2026-10-29 (to-do `a-world-check-for-the`). Until it exists, world work names the
+   layout tests it ran (`LayoutTests`, `CellPackTests` and the rest under Assets/Scripts/Game/Layout/Editor/).
 8. **The report:** concise, with files changed, what was verified and how, what's still rough, tests run, to-do items
    added, render paths.
 

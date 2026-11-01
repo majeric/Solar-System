@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Feet in the Ground</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; two surfaces for one planet</span>
+</nav>
+
+<header class="hero">
+  <img src="img/hub/ground.jpg" alt="Humble Abode from above: a winding river between grey-brown banks, white lanes with hedges meeting at corners, a lake beyond">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Feet in the Ground</h1>
+    <p class="dek">Majeric sent screenshots of a crewmate standing waist deep in Humble Abode's ground. The crewmate was fine. The planet had two grounds, one drawn and one walked on, and they were metres apart.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>2.33 m</b><span>between drawn ground and collider, now 0</span></div>
+      <div><b>290 / 600</b><span>collider divisions against drawn</span></div>
+      <div><b>1,444,806</b><span>vertices, now shared</span></div>
+      <div><b>~1 s</b><span>to bake the collider, up from 0.2 s</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Celestial/CelestialBodyGenerator.cs</code> (<code>GenerateCollisionMesh</code>) &middot; <code>Game/SolarSystemSpawner.cs</code> (<code>colliderIsNearMesh</code>)</p>
+
+    <h2>Sunk waist deep</h2>
+    <p>Humble Abode is the home planet, 6,000 m in radius, and you walk on it. Two crewmates standing together on its ground is the plainest thing a game can ask. Majeric sent screenshots of it going wrong: Player 2 standing near the ship, sunk waist and chest deep in the ground.</p>
+    <p>The crewmate's figure was checked first (it is the animated astronaut from <a href="bodies.html">A Body for the Crew</a>), and it was right: its feet were exactly 1 m under its root, as designed. The root is where Player 2 stands, and Player 2 stands on the planet's collider. So the figure was in the right place on the wrong ground.</p>
+
+    <h2>Two grounds for one planet</h2>
+    <p>The planet is drawn by one mesh and walked on by another. When the solar system was scaled up, the drawn near mesh went to 500 to 600 divisions, but the collider stayed at 290, a separate, coarser sphere. And the drawn mesh's vertices are nudged by a perturbing pass that the collider never had. With triangles 20 to 34 m across, the two surfaces were metres apart wherever the land was rough. The pilot town's own report said so: &ldquo;near vs collider&rdquo;, up to 2.33 m.</p>
+    <p>That is why it was a multiplayer bug first. Each player stands on the collider and sees the other in the drawn ground. In first person your own feet's sink isn't seen, so it took a second player to show it.</p>
+
+    <h2>One ground</h2>
+    <p>Two surfaces that are meant to be one will drift apart whenever either changes. So rather than tune the collider, Humble Abode's walking collider is now the drawn near mesh itself (<code>colliderIsNearMesh</code>, <code>GenerateCollisionMesh</code>): the same 1,444,806 vertices, perturbation and all. The pilot town's report now reads 0.00 m.</p>
+    <p>It isn't free. The collider takes about 1 s to bake instead of 0.2 s, and the town's coarse read went from 300 to 600 ms.</p>
+  </div>
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 260" role="img" aria-label="A side view of the ground. The drawn ground is a wavy line; the collider is a straighter line made of long chords that cuts below the crests. An astronaut stands on the collider with the legs inside the drawn ground, and the gap is marked.">
+        <polygon points="20,166.6 24,168.7 28,170.3 32,171.4 36,172.0 40,172.0 44,171.7 48,171.0 52,170.1 56,169.1 60,168.0 64,167.1 68,166.3 72,165.9 76,165.7 80,166.0 84,166.6 88,167.7 92,169.0 96,170.6 100,172.5 104,174.4 108,176.2 112,178.0 116,179.5 120,180.6 124,181.3 128,181.4 132,181.0 136,180.0 140,178.5 144,176.3 148,173.7 152,170.7 156,167.4 160,163.9 164,160.4 168,156.9 172,153.6 176,150.6 180,147.9 184,145.6 188,143.9 192,142.6 196,141.7 200,141.3 204,141.3 208,141.6 212,142.0 216,142.5 220,143.0 224,143.4 228,143.5 232,143.3 236,142.7 240,141.7 244,140.3 248,138.4 252,136.2 256,133.7 260,131.0 264,128.2 268,125.4 272,122.8 276,120.3 280,118.3 284,116.7 288,115.6 292,115.0 296,115.1 300,115.8 304,117.1 308,118.8 312,121.0 316,123.6 320,126.3 324,129.2 328,132.1 332,134.8 336,137.4 340,139.6 344,141.4 348,142.8 352,143.8 356,144.4 360,144.6 364,144.5 368,144.2 372,143.7 376,143.2 380,142.8 384,142.6 388,142.7 392,143.1 396,144.0 400,145.4 404,147.2 408,149.5 412,152.2 416,155.2 420,158.5 424,162.0 428,165.5 432,168.9 436,172.1 440,175.0 444,177.5 448,179.5 452,180.9 456,181.8 460,182.0 464,181.7 468,180.9 472,179.6 476,178.0 480,176.2 484,174.2 488,172.2 492,170.3 496,168.7 500,167.3 504,166.2 508,165.5 512,165.2 516,165.3 520,165.8 524,166.5 528,167.4 532,168.3 536,169.3 540,170.1 544,170.7 548,171.0 552,170.8 556,170.1 560,168.9 564,167.2 568,165.0 572,162.2 576,159.1 580,155.6 584,152.0 588,148.2 592,144.4 596,140.8 600,137.5 604,134.5 608,131.9 612,129.9 616,128.3 620,127.4 624,126.9 628,127.0 632,127.4 636,128.2 640,129.2 644,130.3 648,131.4 652,132.4 656,133.2 660,133.7 664,133.9 668,133.6 672,133.0 676,132.0 680,130.7 684,129.1 688,127.4 692,125.6 696,123.8 700,122.2 704,120.8 708,119.8 712,119.3 716,119.3 720,119.8 724,121.0 728,122.7 732,124.9 736,127.6 740,130.7 744,134.1 748,137.7 752,141.2 756,144.8 760,148.1 764,151.1 768,153.7 772,155.9 776,157.7 780,158.9 784,159.6 788,160.0 792,160.0 796,159.7 800,159.2 804,158.6 808,158.1 812,157.8 816,157.7 820,157.9 824,158.4 828,159.4 832,160.9 836,162.7 840,164.8 844,167.3 848,169.9 852,172.7 856,175.4 860,177.9 864,180.2 868,182.2 872,183.6 876,184.6 880,184.9 880,250 20,250" class="box f"/>
+        <polyline points="20,166.6 24,168.7 28,170.3 32,171.4 36,172.0 40,172.0 44,171.7 48,171.0 52,170.1 56,169.1 60,168.0 64,167.1 68,166.3 72,165.9 76,165.7 80,166.0 84,166.6 88,167.7 92,169.0 96,170.6 100,172.5 104,174.4 108,176.2 112,178.0 116,179.5 120,180.6 124,181.3 128,181.4 132,181.0 136,180.0 140,178.5 144,176.3 148,173.7 152,170.7 156,167.4 160,163.9 164,160.4 168,156.9 172,153.6 176,150.6 180,147.9 184,145.6 188,143.9 192,142.6 196,141.7 200,141.3 204,141.3 208,141.6 212,142.0 216,142.5 220,143.0 224,143.4 228,143.5 232,143.3 236,142.7 240,141.7 244,140.3 248,138.4 252,136.2 256,133.7 260,131.0 264,128.2 268,125.4 272,122.8 276,120.3 280,118.3 284,116.7 288,115.6 292,115.0 296,115.1 300,115.8 304,117.1 308,118.8 312,121.0 316,123.6 320,126.3 324,129.2 328,132.1 332,134.8 336,137.4 340,139.6 344,141.4 348,142.8 352,143.8 356,144.4 360,144.6 364,144.5 368,144.2 372,143.7 376,143.2 380,142.8 384,142.6 388,142.7 392,143.1 396,144.0 400,145.4 404,147.2 408,149.5 412,152.2 416,155.2 420,158.5 424,162.0 428,165.5 432,168.9 436,172.1 440,175.0 444,177.5 448,179.5 452,180.9 456,181.8 460,182.0 464,181.7 468,180.9 472,179.6 476,178.0 480,176.2 484,174.2 488,172.2 492,170.3 496,168.7 500,167.3 504,166.2 508,165.5 512,165.2 516,165.3 520,165.8 524,166.5 528,167.4 532,168.3 536,169.3 540,170.1 544,170.7 548,171.0 552,170.8 556,170.1 560,168.9 564,167.2 568,165.0 572,162.2 576,159.1 580,155.6 584,152.0 588,148.2 592,144.4 596,140.8 600,137.5 604,134.5 608,131.9 612,129.9 616,128.3 620,127.4 624,126.9 628,127.0 632,127.4 636,128.2 640,129.2 644,130.3 648,131.4 652,132.4 656,133.2 660,133.7 664,133.9 668,133.6 672,133.0 676,132.0 680,130.7 684,129.1 688,127.4 692,125.6 696,123.8 700,122.2 704,120.8 708,119.8 712,119.3 716,119.3 720,119.8 724,121.0 728,122.7 732,124.9 736,127.6 740,130.7 744,134.1 748,137.7 752,141.2 756,144.8 760,148.1 764,151.1 768,153.7 772,155.9 776,157.7 780,158.9 784,159.6 788,160.0 792,160.0 796,159.7 800,159.2 804,158.6 808,158.1 812,157.8 816,157.7 820,157.9 824,158.4 828,159.4 832,160.9 836,162.7 840,164.8 844,167.3 848,169.9 852,172.7 856,175.4 860,177.9 864,180.2 868,182.2 872,183.6 876,184.6 880,184.9" class="ground"/>
+        <polyline points="20,176.6 192,146.6 364,154.5 536,173.3 708,129.8 880,188.9" class="coll"/>
+        <circle cx="300" cy="99.6" r="7" class="line"/>
+        <line x1="300" y1="106.6" x2="300" y2="131.6" class="line"/>
+        <line x1="300" y1="131.6" x2="294" y2="151.6" class="line"/>
+        <line x1="300" y1="131.6" x2="306" y2="151.6" class="line"/>
+        <line x1="292" y1="113.6" x2="308" y2="113.6" class="line"/>
+        <text x="30" y="30" class="t">The drawn ground (600 divisions, with its perturbed vertices)</text>
+        <text x="30" y="50" class="t" style="fill: var(--warm)">The collider (290 divisions, without them)</text>
+        <text x="322" y="91.6" class="small">feet on the collider, legs in the drawn ground</text>
+        <text x="620" y="245" class="small">up to 2.33 m apart under the pilot town</text>
+      </svg>
+    </div>
+    <figcaption>Not to scale. The collider's long chords cut under the crests, so a body resting on them stands inside the ground that is drawn.</figcaption>
+  </figure>
+  <div class="col">
+
+    <h2>Left as it is</h2>
+    <p>Every other generated planet and moon still has the coarse collider (290 against 600), so feet sink or float there by metres on rough ground. Adding a body to the list costs about a second more loading each, about 10 s for all 11. That is Majeric's call: which planets are worth walking on. It is on the to-do list as <code>bug-planets-collider-coarse</code>.</p>
+    <p>Humble Abode's fix was checked by Majeric in the to-do window.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>If you can see a character in the ground, check the ground before the character.</li>
+      <li>One surface, one source. A collider made separately from the mesh it stands for will be wrong somewhere.</li>
+      <li>A bug can be invisible to the person who has it. Here, first person hid the sink from the one player it happened to.</li>
+      <li>The fix has a price (a second of baking). Say what it is and leave the choice for the other planets with Majeric.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="architecture.html"><small>Previous</small>How It Fits Together</a>
+      <a class="next" href="bodies.html"><small>Next</small>A Body for the Crew</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One Seat Each</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Crew &middot; stations and the telescope</span>
+</nav>
+
+<header class="hero">
+  <img src="img/telescope/charted.jpg" alt="The telescope view from the cockpit: a large teal ring marking the field, and in the crosshair the purple Sleeping Giant, bracketed and labelled 6.82 Mm">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Crew</div>
+    <h1>One Seat Each</h1>
+    <p class="dek">Seats that only one player can hold, keys 1 to 4 to move between them, a sky that is all undiscovered, and a telescope that ended up 300 km from the ship it belonged to.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>1-4</b><span>keys, one per seat</span></div>
+      <div><b>300 km</b><span>the telescope's first mount, from the ship</span></div>
+      <div><b>15 m</b><span>its mount at Fair Weather's pad</span></div>
+      <div><b>1.5&deg;</b><span>a meow's cone at 7x zoom</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Controllers/Ship.cs</code> (<code>MoveToSeat</code>) &middot; <code>Game/Multiplayer/CrewSync.cs</code> (<code>SeatHolder</code>) &middot; <code>Game/Cats/CatRescue.cs</code> (<code>ListenThroughTelescope</code>)</p>
+
+    <h2>One seat, one player</h2>
+    <p>With <a href="crew.html">four seats and four players</a> the rules of a seat needed saying out loud. Majeric: &ldquo;stations can only be manned by 1 player at a time. The option shouldn't be available if the other players aren't available.&rdquo; A station another player holds now shows &ldquo;&lt;name&gt; is at the &lt;station&gt; station&rdquo;, and F does nothing; the flight controls say who is flying. Who holds a seat is read from the crewmates' latest poses.</p>
+    <p>That is not airtight. Two players pressing F in the same instant could both get in, and settling it needs the host to decide. A later fix did that (a seat race on the to-do list, fixed); the first version was noted as not yet tried with two players.</p>
+
+    <h2>Keys 1 to 4</h2>
+    <p>To make single player possible, Majeric asked for this: &ldquo;If seated 1,2,3,&amp; 4 will allow you teleport between seats (thus making single player possible).&rdquo; Then, about the seats other people hold: &ldquo;of course 1234 is blocked if there's a user already in it.&rdquo; So 1 is the pilot, 2 the telescope, 3 communications (the navigation station), 4 engineering, and each goes straight there without standing up. A taken seat's key does nothing but show a short note saying who has it. Checked in play: pilot, telescope, engineering, communications, pilot.</p>
+
+    <h2>Everything is waiting to be found</h2>
+    <p>Charting was one of the first things the telescope did (<a href="telescope.html">Charting the Sky</a>), but the player started knowing about too much. Majeric: &ldquo;Every body in the system should be discoverable. Ember is already announced. ... The only body that you're on is the only one that's prediscovered. individual landing pads are discoverable. They are only selectable in debug mode.&rdquo;</p>
+    <p>So now no star, not even the sun, is known in advance; places are charted one at a time; and debug mode lists the uncharted for Tab and lock-on. One loose end showed up straight away: uncharted bodies should get no label, and Ember's label still showed. That was fixed too.</p>
+
+    <h2>A telescope you sit in</h2>
+    <p>The telescope began as a thing the pilot could raise. Majeric moved it: &ldquo;Telescope is only available at the telescope station.&rdquo; So it works only seated at the telescope station. It sits on a mount on top of the hull, because from the cabin it would see the wall, and the mouse aims it (slower when zoomed in) and the wheel zooms 4 to 12 times. Leaving the seat, or pressing 1 to 4, lowers it. Then a second request: &ldquo;they should just immediately be in the telescope ... oriented in the same direction as the view that the pilot has&rdquo;. So the T key went: sitting at the station is looking through the telescope, and it starts facing where the pilot was looking (checked: 0.0 degrees apart).</p>
+
+    <h2>Three hundred kilometres away</h2>
+    <p>Here was a bug with a good size. Majeric: &ldquo;The telescope appears to be far away from Fairweather even though I'm on Fairweather.&rdquo;</p>
+    <p>The mount had been placed from the bounds of the ship's renderers. Those bounds landed it about 300 km out, at local position (124813, 113011, 266179). The ship's drawn things are a poor guide to where the hull is. So the mount is now placed from the hull's solid colliders instead, afresh each time the telescope comes up, and never more than 20 m out. At Fair Weather's pad it sits 15 m from the ship's centre, and the view up shows the ring's far side. That's awaiting Majeric's look.</p>
+    <p>The hull's colliders are the thing the player actually touches; the renderers' bounds are only what happens to be drawn.</p>
+
+    <h2>Cats through the lens</h2>
+    <p>Majeric wanted the telescope to find cats, by ear: pointed at a cat, the one at the telescope hears a meow; move well away and back to hear another. One meow however many are in the scope; and nearer a planet the direction shifts and the search goes on. The listener is a cone of 0.35 of the zoomed view's half-width (1.5 degrees at 7x), which re-arms only once the aim is three times that from every cat. It plays one of the cat's meows in 2D. Checked by stepping the aim: meow at 1 degree, quiet while held, re-armed at 6 degrees away, meow again on return. Majeric verified it with his ears.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Rules of a shared seat need a single decider. Reading each crewmate's pose is enough for the display, but not for a race.</li>
+      <li>Let one player work every station: a key for each seat, skipping the ones others hold.</li>
+      <li>Make discovery the default. Pre-announcing things takes the telescope's job away.</li>
+      <li>Place a mount from the hull's colliders, not from the bounds of what is drawn.</li>
+      <li>A search by sound wants a hysteresis: arm, play once, re-arm only when well away.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="bodies.html"><small>Previous</small>A Body for the Crew</a>
+      <a class="next" href="cats-aboard.html"><small>Next</small>Cats, Beds and Ground</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

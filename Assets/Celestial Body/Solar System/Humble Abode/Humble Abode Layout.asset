@@ -111,8 +111,8 @@ MonoBehaviour:
     Spacing: 700
     Seed: 1
   corridors:
-    MainRadius: 200
-    BranchRadius: 100
+    MainRadius: 300
+    BranchRadius: 190
     MaxStray: 60
     RiverRounding: 3
     Spacing: 10
@@ -120,6 +120,10 @@ MonoBehaviour:
     GradeCrossingRadius: 30
     JunctionRadius: 50
     RiverClearance: 7
+    TurnoutLength: 40
+    StationStraight: 50
+    AlignTolerance: 20
+    MergeBelow: 500
   groundEdits:
     SideSlope: 2
     MaxSides: 30
@@ -231,3 +235,6 @@ MonoBehaviour:
     OuterJitter: 0.05
     SmallestPlot: 40
     Seed: 1
+  tiles:
+    Use: 1
+    Province: 3

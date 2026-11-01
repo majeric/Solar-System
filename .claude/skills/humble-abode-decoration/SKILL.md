@@ -14,6 +14,58 @@ An advanced solarpunk civilisation restored the wilderness and left recently (th
 wild by design; a few abandoned towns, intact and maintained (never overgrown: janitors and drone robots keep them, Majeric 2026-10-08); older ruins from what was taken down for the
 rewilding; a few working stewardship posts; the space elevator still runs. Decorations reflect latitude.
 
+## Placing anything: ask the claim rules first
+
+Majeric (2026-10-29): "It's not first-come-first-served. The item placed should have a rule for excluding other
+content. Like a paved road doesn't have plants on top of it." Every placer in the layout world asks the rule table
+before it places a thing, whatever was planned first:
+
+- **The table:** `Layout/ClaimRules.cs`. Each claim kind (lane, town path, crossing, river, railway, plot, hedge...)
+  says which occupants it keeps off its core and its margin; occupants are `Occupant.Plant`, `BankPlant`, `Tree`,
+  `Rock`, `Building`, `Prop`, `Border`. Defaults in code; Majeric edits them as a tick table in the World Layout
+  window's claims panel (saved to `Assets/Generated/Layout/Humble Abode Claim Rules.json`, `ClaimRules.Load(body)`).
+- **The query:** in the game, `rules.Allows(cellPlan, point, Occupant.X)` (a cell's lanes, crossings, junctions,
+  town paths and plots); in the bakers, `WorldClaims.Allows(point, cell, who, rules, lineCandidates, spotCandidates)`.
+  Both check every claim covering the point and allocate nothing. Near a cell's edge, ask the neighbouring cells'
+  plans too (a lane on the shared edge or a junction the next cell owns: `LayoutRivers` does this).
+- **A new kind of thing:** give it an `Occupant` (or reuse one) and a row where it should be kept off; a new kind of
+  ground: a `ClaimKind` and its row. Add a layout test that no placed thing stands where the rules keep it off (see
+  `NoRiverPlantStandsWhereTheRulesKeepItOff`).
+- **Reserved ground:** `Layout/Editor/ReservedSpots.cs` lists what holds its own ground: each lake's real water as discs
+  (`WorldLakes.WaterDiscs`, not the cells marked lake) and the elevator's site. Lanes refuse edges reaching them,
+  streets are left out, and the spots go to the claims and cell plans. Ways are an occupant too (`Occupant.Way`).
+- **Not yet covered:** `WildScatter` (off in the layout world), and the cell plan holds no hedge widths, so the in-game
+  query can't see those (to-do `claim-rules-more-placers`).
+
+**Crossings seam in the ground, not the meshes** (`Layout/WaySeats.cs`, baked after the cell plans, made last on the
+height pass): a way's approach to a crossing is level across and comes up to the deck or panels, and a way by a river
+stands on its own bank. Crossings are built to the way's width with its verges carried over. A crossing that won't fit
+(over `LaneSettings.SquareWithin` degrees off square, reaching a junction or bend, a level crossing with the track over
+3 m off the ground) is refused and the way stops short each side (`LaneCrossing.Refused`). `WayJoinsTests` asks what a
+screenshot would.
+
+Where ways meet, they join exactly: a way's end is worked out from the junction it leaves, as the junction's patch is,
+so they share their corner points; crossings end flush with the path (`WaySeamsTests`). Junctions too close for their patches are merged into one when
+the lanes are laid (`Junctions.Merge`, `WorldLanes.Merged`): a way's ends are its corners' **nodes**
+(`lanes.NodeAt`, `plan.NodeAt(k)`), not the cell's corners, so anything following a lane or town way asks for the node.
+
+## Woods (2026-10-31)
+
+`Layout/LayoutWoods.cs` builds the layout world's woods at run time, no bake: a cell's lattice heights through `RequestPlannedHeights`, its stands on
+a worker (`WoodStands`: Kerr, contour outline and ride, thinning, shrub edge, hero), one matrix list per model, drawn through FairWeather/Instanced in
+the planet's frame (draws go by models in view; lists are remade only when the camera moves 15 m or turns 12 degrees). Tune a wood in `WoodRecipes.cs`,
+one entry a kind; models are instance library names, plus the two code-built in `WoodKit`. Go and see: `wood-<kind>` sites, called twice. `LayoutWoods.Instance.Report`
+gives cells, plants, draws and triangles. `WoodStandsTests` checks every plant against the claim rules.
+
+## Tunnels
+
+`Layout/WorldTunnels.cs` decides which stretches of a route are bores, and lanes, ground edits and tests all ask it: a stretch under 60 m stays a
+cutting, a gap under 60 m is carried over, and a line that dead-ends in a bore opens 40 m short of its end. Portals (`Rail Hill Portal` graph, one
+template) are claimed before lanes are laid (`RailPortal`). The hill steps up behind the wall and the fine ground leaves that step out, drawn and
+collider, with a floor box in the same step, so a hole never exists without a floor. Bores (`Rail Bore`) are built with the fine cells through
+`FrameBudget.Wait`; `BoreLamps` draws runs within 350 m and lights them with its own shader, since the sun has no shadows and would shine through
+the hill. Go there with `TestSites.Place("tunnel-portal-N")`; `PortalViews.Shots(n, folder, label)` takes the standard views.
+
 ## The pieces
 
 - **Planet facts:** radius 6,000 m, sea at exactly 6,000 m, ground 200-300 m above it near the elevator, gravity 12,

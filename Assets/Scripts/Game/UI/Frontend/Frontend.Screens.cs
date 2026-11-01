@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,6 +13,8 @@ using UnityEngine.UIElements;
 public partial class Frontend
 {
 	private const string UiFolder = "Frontend/";
+	private const int LoadLogLines = 16;
+	private const int LoadLineLength = 110;
 
 	private static readonly string[] Tips =
 	{
@@ -45,6 +48,11 @@ public partial class Frontend
 	private VisualElement _spinner;
 	private ProgressBar _progress;
 	private Label _loadingStatus;
+	private Label _loadingDebug;
+	private readonly List<string> _loadLog = new List<string>();
+	private readonly StringBuilder _loadLogText = new StringBuilder();
+	private string _loadStep;
+	private float _loadStepStart;
 
 	private bool DialogOpen => _dialog != null;
 	private bool SettingsOpen => _settings != null;
@@ -200,6 +208,7 @@ public partial class Frontend
 		_spinner = null;
 		_progress = null;
 		_loadingStatus = null;
+		_loadingDebug = null;
 	}
 
 	/// The shade dims the paused world under the menus
@@ -237,6 +246,15 @@ public partial class Frontend
 		_spinner = _base.Q("spinner");
 		_progress = _base.Q<ProgressBar>("progress");
 		_loadingStatus = _base.Q<Label>("status");
+		_loadingDebug = _base.Q<Label>("debug");
+		_loadLog.Clear();
+		_loadStep = null;
+		if (_loadingDebug != null)
+		{
+			_loadingDebug.enableRichText = false;
+			_loadingDebug.style.display = Debug.isDebugBuild ? DisplayStyle.Flex : DisplayStyle.None;
+		}
+
 		Label tip = _base.Q<Label>("tip");
 		if (tip != null)
 		{
@@ -260,6 +278,60 @@ public partial class Frontend
 		if (_spinner != null)
 		{
 			_spinner.style.rotate = new Rotate(new Angle(Time.unscaledTime * 320 % 360, AngleUnit.Degree));
+		}
+
+		if (_loadingDebug != null && Debug.isDebugBuild)
+		{
+			ShowLoadLog(status);
+		}
+	}
+
+	/// The editor and development builds list what loading is doing: each finished step with its seconds, whatever
+	/// the game logged along the way, and the step in hand.
+	private void ShowLoadLog(string status)
+	{
+		float now = Time.realtimeSinceStartup;
+		if (status != _loadStep)
+		{
+			if (_loadStep != null)
+			{
+				AddLoadLine($"{now - _loadStepStart:F1} s  {_loadStep}");
+			}
+			_loadStep = status;
+			_loadStepStart = now;
+		}
+
+		_loadLogText.Clear();
+		foreach (string line in _loadLog)
+		{
+			_loadLogText.Append(line).Append('\n');
+		}
+		_loadLogText.Append($"{now - _loadStepStart:F1} s  {status}...");
+		if (_sceneLoad != null)
+		{
+			_loadLogText.Append($" scene {_sceneLoad.progress / 0.9f:P0}");
+		}
+		_loadingDebug.text = _loadLogText.ToString();
+	}
+
+	private void NoteLoadMessage(string message, string stackTrace, LogType type)
+	{
+		if (_page != Page.Loading || !Debug.isDebugBuild || string.IsNullOrEmpty(message))
+		{
+			return;
+		}
+		int lineEnd = message.IndexOf('\n');
+		string line = lineEnd < 0 ? message : message.Substring(0, lineEnd);
+		line = line.Length > LoadLineLength ? line.Substring(0, LoadLineLength) : line;
+		AddLoadLine(type == LogType.Log ? "      " + line : $"      {type}: {line}");
+	}
+
+	private void AddLoadLine(string line)
+	{
+		_loadLog.Add(line);
+		if (_loadLog.Count > LoadLogLines)
+		{
+			_loadLog.RemoveAt(0);
 		}
 	}
 

@@ -307,7 +307,7 @@ MonoBehaviour:
   airAcceleration: 10
   climbSpeed: 2.5
   jetpackForce: 12
-  jetpackDuration: 6
+  jetpackDuration: 5
   jetpackRefuelTime: 2
   jetpackRefuelDelay: 2
   jetpackSpeed: 5

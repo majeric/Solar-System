@@ -1,0 +1,1206 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Layout
+{
+	/// A railway's horizontal alignment, laid out the way a railway surveyor does (docs/world-plan.md, How trains split
+	/// and merge): straights joined by circular curves no tighter than the line's radius, every line leaving a node along
+	/// the node's one direction. Majeric, 2026-10-30: "The train track when it splits, it splits at right angles and
+	/// obviously trains can't make those kinds of turns."
+	///
+	/// Smoothing can't give that: a stretch's ends were pinned, so the sharpest bend stayed at the node. Here each node
+	/// picks its through line, the others leave it tangentially at a turnout, the nodes too close for their turnouts are
+	/// merged into one ladder, and each stretch becomes tangent points and arcs. The heights are then fitted over the
+	/// new line: on the ground it really crosses, level through each turnout, nowhere steeper than the line's grade, and
+	/// rounded by vertical curves where the grade changes
+	public static class RailAlignment
+	{
+		/// The curve is laid this much wider than the radius asked for, since the planet's own curvature adds to the
+		/// circle measured through three points on it
+		private const float RadiusMargin = 1.02f;
+
+		/// A stretch this short takes its node's direction from its own chord, so it can be a straight (m)
+		private const float ShortLink = 700;
+
+		/// A through pair not both main lines counts as this much straighter to beat (degrees)
+		private const float MainPreference = 25;
+
+		/// A leg can't start with more turn than this: the routed path's first points are cut off instead (degrees)
+		private const float MostFirstTurn = 125;
+
+		/// Which turnouts, junctions and lines the alignment left, and what it couldn't do
+		public class Result
+		{
+			public readonly List<Node> Turnouts = new List<Node>();
+			public readonly List<Node> Junctions = new List<Node>();
+
+			/// Stretches whose ends could only be joined by a loop much longer than the gap between them
+			public int Looped;
+
+			/// Stretches removed by merging nodes too close for their turnouts
+			public int Merged;
+
+			/// Each looped stretch, for reading
+			public string Notes = "";
+		}
+
+		/// One end of a stretch at a node
+		private class End
+		{
+			public Corridor Line;
+			public bool Last;
+			public bool Station;
+
+			/// The direction the line goes off in at the distance it can start to turn, and its tangent at the node
+			public Vector3 Heads;
+			public Vector3 Tangent;
+
+			/// Which way along the node's direction it leaves, and whether it may be turned round: a leg can leave either way
+			public float Sign = 1;
+			public bool Leg;
+
+			/// How far it runs straight along the node's direction before it may turn (m)
+			public float Hold;
+
+			public float Length;
+
+			public Vector3 Point => Last ? Line.points[Line.points.Length - 1] : Line.points[0];
+		}
+
+		private class Meeting
+		{
+			public Vector3 At;
+			public readonly List<End> Ends = new List<End>();
+
+			/// The junction and turnouts standing here, given the node's level once it's known
+			public readonly List<Node> Marks = new List<Node>();
+
+			public Vector3 Along;
+			public End First, Second;
+
+			/// Kept when a short link's merged away: the link may have been the end that said so
+			public bool Station;
+		}
+
+		/// Aligns every railway among the corridors in place: merged links are removed from the list
+		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement, System.Func<Vector3, float> ground = null,
+			System.Func<Vector3, float> lake = null)
+		{
+			Result result = new Result();
+			List<Meeting> meetings = Meetings(corridors);
+			result.Merged = MergeClose(corridors, meetings, settings);
+			Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches = new Dictionary<Corridor, (End, End, Meeting, Meeting)>();
+			foreach (Meeting meeting in meetings)
+			{
+				PickDirection(meeting, settings, result, inSettlement);
+				foreach (End e in meeting.Ends)
+				{
+					(End start, End end, Meeting a, Meeting b) known = stretches.TryGetValue(e.Line, out (End, End, Meeting, Meeting) had) ? had : default;
+					stretches[e.Line] = e.Last ? (known.start, e, known.a, meeting) : (e, known.end, meeting, known.b);
+				}
+			}
+
+			// A line that would have to loop round to reach the other end leaves the other way along its node instead
+			foreach (KeyValuePair<Corridor, (End start, End end, Meeting a, Meeting b)> stretch in stretches)
+			{
+				Corridor line = stretch.Key;
+				(End start, End end, Meeting a, Meeting b) = stretch.Value;
+				float radius = Radius(line, settings);
+				float was = LengthOf(line.points);
+				double Length() => Total(Plan(line, start, end, radius, settings, out bool _));
+				double best = Length();
+				if (best <= Wandering * was)
+				{
+					continue;
+				}
+				// Judged over every line at both nodes, since turning one line round moves the turnouts of the others there
+				double Around()
+				{
+					double around = 0;
+					foreach (End e in a.Ends)
+					{
+						around += Total(Plan(e.Line, stretches[e.Line].start, stretches[e.Line].end, Radius(e.Line, settings), settings, out bool _));
+					}
+					foreach (End e in b.Ends)
+					{
+						around += Total(Plan(e.Line, stretches[e.Line].start, stretches[e.Line].end, Radius(e.Line, settings), settings, out bool _));
+					}
+					return around;
+				}
+				float keepStart = start.Sign, keepEnd = end.Sign;
+				float bestStart = keepStart, bestEnd = keepEnd;
+				best = Around();
+				foreach (float s in new[] { keepStart, -keepStart })
+				{
+					foreach (float e in new[] { keepEnd, -keepEnd })
+					{
+						start.Sign = s;
+						end.Sign = e;
+						Share(a, settings);
+						Share(b, settings);
+						double length = Around();
+						if (length < best)
+						{
+							best = length;
+							bestStart = s;
+							bestEnd = e;
+						}
+					}
+				}
+				start.Sign = bestStart;
+				end.Sign = bestEnd;
+				Share(a, settings);
+				Share(b, settings);
+			}
+
+			foreach (KeyValuePair<Corridor, (End start, End end, Meeting a, Meeting b)> stretch in stretches)
+			{
+				Corridor line = stretch.Key;
+				float was = LengthOf(line.points);
+				float radius = Radius(line, settings);
+				List<Piece> pieces = Plan(line, stretch.Value.start, stretch.Value.end, radius, settings, out bool joined);
+				double length = Total(pieces);
+				if (length > Wandering * was)
+				{
+					result.Looped++;
+					result.Notes += $"\n{line.kind} {was:F0} m laid {length:F0} m{(joined ? ", joined by a loop" : "")}, between {stretch.Value.a.Ends.Count} lines at {stretch.Value.a.At} and {stretch.Value.b.Ends.Count} at {stretch.Value.b.At}";
+				}
+				Commit(line, pieces, settings);
+			}
+			foreach (Meeting meeting in meetings)
+			{
+				MarkTurnouts(meeting, settings, result);
+			}
+			foreach (Meeting meeting in meetings)
+			{
+				foreach (End e in meeting.Ends)
+				{
+					e.Line.startStation = e.Last ? e.Line.startStation : meeting.Station;
+					e.Line.endStation = e.Last ? meeting.Station : e.Line.endStation;
+					// Past its platform and the turnouts on its side; lines parting there go on until each portal has its own
+					// cutting (WorldTunnels.OpenAtMeeting)
+					float clear = 0;
+					List<End> side = meeting.Ends.FindAll(o => o.Sign == e.Sign);
+					foreach (End other in side)
+					{
+						clear = Mathf.Max(clear, side.Count > 1 ? WorldTunnels.OpenAtMeeting : other.Hold + 2 * settings.TurnoutLength);
+					}
+					e.Line.startClear = e.Last ? e.Line.startClear : clear;
+					e.Line.endClear = e.Last ? clear : e.Line.endClear;
+				}
+			}
+			FitHeights(corridors, meetings, settings, ground, lake);
+			return result;
+		}
+
+		/// Lines stay level this many turnouts' lengths past their last: a turnout lies in one plane, and two lines parting
+		/// at opposite grades would pull the ground between them apart while they are still a few metres from each other
+		private const float LevelPast = 1.5f;
+
+		/// A stretch laid longer than this many times its routed length has gone round in a loop
+		private const float Wandering = 1.4f;
+
+		private static double Total(List<Piece> pieces)
+		{
+			double length = 0;
+			foreach (Piece piece in pieces)
+			{
+				length += piece.Length;
+			}
+			return length;
+		}
+
+		private static float Radius(Corridor line, CorridorSettings settings) => (line.kind == ClaimKind.MainLine ? settings.MainRadius : settings.BranchRadius) * RadiusMargin;
+
+		private static float LengthOf(Vector3[] points)
+		{
+			float length = 0;
+			for (int i = 1; i < points.Length; i++)
+			{
+				length += Vector3.Distance(points[i - 1], points[i]);
+			}
+			return length;
+		}
+
+		/// The ends of every railway gathered by the place they meet
+		private static List<Meeting> Meetings(List<Corridor> corridors)
+		{
+			List<Meeting> meetings = new List<Meeting>();
+			void Add(Corridor line, bool last)
+			{
+				End end = new End { Line = line, Last = last, Station = last ? line.endStation : line.startStation, Length = LengthOf(line.points) };
+				Meeting meeting = meetings.Find(m => (m.At - end.Point).sqrMagnitude < 1);
+				if (meeting == null)
+				{
+					meeting = new Meeting { At = end.Point };
+					meetings.Add(meeting);
+				}
+				meeting.Ends.Add(end);
+				meeting.Station |= end.Station;
+			}
+			foreach (Corridor line in corridors)
+			{
+				if (WorldCorridors.IsRailway(line.kind))
+				{
+					Add(line, false);
+					Add(line, true);
+				}
+			}
+			return meetings;
+		}
+
+		/// Nodes joined by a link too short for two sets of turnouts become one node: its station if it has one, otherwise
+		/// half way, and the link goes. What was two junctions a cell apart is then one ladder on one straight
+		private static int MergeClose(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings)
+		{
+			int merged = 0;
+			for (bool again = true; again;)
+			{
+				again = false;
+				foreach (Corridor line in corridors)
+				{
+					if (!WorldCorridors.IsRailway(line.kind) || LengthOf(line.points) >= settings.MergeBelow)
+					{
+						continue;
+					}
+					Meeting a = meetings.Find(m => m.Ends.Exists(e => e.Line == line && !e.Last));
+					Meeting b = meetings.Find(m => m.Ends.Exists(e => e.Line == line && e.Last));
+					if (a == b || a.Station && b.Station)
+					{
+						continue;
+					}
+					Vector3 at = a.Station ? a.At : b.Station ? b.At : (a.At + b.At).normalized * a.At.magnitude;
+					a.Ends.RemoveAll(e => e.Line == line);
+					b.Ends.RemoveAll(e => e.Line == line);
+					a.Ends.AddRange(b.Ends);
+					meetings.Remove(b);
+					a.At = at;
+					a.Station |= b.Station;
+					float height = 0;
+					foreach (End end in a.Ends)
+					{
+						height += end.Line.track[end.Last ? end.Line.track.Length - 1 : 0];
+					}
+					height /= Mathf.Max(1, a.Ends.Count);
+					foreach (End end in a.Ends)
+					{
+						int k = end.Last ? end.Line.points.Length - 1 : 0;
+						end.Line.points[k] = at;
+						end.Line.track[k] = height;
+					}
+					corridors.Remove(line);
+					merged++;
+					again = true;
+					break;
+				}
+			}
+			return merged;
+		}
+
+		/// Where a line is a distance along from its end, in the plane touching the sphere at the node
+		private static Vector3 HeadingFrom(End end, float distance, Vector3 at)
+		{
+			Vector3[] p = end.Line.points;
+			int step = end.Last ? -1 : 1;
+			float travelled = 0;
+			int i = end.Last ? p.Length - 1 : 0;
+			while (i + step >= 0 && i + step < p.Length && travelled < distance)
+			{
+				travelled += Vector3.Distance(p[i], p[i + step]);
+				i += step;
+			}
+			return Vector3.ProjectOnPlane(p[i] - at, at.normalized).normalized;
+		}
+
+		/// The node's one direction, and which way each line leaves along it: the straightest pair runs through (a pair of
+		/// main lines before a branch), the rest diverge at turnouts, the widest first so no leg crosses another. A station
+		/// keeps a straight for its platform and its turnouts stand off in a throat beyond it
+		private static void PickDirection(Meeting meeting, CorridorSettings settings, Result result, System.Func<Vector3, bool> inSettlement)
+		{
+			List<End> ends = meeting.Ends;
+			Vector3 up = meeting.At.normalized;
+			foreach (End end in ends)
+			{
+				float radius = Radius(end.Line, settings);
+				end.Heads = HeadingFrom(end, end.Length < ShortLink ? end.Length : 2.5f * radius, meeting.At);
+			}
+			if (ends.Count == 1)
+			{
+				ends[0].Tangent = ends[0].Heads;
+				ends[0].Hold = meeting.Station ? settings.StationStraight : 0;
+				return;
+			}
+
+			End first = ends[0], second = ends[1];
+			float best = float.PositiveInfinity;
+			foreach (End a in ends)
+			{
+				foreach (End b in ends)
+				{
+					if (a == b || ends.IndexOf(a) > ends.IndexOf(b))
+					{
+						continue;
+					}
+					float score = Vector3.Angle(a.Heads, -b.Heads);
+					if (a.Line.kind != ClaimKind.MainLine || b.Line.kind != ClaimKind.MainLine)
+					{
+						score += MainPreference;
+					}
+					if (a.Length < ShortLink || b.Length < ShortLink)
+					{
+						score -= MainPreference;
+					}
+					if (score < best)
+					{
+						best = score;
+						first = a;
+						second = b;
+					}
+				}
+			}
+			Vector3 along;
+			if (first.Length < ShortLink && second.Length >= ShortLink)
+			{
+				along = first.Heads;
+			}
+			else if (second.Length < ShortLink && first.Length >= ShortLink)
+			{
+				along = -second.Heads;
+			}
+			else if (Vector3.Dot(first.Heads, second.Heads) > 0.25f)
+			{
+				// Both go off the same way: a dead-end node, a fork rather than a line running through
+				along = (first.Heads + second.Heads).normalized;
+			}
+			else
+			{
+				along = (first.Heads - second.Heads).normalized;
+			}
+			along = Vector3.ProjectOnPlane(along, up).normalized;
+			meeting.Along = along;
+			meeting.First = first;
+			meeting.Second = second;
+			foreach (End end in ends)
+			{
+				end.Sign = Vector3.Dot(end.Heads, along) >= 0 ? 1 : -1;
+			}
+			Share(meeting, settings);
+			if (ends.Count >= 3 && !inSettlement(meeting.At))
+			{
+				Node junction = new Node { kind = NodeKind.Junction, centre = meeting.At, radius = settings.JunctionRadius, first = -1, second = -1, along = along };
+				meeting.Marks.Add(junction);
+				result.Junctions.Add(junction);
+			}
+		}
+
+		/// Each end's direction and straight from the side it leaves on. On each side the through line runs on past every
+		/// turnout; the legs leave it one after another, the widest first, so none crosses another
+		private static void Share(Meeting meeting, CorridorSettings settings)
+		{
+			if (meeting.Ends.Count == 1)
+			{
+				return;
+			}
+			float baseHold = meeting.Station ? settings.StationStraight : 0;
+			foreach (float sign in new[] { 1f, -1f })
+			{
+				Vector3 way = sign * meeting.Along;
+				// The pair's own goes through on its side, or the first there; the rest are legs
+				foreach (End end in meeting.Ends.FindAll(e => e.Sign == sign))
+				{
+					end.Leg = true;
+				}
+				End onward = meeting.First.Sign == sign ? meeting.First : meeting.Second.Sign == sign ? meeting.Second : meeting.Ends.Find(e => e.Sign == sign);
+				if (onward != null)
+				{
+					onward.Leg = false;
+				}
+				List<End> legs = meeting.Ends.FindAll(e => e.Leg && e.Sign == sign);
+				legs.Sort((x, y) => Vector3.Angle(y.Heads, way).CompareTo(Vector3.Angle(x.Heads, way)));
+				float hold = baseHold;
+				foreach (End leg in legs)
+				{
+					leg.Tangent = way;
+					leg.Hold = hold;
+					hold += settings.TurnoutLength;
+				}
+				foreach (End through in meeting.Ends.FindAll(e => !e.Leg && e.Sign == sign))
+				{
+					through.Tangent = way;
+					through.Hold = hold;
+				}
+			}
+		}
+
+		/// A turnout at each leg's toe, on the side the laid line actually goes
+		private static void MarkTurnouts(Meeting meeting, CorridorSettings settings, Result result)
+		{
+			foreach (End leg in meeting.Ends.FindAll(e => e.Leg))
+			{
+				Vector3 toe = (meeting.At + leg.Tangent * leg.Hold).normalized * meeting.At.magnitude;
+				Vector3 along = Vector3.ProjectOnPlane(leg.Tangent, toe.normalized).normalized;
+				Vector3[] p = leg.Line.points;
+				int steps = Mathf.Min(p.Length - 1, Mathf.CeilToInt((leg.Hold + 2 * settings.TurnoutLength) / settings.Spacing));
+				Vector3 beyond = leg.Last ? p[p.Length - 1 - steps] : p[steps];
+				float lateral = Vector3.Dot(beyond - toe, Vector3.Cross(toe.normalized, along));
+				Node turnout = new Node
+				{
+					kind = NodeKind.Turnout, centre = toe, radius = settings.TurnoutLength / 2, along = along, side = lateral >= 0 ? 1 : -1, legRadius = Radius(leg.Line, settings), first = -1, second = -1,
+				};
+				meeting.Marks.Add(turnout);
+				result.Turnouts.Add(turnout);
+			}
+		}
+
+		private readonly struct D3
+		{
+			public readonly double X, Y, Z;
+
+			public D3(double x, double y, double z)
+			{
+				X = x;
+				Y = y;
+				Z = z;
+			}
+
+			public D3(Vector3 v) : this(v.x, v.y, v.z)
+			{
+			}
+
+			public static D3 operator +(D3 a, D3 b) => new D3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+			public static D3 operator -(D3 a, D3 b) => new D3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+			public static D3 operator *(D3 a, double s) => new D3(a.X * s, a.Y * s, a.Z * s);
+			public double Dot(D3 o) => X * o.X + Y * o.Y + Z * o.Z;
+			public D3 Cross(D3 o) => new D3(Y * o.Z - Z * o.Y, Z * o.X - X * o.Z, X * o.Y - Y * o.X);
+			public double Length => System.Math.Sqrt(Dot(this));
+			public D3 Unit => this * (1 / Length);
+			public Vector3 Float => new Vector3((float)X, (float)Y, (float)Z);
+		}
+
+		/// A piece of the line: a great circle between two directions, or an arc in the plane touching the sphere at Origin
+		/// (a straight in that plane is a great circle on the sphere, so arcs meet their straights exactly)
+		private class Piece
+		{
+			public double Length;
+			public bool Arc;
+			public D3 A, B;
+			public double Angle;
+			public D3 Origin, East, North;
+			public double CentreX, CentreY, Radius, From, Sweep;
+
+			public D3 At(double s)
+			{
+				double f = Length > 0 ? s / Length : 0;
+				if (Arc)
+				{
+					double a = From + Sweep * f;
+					return (Origin + East * (CentreX + Radius * System.Math.Cos(a)) + North * (CentreY + Radius * System.Math.Sin(a))).Unit;
+				}
+				if (Angle < 1e-9)
+				{
+					return A;
+				}
+				double sin = System.Math.Sin(Angle);
+				return (A * (System.Math.Sin((1 - f) * Angle) / sin) + B * (System.Math.Sin(f * Angle) / sin)).Unit;
+			}
+		}
+
+		private static Piece Straight(D3 a, D3 b, double sphere)
+		{
+			double angle = System.Math.Atan2(a.Cross(b).Length, a.Dot(b));
+			return new Piece { A = a, B = b, Angle = angle, Length = angle * sphere };
+		}
+
+		/// The points of a polyline that matter, within a tolerance of it
+		private static List<int> Simplify(Vector3[] points, float tolerance)
+		{
+			bool[] keep = new bool[points.Length];
+			keep[0] = keep[points.Length - 1] = true;
+			Stack<(int, int)> spans = new Stack<(int, int)>();
+			spans.Push((0, points.Length - 1));
+			while (spans.Count > 0)
+			{
+				(int from, int to) = spans.Pop();
+				float farthest = 0;
+				int at = -1;
+				Vector3 a = points[from];
+				Vector3 ab = points[to] - a;
+				for (int i = from + 1; i < to; i++)
+				{
+					float along = Mathf.Clamp01(Vector3.Dot(points[i] - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+					float d = Vector3.Distance(a + ab * along, points[i]);
+					if (d > farthest)
+					{
+						farthest = d;
+						at = i;
+					}
+				}
+				if (at >= 0 && farthest > tolerance)
+				{
+					keep[at] = true;
+					spans.Push((from, at));
+					spans.Push((at, to));
+				}
+			}
+			List<int> kept = new List<int>();
+			for (int i = 1; i < points.Length - 1; i++)
+			{
+				if (keep[i])
+				{
+					kept.Add(i);
+				}
+			}
+			return kept;
+		}
+
+		/// The angle a line turns through at a point of intersection, in the plane there (radians)
+		private static double Deflection(D3 before, D3 at, D3 after)
+		{
+			D3 up = at.Unit;
+			D3 inward = (at - before);
+			D3 outward = (after - at);
+			inward = (inward - up * inward.Dot(up)).Unit;
+			outward = (outward - up * outward.Dot(up)).Unit;
+			return System.Math.Atan2(inward.Cross(outward).Length, inward.Dot(outward));
+		}
+
+		/// The point on a line's end straight where its first curve must start being turned from: its held straight and
+		/// the tangent length of the turn to the next point. Points of the routed path it can't reach are skipped
+		private static D3 FirstCorner(D3 node, D3 tangent, float hold, float radius, double sphere, List<D3> ahead, out int used)
+		{
+			used = 0;
+			D3 up = node.Unit;
+			double gentlest = double.PositiveInfinity;
+			double gentlestCorner = hold + 1;
+			for (int q = 0; q < ahead.Count; q++)
+			{
+				double e = hold + 1;
+				double turn = 0;
+				for (int pass = 0; pass < 8; pass++)
+				{
+					D3 corner = ((node + tangent * e).Unit) * sphere;
+					D3 out0 = ahead[q] - corner;
+					D3 flat = (out0 - up * out0.Dot(up)).Unit;
+					turn = System.Math.Atan2(tangent.Cross(flat).Length, tangent.Dot(flat));
+					e = hold + 1 + radius * System.Math.Tan(System.Math.Min(turn, 2.8) / 2);
+				}
+				bool far = (ahead[q] - node).Length > 1.05 * e;
+				if (turn < MostFirstTurn * Mathf.Deg2Rad && far)
+				{
+					used = q;
+					return ((node + tangent * e).Unit) * sphere;
+				}
+				// None may fit: then the gentlest there is, so one awkward end can't lose the whole line
+				if (far && turn < gentlest)
+				{
+					gentlest = turn;
+					gentlestCorner = e;
+					used = q;
+				}
+			}
+			return ((node + tangent * gentlestCorner).Unit) * sphere;
+		}
+
+		/// The point a distance along a line from one end, and the line's direction there, away from that end
+		private static int Anchor(Vector3[] points, bool fromLast, float distance, out D3 heading)
+		{
+			int step = fromLast ? -1 : 1;
+			int k = fromLast ? points.Length - 1 : 0;
+			float travelled = 0;
+			while (travelled < distance && k + step > 0 && k + step < points.Length - 1)
+			{
+				travelled += Vector3.Distance(points[k], points[k + step]);
+				k += step;
+			}
+			Vector3 before = points[Mathf.Clamp(k - step * 4, 0, points.Length - 1)];
+			Vector3 after = points[Mathf.Clamp(k + step * 4, 0, points.Length - 1)];
+			Vector3 flat = Vector3.ProjectOnPlane(after - before, points[k].normalized).normalized;
+			heading = new D3(flat);
+			return k;
+		}
+
+		/// A stretch worked out as straights and curves. Its ends can't always reach the routed path by one curve (a line
+		/// may have to swing round to take up its node's direction), so each end is joined to the path a few radii out by
+		/// the shortest curve, straight and curve, and between those the path's corners are rounded. Looped when the corners
+		/// between couldn't be turned and only such a join was left
+		private static List<Piece> Plan(Corridor line, End start, End end, float radius, CorridorSettings settings, out bool looped)
+		{
+			Vector3[] original = line.points;
+			double sphere = original[0].magnitude;
+			D3 p0 = new D3(original[0]), p1 = new D3(original[original.Length - 1]);
+			D3 t0 = new D3(start.Tangent).Unit, t1 = new D3(end.Tangent).Unit;
+			// Further out where that costs less: too near a mismatched direction the join would be a whole circle
+			List<Piece> head = null, tail = null;
+			int from = 0, to = 0;
+			D3 headingFrom = default, headingTo = default;
+			double bestHead = double.PositiveInfinity, bestTail = double.PositiveInfinity;
+			float total = LengthOf(original);
+			foreach (float times in JoinChoices)
+			{
+				float distance = times * radius;
+				if (distance + (distance < 4 * radius ? 0 : start.Hold) > total * 0.45f)
+				{
+					continue;
+				}
+				int k = Anchor(original, false, distance + start.Hold, out D3 h);
+				List<Piece> join = Dubins(p0, t0, start.Hold, new D3(original[k]), h * -1, 0, radius, sphere);
+				double cost = Total(join) - distance;
+				if (cost < bestHead)
+				{
+					bestHead = cost;
+					head = join;
+					from = k;
+					headingFrom = h;
+				}
+				k = Anchor(original, true, distance + end.Hold, out h);
+				join = Dubins(new D3(original[k]), h * -1, 0, p1, t1, end.Hold, radius, sphere);
+				cost = Total(join) - distance;
+				if (cost < bestTail)
+				{
+					bestTail = cost;
+					tail = join;
+					to = k;
+					headingTo = h;
+				}
+			}
+			if (head == null || to <= from + 2)
+			{
+				looped = true;
+				return Dubins(p0, t0, start.Hold, p1, t1, end.Hold, radius, sphere);
+			}
+			Vector3[] middle = new Vector3[to - from + 1];
+			System.Array.Copy(original, from, middle, 0, middle.Length);
+			head.AddRange(Between(middle, headingFrom, headingTo, radius, settings, sphere, out looped));
+			head.AddRange(tail);
+			return head;
+		}
+
+		/// How far out an end may join the routed path (radii)
+		private static readonly float[] JoinChoices = { 3, 4, 5, 6 };
+
+		/// The path's corners rounded between two points and directions
+		private static List<Piece> Between(Vector3[] original, D3 t0, D3 headingBack, float radius, CorridorSettings settings, double sphere, out bool looped)
+		{
+			D3 p0 = new D3(original[0]), p1 = new D3(original[original.Length - 1]);
+			D3 t1 = headingBack;
+			const float hold0 = 0, hold1 = 0;
+			List<D3> interior = new List<D3>();
+			foreach (int i in Simplify(original, settings.AlignTolerance))
+			{
+				interior.Add(new D3(original[i]));
+			}
+
+			List<D3> corners = null;
+			for (int attempt = 0; attempt < 4000; attempt++)
+			{
+				// Each pass the end corners are worked out afresh from what's left between them
+				List<D3> ahead = new List<D3>(interior);
+				ahead.Add(p1);
+				D3 e0 = FirstCorner(p0, t0, hold0, radius, sphere, ahead, out int skipFront);
+				List<D3> behind = new List<D3>(interior);
+				behind.Reverse();
+				behind.Add(p0);
+				D3 e1 = FirstCorner(p1, t1, hold1, radius, sphere, behind, out int skipBack);
+				if (skipFront + skipBack >= interior.Count)
+				{
+					interior.Clear();
+				}
+				else
+				{
+					interior.RemoveRange(0, skipFront);
+					interior.RemoveRange(interior.Count - skipBack, skipBack);
+				}
+
+				List<D3> pi = new List<D3> { p0, e0 };
+				pi.AddRange(interior);
+				pi.Add(e1);
+				pi.Add(p1);
+				int n = pi.Count;
+				double[] t = new double[n];
+				t[0] = hold0;
+				t[n - 1] = hold1;
+				for (int i = 1; i < n - 1; i++)
+				{
+					double d = Deflection(pi[i - 1], pi[i], pi[i + 1]);
+					t[i] = d > 2.7 ? 1e6 : radius * System.Math.Tan(d / 2);
+				}
+				int worst = -1;
+				double most = 0;
+				for (int i = 0; i < n - 1; i++)
+				{
+					double over = t[i] + t[i + 1] - (pi[i + 1] - pi[i]).Length;
+					if (over > most)
+					{
+						most = over;
+						worst = i;
+					}
+				}
+				if (worst < 0)
+				{
+					corners = pi;
+					break;
+				}
+				// The corners either side of the shortest gap can't both be turned: the least missed goes
+				if (interior.Count == 0)
+				{
+					break;
+				}
+				int a = Mathf.Clamp(worst - 2, 0, interior.Count - 1);
+				int b = Mathf.Clamp(worst - 1, 0, interior.Count - 1);
+				if (a == b)
+				{
+					interior.RemoveAt(a);
+					continue;
+				}
+				D3 before = a > 0 ? interior[a - 1] : e0;
+				D3 after = b < interior.Count - 1 ? interior[b + 1] : e1;
+				// Either of the two, or both replaced by where the lines either side would meet
+				D3 pa = interior[a], pb = interior[b];
+				double dropA = Off(pa, before, pb), dropB = Off(pb, pa, after);
+				if (Meet(before, pa, pb, after, out D3 x))
+				{
+					double both = System.Math.Max(Off(pa, before, x), Off(pb, x, after));
+					if (both <= dropA && both <= dropB)
+					{
+						interior[a] = (x.Unit) * sphere;
+						interior.RemoveAt(b);
+						continue;
+					}
+				}
+				interior.RemoveAt(dropA <= dropB ? a : b);
+			}
+
+			looped = corners == null;
+			return corners != null ? Pieces(corners, radius, sphere) : Dubins(p0, t0, hold0, p1, t1, hold1, radius, sphere);
+		}
+
+		/// A stretch's points from its pieces, the heights it fitted carried over
+		private static void Commit(Corridor line, List<Piece> pieces, CorridorSettings settings)
+		{
+			Vector3[] original = line.points;
+			float[] oldTrack = line.track;
+			double sphere = original[0].magnitude;
+			double length = Total(pieces);
+			int count = Mathf.Max(2, Mathf.CeilToInt((float)(length / settings.Spacing)) + 1);
+			Vector3[] points = new Vector3[count];
+			int current = 0;
+			double used = 0;
+			for (int k = 0; k < count; k++)
+			{
+				double s = length * k / (count - 1);
+				while (current < pieces.Count - 1 && s > used + pieces[current].Length)
+				{
+					used += pieces[current].Length;
+					current++;
+				}
+				points[k] = (pieces[current].At(System.Math.Min(s - used, pieces[current].Length)) * sphere).Float;
+			}
+			points[0] = original[0];
+			points[count - 1] = original[original.Length - 1];
+
+			// The target heights carried over from the old line, by nearest point, moving only forward
+			float[] track = new float[count];
+			int near = 0;
+			for (int k = 0; k < count; k++)
+			{
+				float best = float.PositiveInfinity;
+				int from = near;
+				for (int i = from; i < original.Length && i < from + 120; i++)
+				{
+					float d = (original[i] - points[k]).sqrMagnitude;
+					if (d < best)
+					{
+						best = d;
+						near = i;
+					}
+				}
+				track[k] = oldTrack[near];
+			}
+			float width = line.widths[0];
+			float[] widths = new float[count];
+			System.Array.Fill(widths, width);
+			line.points = points;
+			line.track = track;
+			line.widths = widths;
+		}
+
+		/// How far a point is from the straight between two others
+		private static double Off(D3 point, D3 a, D3 b)
+		{
+			D3 ab = b - a;
+			double along = System.Math.Max(0, System.Math.Min(1, (point - a).Dot(ab) / System.Math.Max(1e-6, ab.Dot(ab))));
+			return (a + ab * along - point).Length;
+		}
+
+		/// Where the line through a and b meets the line through c and d, in the plane touching the sphere between them,
+		/// when it lies ahead of b and behind c
+		private static bool Meet(D3 a, D3 b, D3 c, D3 d, out D3 at)
+		{
+			at = default;
+			D3 mid = (b + c) * 0.5;
+			D3 up = mid.Unit;
+			D3 east = up.Cross(System.Math.Abs(up.Y) < 0.9 ? new D3(0, 1, 0) : new D3(1, 0, 0)).Unit;
+			D3 north = up.Cross(east);
+			double ax = (a - mid).Dot(east), ay = (a - mid).Dot(north), bx = (b - mid).Dot(east), by = (b - mid).Dot(north);
+			double cx = (c - mid).Dot(east), cy = (c - mid).Dot(north), dx = (d - mid).Dot(east), dy = (d - mid).Dot(north);
+			double rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
+			double denominator = rx * sy - ry * sx;
+			if (System.Math.Abs(denominator) < 1e-6)
+			{
+				return false;
+			}
+			double u = ((cx - ax) * sy - (cy - ay) * sx) / denominator;
+			double v = ((cx - ax) * ry - (cy - ay) * rx) / denominator;
+			if (u < 1 || v > 0 || u > 4 || v < -3)
+			{
+				return false;
+			}
+			at = mid + east * (ax + rx * u) + north * (ay + ry * u);
+			return true;
+		}
+
+		/// The straights and arcs of a line through its corners
+		private static List<Piece> Pieces(List<D3> corners, float radius, double sphere)
+		{
+			List<Piece> pieces = new List<Piece>();
+			D3 from = corners[0].Unit;
+			for (int i = 1; i < corners.Count - 1; i++)
+			{
+				D3 here = corners[i];
+				D3 up = here.Unit;
+				D3 origin = up * sphere;
+				D3 inward = corners[i - 1] - here;
+				D3 outward = corners[i + 1] - here;
+				inward = (inward - up * inward.Dot(up)).Unit;
+				outward = (outward - up * outward.Dot(up)).Unit;
+				double between = System.Math.Atan2(inward.Cross(outward).Length, inward.Dot(outward));
+				double turn = System.Math.PI - between;
+				if (turn < 1e-4)
+				{
+					continue;
+				}
+				double t = radius * System.Math.Tan(turn / 2);
+				D3 north = up.Cross(inward).Unit;
+				// In the plane: the way in along +x from the corner, the way out at the angle between, one side or the other
+				double side = north.Dot(outward) >= 0 ? 1 : -1;
+				double bisector = side * between / 2;
+				double h = radius / System.Math.Cos(turn / 2);
+				double cx = h * System.Math.Cos(bisector), cy = h * System.Math.Sin(bisector);
+				double a0 = System.Math.Atan2(0 - cy, t - cx);
+				double a1 = System.Math.Atan2(t * System.Math.Sin(side * between) - cy, t * System.Math.Cos(side * between) - cx);
+				double sweep = a1 - a0;
+				while (sweep > System.Math.PI)
+				{
+					sweep -= 2 * System.Math.PI;
+				}
+				while (sweep < -System.Math.PI)
+				{
+					sweep += 2 * System.Math.PI;
+				}
+				Piece arc = new Piece { Arc = true, Origin = origin, East = inward, North = north, CentreX = cx, CentreY = cy, Radius = radius, From = a0, Sweep = sweep, Length = radius * System.Math.Abs(sweep) };
+				pieces.Add(Straight(from, arc.At(0), sphere));
+				pieces.Add(arc);
+				from = arc.At(arc.Length);
+			}
+			pieces.Add(Straight(from, corners[corners.Count - 1].Unit, sphere));
+			return pieces;
+		}
+
+		/// When nothing is left between two ends' straights: the shortest curve, straight and curve between them (the
+		/// standard answer for a vehicle that can't turn tighter than a radius), in the plane touching the sphere half way
+		private static List<Piece> Dubins(D3 p0, D3 t0, float hold0, D3 p1, D3 t1, float hold1, float radius, double sphere)
+		{
+			D3 s = ((p0 + t0 * hold0).Unit) * sphere;
+			D3 g = ((p1 + t1 * hold1).Unit) * sphere;
+			D3 mid = (s + g).Unit * sphere;
+			D3 up = mid.Unit;
+			D3 east = up.Cross(System.Math.Abs(up.Y) < 0.9 ? new D3(0, 1, 0) : new D3(1, 0, 0)).Unit;
+			D3 north = up.Cross(east);
+			// Through the plane's own map of the sphere: straight there is straight here, but angles away from its middle
+			// aren't, so a direction is measured as the map of a step along it
+			D3 Flat(D3 v) => v * (sphere / v.Dot(up));
+			double Px(D3 v) => (Flat(v) - mid).Dot(east);
+			double Py(D3 v) => (Flat(v) - mid).Dot(north);
+			double sx = Px(s), sy = Py(s), gx = Px(g), gy = Py(g);
+			double heading0 = System.Math.Atan2(Py(s + t0 * 20) - sy, Px(s + t0 * 20) - sx);
+			double heading1 = System.Math.Atan2(gy - Py(g + t1 * 20), gx - Px(g + t1 * 20));
+
+			double bestLength = double.PositiveInfinity;
+			(double turn0, double c0x, double c0y, double a0, double sweep0, double lx0, double ly0, double lx1, double ly1, double turn1, double c1x, double c1y, double a1, double sweep1) best = default;
+			foreach (double first in new[] { 1.0, -1.0 })
+			{
+				foreach (double last in new[] { 1.0, -1.0 })
+				{
+					double c0x = sx - first * radius * System.Math.Sin(heading0), c0y = sy + first * radius * System.Math.Cos(heading0);
+					double c1x = gx - last * radius * System.Math.Sin(heading1), c1y = gy + last * radius * System.Math.Cos(heading1);
+					double dx = c1x - c0x, dy = c1y - c0y;
+					double d = System.Math.Sqrt(dx * dx + dy * dy);
+					double straight;
+					double heading;
+					if (first == last)
+					{
+						straight = d;
+						heading = System.Math.Atan2(dy, dx);
+					}
+					else
+					{
+						if (d < 2 * radius)
+						{
+							continue;
+						}
+						straight = System.Math.Sqrt(d * d - 4 * radius * radius);
+						heading = System.Math.Atan2(dy, dx) + first * System.Math.Asin(2 * radius / d);
+					}
+					double Wrap(double a)
+					{
+						a %= 2 * System.Math.PI;
+						return a < 0 ? a + 2 * System.Math.PI : a;
+					}
+					double sweep0 = Wrap(first * (heading - heading0));
+					double sweep1 = Wrap(last * (heading1 - heading));
+					double length = radius * (sweep0 + sweep1) + straight;
+					if (length < bestLength)
+					{
+						bestLength = length;
+						double out0x = c0x + first * radius * System.Math.Sin(heading), out0y = c0y - first * radius * System.Math.Cos(heading);
+						double in1x = c1x + last * radius * System.Math.Sin(heading), in1y = c1y - last * radius * System.Math.Cos(heading);
+						best = (first, c0x, c0y, heading0 - first * System.Math.PI / 2, first * sweep0, out0x, out0y, in1x, in1y, last, c1x, c1y, heading - last * System.Math.PI / 2, last * sweep1);
+					}
+				}
+			}
+			D3 P(double x, double y) => (mid + east * x + north * y).Unit;
+			Piece Arc(double cx, double cy, double from, double sweep) => new Piece { Arc = true, Origin = mid, East = east, North = north, CentreX = cx, CentreY = cy, Radius = radius, From = from, Sweep = sweep, Length = radius * System.Math.Abs(sweep) };
+			List<Piece> pieces = new List<Piece> { Straight(p0.Unit, P(sx, sy), sphere) };
+			pieces.Add(Arc(best.c0x, best.c0y, best.a0, best.sweep0));
+			pieces.Add(Straight(P(best.lx0, best.ly0), P(best.lx1, best.ly1), sphere));
+			pieces.Add(Arc(best.c1x, best.c1y, best.a1, best.sweep1));
+			pieces.Add(Straight(P(gx, gy), p1.Unit, sphere));
+			return pieces;
+		}
+
+		/// A vertical curve's window at most, whatever the grade (m): steep lines take a tighter curve, as a rack line does
+		private const float MostCurve = 160;
+
+		/// The tightest a vertical curve is laid on ordinary lines (m of radius): 2000 m is what 0.35 V^2 asks at 75 km/h,
+		/// a rider feeling about 0.2 m/s^2
+		public const float VerticalRadius = 2000;
+
+		/// A stretch keeps at most this share of its length for the curves at its ends
+		private const float MostCurveShare = 0.3f;
+
+		/// A line's window of the moving average that rounds its grade changes (m): the average of a line's grades over a
+		/// window can't be steeper than the grades were, and changes by at most twice the grade over the window, so it holds
+		/// both the grade and the curve whatever the ground did
+		private static float CurveWindow(float grade, float length) => Mathf.Min(2 * grade * VerticalRadius, MostCurve, MostCurveShare * length);
+
+		/// The tightest vertical curve a line of this grade and length has (m of radius)
+		public static float CurveRadius(float grade, float length) => CurveWindow(grade, length) / (2 * Mathf.Max(0.001f, grade));
+
+		/// How steep a line may be made to reach its stations' levels: a plain line a little over its grade, as a mountain
+		/// adhesion line is; one the route already made steep up to what a train still runs on; and a rack line (no train
+		/// runs it) up to a funicular's, since a cliff town's station belongs on the cliff
+		private const float MostPlainGrade = 0.06f, MostSteepGrade = 0.12f, MostRackGrade = 0.45f;
+
+		/// How little a station's level moves, against a junction's, when a stretch can't climb between them: a station
+		/// stands where its town is, a junction can go up or down the hill
+		private const float StationGive = 0.1f;
+
+		/// A station with a lake this near along its line stands above the lake's surface (m): a lake can lie higher than the
+		/// ground at the station, and a line under it would be cut below the water
+		private const float StationOverLake = 150;
+
+		/// The heights over the new line, fitted to the ground it really crosses. Where lines meet they share one height,
+		/// that of the ground there, moved as little as lets each stretch climb between its ends within its grade (a
+		/// station's less than a junction's); each line is level from its node to past its turnouts, since a turnout has to
+		/// lie in one plane; between, it keeps as near the ground as the grade allows
+		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings, System.Func<Vector3, float> ground, System.Func<Vector3, float> lake)
+		{
+			float[] levels = new float[meetings.Count];
+			for (int m = 0; m < meetings.Count; m++)
+			{
+				float sum = 0;
+				int count = 0;
+				foreach (End end in meetings[m].Ends)
+				{
+					Vector3[] p = end.Line.points;
+					int reach = ground == null ? 0 : Mathf.Min(p.Length - 1, Mathf.CeilToInt(settings.StationStraight / settings.Spacing));
+					for (int k = 0; k <= reach; k++)
+					{
+						int i = end.Last ? p.Length - 1 - k : k;
+						sum += ground != null ? ground(p[i]) : end.Line.track[i];
+						count++;
+					}
+				}
+				levels[m] = sum / Mathf.Max(1, count);
+				foreach (End end in meetings[m].Ends)
+				{
+					Vector3[] p = end.Line.points;
+					int reach = lake == null || !meetings[m].Station ? -1 : Mathf.Min(p.Length - 1, Mathf.CeilToInt(StationOverLake / settings.Spacing));
+					for (int k = 0; k <= reach; k++)
+					{
+						float surface = lake(p[end.Last ? p.Length - 1 - k : k]);
+						levels[m] = float.IsNaN(surface) ? levels[m] : Mathf.Max(levels[m], surface);
+					}
+				}
+			}
+			List<(Corridor line, int a, int b, float aLevel, float bLevel)> stretches = new List<(Corridor, int, int, float, float)>();
+			foreach (Corridor line in corridors)
+			{
+				if (!WorldCorridors.IsRailway(line.kind))
+				{
+					continue;
+				}
+				int a = meetings.FindIndex(m => m.Ends.Exists(e => e.Line == line && !e.Last));
+				int b = meetings.FindIndex(m => m.Ends.Exists(e => e.Line == line && e.Last));
+				float aLevel = meetings[a].Ends.Find(e => e.Line == line && !e.Last).Hold + LevelPast * settings.TurnoutLength;
+				float bLevel = meetings[b].Ends.Find(e => e.Line == line && e.Last).Hold + LevelPast * settings.TurnoutLength;
+				stretches.Add((line, a, b, aLevel, bLevel));
+			}
+			for (int pass = 0; pass < 400; pass++)
+			{
+				float moved = 0;
+				foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
+				{
+					float length = LengthOf(line.points);
+					float curve = CurveWindow(line.grade, length);
+					float room = Room(length, aLevel + curve / 2, bLevel + curve / 2);
+					float apart = Mathf.Abs(levels[a] - levels[b]);
+					if (a == b || apart <= room * line.grade)
+					{
+						continue;
+					}
+					float most = line.grade > MostSteepGrade ? MostRackGrade : line.grade > MostPlainGrade ? MostSteepGrade : MostPlainGrade;
+					line.grade = Mathf.Min(most, apart / room);
+					float over = apart - room * line.grade;
+					if (over <= 0)
+					{
+						continue;
+					}
+					float sign = Mathf.Sign(levels[a] - levels[b]);
+					float giveA = meetings[a].Station ? StationGive : 1, giveB = meetings[b].Station ? StationGive : 1;
+					levels[a] -= sign * over * giveA / (giveA + giveB);
+					levels[b] += sign * over * giveB / (giveA + giveB);
+					moved = Mathf.Max(moved, over);
+				}
+				if (moved < 0.01f)
+				{
+					break;
+				}
+			}
+			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
+			{
+				Fit(line, levels[a], levels[b], aLevel, bLevel, ground);
+			}
+			for (int m = 0; m < meetings.Count; m++)
+			{
+				foreach (Node mark in meetings[m].Marks)
+				{
+					mark.level = levels[m];
+				}
+			}
+		}
+
+		/// How much of a stretch may climb, between what its ends keep level
+		private static float Room(float length, float fromLevel, float toLevel) => Mathf.Max(length * 0.4f, length - fromLevel - toLevel);
+
+		/// One stretch's heights between its ends' levels: over the ground it crosses, or the routed heights without it, held
+		/// to the grade, then rounded so the grade changes along a vertical curve (the moving average of CurveWindow)
+		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> ground)
+		{
+			int n = line.points.Length;
+			float[] along = new float[n];
+			for (int i = 1; i < n; i++)
+			{
+				along[i] = along[i - 1] + Vector3.Distance(line.points[i - 1], line.points[i]);
+			}
+			float length = along[n - 1];
+			float curve = CurveWindow(line.grade, length);
+			// The curves stand inside the stretch, so what they round off doesn't reach what must stay level
+			fromLevel += curve / 2;
+			toLevel += curve / 2;
+			float room = Room(length, fromLevel, toLevel);
+			float keepA = Mathf.Min(fromLevel, (length - room) * fromLevel / Mathf.Max(1, fromLevel + toLevel));
+			float keepB = length - room - keepA;
+			float[] wanted = line.track;
+			for (int i = 0; ground != null && i < n; i++)
+			{
+				wanted[i] = ground(line.points[i]);
+			}
+			for (int i = 0; i < n; i++)
+			{
+				// The envelope both ends allow, level beside each node
+				float fromA = Mathf.Max(0, along[i] - keepA) * line.grade;
+				float fromB = Mathf.Max(0, length - keepB - along[i]) * line.grade;
+				float low = Mathf.Max(from - fromA, to - fromB);
+				float high = Mathf.Min(from + fromA, to + fromB);
+				wanted[i] = low <= high ? Mathf.Clamp(wanted[i], low, high) : (low + high) / 2;
+			}
+			// Worked from each end and the two averaged, so a hill isn't taken differently going up and coming down
+			float[] forth = Graded(wanted, along, line.grade, true), back = Graded(wanted, along, line.grade, false);
+			float[] t = new float[n];
+			for (int i = 0; i < n; i++)
+			{
+				t[i] = along[i] <= keepA ? from : length - along[i] <= keepB ? to : (forth[i] + back[i]) / 2;
+			}
+			int half = Mathf.RoundToInt(curve / 2 / (length / (n - 1)));
+			float[] sums = new float[n + 1];
+			for (int i = 0; i < n; i++)
+			{
+				sums[i + 1] = sums[i] + t[i];
+			}
+			// The sum up to a point, the ends' heights carried on past them
+			float Sum(int last) => last < 0 ? t[0] * (last + 1) : last >= n ? sums[n] + t[n - 1] * (last - n + 1) : sums[last + 1];
+			float[] smooth = new float[n];
+			for (int i = 0; i < n; i++)
+			{
+				smooth[i] = (Sum(i + half) - Sum(i - half - 1)) / (2 * half + 1);
+			}
+			smooth[0] = from;
+			smooth[n - 1] = to;
+			line.track = smooth;
+		}
+
+		/// Heights held to a grade: each pulled within the grade of its neighbour, from one end and back, until they settle
+		private static float[] Graded(float[] wanted, float[] along, float grade, bool forward)
+		{
+			int n = wanted.Length;
+			float[] t = (float[])wanted.Clone();
+			void Hold(int i, int by)
+			{
+				float limit = grade * Mathf.Abs(along[i] - along[by]);
+				t[i] = Mathf.Clamp(t[i], t[by] - limit, t[by] + limit);
+			}
+			for (int pass = 0; pass < 200; pass++)
+			{
+				float[] was = (float[])t.Clone();
+				for (int side = 0; side < 2; side++)
+				{
+					if (forward == (side == 0))
+					{
+						for (int i = 1; i < n; i++)
+						{
+							Hold(i, i - 1);
+						}
+					}
+					else
+					{
+						for (int i = n - 2; i >= 0; i--)
+						{
+							Hold(i, i + 1);
+						}
+					}
+				}
+				float moved = 0;
+				for (int i = 0; i < n; i++)
+				{
+					moved = Mathf.Max(moved, Mathf.Abs(t[i] - was[i]));
+				}
+				if (moved < 0.005f)
+				{
+					break;
+				}
+			}
+			return t;
+		}
+	}
+}

@@ -16,6 +16,33 @@ namespace Layout
 		SeaCrossing,
 	}
 
+	/// What stands under a viaduct at a plan point
+	public enum RailPier : byte
+	{
+		None,
+
+		/// The twin columns of a trestle, every 20 m
+		Column,
+
+		/// A stepped tower carrying a haunched girder, every 60 m
+		Tower,
+	}
+
+	/// Which structure carries a line at which height. Real trestles stop at about 40 m, where slender columns every 20 m
+	/// stop making sense and a viaduct goes to fewer, heavier piers and longer spans (Majeric, 2026-10-30: "Some of the
+	/// train tressels are unusually tall"). Decided from the corridor's own point number, so cells agree where they meet
+	public static class RailPiers
+	{
+		/// The tallest pier of a trestle (m): above it, towers
+		public const float TrestleLimit = 40;
+
+		/// Plan points between a trestle's columns and a tower's piers
+		public const int ColumnEvery = 2, TowerEvery = 6;
+
+		public static RailPier At(int point, float height) =>
+			height > TrestleLimit ? point % TowerEvery == 0 ? RailPier.Tower : RailPier.None : point % ColumnEvery == 0 ? RailPier.Column : RailPier.None;
+	}
+
 	/// The routes layer's settings: what each way of crossing the land costs per metre (plain track on gentle ground
 	/// is 1), and the lines' grades and widths. Tunnels and viaducts are priced a little below real life, so they
 	/// appear where they make sense (docs/world-plan.md, How routing should work)
