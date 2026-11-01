@@ -1,46 +1,59 @@
 using System;
+using System.Collections.Generic;
+using FairWeather;
 using UnityEngine;
 
 namespace Layout
 {
-	/// A ring's facts for the streamers: its surface, frame, cells and water, and heights answered at once from the baked
-	/// grid rather than asked of a planet's shape. Becomes the ring's ILayoutHost when that interface lands
-	/// (docs/shared-builder-plan.md). Reads the same files the planet's streamers do
-	public class StripHost
+	/// A ring's answers for what streams on it. Its ground is a baked lattice, so heights come back at once, in metres; its
+	/// water stands at one level; and it has no horizon, so its woods reach right round to the far side
+	public sealed class StripHost : ILayoutHost
 	{
-		public readonly CelestialBody Body;
-		public readonly StripSurface Surface;
-		public readonly IRotatingFrame Frame;
-		public readonly WorldCells Cells;
-		public readonly float SeaLevel;
+		/// Further than the ring is across, so the far side stays built
+		private const float WholeRing = 3300;
 
-		private readonly WorldHeights heights;
-		private readonly FairWeather.RingStrip space;
+		private readonly RingStrip space = GroundSpace.Ring;
+		private WorldHeights heights;
 
 		public StripHost(CelestialBody body)
 		{
-			string folder = GameAssets.Data("Assets/Generated/Layout");
-			heights = WorldHeights.FromBytes(System.IO.File.ReadAllBytes($"{folder}/{body.bodyName} Heights.bytes"));
-			space = ((StripGrid)heights.Grid).Space;
 			Body = body;
-			Surface = new StripSurface(space);
-			Frame = RotatingFrame.Of(body);
-			Cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{folder}/{body.bodyName} Cells.bytes"));
-			SeaLevel = space.WaterLevel;
 		}
 
-		/// The ground's height over each foot, in metres. Answered before this returns: a ring's heights need no GPU
-		public void AskHeights(Vector3[] feet, Action<float[]> answer)
+		public CelestialBody Body { get; }
+
+		public ISurface Surface => LayoutSurfaces.For(Body.bodyName);
+
+		public bool Ready => true;
+
+		public bool TerrainReady => true;
+
+		public float Scale => 1;
+
+		public float SeaRadius => space.Radius - space.WaterLevel;
+
+		public float SeaLevel => space.WaterLevel;
+
+		public float HorizonFrom(Vector3 point) => float.PositiveInfinity;
+
+		/// Answered before this returns: a ring's heights need no GPU
+		public void AskHeights(Vector3[] feet, Action<float[]> got)
 		{
+			heights ??= WorldHeights.FromBytes(System.IO.File.ReadAllBytes($"{GameAssets.Data("Assets/Generated/Layout")}/{Body.bodyName} Heights.bytes"));
 			float[] metres = new float[feet.Length];
 			for (int i = 0; i < feet.Length; i++)
 			{
 				metres[i] = heights.HeightAt(feet[i]);
 			}
-			answer(metres);
+			got(metres);
 		}
 
-		/// Where a thing stands, at a height over a foot
-		public Vector3 Stand(Vector3 foot, float height) => heights.Grid.Lift(foot, height);
+		public int Edit(Vector3[] feet, float[] metres) => 0;
+
+		public float EdgeReach => 300;
+
+		public float WoodReach => WholeRing;
+
+		public INearGround NearGround => null;
 	}
 }

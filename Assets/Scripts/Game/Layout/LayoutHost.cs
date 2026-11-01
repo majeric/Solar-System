@@ -66,6 +66,12 @@ namespace Layout
 		/// The sea's distance from the centre (m), 0 or less for none
 		float SeaRadius { get; }
 
+		/// Where the water stands, as ISurface.Level reads it
+		float SeaLevel { get; }
+
+		/// How far the ground can be seen from a point (m), before any margin
+		float HorizonFrom(Vector3 point);
+
 		/// The natural ground at some feet, as multiples of Scale, a frame or two later; null if they couldn't be read
 		void AskHeights(Vector3[] feet, System.Action<float[]> got);
 
@@ -82,7 +88,23 @@ namespace Layout
 
 	public static class LayoutHosts
 	{
-		/// The bodies the layout streams on. The ring's streamers aren't on yet (docs/shared-builder-plan.md, step 4)
+		/// The bodies with woods: the planets, and the ring (docs/shared-builder-plan.md)
+		public static IEnumerable<ILayoutHost> Woods()
+		{
+			foreach (ILayoutHost host in All())
+			{
+				yield return host;
+			}
+			foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
+			{
+				if (body.GetComponent<SpinHabitat>())
+				{
+					yield return new StripHost(body);
+				}
+			}
+		}
+
+		/// The bodies the layout's other streamers run on. The ring joins them step by step (docs/shared-builder-plan.md)
 		public static IEnumerable<ILayoutHost> All()
 		{
 			foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
@@ -120,6 +142,22 @@ namespace Layout
 		public float Scale => Generator.BodyScale;
 
 		public float SeaRadius => Generator.GetOceanRadius();
+
+		public float SeaLevel
+		{
+			get
+			{
+				float radius = Generator.GetOceanRadius();
+				return radius > 0 ? radius : body.radius;
+			}
+		}
+
+		public float HorizonFrom(Vector3 point)
+		{
+			float sea = SeaLevel;
+			float above = point.magnitude - sea;
+			return Mathf.Sqrt(Mathf.Max(0, 2 * sea * above));
+		}
 
 		public void AskHeights(Vector3[] feet, System.Action<float[]> got)
 		{

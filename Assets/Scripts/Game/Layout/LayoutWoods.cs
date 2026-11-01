@@ -33,8 +33,11 @@ namespace Layout
 
 		/// Trees: full meshes this near, cross-fading over the band; stand-ins out to the end. Shrubs and stools the same,
 		/// nearer: they're small, and far fewer of them can be seen
-		private const float TreeNear = 150, TreeBand = 15, TreeEnd = 1650, EndFade = 150;
+		private const float TreeNear = 150, TreeBand = 15, EndFade = 150;
 		private const float SmallNear = 85, SmallBand = 10, SmallEnd = 950;
+
+		/// How far short of the woods' reach the trees end (m)
+		private const float TreeEndShort = 50;
 
 		/// Stand-ins cast shadows this near (m), so a wood seen from low down sits on the ground: each cascade draws them again,
 		/// and the sun's shadows stop at 90 m, so this is only long shadows from a low sun reaching in
@@ -121,7 +124,7 @@ namespace Layout
 		private ClaimRules rules;
 		private CellPack.Reader reader;
 		private InstancePrototypes library;
-		private float seedRadius, seaRadius;
+		private float seedLevel, seaLevel, treeEnd;
 
 		private Model[] models;
 		private readonly Dictionary<string, int> modelIndex = new Dictionary<string, int>();
@@ -162,7 +165,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (ILayoutHost host in LayoutHosts.All())
+			foreach (ILayoutHost host in LayoutHosts.Woods())
 			{
 				if (!host.Body.GetComponentInChildren<LayoutWoods>())
 				{
@@ -192,7 +195,8 @@ namespace Layout
 			// (asked once here so its lookup is made before the workers read it)
 			rules.Excludes(ClaimKind.Lane, false, Occupant.Tree);
 			reader = new CellPack.Reader(packPath, host.Surface);
-			seedRadius = cells.Seeds[0].magnitude;
+			seedLevel = host.Surface.Level(cells.Seeds[0]);
+			treeEnd = host.WoodReach - TreeEndShort;
 			live.Add(this);
 		}
 
@@ -221,11 +225,7 @@ namespace Layout
 					return false;
 				}
 			}
-			seaRadius = host.SeaRadius;
-			if (seaRadius <= 0)
-			{
-				seaRadius = body.radius;
-			}
+			seaLevel = host.SeaLevel;
 			MakeModels();
 			GameObject holder = new GameObject("Trunk Colliders") { layer = gameObject.layer };
 			holder.transform.SetParent(transform, false);
@@ -242,7 +242,7 @@ namespace Layout
 			{
 				blocks[k] = new MaterialPropertyBlock();
 			}
-			Fades(blocks[0], blocks[1], TreeNear, TreeBand, TreeEnd);
+			Fades(blocks[0], blocks[1], TreeNear, TreeBand, treeEnd);
 			Fades(blocks[2], blocks[3], SmallNear, SmallBand, SmallEnd);
 			return true;
 		}
@@ -484,12 +484,16 @@ namespace Layout
 		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
 		private void Gather(Vector3 camera)
 		{
-			if (camera.magnitude - seedRadius > Highest + host.WoodReach)
+			if (host.Surface.Level(camera) - seedLevel > Highest + host.WoodReach)
 			{
 				return;
 			}
-			Vector3 at = camera.normalized * seedRadius;
+			Vector3 at = host.Surface.At(host.Surface.Foot(camera), seedLevel);
 			int start = cells.CellAt(at);
+			if (start < 0)
+			{
+				return;
+			}
 			HashSet<int> near = new HashSet<int> { start };
 			Queue<int> open = new Queue<int>();
 			open.Enqueue(start);
@@ -558,7 +562,7 @@ namespace Layout
 				Vector3[] directions = new Vector3[ground.Points.Count];
 				for (int i = 0; i < directions.Length; i++)
 				{
-					directions[i] = plan.ToWorld(ground.Points[i]).normalized;
+					directions[i] = plan.surface.Foot(plan.ToWorld(ground.Points[i]));
 				}
 				return (plan, ground, directions);
 			});
@@ -589,7 +593,7 @@ namespace Layout
 				yield break;
 			}
 			float scale = host.Scale;
-			float sea = seaRadius;
+			float sea = seaLevel;
 			Task<Built> planningTask = Task.Run(() =>
 			{
 				System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
@@ -633,7 +637,7 @@ namespace Layout
 		private Built Place(CellPlan plan, WoodGround ground, List<WoodPlant> plants)
 		{
 			List<Placed> placed = new List<Placed>(plants.Count);
-			Vector3 centre = plan.seed.normalized;
+			ISurface surface = plan.surface;
 			float radius = 0;
 			foreach (WoodPlant plant in plants)
 			{
@@ -647,10 +651,11 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector3 up = plan.ToWorld(plant.at).normalized;
+				Vector3 point = plan.ToWorld(plant.at);
+				Vector3 up = surface.Up(point);
 				float scale = plant.height / model.height;
 				float trunk = plant.solid ? model.trunkRadius * scale : 0;
-				Vector3 position = up * (height - Sink - ground.Slope(plant.at) * 0.4f);
+				Vector3 position = surface.At(surface.Foot(point), height - Sink - ground.Slope(plant.at) * 0.4f);
 				Quaternion rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, up).normalized, up) * Quaternion.Euler(0, plant.yaw, 0);
 				placed.Add(new Placed
 				{
@@ -658,7 +663,7 @@ namespace Layout
 				});
 				radius = Mathf.Max(radius, plant.at.magnitude);
 			}
-			return new Built { centre = centre * plan.seed.magnitude, radius = radius, plants = placed.ToArray() };
+			return new Built { centre = surface.At(surface.Foot(plan.seed), surface.Level(plan.seed)), radius = radius, plants = placed.ToArray() };
 		}
 
 		/// The lists of what stands in view, by model and level: only when the camera has moved or turned enough
@@ -675,9 +680,8 @@ namespace Layout
 				model.farShadowList.Clear();
 			}
 			float coneCos = Mathf.Cos(Mathf.Min(89, halfView + ConeMargin) * Mathf.Deg2Rad);
-			float above = camera.magnitude - seaRadius;
-			float horizon = Mathf.Sqrt(Mathf.Max(0, 2 * seaRadius * above)) + 600;
-			float end = Mathf.Min(TreeEnd, horizon);
+			float horizon = host.HorizonFrom(camera) + 600;
+			float end = Mathf.Min(treeEnd, horizon);
 			foreach (Built cell in built.Values)
 			{
 				Vector3 toCell = cell.centre - camera;
@@ -724,7 +728,7 @@ namespace Layout
 				return;
 			}
 			Vector3 camera = transform.InverseTransformPoint(cam.transform.position);
-			if (camera.magnitude - seedRadius > Highest)
+			if (host.Surface.Level(camera) - seedLevel > Highest)
 			{
 				return;
 			}
@@ -739,7 +743,7 @@ namespace Layout
 			{
 				block.SetMatrix(HabitatToWorld, bodyToWorld);
 			}
-			Bounds bounds = new Bounds(cam.transform.position, Vector3.one * (TreeEnd * 2.2f));
+			Bounds bounds = new Bounds(cam.transform.position, Vector3.one * (treeEnd * 2.2f));
 			// A call is one thing to each shadow cascade, so the casters' calls are held to their own reach
 			Bounds casters = new Bounds(cam.transform.position, Vector3.one * (2 * (FarShadows + MoveAgain) + CasterHeight));
 			foreach (Model model in models)
@@ -814,7 +818,7 @@ namespace Layout
 					CapsuleCollider capsule = capsules[used++];
 					Transform trunk = capsule.transform;
 					trunk.localPosition = plant.position;
-					trunk.localRotation = Quaternion.FromToRotation(Vector3.up, plant.position.normalized);
+					trunk.localRotation = Quaternion.FromToRotation(Vector3.up, host.Surface.Up(plant.position));
 					capsule.radius = plant.trunk;
 					capsule.height = Mathf.Max(plant.trunk * 2, 6);
 					capsule.center = Vector3.up * 3;

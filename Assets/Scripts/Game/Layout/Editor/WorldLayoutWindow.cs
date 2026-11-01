@@ -791,11 +791,6 @@ namespace Layout
 					Apply();
 					Run("ring paths", () => StripWorldBaker.PathsAndSave(bodyName, Settings()));
 				}
-				if (GUILayout.Button("Plant the woods"))
-				{
-					Apply();
-					Run("ring woods", () => StripWorldBaker.WoodsAndSave(bodyName, Settings()));
-				}
 				EditorGUILayout.EndHorizontal();
 			}
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))

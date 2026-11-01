@@ -3,21 +3,14 @@ using System.IO;
 using FairWeather;
 using FairWeather.Generation;
 using UnityEngine;
-using HumbleAbode;
 using Kind = FairWeather.Networks.Kind;
 
 namespace Layout
 {
-	/// Writes the ring's planned paths and woods into the data its own builders read when the scene loads: networks.json and
-	/// the paving grid for FairWeatherPaths and FairWeatherTerrain, trees.bytes and undergrowth.bytes for
-	/// FairWeatherInstances. The planet streams its ways and woods; the ring has a chart and builders of its own
+	/// Writes the ring's planned paths into the data its own builders read when the scene loads: networks.json and the paving
+	/// grid for FairWeatherPaths and FairWeatherTerrain, until LayoutEdges reaches the ring (docs/shared-builder-plan.md)
 	public static class StripWorldBaker
 	{
-		private const string BambooPath = GenStore.Root + "/Ring Bamboo.asset";
-
-		/// The bamboo clump's trunk, as the planet's has it (of its unit height)
-		private const float BambooTrunk = 0.02f;
-
 		private static StripPlaces Places(string bodyName, LayoutSettings settings, WorldCells cells, WorldShore shore, RingStrip space, Networks networks)
 		{
 			return StripPlaces.Plan(cells, shore, space, StripPlaces.StopsOf(space, networks), settings.regions, settings.settlements, settings.landUse);
@@ -56,64 +49,6 @@ namespace Layout
 				structures.Build();
 			}
 			return $"{bodyName}: {routes.Count - tram} ways on foot beside the tram's {tram}, in {timer.ElapsedMilliseconds} ms";
-		}
-
-		/// Plan the woods, save and refresh the ring; returns a line for the log
-		public static string WoodsAndSave(string bodyName, LayoutSettings settings)
-		{
-			System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
-			WorldCells cells = WorldCellsBaker.Load(bodyName);
-			WorldShore shore = WorldShoreBaker.Load(bodyName);
-			if (cells == null || cells.Mean == null || shore == null)
-			{
-				return "Make the cells and label them first";
-			}
-			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
-			RingStrip space = ((StripGrid)heights.Grid).Space;
-			Networks networks = Networks.FromJson(File.ReadAllText(NetworkNode.JsonPath));
-			StripPlaces places = Places(bodyName, settings, cells, shore, space, networks);
-			WorldCover cover = WorldCover.Work(cells, shore, places.Climate, places.LandUse, settings.cover);
-			WorldClaims claims = StripPlanner.SpineClaims(cells, shore, space, networks, settings.claims);
-			RingGrid ground = RingGrid.Load(space, GenStore.Root + "/height.bytes");
-			InstancePrototypes library = UnityEditor.AssetDatabase.LoadAssetAtPath<InstancePrototypes>(PrototypeBaker.LibraryPath);
-			AddBamboo(library);
-			StripWoods.Result woods = StripWoods.Plan(cells, shore, places, cover, claims, networks.routes, ground, library, ClaimRules.Default);
-			Save(woods.Trees, EcologyNode.TreesPath);
-			Save(woods.Undergrowth, EcologyNode.UndergrowthPath);
-			foreach (FairWeatherInstances instances in Object.FindObjectsByType<FairWeatherInstances>(FindObjectsSortMode.None))
-			{
-				instances.Reload();
-			}
-			string missing = woods.Missing.Count > 0 ? "; not in the library: " + string.Join(", ", woods.Missing) : "";
-			return $"{bodyName}: {woods.Plants:N0} plants in {woods.Cells} wooded cells, in {timer.ElapsedMilliseconds} ms{missing}";
-		}
-
-		/// The bamboo clump in the shared library, once: code-built like the planet's, and appended, so no plant's number moves
-		private static void AddBamboo(InstancePrototypes library)
-		{
-			if (library.IndexOf(StripWoods.BambooPrototype) >= 0)
-			{
-				return;
-			}
-			Material leaves = library.prototypes.Find(p => p.name.StartsWith(BushPrototypeBaker.Prefix)).near[0].material;
-			WoodKit.MakeBamboo(out Mesh near, out Mesh far);
-			UnityEditor.AssetDatabase.CreateAsset(near, BambooPath);
-			UnityEditor.AssetDatabase.AddObjectToAsset(far, near);
-			InstancePrototypes.Prototype prototype = new InstancePrototypes.Prototype
-			{
-				name = StripWoods.BambooPrototype, model = Matrix4x4.identity, height = Mathf.Max(0.01f, near.bounds.max.y), trunkRadius = BambooTrunk, castShadows = true,
-			};
-			prototype.near.Add(new InstancePrototypes.Part { mesh = near, submesh = 0, material = leaves });
-			prototype.far.Add(new InstancePrototypes.Part { mesh = far, submesh = 0, material = leaves });
-			library.prototypes.Add(prototype);
-			UnityEditor.EditorUtility.SetDirty(library);
-			UnityEditor.AssetDatabase.SaveAssets();
-		}
-
-		private static void Save(InstanceData data, string path)
-		{
-			data.Save(path);
-			UnityEditor.AssetDatabase.ImportAsset(path, UnityEditor.ImportAssetOptions.ForceUpdate);
 		}
 
 		/// The paving grid from the ways on foot, for the ground's far paint (the near decks need no grid)
