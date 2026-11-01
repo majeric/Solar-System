@@ -26,6 +26,18 @@ public class TestCamera : MonoBehaviour
 	/// Whether a hold is being measured
 	public static bool Holding => Active && Active.holdUntil > 0;
 
+	/// Whether everything built round the camera has been
+	public static bool WorldSettled
+	{
+		get
+		{
+			Layout.LayoutCellGround ground = Layout.LayoutCellGround.Instance;
+			Layout.LayoutEdges edges = FindFirstObjectByType<Layout.LayoutEdges>();
+			Layout.LayoutRivers rivers = FindFirstObjectByType<Layout.LayoutRivers>();
+			return (!ground || ground.Settled) && (!edges || edges.Settled) && (!rivers || rivers.Settled);
+		}
+	}
+
 	/// How quickly the height over the ground follows the ground below (per second): smooth, but never far behind
 	private const float HeightFollow = 3;
 
@@ -204,7 +216,30 @@ public class TestCamera : MonoBehaviour
 		return reach * 1.1f / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
 	}
 
-	private static CelestialBody Planet()
+	/// The way up over a cell's middle, in the planet's frame
+	public static Vector3 CellMiddle(int cell)
+	{
+		CellView(TestSites.LayoutCells(), cell, 60, out Vector3 up, out float _);
+		return up;
+	}
+
+	/// Moves the held astronaut (world space, physics pose), who carries on from there when the camera lets go
+	public static void PutHeld(Vector3 position, Quaternion rotation)
+	{
+		if (!Active || !Active.held)
+		{
+			return;
+		}
+		TestCamera t = Active;
+		t.held.transform.SetPositionAndRotation(position, rotation);
+		t.held.position = position;
+		t.held.rotation = rotation;
+		t.heldLocal = t.frame.ToLocal(position);
+		t.heldLocalRotation = Quaternion.Inverse(t.frame.PhysicsRotation) * rotation;
+		Physics.SyncTransforms();
+	}
+
+	public static CelestialBody Planet()
 	{
 		foreach (CelestialBody b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{

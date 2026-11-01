@@ -181,7 +181,7 @@ public class DebugOverlay : MonoBehaviour
 		_text.Append("   best ").Append((1 / Mathf.Max(best, 1e-5f)).ToString("F0"));
 		_text.Append("   worst ").Append((1 / Mathf.Max(worst, 1e-5f)).ToString("F0"));
 		_text.Append("\nFrame  ").Append((average * 1000).ToString("F1")).Append(" ms");
-		_text.Append("\nF8 saves a snapshot, F9 the cell from above");
+		_text.Append("\nF7 jumps to a cell, F8 saves a snapshot, F9 the cell from above");
 		return _text.ToString();
 	}
 

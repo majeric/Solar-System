@@ -64,7 +64,7 @@ public static class CellCapture
 				settling = now;
 				calmSince = now;
 			}
-			if (!Settled())
+			if (!TestCamera.WorldSettled)
 			{
 				calmSince = now;
 			}
@@ -85,14 +85,5 @@ public static class CellCapture
 	{
 		File.WriteAllText(ResultFile, result);
 		Debug.Log("Cell capture: " + result);
-	}
-
-	/// Whether everything built round the camera has been
-	private static bool Settled()
-	{
-		Layout.LayoutCellGround ground = Layout.LayoutCellGround.Instance;
-		Layout.LayoutEdges edges = Object.FindFirstObjectByType<Layout.LayoutEdges>();
-		Layout.LayoutRivers rivers = Object.FindFirstObjectByType<Layout.LayoutRivers>();
-		return (!ground || ground.Settled) && (!edges || edges.Settled) && (!rivers || rivers.Settled);
 	}
 }
