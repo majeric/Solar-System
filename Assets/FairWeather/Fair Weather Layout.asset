@@ -15,7 +15,7 @@ MonoBehaviour:
   body: Fair Weather
   mapWidth: 8192
   cells:
-    Size: 150
+    Size: 75
     Irregularity: 0.6
     Relaxation: 1
     Seed: 1
