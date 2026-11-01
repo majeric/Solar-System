@@ -275,13 +275,19 @@ public class CellJump : MonoBehaviour
 	/// Records the landing on the list, for the caption to say so
 	private string Visit() => JumpList.Arrived(_where) ? ". Marked visited" : "";
 
-	/// Out of any seat. The crew's ship parks on the elevator's pad if it was in use: left in the air it would fall
+	/// Out of any seat. The craft in use parks on its start pad, or the crew's ship on the elevator's with Start Places off:
+	/// left in the air it would fall
 	private static void LeaveCraft()
 	{
-		Ship ship = Ship.Main;
-		bool inUse = ship && (ship.IsPiloted || ship.SeatedAt);
+		Ship craft = Ship.Flown;
+		bool inUse = craft && (craft.IsPiloted || craft.SeatedAt);
 		TestSites.StandUp();
-		if (inUse)
+		StartPlaces places = StartPlaces.Current;
+		if (inUse && places && places.on)
+		{
+			TestSites.PutOnPad(craft, places.PadOf(craft));
+		}
+		else if (inUse && craft.crewShip)
 		{
 			TestSites.Place("pad-space-elevator", true, false);
 		}

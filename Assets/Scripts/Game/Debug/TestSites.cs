@@ -186,6 +186,80 @@ public static class TestSites
 	private static CelestialBody Body(string name) =>
 		Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == name);
 
+	// ---- Pads, for either craft (StartPlaces)
+
+	/// How high over a pad a craft is let go (m)
+	private const float PadDrop = 7;
+
+	/// A pad by its name in StartPlaces.Pads: its middle, up, and the way a craft faces on it. False if it isn't there yet (the
+	/// elevator's takes a moment after load), and Report says
+	private static bool FindPad(string pad, out IRotatingFrame frame, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		frame = null;
+		point = up = forward = Vector3.zero;
+		if (pad == StartPlaces.ElevatorPad)
+		{
+			CelestialBody body = Body("Humble Abode");
+			frame = RotatingFrame.Of(body);
+			return frame != null && ElevatorPad(body, out point, out up, out forward);
+		}
+
+		SpinHabitat habitat = Object.FindFirstObjectByType<SpinHabitat>();
+		FairWeather.FairWeatherStructures structures = habitat ? habitat.GetComponentInChildren<FairWeather.FairWeatherStructures>(true) : null;
+		FairWeather.Networks networks = structures && structures.networks ? FairWeather.Networks.FromJson(structures.networks.text) : null;
+		FairWeather.Networks.Route route = networks?.routes.Find(r => r.kind == FairWeather.Networks.Kind.PadDeck && r.name == pad);
+		if (route == null)
+		{
+			Report = $"no pad '{pad}'";
+			return false;
+		}
+
+		Vector3 middle = route.points[0];
+		FairWeather.RingStrip ring = FairWeather.GroundSpace.Ring;
+		frame = habitat;
+		point = habitat.ToWorld(ring.ToLocal(middle.x, middle.y, middle.z));
+		up = habitat.PhysicsRotation * ring.Up(middle.x);
+		forward = habitat.PhysicsRotation * ring.Along(middle.x);
+		return true;
+	}
+
+	/// Whether a pad can be used yet
+	public static bool PadReady(string pad) => FindPad(pad, out IRotatingFrame _, out Vector3 _, out Vector3 _, out Vector3 _);
+
+	/// Sets a craft down on a pad, moving with it. False if the pad isn't ready, with the craft left where it was
+	public static bool PutOnPad(Ship craft, string pad)
+	{
+		if (!FindPad(pad, out IRotatingFrame frame, out Vector3 point, out Vector3 up, out Vector3 forward))
+		{
+			return false;
+		}
+		Vector3 at = point + up * PadDrop;
+		craft.TeleportTo(at, frame.VelocityAt(at), Quaternion.LookRotation(forward, up));
+		craft.Rigidbody.angularVelocity = frame.AngularVelocity;
+		Physics.SyncTransforms();
+		Report = $"on {pad}";
+		return true;
+	}
+
+	/// Stands the astronaut on a pad, a few paces off the nose of a craft on it, facing it
+	public static bool PutAstronautOnPad(string pad)
+	{
+		PlayerController player = GameWorld.CurrentOrScene.Player;
+		if (!player || !FindPad(pad, out IRotatingFrame frame, out Vector3 point, out Vector3 up, out Vector3 forward))
+		{
+			return false;
+		}
+		Vector3 at = point + forward * 14 + Vector3.Cross(up, forward) * 3;
+		if (Physics.Raycast(at + up * 50, -up, out RaycastHit hit, 100, ~0, QueryTriggerInteraction.Ignore))
+		{
+			at = hit.point;
+		}
+		PutPlayer(player, at + up * 1.1f, Quaternion.LookRotation(-forward, up), frame.VelocityAt);
+		Physics.SyncTransforms();
+		Report = $"on {pad}";
+		return true;
+	}
+
 	// ---- Fair Weather
 
 	private static bool FairWeatherPad(Ship ship, PlayerController player, bool placeShip, bool placePlayer)
