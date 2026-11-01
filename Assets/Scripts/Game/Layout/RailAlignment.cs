@@ -90,11 +90,19 @@ namespace Layout
 
 		/// Aligns every railway among the corridors in place: merged links are removed from the list
 		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement, System.Func<Vector3, float> ground = null,
-			System.Func<Vector3, float> lake = null)
+			System.Func<Vector3, float> lake = null, System.Func<Vector3, Vector3> meetingAt = null)
 		{
 			Result result = new Result();
 			List<Meeting> meetings = Meetings(corridors);
 			result.Merged = MergeClose(corridors, meetings, settings);
+			foreach (Meeting meeting in meetings)
+			{
+				if (meetingAt != null)
+				{
+					MoveTo(meeting, meetingAt(meeting.At));
+				}
+			}
+
 			Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches = new Dictionary<Corridor, (End, End, Meeting, Meeting)>();
 			foreach (Meeting meeting in meetings)
 			{
@@ -446,6 +454,16 @@ namespace Layout
 				}
 			}
 			return meetings;
+		}
+
+		/// A node moved, with the ends of its lines
+		private static void MoveTo(Meeting meeting, Vector3 at)
+		{
+			meeting.At = at;
+			foreach (End end in meeting.Ends)
+			{
+				end.Line.points[end.Last ? end.Line.points.Length - 1 : 0] = at;
+			}
 		}
 
 		/// Nodes joined by a link too short for two sets of turnouts become one node: its station if it has one, otherwise

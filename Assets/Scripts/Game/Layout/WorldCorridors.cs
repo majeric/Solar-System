@@ -147,7 +147,8 @@ namespace Layout
 		public static bool IsRailway(ClaimKind kind) => kind == ClaimKind.MainLine || kind == ClaimKind.BranchLine;
 
 		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings,
-			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null)
+			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null,
+			System.Func<Vector3, Vector3> railMeeting = null)
 		{
 			List<Corridor> corridors = new List<Corridor>();
 			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
@@ -158,7 +159,7 @@ namespace Layout
 			{
 				corridors.AddRange(RailNetwork(cells, routes, settlements, settings));
 				KeepRailwaysOffRivers(corridors, settings);
-				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake);
+				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake, railMeeting);
 				junctions.AddRange(aligned.Junctions);
 				junctions.AddRange(aligned.Turnouts);
 				looped = aligned.Looped;

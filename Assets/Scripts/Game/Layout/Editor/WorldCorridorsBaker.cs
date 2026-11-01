@@ -9,6 +9,11 @@ namespace Layout
 		/// over the drum's top and past its edge (SpaceElevator's Base Station)
 		private const float OverBase = 14, OverBaseReach = 120;
 
+		/// How far from the elevator's axis Central Station stands (m): its line, straight past the station, then clears the
+		/// foot of the roof's sloped step (SpaceElevator's Base Station, 60 m) by more than a deck's half width. From the cell's
+		/// seed, 61 m out, it ran 56.6 m from the axis: 30 m of rails under the step, and a car standing in it
+		private const float BaseClear = 72;
+
 		/// How far over a lake's surface the track stands, and how far from its water that holds (m): a line whose bed lay
 		/// under the surface beside a lake would be cut below the water
 		private const float OverLake = 2, LakeReach = 40;
@@ -46,7 +51,14 @@ namespace Layout
 				return ground + ((at - capital).sqrMagnitude < OverBaseReach * OverBaseReach ? OverBase : 0);
 			}
 
-			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake);
+			Vector3 axis = WorldSettlementsBaker.CapitalDirection(bodyName, LayoutSettingsAssets.For(bodyName).settlements).normalized * capital.magnitude;
+			Vector3 ClearOfBase(Vector3 at)
+			{
+				Vector3 away = Vector3.ProjectOnPlane(at - axis, axis.normalized);
+				return axis != Vector3.zero && away.sqrMagnitude < BaseClear * BaseClear ? (axis + away.normalized * BaseClear).normalized * at.magnitude : at;
+			}
+
+			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, ClearOfBase);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), corridors.ToBytes());
 			return $"{bodyName}: {Summary(corridors)}; shaped in {timer.ElapsedMilliseconds} ms";
 		}
