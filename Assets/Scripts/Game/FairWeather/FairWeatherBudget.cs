@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FairWeather
 {
-	/// The budget check for Fair Weather's chunk meshes (the town and the raised ways): what they draw from a spot,
+	/// The budget check for Fair Weather's chunk meshes (the raised ways): what they draw from a spot,
 	/// with and without their far levels of detail, and where the busiest chunks are. Call from play (a console or
 	/// an editor script), e.g. FairWeatherBudget.Report() standing in a city centre at night. Trees and props drawn
 	/// by FairWeatherInstances have no renderers to count here: the editor's frame stats (in Report) include them.
@@ -13,14 +13,6 @@ namespace FairWeather
 	{
 		private static IEnumerable<(string system, Transform owner, ChunkLod lod)> Systems()
 		{
-			foreach (var town in FairWeatherTown.All)
-			{
-				if (town && town.Lod != null)
-				{
-					yield return ("Town", town.transform, town.Lod);
-				}
-			}
-
 			foreach (var structures in FairWeatherStructures.All)
 			{
 				if (structures && structures.Lod != null)

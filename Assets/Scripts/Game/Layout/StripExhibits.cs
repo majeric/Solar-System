@@ -146,6 +146,13 @@ namespace Layout
 
 		public static ExhibitKind Of(Exhibit exhibit) => Kinds[(int)exhibit];
 
+		/// What a span is called and what it holds, in words, for the HUD
+		public static string Story(int span)
+		{
+			string kind = System.Text.RegularExpressions.Regex.Replace(Spans[span].Exhibit.ToString(), "(?<=.)([A-Z])", " $1").ToLowerInvariant();
+			return $"{Spans[span].Name}: {kind}";
+		}
+
 		/// The span holding a point on the floor, by the side of the spine it's on
 		public static int SpanAt(float s, float across)
 		{

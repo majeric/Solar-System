@@ -27,6 +27,19 @@ namespace FairWeather
 		public Color railing = new(0.62f, 0.78f, 0.86f, 0);
 		public Color metal = new(0.35f, 0.37f, 0.40f);
 
+		[Tooltip("Sunlight reflected off the ring's floor onto walls and undersides (the floor's colour times its reflectance)")]
+		public Color bounce = new(0.34f, 0.38f, 0.30f);
+		[Tooltip("Skylight: the sunlit air between the walls scattering light onto everything facing up (towards the axis)")]
+		public Color sky = new(0.62f, 0.66f, 0.74f);
+
+		private static readonly int Centre = Shader.PropertyToID("_FairWeatherCentre");
+		private static readonly int Axis = Shader.PropertyToID("_FairWeatherAxis");
+		private static readonly int ToSun = Shader.PropertyToID("_FairWeatherToSun");
+		private static readonly int Bounce = Shader.PropertyToID("_FairWeatherBounce");
+		private static readonly int Sky = Shader.PropertyToID("_FairWeatherSky");
+
+		private Transform _sun;
+
 		private readonly List<GameObject> _chunks = new();
 		private readonly List<Mesh> _meshes = new();
 		private RingGrid _height;
@@ -66,6 +79,28 @@ namespace FairWeather
 		}
 
 		private void ApplyLod(Camera cam) => Lod?.Apply(cam);
+
+		/// Tells the structure shader where the ring and the sun are, so windows and lamps light where it is night
+		private void LateUpdate()
+		{
+			Transform habitat = transform.parent ? transform.parent : transform;
+			if (!_sun)
+			{
+				foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
+				{
+					if (body.bodyType == CelestialBody.BodyType.Sun)
+					{
+						_sun = body.transform;
+					}
+				}
+			}
+
+			Shader.SetGlobalVector(Centre, habitat.position);
+			Shader.SetGlobalVector(Axis, habitat.up);
+			Shader.SetGlobalVector(ToSun, _sun ? (_sun.position - habitat.position).normalized : Vector3.zero);
+			Shader.SetGlobalVector(Bounce, bounce);
+			Shader.SetGlobalVector(Sky, sky);
+		}
 
 		private void Clear()
 		{
@@ -432,12 +467,7 @@ namespace FairWeather
 		/// gap's segments (index k: from point k to k + 1) on each side: left is the sweep's -x side, right its +x side
 		private List<Vector3> LinkGaps(Networks.Route route, HashSet<int> left, HashSet<int> right)
 		{
-			if (_links == null)
-			{
-				FairWeatherPaths paths = transform.root.GetComponentInChildren<FairWeatherPaths>(true);
-				Buildings built = paths && paths.buildings ? Buildings.FromJson(paths.buildings.text) : null;
-				_links = built != null ? built.buildings.Where(b => b.link).ToList() : new List<Buildings.Building>();
-			}
+			_links ??= new List<Buildings.Building>();
 
 			List<Vector3> points = new List<Vector3>(route.points);
 			List<(float arc, bool onRight, float half)> joins = new List<(float arc, bool onRight, float half)>();

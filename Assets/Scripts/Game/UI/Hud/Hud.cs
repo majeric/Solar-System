@@ -561,12 +561,13 @@ public class Hud : MonoBehaviour
 		SpinHabitat habitat = SpinHabitat.Containing(position, out _, out float habitatHeight);
 		CelestialBody body = habitat ? habitat.Body : Ship.NearestSurface(position, out _);
 
-		// Where on the ring: the region's name, and its story when you walk into it
-		LandUse.Cell region = habitat ? FairWeatherTown.RegionAt(position) : null;
-		if (region != null && region.id != _region)
+		// Where on the ring: the exhibit's name and what it is, when you walk into it
+		Vector3 onRing = habitat ? GroundSpace.Ring.FromLocal(habitat.ToLocal(position)) : Vector3.zero;
+		int exhibit = habitat ? Layout.StripExhibits.SpanAt(onRing.x, onRing.y) : -1;
+		if (exhibit >= 0 && exhibit != _region)
 		{
-			_region = region.id;
-			ShowEvent(region.narrative, 8);
+			_region = exhibit;
+			ShowEvent(Layout.StripExhibits.Story(exhibit), 8);
 		}
 
 		// ---- compass: north is the body's axis (a habitat's spin axis), projected onto the ground; the ship and the sun
@@ -604,9 +605,9 @@ public class Hud : MonoBehaviour
 		if (!cabin)
 		{
 			_lines.Clear();
-			if (region != null)
+			if (exhibit >= 0)
 			{
-				_lines.Add((region.name, false));
+				_lines.Add((Layout.StripExhibits.Spans[exhibit].Name, false));
 			}
 			float gravity = float.NaN;
 			if (habitat)

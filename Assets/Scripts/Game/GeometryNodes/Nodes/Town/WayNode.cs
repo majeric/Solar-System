@@ -4,7 +4,7 @@ using GeometryNodes;
 
 namespace Heliopause.GeometryNodes
 {
-	/// Fair Weather's ways swept along curves (FairWeatherPaths and FairWeatherStructures' numbers). Ground: a low
+	/// Fair Weather's ways swept along curves (FairWeatherStructures' numbers). Ground: a low
 	/// deck following the ground, 0.1 m proud with a bevel down into it and round ends. Raised: a 0.5 m deck Height
 	/// above the curve, glass railings with a cap rail, round landings where it turns sharply or where an end meets
 	/// another of its ways, and piers down to the ground every Pier Spacing, slid up to 4 m to keep Clearance off
