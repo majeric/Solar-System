@@ -103,6 +103,14 @@ Majeric often plays while agents work, and several agents may share the one edit
 3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits.
 4. **A new feature gets at most a test that takes 5 minutes to run.**
 
+**Why:** testing was eating Majeric's time and machine without moving the game forward. One rail agent ran for over 90
+minutes, much of it repeated play sessions, for fixes much smaller than that. There's one shared editor, so every run
+blocked Majeric and the other agents. Majeric was there to look, yet briefs gave agents long lists of proof to meet, which
+kept them running. A flaky test took much of that time and was probably a false alarm, while Majeric found the real
+problems faster by riding the train and looking. Majeric asked for faster testing twice, and it took "stop" to end it.
+So these rules put the decision with Majeric: they choose what gets tested, they know the cost up front, and nothing can
+run away for hours.
+
 All automated tests and their scripts were deleted at Majeric's request on 2026-10-31 (`e8272c1`; `461d43a` has them). Lines
 below and in skills that call for them no longer apply: they describe how to set up a test once Majeric has allowed one.
 Compiling and `python tools/typecheck.py` are not tests.
