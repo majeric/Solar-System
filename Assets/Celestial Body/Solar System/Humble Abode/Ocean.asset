@@ -17,6 +17,11 @@ MonoBehaviour:
   colA: {r: 0.31401902, g: 0.943, b: 0.75800556, a: 1}
   colB: {r: 0.05882353, g: 0.15686275, b: 0.35686275, a: 1}
   specularCol: {r: 0.9669199, g: 1, b: 0.8820755, a: 1}
+  climateColours: 1
+  tropicalShallow: {r: 0.2, g: 0.9, b: 0.85, a: 1}
+  tropicalDeep: {r: 0.02, g: 0.22, b: 0.55, a: 1}
+  coldShallow: {r: 0.3, g: 0.55, b: 0.5, a: 1}
+  coldDeep: {r: 0.05, g: 0.16, b: 0.17, a: 1}
   swellLength: 24
   swellSteepness: 0.5
   waterGravity: 12

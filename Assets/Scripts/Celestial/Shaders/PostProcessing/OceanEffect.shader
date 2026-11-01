@@ -20,6 +20,7 @@
 			#include "../Includes/Math.cginc"
 			#include "../Includes/Triplanar.cginc"
 			#include "../Includes/WaterSurface.cginc"
+			#include "../Includes/WaterColour.hlsl"
 
 			struct appdata {
 					float4 vertex : POSITION;
@@ -65,6 +66,15 @@
 			float3 dirToSun;
 			float3 _SecondLightDir;      // the moon or Ember at night (SecondLight.cs)
 			float4 _SecondLightColour;   // its colour and strength; a is 0 while it's off
+			// The sea's colours by latitude (OceanSettings.climateColours; off, it keeps colA and colB everywhere)
+			float waterClimate;
+			float4 climateEdges;     // degrees: where the climate's bands meet
+			float climateWander;     // degrees the edges wander by
+			float climateWanderScale;
+			float4 tropicalShallow;
+			float4 tropicalDeep;
+			float4 coldShallow;
+			float4 coldDeep;
 			float depthDarkening; // light fading with the camera's depth below the surface (per planet radius)
 
 			// Sea ice (see PolarIce.cginc for the terrain's caps)
@@ -140,7 +150,15 @@
 
 					float t = 1 - exp(-oceanViewDepth / planetScale * depthMultiplier);
 					float alpha =  1-exp(-oceanViewDepth / planetScale * alphaMultiplier);
-					float4 oceanCol = lerp(colA, colB, t);
+					float4 shallowCol = colA;
+					float4 deepCol = colB;
+					if (waterClimate > 0)
+					{
+						float3 climateUp = normalize(mul((float3x3)worldToPlanet, rayOceanIntersectPos));
+						float latitude = degrees(asin(saturate(abs(climateUp.y)))) + (iceNoise(climateUp * climateWanderScale) - 0.5) * climateWander;
+						WaterClimateColours(latitude, climateEdges, tropicalShallow, tropicalDeep, coldShallow, coldDeep, shallowCol, deepCol);
+					}
+					float4 oceanCol = lerp(shallowCol, deepCol, t);
 
 					float3 oceanSphereNormal = normalize(rayOceanIntersectPos);
 

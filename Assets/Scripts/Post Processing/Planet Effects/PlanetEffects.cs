@@ -167,6 +167,15 @@ public class PlanetEffects : PostProcessingEffect
 						else
 						{
 							postProcessingMaterials.Add(effectHolder.oceanEffect.GetMaterial());
+							// Under a lake or a river: the same pass, its sphere at that water's own surface
+							Vector3 planetCentre = effectHolder.generator.transform.position;
+							if (camDstFromCentre < effectHolder.EffectRadius() && LocalWater.Under(camPos, planetCentre, out float surfaceRadius, out Color shallow, out Color deep))
+							{
+								effectHolder.localWaterEffect ??= new OceanEffect();
+								effectHolder.localWaterEffect.UpdateSettings(effectHolder.generator, oceanShader, gasHidden, surfaceRadius, LocalWater.DepthScale);
+								effectHolder.localWaterEffect.SetColours(shallow, deep);
+								underwaterMaterial = effectHolder.localWaterEffect.GetMaterial();
+							}
 						}
 					}
 				}
@@ -310,6 +319,7 @@ public class PlanetEffects : PostProcessingEffect
 	{
 		public CelestialBodyGenerator generator;
 		public OceanEffect oceanEffect;
+		public OceanEffect localWaterEffect;
 		public AtmosphereEffect atmosphereEffect;
 		public AuroraEffect auroraEffect;
 		public GasGiantEffect gasGiantEffect;
