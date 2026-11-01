@@ -496,7 +496,7 @@ public static class TestSites
 			return false;
 		}
 		IRotatingFrame frame = RotatingFrame.Of(body);
-		if (Layout.LayoutWoods.Instance && Layout.LayoutWoods.Instance.StandIn(cell, out Vector3 spot))
+		if (Layout.LayoutWoods.For(body) && Layout.LayoutWoods.For(body).StandIn(cell, out Vector3 spot))
 		{
 			Vector3 radial = frame.PhysicsRotation * spot.normalized;
 			if (Physics.Raycast(frame.ToWorld(spot.normalized * (body.radius + 1000)), -radial, out RaycastHit hit, 2000, ~0, QueryTriggerInteraction.Ignore))
@@ -513,7 +513,7 @@ public static class TestSites
 	{
 		point = up = forward = Vector3.zero;
 		IRotatingFrame frame = RotatingFrame.Of(body);
-		System.Collections.Generic.List<Layout.PadEdit> portals = new System.Collections.Generic.List<Layout.PadEdit>(Layout.LayoutGround.Portals());
+		System.Collections.Generic.List<Layout.PadEdit> portals = new System.Collections.Generic.List<Layout.PadEdit>(Layout.LayoutGround.PortalsOf(body));
 		if (frame == null || !int.TryParse(site.Substring("tunnel-portal-".Length), out int number) || number < 0 || number >= portals.Count)
 		{
 			Report = $"no portal '{site}': there are {portals.Count}";

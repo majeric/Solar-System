@@ -29,7 +29,7 @@ namespace Layout
 
 		/// How far round the camera cells are built (m), how far it moves before the set is worked out again (m), how far
 		/// apart a wall's points follow the ground (m), and how many cells are built a frame
-		private const float Reach = 300, Recentre = 60, Step = 4;
+		private const float Recentre = 60, Step = 4;
 		/// Each frame builds a step at a time (a path, a wall, a hedge, a tree) within the builders' shared budget
 		/// (FrameBudget); a step, and a merge, named for the profiler
 		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutEdges.Step");
@@ -53,8 +53,10 @@ namespace Layout
 
 		public string Report { get; private set; } = "";
 
+		/// The body this streams on
+		public ILayoutHost host;
+
 		private CelestialBody body;
-		private CelestialBodyGenerator generator;
 		private WorldCells cells;
 		private CellPack.Reader reader;
 		private CellPack.Reader workerReader;
@@ -184,11 +186,13 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutEdges>())
+				if (!host.Body.GetComponentInChildren<LayoutEdges>())
 				{
-					new GameObject("Layout Edges").AddComponent<LayoutEdges>().body = found;
+					LayoutEdges made = new GameObject("Layout Edges").AddComponent<LayoutEdges>();
+					made.host = host;
+					made.body = host.Body;
 				}
 			}
 		}
@@ -198,7 +202,6 @@ namespace Layout
 			transform.SetParent(body.transform, false);
 			gameObject.layer = body.gameObject.layer;
 			group = transform;
-			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
 			string packPath = $"{Folder}/{body.bodyName} Cells Plan.pack";
 			if (!System.IO.File.Exists(cellsPath) || !System.IO.File.Exists(packPath))
@@ -208,8 +211,9 @@ namespace Layout
 				return;
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
-			reader = new CellPack.Reader(packPath);
-			workerReader = new CellPack.Reader(packPath);
+			cells.Surface = host.Surface;
+			reader = new CellPack.Reader(packPath, host.Surface);
+			workerReader = new CellPack.Reader(packPath, host.Surface);
 			wall = Graph("Field Wall");
 			garden = Graph("Garden Wall");
 			hedge = Graph("Hedge Line");
@@ -295,7 +299,7 @@ namespace Layout
 
 		private void Update()
 		{
-			if (!generator || cells == null)
+			if (!host.Ready || cells == null)
 			{
 				return;
 			}
@@ -367,9 +371,9 @@ namespace Layout
 			}
 			FrameBudget.End(FrameBudget.Builder.Edges);
 			// With the fine ground, its cells are the ones built: gathered again whenever they change
-			if (!ground && LayoutCellGround.Instance)
+			if (!ground && LayoutCellGround.For(body))
 			{
-				ground = LayoutCellGround.Instance;
+				ground = LayoutCellGround.For(body);
 				ground.FineChanged += () => fineChanged = true;
 				fineChanged = true;
 			}
@@ -435,7 +439,7 @@ namespace Layout
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					int n = cells.Neighbour(c, k);
-					if (!near.Contains(n) && Vector3.Distance(cells.Seeds[n], at) < Reach)
+					if (!near.Contains(n) && Vector3.Distance(cells.Seeds[n], at) < host.EdgeReach)
 					{
 						near.Add(n);
 						open.Enqueue(n);
@@ -1062,10 +1066,7 @@ namespace Layout
 			Vector3[] directionArray = directions.ToArray();
 			float[] heights = null;
 			bool answered = false;
-			ComputeBuffer directionBuffer = new ComputeBuffer(directionArray.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(directionArray.Length, sizeof(float));
-			directionBuffer.SetData(directionArray);
-			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			host.AskHeights(directionArray, got =>
 			{
 				heights = got;
 				answered = true;
@@ -1076,20 +1077,18 @@ namespace Layout
 				yield return FrameBudget.Wait;
 			}
 			part.Restart();
-			directionBuffer.Release();
-			heightBuffer.Release();
 			if (heights == null)
 			{
 				Debug.LogWarning($"Layout edges: cell {cell}'s ground couldn't be read");
 				yield break;
 			}
-			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => LayoutGround.Edit(directionArray, heights));
+			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => host.Edit(directionArray, heights));
 			while (!edit.IsCompleted)
 			{
 				yield return FrameBudget.Wait;
 			}
 			part.Restart();
-			float scale = generator.BodyScale;
+			float scale = host.Scale;
 			Vector3[] points = new Vector3[directionArray.Length];
 			// The top of the paths at each point (from the planet's centre): the ground and the lift they are laid with, which
 			// a crossing's ends meet exactly
@@ -1216,7 +1215,7 @@ namespace Layout
 			// (the plan's track heights are metres above the base surface: as the height pass gives them, multiples of the
 			// radius, then scaled to the body's space, as the ground's own points are)
 			float bodyRadius = body.radius;
-			float bodyScale = generator.BodyScale;
+			float bodyScale = host.Scale;
 			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<(int at, int point)> piers) in prepared.rails)
 			{
 				Vector3[] railPoints = new Vector3[count];

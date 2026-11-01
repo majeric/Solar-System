@@ -31,7 +31,7 @@ public class TestCamera : MonoBehaviour
 	{
 		get
 		{
-			Layout.LayoutCellGround ground = Layout.LayoutCellGround.Instance;
+			Layout.LayoutCellGround ground = Layout.LayoutCellGround.For(Planet());
 			Layout.LayoutEdges edges = FindFirstObjectByType<Layout.LayoutEdges>();
 			Layout.LayoutRivers rivers = FindFirstObjectByType<Layout.LayoutRivers>();
 			return (!ground || ground.Settled) && (!edges || edges.Settled) && (!rivers || rivers.Settled);

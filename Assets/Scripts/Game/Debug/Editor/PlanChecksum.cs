@@ -271,15 +271,12 @@ public static class PlanChecksum
 			}
 		}
 
-		FieldInfo layoutRadius = typeof(LayoutGround).GetField("radius", BindingFlags.Static | BindingFlags.NonPublic);
-		FieldInfo layoutCells = typeof(LayoutGround).GetField("cells", BindingFlags.Static | BindingFlags.NonPublic);
-		if (layoutRadius == null || layoutCells == null || !(bool)Private(typeof(LayoutGround), "Load").Invoke(null, new object[] { Body }))
+		LayoutGround edits = LayoutGround.Read(Body, radius);
+		if (edits == null)
 		{
 			throw new InvalidOperationException("LayoutGround's edits couldn't be loaded");
 		}
-		layoutRadius.SetValue(null, radius);
-		LayoutGround.Edit(directions, ground);
-		layoutCells.SetValue(null, null);
+		edits.Edit(directions, ground);
 
 		ulong[] hashes = new ulong[cells.Count];
 		for (int cell = 0; cell < cells.Count; cell++)

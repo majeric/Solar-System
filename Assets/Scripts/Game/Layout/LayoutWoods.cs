@@ -18,11 +18,14 @@ namespace Layout
 	{
 		public static bool Enabled = true;
 
-		public static LayoutWoods Instance { get; private set; }
+		/// The woods on a body, or null where there are none
+		public static LayoutWoods For(CelestialBody body) => live.Find(woods => woods.body == body);
+
+		private static readonly List<LayoutWoods> live = new List<LayoutWoods>();
 
 		/// How far round the camera woods are built (m), how far past that they're dropped, how many cells are planned at
 		/// once, and how far the camera moves before the set of cells is worked out again (m)
-		private const float Reach = 1700, Drop = 300, Recentre = 80;
+		private const float Drop = 300, Recentre = 80;
 		private const int AtOnce = 4;
 
 		/// Above this height over the planet's radius (m), nothing is drawn (as the edges)
@@ -108,8 +111,10 @@ namespace Layout
 			public Placed[] plants;
 		}
 
+		/// The body this streams on
+		public ILayoutHost host;
+
 		public CelestialBody body;
-		private CelestialBodyGenerator generator;
 		private WorldCells cells;
 		private WorldCover cover;
 		private WorldLandUse landUse;
@@ -157,11 +162,13 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutWoods>())
+				if (!host.Body.GetComponentInChildren<LayoutWoods>())
 				{
-					new GameObject("Layout Woods").AddComponent<LayoutWoods>().body = found;
+					LayoutWoods made = new GameObject("Layout Woods").AddComponent<LayoutWoods>();
+					made.host = host;
+					made.body = host.Body;
 				}
 			}
 		}
@@ -170,7 +177,6 @@ namespace Layout
 		{
 			transform.SetParent(body.transform, false);
 			gameObject.layer = body.gameObject.layer;
-			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 			string name = body.bodyName;
 			string packPath = $"{Folder}/{name} Cells Plan.pack";
 			if (!System.IO.File.Exists(packPath))
@@ -179,14 +185,15 @@ namespace Layout
 				return;
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Cells.bytes"));
+			cells.Surface = host.Surface;
 			cover = WorldCover.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Cover.bytes"));
 			landUse = WorldLandUse.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Land Use.bytes"));
 			rules = ClaimRules.Load(name);
 			// (asked once here so its lookup is made before the workers read it)
 			rules.Excludes(ClaimKind.Lane, false, Occupant.Tree);
-			reader = new CellPack.Reader(packPath);
+			reader = new CellPack.Reader(packPath, host.Surface);
 			seedRadius = cells.Seeds[0].magnitude;
-			Instance = this;
+			live.Add(this);
 		}
 
 		/// The instance library, and the models made from it the first time they're wanted, once the scene has it
@@ -196,7 +203,7 @@ namespace Layout
 			{
 				return true;
 			}
-			if (!generator || !generator.TerrainReady)
+			if (!host.Ready || !host.TerrainReady)
 			{
 				return false;
 			}
@@ -214,7 +221,7 @@ namespace Layout
 					return false;
 				}
 			}
-			seaRadius = generator.GetOceanRadius();
+			seaRadius = host.SeaRadius;
 			if (seaRadius <= 0)
 			{
 				seaRadius = body.radius;
@@ -477,7 +484,7 @@ namespace Layout
 		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
 		private void Gather(Vector3 camera)
 		{
-			if (camera.magnitude - seedRadius > Highest + Reach)
+			if (camera.magnitude - seedRadius > Highest + host.WoodReach)
 			{
 				return;
 			}
@@ -498,7 +505,7 @@ namespace Layout
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					int n = cells.Neighbour(c, k);
-					if (near.Add(n) && Vector3.Distance(cells.Seeds[n], at) < Reach)
+					if (near.Add(n) && Vector3.Distance(cells.Seeds[n], at) < host.WoodReach)
 					{
 						open.Enqueue(n);
 					}
@@ -513,7 +520,7 @@ namespace Layout
 			List<int> far = null;
 			foreach (KeyValuePair<int, Built> pair in built)
 			{
-				if (Vector3.Distance(cells.Seeds[pair.Key], at) > Reach + Drop)
+				if (Vector3.Distance(cells.Seeds[pair.Key], at) > host.WoodReach + Drop)
 				{
 					(far ??= new List<int>()).Add(pair.Key);
 				}
@@ -567,10 +574,7 @@ namespace Layout
 			}
 			float[] heights = null;
 			bool answered = false;
-			ComputeBuffer directionBuffer = new ComputeBuffer(read.directions.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(read.directions.Length, sizeof(float));
-			directionBuffer.SetData(read.directions);
-			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			host.AskHeights(read.directions, got =>
 			{
 				heights = got;
 				answered = true;
@@ -579,19 +583,17 @@ namespace Layout
 			{
 				yield return FrameBudget.Wait;
 			}
-			directionBuffer.Release();
-			heightBuffer.Release();
 			if (heights == null)
 			{
 				planning.Remove(cell);
 				yield break;
 			}
-			float scale = generator.BodyScale;
+			float scale = host.Scale;
 			float sea = seaRadius;
 			Task<Built> planningTask = Task.Run(() =>
 			{
 				System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-				LayoutGround.Edit(read.directions, heights);
+				host.Edit(read.directions, heights);
 				float[] metres = new float[heights.Length];
 				for (int i = 0; i < metres.Length; i++)
 				{
@@ -887,10 +889,7 @@ namespace Layout
 					Destroy(material);
 				}
 			}
-			if (Instance == this)
-			{
-				Instance = null;
-			}
+			live.Remove(this);
 		}
 	}
 }

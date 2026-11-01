@@ -1,0 +1,178 @@
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+namespace Layout
+{
+	/// The ground already on a body, which the fine ground replaces near the player. A planet's is its generator's near
+	/// mesh; a ring's will be its terrain. Only LayoutCellGround and LayoutRivers' lakes read this
+	public interface INearGround
+	{
+		/// Whether the near mesh's arrays can be read yet
+		bool NearReady { get; }
+
+		Vector3[] NearVertices { get; }
+
+		Vector3[] NearNormals { get; }
+
+		Vector4[] NearShading { get; }
+
+		int[] NearTriangles { get; }
+
+		/// Where the fine ground's pieces go, and their layer and material: in the near mesh's own frame
+		Transform Parent { get; }
+
+		int Layer { get; }
+
+		Material Material { get; }
+
+		/// From the near mesh's frame to the body's
+		Matrix4x4 UnitToBody { get; }
+
+		/// Whether cells can be hidden from the near mesh's drawing now
+		bool HidesCells { get; }
+
+		/// Whether the near mesh could hide cells, once it's told each triangle's cell
+		bool WantsCellLabels { get; }
+
+		void LabelCells(int[] triangleCell, int cellCount);
+
+		void RelabelCells(double budget);
+
+		void HideCells(IEnumerable<int> cells);
+
+		/// Whether holes are being cut in the near mesh or its colliders
+		bool HolesBusy { get; }
+
+		void WhenHolesCut(System.Action action);
+	}
+
+	/// A body's facts, for what streams on it: the builders' other half to ISurface, which holds the shape's maths. Everything a
+	/// streamer needs that differs between a planet and a ring goes through here
+	public interface ILayoutHost
+	{
+		CelestialBody Body { get; }
+
+		ISurface Surface { get; }
+
+		/// Whether the body's ground exists yet
+		bool Ready { get; }
+
+		/// Whether its far ground is made too
+		bool TerrainReady { get; }
+
+		/// Metres in one of the near mesh's units
+		float Scale { get; }
+
+		/// The sea's distance from the centre (m), 0 or less for none
+		float SeaRadius { get; }
+
+		/// The natural ground at some feet, as multiples of Scale, a frame or two later; null if they couldn't be read
+		void AskHeights(Vector3[] feet, System.Action<float[]> got);
+
+		/// The layout's edits on heights from AskHeights, in place. Safe on workers once AskHeights has been called
+		int Edit(Vector3[] feet, float[] heights);
+
+		/// How far from the camera the edges and the woods build (m)
+		float EdgeReach { get; }
+
+		float WoodReach { get; }
+
+		INearGround NearGround { get; }
+	}
+
+	public static class LayoutHosts
+	{
+		/// The bodies the layout streams on. The ring's streamers aren't on yet (docs/shared-builder-plan.md, step 4)
+		public static IEnumerable<ILayoutHost> All()
+		{
+			foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
+			{
+				if (body.bodyName == "Humble Abode" && body.GetComponent<PlanetRotation>())
+				{
+					yield return new PlanetLayoutHost(body);
+				}
+			}
+		}
+	}
+
+	/// A planet's answers, from its generator and shape
+	public sealed class PlanetLayoutHost : ILayoutHost, INearGround
+	{
+		private readonly CelestialBody body;
+		private CelestialBodyGenerator generator;
+		private LayoutGround edits;
+
+		public PlanetLayoutHost(CelestialBody body)
+		{
+			this.body = body;
+		}
+
+		private CelestialBodyGenerator Generator => generator ? generator : generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+
+		public CelestialBody Body => body;
+
+		public ISurface Surface => LayoutSurfaces.For(body.bodyName);
+
+		public bool Ready => Generator;
+
+		public bool TerrainReady => Generator.TerrainReady;
+
+		public float Scale => Generator.BodyScale;
+
+		public float SeaRadius => Generator.GetOceanRadius();
+
+		public void AskHeights(Vector3[] feet, System.Action<float[]> got)
+		{
+			edits = LayoutGround.For(body);
+			ComputeBuffer feetBuffer = new ComputeBuffer(feet.Length, sizeof(float) * 3);
+			ComputeBuffer heightBuffer = new ComputeBuffer(feet.Length, sizeof(float));
+			feetBuffer.SetData(feet);
+			Generator.body.shape.RequestPlannedHeights(feetBuffer, heightBuffer, heights =>
+			{
+				feetBuffer.Release();
+				heightBuffer.Release();
+				got(heights);
+			});
+		}
+
+		public int Edit(Vector3[] feet, float[] heights) => edits?.Edit(feet, heights) ?? 0;
+
+		public float EdgeReach => 300;
+
+		public float WoodReach => 1700;
+
+		public INearGround NearGround => this;
+
+		public bool NearReady => Generator.NearMesh != null && Generator.NearVertices != null;
+
+		public Vector3[] NearVertices => Generator.NearVertices;
+
+		public Vector3[] NearNormals => Generator.NearNormals;
+
+		public Vector4[] NearShading => Generator.NearShading.ToArray();
+
+		public int[] NearTriangles => Generator.UncutNearTriangles;
+
+		public Transform Parent => Generator.transform;
+
+		public int Layer => Generator.gameObject.layer;
+
+		public Material Material => Generator.TerrainMaterial;
+
+		public Matrix4x4 UnitToBody => body.transform.worldToLocalMatrix * Generator.transform.localToWorldMatrix;
+
+		public bool HidesCells => Generator.RenderTiles != null && Generator.RenderTiles.CellsReady;
+
+		public bool WantsCellLabels => Generator.RenderTiles != null && !Generator.RenderTiles.CellsReady;
+
+		public void LabelCells(int[] triangleCell, int cellCount) => Generator.RenderTiles.SetCells(triangleCell, cellCount);
+
+		public void RelabelCells(double budget) => Generator.RenderTiles.Relabel(budget);
+
+		public void HideCells(IEnumerable<int> cells) => Generator.RenderTiles.HideCells(cells);
+
+		public bool HolesBusy => Generator.HolesBusy;
+
+		public void WhenHolesCut(System.Action action) => Generator.WhenHolesCut(action);
+	}
+}

@@ -26,6 +26,9 @@ namespace Layout
 
 		public string Report { get; private set; } = "";
 
+		/// The body this streams on
+		public ILayoutHost host;
+
 		private CelestialBody body;
 		private CelestialBodyGenerator generator;
 		private GroundPatch live;
@@ -40,11 +43,13 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutFineGround>())
+				if (!host.Body.GetComponentInChildren<LayoutFineGround>())
 				{
-					new GameObject("Layout Fine Ground").AddComponent<LayoutFineGround>().body = found;
+					LayoutFineGround made = new GameObject("Layout Fine Ground").AddComponent<LayoutFineGround>();
+					made.host = host;
+					made.body = host.Body;
 				}
 			}
 		}

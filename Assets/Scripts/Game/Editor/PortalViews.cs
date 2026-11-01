@@ -14,8 +14,8 @@ public static class PortalViews
 	/// The three renders into a folder, named with the label; what was done
 	public static string Shots(int number, string folder, string label)
 	{
-		List<Layout.PadEdit> portals = new List<Layout.PadEdit>(Layout.LayoutGround.Portals());
 		CelestialBody body = System.Array.Find(Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None), b => b.bodyName == "Humble Abode");
+		List<Layout.PadEdit> portals = new List<Layout.PadEdit>(Layout.LayoutGround.PortalsOf(body));
 		IRotatingFrame frame = body ? RotatingFrame.Of(body) : null;
 		if (frame == null || number < 0 || number >= portals.Count)
 		{

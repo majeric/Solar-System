@@ -69,8 +69,11 @@ namespace Layout
 
 		public string Report { get; private set; } = "";
 
+		/// The body this streams on
+		public ILayoutHost host;
+
 		private CelestialBody body;
-		private CelestialBodyGenerator generator;
+		private INearGround near;
 		private WorldCells cells;
 		private float seedRadius;
 		private float radius;
@@ -151,20 +154,22 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutCellGround>())
+				if (!host.Body.GetComponentInChildren<LayoutCellGround>())
 				{
-					new GameObject("Layout Cell Ground").AddComponent<LayoutCellGround>().body = found;
+					LayoutCellGround made = new GameObject("Layout Cell Ground").AddComponent<LayoutCellGround>();
+					made.host = host;
+					made.body = host.Body;
 				}
 			}
 		}
 
 		private void Start()
 		{
-			Instance = this;
+			live.Add(this);
 			transform.SetParent(body.transform, false);
-			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+			near = host.NearGround;
 			radius = body.radius;
 			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
 			if (!System.IO.File.Exists(cellsPath))
@@ -174,6 +179,7 @@ namespace Layout
 				return;
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
+			cells.Surface = host.Surface;
 			seedRadius = cells.Seeds[0].magnitude;
 			// The seed index is made on first use: now, before the workers ask
 			cells.CellAt(Vector3.up * seedRadius);
@@ -185,7 +191,7 @@ namespace Layout
 		public static bool HideOnGpu = true;
 
 		/// Whether the planet's drawing hides the fine cells itself (their holes then cut only its colliders)
-		private bool Hiding => HideOnGpu && generator.RenderTiles != null && generator.RenderTiles.CellsReady;
+		private bool Hiding => HideOnGpu && near.HidesCells;
 
 		private bool labelled;
 
@@ -196,23 +202,23 @@ namespace Layout
 
 		private void Update()
 		{
-			if (cells == null || !generator)
+			if (cells == null || !host.Ready)
 			{
 				return;
 			}
 			if (nearVertices == null)
 			{
 				// The planet's near mesh, once it is made: its arrays read once, each cell's triangles found on a worker
-				if (generator.NearMesh == null || generator.NearVertices == null)
+				if (!near.NearReady)
 				{
 					return;
 				}
-				nearVertices = generator.NearVertices;
-				nearNormals = generator.NearNormals;
-				nearShading = generator.NearShading.ToArray();
-				nearTriangles = generator.UncutNearTriangles;
-				holder = new GameObject("Cells") { layer = generator.gameObject.layer }.transform;
-				holder.SetParent(generator.transform, false);
+				nearVertices = near.NearVertices;
+				nearNormals = near.NearNormals;
+				nearShading = near.NearShading;
+				nearTriangles = near.NearTriangles;
+				holder = new GameObject("Cells") { layer = near.Layer }.transform;
+				holder.SetParent(near.Parent, false);
 				indexing = Task.Run(Index);
 				return;
 			}
@@ -230,17 +236,16 @@ namespace Layout
 
 			// The planet's tiles given each triangle's cell (built again a few a frame), so the fine cells are hidden
 			// from its drawing on the GPU rather than cut as holes, which re-meshed tiles at every move
-			PlanetRenderTiles tiles = generator.RenderTiles;
-			if (HideOnGpu && tiles != null && !tiles.CellsReady)
+			if (HideOnGpu && near.WantsCellLabels)
 			{
 				if (!labelled)
 				{
-					tiles.SetCells(triangleCell, cells.Count);
+					near.LabelCells(triangleCell, cells.Count);
 					labelled = true;
 				}
-				if (!generator.HolesBusy)
+				if (!near.HolesBusy)
 				{
-					tiles.Relabel(Budget);
+					near.RelabelCells(Budget);
 				}
 				return;
 			}
@@ -301,7 +306,7 @@ namespace Layout
 			{
 				return;
 			}
-			if (building != null || generator.HolesBusy)
+			if (building != null || near.HolesBusy)
 			{
 				// Finish what is being built, and the planet its cut, first; plan again after
 				if (!replan)
@@ -473,7 +478,7 @@ namespace Layout
 			}
 
 			// The planet's last cut finished before this one starts: holes changed mid-cut were cut all over again
-			while (generator.HolesBusy)
+			while (near.HolesBusy)
 			{
 				lastStep = "waiting for the planet's cut";
 				yield return FrameBudget.Wait;
@@ -595,7 +600,7 @@ namespace Layout
 			{
 				// The drawing changes now, all at once: the planet's own triangles hidden under the new set and shown again
 				// under what goes, whose drawing goes with them; only their colliders stay until the planet's are back
-				generator.RenderTiles.HideCells(wantCut);
+				near.HideCells(wantCut);
 				foreach (Piece piece in afterCut)
 				{
 					if (piece.render)
@@ -629,7 +634,7 @@ namespace Layout
 			TerrainHoles.Replace(body, add, remove);
 			if (afterCut.Count > 0 || showAfterCut.Count > 0)
 			{
-				generator.WhenHolesCut(() =>
+				near.WhenHolesCut(() =>
 				{
 					RefreshLog.Write("fine ground", $"holes cut: {showAfterCut.Count} pieces drawn, {afterCut.Count} put away");
 					foreach (Piece piece in showAfterCut)
@@ -694,7 +699,10 @@ namespace Layout
 		// ------------------------------------------------------------------ laying things on the ground
 
 		/// The one on Humble Abode, or null
-		public static LayoutCellGround Instance { get; private set; }
+		/// The fine ground on a body, or null where there is none
+		public static LayoutCellGround For(CelestialBody body) => live.Find(ground => ground.body == body);
+
+		private static readonly List<LayoutCellGround> live = new List<LayoutCellGround>();
 
 		/// Raised after each swap, when the fine cells shown have changed
 		public event System.Action FineChanged;
@@ -706,7 +714,7 @@ namespace Layout
 		public IReadOnlyCollection<int> FineCells => shownFine;
 
 		/// From the generator's unit space (the ground's meshes) to the body's own (main thread: the two move together)
-		public Matrix4x4 UnitToBody => body.transform.worldToLocalMatrix * generator.transform.localToWorldMatrix;
+		public Matrix4x4 UnitToBody => near.UnitToBody;
 
 		/// Whether the near triangles are indexed by cell yet (NearTriangleAt and ClipByNearTriangles need it)
 		public bool Indexed => cellTriangles != null && triangleCell != null;
@@ -1708,17 +1716,14 @@ namespace Layout
 				yield break;
 			}
 			Lattice lattice = laying.Result.lattice;
-			List<PadEdit> portals = LayoutGround.PortalsReaching(cell);
+			List<PadEdit> portals = LayoutGround.For(body)?.PortalsReaching(cell);
 
 			// Heights for every point that isn't a near vertex (those are the near mesh's own)
 			main.Start();
 			Vector3[] directions = lattice.directions.ToArray();
 			float[] heights = null;
 			bool answered = false;
-			ComputeBuffer directionBuffer = new ComputeBuffer(directions.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(directions.Length, sizeof(float));
-			directionBuffer.SetData(directions);
-			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			host.AskHeights(directions, got =>
 			{
 				heights = got;
 				answered = true;
@@ -1728,8 +1733,6 @@ namespace Layout
 			{
 				yield return FrameBudget.Wait;
 			}
-			directionBuffer.Release();
-			heightBuffer.Release();
 			if (heights == null)
 			{
 				Debug.LogWarning($"Layout cell ground: cell {cell}'s heights couldn't be read");
@@ -1748,7 +1751,7 @@ namespace Layout
 						known[lattice.keys[n]] = point;
 					}
 				}
-				LayoutGround.Edit(directions, heights);
+				host.Edit(directions, heights);
 				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals);
 			});
 			while (!meshing.IsCompleted)
@@ -2165,12 +2168,12 @@ namespace Layout
 		/// The render and collider objects under the generator (its unit space), off until the swap
 		private void MakeObjects(Piece piece, string label)
 		{
-			int layer = generator.gameObject.layer;
+			int layer = near.Layer;
 			piece.render = new GameObject(label) { layer = layer };
 			piece.render.SetActive(false);
 			piece.render.transform.SetParent(holder, false);
 			piece.render.AddComponent<MeshFilter>().sharedMesh = piece.renderMesh;
-			piece.render.AddComponent<MeshRenderer>().sharedMaterial = generator.TerrainMaterial;
+			piece.render.AddComponent<MeshRenderer>().sharedMaterial = near.Material;
 			piece.collider = new GameObject(label + " Collider") { layer = layer };
 			piece.collider.SetActive(false);
 			piece.collider.transform.SetParent(holder, false);
@@ -2306,10 +2309,7 @@ namespace Layout
 
 		private void OnDestroy()
 		{
-			if (Instance == this)
-			{
-				Instance = null;
-			}
+			live.Remove(this);
 			if (body && holes.Count > 0)
 			{
 				TerrainHoles.RemoveRange(body, holes.Values);

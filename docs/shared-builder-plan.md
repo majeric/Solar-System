@@ -84,8 +84,8 @@ Effort: small is a sitting, medium a day of agent work, large several.
 | 0 | Baseline: a read-only checksum list; bake twice and compare | Nothing | Small | `landscaping` |
 | 1 | `ISurface`; `CellPlan`'s frames behind it | Nothing | Medium | `landscaping` |
 | 2 | Bakes run on the ring: streets, claims, ground edits, cell pack, way seats | Ring plans in the Cell Inspector | Medium | both |
-| 3 | `ILayoutHost`, `INearGround`, per-body state, settings per body, `CellJump` on the ring | A look at a standard stretch of Humble Abode before step 4: nothing should change | Medium to large | `landscaping` |
-| 4 | `LayoutWoods` on the ring, far side kept built | **Walk the woods** | Medium | `fair-weather` |
+| 3 | `ILayoutHost`, `INearGround`, per-body state, reach per body | A look at a standard stretch of Humble Abode before step 4: nothing should change | Medium to large | `landscaping` |
+| 4 | `LayoutWoods` on the ring, far side kept built, `Apart`, `HorizonFrom`, `CellJump` on the ring | **Walk the woods** | Medium | `fair-weather` |
 | 5 | The ring's edits into its heights at load | Ground under paths and places | Small | `fair-weather` |
 | 6 | `LayoutEdges` on the ring | **Walk the paths, with hedges and walls** | Large | both |
 | 7 | `LayoutCellGround` on the ring: cell ids, `clip`, ground material | **Ways lie on the ground as on the planet** | Large | `landscaping`; `rendering` for the shader |

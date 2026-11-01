@@ -63,8 +63,10 @@ namespace Layout
 
 		public string Report { get; private set; } = "";
 
+		/// The body this streams on
+		public ILayoutHost host;
+
 		private CelestialBody body;
-		private CelestialBodyGenerator generator;
 		private WorldCells cells;
 
 		/// The fine ground, when there is one: its cells are the ones built, and the beds are laid on it
@@ -131,11 +133,13 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutRivers>())
+				if (!host.Body.GetComponentInChildren<LayoutRivers>())
 				{
-					new GameObject("Layout Rivers").AddComponent<LayoutRivers>().body = found;
+					LayoutRivers made = new GameObject("Layout Rivers").AddComponent<LayoutRivers>();
+					made.host = host;
+					made.body = host.Body;
 				}
 			}
 		}
@@ -144,7 +148,6 @@ namespace Layout
 		{
 			transform.SetParent(body.transform, false);
 			gameObject.layer = body.gameObject.layer;
-			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
 			string packPath = $"{Folder}/{body.bodyName} Cells Plan.pack";
 			if (!System.IO.File.Exists(cellsPath) || !System.IO.File.Exists(packPath))
@@ -154,7 +157,8 @@ namespace Layout
 				return;
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
-			workerReader = new CellPack.Reader(packPath);
+			cells.Surface = host.Surface;
+			workerReader = new CellPack.Reader(packPath, host.Surface);
 			rules = ClaimRules.Load(body.bodyName);
 			lakesPath = $"{Folder}/{body.bodyName} Lakes.bytes";
 			Shader shader = Shader.Find("HumbleAbode/World Water");
@@ -192,14 +196,14 @@ namespace Layout
 
 		private void Update()
 		{
-			if (!generator || cells == null)
+			if (!host.Ready || cells == null)
 			{
 				return;
 			}
 			if (!lakesLoaded)
 			{
 				// The lakes need the planet's near mesh (their points are its vertices): nothing is built before
-				if (generator.NearVertices == null)
+				if (host.NearGround.NearVertices == null)
 				{
 					return;
 				}
@@ -256,9 +260,9 @@ namespace Layout
 				}
 			}
 			FrameBudget.End(FrameBudget.Builder.Rivers);
-			if (!ground && LayoutCellGround.Instance)
+			if (!ground && LayoutCellGround.For(body))
 			{
-				ground = LayoutCellGround.Instance;
+				ground = LayoutCellGround.For(body);
 				ground.FineChanged += () => fineChanged = true;
 				fineChanged = true;
 			}
@@ -359,7 +363,7 @@ namespace Layout
 				lakes = null;
 				return;
 			}
-			Vector3[] near = generator.NearVertices;
+			Vector3[] near = host.NearGround.NearVertices;
 			float seedRadius = cells.Seeds[0].magnitude;
 			for (int l = 0; l < lakes.Lakes.Length; l++)
 			{
@@ -1361,7 +1365,7 @@ namespace Layout
 				yield break;
 			}
 			lastStep = $"cell {cell}, the water";
-			float scale = generator.BodyScale;
+			float scale = host.Scale;
 			float radius = body.radius;
 			for (int r = 0; r < prepared.runs.Count; r++)
 			{
@@ -1404,10 +1408,7 @@ namespace Layout
 			}
 			float[] heights = null;
 			bool answered = false;
-			ComputeBuffer directionBuffer = new ComputeBuffer(directions.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(directions.Length, sizeof(float));
-			directionBuffer.SetData(directions);
-			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			host.AskHeights(directions, got =>
 			{
 				heights = got;
 				answered = true;
@@ -1416,13 +1417,11 @@ namespace Layout
 			{
 				yield return FrameBudget.Wait;
 			}
-			directionBuffer.Release();
-			heightBuffer.Release();
 			if (heights == null || !holder)
 			{
 				yield break;
 			}
-			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => LayoutGround.Edit(directions, heights));
+			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => host.Edit(directions, heights));
 			while (!edit.IsCompleted)
 			{
 				yield return FrameBudget.Wait;
