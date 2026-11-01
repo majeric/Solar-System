@@ -59,6 +59,9 @@ namespace Layout
 			public float Sign = 1;
 			public bool Leg;
 
+			/// Its place in the order its side's lines leave in, when Uncross has set one
+			public int Rank;
+
 			/// How far it runs straight along the node's direction before it may turn (m)
 			public float Hold;
 
@@ -77,6 +80,9 @@ namespace Layout
 
 			public Vector3 Along;
 			public End First, Second;
+
+			/// The line Uncross has run through on its side, if any
+			public End Through;
 
 			/// Kept when a short link's merged away: the link may have been the end that said so
 			public bool Station;
@@ -153,6 +159,11 @@ namespace Layout
 				Share(b, settings);
 			}
 
+			foreach (Meeting meeting in meetings)
+			{
+				Uncross(meeting, stretches, settings);
+			}
+
 			foreach (KeyValuePair<Corridor, (End start, End end, Meeting a, Meeting b)> stretch in stretches)
 			{
 				Corridor line = stretch.Key;
@@ -191,6 +202,194 @@ namespace Layout
 			}
 			FitHeights(corridors, meetings, settings, ground, lake);
 			return result;
+		}
+
+		/// How far from their node two lines are still parting (m), the least angle at which they truly cross (degrees), and
+		/// how far out a crossing is looked for (m): a line swinging round to go the other way does so within its joins
+		private const float PartingReach = 120, LeastCrossing = 8, CrossingReach = 3000;
+
+		/// Which order lines part in decides whether they cross: a line that swings right round to go where it's going has to
+		/// leave before the ones it would swing across, however little it seems to turn at first. Nothing lifts one line over
+		/// another, so two viaducts ran through each other 318 m out of a station (Majeric, 2026-10-31). So a node whose lines
+		/// cross tries the orders of the lines leaving on each side, and keeps the shortest that leaves none crossing; failing
+		/// that, it turns the one line round that clears them
+		private static void Uncross(Meeting meeting, Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches, CorridorSettings settings)
+		{
+			if (!Crossed(meeting, stretches, settings))
+			{
+				return;
+			}
+
+			foreach (float sign in new[] { 1f, -1f })
+			{
+				List<End> best = null;
+				double shortest = double.PositiveInfinity;
+				foreach (List<End> order in Orders(meeting.Ends.FindAll(e => e.Sign == sign)))
+				{
+					Leave(meeting, order, settings);
+					if (Crossed(meeting, stretches, settings))
+					{
+						continue;
+					}
+
+					double length = Laid(meeting, stretches, settings);
+					if (length < shortest)
+					{
+						shortest = length;
+						best = order;
+					}
+				}
+
+				if (best != null)
+				{
+					Leave(meeting, best, settings);
+					return;
+				}
+			}
+
+			foreach (End e in meeting.Ends)
+			{
+				e.Rank = 0;
+			}
+
+			meeting.Through = null;
+
+			// No order clears them: the one line that does by leaving the other way along the node
+			End turned = null;
+			double least = double.PositiveInfinity;
+			foreach (End end in meeting.Ends)
+			{
+				end.Sign = -end.Sign;
+				Share(meeting, settings);
+				if (!Crossed(meeting, stretches, settings))
+				{
+					double length = Laid(meeting, stretches, settings);
+					if (length < least)
+					{
+						least = length;
+						turned = end;
+					}
+				}
+
+				end.Sign = -end.Sign;
+			}
+
+			if (turned != null)
+			{
+				turned.Sign = -turned.Sign;
+			}
+
+			Share(meeting, settings);
+		}
+
+		/// How long all a node's lines would be, laid as they stand
+		private static double Laid(Meeting meeting, Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches, CorridorSettings settings)
+		{
+			double length = 0;
+			foreach (End e in meeting.Ends)
+			{
+				length += Total(Plan(e.Line, stretches[e.Line].start, stretches[e.Line].end, Radius(e.Line, settings), settings, out bool _));
+			}
+
+			return length;
+		}
+
+		/// Every order of some lines
+		private static List<List<End>> Orders(List<End> ends)
+		{
+			List<List<End>> orders = new List<List<End>>();
+			if (ends.Count <= 1)
+			{
+				orders.Add(new List<End>(ends));
+				return orders;
+			}
+
+			foreach (End first in ends)
+			{
+				List<End> rest = new List<End>(ends);
+				rest.Remove(first);
+				foreach (List<End> order in Orders(rest))
+				{
+					order.Insert(0, first);
+					orders.Add(order);
+				}
+			}
+
+			return orders;
+		}
+
+		/// Has lines leave a side of a node in this order, the last running through
+		private static void Leave(Meeting meeting, List<End> order, CorridorSettings settings)
+		{
+			for (int i = 0; i < order.Count; i++)
+			{
+				order[i].Rank = i;
+			}
+
+			meeting.Through = order[^1];
+			Share(meeting, settings);
+		}
+
+		/// Whether any two of a node's lines, as they'd be laid now, cross past where they part
+		private static bool Crossed(Meeting meeting, Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches, CorridorSettings settings)
+		{
+			List<Vector3[]> lines = new List<Vector3[]>();
+			foreach (End end in meeting.Ends)
+			{
+				lines.Add(LaidFrom(end, stretches[end.Line], settings));
+			}
+
+			for (int a = 0; a < lines.Count; a++)
+			{
+				for (int b = a + 1; b < lines.Count; b++)
+				{
+					if (Crosses(lines[a], lines[b], settings))
+					{
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		/// A stretch as it would be laid, from this end out as far as a crossing is looked for
+		private static Vector3[] LaidFrom(End end, (End start, End end, Meeting a, Meeting b) stretch, CorridorSettings settings)
+		{
+			Corridor line = end.Line;
+			Vector3[] points = Sampled(Plan(line, stretch.start, stretch.end, Radius(line, settings), settings, out bool _), line.points[0].magnitude, settings);
+			int count = Mathf.Min(points.Length, Mathf.CeilToInt(CrossingReach / settings.Spacing));
+			Vector3[] near = new Vector3[count];
+			for (int i = 0; i < count; i++)
+			{
+				near[i] = end.Last ? points[points.Length - 1 - i] : points[i];
+			}
+
+			return near;
+		}
+
+		/// Whether two lines from one node cross, anywhere but where both are still parting, at more than the shallow angle of
+		/// track they still share
+		private static bool Crosses(Vector3[] a, Vector3[] b, CorridorSettings settings)
+		{
+			int parting = Mathf.CeilToInt(PartingReach / settings.Spacing);
+			float near = 2 * settings.Spacing;
+			for (int i = 0; i + 1 < a.Length; i++)
+			{
+				for (int j = 0; j + 1 < b.Length; j++)
+				{
+					if ((i >= parting || j >= parting) && (a[i] - b[j]).sqrMagnitude < near * near && WorldCorridors.Cross(a[i], a[i + 1], b[j], b[j + 1], out Vector3 _))
+					{
+						float angle = Vector3.Angle(a[i + 1] - a[i], b[j + 1] - b[j]);
+						if (Mathf.Min(angle, 180 - angle) >= LeastCrossing)
+						{
+							return true;
+						}
+					}
+				}
+			}
+
+			return false;
 		}
 
 		/// Lines stay level this many turnouts' lengths past their last: a turnout lies in one plane, and two lines parting
@@ -410,13 +609,13 @@ namespace Layout
 				{
 					end.Leg = true;
 				}
-				End onward = meeting.First.Sign == sign ? meeting.First : meeting.Second.Sign == sign ? meeting.Second : meeting.Ends.Find(e => e.Sign == sign);
+				End onward = meeting.Through != null && meeting.Through.Sign == sign ? meeting.Through : meeting.First.Sign == sign ? meeting.First : meeting.Second.Sign == sign ? meeting.Second : meeting.Ends.Find(e => e.Sign == sign);
 				if (onward != null)
 				{
 					onward.Leg = false;
 				}
 				List<End> legs = meeting.Ends.FindAll(e => e.Leg && e.Sign == sign);
-				legs.Sort((x, y) => Vector3.Angle(y.Heads, way).CompareTo(Vector3.Angle(x.Heads, way)));
+				legs.Sort((x, y) => x.Rank != y.Rank ? x.Rank.CompareTo(y.Rank) : Vector3.Angle(y.Heads, way).CompareTo(Vector3.Angle(x.Heads, way)));
 				float hold = baseHold;
 				foreach (End leg in legs)
 				{
@@ -774,12 +973,9 @@ namespace Layout
 			return corners != null ? Pieces(corners, radius, sphere) : Dubins(p0, t0, hold0, p1, t1, hold1, radius, sphere);
 		}
 
-		/// A stretch's points from its pieces, the heights it fitted carried over
-		private static void Commit(Corridor line, List<Piece> pieces, CorridorSettings settings)
+		/// Points along pieces, every Spacing or a little less
+		private static Vector3[] Sampled(List<Piece> pieces, double sphere, CorridorSettings settings)
 		{
-			Vector3[] original = line.points;
-			float[] oldTrack = line.track;
-			double sphere = original[0].magnitude;
 			double length = Total(pieces);
 			int count = Mathf.Max(2, Mathf.CeilToInt((float)(length / settings.Spacing)) + 1);
 			Vector3[] points = new Vector3[count];
@@ -795,6 +991,16 @@ namespace Layout
 				}
 				points[k] = (pieces[current].At(System.Math.Min(s - used, pieces[current].Length)) * sphere).Float;
 			}
+			return points;
+		}
+
+		/// A stretch's points from its pieces, the heights it fitted carried over
+		private static void Commit(Corridor line, List<Piece> pieces, CorridorSettings settings)
+		{
+			Vector3[] original = line.points;
+			float[] oldTrack = line.track;
+			Vector3[] points = Sampled(pieces, original[0].magnitude, settings);
+			int count = points.Length;
 			points[0] = original[0];
 			points[count - 1] = original[original.Length - 1];
 
