@@ -30,10 +30,9 @@ you add small, correct and up to date; fix it when it turns out wrong.
 
 - **Interactive developer mode** (Majeric is here, talking with you): Majeric asks, you build it, **Majeric tests
   it**. Don't run your own tests, fly-overs or screenshots; implement, compile, say "ready to test" and what to look
-  for. Once Majeric is happy, you may ask to build, set up or run automated tests before committing.
-- **Independent agent mode** (Majeric is away, e.g. asleep, and has left you work): test judiciously. Don't spend
-  tokens testing every micro step; make a substantive change, then test it. Adjust how often you test until it
-  balances the cost of fixing bugs found late against overspending tokens on testing.
+  for.
+- **Independent agent mode** (Majeric is away, e.g. asleep, and has left you work): build and compile, and leave testing until
+  Majeric gives permission (see the testing rule under Testing).
 
 - **Check with Majeric before non-essential extras.** Before doing work beyond the explicit request that is not
   necessary to complete it, briefly explain the extra task and wait for approval. This includes optional features,
@@ -96,6 +95,17 @@ Majeric often plays while agents work, and several agents may share the one edit
 6. See the `unity-editor-ops` skill for the eval limits, running long jobs, compiling, renders and play-mode tests.
 
 ## Testing
+
+**The testing rule** (Majeric, 2026-10-31; it overrides everything else in this file and every skill, and binds every agent):
+
+1. **No new test and no test run without Majeric's express permission.** Each time. A brief or a to-do item doesn't count.
+2. **Give an estimate of how long it will take when asking,** whether creating a test or running one.
+3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits.
+4. **A new feature gets at most a test that takes 5 minutes to run.**
+
+All automated tests and their scripts were deleted at Majeric's request on 2026-10-31 (`e8272c1`; `461d43a` has them). Lines
+below and in skills that call for them no longer apply: they describe how to set up a test once Majeric has allowed one.
+Compiling and `python tools/typecheck.py` are not tests.
 
 - Physics tests are for changes to **how physics works** (the player, the ship, vehicles, frames, gravity, contacts
   code). New geometry, colliders, places or visuals are not a physics change: no physics test (Majeric, 2026-09-30).
