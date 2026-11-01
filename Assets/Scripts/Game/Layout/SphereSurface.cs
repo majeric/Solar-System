@@ -21,6 +21,10 @@ namespace Layout
 
 		public float FootScale(float level) => level;
 
+		public Vector3 Blend(Vector3 a, float wa, Vector3 b, float wb, Vector3 c, float wc) => (a * wa + b * wb + c * wc).normalized;
+
+		public ISurfacePlane Plane(Vector3 foot) => new SpherePlane(foot);
+
 		/// East and north across the plane touching the planet at the seed (the same as the claims' sampling, so both agree)
 		public void Frame(Vector3 seed, out Vector3 east, out Vector3 north)
 		{
@@ -43,6 +47,45 @@ namespace Layout
 		{
 			Frame(seed, out Vector3 east, out Vector3 north);
 			return (seed + east * local.x + north * local.y).normalized * seed.magnitude;
+		}
+
+		/// A gnomonic frame about a direction: a point's direction to the plane touching the sphere there and back. Straight
+		/// lines in it are great circles, so the ground's triangle edges stay straight
+		private sealed class SpherePlane : ISurfacePlane
+		{
+			private readonly Vector3d middle, east, north;
+
+			public SpherePlane(Vector3 direction)
+			{
+				middle = new Vector3d(direction.normalized);
+				Vector3d e = Cross(new Vector3d(Vector3.up), middle);
+				if (e.SqrMagnitude < 1e-18)
+				{
+					e = Cross(new Vector3d(Vector3.right), middle);
+				}
+				east = Unit(e);
+				north = Cross(middle, east);
+			}
+
+			private static Vector3d Unit(Vector3d v) => v * (1 / System.Math.Sqrt(v.SqrMagnitude));
+
+			private static double Dot(Vector3d a, Vector3d b) => a.x * b.x + a.y * b.y + a.z * b.z;
+
+			private static Vector3d Cross(Vector3d a, Vector3d b) => new Vector3d(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+
+			public void Project(Vector3 point, out double x, out double y)
+			{
+				Vector3d p = new Vector3d(point);
+				double along = Dot(p, middle);
+				x = Dot(p, east) / along;
+				y = Dot(p, north) / along;
+			}
+
+			public void Line(double x, double y, out Vector3d origin, out Vector3d up)
+			{
+				origin = new Vector3d(0, 0, 0);
+				up = Unit(middle + east * x + north * y);
+			}
 		}
 	}
 }

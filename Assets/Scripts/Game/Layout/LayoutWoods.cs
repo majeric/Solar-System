@@ -484,7 +484,7 @@ namespace Layout
 		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
 		private void Gather(Vector3 camera)
 		{
-			if (host.Surface.Level(camera) - seedLevel > Highest + host.WoodReach)
+			if (Mathf.Abs(host.Surface.Level(camera) - seedLevel) > Highest + host.WoodReach)
 			{
 				return;
 			}
@@ -728,7 +728,7 @@ namespace Layout
 				return;
 			}
 			Vector3 camera = transform.InverseTransformPoint(cam.transform.position);
-			if (host.Surface.Level(camera) - seedLevel > Highest)
+			if (Mathf.Abs(host.Surface.Level(camera) - seedLevel) > Highest)
 			{
 				return;
 			}

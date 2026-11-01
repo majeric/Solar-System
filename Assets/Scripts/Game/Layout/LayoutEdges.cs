@@ -397,7 +397,7 @@ namespace Layout
 				return;
 			}
 			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
-			if (host.Surface.Level(local) > host.BaseLevel + Highest)
+			if (Mathf.Abs(host.Surface.Level(local) - host.BaseLevel) > Highest)
 			{
 				return;
 			}
@@ -1338,8 +1338,8 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector3 up = tile.at.normalized;
-				Vector3 at = up * ((1 + tile.level / bodyRadius) * bodyScale);
+				Vector3 up = host.Surface.Up(tile.at);
+				Vector3 at = host.Surface.At(host.Surface.Foot(tile.at), host.HeightOf(tile.level) * bodyScale);
 				Quaternion turned = Quaternion.LookRotation(tile.forward, up);
 				tiles.Add(cell, tile.kind, Matrix4x4.TRS(at, turned, Vector3.one));
 				GameObject solid = tiles.Colliders(tile.kind);
@@ -1366,11 +1366,11 @@ namespace Layout
 				Vector3[] deck = new Vector3[count];
 				float span = (points[from + count - 1] - points[from]).magnitude;
 				// (a level crossing level at the track's bed, not the ground, which a river beside the line may have cut)
-				float level = float.IsNaN(track) ? float.NaN : (1 + track / bodyRadius) * bodyScale;
+				float level = float.IsNaN(track) ? float.NaN : host.HeightOf(track) * bodyScale;
 				float[] profile = CrossingProfile(bridge, tops, from, count, span, level);
 				for (int i = 0; i < count; i++)
 				{
-					deck[i] = directionArray[from + i] * profile[i];
+					deck[i] = host.Surface.At(directionArray[from + i], profile[i]);
 				}
 				lastStep = $"cell {cell}, {what}";
 				// A bridge's planted edges carry a town way's verges over; a lane has none, and takes a narrow strip each side
@@ -1385,7 +1385,7 @@ namespace Layout
 					part.Restart();
 				}
 				int middle = count / 2;
-				if (bridge && span > PierFrom && pier && deck[middle].magnitude - points[from + middle].magnitude > LaneBridgeDepth + PierSink + 1)
+				if (bridge && span > PierFrom && pier && host.Surface.Level(deck[middle]) - host.Surface.Level(points[from + middle]) > LaneBridgeDepth + PierSink + 1)
 				{
 					IEnumerator making = PierTemplate(holder);
 					while (making.MoveNext())
@@ -1792,7 +1792,7 @@ namespace Layout
 			{
 				return;
 			}
-			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(at, Vector3.up), host.Surface.Up(at));
+			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(host.Surface.Up(at), Vector3.up), host.Surface.Up(at));
 			// The tree's graph is a metre tall: grown to its species' height, a little more or less for each
 			float scale = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : 1;
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
@@ -2010,9 +2010,9 @@ namespace Layout
 			{
 				return;
 			}
-			Vector3 up = line[at].normalized;
+			Vector3 up = host.Surface.Up(line[at]);
 			Vector3 top = line[at] - up * depth;
-			float height = top.magnitude - ground.magnitude + PierSink;
+			float height = host.Surface.Level(top) - host.Surface.Level(ground) + PierSink;
 			if (height < PierSink + 1)
 			{
 				return;
@@ -2035,7 +2035,7 @@ namespace Layout
 			{
 				return;
 			}
-			Vector3 up = line[at].normalized;
+			Vector3 up = host.Surface.Up(line[at]);
 			Vector3 top = line[at] - up * DeckDepth;
 			Vector3 along = line[Mathf.Min(at + 1, line.Length - 1)] - line[Mathf.Max(at - 1, 0)];
 			pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
@@ -2043,7 +2043,7 @@ namespace Layout
 			column.name = label;
 			column.transform.localPosition = top;
 			column.transform.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(along, up), up);
-			column.transform.localScale = new Vector3(1, top.magnitude - ground.magnitude + PierSink, 1);
+			column.transform.localScale = new Vector3(1, host.Surface.Level(top) - host.Surface.Level(ground) + PierSink, 1);
 			HumbleAbode.Appear.On(column);
 			GameObject girder = pool.Get(head, holder);
 			girder.name = label + " Head";

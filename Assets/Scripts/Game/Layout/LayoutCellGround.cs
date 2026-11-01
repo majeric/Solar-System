@@ -31,7 +31,7 @@ namespace Layout
 		public static bool Enabled = true;
 
 		/// Each near triangle (about 19 m across on Humble Abode) is cut this many times a side: about 2 m
-		public const int Cuts = 9;
+		public int Cuts { get; private set; } = 9;
 
 		/// Cells whose seeds are within Reach of the camera are fine (m): settable in play, a new round following (the
 		/// search for the best distance, Majeric 2026-10-27). The set is worked out again when the camera has moved
@@ -52,7 +52,10 @@ namespace Layout
 		private float plannedReach;
 
 		/// Whether everything wanted is built and shown, nothing waiting
-		public bool Settled => building == null && !replan && plannedReach == Reach;
+		public bool Settled => building == null && !replan && plannedReach == ReachHere;
+
+		/// How far the fine ground reaches on this body
+		private float ReachHere => Mathf.Min(Reach, host.GroundReach);
 
 		/// The planet's tiles are given their cells for at most this long a frame (ms), at the start; the cells themselves
 		/// are built within the builders' shared budget (FrameBudget)
@@ -74,6 +77,7 @@ namespace Layout
 
 		private CelestialBody body;
 		private INearGround near;
+		private ISurface surface;
 		private WorldCells cells;
 		private float seedRadius;
 		private float radius;
@@ -154,7 +158,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (ILayoutHost host in LayoutHosts.All())
+			foreach (ILayoutHost host in LayoutHosts.WithRing())
 			{
 				if (!host.Body.GetComponentInChildren<LayoutCellGround>())
 				{
@@ -170,7 +174,8 @@ namespace Layout
 			live.Add(this);
 			transform.SetParent(body.transform, false);
 			near = host.NearGround;
-			radius = body.radius;
+			Cuts = near.Cuts;
+			radius = host.UnitMetres;
 			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
 			if (!System.IO.File.Exists(cellsPath))
 			{
@@ -179,10 +184,10 @@ namespace Layout
 				return;
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
-			cells.Surface = host.Surface;
-			seedRadius = cells.Seeds[0].magnitude;
+			surface = cells.Surface = host.Surface;
+			seedRadius = surface.Level(cells.Seeds[0]);
 			// The seed index is made on first use: now, before the workers ask
-			cells.CellAt(Vector3.up * seedRadius);
+			cells.CellAt(cells.Seeds[0]);
 		}
 
 		/// The cell a near triangle belongs to, from its centre as the generator's cut has it (the sum of its corners)
@@ -197,7 +202,7 @@ namespace Layout
 
 		private int CellOf(Vector3 sum)
 		{
-			return cells.CellAt(sum.normalized * seedRadius);
+			return cells.CellAt(surface.At(surface.Foot(sum / 3), seedRadius));
 		}
 
 		private void Update()
@@ -292,13 +297,13 @@ namespace Layout
 				return;
 			}
 			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
-			if (local.magnitude > body.radius + Highest)
+			if (Mathf.Abs(surface.Level(local) - host.BaseLevel) > Highest)
 			{
 				return;
 			}
-			Vector3 direction = local.normalized;
-			float moved = centre == Vector3.zero ? 0 : Vector3.Angle(direction, centre) * Mathf.Deg2Rad * body.radius;
-			if (plannedReach != Reach && centre != Vector3.zero)
+			Vector3 direction = surface.Foot(local);
+			float moved = centre == Vector3.zero ? 0 : host.Apart(direction, centre);
+			if (plannedReach != ReachHere && centre != Vector3.zero)
 			{
 				replan = true;
 			}
@@ -318,7 +323,7 @@ namespace Layout
 			}
 			RefreshLog.Write("fine ground", $"new round: moved {moved:F0} m from the last centre{(replan ? " (waited for the last round)" : "")}");
 			replan = false;
-			plannedReach = Reach;
+			plannedReach = ReachHere;
 			centre = direction;
 			building = Build(direction);
 		}
@@ -337,7 +342,11 @@ namespace Layout
 			int[] counts = new int[cells.Count];
 			foreach (int c in cellOf)
 			{
-				counts[c]++;
+				// (a ring's triangle past the reach of every seed is no cell's)
+				if (c >= 0)
+				{
+					counts[c]++;
+				}
 			}
 			int[][] lists = new int[cells.Count][];
 			for (int c = 0; c < lists.Length; c++)
@@ -347,7 +356,10 @@ namespace Layout
 			}
 			for (int t = 0; t < triangles; t++)
 			{
-				lists[cellOf[t]][counts[cellOf[t]]++] = t;
+				if (cellOf[t] >= 0)
+				{
+					lists[cellOf[t]][counts[cellOf[t]]++] = t;
+				}
 			}
 			cellTriangles = lists;
 			triangleCell = cellOf;
@@ -361,7 +373,7 @@ namespace Layout
 		{
 			PlanMarker.Begin();
 			lastStep = "planning the round";
-			Vector3 at = direction * seedRadius;
+			Vector3 at = surface.At(direction, seedRadius);
 			int start = cells.CellAt(at);
 			HashSet<int> wantFine = new HashSet<int> { start };
 			Queue<int> open = new Queue<int>();
@@ -376,7 +388,7 @@ namespace Layout
 					// the reach (Majeric, 2026-10-27: "once something is instantiated, there should be a margin before it's
 					// destroyed"), so cells on the edge don't come and go
 					float distance = Vector3.Distance(cells.Seeds[n], at);
-					if (!wantFine.Contains(n) && (distance < Reach || shownFine.Contains(n) && distance < Reach + Margin))
+					if (!wantFine.Contains(n) && (distance < ReachHere || shownFine.Contains(n) && distance < ReachHere + Margin))
 					{
 						wantFine.Add(n);
 						open.Enqueue(n);
@@ -611,7 +623,7 @@ namespace Layout
 			}
 			foreach (int c in wantCut)
 			{
-				if (!holes.ContainsKey(c))
+				if (near.CutsHoles && !holes.ContainsKey(c))
 				{
 					TerrainHoles.Hole hole = Hole(c);
 					holes[c] = hole;
@@ -631,7 +643,10 @@ namespace Layout
 			{
 				holes.Remove(c);
 			}
-			TerrainHoles.Replace(body, add, remove);
+			if (near.CutsHoles)
+			{
+				TerrainHoles.Replace(body, add, remove);
+			}
 			if (afterCut.Count > 0 || showAfterCut.Count > 0)
 			{
 				near.WhenHolesCut(() =>
@@ -780,8 +795,8 @@ namespace Layout
 				Vector3 da = directions[tri].normalized, db = directions[tri + 1].normalized, dc = directions[tri + 2].normalized;
 				Vector3 middle = (da + db + dc).normalized;
 				float reach = Mathf.Max(Vector3.Angle(middle, da), Mathf.Max(Vector3.Angle(middle, db), Vector3.Angle(middle, dc))) * Mathf.Deg2Rad + 1e-5f;
-				Frame frame = new Frame(middle);
-				Vector2d a = frame.Project(da), b = frame.Project(db), c = frame.Project(dc);
+				ISurfacePlane frame = surface.Plane(middle);
+				Vector2d a = Flat(frame, da), b = Flat(frame, db), c = Flat(frame, dc);
 				Vector4 wa = attributes[tri], wb = attributes[tri + 1], wc = attributes[tri + 2];
 				if (Vector2d.Cross(b - a, c - a) < 0)
 				{
@@ -806,7 +821,7 @@ namespace Layout
 						{
 							continue;
 						}
-						Vector2d g0 = frame.Project(ta), g1 = frame.Project(tb), g2 = frame.Project(tc);
+						Vector2d g0 = Flat(frame, ta), g1 = Flat(frame, tb), g2 = Flat(frame, tc);
 						if (Vector2d.Cross(g1 - g0, g2 - g0) < 0)
 						{
 							(g1, g2) = (g2, g1);
@@ -825,7 +840,8 @@ namespace Layout
 						int first = cut.vertices.Count;
 						foreach (Vector2d x in clipped)
 						{
-							cut.vertices.Add(frame.Unproject(x).ToVector3());
+							UpLine(frame, x, out Vector3d _, out Vector3d direction);
+							cut.vertices.Add(direction.ToVector3());
 							cut.normals.Add(Vector3.zero);
 							double v1 = Vector2d.Cross(c - a, x - a) / -area, v2 = Vector2d.Cross(b - a, x - a) / area;
 							cut.attributes.Add(wa * (float)(1 - v1 - v2) + wb * (float)v1 + wc * (float)v2);
@@ -910,6 +926,8 @@ namespace Layout
 
 			public bool Covers(int cell) => fine.ContainsKey(cell);
 
+			private int Cuts => owner.Cuts;
+
 			/// What ConformTriangles makes: in the generator's unit space, each vertex with the ground's normal and the
 			/// thing's own attribute where it lies
 			public class Laid
@@ -928,7 +946,7 @@ namespace Layout
 				{
 					return false;
 				}
-				if (!data.point.TryGetValue(PointKey(t, p, q, r, i, j), out int n))
+				if (!data.point.TryGetValue(owner.PointKey(t, p, q, r, i, j), out int n))
 				{
 					return false;
 				}
@@ -938,10 +956,10 @@ namespace Layout
 			}
 
 			/// The fine near triangles whose reach meets a cap of the sphere (a middle direction and its reach's cos and sin)
-			private void Candidates(Vector3 middle, float cosReach, float sinReach, List<int> found)
+			private void Candidates(Vector3 foot, Vector3 middle, float cosReach, float sinReach, List<int> found)
 			{
 				found.Clear();
-				int cell = owner.cells.CellAt(middle * owner.seedRadius);
+				int cell = owner.cells.CellAt(owner.surface.At(foot, owner.seedRadius));
 				for (int k = -1; k < owner.cells.CornerCount(cell); k++)
 				{
 					int c = k < 0 ? cell : owner.cells.Neighbour(cell, k);
@@ -965,6 +983,7 @@ namespace Layout
 			/// (m). Each comes out cut into pieces that each lie over one small triangle of the ground, in its plane
 			public Laid ConformTriangles(IReadOnlyList<Vector3> directions, IReadOnlyList<Vector4> attributes, float lift)
 			{
+				ISurface surface = owner.surface;
 				Laid laid = new Laid();
 				List<int> candidates = new List<int>();
 				double liftUnit = lift / (double)owner.radius;
@@ -976,23 +995,24 @@ namespace Layout
 				List<Vector2d> clipped = new List<Vector2d>(8);
 				for (int tri = 0; tri + 2 < directions.Count; tri += 3)
 				{
-					Vector3 da = directions[tri].normalized, db = directions[tri + 1].normalized, dc = directions[tri + 2].normalized;
-					Vector3 middle = (da + db + dc).normalized;
+					Vector3 da = surface.Foot(directions[tri]), db = surface.Foot(directions[tri + 1]), dc = surface.Foot(directions[tri + 2]);
+					Vector3 foot = surface.Blend(da, 1, db, 1, dc, 1);
+					Vector3 middle = foot.normalized;
 					float reach = Mathf.Max(Vector3.Angle(middle, da), Mathf.Max(Vector3.Angle(middle, db), Vector3.Angle(middle, dc))) * Mathf.Deg2Rad * 1.01f + 1e-6f;
-					Candidates(middle, Mathf.Cos(reach), Mathf.Sin(reach), candidates);
+					Candidates(foot, middle, Mathf.Cos(reach), Mathf.Sin(reach), candidates);
 					if (candidates.Count == 0)
 					{
 						continue;
 					}
-					// A gnomonic frame about the triangle's middle: lines on the ground's triangles stay straight in it
-					Frame frame = new Frame(middle);
-					Vector2d a = frame.Project(da), b = frame.Project(db), c = frame.Project(dc);
+					// A flat frame about the triangle's middle: lines on the ground's triangles stay straight in it
+					ISurfacePlane frame = surface.Plane(foot);
+					Vector2d a = Flat(frame, da), b = Flat(frame, db), c = Flat(frame, dc);
 					if (Vector2d.Cross(b - a, c - a) < 0)
 					{
 						(b, c) = (c, b);
 					}
 					Vector4 wa = attributes[tri], wb = attributes[tri + 1], wc = attributes[tri + 2];
-					bool swapped = Vector2d.Cross(frame.Project(db) - frame.Project(da), frame.Project(dc) - frame.Project(da)) < 0;
+					bool swapped = Vector2d.Cross(Flat(frame, db) - Flat(frame, da), Flat(frame, dc) - Flat(frame, da)) < 0;
 					if (swapped)
 					{
 						(wb, wc) = (wc, wb);
@@ -1015,7 +1035,7 @@ namespace Layout
 							for (int j = 0; j <= Cuts - i; j++)
 							{
 								latticeHere[n] = Point(t, p, q, r, i, j, out latticePositions[n], out latticeNormals[n]);
-								lattice[n] = latticeHere[n] ? frame.Project(latticePositions[n]) : default;
+								lattice[n] = latticeHere[n] ? Flat(frame, latticePositions[n]) : default;
 								n++;
 							}
 						}
@@ -1074,12 +1094,12 @@ namespace Layout
 						int first = laid.vertices.Count;
 						foreach (Vector2d x in clipped)
 						{
-							Vector3d direction = frame.Unproject(x);
-							double along = Vector3d.Dot(normal, p0) / Vector3d.Dot(normal, direction);
+							UpLine(frame, x, out Vector3d origin, out Vector3d direction);
+							double along = Vector3d.Dot(normal, p0 - origin) / Vector3d.Dot(normal, direction);
 							// Lifted straight up (along the direction), not along the triangle's normal: the same height over the
 							// ground at every point, and a piece leaning on its normal can't dip into the next triangle's slope
 							// where the ground folds up (a channel's floor meeting its bank)
-							Vector3d at = direction * (along + liftUnit);
+							Vector3d at = origin + direction * (along + liftUnit);
 							laid.vertices.Add(at.ToVector3());
 							// The ground's own normals across the small triangle, the thing's attributes across itself
 							double u1 = Vector2d.Cross(g2 - g0, x - g0) / -groundArea, u2 = Vector2d.Cross(g1 - g0, x - g0) / groundArea;
@@ -1091,7 +1111,7 @@ namespace Layout
 						for (int k = 1; k + 1 < clipped.Count; k++)
 						{
 							Vector3 pa = laid.vertices[first], pb = laid.vertices[first + k], pc = laid.vertices[first + k + 1];
-							bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
+							bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), surface.Up(pa)) > 0;
 							laid.triangles.Add(first);
 							laid.triangles.Add(outward ? first + k : first + k + 1);
 							laid.triangles.Add(outward ? first + k + 1 : first + k);
@@ -1104,11 +1124,11 @@ namespace Layout
 			/// Pieces meeting along an edge each work out the points on it from their own side, a fraction of a millimetre
 			/// apart in floats: hairlines the ground shows through. Points within a millionth of the radius (6 mm) of each other become one (and
 			/// any triangle that collapses goes)
-			private static Laid Weld(Laid laid)
+			private Laid Weld(Laid laid)
 			{
 				// Buckets twice the weld distance across; a point is looked for in its own and the 26 round it, so no pair
 				// within the distance is missed for falling either side of a bucket's edge
-				const double distance = 1e-6, bucket = 2e-6;
+				double distance = 6e-3 / owner.radius, bucket = 2 * distance;
 				Laid welded = new Laid();
 				Dictionary<(long, long, long), List<int>> buckets = new Dictionary<(long, long, long), List<int>>();
 				int[] remap = new int[laid.vertices.Count];
@@ -1166,7 +1186,7 @@ namespace Layout
 			}
 
 			/// A lattice point's number in the triangle's rows (i towards q, j towards r)
-			private static int Index(int i, int j)
+			private int Index(int i, int j)
 			{
 				return i * (Cuts + 1) - i * (i - 1) / 2 + j;
 			}
@@ -1175,10 +1195,10 @@ namespace Layout
 			public bool GroundAt(Vector3 direction, out Vector3 position, out Vector3 normal)
 			{
 				position = normal = Vector3.zero;
-				Vector3 d = direction.normalized;
+				Vector3 d = owner.surface.Foot(direction);
 				List<int> candidates = new List<int>();
-				Candidates(d, 1, 1e-6f, candidates);
-				Frame frame = new Frame(d);
+				Candidates(d, d.normalized, 1, 1e-6f, candidates);
+				ISurfacePlane frame = owner.surface.Plane(d);
 				Vector2d x = new Vector2d(0, 0);
 				Vector3 foundPosition = Vector3.zero, foundNormal = Vector3.zero;
 				foreach (int t in candidates)
@@ -1204,7 +1224,7 @@ namespace Layout
 						{
 							return false;
 						}
-						Vector2d g0 = frame.Project(pa), g1 = frame.Project(pb), g2 = frame.Project(pc);
+						Vector2d g0 = Flat(frame, pa), g1 = Flat(frame, pb), g2 = Flat(frame, pc);
 						double area = Vector2d.Cross(g1 - g0, g2 - g0);
 						double u1 = Vector2d.Cross(x - g0, g2 - g0) / area, u2 = Vector2d.Cross(g1 - g0, x - g0) / area;
 						if (u1 < -1e-6 || u2 < -1e-6 || u1 + u2 > 1 + 1e-6)
@@ -1213,8 +1233,8 @@ namespace Layout
 						}
 						Vector3d p0 = new Vector3d(pa);
 						Vector3d plane = Vector3d.Cross(new Vector3d(pb) - p0, new Vector3d(pc) - p0).Normalized;
-						Vector3d direction = new Vector3d(d);
-						foundPosition = (direction * (Vector3d.Dot(plane, p0) / Vector3d.Dot(plane, direction))).ToVector3();
+						UpLine(frame, x, out Vector3d origin, out Vector3d up);
+						foundPosition = (origin + up * (Vector3d.Dot(plane, p0 - origin) / Vector3d.Dot(plane, up))).ToVector3();
 						foundNormal = (na * (float)(1 - u1 - u2) + nb * (float)u1 + nc * (float)u2).normalized;
 						return true;
 					}
@@ -1247,35 +1267,19 @@ namespace Layout
 			}
 		}
 
-		/// A gnomonic frame about a direction, in doubles: a point's direction to the plane touching the sphere there and
-		/// back. Straight lines in it are great circles, so the ground's triangle edges stay straight
-		private readonly struct Frame
+		/// Where a point falls in a plane
+		private static Vector2d Flat(ISurfacePlane plane, Vector3 point)
 		{
-			private readonly Vector3d middle, east, north;
+			plane.Project(point, out double x, out double y);
+			return new Vector2d(x, y);
+		}
 
-			public Frame(Vector3 direction)
-			{
-				middle = new Vector3d(direction.normalized);
-				Vector3d e = Vector3d.Cross(new Vector3d(Vector3.up), middle);
-				if (e.Length < 1e-9)
-				{
-					e = Vector3d.Cross(new Vector3d(Vector3.right), middle);
-				}
-				east = e.Normalized;
-				north = Vector3d.Cross(middle, east);
-			}
-
-			public Vector2d Project(Vector3 point)
-			{
-				Vector3d p = new Vector3d(point);
-				double along = Vector3d.Dot(p, middle);
-				return new Vector2d(Vector3d.Dot(p, east) / along, Vector3d.Dot(p, north) / along);
-			}
-
-			public Vector3d Unproject(Vector2d x)
-			{
-				return (middle + east * x.x + north * x.y).Normalized;
-			}
+		/// The up line through a place in a plane
+		private static void UpLine(ISurfacePlane plane, Vector2d place, out Vector3d origin, out Vector3d up)
+		{
+			plane.Line(place.x, place.y, out global::Vector3d from, out global::Vector3d way);
+			origin = new Vector3d(from.x, from.y, from.z);
+			up = new Vector3d(way.x, way.y, way.z);
 		}
 
 		private readonly struct Vector2d
@@ -1353,7 +1357,7 @@ namespace Layout
 				}
 				Vector3 up = (rigidbody.position - body.Position).normalized;
 				Vector3 local = body.transform.InverseTransformPoint(rigidbody.position);
-				int cell = cells.CellAt(local.normalized * seedRadius);
+				int cell = cells.CellAt(surface.At(surface.Foot(local), seedRadius));
 				if (!changed.Contains(cell))
 				{
 					continue;
@@ -1527,7 +1531,7 @@ namespace Layout
 
 		/// A lattice point of a triangle (sorted corners p, q, r; i steps towards q, j towards r): its key, and which
 		/// near vertices and weights make it (one, two or three)
-		private static long PointKey(int triangle, int p, int q, int r, int i, int j)
+		private long PointKey(int triangle, int p, int q, int r, int i, int j)
 		{
 			int a = Cuts - i - j;
 			if (i == 0 && j == 0)
@@ -1564,7 +1568,7 @@ namespace Layout
 			if (key < EdgeKeys)
 			{
 				int v = (int)key;
-				direction = nearVertices[v].normalized;
+				direction = surface.Foot(nearVertices[v]);
 				shading = nearShading[v];
 				return;
 			}
@@ -1573,12 +1577,12 @@ namespace Layout
 				int u = (int)((key >> 25) & 0x1FFFFFF);
 				int v = (int)((key >> 4) & 0x1FFFFF);
 				int k = (int)(key & 0xF);
-				direction = (nearVertices[u].normalized * (Cuts - k) + nearVertices[v].normalized * k).normalized;
+				direction = surface.Blend(surface.Foot(nearVertices[u]), Cuts - k, surface.Foot(nearVertices[v]), k, Vector3.zero, 0);
 				shading = (nearShading[u] * (Cuts - k) + nearShading[v] * k) / Cuts;
 				return;
 			}
 			int a = Cuts - i - j;
-			direction = (nearVertices[p].normalized * a + nearVertices[q].normalized * i + nearVertices[r].normalized * j).normalized;
+			direction = surface.Blend(surface.Foot(nearVertices[p]), a, surface.Foot(nearVertices[q]), i, surface.Foot(nearVertices[r]), j);
 			shading = (nearShading[p] * a + nearShading[q] * i + nearShading[r] * j) / Cuts;
 		}
 
@@ -1782,20 +1786,23 @@ namespace Layout
 				Debug.LogWarning($"Layout cell ground: cell {cell}'s shared points couldn't be stored: {storing.Exception?.GetBaseException().Message}");
 			}
 
-			main.Start();
-			Mesh colliderMesh;
-			using (MeshesMarker.Auto())
+			Mesh colliderMesh = null;
+			if (near.FineColliders)
 			{
-				colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, ColliderLayout, arrays.triangles, arrays.bounds);
+				main.Start();
+				using (MeshesMarker.Auto())
+				{
+					colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, ColliderLayout, arrays.triangles, arrays.bounds);
+				}
+				JobHandle bake = new BakeJob(colliderMesh.GetInstanceID()).Schedule();
+				JobHandle.ScheduleBatchedJobs();
+				main.Stop();
+				while (!bake.IsCompleted)
+				{
+					yield return FrameBudget.Wait;
+				}
+				bake.Complete();
 			}
-			JobHandle bake = new BakeJob(colliderMesh.GetInstanceID()).Schedule();
-			JobHandle.ScheduleBatchedJobs();
-			main.Stop();
-			while (!bake.IsCompleted)
-			{
-				yield return FrameBudget.Wait;
-			}
-			bake.Complete();
 
 			main.Start();
 			arrays.data.cell = cell;
@@ -1861,7 +1868,7 @@ namespace Layout
 			for (int n = 0; n < count; n++)
 			{
 				long key = lattice.keys[n];
-				positions[n] = key < EdgeKeys ? nearVertices[(int)key] : known.TryGetValue(key, out Shared point) ? point.position : directions[n] * heights[n];
+				positions[n] = key < EdgeKeys ? nearVertices[(int)key] : known.TryGetValue(key, out Shared point) ? point.position : surface.At(directions[n], heights[n]);
 			}
 			// Normals in metres (double), about the first point: unit space is too fine to difference in floats
 			Vector3 origin = positions[0];
@@ -1873,8 +1880,9 @@ namespace Layout
 				double bx = (positions[b].x - origin.x) * (double)radius - ax, by = (positions[b].y - origin.y) * (double)radius - ay, bz = (positions[b].z - origin.z) * (double)radius - az;
 				double cx = (positions[c].x - origin.x) * (double)radius - ax, cy = (positions[c].y - origin.y) * (double)radius - ay, cz = (positions[c].z - origin.z) * (double)radius - az;
 				double fx = by * cz - bz * cy, fy = bz * cx - bx * cz, fz = bx * cy - by * cx;
-				// Facing out from the planet
-				if (fx * positions[a].x + fy * positions[a].y + fz * positions[a].z < 0)
+				// Facing up from the ground
+				Vector3 up = surface.Up(positions[a]);
+				if (fx * up.x + fy * up.y + fz * up.z < 0)
 				{
 					fx = -fx;
 					fy = -fy;
@@ -1923,7 +1931,7 @@ namespace Layout
 				{
 					continue;
 				}
-				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
+				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), surface.Up(pa)) > 0;
 				triangles.Add(at[0]);
 				triangles.Add(outward ? at[1] : at[2]);
 				triangles.Add(outward ? at[2] : at[1]);
@@ -1948,7 +1956,8 @@ namespace Layout
 				}
 				else
 				{
-					normal = new Vector3((float)nx[n], (float)ny[n], (float)nz[n]).normalized;
+					// (uncut, the fine ground stands on the near mesh's own points, and shades as it does)
+					normal = Cuts == 1 ? nearNormals[(int)key] : new Vector3((float)nx[n], (float)ny[n], (float)nz[n]).normalized;
 					if (key < InsideKeys)
 					{
 						arrays.boundary.Add((key, new Shared { position = positions[n], normal = normal, shading = shading }));
@@ -1956,7 +1965,7 @@ namespace Layout
 				}
 				Vector3 tangent = Vector3.Cross(normal, Vector3.up);
 				tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector3.right;
-				arrays.render[m] = new RenderVertex { position = positions[n], normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = shading };
+				arrays.render[m] = new RenderVertex { position = positions[n], normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = near.ShadingBeside(shading, lattice.shading[order[0]]) };
 				arrays.collider[m] = positions[n];
 				min = Vector3.Min(min, positions[n]);
 				max = Vector3.Max(max, positions[n]);
@@ -1978,7 +1987,7 @@ namespace Layout
 			for (int k = 0; k < mine.Count; k++)
 			{
 				int t = mine[k];
-				Vector3 a = nearVertices[nearTriangles[t * 3]].normalized, b = nearVertices[nearTriangles[t * 3 + 1]].normalized, c = nearVertices[nearTriangles[t * 3 + 2]].normalized;
+				Vector3 a = surface.Foot(nearVertices[nearTriangles[t * 3]]).normalized, b = surface.Foot(nearVertices[nearTriangles[t * 3 + 1]]).normalized, c = surface.Foot(nearVertices[nearTriangles[t * 3 + 2]]).normalized;
 				Vector3 middle = (a + b + c).normalized;
 				float reach = Mathf.Max(Vector3.Angle(middle, a), Mathf.Max(Vector3.Angle(middle, b), Vector3.Angle(middle, c))) * Mathf.Deg2Rad * 1.01f;
 				data.middles[k] = middle;
@@ -2048,7 +2057,7 @@ namespace Layout
 				}
 				Vector3 tangent = Vector3.Cross(normal, Vector3.up);
 				tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector3.right;
-				vertices.Add(new RenderVertex { position = position, normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = shading });
+				vertices.Add(new RenderVertex { position = position, normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = near.ShadingBeside(shading, vertices.Count > 0 ? vertices[0].shading : shading) });
 				return at;
 			}
 			int Corner(int v)
@@ -2063,7 +2072,7 @@ namespace Layout
 			void Triangle(int a, int b, int c)
 			{
 				Vector3 pa = vertices[a].position, pb = vertices[b].position, pc = vertices[c].position;
-				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
+				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), surface.Up(pa)) > 0;
 				triangles.Add(a);
 				triangles.Add(outward ? b : c);
 				triangles.Add(outward ? c : b);
@@ -2158,9 +2167,12 @@ namespace Layout
 		{
 			Piece piece = new Piece { cell = cell, fine = false, around = around };
 			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", arrays.render, RenderLayout, arrays.indices, arrays.bounds);
-			piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", arrays.collider, ColliderLayout, arrays.indices, arrays.bounds);
-			// (a few hundred triangles: baked in place)
-			Physics.BakeMesh(piece.colliderMesh.GetEntityId(), false);
+			if (near.FineColliders)
+			{
+				piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", arrays.collider, ColliderLayout, arrays.indices, arrays.bounds);
+				// (a few hundred triangles: baked in place)
+				Physics.BakeMesh(piece.colliderMesh.GetEntityId(), false);
+			}
 			MakeObjects(piece, $"Cell {cell} Border Ground");
 			return piece;
 		}
@@ -2174,6 +2186,10 @@ namespace Layout
 			piece.render.transform.SetParent(holder, false);
 			piece.render.AddComponent<MeshFilter>().sharedMesh = piece.renderMesh;
 			piece.render.AddComponent<MeshRenderer>().sharedMaterial = near.Material;
+			if (!piece.colliderMesh)
+			{
+				return;
+			}
 			piece.collider = new GameObject(label + " Collider") { layer = layer };
 			piece.collider.SetActive(false);
 			piece.collider.transform.SetParent(holder, false);
@@ -2200,7 +2216,7 @@ namespace Layout
 		/// all stand their lift above it (LayoutEdges' and LayoutRivers' 4 cm); none below
 		public string CheckLaid(Transform root, System.Func<string, bool> which)
 		{
-			GroundSurface surface = Surface();
+			GroundSurface laidOn = Surface();
 			Matrix4x4 toUnit = UnitToBody.inverse;
 			int checkedCount = 0, below = 0, off = 0;
 			float lowest = float.MaxValue, highest = float.MinValue;
@@ -2214,12 +2230,12 @@ namespace Layout
 				{
 					// (the meshes are in the body's frame under their holders)
 					Vector3 unit = toUnit.MultiplyPoint3x4(body.transform.InverseTransformPoint(filter.transform.TransformPoint(v)));
-					if (!surface.GroundAt(unit, out Vector3 ground, out Vector3 _))
+					if (!laidOn.GroundAt(unit, out Vector3 ground, out Vector3 _))
 					{
 						off++;
 						continue;
 					}
-					float over = (unit.magnitude - ground.magnitude) * radius;
+					float over = (surface.Level(unit) - surface.Level(ground)) * radius;
 					checkedCount++;
 					lowest = Mathf.Min(lowest, over);
 					highest = Mathf.Max(highest, over);

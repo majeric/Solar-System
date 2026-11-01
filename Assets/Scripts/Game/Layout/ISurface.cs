@@ -23,6 +23,12 @@ namespace Layout
 		/// What a distance between two feet is multiplied by to give metres at a level
 		float FootScale(float level);
 
+		/// The foot at a weighted mean of feet (a weight may be 0)
+		Vector3 Blend(Vector3 a, float wa, Vector3 b, float wb, Vector3 c, float wc);
+
+		/// A flat frame round a foot in which the ground's triangle edges stay straight, for cutting things against them
+		ISurfacePlane Plane(Vector3 foot);
+
 		/// A frame round a point: east and north across the ground there, with east cross north up
 		void Frame(Vector3 seed, out Vector3 east, out Vector3 north);
 
@@ -31,6 +37,16 @@ namespace Layout
 
 		/// A point in a frame round a seed back onto the surface, at the seed's level
 		Vector3 ToWorld(Vector3 seed, Vector2 local);
+	}
+
+	/// A flat frame over the ground, in doubles: see ISurface.Plane
+	public interface ISurfacePlane
+	{
+		/// Where a point falls in the frame
+		void Project(Vector3 point, out double x, out double y);
+
+		/// The up line through a place in the frame: a point on it and its way up, unit length
+		void Line(double x, double y, out Vector3d origin, out Vector3d up);
 	}
 
 	/// The surface a body's layout stands on

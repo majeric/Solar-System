@@ -28,6 +28,10 @@ namespace Layout
 		/// From the near mesh's frame to the body's
 		Matrix4x4 UnitToBody { get; }
 
+		/// A point's shading data as a mesh with another point in it should hold it: a ring's position round it runs on past
+		/// the join, where it would otherwise jump from the whole way round to nothing inside a triangle
+		Vector4 ShadingBeside(Vector4 shading, Vector4 reference);
+
 		/// Whether cells can be hidden from the near mesh's drawing now
 		bool HidesCells { get; }
 
@@ -39,6 +43,14 @@ namespace Layout
 		void RelabelCells(double budget);
 
 		void HideCells(IEnumerable<int> cells);
+
+		/// How many times a near triangle's edge is cut for the fine ground
+		int Cuts { get; }
+
+		/// Whether fine cells are cut from the near ground's colliders, and have colliders of their own
+		bool CutsHoles { get; }
+
+		bool FineColliders { get; }
 
 		/// Whether holes are being cut in the near mesh or its colliders
 		bool HolesBusy { get; }
@@ -63,6 +75,9 @@ namespace Layout
 		/// Metres in one of the near mesh's units
 		float Scale { get; }
 
+		/// The same for the fine ground's own sums: a planet's works in multiples of its radius
+		float UnitMetres { get; }
+
 		/// The sea's distance from the centre (m), 0 or less for none
 		float SeaRadius { get; }
 
@@ -84,10 +99,16 @@ namespace Layout
 		/// The layout's edits on heights from AskHeights, in place. Safe on workers once AskHeights has been called
 		int Edit(Vector3[] feet, float[] heights);
 
+		/// The height as AskHeights gives them of a level in metres over the base surface
+		float HeightOf(float metres);
+
 		/// How far from the camera the edges and the woods build (m)
 		float EdgeReach { get; }
 
 		float WoodReach { get; }
+
+		/// The most the fine ground reaches from the camera (m)
+		float GroundReach { get; }
 
 		INearGround NearGround { get; }
 	}
@@ -189,6 +210,18 @@ namespace Layout
 
 		public float WoodReach => 1700;
 
+		public float HeightOf(float metres) => 1 + metres / body.radius;
+
+		public float GroundReach => float.PositiveInfinity;
+
+		public float UnitMetres => body.radius;
+
+		public int Cuts => 9;
+
+		public bool CutsHoles => true;
+
+		public bool FineColliders => true;
+
 		public INearGround NearGround => this;
 
 		public bool NearReady => Generator.NearMesh != null && Generator.NearVertices != null;
@@ -208,6 +241,8 @@ namespace Layout
 		public Material Material => Generator.TerrainMaterial;
 
 		public Matrix4x4 UnitToBody => body.transform.worldToLocalMatrix * Generator.transform.localToWorldMatrix;
+
+		public Vector4 ShadingBeside(Vector4 shading, Vector4 reference) => shading;
 
 		public bool HidesCells => Generator.RenderTiles != null && Generator.RenderTiles.CellsReady;
 
