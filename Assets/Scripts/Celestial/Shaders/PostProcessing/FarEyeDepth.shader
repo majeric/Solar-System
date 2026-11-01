@@ -12,11 +12,11 @@ Shader "Hidden/FarEyeDepth"
 			#pragma fragment frag
 			#include "UnityCG.cginc"
 
-			sampler2D _CameraDepthTexture;
+			sampler2D _FarRawDepth;   // the far camera's depth (CameraSplit.FarDepthFromBuffer says where from)
 
 			float4 frag(v2f_img i) : SV_Target
 			{
-				return LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv));
+				return LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_FarRawDepth, i.uv));
 			}
 			ENDCG
 		}

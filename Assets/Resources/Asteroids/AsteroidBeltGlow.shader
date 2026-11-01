@@ -31,6 +31,7 @@ Shader "Celestial/Asteroid Belt Glow"
 			#include "UnityCG.cginc"
 
 			UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
+			sampler2D _FarEyeDepth;   // the far camera has no depth texture: its depth from the frame before (CameraSplit)
 			float4 _AsteroidSunPosition;
 			float4 _AsteroidSunColour;
 			float _CameraSplitDistance;   // CameraSplit: where the near camera hands over to the far one (0: no split)
@@ -171,7 +172,11 @@ Shader "Celestial/Asteroid Belt Glow"
 					bool nearCamera = abs(_ProjectionParams.z - _CameraSplitDistance) < 1;
 					bool farCamera = _ProjectionParams.y > _CameraSplitDistance * 0.5;
 					if (nearCamera) eyeFar = min(eyeFar, seam);
-					if (farCamera) eyeNear = seam;
+					if (farCamera)
+					{
+						eyeNear = seam;
+						eyeFar = min(tex2D(_FarEyeDepth, uv).r, _ProjectionParams.z);
+					}
 				}
 
 				float fade = _GlowFade.x;

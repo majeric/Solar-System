@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// The view split between two cameras, so shadows work. With one camera reaching from 10 cm to 12,000 km (the
 /// solar system's far planets), the sun's shadows went wrong round the player: the deck by the ship went grey with a
@@ -19,11 +20,19 @@ public class CameraSplit : MonoBehaviour
 	public static float FarDistance { get; private set; }
 	public static bool Active { get; private set; }
 
+	/// The far camera reads the depth buffer it has just drawn instead of drawing everything again for a depth texture.
+	/// Only this camera can: the near camera's depth pass is what Unity builds the sun's cascaded shadows on, so it runs
+	/// whether we ask for it or not. A depth buffer with MSAA can't be read, so the far camera goes without; FXAA still
+	/// smooths its edges. Switch for comparing (false: the depth texture and MSAA, as before)
+	public static bool FarDepthFromBuffer = true;
+
 	private Camera _near;
 	private Camera _far;
 	private Material _depthMaterial;
 	private RenderTexture _farDepth;
 	private static readonly int FarEyeDepthId = Shader.PropertyToID("_FarEyeDepth");
+	private static readonly int FarRawDepthId = Shader.PropertyToID("_FarRawDepth");
+	private static readonly int CameraDepthTextureId = Shader.PropertyToID("_CameraDepthTexture");
 	private static readonly int CameraSplitId = Shader.PropertyToID("_CameraSplit");
 	private static readonly int CameraSplitDistanceId = Shader.PropertyToID("_CameraSplitDistance");
 
@@ -52,7 +61,6 @@ public class CameraSplit : MonoBehaviour
 		{
 			// A copy of the split camera: adopt the far camera that came with it
 			_far = existing.GetComponent<Camera>();
-			_far.depthTextureMode = DepthTextureMode.Depth;   // not saved with the camera, so not copied either
 			_far.GetComponent<FarPass>().split = this;
 			Shader shaderCopy = Shader.Find("Hidden/FarEyeDepth");
 			if (shaderCopy)
@@ -88,7 +96,6 @@ public class CameraSplit : MonoBehaviour
 		_far.nearClipPlane = splitDistance * (1 - overlap);
 		_far.farClipPlane = FarDistance;
 		_far.depth = _near.depth - 1;
-		_far.depthTextureMode = DepthTextureMode.Depth;
 		go.AddComponent<FarPass>().split = this;
 
 		_near.farClipPlane = splitDistance;
@@ -154,6 +161,8 @@ public class CameraSplit : MonoBehaviour
 		_far.rect = _near.rect;
 		_far.cullingMask = _near.cullingMask;
 		_far.allowHDR = _near.allowHDR;
+		_far.allowMSAA = !FarDepthFromBuffer && _near.allowMSAA;
+		_far.depthTextureMode = FarDepthFromBuffer ? DepthTextureMode.None : DepthTextureMode.Depth;
 	}
 
 	private void OnPreCull()
@@ -194,6 +203,14 @@ public class CameraSplit : MonoBehaviour
 					{ name = "Far Eye Depth", hideFlags = HideFlags.DontSave };
 			}
 
+			if (FarDepthFromBuffer)
+			{
+				s._depthMaterial.SetTexture(FarRawDepthId, source, RenderTextureSubElement.Depth);
+			}
+			else
+			{
+				s._depthMaterial.SetTexture(FarRawDepthId, Shader.GetGlobalTexture(CameraDepthTextureId));
+			}
 			Graphics.Blit(source, s._farDepth, s._depthMaterial);
 			Shader.SetGlobalTexture(FarEyeDepthId, s._farDepth);
 			Graphics.Blit(source, destination);
