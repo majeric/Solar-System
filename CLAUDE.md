@@ -100,7 +100,8 @@ Majeric often plays while agents work, and several agents may share the one edit
 
 1. **No new test and no test run without Majeric's express permission.** Each time. A brief or a to-do item doesn't count.
 2. **Give an estimate of how long it will take when asking,** whether creating a test or running one.
-3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits.
+3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits. A test still going at
+   5 minutes is ended there and then, whatever state it's in, and reported as cut short with what it had shown.
 4. **A new feature gets at most a test that takes 5 minutes to run.**
 
 **Why:** testing was eating Majeric's time and machine without moving the game forward. One rail agent ran for over 90
