@@ -95,6 +95,7 @@ namespace Layout
 			ISurfaceGrid grid = kind switch
 			{
 				SphereGrid.SphereKind => SphereGrid.Read(reader),
+				StripGrid.StripKind => StripGrid.Read(reader),
 				_ => throw new InvalidDataException($"unknown grid kind {kind}"),
 			};
 			int count = reader.ReadInt32();

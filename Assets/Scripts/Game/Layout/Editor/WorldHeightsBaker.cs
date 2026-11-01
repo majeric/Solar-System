@@ -47,6 +47,10 @@ namespace Layout
 		public static WorldHeights Bake(string bodyName)
 		{
 			CelestialBody body = Find(bodyName);
+			if (body.GetComponent<SpinHabitat>())
+			{
+				return StripHeightsBaker.Bake(bodyName);
+			}
 			return Bake(body, ShapeOf(body), Divisions(body));
 		}
 
@@ -105,7 +109,8 @@ namespace Layout
 				low = Mathf.Min(low, metres);
 				high = Mathf.Max(high, metres);
 			}
-			return $"{bodyName}: {heights.Grid.CornerCount} corners at {((SphereGrid)heights.Grid).World.Divisions} divisions, heights {low:F1} to {high:F1} m, " +
+			string grid = heights.Grid is SphereGrid sphere ? $"{sphere.World.Divisions} divisions" : "a strip round the ring";
+			return $"{bodyName}: {heights.Grid.CornerCount} corners at {grid}, heights {low:F1} to {high:F1} m, " +
 			       $"{bytes.Length / 1048576f:F1} MB to {path} in {timer.ElapsedMilliseconds} ms";
 		}
 

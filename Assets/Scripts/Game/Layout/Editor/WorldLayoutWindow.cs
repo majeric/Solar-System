@@ -137,6 +137,12 @@ namespace Layout
 				DrawGround();
 			}
 			EditorGUILayout.EndFoldoutHeaderGroup();
+			if (Ring())
+			{
+				settings?.ApplyModifiedProperties();
+				EditorGUILayout.EndScrollView();
+				return;
+			}
 
 			EditorGUILayout.Space();
 			cellsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(cellsOpen, "2. Cells: Voronoi over the whole planet");
@@ -289,7 +295,7 @@ namespace Layout
 			foreach (CelestialBody candidate in FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 			{
 				BodyPlaceholder placeholder = candidate.GetComponentInChildren<BodyPlaceholder>(true);
-				if (placeholder && placeholder.bodySettings && placeholder.bodySettings.shape)
+				if (candidate.GetComponent<SpinHabitat>() || placeholder && placeholder.bodySettings && placeholder.bodySettings.shape)
 				{
 					bodyNames.Add(candidate.bodyName);
 				}
@@ -297,6 +303,9 @@ namespace Layout
 			bodyNames.Sort();
 			return bodyNames;
 		}
+
+		/// A ring, not a planet: its ground panel only, for now
+		private bool Ring() => Body() && body.GetComponent<SpinHabitat>();
 
 		private void HierarchyChanged()
 		{
@@ -381,7 +390,7 @@ namespace Layout
 				return;
 			}
 
-			Line($"Grid: an octahedron sphere of {divisions} divisions, the near mesh's own (the spawner sets it); radius {body.radius:F0} m");
+			Line(Ring() ? "Grid: a strip round the ring, the ground's own 2 m lattice; heights read from the ring's height grid" : $"Grid: an octahedron sphere of {divisions} divisions, the near mesh's own (the spawner sets it); radius {body.radius:F0} m");
 
 			WorldHeights loaded = Heights();
 			bool baked = loaded != null;
@@ -395,9 +404,10 @@ namespace Layout
 				EditorGUILayout.HelpBox("No heights baked for this body yet.", MessageType.Info);
 			}
 
+			float aspect = baked ? loaded.Grid.MapAspect : 2;
 			SerializedProperty width = Layout().FindProperty("mapWidth");
 			int widthIndex = Mathf.Max(0, System.Array.IndexOf(mapWidths, width.intValue));
-			int newIndex = EditorGUILayout.Popup("Height map width", widthIndex, System.Array.ConvertAll(mapWidths, w => $"{w} x {w / 2}"));
+			int newIndex = EditorGUILayout.Popup("Height map width", widthIndex, System.Array.ConvertAll(mapWidths, w => $"{w} x {Mathf.RoundToInt(w / aspect)}"));
 			width.intValue = mapWidths[newIndex];
 
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
@@ -427,7 +437,7 @@ namespace Layout
 				EditorGUILayout.HelpBox(lastResult, MessageType.None);
 			}
 
-			DrawMap(MapImage(), "Dark blue lowest to yellow highest, relief exaggerated 20 times; north at the top, longitude 0 (+z) in the middle");
+			DrawMap(MapImage(), Ring() ? "Dark blue lowest to yellow highest, relief exaggerated; the ring unrolled, the canal along the middle" : "Dark blue lowest to yellow highest, relief exaggerated 20 times; north at the top, longitude 0 (+z) in the middle");
 		}
 
 		/// The height map, filling the window's width, with the height under the cursor
@@ -450,7 +460,9 @@ namespace Layout
 				float v = 1 - (e.mousePosition.y - rect.y) / rect.height;
 				Vector3 point = loaded.Grid.MapPoint(u, v);
 				float height = loaded.HeightAt(point);
-				readout = $"Latitude {(v - 0.5f) * 180:F2}, longitude {(u - 0.5f) * 360:F2}: {height:F1} m";
+				readout = loaded.Grid is StripGrid strip
+					? $"{u * 360:F1} degrees round, {(v * 2 - 1) * strip.Space.HalfWidth:F0} m across: {height:F1} m"
+					: $"Latitude {(v - 0.5f) * 180:F2}, longitude {(u - 0.5f) * 360:F2}: {height:F1} m";
 				WorldCells made = Cells();
 				if (made != null && made.Mean != null)
 				{
@@ -459,12 +471,12 @@ namespace Layout
 				}
 			}
 			EditorGUILayout.LabelField(readout, EditorStyles.wordWrappedLabel);
-			EditorGUILayout.LabelField(legend + ". Click for a close-up", EditorStyles.wordWrappedMiniLabel);
-			if (clickedCell >= 0 && GUILayout.Button($"Inspect cell {clickedCell} (the last clicked)"))
+			EditorGUILayout.LabelField(Ring() ? legend : legend + ". Click for a close-up", EditorStyles.wordWrappedMiniLabel);
+			if (clickedCell >= 0 && !Ring() && GUILayout.Button($"Inspect cell {clickedCell} (the last clicked)"))
 			{
 				CellInspectorWindow.Inspect(bodyName, clickedCell);
 			}
-			if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition) && loaded != null)
+			if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition) && loaded != null && !Ring())
 			{
 				float u = (e.mousePosition.x - rect.x) / rect.width;
 				float v = 1 - (e.mousePosition.y - rect.y) / rect.height;

@@ -1,0 +1,246 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 827ce08ab06346b5b9c0fa4350d348a0, type: 3}
+  m_Name: Fair Weather Layout
+  m_EditorClassIdentifier: Assembly-CSharp::Layout.LayoutSettings
+  body: Fair Weather
+  mapWidth: 8192
+  cells:
+    Size: 150
+    Irregularity: 0.6
+    Relaxation: 1
+    Seed: 1
+  shore:
+    SeaLevel: 0
+    DeepBelow: 100
+  climate:
+    bandEdges: {x: 15, y: 35, z: 55, w: 66}
+    edgeBlend: 3
+    edgeNoise: 10
+    edgeNoiseScale: 1500
+    lapse: 6
+    rainFloor: 0.08
+    rainEquatorWidth: 18
+    rainFrontLatitude: 58
+    rainFrontWidth: 16
+    coastReach: 200
+    coastDamp: 0.6
+    wetNoise: 0.5
+    iceLatitude: 66
+    iceMargin: 1.5
+    iceNoise: 2
+    planetRadius: 6000
+    seed: 290926
+  rivers:
+    RiverFrom: 15
+    LakeDepth: 3
+    SourceWidth: 3
+    ShortestRiver: 1000
+  lakes:
+    PondDepth: 1
+    SmallestPond: 1
+  regions:
+    Count: 6
+    RidgeCost: 4
+    RiverCost: 300
+    SeaCost: 6
+    Balance: 0.5
+    CoastalWaters: 2
+    SeatShare: 0.04
+    IceFrom: 0.5
+    Seed: 1
+  settlements:
+    CitiesPerProvince: 2
+    TownsPerProvince: 5
+    VillagesPerProvince: 7
+    ResearchStations: 3
+    CityCells: 24
+    CapitalCells: 40
+    TownCells: 6
+    VillageCells: 2
+    StationCells: 1
+    Spacing: 2.5
+    CapitalSite: Space Elevator
+  routes:
+    MainGrade: 0.03
+    BranchGrade: 0.04
+    EarthworkPerMetre: 0.15
+    ViaductFrom: 10
+    ViaductCost: 3
+    ViaductPerMetre: 0.08
+    TunnelFrom: 10
+    TunnelCost: 6
+    BridgePerMetre: 8
+    LakeCost: 10
+    SeaCost: 25
+    MainWidth: 9
+    BranchWidth: 4.5
+  landUse:
+    VillageReach: 400
+    GardenShare: 0.2
+    RoughReach: 2.2
+    FieldSlope: 10
+    PastureSlope: 20
+    TerraceSlope: 30
+    RockSlope: 50
+    ClimbCost: 2
+    Seed: 1
+  cover:
+    WetFrom: 0.6
+    DryBelow: 0.35
+    ManagedWithin: 1.5
+    FellFrom: 250
+  specialPlaces:
+    Summits: 8
+    LakeFollies: 6
+    Lighthouses: 10
+    Waterfalls: 8
+    WaterfallDrop: 20
+    GreatViaducts: 4
+    AncientTrees: 6
+    AncientPerProvince: 3
+    Spacing: 700
+    Seed: 1
+  corridors:
+    MainRadius: 300
+    BranchRadius: 190
+    MaxStray: 60
+    RiverRounding: 3
+    Spacing: 10
+    BridgeApproach: 15
+    GradeCrossingRadius: 30
+    JunctionRadius: 50
+    RiverClearance: 7
+    TurnoutLength: 40
+    StationStraight: 50
+    AlignTolerance: 20
+    MergeBelow: 500
+  groundEdits:
+    SideSlope: 2
+    MaxSides: 30
+    Terraces: 0
+    TerraceStep: 4
+    BenchDepth: 25
+    LeastStep: 0.5
+    EdgeBlend: 20
+    BankWidth: 4
+    ChannelDepth: 2
+    PadFlat: 0.6
+  lanes:
+    LaneWidth: 4
+    HedgeWidth: 1.5
+    WallWidth: 1
+    FenceWidth: 0.3
+    ClimbCost: 3
+    RiverCost: 400
+    RailwayCost: 300
+    WallSlope: 18
+    WallHeight: 250
+    FordWidth: 5
+    BridgeFrom: 3
+    SquareWithin: 20
+    CrossingRadius: 10
+  claims:
+    RiverBank: 4
+    RailwayMargin: 3
+    LandmarkRadius: 20
+    AncientRadius: 30
+    SampleSpacing: 5
+  claimRules:
+    rows:
+    - kind: 1
+      core: 117
+      margin: 80
+    - kind: 2
+      core: 127
+      margin: 92
+    - kind: 3
+      core: 127
+      margin: 92
+    - kind: 4
+      core: 0
+      margin: 0
+    - kind: 5
+      core: 253
+      margin: 0
+    - kind: 6
+      core: 84
+      margin: 0
+    - kind: 7
+      core: 84
+      margin: 0
+    - kind: 8
+      core: 127
+      margin: 0
+    - kind: 9
+      core: 127
+      margin: 0
+    - kind: 10
+      core: 117
+      margin: 0
+    - kind: 11
+      core: 127
+      margin: 0
+    - kind: 12
+      core: 127
+      margin: 0
+    - kind: 13
+      core: 20
+      margin: 0
+    - kind: 14
+      core: 20
+      margin: 0
+    - kind: 15
+      core: 20
+      margin: 0
+    - kind: 16
+      core: 127
+      margin: 127
+    - kind: 17
+      core: 12
+      margin: 0
+    - kind: 18
+      core: 117
+      margin: 0
+    - kind: 19
+      core: 127
+      margin: 94
+    - kind: 20
+      core: 15
+      margin: 0
+    - kind: 21
+      core: 255
+      margin: 0
+    - kind: 22
+      core: 255
+      margin: 0
+    - kind: 23
+      core: 255
+      margin: 0
+    - kind: 24
+      core: 127
+      margin: 0
+  streets:
+    StreetWidth: 6
+    EdgePathWidth: 4
+    TerracePathWidth: 2.5
+    CorePlot: 150
+    OuterPlot: 700
+    OuterRing: 4
+    PlotDepth: 22
+    CoreJitter: 0.3
+    OuterJitter: 0.05
+    SmallestPlot: 40
+    Seed: 1
+  tiles:
+    Use: 0
+    Province: 0
