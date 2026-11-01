@@ -1,9 +1,17 @@
 ---
 name: fair-weather-generator
-description: Work on Fair Weather's procedural generator (land use, terrain, networks, parcels, buildings, ecology, props, validation) - its node graph and layers, regenerating from the CLI, and proving a refactor changes nothing (byte-identical output). Use when editing anything under Assets/Scripts/Game/FairWeather/ or its generated data in Assets/Generated/FairWeather/.
+description: Work on what's left of Fair Weather's procedural generator (terrain, the tram's networks, the plant library) - its node graph and layers, regenerating from the CLI, and proving a refactor changes nothing (byte-identical output). Use when editing anything under Assets/Scripts/Game/FairWeather/ or its generated data in Assets/Generated/FairWeather/.
 ---
 
 # Fair Weather's generator
+
+**Since 2026-11-01 the ring's surface isn't made here.** Its cells, regions, settlements, paths, woods and fine ground are the shared
+builder's, the same one as Humble Abode's: the World Layout window bakes them, and `StripHost`, `StripSurface` and the `Layout*`
+streamers run them (`docs/shared-builder-plan.md`). This generator keeps the land and lakes (`Terrain.*`), the tram (`networks.json`
+holds only its routes), the far side's painted ways (`Terrain.Surface`, run by `StripWorldBaker.PaintWays`) and the plant library.
+The Buildings, Props and Validation nodes, `SurfaceClear`, `FairWeatherTown` and `FairWeatherPaths` are gone. **Don't re-run
+`Macro.LandUse`, `Networks.Routes`, `Parcels.Plots` or `Ecology.Plants`:** they'd write the old roads, plots and plants back over
+the cleared ring. What's below about those nodes is history, for the terrain nodes that still use the same machinery.
 
 Read `docs/fair-weather/generator-structure.md` first: the nodes (GenGraph, each declaring its inputs and going
 stale per chunk), the layer tables inside the big nodes (each layer names the layers it needs), and the building
@@ -39,8 +47,8 @@ From the CLI (a long job: use the update-callback pattern from the `unity-editor
 
 ```csharp
 FairWeather.Generation.GenGraph.Run(
-    FairWeather.Generation.GenGraph.Get("Networks.Routes"),   // or "Macro.LandUse" for everything
-    FairWeather.Generation.GenScope.All(FairWeather.GroundSpace.Ring), true,   // true: everything downstream too
+    FairWeather.Generation.GenGraph.Get("Terrain.Surface"),
+    FairWeather.Generation.GenScope.All(FairWeather.GroundSpace.Ring), false,   // false: this node alone
     FairWeather.Generation.GenContext.Load());
 ```
 
