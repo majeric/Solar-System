@@ -1,0 +1,141 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Station Under Water</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .ground { stroke: var(--muted); stroke-width: 2; fill: var(--faint); fill-opacity: 0.18; }
+  .diagram .water { stroke: var(--accent); stroke-width: 2.4; fill: none; }
+  .diagram .waterfill { fill: var(--accent); fill-opacity: 0.16; stroke: none; }
+  .diagram .natural { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+  .diagram .rail { stroke: var(--warm); stroke-width: 3; fill: none; }
+  .diagram .thin { stroke: var(--muted); stroke-width: 1; fill: none; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>World layout &middot; two maps of the same water</span>
+</nav>
+
+<header class="hero">
+  <img src="img/lake-over-rail.jpg" alt="Seen from the air inside a helmet display: a station with solar panels on its long roof and the rails running past it, all dim and blue under a flat sheet of dark water with straight polygon edges. A strip of green land lies across the middle of the sheet, and sunlit hills rise beyond.">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; World layout</div>
+    <h1>A Station Under Water</h1>
+    <p class="dek">Majeric flew over a town and found its railway station under a flat sheet of water. The water was a real lake, 13.4 m above the rails. The fix for that was small. The reason it could happen at all is still open.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>13.4 m</b><span>of lake over the station's track</span></div>
+      <div><b>561 of 595</b><span>real lakes the town and rail planning can't see</span></div>
+      <div><b>34 of 42</b><span>stations levelled to an out-of-date height</span></div>
+      <div><b>9</b><span>lakes let down to their railways</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Layout/WorldLakes.cs</code> &middot; <code>Game/Layout/WorldStreets.cs</code> &middot; <code>Game/Layout/RailAlignment.cs</code> &middot; <code>Game/Layout/WorldClaims.cs</code> &middot; <code>Game/Layout/LayoutRivers.cs</code></p>
+
+    <h2>"A train station under water"</h2>
+    <p>Majeric was in the air over Humble Abode on the first of November when they took two snapshots: one from the air, and one straight down over cell 8725. The second shows what the first only hints at. A station, its long solar roof and the rails sit in a flat rectangular cut, and over all of it lies a dark sheet with straight polygon edges. A strip of green land seems to float through the middle.</p>
+    <p>Nothing about it could be right, and at first it wasn't clear what it even was. It might have been a lake, a river, the sea, or a stray piece of water with no business being there. The picture alone couldn't say.</p>
+  </div>
+  <figure class="wide">
+    <img src="img/lake-over-rail-above.jpg" alt="Looking straight down at cell 8725 from 343 m up: a paved road on the left, a dark polygon of water with straight edges lying over a long station roof and a railway line, and a strip of green land running beside it." loading="lazy">
+    <figcaption>Majeric's cell capture, from 343 m up. The astronaut is the small figure left of the water. The station's roof shows through the sheet.</figcaption>
+  </figure>
+  <div class="col">
+    <h2>What the water was</h2>
+    <p>The baked data answered that in a few minutes. The nearest lake, number 54, has its surface at 240.3 m and comes within 5 m of the spot. The station's track is at 226.9 m. So the sheet was a real lake, with a real surface, and the rails ran 13.4 m beneath it.</p>
+    <p>The lake came first. Its level was worked out from a hollow in the hills, and its water is a flat sheet at that height across every triangle of the hollow. Then the railway came through and cut down into the hollow to reach the station. The ground went away. Nothing told the water, so it stayed where it was, hanging over a cutting with nothing holding it up.</p>
+  </div>
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 800 300" role="img" aria-label="A cross-section through the hollow: the lake's flat surface at 240.3 metres stands above the railway cutting, whose track is at 226.9 metres. The lowered level is at 225.8 metres, below the track.">
+        <path class="waterfill" d="M196 120 L604 120 L500 232 L300 232 Z"/>
+        <line class="water" x1="196" y1="120" x2="604" y2="120"/>
+        <path class="ground" d="M20 90 C100 92 150 112 196 128 L300 232 L500 232 L604 128 C650 112 700 95 780 88 L780 290 L20 290 Z"/>
+        <path class="natural" d="M196 128 C250 150 320 164 400 164 C480 164 550 150 604 128"/>
+        <line class="rail" x1="340" y1="228" x2="460" y2="228"/>
+        <text x="400" y="88" text-anchor="middle">lake's surface, 240.3 m</text>
+        <text x="400" y="106" text-anchor="middle" class="small">left hanging: no ground holds it</text>
+        <text x="400" y="216" text-anchor="middle">track, 226.9 m</text>
+        <text x="332" y="192" class="small">dashed: the old floor, about 235 m</text>
+        <line class="thin" x1="320" y1="120" x2="320" y2="228"/>
+        <text x="312" y="146" text-anchor="end">13.4 m</text>
+        <text x="400" y="262" text-anchor="middle" class="small">now the lake stands 1 m under the rails, 225.8 m, which is under its whole floor: it has dried out</text>
+      </svg>
+    </div>
+    <figcaption>The hollow at cell 8725, across the line, not to scale. The lake kept the level its old rim gave it after the cutting had gone far below that rim.</figcaption>
+  </figure>
+  <div class="col">
+    <p>One check over the whole planet came next: every rail point against every lake. It found 8 lakes with track below their surface, four of them by 13 to 18 m. Nothing was below the sea.</p>
+    <p>The planner did know this could happen. <code>FitHeights</code> has a rule for it: a station with a lake within 150 m along its line stands above the lake's surface. At cell 8725 that rule worked. It found the water and raised the station to 242.3 m. Then the line's grade limit came along and pulled the station back down to 226.9 m, because the towns either side were too far below it to climb to at the gradient allowed. The two rules disagreed, and the grade won without a word to anyone.</p>
+
+    <h2>"Do lakes not reserve a region in a cell?"</h2>
+    <p>That was Majeric's question, and the answer given first was wrong. Claude said that yes, lakes do reserve their ground: the claims have a line about it, and the code comment says the lakes' real water "holds its own ground whatever the cells say". That was true of the code it read and false of what mattered. Another first idea was that a settlement simply outranks a lake when a whole cell is claimed, since that's the order on the line that decides it. That wasn't it either.</p>
+    <p>So the question went to the data, cell by cell. All five of lake 54's cells read "no lake". There was no lake claim for a settlement to beat. Town 37 had been sited across four of those cells, with its station in cell 8725, by a planner that had never heard of lake 54.</p>
+    <p>There turned out to be two maps of the planet's water. The first is coarse, one label per cell, from the first pass at rivers: 186 cells marked lake. A day later came the real lakes, worked out on the height grid, 595 of them. Lanes, plots and claims moved over to the real lakes. Towns and railways were never moved, and still plan from the coarse map, where 561 of the 595 real lakes don't exist at all.</p>
+    <p>The count that follows from that is uncomfortable: 95 lakes have water in a town's cell and 13 in a station's cell. The real water is reserved, but only after the towns and railways have been placed.</p>
+
+    <h2>"Why was this missed?"</h2>
+    <p>Majeric asked that too, and it deserves a plain answer. Each layer passed its own checks. Rail stayed off the coarse lakes. Lanes and plots stayed off the real ones. The lake's water stood at exactly the right level for the ground the lake was made from. Nothing compared the track with the water, because each was correct against what it had been given. It's the same seam that has caught this project before: the bug lives between two layers, and each slice looks clean from inside.</p>
+    <p>The rule that raises stations near lakes shows the pattern. Someone had seen the problem, once, and patched the one place they were looking at. A check across every rail point and every lake took minutes to write and found all eight sites at once.</p>
+
+    <h2>Letting the lakes down</h2>
+    <p>Moving the railway was the wrong first step: the grade limit that caused this would fight any lift. So the question became what a real lake would do. A lake stands as high as its lowest rim, and a cutting below that rim is a lower rim. Dig a railway through a lake's edge and the water goes.</p>
+    <p>So that's what happens now. After the ground edits are worked out, each lake within a line's earthworks falls to a metre under the lowest track there, and the edits are worked out again so that rivers meet it at its new level.</p>
+<pre><code><span class="c">// A cutting below the rim is a lower rim</span>
+int near = LakeNear(line.points[i],
+    Mathf.Clamp(line.half[i] + line.sides[i], RailsReach, WetCell));
+if (near &gt;= 0 &amp;&amp; track[i] - LowerUnderRails &lt; Lakes[near].surface
+    &amp;&amp; (!lowest.TryGetValue(near, out float low) || track[i] &lt; low))
+{
+    lowest[near] = track[i];
+}</code></pre>
+    <p>The bake let down 9 lakes, the eight found plus one by a tenth of a metre. Lakes 54, 246 and 267 dried out altogether, since their new level is under their deepest ground. The same check over the new data finds no lake over any track. The lowering moved no rail.</p>
+    <p>It left a small mess behind. Rivers that used to flow out of those lakes now started 14 to 17 m above the water, and the code still eased them up from the lake's level, so their water ran underground for most of 25 m over a dry bed. Now a river left above its lake starts at its own level and thins in over 6 m. That means those rivers simply begin, and those lakes no longer have an outlet. It's tidy, but it isn't a story about water any more.</p>
+
+    <h2>The heights that stayed behind</h2>
+    <p>Looking at this station turned up a second fault. The routing's stored height for it was 241.3 m, which is 14 m above the track. The cell's ground was levelled to that stored height, a bench over the whole cell, and the line then cut a trench through it. That explained the "flat rectangular cut" in the picture.</p>
+    <p>The stored height is from routing. <code>RailAlignment.FitHeights</code> sets the track's real height later, and nothing went back to update the stored one. Measured across the planet, 34 of 42 stations were over a metre out, 10 of them by over 10 m, the worst by 21 m. At cell 12536 the old level had put the bench 3.3 m under a lake with its track safely above it, a live case of the original bug that the rail check couldn't see.</p>
+    <p>Levelling each cell to its track seemed the obvious fix, until the sums came out: a whole cell dropped by as much as 21 m, with banks only 4 m wide, is a cliff all the way round a town's station. Majeric chose the other way: "Go with bench option 1." Only a strip along the line is levelled, wide enough for a platform on either side and long enough for a terminus, and the rest of the cell keeps its natural ground.</p>
+    <p>That took one bake of 25 seconds. All 41 stations apart from Central now have their bench exactly at the track; Central keeps the 178.3 m of the space elevator's base. Stations with the ground under their platform more than half a metre off the track fell from 38 to 6. Station cells held no plots to disturb.</p>
+    <p>It also made something worse, and the data check caught it. At 8 stations the track runs on a viaduct, so the railway has no earthworks to carry the ground back down. There the strip rose as a block up to track level with sheer sides, 18 m at the worst. Before, those platforms had hung in the air. Majeric chose the embankment. A bench no longer has a bank of its own: its flat top stops at its edge, and past that the ground goes back to natural at 1 in 2, the railway's own slope, as far as the height asks. That needed no change to any file format, and the sheer sides went: 7 of the 8 stations now have an even slope. The eighth, 6687, is steep only where a river cuts through its embankment, and steep spots past the bench across all stations fell from 14 to 2, both at river banks.</p>
+    <p>Of the 6 platforms still off the track, three looked raised by 11 to 18 m, and the first guess was that the bench was fading near a town's edge. It wasn't: taking the fade out changed nothing. Those points are rivers, passing under the station's bridge in their own channels, and the rest of the gaps are the 1.6 m left clear under a deck. That ground is right, though it does mean a few platforms end over water.</p>
+
+    <h2>Treated, not cured</h2>
+    <p>This needs saying plainly, because the sheet of water has gone and the cause hasn't.</p>
+    <ul>
+      <li><strong>Lowering lakes is a treatment.</strong> It's true to how water behaves, and it dried or shrank lakes that nobody chose to lose. Towns and railways still plan from the coarse map, and most of those 95 lakes are still in a town's cells.</li>
+      <li><strong>The cure is still undecided.</strong> Teaching towns and rail about the real lakes would move towns and lines and need the whole planet re-planned. That's Majeric's call.</li>
+      <li><strong>Lowered levels stay low.</strong> They last until the lakes are baked again, even if a line later moves away.</li>
+      <li><strong>Deep cuttings still end in walls.</strong> Where the earthworks reach their limit, the ground stops at a wall. Beside the station at cell 16491 it is still 78 m high; the bench's slope has only moved it out to 56 m from the line. It isn't new, and it isn't fixed.</li>
+      <li><strong>Nothing here has been seen in game.</strong> Every number above comes from the baked data, and nobody has looked at the new cell 8725 yet.</li>
+    </ul>
+
+    <h2>Recap</h2>
+    <ul>
+      <li>The sheet was lake 54, 13.4 m above the track. Eight lakes in all stood over rails; nine were let down.</li>
+      <li>The grade limit undid the rule that lifts stations above lakes, and nobody heard about it.</li>
+      <li>Towns and rail plan from a coarse map that misses 561 of 595 real lakes. The first answer, that lakes reserve their ground, read the comment and not the data.</li>
+      <li>34 of 42 stations were levelled to a height left over from routing. A bench round the platform now follows the track.</li>
+      <li>The lesson is the seam again: two layers each correct against their own map. When a later layer replaces an early one, every reader of the old one has to move too, or nothing will say so.</li>
+    </ul>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="cell-plans.html"><small>Previous</small>The Cell Plans</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
