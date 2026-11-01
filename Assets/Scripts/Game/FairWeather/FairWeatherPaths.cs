@@ -78,6 +78,7 @@ namespace FairWeather
 				return;
 			}
 
+			_terrain.EnsureGrids();
 			Kit[] kits = new Kit[Space.Chunks];
 			List<Networks.Route> routes = new List<Networks.Route>(data.routes);
 			Buildings built = buildings ? Buildings.FromJson(buildings.text) : null;

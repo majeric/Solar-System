@@ -146,6 +146,15 @@ namespace FairWeather
 			}
 		}
 
+		/// Loads the grids if this hasn't been enabled yet: a neighbour reading the ground may wake first
+		public void EnsureGrids()
+		{
+			if (_height == null || _colour == null)
+			{
+				Load();
+			}
+		}
+
 		/// Height of the ground at a ring-space point (the generator's grid)
 		public float Height(float s, float a) => _height?.Sample(s, a) ?? 0;
 
