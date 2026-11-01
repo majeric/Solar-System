@@ -23,12 +23,13 @@ namespace Layout
 			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, WorldRoutesBaker.Load(bodyName), settings,
 				LayoutSettingsAssets.For(bodyName).claimRules, WorldLanesBaker.Load(bodyName), WorldCorridorsBaker.Load(bodyName));
 			System.IO.File.WriteAllBytes(PathFor(bodyName), streets.ToBytes());
-			return $"{bodyName}: {Summary(streets)}; laid out in {timer.ElapsedMilliseconds} ms";
+			return $"{bodyName}: {Summary(streets, cells.Surface)}; laid out in {timer.ElapsedMilliseconds} ms";
 		}
 
 		/// The paths and plots, for reading
-		public static string Summary(WorldStreets streets)
+		public static string Summary(WorldStreets streets, ISurface surface = null)
 		{
+			surface ??= SphereSurface.Instance;
 			float[] metres = new float[4];
 			foreach (StreetPath path in streets.Paths)
 			{
@@ -43,7 +44,7 @@ namespace Layout
 				Vector2[] local = new Vector2[plot.corners.Length];
 				for (int i = 0; i < local.Length; i++)
 				{
-					local[i] = CellPlan.ToLocal(plot.corners[0], plot.corners[i]);
+					local[i] = surface.ToLocal(plot.corners[0], plot.corners[i]);
 				}
 				float area = WorldStreets.Area(local);
 				if (plot.ring == 0)

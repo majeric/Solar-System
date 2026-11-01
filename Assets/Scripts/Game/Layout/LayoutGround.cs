@@ -120,7 +120,7 @@ namespace Layout
 					Vector2[] local = new Vector2[bench.corners.Length];
 					for (int i = 0; i < local.Length; i++)
 					{
-						local[i] = CellPlan.ToLocal(cells.Seeds[c], bench.corners[i]);
+						local[i] = cells.Surface.ToLocal(cells.Seeds[c], bench.corners[i]);
 					}
 					benchFrames[c].Add((local, bench.level));
 				}
@@ -215,7 +215,7 @@ namespace Layout
 					return count;
 				}
 				float ground = (heights[i] - 1) * radius;
-				float level = benchFrames[c] != null ? WorldStreets.BenchGround(benchFrames[c], CellPlan.ToLocal(cells.Seeds[c], point), ground, edits.Settings.SideSlope) : float.NaN;
+				float level = benchFrames[c] != null ? WorldStreets.BenchGround(benchFrames[c], cells.Surface.ToLocal(cells.Seeds[c], point), ground, edits.Settings.SideSlope) : float.NaN;
 				float height = WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				if (seats[c] != null)
 				{

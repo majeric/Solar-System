@@ -182,7 +182,7 @@ namespace Layout
 				bool RiverBy(Vector3 p, float beyond, out float water)
 				{
 					water = float.NaN;
-					if (WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, p), beyond, out float level))
+					if (WayCrossings.RiverAt(plan, plan.ToLocal(p), beyond, out float level))
 					{
 						water = level;
 					}
@@ -196,7 +196,7 @@ namespace Layout
 						{
 							read[n] = next = reader.Read(n);
 						}
-						if (WayCrossings.RiverAt(next, CellPlan.ToLocal(next.seed, p), beyond, out level) && !(level <= water))
+						if (WayCrossings.RiverAt(next, next.ToLocal(p), beyond, out level) && !(level <= water))
 						{
 							water = level;
 						}

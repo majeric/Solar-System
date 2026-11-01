@@ -186,7 +186,7 @@ namespace Layout
 					links.Add((edge.from, edge.to));
 				}
 			}
-			return Junctions.Merge(cells.Corners, ways, out merged, out refused, links);
+			return Junctions.Merge(cells.Surface, cells.Corners, ways, out merged, out refused, links);
 		}
 
 		/// How many junctions were merged and refused when these lanes were laid (for the log)

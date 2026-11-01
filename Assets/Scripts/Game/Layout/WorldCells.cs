@@ -17,6 +17,9 @@ namespace Layout
 		/// lattice, 1 fully jittered), relaxation passes, and the random seed
 		public readonly CellSettings Settings;
 
+		/// The shape the cells lie on. Not in the file: a ring's baker sets it
+		public ISurface Surface = SphereSurface.Instance;
+
 		/// Each cell's seed point
 		public readonly Vector3[] Seeds;
 

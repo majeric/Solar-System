@@ -668,7 +668,7 @@ namespace Layout
 						}
 					}
 					before[x, y] = ground;
-					float level = WorldStreets.BenchGround(cells.Seeds[cell], point, benches[cell], ground, edits.Settings.SideSlope);
+					float level = WorldStreets.BenchGround(cells.Surface, cells.Seeds[cell], point, benches[cell], ground, edits.Settings.SideSlope);
 					after[x, y] = WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				}
 			});

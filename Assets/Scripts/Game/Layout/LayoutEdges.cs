@@ -613,6 +613,7 @@ namespace Layout
 		public static Prepared Prepare(CellPack.Reader source, int cell)
 		{
 			CellPlan plan = source.Read(cell);
+			ISurface surface = plan.surface;
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
 
@@ -648,8 +649,8 @@ namespace Layout
 				int n = Mathf.Max(1, Mathf.CeilToInt((s1 - s0) / PathStep)) + 1;
 				for (int o = 0; o < offsets.Length; o++)
 				{
-					Vector3 p0 = Junctions.AtNode(aWorld, bWorld, s0, offsets[o]);
-					Vector3 p1 = atB ? Junctions.AtNode(bWorld, aWorld, total - s1, -offsets[o]) : Junctions.AtNode(aWorld, bWorld, s1, offsets[o]);
+					Vector3 p0 = Junctions.AtNode(surface, aWorld, bWorld, s0, offsets[o]);
+					Vector3 p1 = atB ? Junctions.AtNode(surface, bWorld, aWorld, total - s1, -offsets[o]) : Junctions.AtNode(surface, aWorld, bWorld, s1, offsets[o]);
 					pieces.Add((o == 0 ? label : "", EdgeKind.Lane, directions.Count, n, s1 - s0));
 					for (int i = 0; i < n; i++)
 					{
@@ -662,11 +663,11 @@ namespace Layout
 			// lies on towards b. Its first points are the straight's, its last the socket's, so both ends meet exactly
 			void WayEase(Vector3 aWorld, Vector3 bWorld, float s, Vector3 socket, Vector3 facing, bool forward, float[] offsets, string label)
 			{
-				Vector3 p0 = Junctions.AtNode(aWorld, bWorld, s, 0);
+				Vector3 p0 = Junctions.AtNode(surface, aWorld, bWorld, s, 0);
 				float length = (socket - p0).magnitude;
 				Vector3 up0 = p0.normalized, upS = socket.normalized;
-				Vector3 heading = (Junctions.AtNode(aWorld, bWorld, s + 1, 0) - p0).normalized * (forward ? 1 : -1);
-				Vector3 left = (Junctions.AtNode(aWorld, bWorld, s, 1) - p0).normalized;
+				Vector3 heading = (Junctions.AtNode(surface, aWorld, bWorld, s + 1, 0) - p0).normalized * (forward ? 1 : -1);
+				Vector3 left = (Junctions.AtNode(surface, aWorld, bWorld, s, 1) - p0).normalized;
 				float side = Vector3.Dot(Vector3.Cross(up0, heading), left) >= 0 ? 1 : -1;
 				Vector3 acrossS = Vector3.Cross(upS, -facing).normalized * side;
 				Vector3 c1 = p0 + heading * (length * Junctions.EaseHandle), c2 = socket + facing * (length * Junctions.EaseHandle);
@@ -680,7 +681,7 @@ namespace Layout
 						Vector3 point = u * u * u * p0 + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * socket;
 						Vector3 tangent = 3 * u * u * (c1 - p0) + 6 * u * t * (c2 - c1) + 3 * t * t * (socket - c2);
 						Vector3 across = i == n - 1 ? acrossS : Vector3.Cross(point.normalized, tangent).normalized * side;
-						directions.Add(i == 0 ? Junctions.AtNode(aWorld, bWorld, s, offsets[o]).normalized : (point + across * offsets[o]).normalized);
+						directions.Add(i == 0 ? Junctions.AtNode(surface, aWorld, bWorld, s, offsets[o]).normalized : (point + across * offsets[o]).normalized);
 					}
 				}
 			}
@@ -705,8 +706,8 @@ namespace Layout
 			int CrossingPoints(Vector3 aWorld, Vector3 bWorld, float total, float gapStart, float gapEnd, float end, float step)
 			{
 				int n = Mathf.Max(2, Mathf.CeilToInt((gapEnd - gapStart) / step) + 1);
-				Vector3 p0 = Junctions.AtNode(aWorld, bWorld, gapStart, 0);
-				Vector3 p1 = gapEnd >= end ? Junctions.AtNode(bWorld, aWorld, total - gapEnd, 0) : Junctions.AtNode(aWorld, bWorld, gapEnd, 0);
+				Vector3 p0 = Junctions.AtNode(surface, aWorld, bWorld, gapStart, 0);
+				Vector3 p1 = gapEnd >= end ? Junctions.AtNode(surface, bWorld, aWorld, total - gapEnd, 0) : Junctions.AtNode(surface, aWorld, bWorld, gapEnd, 0);
 				for (int i = 0; i < n; i++)
 				{
 					directions.Add(Vector3.Lerp(p0, p1, i / (float)(n - 1)).normalized);
@@ -731,7 +732,7 @@ namespace Layout
 				{
 					Vector2 ends = plan.laneEnds != null ? plan.laneEnds[k] : new Vector2(-lane / 2, -lane / 2);
 					Vector3 aWorld = plan.ToWorld(plan.NodeAt(k)), bWorld = plan.ToWorld(plan.NodeAt((k + 1) % count));
-					float total = Junctions.Distance(aWorld, bWorld);
+					float total = Junctions.Distance(surface, aWorld, bWorld);
 					float laneStart = ends.x, laneEnd = total - ends.y;
 					// Broken at every crossing, which is a piece of its own: a bridge where it leaves the ground (over a river or a
 					// cutting), a level crossing's panels over the rails on the level
@@ -748,7 +749,7 @@ namespace Layout
 						float half = crossing.span / 2;
 						string name = bridge ? $"Bridge {crossings.Count + 1}" : crossing.kind == LaneCrossing.LevelCrossing ? $"Level crossing {crossings.Count + 1}" : null;
 						bool refused = crossing.kind == LaneCrossing.Refused;
-						if (name == null && !refused || !Gap(aWorld, bWorld, plan.ToWorld(crossing.centre), half, laneStart, laneEnd, out float gapStart, out float gapEnd))
+						if (name == null && !refused || !Gap(surface, aWorld, bWorld, plan.ToWorld(crossing.centre), half, laneStart, laneEnd, out float gapStart, out float gapEnd))
 						{
 							continue;
 						}
@@ -764,7 +765,7 @@ namespace Layout
 						builtGaps.Add((crossings.Count, gapStart, gapEnd));
 						crossings.Add((name, crossing.kind, directions.Count, CrossingPoints(aWorld, bWorld, total, gapStart, gapEnd, laneEnd, bridge ? 2 : 1), lane,
 							bridge ? float.NaN : WayCrossings.TrackAt(plan, crossing.centre)));
-						crossingWays.Add((Junctions.AtNode(aWorld, bWorld, laneStart, 0), Junctions.AtNode(bWorld, aWorld, total - laneEnd, 0), 0));
+						crossingWays.Add((Junctions.AtNode(surface, aWorld, bWorld, laneStart, 0), Junctions.AtNode(surface, bWorld, aWorld, total - laneEnd, 0), 0));
 					}
 					DropCrowded(builtGaps, refusedGaps);
 					// What the join tiles took out, and the ease round onto each socket
@@ -778,12 +779,12 @@ namespace Layout
 						float from = cut.start, to = cut.end;
 						if (cut.hasA)
 						{
-							from -= (Junctions.AtNode(aWorld, bWorld, from, 0) - cut.socketA).magnitude < ShortestEase ? ShortestEase : 0;
+							from -= (Junctions.AtNode(surface, aWorld, bWorld, from, 0) - cut.socketA).magnitude < ShortestEase ? ShortestEase : 0;
 							WayEase(aWorld, bWorld, from, cut.socketA, cut.facingA, true, new[] { lane / 2, 0, -lane / 2 }, $"Lane {++paths}");
 						}
 						if (cut.hasB)
 						{
-							to += (Junctions.AtNode(aWorld, bWorld, to, 0) - cut.socketB).magnitude < ShortestEase ? ShortestEase : 0;
+							to += (Junctions.AtNode(surface, aWorld, bWorld, to, 0) - cut.socketB).magnitude < ShortestEase ? ShortestEase : 0;
 							WayEase(aWorld, bWorld, to, cut.socketB, cut.facingB, false, new[] { lane / 2, 0, -lane / 2 }, $"Lane {++paths}");
 						}
 						gaps.Add((from, to));
@@ -839,7 +840,7 @@ namespace Layout
 				Vector2 from = way.a + dir * way.trimA;
 				Vector2 to = way.b - dir * way.trimB;
 				Vector3 aWorld = plan.ToWorld(way.a), bWorld = plan.ToWorld(way.b);
-				float total = Junctions.Distance(aWorld, bWorld);
+				float total = Junctions.Distance(surface, aWorld, bWorld);
 				string key = PlaceKey(aWorld, bWorld);
 				string name = way.kind switch { PathKind.Street => "Street", PathKind.Edge => "Edge path", _ => "Terrace path" };
 				// Broken, verges too, at every crossing, which is a piece of its own as wide as the way and its verges: a bridge
@@ -855,7 +856,7 @@ namespace Layout
 						continue;
 					}
 					float reach = meeting.river ? meeting.span / 2 : meeting.Panels(way.width + 2 * Verge) / 2;
-					if (!Gap(aWorld, bWorld, plan.ToWorld(meeting.centre), reach, way.trimA, total - way.trimB, out float gapStart, out float gapEnd))
+					if (!Gap(surface, aWorld, bWorld, plan.ToWorld(meeting.centre), reach, way.trimA, total - way.trimB, out float gapStart, out float gapEnd))
 					{
 						continue;
 					}
@@ -871,14 +872,14 @@ namespace Layout
 					// (a street along the edge between two cells is in both their plans: the point is nudged the same way in
 					// both, so only one of them owns it)
 					Vector3 world = plan.ToWorld(meeting.centre);
-					if (!WorldStreets.Inside(plan.corners, CellPlan.ToLocal(plan.seed, world + OwnerNudge)))
+					if (!WorldStreets.Inside(plan.corners, plan.ToLocal(world + OwnerNudge)))
 					{
 						continue;
 					}
 					builtGaps.Add((crossings.Count, gapStart, gapEnd));
 					crossings.Add(($"{(meeting.river ? "Bridge" : "Level crossing")} {crossings.Count + 1}", meeting.river ? LaneCrossing.LaneBridge : LaneCrossing.LevelCrossing, directions.Count,
 						CrossingPoints(aWorld, bWorld, total, gapStart, gapEnd, total - way.trimB, meeting.river ? 2 : 1), way.width + 2 * Verge, meeting.track));
-					crossingWays.Add((Junctions.AtNode(aWorld, bWorld, way.trimA, 0), Junctions.AtNode(bWorld, aWorld, way.trimB, 0), Verge));
+					crossingWays.Add((Junctions.AtNode(surface, aWorld, bWorld, way.trimA, 0), Junctions.AtNode(surface, bWorld, aWorld, way.trimB, 0), Verge));
 				}
 				DropCrowded(builtGaps, refusedGaps);
 				gaps.Sort((x, y) => x.start.CompareTo(y.start));
@@ -1482,9 +1483,9 @@ namespace Layout
 		/// Where a crossing breaks a way (m from its node a, in a's frame): reach either side of the point it crosses at,
 		/// within the way's paving from start to end; run on to the way's end where less than a metre would be left (a
 		/// sliver of path would be left out, the ground bare). False when under a metre is left to cross
-		public static bool Gap(Vector3 aWorld, Vector3 bWorld, Vector3 centre, float reach, float start, float end, out float gapStart, out float gapEnd)
+		public static bool Gap(ISurface surface, Vector3 aWorld, Vector3 bWorld, Vector3 centre, float reach, float start, float end, out float gapStart, out float gapEnd)
 		{
-			float at = Vector2.Dot(CellPlan.ToLocal(aWorld, centre), CellPlan.ToLocal(aWorld, bWorld).normalized);
+			float at = Vector2.Dot(surface.ToLocal(aWorld, centre), surface.ToLocal(aWorld, bWorld).normalized);
 			gapStart = Mathf.Max(start, at - reach);
 			gapEnd = Mathf.Min(end, at + reach);
 			if (gapStart - start < 1)

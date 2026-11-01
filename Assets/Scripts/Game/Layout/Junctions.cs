@@ -114,14 +114,14 @@ namespace Layout
 		/// A point near a node of the planet, given in the node's own frame (CellPlan's, round the node): along the way
 		/// from it towards another point, and across to its left. The junctions' patches are worked out in this frame, so
 		/// a way's ends taken here are the patch's corners exactly, whichever cell lays either
-		public static Vector3 AtNode(Vector3 node, Vector3 toward, float along, float across)
+		public static Vector3 AtNode(ISurface surface, Vector3 node, Vector3 toward, float along, float across)
 		{
-			Vector2 d = CellPlan.ToLocal(node, toward).normalized;
-			return CellPlan.ToWorld(node, d * along + new Vector2(-d.y, d.x) * across);
+			Vector2 d = surface.ToLocal(node, toward).normalized;
+			return surface.ToWorld(node, d * along + new Vector2(-d.y, d.x) * across);
 		}
 
 		/// How far a point lies from a node, in the node's own frame
-		public static float Distance(Vector3 node, Vector3 other) => CellPlan.ToLocal(node, other).magnitude;
+		public static float Distance(ISurface surface, Vector3 node, Vector3 other) => surface.ToLocal(node, other).magnitude;
 
 		/// How long the two handles of a lane's ease onto a socket are, as a share of the ease's length
 		public const float EaseHandle = 0.4f;
@@ -161,7 +161,7 @@ namespace Layout
 		/// ways: the nodes each way joins and its half width; links: other pairs of nodes that lie close (cell edges no way
 		/// runs along), merged when their patches would overlap. Returns where each moved node now is (others stay put).
 		/// refused counts merges left undone: one that would lay two ways over each other, or spread a junction too wide
-		public static Dictionary<int, Vector3> Merge(IList<Vector3> corners, IList<(int a, int b, float half)> ways, out int merged, out int refused,
+		public static Dictionary<int, Vector3> Merge(ISurface surface, IList<Vector3> corners, IList<(int a, int b, float half)> ways, out int merged, out int refused,
 			IList<(int a, int b)> links = null)
 		{
 			Dictionary<int, int> parent = new Dictionary<int, int>();
@@ -241,7 +241,7 @@ namespace Layout
 					halves.Clear();
 					foreach ((int way, int other) in entry.Value)
 					{
-						directions.Add(CellPlan.ToLocal(node, Place(other)).normalized);
+						directions.Add(surface.ToLocal(node, Place(other)).normalized);
 						halves.Add(ways[way].half);
 					}
 					float[] trims = Solve(directions, halves, outline);
@@ -271,7 +271,7 @@ namespace Layout
 					{
 						continue;
 					}
-					float slack = Distance(Place(ra), Place(rb)) - reach[(ra, w)] - reach[(rb, w)];
+					float slack = Distance(surface, Place(ra), Place(rb)) - reach[(ra, w)] - reach[(rb, w)];
 					if (slack < ShortestWay)
 					{
 						tooShort.Add((slack, ra, rb));
@@ -286,7 +286,7 @@ namespace Layout
 					{
 						continue;
 					}
-					float slack = Distance(Place(ra), Place(rb)) - sa - sb;
+					float slack = Distance(surface, Place(ra), Place(rb)) - sa - sb;
 					if (slack < 0)
 					{
 						tooShort.Add((slack, ra, rb));
@@ -333,7 +333,7 @@ namespace Layout
 					bool wide = false;
 					foreach (int m in group)
 					{
-						wide |= Distance(middle, corners[m]) > WidestMerge;
+						wide |= Distance(surface, middle, corners[m]) > WidestMerge;
 					}
 					if (twice || wide)
 					{

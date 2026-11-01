@@ -282,7 +282,7 @@ namespace Layout
 			}
 			foreach (CellTile tile in plan.tiles)
 			{
-				if ((CellPlan.ToLocal(plan.seed, tile.at) - local).sqrMagnitude <= tile.clear * tile.clear)
+				if ((plan.ToLocal(tile.at) - local).sqrMagnitude <= tile.clear * tile.clear)
 				{
 					return false;
 				}
@@ -291,7 +291,7 @@ namespace Layout
 		}
 
 		/// The same for a point of the planet (any point along its line from the planet's centre)
-		public bool Allows(CellPlan plan, Vector3 point, Occupant who) => Allows(plan, CellPlan.ToLocal(plan.seed, point), who);
+		public bool Allows(CellPlan plan, Vector3 point, Occupant who) => Allows(plan, plan.ToLocal(point), who);
 
 		/// The distance from a point to a segment, and how far along it the nearest point is (0 .. 1)
 		public static float Distance(Vector2 p, Vector2 a, Vector2 b, out float along)

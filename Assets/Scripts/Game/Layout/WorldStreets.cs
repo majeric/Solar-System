@@ -117,6 +117,7 @@ namespace Layout
 			StreetSettings settings, ClaimRules rules = null, WorldLanes lanes = null, WorldCorridors corridors = null)
 		{
 			rules ??= ClaimRules.Default;
+			ISurface surface = cells.Surface;
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
 			List<int> none = new List<int>();
 			List<StreetPath> paths = new List<StreetPath>();
@@ -134,7 +135,7 @@ namespace Layout
 				Vector2[] outline = new Vector2[corners];
 				for (int k = 0; k < corners; k++)
 				{
-					outline[k] = CellPlan.ToLocal(seed, cells.Corner(c, k));
+					outline[k] = surface.ToLocal(seed, cells.Corner(c, k));
 				}
 
 				// The block: the cell drawn in from each edge by half the path along it. A way runs between its corners' nodes,
@@ -159,7 +160,7 @@ namespace Layout
 					block = Clip(block, a, Inward(a, b, outline), width / 2);
 					if (!gone && (nodeA != cells.Corners[from] || nodeB != cells.Corners[to]))
 					{
-						Vector2 na = CellPlan.ToLocal(seed, nodeA), nb = CellPlan.ToLocal(seed, nodeB);
+						Vector2 na = surface.ToLocal(seed, nodeA), nb = surface.ToLocal(seed, nodeB);
 						block = Clip(block, na, Inward(na, nb, outline), width / 2);
 					}
 				}
@@ -181,7 +182,7 @@ namespace Layout
 					Vector3[] level = new Vector3[block.Count];
 					for (int i = 0; i < block.Count; i++)
 					{
-						level[i] = CellPlan.ToWorld(seed, block[i]);
+						level[i] = surface.ToWorld(seed, block[i]);
 					}
 					benches.Add(new Bench { cell = c, level = routes.StationLevels[station], corners = level });
 					continue;
@@ -192,12 +193,12 @@ namespace Layout
 				if (edits != null && edits.Steps[s] > 0)
 				{
 					const float probe = 20;
-					float hx = heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(probe, 0))) - heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(-probe, 0)));
-					float hy = heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(0, probe))) - heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(0, -probe)));
+					float hx = heights.HeightAt(surface.ToWorld(seed, new Vector2(probe, 0))) - heights.HeightAt(surface.ToWorld(seed, new Vector2(-probe, 0)));
+					float hy = heights.HeightAt(surface.ToWorld(seed, new Vector2(0, probe))) - heights.HeightAt(surface.ToWorld(seed, new Vector2(0, -probe)));
 					Vector2 uphill = new Vector2(hx, hy) / (2 * probe);
 					if (uphill.magnitude > 0.01f)
 					{
-						strips = Terraces(block, uphill.normalized, edits.Settings.BenchDepth, settings.TerracePathWidth, seed, paths);
+						strips = Terraces(block, uphill.normalized, edits.Settings.BenchDepth, settings.TerracePathWidth, surface, seed, paths);
 					}
 				}
 
@@ -211,9 +212,9 @@ namespace Layout
 						for (int i = 0; i < strip.Count; i++)
 						{
 							middle += strip[i] / strip.Count;
-							world[i] = CellPlan.ToWorld(seed, strip[i]);
+							world[i] = surface.ToWorld(seed, strip[i]);
 						}
-						benches.Add(new Bench { cell = c, level = heights.HeightAt(CellPlan.ToWorld(seed, middle)), corners = world });
+						benches.Add(new Bench { cell = c, level = heights.HeightAt(surface.ToWorld(seed, middle)), corners = world });
 					}
 				}
 
@@ -237,7 +238,7 @@ namespace Layout
 					Vector3[] world = new Vector3[piece.Count];
 					for (int i = 0; i < piece.Count; i++)
 					{
-						world[i] = CellPlan.ToWorld(seed, piece[i]);
+						world[i] = surface.ToWorld(seed, piece[i]);
 					}
 					if (OnClaim(world, claims, rules, lineCandidates[c] ?? none, spotCandidates[c] ?? none))
 					{
@@ -348,7 +349,7 @@ namespace Layout
 		}
 
 		/// As BenchGround, from benches on the planet: a cell's, whose seed gives the frame
-		public static float BenchGround(Vector3 seed, Vector3 point, List<Bench> benches, float ground, float sideSlope)
+		public static float BenchGround(ISurface surface, Vector3 seed, Vector3 point, List<Bench> benches, float ground, float sideSlope)
 		{
 			if (benches == null)
 			{
@@ -360,11 +361,11 @@ namespace Layout
 				Vector2[] corners = new Vector2[bench.corners.Length];
 				for (int i = 0; i < corners.Length; i++)
 				{
-					corners[i] = CellPlan.ToLocal(seed, bench.corners[i]);
+					corners[i] = surface.ToLocal(seed, bench.corners[i]);
 				}
 				frames.Add((corners, bench.level));
 			}
-			return BenchGround(frames, CellPlan.ToLocal(seed, point), ground, sideSlope);
+			return BenchGround(frames, surface.ToLocal(seed, point), ground, sideSlope);
 		}
 
 		/// How far from a bench its slope reaches (m): 22 m of height at the usual 1 in 2. Past that the ground is its own
@@ -383,26 +384,26 @@ namespace Layout
 
 		/// The level of the bench a point is on, or NaN off every bench (on a path, or outside a terraced settlement):
 		/// the benches of the point's cell, whose seed gives the frame
-		public static float LevelAt(Vector3 seed, Vector3 point, List<Bench> benches)
+		public static float LevelAt(ISurface surface, Vector3 seed, Vector3 point, List<Bench> benches)
 		{
-			return LevelAt(seed, point, benches, out float _);
+			return LevelAt(surface, seed, point, benches, out float _);
 		}
 
 		/// As LevelAt, also giving how far inside its bench's edge the point lies (m), for the bench's bank
-		public static float LevelAt(Vector3 seed, Vector3 point, List<Bench> benches, out float fromEdge)
+		public static float LevelAt(ISurface surface, Vector3 seed, Vector3 point, List<Bench> benches, out float fromEdge)
 		{
 			fromEdge = 0;
 			if (benches == null)
 			{
 				return float.NaN;
 			}
-			Vector2 local = CellPlan.ToLocal(seed, point);
+			Vector2 local = surface.ToLocal(seed, point);
 			foreach (Bench bench in benches)
 			{
 				Vector2[] corners = new Vector2[bench.corners.Length];
 				for (int i = 0; i < corners.Length; i++)
 				{
-					corners[i] = CellPlan.ToLocal(seed, bench.corners[i]);
+					corners[i] = surface.ToLocal(seed, bench.corners[i]);
 				}
 				if (Inside(corners, local))
 				{
@@ -479,7 +480,7 @@ namespace Layout
 
 		/// A block cut into strips by terrace paths across the slope, one bench apart; the paths are added (as long as
 		/// they cross the block)
-		private static List<List<Vector2>> Terraces(List<Vector2> block, Vector2 uphill, float bench, float width, Vector3 seed, List<StreetPath> paths)
+		private static List<List<Vector2>> Terraces(List<Vector2> block, Vector2 uphill, float bench, float width, ISurface surface, Vector3 seed, List<StreetPath> paths)
 		{
 			float low = float.PositiveInfinity;
 			float high = float.NegativeInfinity;
@@ -508,7 +509,7 @@ namespace Layout
 					strip = Clip(strip, origin, -uphill, -cuts[k] + width / 2);
 					if (Chord(block, uphill, cuts[k], out Vector2 a, out Vector2 b))
 					{
-						paths.Add(new StreetPath { kind = PathKind.Terrace, a = CellPlan.ToWorld(seed, a), b = CellPlan.ToWorld(seed, b), width = width });
+						paths.Add(new StreetPath { kind = PathKind.Terrace, a = surface.ToWorld(seed, a), b = surface.ToWorld(seed, b), width = width });
 					}
 				}
 				if (strip.Count >= 3)

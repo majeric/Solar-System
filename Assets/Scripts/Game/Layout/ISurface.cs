@@ -1,0 +1,31 @@
+﻿using UnityEngine;
+
+namespace Layout
+{
+	/// The shape's maths, which every builder and streamer asks rather than assuming a planet: which way is up, and how a
+	/// point sits in a frame round another. Stateless, so it's safe on workers, and small, so nothing has to load a grid
+	/// for it. A planet's is SphereSurface, a ring's StripSurface. Points are in the body's own frame (m)
+	public interface ISurface
+	{
+		/// The way up at a point, unit length
+		Vector3 Up(Vector3 point);
+
+		/// Which up line a point is on, for At to stand on it. A token: only At and Foot read it
+		Vector3 Foot(Vector3 point);
+
+		/// A point's place along its up line. Only differences between levels mean anything
+		float Level(Vector3 point);
+
+		/// The point on a foot's up line at a level (Foot and Level's inverse)
+		Vector3 At(Vector3 foot, float level);
+
+		/// A frame round a point: east and north across the ground there, with east cross north up
+		void Frame(Vector3 seed, out Vector3 east, out Vector3 north);
+
+		/// A point into a frame round a seed, which may be any point. ToWorld takes it back exactly
+		Vector2 ToLocal(Vector3 seed, Vector3 point);
+
+		/// A point in a frame round a seed back onto the surface, at the seed's level
+		Vector3 ToWorld(Vector3 seed, Vector2 local);
+	}
+}
