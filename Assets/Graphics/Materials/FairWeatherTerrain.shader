@@ -9,6 +9,10 @@ Shader "FairWeather/Terrain"
 	// soil with glimpses of the crop itself (orange for pumpkins, red for tomatoes)
 	//   uv0: ring position s, a and height h, in metres
 	//   uv1: path weight, crop weight, crop index
+	// Near the player the world layout's fine meshes stand in for the cells it covers (RingCellHiding): this shader clips
+	// those cells' triangles away, and RING_FINE_GROUND is the variant the fine meshes draw with, taking the same colour and
+	// uv1 from the grids at their vertices, which are the grid's own corners. A variant, not a shader of its own, so
+	// the two can't differ where they meet
 	Properties
 	{
 		[Header(Flat Terrain)]
@@ -80,6 +84,14 @@ Shader "FairWeather/Terrain"
 
 		[Header(Other)]
 		_Glossiness ("Smoothness", Range(0,1)) = 0.05
+
+		[HideInInspector] _RingHiding ("Hiding cells", Float) = 0
+		[HideInInspector] _RingCellCount ("Cells", Float) = 1
+		[HideInInspector] _RingGrid ("Ring: length, half width, squares along, squares across", Vector) = (1, 1, 1, 1)
+		[HideInInspector] _RingCells ("Each triangle's cell", 2D) = "black" {}
+		[HideInInspector] _RingHidden ("Hidden cells", 2D) = "black" {}
+		[HideInInspector] _RingPaint ("The colour grid", 2D) = "black" {}
+		[HideInInspector] _RingKind ("The ground grid", 2D) = "black" {}
 	}
 	SubShader
 	{
@@ -88,6 +100,7 @@ Shader "FairWeather/Terrain"
 		CGPROGRAM
 		#pragma surface surf Standard fullforwardshadows vertex:vert
 		#pragma target 3.5
+		#pragma multi_compile_local __ RING_FINE_GROUND
 
 		#include "../../Scripts/Celestial/Shaders/Includes/Math.cginc"
 		#include "FairWeatherBounce.cginc"
@@ -120,11 +133,22 @@ Shader "FairWeather/Terrain"
 		float4 _CropLeaf5, _CropFruit5, _CropRows5;
 		float4 _CropLeaf6, _CropFruit6, _CropRows6;
 		float4 _CropLeaf7, _CropFruit7, _CropRows7;
+		float _RingHiding, _RingCellCount;
+		float4 _RingGrid;
+		sampler2D _RingCells, _RingHidden, _RingPaint, _RingKind;
 		
 
 		void vert(inout appdata_full v, out Input o)
 		{
 			UNITY_INITIALIZE_OUTPUT(Input, o);
+			#ifdef RING_FINE_GROUND
+			// A texel to a corner: a vertex on a corner reads exactly what the terrain's vertex there holds
+			float2 corner = float2(frac(v.texcoord.x / _RingGrid.x) * _RingGrid.z, (v.texcoord.y + _RingGrid.y) / (2 * _RingGrid.y) * _RingGrid.w);
+			float4 cornerUV = float4((corner + 0.5) / float2(_RingGrid.z, _RingGrid.w + 1), 0, 0);
+			v.color = tex2Dlod(_RingPaint, cornerUV);
+			float4 kind = tex2Dlod(_RingKind, cornerUV);
+			v.texcoord1 = float4(kind.r, kind.g, kind.b * 255, 0);
+			#endif
 			o.ring = v.texcoord.xyz;
 			o.kind = v.texcoord1.xyz;
 		}
@@ -235,8 +259,30 @@ Shader "FairWeather/Terrain"
 			return lerp(painted, dappled, 0.7);
 		}
 
+		// Clips a pixel of a cell the fine ground has taken over: its square on the lattice, and which of the square's two
+		// triangles, as StripGrid.Locate finds them
+		void ClipHiddenCell(float2 sa)
+		{
+			float x = frac(sa.x / _RingGrid.x) * _RingGrid.z;
+			float y = clamp((sa.y + _RingGrid.y) / (2 * _RingGrid.y) * _RingGrid.w, 0, _RingGrid.w - 0.001);
+			float along = floor(x), across = floor(y);
+			float second = y - across >= x - along ? 0 : 1;
+			float2 uv = (float2(along * 2 + second, across) + 0.5) / float2(_RingGrid.z * 2, _RingGrid.w);
+			float cell = round(tex2Dlod(_RingCells, float4(uv, 0, 0)).r * 65535);
+			if (cell > 0 && tex2Dlod(_RingHidden, float4((cell - 0.5) / _RingCellCount, 0.5, 0, 0)).r > 0.5)
+			{
+				discard;
+			}
+		}
+
 		void surf(Input IN, inout SurfaceOutputStandard o)
 		{
+			#ifndef RING_FINE_GROUND
+			if (_RingHiding > 0.5)
+			{
+				ClipHiddenCell(IN.ring.xy);
+			}
+			#endif
 			float natural = IN.color.a;
 			float3 painted = IN.color.rgb;
 			if (IN.kind.x > 0.001) painted = lerp(painted, PathColour(IN, painted), IN.kind.x);
