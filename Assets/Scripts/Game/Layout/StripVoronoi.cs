@@ -248,7 +248,7 @@ namespace Layout
 				cellCorners[c].CopyTo(flatCorners, start[c]);
 				neighbours[c].CopyTo(flatNeighbours, start[c]);
 			}
-			return new WorldCells(settings, seeds, corners.ToArray(), start, flatCorners, flatNeighbours);
+			return new WorldCells(settings, seeds, corners.ToArray(), start, flatCorners, flatNeighbours) { Surface = new StripSurface(space) };
 		}
 
 		private static void Cap(List<(double along, int cell, int corner)> wall, int cap, List<int>[] cellCorners, List<int>[] neighbours)
