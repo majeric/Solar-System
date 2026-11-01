@@ -133,14 +133,6 @@ namespace Layout
 
 		public Vector3 Stand(Vector3 foot, float height) => Surface.At(foot, height);
 
-		public bool StreamsWoods => true;
-
-		public bool StreamsEdges => true;
-
-		public bool StreamsGround => false;
-
-		public bool StreamsRivers => false;
-
 		public INearGround NearGround => this;
 
 		private WorldHeights Heights => heights ??= WorldHeights.FromBytes(System.IO.File.ReadAllBytes($"{GameAssets.Data("Assets/Generated/Layout")}/{Body.bodyName} Heights.bytes"));
