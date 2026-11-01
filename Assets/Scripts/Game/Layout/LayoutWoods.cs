@@ -273,11 +273,16 @@ namespace Layout
 				}
 				InstancePrototypes.Prototype source = library.prototypes[index];
 				string family = WildPalette.Family(name);
-				list.Add(new Model
+				Model model = new Model
 				{
 					name = name, near = Parts(source.near, family), far = Parts(source.far, family, true), height = Mathf.Max(0.01f, source.height), trunkRadius = source.trunkRadius,
 					local = source.model, small = name.StartsWith("WildBush"),
-				});
+				};
+				if (name.StartsWith("PalmTree_"))
+				{
+					PalmFar(model, source);
+				}
+				list.Add(model);
 			}
 			Material leaves = LeafMaterial();
 			if (leaves)
@@ -292,6 +297,48 @@ namespace Layout
 			{
 				modelIndex[models[m].name] = m;
 			}
+		}
+
+		/// Swaps the palm's cone stand-in (shared with Fair Weather and the wild scatter, which keep it) for an umbrella
+		/// crown as tall and wide as the near model, measured from its meshes
+		private void PalmFar(Model model, InstancePrototypes.Prototype source)
+		{
+			if (model.far.Length == 0)
+			{
+				return;
+			}
+			Bounds bounds = new Bounds();
+			bool first = true;
+			foreach (InstancePrototypes.Part part in source.near)
+			{
+				if (!part.mesh)
+				{
+					continue;
+				}
+				Bounds box = part.mesh.bounds;
+				for (int corner = 0; corner < 8; corner++)
+				{
+					Vector3 point = source.model.MultiplyPoint3x4(box.center + Vector3.Scale(box.extents, new Vector3((corner & 1) * 2 - 1, (corner & 2) - 1, ((corner & 4) >> 1) - 1)));
+					if (first)
+					{
+						bounds = new Bounds(point, Vector3.zero);
+						first = false;
+					}
+					else
+					{
+						bounds.Encapsulate(point);
+					}
+				}
+			}
+			if (first)
+			{
+				return;
+			}
+			int variant = int.TryParse(model.name.Substring(model.name.LastIndexOf('_') + 1), out int number) ? number : 0;
+			float spread = Mathf.Max(bounds.extents.x, bounds.extents.z);
+			Mesh mesh = WoodKit.MakePalmFar(model.name + " Far", bounds.max.y, new Vector2(bounds.center.x, bounds.center.z), spread, variant, source.model.inverse);
+			Part stand = model.far[0];
+			model.far = new[] { new Part { mesh = mesh, submesh = 0, material = stand.material, triangles = mesh.triangles.Length / 3 } };
 		}
 
 		private static void Collect(WoodSpecies[] species, HashSet<string> names)
