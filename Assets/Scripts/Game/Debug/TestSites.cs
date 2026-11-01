@@ -445,6 +445,17 @@ public static class TestSites
 	/// The world layout's cells (Layout.WorldCells), read once
 	private static Layout.WorldCells _layoutCells;
 
+	/// The world layout's cells, or null if they aren't made
+	public static Layout.WorldCells LayoutCells()
+	{
+		string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Cells.bytes");
+		if (_layoutCells == null && System.IO.File.Exists(path))
+		{
+			_layoutCells = Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+		}
+		return _layoutCells;
+	}
+
 	/// The ground at the middle of a world layout cell ("layout-cell-N"), facing north
 	private static bool LayoutCell(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
@@ -455,11 +466,7 @@ public static class TestSites
 			Report = $"no cell number in '{site}', or Humble Abode isn't turning";
 			return false;
 		}
-		string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Cells.bytes");
-		if (_layoutCells == null && System.IO.File.Exists(path))
-		{
-			_layoutCells = Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
-		}
+		LayoutCells();
 		if (_layoutCells == null || cell < 0 || cell >= _layoutCells.Count)
 		{
 			Report = _layoutCells == null ? "the world layout's cells aren't made (the World Layout window)" : $"no cell {cell}";

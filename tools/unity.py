@@ -17,6 +17,7 @@
     python tools/unity.py --mine cam over 80 0 30      # TestCamera: the game's camera off the astronaut, 80 m over it, heading 0 (north), 30 down
     python tools/unity.py --mine cam fly 90 1500 40 60 15   # ...fly heading 90 for 1500 m at 40 m/s, 60 m over the ground, 15 down
     python tools/unity.py --mine cam where | shot out.png | release   # where it is; a render from it; give it back
+    python tools/unity.py --mine cam cell 9204 out.png  # CellCapture: the camera over cell 9204, in daylight once it's built, a picture from above (then cam release)
     python tools/unity.py sheet out.png a.png b.png c.png d.png --columns 4 --labels ...   # ...or as many as you like
     python tools/unity.py gn-examples              # refresh, compile, then Geometry Nodes: Create Examples, as a job
     python tools/unity.py locked "what" -- CMD...  # run any commands holding the editor lock (see below)
@@ -427,13 +428,31 @@ def refresh():
         print("not compiling: the code doesn't build (tools/typecheck.py):")
         print(check.stdout.strip())
         return False
-    ev("UnityEditor.AssetDatabase.Refresh(); return \"ok\";")
+    if not confirm_refresh():
+        print("not compiled: the editor never confirmed the refresh, so the new code may not be in it")
+        return False
     time.sleep(3)
     ok = wait_compiled()
     if not ok:
         for line in compile_errors():
             print("  " + line)
     return ok
+
+
+def confirm_refresh(timeout=300):
+    """Refreshes until the editor says it did. A refresh that outlasts eval's 5 s comes back as a failure, and it may not
+    have happened: the polls after it then find nothing compiling and it reads as clean (2026-10-31). Asking again is
+    safe, as a second refresh with nothing new does nothing, so only a reply that came back counts."""
+    told = False
+    end = time.time() + timeout
+    while time.time() < end:
+        if ev("UnityEditor.AssetDatabase.Refresh(); return \"ok\";", quiet=True) == "ok":
+            return True
+        if not told:
+            print("the editor didn't confirm the refresh (busy?); asking again")
+            told = True
+        time.sleep(3)
+    return False
 
 
 def wait_compiled(timeout=300):
@@ -750,10 +769,20 @@ return SceneCapture.CaptureFrom(eye, UnityEngine.Quaternion.LookRotation((p - ey
             path = os.path.abspath(a[0]).replace("\\", "/")
             fov = a[1] if len(a) > 1 else "60"
             r = ev(f"var c = UnityEngine.Camera.main; return SceneCapture.CaptureFrom(c.transform.position, c.transform.rotation, \"{path}\", {fov});")
+        elif sub == "cell":
+            path = os.path.abspath(a[1]).replace("\\", "/")
+            done = os.path.join(ROOT, "Temp", "cell-capture.txt")
+            r = ev(f"return CellCapture.Start({int(a[0])}, \"{path}\", true);")
+            for _ in range(150):
+                if not r or not r.startswith("started") or os.path.exists(done):
+                    break
+                time.sleep(1)
+            if r and r.startswith("started"):
+                r = open(done, encoding="utf-8").read() if os.path.exists(done) else "not captured: no result after 150 s"
         elif sub == "release":
             r = ev("return TestCamera.Release();")
         else:
-            print("cam over|fly|wait|where|shot|release")
+            print("cam over|fly|wait|where|shot|cell|release")
             return 1
         print(r)
         return 0 if r and not r.startswith(("no ", "not ", "take ")) else 1
