@@ -35,6 +35,15 @@ namespace Layout
 
 		public float SeaLevel => space.WaterLevel;
 
+		public float BaseLevel => 0;
+
+		public float Apart(Vector3 footA, Vector3 footB)
+		{
+			Vector3 a = space.FromLocal(footA);
+			Vector3 b = space.FromLocal(footB);
+			return space.Distance(a.x, a.y, b.x, b.y);
+		}
+
 		public float HorizonFrom(Vector3 point) => float.PositiveInfinity;
 
 		/// Answered before this returns: a ring's heights need no GPU

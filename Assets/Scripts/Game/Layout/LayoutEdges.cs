@@ -186,7 +186,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (ILayoutHost host in LayoutHosts.All())
+			foreach (ILayoutHost host in LayoutHosts.WithRing())
 			{
 				if (!host.Body.GetComponentInChildren<LayoutEdges>())
 				{
@@ -397,12 +397,12 @@ namespace Layout
 				return;
 			}
 			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
-			if (local.magnitude > body.radius + Highest)
+			if (host.Surface.Level(local) > host.BaseLevel + Highest)
 			{
 				return;
 			}
-			Vector3 direction = local.normalized;
-			if (centre != Vector3.zero && Vector3.Angle(direction, centre) * Mathf.Deg2Rad * body.radius < Recentre)
+			Vector3 direction = host.Surface.Foot(local);
+			if (centre != Vector3.zero && host.Apart(direction, centre) < Recentre)
 			{
 				return;
 			}
@@ -427,9 +427,12 @@ namespace Layout
 		/// come down
 		private void Gather(Vector3 direction)
 		{
-			float seedRadius = cells.Seeds[0].magnitude;
-			Vector3 at = direction * seedRadius;
+			Vector3 at = host.Surface.At(direction, host.Surface.Level(cells.Seeds[0]));
 			int start = cells.CellAt(at);
+			if (start < 0)
+			{
+				return;
+			}
 			HashSet<int> near = new HashSet<int> { start };
 			Queue<int> open = new Queue<int>();
 			open.Enqueue(start);
@@ -553,7 +556,7 @@ namespace Layout
 			}
 			// The furthest hidden go, beyond the most kept
 			Camera cam = Camera.main;
-			Vector3 at = cam ? body.transform.InverseTransformPoint(cam.transform.position).normalized * cells.Seeds[0].magnitude : Vector3.zero;
+			Vector3 at = cam ? host.Surface.At(host.Surface.Foot(body.transform.InverseTransformPoint(cam.transform.position)), host.Surface.Level(cells.Seeds[0])) : Vector3.zero;
 			spare.Sort((a, b) => Vector3.Distance(cells.Seeds[b], at).CompareTo(Vector3.Distance(cells.Seeds[a], at)));
 			int gone = 0;
 			for (int i = 0; i < spare.Count - KeptHidden; i++)
@@ -1095,8 +1098,8 @@ namespace Layout
 			float[] tops = new float[points.Length];
 			for (int i = 0; i < points.Length; i++)
 			{
-				points[i] = directionArray[i] * (heights[i] * scale);
-				tops[i] = points[i].magnitude + (ground ? LaidLift : PathLift);
+				points[i] = host.Surface.At(directionArray[i], heights[i] * scale);
+				tops[i] = host.Surface.Level(points[i]) + (ground ? LaidLift : PathLift);
 			}
 			if (ground)
 			{
@@ -1125,8 +1128,8 @@ namespace Layout
 						if (standing.Result[i] != Vector3.zero)
 						{
 							Vector3 at = unitToBody.MultiplyPoint3x4(standing.Result[i]);
-							tops[i] = at.magnitude + LaidLift;
-							points[i] = at - at.normalized * Sink;
+							tops[i] = host.Surface.Level(at) + LaidLift;
+							points[i] = at - host.Surface.Up(at) * Sink;
 						}
 					}
 				}
@@ -1442,7 +1445,7 @@ namespace Layout
 				CellFeature feature = plan.features[f];
 				Vector3 at = points[featureStart + f];
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
-				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), at.normalized);
+				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
 				string label = $"{(feature.kind == CellFeatureKind.Tree ? LaneSides.Species[feature.species] : "Signpost")} {f + 1}";
 				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
 				// time, its meshes made once into a kind of the tiles; every one after is another of that kind
@@ -1711,7 +1714,7 @@ namespace Layout
 				for (int j = 0; j < across; j++)
 				{
 					Vector3 at = points[lines[j] + i];
-					vertices[i * across + j] = at + at.normalized * PathLift;
+					vertices[i * across + j] = at + host.Surface.Up(at) * PathLift;
 					colours[i * across + j] = colour;
 				}
 			}
@@ -1731,7 +1734,7 @@ namespace Layout
 				}
 			}
 			// Facing up from the planet whichever way round the sides came
-			Vector3 up = (vertices[0] + vertices[1]).normalized;
+			Vector3 up = host.Surface.Up(vertices[0] + vertices[1]);
 			if (n > 1 && Vector3.Dot(Vector3.Cross(vertices[across] - vertices[0], vertices[1] - vertices[0]), up) < 0)
 			{
 				for (int i = 0; i < triangles.Length; i += 3)
@@ -1789,7 +1792,7 @@ namespace Layout
 			{
 				return;
 			}
-			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(at, Vector3.up), at.normalized);
+			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(at, Vector3.up), host.Surface.Up(at));
 			// The tree's graph is a metre tall: grown to its species' height, a little more or less for each
 			float scale = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : 1;
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
@@ -2057,7 +2060,8 @@ namespace Layout
 		{
 			lastRun = null;
 			Vector3 middle = (points[from] + points[from + count - 1]) / 2;
-			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(points[from + count - 1] - points[from], middle.normalized), middle.normalized);
+			Vector3 upThere = host.Surface.Up(middle);
+			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(points[from + count - 1] - points[from], upThere), upThere);
 			Quaternion inverse = Quaternion.Inverse(frame);
 			List<Vector3> local = new List<Vector3>(count);
 			for (int i = 0; i < count; i++)

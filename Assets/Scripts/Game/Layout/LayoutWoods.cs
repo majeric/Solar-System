@@ -165,7 +165,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (ILayoutHost host in LayoutHosts.Woods())
+			foreach (ILayoutHost host in LayoutHosts.WithRing())
 			{
 				if (!host.Body.GetComponentInChildren<LayoutWoods>())
 				{

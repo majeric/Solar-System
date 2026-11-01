@@ -35,12 +35,13 @@ namespace Layout
 			return $"{bodyName}: empty rivers, routes, corridors and special places; {claims.Lines.Length} claims with the lanes, in {timer.ElapsedMilliseconds} ms";
 		}
 
-		/// The ring's inputs, then the shared bakers from the ground edits to the cell plans, in the planet's order, so the ring
-		/// can be opened in the Cell Inspector
+		/// The ring's inputs, then the shared bakers from the ground edits to the cell plans, in the planet's order, then the far
+		/// ways painted into its ground
 		public static string CutPlans(string bodyName, LayoutSettings settings)
 		{
 			return WriteAll(bodyName, settings) + "\n" + WorldGroundEditsBaker.WorkAndSave(bodyName, settings.groundEdits) + "\n" +
-			       WorldStreetsBaker.LayAndSave(bodyName, settings.streets) + "\n" + CellPackBaker.CutAndSave(bodyName) + "\n" + WaySeatsBaker.WorkAndSave(bodyName);
+			       WorldStreetsBaker.LayAndSave(bodyName, settings.streets) + "\n" + CellPackBaker.CutAndSave(bodyName) + "\n" + WaySeatsBaker.WorkAndSave(bodyName) + "\n" +
+			       StripWorldBaker.PaintWays(bodyName, settings);
 		}
 
 		/// No drainage: every cell level at the water, and each lake cell marked with the one water level all the ring's lakes share

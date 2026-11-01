@@ -69,6 +69,12 @@ namespace Layout
 		/// Where the water stands, as ISurface.Level reads it
 		float SeaLevel { get; }
 
+		/// The ground's datum as ISurface.Level reads it, which heights over the body are measured from
+		float BaseLevel { get; }
+
+		/// How far apart two feet are along the ground (m)
+		float Apart(Vector3 footA, Vector3 footB);
+
 		/// How far the ground can be seen from a point (m), before any margin
 		float HorizonFrom(Vector3 point);
 
@@ -88,8 +94,8 @@ namespace Layout
 
 	public static class LayoutHosts
 	{
-		/// The bodies with woods: the planets, and the ring (docs/shared-builder-plan.md)
-		public static IEnumerable<ILayoutHost> Woods()
+		/// The bodies with woods and edges: the planets, and the ring (docs/shared-builder-plan.md)
+		public static IEnumerable<ILayoutHost> WithRing()
 		{
 			foreach (ILayoutHost host in All())
 			{
@@ -151,6 +157,10 @@ namespace Layout
 				return radius > 0 ? radius : body.radius;
 			}
 		}
+
+		public float BaseLevel => body.radius;
+
+		public float Apart(Vector3 footA, Vector3 footB) => Vector3.Angle(footA, footB) * Mathf.Deg2Rad * body.radius;
 
 		public float HorizonFrom(Vector3 point)
 		{

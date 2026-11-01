@@ -769,7 +769,7 @@ namespace Layout
 			}
 		}
 
-		/// A ring's regions, places, paths and woods: planned from the tram and the exhibits, and written for its own builders
+		/// A ring's regions, places and cell plans: planned from the tram and the exhibits, and streamed like a planet's
 		private void DrawRingPlaces()
 		{
 			if (Shore() == null)
@@ -777,7 +777,7 @@ namespace Layout
 				return;
 			}
 			EditorGUILayout.Space();
-			EditorGUILayout.LabelField("Regions, places, paths and woods", EditorStyles.boldLabel);
+			EditorGUILayout.LabelField("Regions, places and cell plans", EditorStyles.boldLabel);
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
 			{
 				EditorGUILayout.BeginHorizontal();
@@ -785,11 +785,6 @@ namespace Layout
 				{
 					Apply();
 					Run("ring places", () => StripPlacesBaker.PlanAndSave(bodyName, Settings()));
-				}
-				if (GUILayout.Button("Lay the paths"))
-				{
-					Apply();
-					Run("ring paths", () => StripWorldBaker.PathsAndSave(bodyName, Settings()));
 				}
 				EditorGUILayout.EndHorizontal();
 			}
