@@ -927,7 +927,7 @@ public class Hud : MonoBehaviour
 		Vector3 position = rb.position;
 		Vector3 camPos = _cam.transform.position;
 
-		// Flying at night: the synthetic view ahead (ground grid, obstacles, radar altitude) in its framed window under
+		// Flying at night: the synthetic view ahead (contour grid, level line, warning) in its framed window under
 		// the reticle, drawn before everything else
 		if (_ship.IsPiloted)
 		{

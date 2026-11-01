@@ -1,15 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// The night-flying display (Majeric, 2026-10-07: "I'm flying completely blind in the dark and I could hit anything"):
-/// synthetic vision, like an aircraft's terrain display, in a framed window below the reticle ("can I have it inside
-/// of a frame in the HUD"). Instruments, not light: the ship's forward view drawn small, with a grid laid on the ground
-/// ahead from its colliders (fixed to the planet, so it streams past as the ship flies, hidden behind hills, and on the
-/// water's surface over the sea), the level line, marks on the trees, rocks and structures near the ship (amber on the
-/// flight path), the nose and flight path, and a warning when the ground or an obstacle is a few seconds ahead. Its radar
-/// altitude and climb are measured whenever the ground is near, shown or not, for the HUD's height box by the reticle.
-/// On by itself while piloting with the sun down at the ship and the ground near; N steps it through automatic, on and
-/// off (Hud).
+/// The night-flying display: the land's contour, the level line and a warning (Majeric, 2026-10-31). A grid laid on the
+/// ground ahead from its colliders, fixed to the planet so it streams past as the ship flies, hidden behind hills, in a
+/// framed window below the reticle. Its radar altitude and climb are measured whenever the ground is near, shown or not,
+/// for the HUD's height box by the reticle. A warning when the ground or an obstacle is a few seconds ahead, or the ship
+/// is sinking onto the ground, shows along the window's foot and in the HUD's status bar. On by itself while piloting
+/// with the sun down at the ship and the ground near; N steps it through automatic, on and off (Hud).
 public class NightVision
 {
 	public enum Mode
@@ -57,15 +54,11 @@ public class NightVision
 	// stay put on the ground); the anchor moves to under the ship when it's this far away (radians of the planet)
 	private const float ReanchorAngle = 0.3f;
 
-	// Obstacles: looked for this far round the ship (m), the nearest so many marked
-	private const float ObstacleRange = 250;
-	private const int MostObstacles = 80;
 	// Ground bigger than this across (m) is ground, not an obstacle
 	private const float GroundSize = 300;
 
-	// How far ahead along the flight path the ground and obstacles are warned of (s), and the room kept round the hull (m)
+	// How far ahead along the flight path the ground and obstacles are warned of (s)
 	private const float WarnAhead = 6;
-	private const float Margin = 3;
 
 	private static readonly int Layers = Physics.DefaultRaycastLayers;
 
@@ -81,8 +74,6 @@ public class NightVision
 	private readonly Vector3[] _points = new Vector3[GridSide * GridSide];
 	private readonly bool[] _seen = new bool[GridSide * GridSide];
 	private readonly RaycastHit[] _hits = new RaycastHit[32];
-	private readonly Collider[] _near = new Collider[512];
-	private readonly List<(float, Collider)> _obstacles = new();
 	private Ship _ship;
 	private float _shipRadius;
 	private Rigidbody _playerBody;
@@ -133,7 +124,9 @@ public class NightVision
 			_playerBody = player ? player.Rigidbody : null;
 		}
 
-		Vector3 position = ship.Rigidbody.position;
+		// The render pose, like the eye: the Rigidbody's is the last physics step's, and the interpolated ship runs up to a
+		// step behind it, so mixing the two made the grid's reach and the occlusion rays shake against the view
+		Vector3 position = ship.transform.position;
 		CelestialBody body = Ship.NearestSurface(position, out float surfaceDistance);
 		if (!body || surfaceDistance > AutomaticBelow * 2)
 		{
@@ -191,11 +184,10 @@ public class NightVision
 		float speed = velocity.magnitude;
 		DrawGrid(canvas, body, position, up, height, speed, line);
 		DrawHorizon(canvas, up, line);
-		float obstacleIn = DrawObstacles(canvas, position, velocity, line, warning);
 
-		// The ground ahead along the flight path, as wide as the hull (a sweep starting in the ground, as when hovering
-		// low, reports distance 0: those are left out)
-		float groundIn = float.PositiveInfinity;
+		// The ground or anything else ahead along the flight path, as wide as the hull (a sweep starting in the ground, as
+		// when hovering low, reports distance 0: those are left out; only while moving, since parked by a tree is no hazard)
+		float aheadIn = float.PositiveInfinity;
 		bool terrain = false;
 		if (speed > 2)
 		{
@@ -207,26 +199,27 @@ public class NightVision
 					continue;
 				}
 				float t = _hits[i].distance / speed;
-				if (t < groundIn)
+				if (t < aheadIn)
 				{
-					groundIn = t;
+					aheadIn = t;
 					terrain = IsGround(_hits[i].collider);
 				}
 			}
 		}
 
-		// (Only while moving: parked by a tree is no hazard)
-		if (speed > 2 && (groundIn < WarnAhead || obstacleIn < WarnAhead))
+		if (aheadIn < WarnAhead)
 		{
-			Warning = groundIn <= obstacleIn && terrain ? $"Terrain ahead  {groundIn:F1} s: pull up" : $"Obstacle ahead  {Mathf.Min(groundIn, obstacleIn):F1} s";
+			Warning = terrain ? $"Terrain ahead  {aheadIn:F1} s: pull up" : $"Obstacle ahead  {aheadIn:F1} s";
 		}
-		else if (Sinking)
+		else if (!float.IsNaN(height) && Sinking)
 		{
 			Warning = $"Sink rate  ground in {sinkIn:F1} s";
 		}
 
-		DrawSymbols(canvas, velocity, speed, line);
-		DrawReadouts(canvas, line, warning);
+		if (Warning != null)
+		{
+			canvas.Text(new Vector2(_frame.center.x, _frame.yMin + 10), Warning, HudLayout.Title, warning, TextAnchor.LowerCenter);
+		}
 		Milliseconds = (float)watch.Elapsed.TotalMilliseconds;
 	}
 
@@ -441,7 +434,7 @@ public class NightVision
 		return r;
 	}
 
-	/// In the window and not behind a hill, a tree or a building (the ship's own hull doesn't count)
+	/// In the window and not behind a hill (trees and buildings don't hide the contour)
 	private bool Visible(Vector3 point, Vector3 up)
 	{
 		Vector3 v = _toView * (point - _eye);
@@ -461,7 +454,7 @@ public class NightVision
 		int count = Physics.RaycastNonAlloc(from, toEye / distance, _hits, distance - 0.2f, Layers, QueryTriggerInteraction.Ignore);
 		for (int i = 0; i < count; i++)
 		{
-			if (!Own(_hits[i].collider))
+			if (IsGround(_hits[i].collider) && !Own(_hits[i].collider))
 			{
 				return false;
 			}
@@ -490,157 +483,6 @@ public class NightVision
 				WorldLine(canvas, previous, point, colour, 1);
 			}
 			previous = point;
-		}
-	}
-
-	// =================================================================== obstacles
-	/// Marks the trees, rocks and structures round the ship, amber where the flight path passes within the hull's reach
-	/// in the next few seconds; how soon the first of those is (infinity for none)
-	private float DrawObstacles(HudCanvas canvas, Vector3 position, Vector3 velocity, Color line, Color warning)
-	{
-		int count = Physics.OverlapSphereNonAlloc(position, ObstacleRange, _near, Layers, QueryTriggerInteraction.Ignore);
-		_obstacles.Clear();
-		for (int i = 0; i < count; i++)
-		{
-			Collider c = _near[i];
-			if (IsGround(c) || Own(c))
-			{
-				continue;
-			}
-			_obstacles.Add(((c.bounds.center - position).sqrMagnitude, c));
-		}
-		_obstacles.Sort((a, b) => a.Item1.CompareTo(b.Item1));
-
-		float soonest = float.PositiveInfinity;
-		float speedSq = velocity.sqrMagnitude;
-		float clearance = _shipRadius + Margin;
-		Color mark = new Color(line.r, line.g, line.b, line.a * 0.8f);
-		for (int n = 0; n < _obstacles.Count && n < MostObstacles; n++)
-		{
-			Collider c = _obstacles[n].Item2;
-			// Where the ship passes nearest it in the next few seconds, and how near that is
-			float t = speedSq > 0.01f ? Mathf.Clamp(Vector3.Dot(c.bounds.center - position, velocity) / speedSq, 0, WarnAhead) : 0;
-			Vector3 at = position + velocity * t;
-			Vector3 nearest = c is MeshCollider { convex: false } ? c.bounds.ClosestPoint(at) : c.ClosestPoint(at);
-			bool danger = (nearest - at).sqrMagnitude < clearance * clearance;
-			if (danger)
-			{
-				soonest = Mathf.Min(soonest, t);
-			}
-			Mark(canvas, c, danger ? warning : mark);
-		}
-		return soonest;
-	}
-
-	/// A trunk (the wild's capsules cover a tree's lower half) as a pole with a cap at the tree's height, a box as its
-	/// edges, a sphere as a ring, anything else as its bounds
-	private void Mark(HudCanvas canvas, Collider c, Color colour)
-	{
-		Transform t = c.transform;
-		switch (c)
-		{
-			case CapsuleCollider capsule:
-			{
-				Vector3 axis = capsule.direction == 0 ? Vector3.right : capsule.direction == 1 ? Vector3.up : Vector3.forward;
-				Vector3 foot = t.TransformPoint(capsule.center - axis * capsule.height * 0.5f);
-				Vector3 crown = t.TransformPoint(capsule.center + axis * capsule.height * 1.5f);
-				if (ToFrame(foot, out Vector2 a) && ToFrame(crown, out Vector2 b))
-				{
-					FrameLine(canvas, a, b, colour, 1.2f);
-					Vector2 along = (b - a).sqrMagnitude > 1 ? (b - a).normalized : Vector2.up;
-					Vector2 side = new Vector2(along.y, -along.x) * 4;
-					FrameLine(canvas, b - along * 5 + side, b, colour, 1.2f);
-					FrameLine(canvas, b, b - along * 5 - side, colour, 1.2f);
-				}
-				break;
-			}
-			case SphereCollider sphere:
-			{
-				Vector3 middle = t.TransformPoint(sphere.center);
-				float radius = sphere.radius * Mathf.Max(Mathf.Abs(t.lossyScale.x), Mathf.Abs(t.lossyScale.y), Mathf.Abs(t.lossyScale.z));
-				if (ToFrame(middle, out Vector2 m) && ToFrame(middle + _look * Vector3.right * radius, out Vector2 edge))
-				{
-					float ring = Mathf.Max(2, (edge - m).magnitude);
-					for (int n = 0; n < 12; n++)
-					{
-						Vector2 from = m + new Vector2(Mathf.Cos(n * Mathf.PI / 6), Mathf.Sin(n * Mathf.PI / 6)) * ring;
-						Vector2 to = m + new Vector2(Mathf.Cos((n + 1) * Mathf.PI / 6), Mathf.Sin((n + 1) * Mathf.PI / 6)) * ring;
-						FrameLine(canvas, from, to, colour, 1.2f);
-					}
-				}
-				break;
-			}
-			case BoxCollider box:
-				Edges(canvas, t.localToWorldMatrix, box.center, box.size * 0.5f, colour);
-				break;
-			default:
-				Edges(canvas, Matrix4x4.identity, c.bounds.center, c.bounds.extents, colour);
-				break;
-		}
-	}
-
-	/// A box's twelve edges, from its centre and half size in a space
-	private void Edges(HudCanvas canvas, Matrix4x4 space, Vector3 middle, Vector3 half, Color colour)
-	{
-		for (int axis = 0; axis < 3; axis++)
-		{
-			for (int corner = 0; corner < 4; corner++)
-			{
-				Vector3 offset = Vector3.zero;
-				int other = 0;
-				for (int k = 0; k < 3; k++)
-				{
-					if (k == axis)
-					{
-						continue;
-					}
-					offset[k] = ((corner >> other) & 1) == 0 ? -half[k] : half[k];
-					other++;
-				}
-				Vector3 along = Vector3.zero;
-				along[axis] = half[axis];
-				Vector3 from = space.MultiplyPoint3x4(middle + offset - along);
-				Vector3 to = space.MultiplyPoint3x4(middle + offset + along);
-				WorldLine(canvas, from, to, colour, 1.2f);
-			}
-		}
-	}
-
-	// =================================================================== symbols and readouts
-	/// The nose (a W at the window's middle) and the flight path marker (where the ship is heading over the ground)
-	private void DrawSymbols(HudCanvas canvas, Vector3 velocity, float speed, Color line)
-	{
-		Vector2 c = _frame.center;
-		canvas.Line(c + new Vector2(-26, 0), c + new Vector2(-12, 0), line, 1.5f);
-		canvas.Line(c + new Vector2(-12, 0), c + new Vector2(-6, -7), line, 1.5f);
-		canvas.Line(c + new Vector2(-6, -7), c, line, 1.5f);
-		canvas.Line(c, c + new Vector2(6, -7), line, 1.5f);
-		canvas.Line(c + new Vector2(6, -7), c + new Vector2(12, 0), line, 1.5f);
-		canvas.Line(c + new Vector2(12, 0), c + new Vector2(26, 0), line, 1.5f);
-
-		if (speed > 0.5f && ToFrame(_eye + velocity / speed * 1000, out Vector2 fpm) && _frame.Contains(fpm))
-		{
-			for (int n = 0; n < 10; n++)
-			{
-				Vector2 from = fpm + new Vector2(Mathf.Cos(n * Mathf.PI / 5), Mathf.Sin(n * Mathf.PI / 5)) * 6;
-				Vector2 to = fpm + new Vector2(Mathf.Cos((n + 1) * Mathf.PI / 5), Mathf.Sin((n + 1) * Mathf.PI / 5)) * 6;
-				FrameLine(canvas, from, to, line, 1.2f);
-			}
-			FrameLine(canvas, fpm + new Vector2(-16, 0), fpm + new Vector2(-6, 0), line, 1.2f);
-			FrameLine(canvas, fpm + new Vector2(6, 0), fpm + new Vector2(16, 0), line, 1.2f);
-			FrameLine(canvas, fpm + new Vector2(0, 6), fpm + new Vector2(0, 13), line, 1.2f);
-		}
-	}
-
-	/// The window's title, and the warning along its foot (the radar altitude and climb are in the HUD's height box)
-	private void DrawReadouts(HudCanvas canvas, Color line, Color warning)
-	{
-		Color faint = new Color(line.r, line.g, line.b, line.a * 0.6f);
-		canvas.Text(new Vector2(_frame.xMin + 10, _frame.yMax - 8), mode == Mode.Automatic ? "Night display  auto" : "Night display", HudLayout.Caption, faint, TextAnchor.UpperLeft);
-
-		if (Warning != null)
-		{
-			canvas.Text(new Vector2(_frame.center.x, _frame.yMin + 10), Warning, HudLayout.Title, warning, TextAnchor.LowerCenter);
 		}
 	}
 
