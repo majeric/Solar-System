@@ -14,6 +14,7 @@ namespace Layout
 
 		private readonly RingStrip space = GroundSpace.Ring;
 		private WorldHeights heights;
+		private LayoutGround edits;
 
 		public StripHost(CelestialBody body)
 		{
@@ -48,7 +49,51 @@ namespace Layout
 			got(metres);
 		}
 
-		public int Edit(Vector3[] feet, float[] metres) => 0;
+		/// The layout's edits on heights from AskHeights, in place
+		public int Edit(Vector3[] feet, float[] metres)
+		{
+			edits ??= LayoutGround.Read(Body.bodyName, 1);
+			return edits == null ? 0 : EditMetres(edits, feet, metres);
+		}
+
+		/// The edits read heights as multiples of a radius, 1 at the base surface: a ring's radius for this is a metre
+		private static int EditMetres(LayoutGround ground, Vector3[] feet, float[] metres)
+		{
+			for (int i = 0; i < metres.Length; i++)
+			{
+				metres[i] += 1;
+			}
+			int changed = ground.Edit(feet, metres);
+			for (int i = 0; i < metres.Length; i++)
+			{
+				metres[i] -= 1;
+			}
+			return changed;
+		}
+
+		/// The layout's edits on a ring's height grid when it loads, as a planet's shape takes them in its height pass, so
+		/// the ground and its colliders carry them too
+		public static void EditGround(RingGrid grid, RingStrip space, string bodyName)
+		{
+			LayoutGround ground = LayoutGround.Read(bodyName, 1);
+			if (ground == null || !ground.AnyEdits)
+			{
+				return;
+			}
+			Vector3[] feet = new Vector3[RingGrid.VertsAlong * RingGrid.VertsAcross];
+			for (int chunk = 0; chunk < space.Chunks; chunk++)
+			{
+				float[] metres = grid.Chunk(chunk);
+				for (int i = 0; i < RingGrid.VertsAlong; i++)
+				{
+					for (int j = 0; j < RingGrid.VertsAcross; j++)
+					{
+						feet[i * RingGrid.VertsAcross + j] = space.ToLocal(space.Wrap(grid.S(chunk, i)), grid.A(j), 0);
+					}
+				}
+				EditMetres(ground, feet, metres);
+			}
+		}
 
 		public float EdgeReach => 300;
 

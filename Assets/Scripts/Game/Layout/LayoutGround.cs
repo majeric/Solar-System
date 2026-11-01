@@ -185,6 +185,9 @@ namespace Layout
 			}
 		}
 
+		/// Whether any cell has an edit on it
+		public bool AnyEdits => touched != null && System.Array.IndexOf(touched, true) >= 0;
+
 		/// Every railway portal on the planet, in the plan's order (test sites and renders), or none before the layout loads
 		public IEnumerable<PadEdit> Portals()
 		{
@@ -226,7 +229,7 @@ namespace Layout
 			{
 				return 0;
 			}
-			float baseRadius = cells.Seeds[0].magnitude;
+			float baseLevel = cells.Surface.Level(cells.Seeds[0]);
 			List<PadEdit> noPads = new List<PadEdit>();
 			List<LineEdit> noLines = new List<LineEdit>();
 			int changed = 0;
@@ -236,9 +239,9 @@ namespace Layout
 				{
 					return count;
 				}
-				Vector3 point = directions[i].normalized * baseRadius;
+				Vector3 point = cells.Surface.At(cells.Surface.Foot(directions[i]), baseLevel);
 				int c = cells.CellAt(point);
-				if (!touched[c])
+				if (c < 0 || !touched[c])
 				{
 					return count;
 				}

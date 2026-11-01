@@ -22,6 +22,9 @@ namespace FairWeather
 		private static readonly int SteepHighId = Shader.PropertyToID("_SteepHigh");
 		private static readonly int SteepLowId = Shader.PropertyToID("_SteepLow");
 
+		/// The body whose layout's edits this ground takes
+		private const string RingBody = "Fair Weather";
+
 		public TextAsset heightGrid;
 		public TextAsset colourGrid;
 		[Tooltip("What the painted ground is, for the shader: path weight, crop weight, crop index")]
@@ -111,6 +114,10 @@ namespace FairWeather
 		{
 			_chunks ??= new GameObject[Space.Chunks];
 			_height = heightGrid ? RingGrid.Load(Space, heightGrid.bytes) : null;
+			if (_height != null && Space is RingStrip ring)
+			{
+				Layout.StripHost.EditGround(_height, ring, RingBody);
+			}
 			_colour = colourGrid ? RingGrid.Load(Space, colourGrid.bytes) : null;
 			_ground = groundGrid ? RingGrid.Load(Space, groundGrid.bytes) : null;
 		}
