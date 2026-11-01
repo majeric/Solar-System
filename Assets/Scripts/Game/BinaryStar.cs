@@ -5,9 +5,9 @@ using UnityEngine;
 /// further out than 2.3 times the outermost planet's orbit for a companion this light (Holman and Wiegert 1999:
 /// planets are stable within about 0.44 of the stars' separation when the companion has 8% of the pair's mass). The
 /// outermost bodies here orbit at 6,600 km, so the companion orbits at 20,000 km, once every 16 days or so; its tug on
-/// the Sleeping Giant is under 1% of the sun's. It's made at load from a copy of the sun, smaller and red, joins the
-/// n-body simulation, and lights the scene faintly (no shadows) from its own direction: as a real red dwarf this far
-/// off it's a bright red star in the sky, not a second daylight.
+/// the Sleeping Giant is under 1% of the sun's. It's made at load from a copy of the sun, smaller and red, and joins the
+/// n-body simulation. As a real red dwarf this far off it's a bright red star in the sky, not a second daylight: its
+/// faint light at night is SecondLight's.
 public class BinaryStar : MonoBehaviour
 {
 	private static readonly int CentreColourId = Shader.PropertyToID("_CentreColour");
@@ -25,12 +25,8 @@ public class BinaryStar : MonoBehaviour
 	public Color centreColour = new(1f, 0.52f, 0.3f);
 	public Color limbColour = new(0.75f, 0.14f, 0.04f);
 	public Color haloColour = new(1f, 0.38f, 0.2f);
-	[Tooltip("How strongly its light reaches the planets (no shadows)")]
-	public float lightIntensity = 0.06f;
 
-	private Transform _star;
 	private MeshFilter _sunFilter, _starFilter;
-	private Light _light;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -142,20 +138,6 @@ public class BinaryStar : MonoBehaviour
 		}
 
 		NBodySimulation.Add(star);
-		_star = copy.transform;
-
-		// Its light: faint and red, from its own direction, no shadows
-		GameObject lightObject = new GameObject(starName + " Light");
-		_light = lightObject.AddComponent<Light>();
-		_light.type = LightType.Directional;
-		_light.color = haloColour;
-		_light.intensity = lightIntensity;
-		_light.shadows = LightShadows.None;
-		Light sunLight = sun.GetComponentInChildren<SunShadowCaster>(true)?.GetComponent<Light>();
-		if (sunLight)
-		{
-			_light.cullingMask = sunLight.cullingMask;
-		}
 	}
 
 	private void LateUpdate()
@@ -164,11 +146,5 @@ public class BinaryStar : MonoBehaviour
 		{
 			_starFilter.sharedMesh = _sunFilter.sharedMesh;
 		}
-		Camera cam = Camera.main;
-		if (!_light || !_star || !cam)
-		{
-			return;
-		}
-		_light.transform.rotation = Quaternion.LookRotation(cam.transform.position - _star.position);
 	}
 }
