@@ -114,7 +114,7 @@ namespace Layout
 		}
 
 		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, WorldRoutes routes,
-			StreetSettings settings, ClaimRules rules = null, WorldLanes lanes = null)
+			StreetSettings settings, ClaimRules rules = null, WorldLanes lanes = null, WorldCorridors corridors = null)
 		{
 			rules ??= ClaimRules.Default;
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
@@ -168,8 +168,14 @@ namespace Layout
 					continue;
 				}
 
-				// A station's cell is one level bench at the track's height there, with no plots
+				// A station's cell has no plots, and its ground stays its own but for a bench round the platform (PlatformBench);
+				// the capital's stands on the space elevator's base, one level floor at the base's own height
 				int station = routes != null ? System.Array.IndexOf(routes.Stations, c) : -1;
+				if (station >= 0 && corridors != null && settlements.Places[s].kind != SettlementKind.Capital)
+				{
+					PlatformBenches(c, cells, corridors, benches);
+					continue;
+				}
 				if (station >= 0)
 				{
 					Vector3[] level = new Vector3[block.Count];
@@ -242,6 +248,127 @@ namespace Layout
 			}
 			return new WorldStreets(settings, paths.ToArray(), plots.ToArray(), benches.ToArray());
 		}
+
+		/// A bench at each line's end at a station. Levelled from the track as RailAlignment left it, not the routing's stored
+		/// height, which was as much as 21 m off it. A whole cell at that level was a cliff round it (Majeric, 2026-11-01: "bench
+		/// option 1"), so only a strip along the line: it holds a platform either side and a terminus's, and the railway's own
+		/// earthworks carry the ground back to natural beyond it
+		private static void PlatformBenches(int cell, WorldCells cells, WorldCorridors corridors, List<Bench> benches)
+		{
+			foreach (Corridor line in corridors.Corridors)
+			{
+				if (line.track == null)
+				{
+					continue;
+				}
+				int last = line.points.Length - 1;
+				if (line.startStation && cells.CellAt(line.points[0]) == cell)
+				{
+					PlatformBench(line, false, cells, benches);
+				}
+				if (line.endStation && cells.CellAt(line.points[last]) == cell)
+				{
+					PlatformBench(line, true, cells, benches);
+				}
+			}
+		}
+
+		/// One strip from a line's end at a station on along it, given to every cell it reaches, as a cell asks only its own
+		/// benches. The platform stands on the line's outside of what curve there is, so either side
+		private static void PlatformBench(Corridor line, bool last, WorldCells cells, List<Bench> benches)
+		{
+			int n = line.points.Length;
+			Vector3 Point(int k) => line.points[last ? n - 1 - k : k];
+			Vector3 first = Point(0);
+			float radius = first.magnitude;
+			Vector3 Across(Vector3 at, Vector3 along) => Vector3.Cross(at.normalized, along).normalized * PlatformBenchHalf;
+			Vector3 back = first - (Point(1) - first).normalized * PlatformBenchBack;
+			List<Vector3> left = new List<Vector3> { back + Across(back, Point(1) - first) };
+			List<Vector3> right = new List<Vector3> { back - Across(back, Point(1) - first) };
+			float along = 0;
+			for (int k = 0; k < n && along < PlatformBenchReach; k++)
+			{
+				Vector3 at = Point(k);
+				Vector3 ahead = Point(Mathf.Min(k + 1, n - 1)) - Point(Mathf.Max(k - 1, 0));
+				left.Add(at + Across(at, ahead));
+				right.Add(at - Across(at, ahead));
+				along += k + 1 < n ? Vector3.Distance(at, Point(k + 1)) : PlatformBenchReach;
+			}
+			right.Reverse();
+			left.AddRange(right);
+			Vector3[] corners = new Vector3[left.Count];
+			HashSet<int> reached = new HashSet<int>();
+			for (int i = 0; i < corners.Length; i++)
+			{
+				corners[i] = left[i].normalized * radius;
+				reached.Add(cells.CellAt(corners[i]));
+			}
+			float level = line.track[last ? n - 1 : 0];
+			reached.UnionWith(WorldGroundEdits.Reached(cells, back, first, PlatformBenchHalf + BenchBank));
+			along = 0;
+			for (int k = 0; k + 1 < n && along < PlatformBenchReach; k++)
+			{
+				reached.UnionWith(WorldGroundEdits.Reached(cells, Point(k), Point(k + 1), PlatformBenchHalf + BenchBank));
+				along += Vector3.Distance(Point(k), Point(k + 1));
+			}
+			foreach (int cell in reached)
+			{
+				benches.Add(new Bench { cell = cell, level = level, corners = corners });
+			}
+		}
+
+		/// A platform bench's half width (m): a platform reaches 8.35 m from the track, and a little past it; how far along the
+		/// line it runs from its end (m): a terminus's platform stands 34 m in (LayoutRailway.TrainReach), 45 m to the foot of
+		/// its ramp; and how far back past the end (m)
+		private const float PlatformBenchHalf = 10, PlatformBenchReach = 79, PlatformBenchBack = 10;
+
+		/// What the benches round a point make of its ground, or NaN if none reaches it. On a bench the ground is its level.
+		/// Off it the ground goes back to natural at the railway's own slope, as a cutting's face or an embankment's side do:
+		/// a fixed bank left a viaduct's station on a block with sheer sides (Majeric, 2026-11-01). Its width is whatever the
+		/// height asks, up to BenchBank
+		public static float BenchGround(IEnumerable<(Vector2[] corners, float level)> benches, Vector2 local, float ground, float sideSlope)
+		{
+			float nearest = BenchBank;
+			float level = float.NaN;
+			foreach ((Vector2[] corners, float height) in benches)
+			{
+				float outside = Inside(corners, local) ? 0 : FromEdge(corners, local);
+				if (outside <= nearest)
+				{
+					nearest = outside;
+					level = height;
+				}
+			}
+			if (float.IsNaN(level))
+			{
+				return float.NaN;
+			}
+			float rise = nearest / sideSlope;
+			return ground > level ? Mathf.Min(ground, level + rise) : Mathf.Max(ground, level - rise);
+		}
+
+		/// As BenchGround, from benches on the planet: a cell's, whose seed gives the frame
+		public static float BenchGround(Vector3 seed, Vector3 point, List<Bench> benches, float ground, float sideSlope)
+		{
+			if (benches == null)
+			{
+				return float.NaN;
+			}
+			List<(Vector2[] corners, float level)> frames = new List<(Vector2[], float)>(benches.Count);
+			foreach (Bench bench in benches)
+			{
+				Vector2[] corners = new Vector2[bench.corners.Length];
+				for (int i = 0; i < corners.Length; i++)
+				{
+					corners[i] = CellPlan.ToLocal(seed, bench.corners[i]);
+				}
+				frames.Add((corners, bench.level));
+			}
+			return BenchGround(frames, CellPlan.ToLocal(seed, point), ground, sideSlope);
+		}
+
+		/// How far from a bench its slope reaches (m): 22 m of height at the usual 1 in 2. Past that the ground is its own
+		public const float BenchBank = 45;
 
 		/// Each cell's benches
 		public List<Bench>[] BenchesByCell(WorldCells cells)

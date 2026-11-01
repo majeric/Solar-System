@@ -33,7 +33,6 @@ namespace Layout
 
 		/// Each cell's benches' corners in the cell's own frame, worked out once, with their levels
 		private static List<(Vector2[] corners, float level)>[] benchFrames;
-		private static List<Vector3>[] outlines;
 		private static bool[] touched;
 
 		/// The ground under the ways (WaySeats), by cell: made last, over every other edit
@@ -126,7 +125,6 @@ namespace Layout
 					benchFrames[c].Add((local, bench.level));
 				}
 			}
-			outlines = edits.OutlineByCell(cells, settlements);
 			string seatPath = $"{Folder}/{bodyName} Way Seats.bytes";
 			seats = System.IO.File.Exists(seatPath) ? WaySeats.FromBytes(System.IO.File.ReadAllBytes(seatPath)).ByCell(cells) : new List<WaySeat>[cells.Count];
 			touched = new bool[cells.Count];
@@ -203,7 +201,6 @@ namespace Layout
 			float baseRadius = cells.Seeds[0].magnitude;
 			List<PadEdit> noPads = new List<PadEdit>();
 			List<LineEdit> noLines = new List<LineEdit>();
-			List<Vector3> noOutline = new List<Vector3>();
 			int changed = 0;
 			System.Threading.Tasks.Parallel.For(0, directions.Length, () => 0, (i, _, count) =>
 			{
@@ -218,24 +215,8 @@ namespace Layout
 					return count;
 				}
 				float ground = (heights[i] - 1) * radius;
-				float level = float.NaN;
-				float fromEdge = 0;
-				if (benchFrames[c] != null)
-				{
-					Vector2 local = CellPlan.ToLocal(cells.Seeds[c], point);
-					foreach ((Vector2[] corners, float benchLevel) in benchFrames[c])
-					{
-						if (WorldStreets.Inside(corners, local))
-						{
-							level = benchLevel;
-							fromEdge = WorldStreets.FromEdge(corners, local);
-							break;
-						}
-					}
-				}
-				float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[c] ?? noOutline, edits.Settings.EdgeBlend) *
-				                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
-				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+				float level = benchFrames[c] != null ? WorldStreets.BenchGround(benchFrames[c], CellPlan.ToLocal(cells.Seeds[c], point), ground, edits.Settings.SideSlope) : float.NaN;
+				float height = WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				if (seats[c] != null)
 				{
 					float seated = WaySeats.Apply(point, height, ground, seats[c]);

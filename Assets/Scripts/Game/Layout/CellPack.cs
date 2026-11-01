@@ -277,24 +277,8 @@ namespace Layout
 				pads.Add(PortalEdit(portal));
 			}
 			Vector3 point = ToWorld(local);
-			List<Vector3> edge = new List<Vector3>(outline.Count);
-			foreach (Vector2 p in outline)
-			{
-				edge.Add(ToWorld(p));
-			}
-			float level = float.NaN;
-			float fromEdge = 0;
-			foreach (CellBench bench in benches)
-			{
-				if (WorldStreets.Inside(bench.corners, local))
-				{
-					level = bench.level;
-					fromEdge = WorldStreets.FromEdge(bench.corners, local);
-					break;
-				}
-			}
-			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend) * WorldGroundEdits.Bank(fromEdge, settings.BankWidth);
-			return WorldGroundEdits.Edited(point, ground, level, weight, lines, pads, settings.PadFlat, settings.SideSlope);
+			float level = WorldStreets.BenchGround(benches.ConvertAll(bench => (bench.corners, bench.level)), local, ground, settings.SideSlope);
+			return WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines, pads, settings.PadFlat, settings.SideSlope);
 		}
 
 		/// A portal as the ground edit it is

@@ -648,8 +648,6 @@ namespace Layout
 			List<(LineEdit piece, int line, int first)>[] byCell = edits.ByCell(cells);
 			List<PadEdit>[] pads = edits.PadsByCell(cells);
 			List<PadEdit> noPads = new List<PadEdit>();
-			List<Vector3>[] outlines = edits.OutlineByCell(cells, settlements);
-			List<Vector3> noOutline = new List<Vector3>();
 			List<Bench>[] benches = streets.BenchesByCell(cells);
 			float[,] before = new float[size, size];
 			float[,] after = new float[size, size];
@@ -670,10 +668,8 @@ namespace Layout
 						}
 					}
 					before[x, y] = ground;
-					float level = WorldStreets.LevelAt(cells.Seeds[cell], point, benches[cell], out float fromEdge);
-					float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[cell] ?? noOutline, edits.Settings.EdgeBlend) *
-					                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
-					after[x, y] = WorldGroundEdits.Edited(point, ground, level, weight, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+					float level = WorldStreets.BenchGround(cells.Seeds[cell], point, benches[cell], ground, edits.Settings.SideSlope);
+					after[x, y] = WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				}
 			});
 			float low = float.PositiveInfinity;
