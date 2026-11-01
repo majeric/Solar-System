@@ -10,7 +10,10 @@ namespace World
 	/// The front cab drives it ahead along the line, the back cab back; pressed again, it stops at the next station if
 	/// one is near enough to brake for, else where it can. No timetable and no other trains (Majeric, 2026-10-22: the
 	/// passenger cars are "started and stopped by the player, that way you don't have to keep track of them in the
-	/// sim").
+	/// sim"). At a standing train each cab offers the stations it can reach that way, on its own line or on through the
+	/// switches onto others (Majeric, 2026-10-31: "Trains don't give me a destination option there are multiple options"):
+	/// the wheel chooses, F goes, and it runs there on a line made for the trip (LayoutRailway.Network.Journey) and stops at
+	/// the platform, reversing at stations on the way if it must.
 	///
 	/// Each car rides as the monorail's cars do: its own kinematic rigidbody (a MonorailCar, which the astronaut already
 	/// takes as ground and frame) moved each physics step to its place on the line, carried by the planet's end-of-step
@@ -54,11 +57,28 @@ namespace World
 		private CelestialBody _body;
 		private bool _placed;
 		private bool _stopping;
+		/// The stop it is running to, whatever the driver chose at the cab
+		private RailStop _destination;
+		/// The station it is going on to after reversing at _destination, the way it will set off, and how long it waits (s)
+		private string _onward;
+		private int _turnTo;
+		private float _turning;
+		private RailLine _homeLine;
+		private RailStop _homeStop;
+		/// What each cab offers (front, rear) and which is chosen, for the line and place the train stands at
+		private readonly List<LayoutRailway.Destination>[] _choices = new List<LayoutRailway.Destination>[2];
+		private readonly int[] _chosen = new int[2];
+		private RailLine _choicesLine;
+		private float _choicesS;
+		private static readonly List<LayoutRailway.Destination> NoChoices = new();
 		private readonly List<Mesh> _meshes = new();
 		private PlayerController _player;
 		private Collider[] _playerColliders;
 		private readonly HashSet<Collider> _ignored = new();
-		private static readonly Collider[] Near = new Collider[256];
+		private static readonly Collider[] Near = new Collider[1024];
+
+		/// How far above the rails the train's shield looks for what it's passing through (m): the deepest cut the plan leaves unmade
+		private const float ShieldReach = 150;
 		private readonly List<(Transform Door, Vector3 Shut, Vector3 Slide, BoxCollider Block)> _doors = new();
 		private readonly List<Light> _lamps = new();
 		private float _open = 1;
@@ -66,6 +86,12 @@ namespace World
 		/// The walk-in train's graph (TrainGraphs.GraphName), and how long its doors take to slide (s)
 		private const string GraphPath = "Assets/GeometryNodes/World/Rail/Rail Train Walk-in.asset";
 		private const float DoorTime = 1.5f, LightReach = 60;
+
+		/// How far from a stop the train counts as at its platform (m): half a platform (PlatformHalf in RailGraphs.Stations)
+		private const float PlatformReach = 38;
+
+		/// How long it stands at a station where it reverses (s)
+		private const float TurnTime = 4;
 
 		/// Builds the train standing at a stop
 		public static RailTrain Make(RailNetwork network, RailLine line, RailStop stop)
@@ -79,6 +105,8 @@ namespace World
 			train.Line = line;
 			train.S = stop.S;
 			train.StoppingAt = stop;
+			train._homeLine = line;
+			train._homeStop = stop;
 			// Shifted with the floating origin like everything else: left out, the train stayed behind at each shift,
 			// was put back by a teleport that zeroes the car's velocity for a step, and the astronaut standing in it was
 			// left at rest while the car's walls came on at the planet's 400 m/s (the second ride, 2026-10-24)
@@ -116,10 +144,7 @@ namespace World
 		/// cars by where each piece stands
 		private void BuildBody()
 		{
-			GeometryGraph graph = null;
-#if UNITY_EDITOR
-			graph = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(GraphPath);
-#endif
+			GeometryGraph graph = GameAssets.Load<GeometryGraph>(GraphPath);
 			if (!graph)
 			{
 				Debug.LogWarning("Railways: no walk-in train graph at " + GraphPath);
@@ -326,7 +351,7 @@ namespace World
 		/// astronaut is near (real lamps are few)
 		private void Update()
 		{
-			bool atStation = Direction == 0 && StoppingAt != null;
+			bool atStation = Direction == 0 && StoppingAt != null && _onward == null;
 			_open = Mathf.MoveTowards(_open, atStation ? 1 : 0, Time.deltaTime / DoorTime);
 			foreach ((Transform door, Vector3 shut, Vector3 slide, BoxCollider block) in _doors)
 			{
@@ -354,8 +379,18 @@ namespace World
 		/// What a cab says
 		public string Message(int direction)
 		{
+			if (_onward != null && Direction == 0)
+			{
+				return $"Press F to stop here (reversing for {_onward})";
+			}
+
 			if (Direction == 0)
 			{
+				if (Choices(direction).Count > 0)
+				{
+					return $"Press F to drive to {Choice(direction).Name}";
+				}
+
 				RailStop next = NextStop(direction, 0);
 				if (Room(direction) < 10)
 				{
@@ -376,12 +411,118 @@ namespace World
 			}
 
 			RailStop ahead = NextStop(direction, 1);
-			return ahead != null ? $"Press F to stop at {ahead.Name}" : "Press F to stop";
+			string going = _onward ?? _destination?.Name;
+			if (_destination != null && ahead == _destination)
+			{
+				return $"Going to {going}";
+			}
+
+			string stop = CanStopAt(ahead) ? $"Press F to stop at {ahead.Name}" : "Press F to stop";
+			return going != null ? $"{stop} (going to {going})" : stop;
+		}
+
+		/// The stations a cab offers, nearest first; none while the train is moving
+		public IReadOnlyList<LayoutRailway.Destination> Choices(int direction)
+		{
+			if (Direction != 0 || Travelling || _network.Routes == null)
+			{
+				return NoChoices;
+			}
+
+			if (_choicesLine != Line || !Mathf.Approximately(_choicesS, S))
+			{
+				_choicesLine = Line;
+				_choicesS = S;
+				_choices[0] = _choices[1] = null;
+				_chosen[0] = _chosen[1] = 0;
+			}
+
+			int cab = direction > 0 ? 0 : 1;
+			return _choices[cab] ??= _network.Routes.Destinations(Line, S, direction, PlatformHere()?.Name);
+		}
+
+		/// Whether it is standing at a station only to reverse, on its way to another
+		public bool Travelling => _onward != null;
+
+		/// Which of a cab's stations is chosen
+		public int Chosen(int direction) => _chosen[direction > 0 ? 0 : 1];
+
+		private LayoutRailway.Destination Choice(int direction) => Choices(direction)[Chosen(direction)];
+
+		/// Steps a cab's choice along its list, stopping at the ends
+		public void Choose(int direction, int steps)
+		{
+			int count = Choices(direction).Count;
+			if (count > 0)
+			{
+				_chosen[direction > 0 ? 0 : 1] = Mathf.Clamp(Chosen(direction) + steps, 0, count - 1);
+			}
+		}
+
+		/// A cab's F: off to the chosen station; with nowhere to choose, or moving, as Press
+		public void Go(int direction)
+		{
+			if (Direction == 0 && Choices(direction).Count > 0)
+			{
+				Depart(direction, Choice(direction));
+			}
+			else
+			{
+				Press(direction);
+			}
+		}
+
+		/// Sets off that way for a station, onto a line made for the trip
+		public void Depart(int direction, LayoutRailway.Destination to)
+		{
+			if (Direction != 0)
+			{
+				return;
+			}
+
+			RailLine journey = _network.Routes.Journey(Line, S, direction, to, out float s, out RailStop stop);
+			journey.Speeds(Cruise, Brake * 0.8f);
+			Line = journey;
+			S = s;
+			Direction = direction;
+			_stopping = false;
+			_destination = stop;
+			_onward = to.Reverses ? to.Name : null;
+			StoppingAt = null;
+		}
+
+		/// Sets off back out of a station it reversed at, on towards where it was going
+		private void TurnOnward()
+		{
+			string name = _onward;
+			_onward = null;
+			foreach (LayoutRailway.Destination to in _network.Routes.Destinations(Line, S, _turnTo, PlatformHere()?.Name))
+			{
+				if (to.Name == name)
+				{
+					Depart(_turnTo, to);
+					return;
+				}
+			}
+		}
+
+		/// Back on its first line at its first station (tests)
+		public void Home()
+		{
+			Line = _homeLine;
+			StoppingAt = _homeStop;
+			Stand(_homeStop.S);
 		}
 
 		/// A cab's F: start that way, or ask to stop
 		public void Press(int direction)
 		{
+			if (Direction == 0 && _onward != null)
+			{
+				_onward = null;
+				return;
+			}
+
 			if (Direction == 0)
 			{
 				if (Room(direction) >= 10)
@@ -396,11 +537,40 @@ namespace World
 
 			if (Direction == direction && !_stopping)
 			{
-				_stopping = true;
 				RailStop next = NextStop(direction, 1);
-				float braking = Speed * Speed / (2 * Brake);
-				StoppingAt = next != null && Mathf.Abs(next.S - S) >= braking && Mathf.Abs(next.S - S) < braking + 1200 ? next : null;
+				// (the next stop is where it is going: it will stop there anyway)
+				if (next != null && next == _destination)
+				{
+					return;
+				}
+
+				_stopping = true;
+				_destination = null;
+				_onward = null;
+				StoppingAt = CanStopAt(next) ? next : null;
 			}
+		}
+
+		/// Whether a stop is near enough ahead to run on to, and far enough to brake for
+		private bool CanStopAt(RailStop stop)
+		{
+			float braking = Speed * Speed / (2 * Brake);
+			return stop != null && Mathf.Abs(stop.S - S) >= braking && Mathf.Abs(stop.S - S) < braking + 1200;
+		}
+
+		/// The stop whose platform the train stands at, or null: however it came to rest, the end of the line or a
+		/// stop asked for too late, the doors go by where it is
+		private RailStop PlatformHere()
+		{
+			foreach (RailStop stop in Line.Stops)
+			{
+				if (Mathf.Abs(stop.S - S) <= PlatformReach)
+				{
+					return stop;
+				}
+			}
+
+			return null;
 		}
 
 		/// The next stop that way, at least so far off (m)
@@ -439,6 +609,12 @@ namespace World
 		{
 			if (Direction == 0)
 			{
+				_turning -= dt;
+				if (_onward != null && _turning <= 0)
+				{
+					TurnOnward();
+				}
+
 				return;
 			}
 
@@ -447,6 +623,10 @@ namespace World
 			if (_stopping && StoppingAt != null)
 			{
 				left = Mathf.Min(left, (StoppingAt.S - S) * Direction);
+			}
+			else if (_destination != null)
+			{
+				left = Mathf.Min(left, (_destination.S - S) * Direction);
 			}
 
 			float allowed = Mathf.Sqrt(2 * Brake * Mathf.Max(0, left));
@@ -462,8 +642,12 @@ namespace World
 			if (Speed < 0.05f && (left < 0.5f || _stopping))
 			{
 				Speed = 0;
+				_turnTo = -Direction;
+				_turning = TurnTime;
 				Direction = 0;
 				_stopping = false;
+				_destination = null;
+				StoppingAt = PlatformHere();
 			}
 		}
 
@@ -474,6 +658,8 @@ namespace World
 			Speed = 0;
 			Direction = 0;
 			_stopping = false;
+			_destination = null;
+			_onward = null;
 			_placed = false;
 		}
 
@@ -541,7 +727,9 @@ namespace World
 			{
 				MonorailCar car = _cars[k];
 				float ahead = k == 0 ? 12 : k == 2 ? -12 : 0;
-				int n = Physics.OverlapBoxNonAlloc(car.ToWorld(new Vector3(0, 2.2f, ahead)), new Vector3(1.8f, 1.6f, 13 + Mathf.Abs(ahead)), Near, car.Body.rotation, ~0,
+				// (tall, up to ShieldReach: a mesh only overlaps where its surface passes through, so a box the height of the car, wholly
+				// under a hillside the line runs beneath, found nothing, and the hill threw the astronaut out through the roof)
+				int n = Physics.OverlapBoxNonAlloc(car.ToWorld(new Vector3(0, ShieldReach / 2, ahead)), new Vector3(1.8f, ShieldReach / 2, 13 + Mathf.Abs(ahead)), Near, car.Body.rotation, ~0,
 					QueryTriggerInteraction.Ignore);
 				for (int i = 0; i < n; i++)
 				{
@@ -725,11 +913,90 @@ namespace World
 		}
 	}
 
-	/// A train's cab: F starts the train that way, or stops it
+	/// A train's cab: the wheel chooses a station, F starts the train that way for it, or stops it
 	public class RailCab : Interactable
 	{
 		public RailTrain train;
 		public int direction = 1;
+
+		/// How many stations the list shows at once, how often the prompt is brought up to date (s)
+		private const int ListRows = 7;
+		private const float PromptEvery = 0.25f;
+
+		/// The cab the astronaut is at, with stations to choose from, for the HUD's list
+		public static RailCab Showing { get; private set; }
+		public string ListTitle { get; private set; }
+		public readonly List<(string text, bool warn)> ListRowsText = new();
+
+		private float _nextPrompt;
+		private int _listed = -1;
+		private IReadOnlyList<LayoutRailway.Destination> _listedFrom;
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Showing = null;
+		}
+
+		protected override void Update()
+		{
+			base.Update();
+			IReadOnlyList<LayoutRailway.Destination> choices = train && Aimed == this ? train.Choices(direction) : null;
+			if (choices == null || choices.Count == 0)
+			{
+				if (Showing == this)
+				{
+					Showing = null;
+				}
+			}
+			else
+			{
+				Showing = this;
+				float wheel = Time.timeScale > 0 ? Input.mouseScrollDelta.y : 0;
+				if (wheel != 0)
+				{
+					train.Choose(direction, wheel < 0 ? 1 : -1);
+					_nextPrompt = 0;
+				}
+
+				List(choices);
+			}
+
+			if (train && Aimed == this && Time.unscaledTime >= _nextPrompt)
+			{
+				_nextPrompt = Time.unscaledTime + PromptEvery;
+				GameUI.DisplayInteractionInfo(train.Message(direction));
+			}
+		}
+
+		protected override void OnDisable()
+		{
+			base.OnDisable();
+			if (Showing == this)
+			{
+				Showing = null;
+			}
+		}
+
+		/// The list's rows, a window round the chosen station, made again only when it changes
+		private void List(IReadOnlyList<LayoutRailway.Destination> choices)
+		{
+			int chosen = train.Chosen(direction);
+			if (chosen == _listed && choices == _listedFrom)
+			{
+				return;
+			}
+
+			_listed = chosen;
+			_listedFrom = choices;
+			ListTitle = $"Destinations  {chosen + 1} of {choices.Count}";
+			ListRowsText.Clear();
+			int first = Mathf.Clamp(chosen - ListRows / 2, 0, Mathf.Max(0, choices.Count - ListRows));
+			for (int i = first; i < Mathf.Min(choices.Count, first + ListRows); i++)
+			{
+				ListRowsText.Add(($"{(i == chosen ? "> " : "   ")}{choices[i].Name}  {choices[i].Distance / 1000:F1} km", false));
+			}
+		}
 
 		protected override void ShowInteractMessage()
 		{
@@ -747,7 +1014,7 @@ namespace World
 				return;
 			}
 
-			train.Press(direction);
+			train.Go(direction);
 			GameUI.DisplayInteractionInfo(train.Message(direction));
 		}
 
@@ -784,6 +1051,9 @@ namespace World
 		}
 
 		protected override bool Holds => Occupied == this;
+
+		/// Looked at like every seat (Interactable.SeatPoint): the eye is the seat's, whichever way it was last turned
+		protected override Transform SeatPoint => eye;
 
 		protected override void ShowInteractMessage()
 		{

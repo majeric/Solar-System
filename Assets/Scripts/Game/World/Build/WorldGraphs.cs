@@ -6,8 +6,7 @@ using UnityEngine;
 namespace World
 {
 	/// Finds the graph for a plan's kit piece by name, and the inputs a plot hands it. Saved graph assets come from the
-	/// kit catalogue's paths (the editor's asset database for now: a player build will need them in Resources); the
-	/// province forms that exist only as builder code are made in memory by the editor's provider
+	/// kit catalogue's paths (GameAssets, in the editor and in a build); the province forms that exist only as builder code are made in memory by the editor's provider
 	/// (WorldGraphsEditor). A piece with no graph comes back null and is built as a labelled stand-in.
 	public static class WorldGraphs
 	{
@@ -29,12 +28,11 @@ namespace World
 
 			GeometryGraph graph = null;
 			KitItem item = KitCatalogue.Find(piece);
-#if UNITY_EDITOR
 			if (item != null && item.Source == KitSource.GraphAsset)
 			{
-				graph = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(item.Path);
+				graph = GameAssets.Load<GeometryGraph>(item.Path);
 			}
-#endif
+
 			if (!graph && EditorProvider != null)
 			{
 				try

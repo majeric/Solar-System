@@ -12,7 +12,7 @@ namespace World
 	/// goes through the switch and round the leg (Majeric, 2026-10-30: "trains can't make those kinds of turns")
 	public static class LayoutRailway
 	{
-		private const string Folder = "Assets/Generated/Layout";
+		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
 		/// A stretch steeper than this is one of the routes' rack lines: a train doesn't run on it, so no line takes it
 		private const float RackGrade = 0.12f;
@@ -27,8 +27,18 @@ namespace World
 		/// end of the rails
 		public const float TrainReach = 34;
 
+		/// A train this near a meeting (m) is at it, for choosing the way on: a terminus's train stands TrainReach inside the
+		/// line's last sample, and that is up to a sample short of the meeting
+		private const float MeetingReach = TrainReach + 2 * RailLine.Spacing;
+
+		/// What reversing at a station counts for against a longer way round (m)
+		private const float ReverseCost = 500;
+
+		/// Past a station a platform's stop is looked for this far either way along a journey (samples)
+		private const int PlatformSearch = 16;
+
 		/// One way out of a meeting along a stretch
-		private sealed class End
+		public sealed class End
 		{
 			public int Corridor;
 			public bool Last;
@@ -36,29 +46,275 @@ namespace World
 			public Meeting Meeting;
 		}
 
-		private sealed class Meeting
+		public sealed class Meeting
 		{
 			public Vector3 At;
 			public readonly List<End> Ends = new List<End>();
 			public string Station;
 		}
 
+		/// A station a train can run to from where it stands: the shortest way there, which may change lines at meetings
+		public sealed class Destination
+		{
+			public string Name;
+			/// How far by rail (m)
+			public float Distance;
+			/// Where the search reached it, and the first station on the way where the train stops to reverse (itself if none)
+			internal Step Reached, Stop;
+
+			/// Whether the train reverses at a station on the way
+			public bool Reverses => Stop != Reached;
+		}
+
+		/// One stretch of a search over the network: left by Left, arriving at Meeting by Arrived, with Back behind the train
+		/// there. The first step is where the train starts, with no stretch. Turned: it reversed at the meeting before
+		internal sealed class Step
+		{
+			public End Left, Arrived;
+			public Meeting Meeting;
+			public Vector3 Back;
+			public float Distance;
+			public Step Before;
+			public bool Turned;
+		}
+
 		/// What a walk over the network needs to know
-		private sealed class Network
+		public sealed class Network
 		{
 			public WorldCorridors Corridors;
 			public WorldGroundEdits Edits;
 			public List<Meeting> Meetings;
 			public Dictionary<End, Meeting> Far;
 			public HashSet<int> Taken;
+			/// The rack stretches, which no train runs on
+			public HashSet<int> Racks;
+			/// Where each station's platform stands (the line's up there), by name: a station built by a line ending at it stands
+			/// a train's length inside that line, not at the meeting
+			public readonly Dictionary<string, Vector3> Platforms = new Dictionary<string, Vector3>();
 
 			public End Other(End end) => Far[end].Ends.Find(e => e.Corridor == end.Corridor && e.Last != end.Last);
 			public float Length(End end) => Corridors.Corridors[end.Corridor].points.Length * Corridors.Settings.Spacing;
+
+			/// The ways out of a meeting by a train that has `back` behind it: on the far side of that direction, as the lines
+			/// themselves are walked (Walk), so it runs through without reversing
+			private List<End> Ways(Meeting meeting, Vector3 back)
+			{
+				return meeting.Ends.FindAll(leave => !Racks.Contains(leave.Corridor) && Vector3.Dot(back, leave.Tangent) <= -0.9f);
+			}
+
+			/// Where a train's search starts: the meeting it stands at, else the next that way along its line, with which of the
+			/// line's stretch starts that is
+			private Step Start(RailLine line, float s, int direction, out int index)
+			{
+				int n = line.Way.Count;
+				index = -1;
+				float nearest = MeetingReach;
+				for (int k = 0; k <= n; k++)
+				{
+					if (Mathf.Abs(line.WayStart[k] - s) < nearest)
+					{
+						nearest = Mathf.Abs(line.WayStart[k] - s);
+						index = k;
+					}
+				}
+
+				for (int k = 0; k <= n && index < 0; k++)
+				{
+					int i = direction > 0 ? k : n - k;
+					if ((line.WayStart[i] - s) * direction > 0)
+					{
+						index = i;
+					}
+				}
+
+				Meeting meeting = index < n ? line.Way[index].Meeting : Other(line.Way[n - 1]).Meeting;
+				Vector3 along = index < n ? line.Way[index].Tangent : -Other(line.Way[n - 1]).Tangent;
+				return new Step { Meeting = meeting, Back = -direction * along, Distance = Mathf.Abs(line.WayStart[index] - s) };
+			}
+
+			/// Every station a train can reach setting off that way along its line, nearest first, each by its shortest way: the
+			/// lines are only names here, as the switches take it from one to another. Lines often join on the same side of a
+			/// station, a train having to reverse there; it can, as a station's straight is one track for a train's length
+			/// whichever way out (every pair of legs within 0.4 m over 68 m). `here` is the station it stands at
+			public List<Destination> Destinations(RailLine line, float s, int direction, string here)
+			{
+				List<Destination> found = new List<Destination>();
+				if (line.Way == null)
+				{
+					return found;
+				}
+
+				HashSet<string> named = new HashSet<string>();
+				if (here != null)
+				{
+					named.Add(here);
+				}
+
+				HashSet<End> walked = new HashSet<End>();
+				List<Step> frontier = new List<Step> { Start(line, s, direction, out int _) };
+				while (frontier.Count > 0)
+				{
+					Step step = frontier[0];
+					foreach (Step other in frontier)
+					{
+						if (other.Distance < step.Distance)
+						{
+							step = other;
+						}
+					}
+
+					frontier.Remove(step);
+					if (step.Before != null && !walked.Add(step.Arrived))
+					{
+						continue;
+					}
+
+					string station = step.Meeting.Station;
+					if (station != null && named.Add(station))
+					{
+						found.Add(Found(station, step));
+					}
+
+					foreach (End leave in Ways(step.Meeting, step.Back))
+					{
+						frontier.Add(Next(step, leave, false));
+					}
+
+					if (station != null && step.Before != null)
+					{
+						// (back the way it came too: a junction facing the other way is reached by going past it to a station)
+						foreach (End leave in Ways(step.Meeting, -step.Back))
+						{
+							frontier.Add(Next(step, leave, true));
+						}
+					}
+				}
+
+				return found;
+			}
+
+			private Step Next(Step from, End leave, bool turned)
+			{
+				End arrived = Other(leave);
+				return new Step
+				{
+					Left = leave, Arrived = arrived, Meeting = arrived.Meeting, Back = arrived.Tangent, Before = from, Turned = turned,
+					Distance = from.Distance + Length(leave) + (turned ? ReverseCost : 0),
+				};
+			}
+
+			private static Destination Found(string name, Step reached)
+			{
+				Step stop = reached;
+				for (Step step = reached; step.Before != null; step = step.Before)
+				{
+					if (step.Turned)
+					{
+						stop = step.Before;
+					}
+				}
+
+				return new Destination { Name = name, Distance = reached.Distance, Reached = reached, Stop = stop };
+			}
+
+			/// A line for one run: the line the train is on as far as the meeting it was choosing at, then the way to the first
+			/// stop and one stretch past it, so a train stops there with its nose on the rails. Built from the same stretches,
+			/// so what the train stands on stays put. Run back along the line it is built the other way on, so a train keeps
+			/// its front car ahead along the line; `along` is where the train stands on the new line
+			public RailLine Journey(RailLine line, float s, int direction, Destination to, out float along, out RailStop stop)
+			{
+				Start(line, s, direction, out int index);
+				List<End> route = new List<End>();
+				for (Step step = to.Stop; step.Left != null; step = step.Before)
+				{
+					route.Insert(0, step.Left);
+				}
+
+				int toMeeting = route.Count;
+				End past = null;
+				foreach (End leave in Ways(to.Stop.Meeting, to.Stop.Back))
+				{
+					if (past == null || Length(leave) > Length(past))
+					{
+						past = leave;
+					}
+				}
+
+				if (past != null)
+				{
+					route.Add(past);
+				}
+
+				List<End> way = new List<End>();
+				int here = index;
+				if (direction > 0)
+				{
+					way.AddRange(line.Way.GetRange(0, index));
+					toMeeting += index;
+					way.AddRange(route);
+				}
+				else
+				{
+					for (int i = route.Count - 1; i >= 0; i--)
+					{
+						way.Add(Other(route[i]));
+					}
+
+					here = way.Count;
+					toMeeting = past != null ? 1 : 0;
+					way.AddRange(line.Way.GetRange(index, line.Way.Count - index));
+				}
+
+				RailLine journey = Line($"To {to.Name}", way, this);
+				along = journey.WayStart[here] + s - line.WayStart[index];
+				foreach (RailStop platform in journey.Stops)
+				{
+					ToPlatform(journey, platform);
+				}
+
+				float target = journey.WayStart[toMeeting];
+				stop = null;
+				foreach (RailStop candidate in journey.Stops)
+				{
+					if (candidate.Name == to.Stop.Meeting.Station && (stop == null || Mathf.Abs(candidate.S - target) < Mathf.Abs(stop.S - target)))
+					{
+						stop = candidate;
+					}
+				}
+
+				return journey;
+			}
+
+			/// Moves a stop on a journey to the sample nearest its platform
+			private void ToPlatform(RailLine line, RailStop stop)
+			{
+				if (!Platforms.TryGetValue(stop.Name, out Vector3 up))
+				{
+					return;
+				}
+
+				int best = stop.Sample;
+				float nearest = float.MaxValue;
+				for (int i = Mathf.Max(0, stop.Sample - PlatformSearch); i <= Mathf.Min(line.Count - 1, stop.Sample + PlatformSearch); i++)
+				{
+					float d = (line.Up[i] - up).sqrMagnitude;
+					if (d < nearest)
+					{
+						nearest = d;
+						best = i;
+					}
+				}
+
+				stop.S = Mathf.Clamp(best * RailLine.Spacing, TrainReach, line.Length - TrainReach);
+				stop.Sample = Mathf.RoundToInt(stop.S / RailLine.Spacing);
+				stop.S = stop.Sample * RailLine.Spacing;
+			}
 		}
 
 		/// The lines, each stretch in one of them; the first through Central Station. Null if the layout isn't baked
-		public static List<RailLine> Read(string bodyName, out string report)
+		public static List<RailLine> Read(string bodyName, out string report, out Network network)
 		{
+			network = null;
 			string corridorPath = $"{Folder}/{bodyName} Corridors.bytes";
 			if (!System.IO.File.Exists(corridorPath))
 			{
@@ -70,7 +326,7 @@ namespace World
 			WorldRoutes routes = WorldRoutes.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Routes.bytes"));
 			WorldCells cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Cells.bytes"));
 			WorldSettlements settlements = WorldSettlements.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Settlements.bytes"));
-			Network network = new Network
+			network = new Network
 			{
 				Corridors = corridors, Edits = WorldGroundEdits.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Ground Edits.bytes")),
 				Meetings = Meetings(corridors), Far = new Dictionary<End, Meeting>(), Taken = new HashSet<int>(),
@@ -92,6 +348,7 @@ namespace World
 				}
 			}
 
+			network.Racks = new HashSet<int>(network.Taken);
 			int racks = network.Taken.Count;
 			List<RailLine> lines = new List<RailLine>();
 			if (central != null)
@@ -348,6 +605,8 @@ namespace World
 			List<char> kinds = new List<char>();
 			List<(string Name, float S)> stations = new List<(string, float)>();
 			float along = 0, carried = 0;
+			float[] starts = new float[way.Count + 1];
+			int stretch = 0;
 			if (way[0].Meeting.Station != null)
 			{
 				stations.Add((way[0].Meeting.Station, 0));
@@ -355,6 +614,7 @@ namespace World
 
 			foreach (End end in way)
 			{
+				starts[stretch++] = along;
 				Corridor corridor = network.Corridors.Corridors[end.Corridor];
 				LineEdit edit = network.Edits.Lines[end.Corridor];
 				int n = corridor.points.Length;
@@ -386,7 +646,8 @@ namespace World
 				}
 			}
 
-			RailLine line = new RailLine { Name = name, Level = levels.ToArray(), Kind = kinds.ToArray(), Ground = new float[levels.Count] };
+			starts[stretch] = along;
+			RailLine line = new RailLine { Name = name, Level = levels.ToArray(), Kind = kinds.ToArray(), Ground = new float[levels.Count], Way = way, WayStart = starts };
 			line.Up.AddRange(up);
 			foreach ((string station, float s) in stations)
 			{

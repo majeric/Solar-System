@@ -276,11 +276,12 @@ namespace Heliopause.GeometryNodes.Editor
 			return Paint(b, Sweep(b, across, side), Concrete).Label("Girder");
 		}
 
-		/// The deck: a tray section with parapets, and a planted strip each side of the ballast
+		/// The deck: a slab and two parapets, and a planted strip each side of the ballast. Three closed sections rather than one
+		/// tray: a sweep's end cap is a fan, which across a tray's concave section stood a wall over the track at every run's end
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
-			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Poly(b, -3f, 0.55f, -2.8f, 0.55f, -2.8f, -0.05f, 2.8f, -0.05f, 2.8f, 0.55f, 3f, 0.55f, 3f, -DeckDepth, -3f, -DeckDepth)), Concrete), Plain)
+			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f, 0.55f), Rect(b, 2.8f, 3f, -0.05f, 0.55f))), Concrete), Plain)
 				.Label("Deck with parapets");
 			GraphBuilder.NodeRef planting = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f, 0.12f))), Grass), Dappled)
 				.Label("Planted deck edges");

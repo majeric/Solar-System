@@ -442,5 +442,61 @@ namespace Layout
 			}
 			Assert.Greater(turnouts, 0);
 		}
+
+		/// A viaduct's deck is drawn only where the line is DeckClear or more above the ground: its ends are at the exact
+		/// crossing, the ordinary track runs on over the stretch between, and a run with no such point is left whole.
+		/// Majeric, 2026-10-31: "a weird box that is sometimes on the track", a deck's parapets standing out of the grass
+		[Test]
+		public void ADeckStartsOnlyWhereTheGroundHasDroppedClearOfIt()
+		{
+			// A line 10 m between points, on the radius of a body, its ground below by the given clearances
+			Vector3[] Line(float[] clearance, out Vector3[] ground)
+			{
+				Vector3[] line = new Vector3[clearance.Length];
+				ground = new Vector3[clearance.Length];
+				for (int i = 0; i < line.Length; i++)
+				{
+					Vector3 up = Quaternion.Euler(0, i * 0.1f, 0) * Vector3.up;
+					line[i] = up * 5000;
+					ground[i] = up * (5000 - clearance[i]);
+				}
+				return line;
+			}
+
+			// Starting on the ground and ending on it: the deck's ends at 1.5 m clear, an approach at each end
+			float[] clear = { 0.8f, 2.2f, 8f, 3f, 0.4f, 0.1f };
+			Vector3[] line = Line(clear, out Vector3[] ground);
+			List<Vector3[]> approaches = new List<Vector3[]>();
+			LayoutEdges.DeckEnds(line, ground, 0, out Vector3[] deck, out int first, out int last, approaches);
+			Assert.AreEqual(1, first);
+			Assert.AreEqual(3, last);
+			Assert.AreEqual(2, approaches.Count);
+			Assert.AreEqual(5, deck.Length, "the crossings and the three points between");
+			foreach (Vector3[] approach in approaches)
+			{
+				Assert.GreaterOrEqual(approach.Length, 2);
+			}
+			Assert.AreEqual(approaches[0][approaches[0].Length - 1], deck[0], "the track meets the deck");
+			Assert.AreEqual(approaches[1][0], deck[deck.Length - 1], "the deck meets the track");
+			Assert.AreEqual(5000, deck[0].magnitude, 0.01f, "level with the line");
+			Assert.AreEqual(Vector3.Angle(line[0], line[1]) * 0.5f, Vector3.Angle(line[0], deck[0]), 0.001f, "the crossing, halfway where the clearance is 1.5 m");
+
+			// A deck that starts high (a valley's edge) keeps its first point
+			clear = new[] { 3f, 9f, 3f, 2f };
+			line = Line(clear, out ground);
+			approaches.Clear();
+			LayoutEdges.DeckEnds(line, ground, 0, out deck, out first, out last, approaches);
+			Assert.AreEqual(0, first);
+			Assert.AreEqual(3, last);
+			Assert.AreEqual(0, approaches.Count);
+
+			// A short bridge, nowhere clear by the surface (the stream is carved), stays whole
+			clear = new[] { 0.7f, 0.1f };
+			line = Line(clear, out ground);
+			approaches.Clear();
+			LayoutEdges.DeckEnds(line, ground, 0, out deck, out first, out last, approaches);
+			Assert.AreEqual(2, deck.Length);
+			Assert.AreEqual(0, approaches.Count);
+		}
 	}
 }

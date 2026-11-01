@@ -82,7 +82,7 @@ namespace Layout
 					CellPiece piece = new CellPiece
 					{
 						kind = corridor.kind, margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin, firstPoint = first, points = new Vector2[n],
-						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height, bore = edit.bore,
+						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height, editCeiling = edit.ceiling, bore = edit.bore,
 					};
 					for (int i = 0; i < n; i++)
 					{

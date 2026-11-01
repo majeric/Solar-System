@@ -2015,6 +2015,58 @@ top. Order is by priority (the user can move anything up). Done items move to th
   a train has run it: Line 1's 14.4 km at no more than 1.2 m/s^2 across, every node passed within 2.4 degrees, levels
   equal at every node. Awaiting Majeric's look.
 
+85. *Ship, crew and flight:* **Shuttle: the one seat does every station's job** [look] (2026-10-31): Keys 2-4 switch
+    the shuttle's seat to telescope, navigation and engineering, and 1 back to piloting. Each craft gets its own
+    hologram and autopilot; the autopilot flies only the craft in use. Awaiting Majeric's look.
+
+- *Humble Abode:* **Train: choose a destination** [look] (2026-10-31): Majeric, 2026-10-31: Trains don't give me a
+  destination option there are multiple options. The train runs one line and can't change lines at junctions.
+  *2026-10-31:* At a standing train each cab lists the stations it can reach (38 of the 40 others; Line 18's two join
+  nothing). Wheel chooses, F goes; the train crosses junctions and reverses at stations on the way, then stops at the
+  platform with its doors open. Test: Choose a train's destination at its cab. awaiting Majeric's look
+
+- *Humble Abode:* **Taller train windows** [look] (2026-10-31): Windows 1.30-2.80 m (were 1.55-2.60), racks raised 0.2
+  m, walk-in train remade. Not looked at in a render. awaiting Majeric's look
+
+- *Ship, crew and flight:* **Shuttle landing fix** [look] (2026-10-31): Changed 2026-10-31; try landing the shuttle.
+  awaiting Majeric's look
+
+- *Ship, crew and flight:* **Jetpack: 5 s of thrust** [look] (2026-10-31): Changed 2026-10-31 (Player prefab); try the
+  jetpack. awaiting Majeric's look
+
+- *Menus, HUD and audio:* **Auto-save on quit** [look] (2026-10-31): Added 2026-10-31 (Frontend); quit and check the
+  game resumes. awaiting Majeric's look
+
+- *Menus, HUD and audio:* **Orbit caption only at navigation** [look] (2026-10-31): Changed 2026-10-31; check it shows
+  at the navigation station and nowhere else. awaiting Majeric's look
+
+- *Menus, HUD and audio:* **Debug loading screen shows what's loading** [look] (2026-10-31): Added 2026-10-31; a debug
+  build lists what the game is doing as it loads. awaiting Majeric's look
+
+- *Humble Abode:* **Woodland cells populated: nine kinds of wood** [look] [high priority] (2026-10-31): Built while
+  the game runs from the cell plans (no bake): LayoutWoods, WoodStands, WoodRecipes, WoodKit. Kerr seeding,
+  contour-laid stands, rides, thinning, shrub edges, some heroes (great tree, beech ring clump, cypress avenue), by
+  climate. Go and see: TestSites wood-oak, wood-coppice, wood-beech, wood-birch, wood-pine, wood-evergreen,
+  wood-rainforest, wood-bamboo, wood-mangrove (call the site twice: the second places you among the trees). Awaiting
+  Majeric's look.
+
+- *Humble Abode:* **Woods: merged far level and painted woods past 3 km** (2026-10-31): Woods stop at 1.65 km and
+  above 1.5 km height. Plan's merged meshes to 3 km, then the wood mask in the ground (Majeric's answer 11), and to-do
+  27's better stand-ins: today a far oak is a lollipop and a far palm a cone.
+
+- *Humble Abode:* **Woods: built heroes and finds** (2026-10-31): First slice has only tree heroes. Still to do from
+  docs/cells/woodland.html: woodward's lodge, fire lookout, sauna, belvedere, kapok canopy walk, boardwalk and
+  lookout, tea pavilion; small finds; gates where a ride meets the lane's border.
+
+- *Humble Abode:* **Woods: rides as ground, floors and claims** (2026-10-31): Rides are gaps in the trees for now:
+  nothing marks them on the ground. Beech's russet floor, bluebells, pine's heath floor are not done. New claim kinds
+  Copse, Ride and Glade are not made, so lanes planned later don't know about stands; the mangrove doesn't yet ask as
+  a BankPlant.
+
+- *Humble Abode:* **Bamboo's leaves are round tufts** (2026-10-31): WoodKit's bamboo reads as lollipops on sticks
+  close up: it wants leaf sprays, not lumps. Also add WorldCover's change so bamboo near places is in the bake
+  (WoodRecipes.BambooWithin stands in for it).
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -2089,6 +2141,10 @@ The home planet: the wild, the towns, the space elevator.
 - **Ground telescope at the starting location** (Majeric, 2026-09-29): When the starting location is made, give it a
   ground-based telescope the players can use to target (chart) some of the closer celestial bodies before they fly: an
   early taste of the ship telescope's charting, limited in reach.
+- **Tune one cell without rebuilding the world** (2026-10-31): Majeric, 2026-10-31: we need ways of modifying or
+  tuning cells without rebuilding the entire world each time; he saw a track clipping a station and had no means to
+  fix it. Proposal: a small hand-edits file keyed by cell or station, applied on top of the bake so it survives
+  rebakes, with only the affected cells rebuilt.
 
 ### Fair Weather
 
@@ -2175,6 +2231,11 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ## Open bugs
 
+- **Nine kit crop graphs aren't saved as assets** [bug] (2026-10-31): KitCatalogue lists Bamboo Clump, Bamboo Culm,
+  Bamboo Grove, Date Palm, Fan Palm, Paddy Terrace, Paddy Terraces, Tea Row and Vineyard Row under
+  Assets/GeometryNodes/World/Crops, but no assets exist, so a piece using them draws a stand-in in the editor and a
+  build. GameAssetsBuildStep warns of them.
+
 ### Geometry Nodes
 
 The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
@@ -2224,6 +2285,12 @@ The node graph system, the landscape test scene and the decoration it will drive
   GeometryBaking.SaveMeshes cleans stale assets inside a renderer's folder, but a renderer whose place changes (its
   sibling index in the prefab, as with Shuttle Model~0 to ~1) leaves the old subfolder behind. After a bake, delete
   .Baked subfolders no renderer of the owner baked into.
+- **Curve to Mesh caps concave profiles with a fan, covering the notch** [bug] (2026-10-31): Found through
+  bug-open-box-on-track: Fill Caps on a closed concave profile fills across its notch. The rail deck now avoids it
+  with convex sections, but the node (CurveToMeshNode) still does it for any other concave sweep.
+- **Rail Demo > Open Track over the graph budget (27 nodes)** [bug] (2026-10-31): Test
+  EveryRailGraphIsNamedPartsInsideTheNodeBudget fails: 27 against 25. Not touched by the deck change, which did not
+  edit Open Track.
 
 ### Ship, crew and flight
 
@@ -2358,6 +2425,18 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   block the view. Exact fault to be confirmed. *2026-10-30:* 2026-10-31: the magenta canopy is a URP-branch fault,
   with the validator; main is the built-in pipeline and nothing there is changed. The grey faceted view from the seat
   in main hasn't been checked: needs main's editor open.
+- **Shuttle sinks slowly over Fair Weather's pads** [fixed] (2026-10-31): The ring's air was counted twice on ships
+  (SpinHabitat and Ship.AirDrag), capping the shuttle at about 5 m/s. SpinHabitat now drags only the astronaut; new
+  test 'A fall takes as long as the gravity says'. Awaiting Majeric's look.
+- **Seats: wrong station taken when trying to fly** [fixed] (2026-10-31): Majeric, 2026-10-31: targeting seats is
+  clumsy; ended up at the telescope trying to fly. In the shuttle, the seat functions could be taken by looking at the
+  pilot's chair (from my change). In the cabin, any zone offered its seat whichever way the astronaut faced, aimed at
+  the zone's middle. Now seats aim at the chair and need facing within 40 degrees. Awaiting Majeric's look. The same
+  rule now covers the train's seats and the elevator's: Majeric, 2026-10-31: trains have similar problems, want one
+  clean way of targeting. Awaiting Majeric's look.
+- **Shuttle spawned on the grass below the pad** [fixed] (2026-10-31): Fixed 2026-10-31: berth rings start at the two
+  crafts' reaches, so it lands on the pad 12.6 m from the jalopy. The game now starts on foot behind the shuttle, at
+  its stair (TestSites.StandBehind). Checked in play: parked, iris open, tilt 0.6 degrees. awaiting Majeric's look
 
 ### Multiplayer
 
@@ -2778,6 +2857,21 @@ The home planet: the wild, the towns, the space elevator.
 - **Railway cuttings up to 73 m by stations and meetings** [bug] (2026-10-31): 2026-10-31: deepest cutting 73 m (54.5
   m before), 18 runs over 25 m, all in the openings a station or meeting forces (Town 36's hillside the worst, its
   track 27 m under the ground). Sides stop at 30 m, so they stand as walls.
+- **Train: doors stayed shut at the end of the line or when a stop was asked for late** [fixed] (2026-10-31): Doors
+  only opened if a stop had been accepted while moving. Now they go by the platform the train rests at; the cab no
+  longer offers a stop it can't make. Awaiting Majeric's look.
+- **A track clips a train station** [bug] (2026-10-31): Majeric, 2026-10-31. Which station not yet known.
+- **Viaduct ends: no abutment, and two decks overlap with a wider planted strip** [bug] (2026-10-31): A deck's end now
+  hovers about 1.5 m over the ground with no abutment; approach ballast can hang up to about 1 m over falling ground;
+  at one river crossing two decks overlap with a wider planted strip where they meet.
+- **Woods: shadows are most of their triangle cost** (2026-10-31): Over the dense birch view the woods add 450k
+  triangles in view and about 1.5M with shadows (whole frame 7.7M to 9.3M, already over the 3M budget before the
+  woods), about 2 ms of a frame in the editor. Try narrower shadow reach for stand-ins (FarShadows 420 m) and near
+  trees (150 m).
+- **River water sheet shows over the cut banks at a bridge** [bug] (2026-10-31): After the cut under river decks, at
+  Cell 9303 the river's water mesh stands as a thin sheet over the cut ground and across the deck
+  (after-river-side.png). The water reaches into banks that used to hide its edge. Also the track's green verges end
+  as floating plates over the cut at each end of the deck.
 
 ### Fair Weather
 
@@ -2886,11 +2980,6 @@ The editor tools, the test suites, the to-do window, tidying.
 - **PerfCapture's capture takes up to 50 ms of its own frame** [bug] (2026-10-30): In the fly-overs of 2026-10-29 and
   30, PerfCapture.LateUpdate's Capture coroutine takes 14-53 ms and is among the slowest non-builder frames. It
   measures dips, so it adds to the frames it reports.
-- **Standalone builds are broken: stripped shaders and editor-only loading** [bug] (2026-10-30): Found by the URP
-  spike, 2026-10-30. Unlit/Texture is stripped, so CustomPostProcessing throws every frame and post-processing fails.
-  The layout is read from the relative path Assets/Generated/..., so without the project folder there is no ground.
-  Lane and rail graphs load through AssetDatabase only, and HumbleAbode/World Water is stripped. RefreshLog writes to
-  Temp/, a sharing violation while the editor is open.
 - **pad-tansyport test site can't place (flight.py's default)** [bug] (2026-10-30): Found by the URP spike,
   2026-10-30: SettlementStreamer doesn't exist in this world, so the site fails. See bug-tansyport-pad-test-stale.
 
@@ -3011,6 +3100,12 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   analytic eclipse in the planet surface, ocean, atmosphere and cloud shaders - per pixel, test the ray to the sun
   against a few nearby bodies' spheres (umbra and penumbra), the same test Surroundings uses, so visuals and
   temperature agree.
+- **Clouds lit by the real sky, not a constant fill** (2026-10-31): Research 2026-10-31. Clouds' sky fill is
+  ambientStrength (CloudSettings.cs:96, Clouds.shader:419), a fixed slider, not the atmosphere's in-scattered light.
+  Options, cheapest first: 1 read the sky colour from the baked atmosphere (recommended, gas giants need a fallback);
+  2 split the atmosphere's ray at the cloud; 3 cheap cloud shadows on the ground from a low-resolution transmittance
+  map; 4 a shared aerial-perspective lookup (Hillaire), a rewrite. Costs are estimates, not measured; the view from
+  under the deck wasn't traced.
 
 ### Humble Abode
 
@@ -3105,6 +3200,12 @@ The home planet: the wild, the towns, the space elevator.
   wait-sun reads the ship, parked at the elevator, so far spots came out at night; TileViews.Sun(i) reads the spot. A
   short tools script doing site, settled wait, sun, shots and walk (one exists in the agent's scratch folder) would
   save the next agent an hour. Suggestion, awaiting Majeric's say.
+- **Train cabs list the long way round too** [low priority] (2026-10-31): Each cab lists every station by its own way
+  out, so the front cab at Central offers City 6 at 14.4 km when the rear cab's way is 10.3 km. Could hide or mark a
+  station the other cab reaches much sooner.
+- **Woods: sparse ground cover** (2026-10-31): Majeric asked 2026-10-31 whether ground cover is needed; recommended
+  yes, sparse: drifts of ferns or bluebells in the shade, not a carpet, instanced. The first woods keep clear floors,
+  see also woods-rides-and-floors.
 
 ### Cats
 
@@ -3142,6 +3243,25 @@ The editor tools, the test suites, the to-do window, tidying.
   and PerfSurvey drove the old streamers; the agent-briefing and research-before-solving skills and
   tools/perf-survey.py still mention them. Needs a world check for the layout world. Delete Retired after Majeric's
   review.
+- **Test speed: stop the edit-mode ExecuteAlways rebuilds on every domain reload** (2026-10-31): Editor.log: every
+  domain reload spends 7-11 s in AwakeInstancesAfterBackupRestoration (of 10-15 s total), with LargeSolarSystem open;
+  ExecuteAlways Fair Weather builders (FairWeatherTerrain, Town, Instances, Paths, Structures) are the likely cause.
+  Reload runs about twice per test run (compile, then play entry). Fix: skip the rebuild in edit mode when not needed,
+  or open a tiny empty scene while agents compile. Estimated saving 15-20 s per run.
+- **Test speed: Enter Play Mode with Domain Reload off** (2026-10-31): ProjectSettings has
+  m_EnterPlayModeOptionsEnabled 1 but options 0 (full reload both ways). Turning Domain Reload off saves a reload
+  (about 10-13 s) at each play entry. 66 statics in Assets/Scripts/Game, 29 files already reset on
+  SubsystemRegistration; audit the rest first. Estimated saving 10-13 s per play session. Needs Majeric's agreement
+  (changes how Majeric's own play behaves).
+- **Test speed: one persistent play session, tests sent as commands; drop fixed sleeps** (2026-10-31): tools/unity.py
+  play sleeps a fixed 25 s then polls every 3 s; physics-tests.sh sleeps 3 s, recompiles (after typecheck.py has
+  already compiled, about 10 s), reopens the scene, and does a pad Reset (place, park, Seconds(1)) before every test.
+  Keep an agent-owned play session open between checks, poll at 0.5 s, and let tests that need no ship skip the Reset.
+  Estimated saving 30-60 s per run.
+- **Test speed: run layout, rail and woodland maths as plain .NET tests outside Unity** (2026-10-31): Layout tests
+  (RiversAndRailwaysAreClaimed etc.) and RailAlignmentTests need the editor and the lock for 0.2-5 s of real work plus
+  25-40 s of reload. Following tools/geonodes-harness.py, compile the pure maths with Roslyn and run it in seconds
+  with no lock. Biggest win for agent time and for not blocking Majeric.
 
 ### Performance
 
@@ -3180,6 +3300,14 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ## Done
 
+- 2026-10-31: **Magenta dots among the stars behind the loading screen in a build** (2026-10-31): Seen in a Windows
+  build's loading screen; individual stars, not all. Not compared with the editor, and not seen in game. Could be real
+  star colours. Done 2026-10-31: Not a bug: Majeric, 2026-10-31: the dots come from an early-game screen capture of a
+  bug fixed long ago.
+- 2026-10-31: **Dark shapes on the Sun's disc seen from Humble Abode** (2026-10-31): From the elevator's base, looking
+  at the Sun: a dark ragged blob at the disc's centre and a dark circle at its top edge, in play mode and in a build
+  alike (not a build fault). May be moons or an effect's hole; not looked into. Done 2026-10-31: Not a bug: Majeric,
+  2026-10-31: the two twin planets transiting the Sun.
 - 2026-10-30: **Humble Abode: landing pads** (Majeric, 2026-10-01): LandingPads: planned on a worker from the coarse
   mesh, one per place on flat dry ground at its edge, kept 230 m from built regions, 180 m from posts, 200 m from the
   elevator, 420 m apart, radius 15 m; built as Settlement patches (kit deck and box colliders); PadTarget makes each a
@@ -5918,6 +6046,54 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-31: [awaiting your look] **Astronaut thrown off the moving train where the track stops at a river**
+  (2026-10-31): Majeric 2026-10-31: 'This river intersected this track... it actually kicked me off the train.'
+  Snapshot Snapshots/2026-10-31_19-16-06: the track stops on both banks with no bridge, a dark hole in the ground
+  beside it; astronaut in the air at 60.7 m/s, planet position (-5523.6, 417.3, 2631.8). Possibly caused by the
+  uncommitted deck trim (DeckEnds). Separate questions: why the bridge is missing, and why the astronaut can leave the
+  car at all. Majeric 2026-10-31, again: 'The train travelled through the ground and knocked me out of the train.'
+  Likely the ground collider pushing the astronaut out through the car. Findings 2026-10-31. Not the deck trim: the
+  run was dropped by an older rule in LayoutEdges (a raised run with ground over the line was skipped; in HEAD too),
+  now removed, so the deck is drawn. Ground: WorldGroundEdits marks points in a river bridge's disc as a structure at
+  any height, so a bridge in a cutting leaves the ground uncut: S 3510-3535 on Line 1, ground 3-4 m over the rails in
+  Cell 9303. Planet-wide of 9105 surface rail points, 41 points in 15 cells have ground over 1 m above the line. Needs
+  a bake change (only cut-free where the line is above ground) and a rebake: Majeric's call. Throw: the train's shield
+  found colliders with a car-high box, which misses a hill whose surface is wholly above it; box now reaches 150 m
+  (RailTrain.Shield). Rode the spot both ways at 22 m/s still aboard. BUT Board at a standstill at S 3530 still pushes
+  the astronaut out (the first step beats the shield), and the test Ride the train from Central Station FAILS with or
+  without this change: thrown 6 m/s against the car at a different place each run (12920, 13122, 13865), touching only
+  Seat Back and Car Roof. Cause not found; that may be the real throw *2026-10-31:* Correction: of the two rides
+  through the spot, only the one towards falling S was read (22 m/s, aboard throughout); the other's output was cut
+  off, so treat it as unchecked *2026-10-31:* Ride test failure explained, most likely: it is not a throw. The peak
+  against the car was 6.10, 6.13 and 6.51 m/s; walkSpeed is 6, the astronaut reads live keys (Input.GetAxisRaw), and
+  the rise is the walk's smoothing, in a different place each run because it is whenever a key was held; they stayed
+  aboard. Without any input the same test passed 3 runs of 3. Not reproduced by pressing a key, so inferred. The
+  touching list is not evidence: its 0.6 m capsule always reaches the seat backs and roof; racks have no collider, and
+  the 3.3 m roof clearance is unchanged. The test's log now says how long ago input came. So the real throw is the
+  ground, and the ground stays until the rebake Fixed with a bake change, 2026-10-31. Under any deck the ground is
+  only ever cut, to 1.6 m below the line (LineEdit.ceiling, in the cell pack), and whatever else raises ground (portal
+  hill, junction pad, way seat) now stops at the railway's bed (BedLimit). Rail points with ground over 1 m above the
+  line: 41 to 0 of 9105. Rebake about 35 s: ground edits, claims, streets, cell plans, way seats. Board at standstill
+  at S 3505-3540 stays aboard; rode through both ways at 22 m/s, the line's top speed, aboard. Awaiting Majeric's look
+- 2026-10-31: **An open box about a foot high sometimes stands on the track** (2026-10-31): Majeric, 2026-10-31: a
+  weird open box, like bounds, about a foot high, sometimes on the track and intersecting it. Where not yet known:
+  needs an F8 snapshot. *2026-10-31:* Found, Majeric picked it: where a viaduct starts on land, its tray deck
+  (ViaductDeck: parapets 0.55 m high, open ended) begins while the ground is still level with the track, so the white
+  parapets and the deck's end stand up round the track, with ballast and ground coming through inside. *2026-10-31:*
+  Fixed in LayoutEdges (DeckEnds): a viaduct's deck is now drawn only from where the line is 1.5 m or more above the
+  ground, each end at the exact crossing, and the ordinary track runs on over the ground-level stretch (Approach
+  runs); piers outside the deck are skipped. Runtime, no rebake. Runs with no clear point (short river bridges) stay
+  whole. Test ADeckStartsOnlyWhereTheGroundHasDroppedClearOfIt. The white bars over the track beside a viaduct start
+  are the catenary mast's cantilever arm, left alone. Awaiting Majeric's look *2026-10-31:* Reopened: the deck trim
+  missed it. The box was not a deck's end on the ground: every viaduct deck was swept as one concave tray, and the
+  sweep's end cap (a fan) stood a wall across the track at every run's end, every 25-50 m on every viaduct, so two
+  caps a run apart read as an open box with the deck's parapets and planted strips inside. Seen in Majeric's 27 F8
+  snapshots and at a seam render. Fixed in RailGraphs.ViaductDeck: slab and two parapets as three closed sections,
+  graphs remade, a rule for the whole railway: 1723 deck runs in 598 cells. Test NoWallCrossesTheTrackAtADecksEnd.
+  Re-shot at snapshot 19-13-29: no bars. Parapets over low ground remain as plain low walls. Awaiting Majeric's look
+  *2026-10-31:* Central Station shot: rails ahead to the junction and tunnel mouth with no wall across, in
+  central2.png; a low parapet with no ends remains beside the line by the tunnel. No F8 snapshot exists there, so the
+  camera is on the line, not Majeric's own
 - 2026-10-31: [awaiting your look] **Some railway trestles are unusually tall** (Majeric, 2026-10-30): Majeric,
   2026-10-30: 'Some of the train tressels are unusually tall. We should revisit those.' Look at the tallest viaducts
   and trestles in WorldRoutes (height limit, cost against a cutting, an embankment or a tunnel; the plan had 'huge
@@ -6973,6 +7149,18 @@ The development journal.
 
 ### Performance
 
+- 2026-10-31: [awaiting your look] **Standalone builds are broken: stripped shaders and editor-only loading**
+  (2026-10-30): Found by the URP spike, 2026-10-30. Unlit/Texture is stripped, so CustomPostProcessing throws every
+  frame and post-processing fails. The layout is read from the relative path Assets/Generated/..., so without the
+  project folder there is no ground. Lane and rail graphs load through AssetDatabase only, and HumbleAbode/World Water
+  is stripped. RefreshLog writes to Temp/, a sharing violation while the editor is open. 2026-10-31: RefreshLog is
+  editor-only now (it stopped planets drawing in builds) and every Shader.Find shader is Always Included. Still open:
+  lane, rail and boundary graphs load through AssetDatabase only, and the layout's relative path needs the project
+  folder. Awaiting Majeric's look. 2026-10-31: Fixed: BodyPlaceholder only built its sphere from OnValidate (the Sun's
+  surface), and graphs, rail materials and layout files reached the game only by project path. GameAssets is now the
+  one route: a catalogue in Resources remade before each build, layout files copied to StreamingAssets after it. A
+  real build run outside the project folder shows lanes, walls, trees, trestles and stations, and the Sun, with no
+  warnings in its log. tools/build-check.py repeats this. Awaiting Majeric's look.
 - 2026-10-30: [awaiting your look] **LayoutEdges.Update spends up to 52 ms in one frame building a cell's edges**
   (2026-10-29): Profiled fly-over 2026-10-29 (60 m/s at 150 m over Humble Abode): LayoutEdges.Update 35-52 ms in
   single frames, LayoutCellGround.Update up to 32 ms, LayoutRivers.Update up to 11 ms (CombineMeshes 19 ms). The

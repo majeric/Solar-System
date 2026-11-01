@@ -136,6 +136,36 @@ namespace Heliopause.GeometryNodes.Editor
 			Assert.Less(vertices.Min(v => v.y), 14 - 1.3f - 3.5f, "and piers reach well below the deck");
 		}
 
+		/// Nothing wide stands over the track at a deck's ends: a run's end used to carry a wall across the rails, from its cap
+		[Test]
+		public void NoWallCrossesTheTrackAtADecksEnd()
+		{
+			foreach (string name in new[] { "Rail Viaduct", "Rail Viaduct Deck" })
+			{
+				GameObject root = new GameObject("Rail test");
+				try
+				{
+					GeometryOutput.From(RailRun(name, RailStraight(28, 14))).Build(root.transform, null, colliders: false);
+					foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+					{
+						Vector3[] vertices = filter.sharedMesh.vertices.Select(v => filter.transform.TransformPoint(v)).ToArray();
+						int[] triangles = filter.sharedMesh.triangles;
+						for (int i = 0; i < triangles.Length; i += 3)
+						{
+							Vector3[] corners = { vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]] };
+							float wide = corners.Max(c => c.x) - corners.Min(c => c.x);
+							float top = corners.Max(c => c.y) - 14;
+							Assert.IsFalse(wide > 1 && top > 0.4f && top < 2, $"{name}: {filter.name} has a face {wide:F1} m wide across the track, up to {top:F2} m");
+						}
+					}
+				}
+				finally
+				{
+					Object.DestroyImmediate(root);
+				}
+			}
+		}
+
 		/// A deck, floor or platform you can walk on has colliders under it
 		[Test]
 		public void TheFloorsCanBeWalkedOn()

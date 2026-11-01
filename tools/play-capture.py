@@ -141,7 +141,7 @@ def main():
         ok = True
         try:
             # Entering play reloads the scripts on the main thread, so this eval often times out: that's expected
-            unity.ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
+            unity.ev("UnityEditor.PlayModeWindow.SetPlayModeFocused(false); UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
             if args.ready.strip().lower() != "true":
                 time.sleep(20)
                 ready = False

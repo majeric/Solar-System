@@ -569,7 +569,7 @@ def main():
                 return 1
             with open(OWNER, "w", encoding="utf-8") as f:
                 json.dump({"who": _me(), "pid": os.getppid(), "since": time.time()}, f)
-            ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
+            ev("UnityEditor.PlayModeWindow.SetPlayModeFocused(false); UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
         time.sleep(25)
         for _ in range(40):
             r = ev("return (Time.time > 3) + \" \" + (SpaceElevator.Instance && SpaceElevator.Instance.Built) + \" \" + (!HumbleAbode.PilotTown.Enabled || HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built);".replace("Time.time", "UnityEngine.Time.time"), quiet=True)

@@ -40,7 +40,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	private Vector3 _axis;
 	private Vector3 _angularVelocity;
 	private double _angle;
-	private Rigidbody[] _passengers;
+	private Rigidbody _astronaut;
 
 	/// Spin rate in radians per second that gives spinGravity on the floor
 	public float AngularSpeed => Mathf.Sqrt(spinGravity / floorRadius);
@@ -108,20 +108,10 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 
 	private void Start()
 	{
-		List<Rigidbody> list = new List<Rigidbody>();
+		// Only the astronaut: ships already feel this air through their own drag (Ship.AirDrag), and counting it twice held
+		// them to a slow sink over the pads (Majeric, 2026-10-31: "it just hovers floating over the pad")
 		PlayerController player = GameWorld.CurrentOrScene.Player;
-		// Every ship, the crew's and any other craft (the shuttle)
-		foreach (Ship craft in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
-		{
-			list.Add(craft.GetComponent<Rigidbody>());
-		}
-
-		if (player)
-		{
-			list.Add(player.GetComponent<Rigidbody>());
-		}
-
-		_passengers = list.ToArray();
+		_astronaut = player ? player.GetComponent<Rigidbody>() : null;
 	}
 
 	/// On rails (TimeWarp): spins on by this much time at once, placed straight (no physics engine to move it)
@@ -158,13 +148,10 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		_angularVelocity = _axis * AngularSpeed + steering;
 
 		// Co-rotating air
-		foreach (Rigidbody rb in _passengers)
+		if (_astronaut && _astronaut.gameObject.activeInHierarchy && !_astronaut.isKinematic && InAir(_astronaut.position))
 		{
-			if (rb && rb.gameObject.activeInHierarchy && !rb.isKinematic && InAir(rb.position))
-			{
-				Vector3 relative = rb.linearVelocity - VelocityAt(rb.position);
-				rb.AddForce(-relative * airDrag, ForceMode.Acceleration);
-			}
+			Vector3 relative = _astronaut.linearVelocity - VelocityAt(_astronaut.position);
+			_astronaut.AddForce(-relative * airDrag, ForceMode.Acceleration);
 		}
 	}
 

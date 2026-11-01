@@ -55,6 +55,7 @@ public static class TestSites
 			"ruin-harrowmere-viaduct", "ruin-cape-stillwater-light", "ruin-larkmoor-gantry", "ruin-fernhallow-dome",
 			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam", "ground-edits-plot", "tile-yard",
 			"world-station", "world-farm-rail", "world-river-mouth", "world-tunnel-mouth", "world-settlement-edge", "world-ancient", "world-lake-shore",
+			"wood-coppice", "wood-oak", "wood-beech", "wood-pine", "wood-birch", "wood-evergreen", "wood-rainforest", "wood-mangrove", "wood-bamboo",
 		};
 
 	/// The world check's places (World.WorldCheck), in the order it visits them
@@ -122,6 +123,14 @@ public static class TestSites
 			case not null when site.StartsWith("layout-cell-"):
 				// (any cell of the world layout by its number: "layout-cell-8672"; the Cell Inspector gives numbers)
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => LayoutCell(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("wood-"):
+				// (the best cell of a kind of wood, on foot in it: "wood-coppice", wood-oak, wood-beech, wood-pine, wood-birch,
+				// wood-evergreen, wood-rainforest, wood-mangrove, wood-bamboo)
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => WoodSpot(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("wood-"):
+				// (the best cell of a kind of wood, on foot in it: "wood-coppice", wood-oak, wood-beech, wood-pine, wood-birch,
+				// wood-evergreen, wood-rainforest, wood-mangrove, wood-bamboo)
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => LayoutCell(b, $"layout-cell-{Layout.LayoutWoods.SiteCell(site.Substring(5))}", out pt, out u, out f), site);
 			case not null when site.StartsWith("tunnel-portal-"):
 				// (a railway tunnel's end by its number, on the track 30 m out from the portal, facing it: "tunnel-portal-12")
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => TunnelPortal(b, site, out pt, out u, out f), site);
@@ -446,7 +455,7 @@ public static class TestSites
 			Report = $"no cell number in '{site}', or Humble Abode isn't turning";
 			return false;
 		}
-		string path = "Assets/Generated/Layout/Humble Abode Cells.bytes";
+		string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Cells.bytes");
 		if (_layoutCells == null && System.IO.File.Exists(path))
 		{
 			_layoutCells = Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
@@ -467,6 +476,28 @@ public static class TestSites
 		point = hit.point;
 		up = radial;
 		forward = Vector3.ProjectOnPlane(frame.PhysicsRotation * Vector3.up, up).normalized;
+		return true;
+	}
+
+	/// Among the trees of the best cell of a kind of wood ("wood-oak"); on the cell's middle until the wood has been built
+	/// round the camera, so call again once it has
+	private static bool WoodSpot(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		int cell = Layout.LayoutWoods.SiteCell(site.Substring("wood-".Length));
+		if (!LayoutCell(body, $"layout-cell-{cell}", out point, out up, out forward))
+		{
+			return false;
+		}
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		if (Layout.LayoutWoods.Instance && Layout.LayoutWoods.Instance.StandIn(cell, out Vector3 spot))
+		{
+			Vector3 radial = frame.PhysicsRotation * spot.normalized;
+			if (Physics.Raycast(frame.ToWorld(spot.normalized * (body.radius + 1000)), -radial, out RaycastHit hit, 2000, ~0, QueryTriggerInteraction.Ignore))
+			{
+				point = hit.point;
+				up = radial;
+			}
+		}
 		return true;
 	}
 
@@ -1116,6 +1147,24 @@ public static class TestSites
 		Report = "200 km above Humble Abode's orbital plane" + (player ? " (the astronaut stays aboard)" : "");
 		return true;
 	}
+
+	/// Stands the astronaut on the ground behind a parked craft, facing it: for the shuttle, at the foot of its stair
+	public static void StandBehind(Ship craft)
+	{
+		PlayerController player = GameWorld.CurrentOrScene.Player;
+		Vector3 up = craft.Rigidbody.rotation * Vector3.up;
+		Vector3 forward = craft.Rigidbody.rotation * Vector3.forward;
+		Vector3 at = craft.Rigidbody.position - forward * BehindCraft;
+		if (Physics.Raycast(at + up * 10, -up, out RaycastHit hit, 30, ~0, QueryTriggerInteraction.Ignore))
+		{
+			at = hit.point;
+		}
+		PutPlayer(player, at + up * 1.1f, Quaternion.LookRotation(forward, up), craft.VelocityAt);
+		Physics.SyncTransforms();
+	}
+
+	/// How far behind a craft's middle StandBehind puts the astronaut (m): past the shuttle's stair
+	private const float BehindCraft = 7.6f;
 
 	private static void PutPlayer(PlayerController player, Vector3 position, Quaternion rotation, System.Func<Vector3, Vector3> velocityAt)
 	{

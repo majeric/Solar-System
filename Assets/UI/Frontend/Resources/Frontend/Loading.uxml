@@ -6,6 +6,8 @@
             <ui:VisualElement class="fe-title-rule" picking-mode="Ignore" />
             <ui:Label text="ESCAPE THE SOLAR SYSTEM" class="fe-subtitle" picking-mode="Ignore" />
         </ui:VisualElement>
+        <!-- Debug builds only: what loading is doing (Frontend.Screens.cs) -->
+        <ui:Label name="debug" class="fe-loading__debug" picking-mode="Ignore" />
         <!-- fe-panel for the glass and the scan line; fe-loading__panel sets its own size and padding -->
         <ui:VisualElement class="fe-panel fe-loading__panel" picking-mode="Ignore">
             <ui:Label text="PREPARING YOUR EXPEDITION" class="fe-eyebrow" picking-mode="Ignore" />

@@ -52,6 +52,10 @@ namespace Layout
 		public float[] sides;
 		public float[] height;
 
+		/// How high the ground may stand under a structure (NaN: no limit; null on a river): a river's bridge in a cutting
+		/// takes no bed, which would fill the channel, but the banks are cut down clear of its deck
+		public float[] ceiling;
+
 		/// A railway's points in a bore (WorldTunnels); null on a river
 		public bool[] bore;
 	}
@@ -80,7 +84,7 @@ namespace Layout
 	public class WorldGroundEdits
 	{
 		private const int Magic = 0x45475049; // "IPGE"
-		private const int Version = 3;
+		private const int Version = 4;
 
 		public readonly GroundEditSettings Settings;
 
@@ -111,6 +115,10 @@ namespace Layout
 		/// Where a lane passes under the railway (a bank), the bank is left open this far each side of the lane's middle
 		/// (m) and the track crosses on a short deck, as a farm underpass does
 		private const float UnderpassReach = 12;
+
+		/// Under a river bridge the ground is cut this far below the line (m): the deck's depth and a little over, as
+		/// LayoutEdges.DeckClear asks of a deck that stands clear
+		private const float BridgeClear = 1.6f;
 
 		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
 			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null)
@@ -148,6 +156,7 @@ namespace Layout
 				};
 				if (line.railway)
 				{
+					line.ceiling = new float[n];
 					line.bore = corridor.track != null ? WorldTunnels.BorePoints(k, corridors, heights, routeSettings) : new bool[n];
 					for (int i = 0; i < n; i++)
 					{
@@ -156,10 +165,16 @@ namespace Layout
 						line.half[i] = corridor.widths[i] / 2 + claimSettings.RailwayMargin;
 						bool tunnel = line.bore[i];
 						Vector3 at = corridor.points[i];
-						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) ||
-						                 bridges.Exists(b => (b.centre - at).sqrMagnitude < b.radius * b.radius);
+						bool bridge = bridges.Exists(b => (b.centre - at).sqrMagnitude < b.radius * b.radius);
+						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) || bridge;
 						line.height[i] = structure ? float.NaN : corridor.track[i];
 						line.sides[i] = structure ? 0 : Mathf.Min(Mathf.Abs(offset) * settings.SideSlope, settings.MaxSides);
+						bool carried = structure && !tunnel;
+						line.ceiling[i] = carried ? corridor.track[i] - BridgeClear : float.NaN;
+						if (carried && offset < BridgeClear)
+						{
+							line.sides[i] = Mathf.Min((BridgeClear - offset) * settings.SideSlope, settings.MaxSides);
+						}
 						// On a side-hill the uphill side must reach further: sized from the ground out at both edges too,
 						// over again as the edges move out, with a metre to spare (the face itself stops at the ground)
 						if (!structure && n > 1)
@@ -378,7 +393,7 @@ namespace Layout
 			float railwayHeight = float.NaN;
 			foreach (LineEdit line in lines)
 			{
-				if (!Nearest(line, point, out float d, out float half, out float sides, out float target) || float.IsNaN(target) || d > half + sides)
+				if (!Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool _) || d > half + sides || float.IsNaN(target) && float.IsNaN(ceiling))
 				{
 					continue;
 				}
@@ -391,7 +406,8 @@ namespace Layout
 				// A cutting's face rises from the bed's edge at the side slope until it meets the ground (as terraced or
 				// channelled), an embankment's falls the same way; a side cut short by its furthest reach stands there as a wall
 				float rise = Mathf.Max(0, d - half) / sideSlope;
-				float edited = height > target ? Mathf.Min(height, target + rise) : Mathf.Max(height, target - rise);
+				// (under a bridge the ground is only ever cut, so the river keeps its channel)
+				float edited = float.IsNaN(target) ? Mathf.Min(height, ceiling + rise) : height > target ? Mathf.Min(height, target + rise) : Mathf.Max(height, target - rise);
 				if (d < nearestRailway)
 				{
 					nearestRailway = d;
@@ -399,6 +415,7 @@ namespace Layout
 				}
 			}
 			height = float.IsNaN(railwayHeight) ? height : railwayHeight;
+			height = Mathf.Min(height, BedLimit(point, lines, sideSlope));
 			foreach (PadEdit pad in pads)
 			{
 				if (pad.portal)
@@ -406,16 +423,40 @@ namespace Layout
 					height = WorldTunnels.Ground(point, ground, height, pad);
 				}
 			}
-			return height;
+			// (a portal's hill stands behind its wall, beside the line, but never on another stretch's open bed)
+			return Mathf.Min(height, BedLimit(point, lines, sideSlope, false));
+		}
+
+		/// The highest the ground may stand at a point for the railways reaching it, whatever else raised it (a portal's hill
+		/// behind a close neighbour, a junction's pad, a way's seat): a line's bed or the ceiling under its deck, and the
+		/// cutting's face beyond; bores excepted. Infinite where no railway reaches
+		public static float BedLimit(Vector3 point, IEnumerable<LineEdit> lines, float sideSlope, bool faces = true)
+		{
+			float limit = float.PositiveInfinity;
+			foreach (LineEdit line in lines)
+			{
+				if (!line.railway || !Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool bored) || bored || d > half + (faces ? sides : 0))
+				{
+					continue;
+				}
+				float bed = float.IsNaN(target) ? ceiling : target;
+				if (!float.IsNaN(bed))
+				{
+					limit = Mathf.Min(limit, bed + Mathf.Max(0, d - half) / sideSlope);
+				}
+			}
+			return limit;
 		}
 
 		/// The nearest point of a line to a point: its distance, and the half width, sides and height there
-		private static bool Nearest(LineEdit line, Vector3 point, out float distance, out float half, out float sides, out float height)
+		private static bool Nearest(LineEdit line, Vector3 point, out float distance, out float half, out float sides, out float height, out float ceiling, out bool bored)
 		{
+			bored = false;
 			distance = float.PositiveInfinity;
 			half = 0;
 			sides = 0;
 			height = float.NaN;
+			ceiling = float.NaN;
 			for (int s = 0; s < line.points.Length - 1; s++)
 			{
 				Vector3 a = line.points[s];
@@ -434,6 +475,13 @@ namespace Layout
 					if (float.IsNaN(h0) && float.IsNaN(h1))
 					{
 						height = float.NaN;
+					}
+					bored = line.bore != null && line.bore[t < 0.5f ? s : s + 1];
+					if (line.ceiling != null)
+					{
+						float c0 = line.ceiling[s];
+						float c1 = line.ceiling[s + 1];
+						ceiling = float.IsNaN(c0) ? c1 : float.IsNaN(c1) ? c0 : Mathf.Lerp(c0, c1, t);
 					}
 				}
 			}
@@ -487,6 +535,11 @@ namespace Layout
 			System.Array.Copy(line.half, first, piece.half, 0, n);
 			System.Array.Copy(line.sides, first, piece.sides, 0, n);
 			System.Array.Copy(line.height, first, piece.height, 0, n);
+			if (line.ceiling != null)
+			{
+				piece.ceiling = new float[n];
+				System.Array.Copy(line.ceiling, first, piece.ceiling, 0, n);
+			}
 			if (line.bore != null)
 			{
 				piece.bore = new bool[n];
@@ -567,6 +620,7 @@ namespace Layout
 				writer.Write(line.railway);
 				writer.Write(line.points.Length);
 				writer.Write(line.bore != null);
+				writer.Write(line.ceiling != null);
 				for (int i = 0; i < line.points.Length; i++)
 				{
 					writer.Write(line.points[i].x);
@@ -575,6 +629,10 @@ namespace Layout
 					writer.Write(line.half[i]);
 					writer.Write(line.sides[i]);
 					writer.Write(line.height[i]);
+					if (line.ceiling != null)
+					{
+						writer.Write(line.ceiling[i]);
+					}
 					if (line.bore != null)
 					{
 						writer.Write(line.bore[i]);
@@ -635,12 +693,17 @@ namespace Layout
 				line.sides = new float[n];
 				line.height = new float[n];
 				line.bore = reader.ReadBoolean() ? new bool[n] : null;
+				line.ceiling = reader.ReadBoolean() ? new float[n] : null;
 				for (int i = 0; i < n; i++)
 				{
 					line.points[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 					line.half[i] = reader.ReadSingle();
 					line.sides[i] = reader.ReadSingle();
 					line.height[i] = reader.ReadSingle();
+					if (line.ceiling != null)
+					{
+						line.ceiling[i] = reader.ReadSingle();
+					}
 					if (line.bore != null)
 					{
 						line.bore[i] = reader.ReadBoolean();

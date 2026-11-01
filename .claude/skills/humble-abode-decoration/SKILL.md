@@ -49,6 +49,14 @@ so they share their corner points; crossings end flush with the path (`WaySeamsT
 the lanes are laid (`Junctions.Merge`, `WorldLanes.Merged`): a way's ends are its corners' **nodes**
 (`lanes.NodeAt`, `plan.NodeAt(k)`), not the cell's corners, so anything following a lane or town way asks for the node.
 
+## Woods (2026-10-31)
+
+`Layout/LayoutWoods.cs` builds the layout world's woods at run time, no bake: a cell's lattice heights through `RequestPlannedHeights`, its stands on
+a worker (`WoodStands`: Kerr, contour outline and ride, thinning, shrub edge, hero), one matrix list per model, drawn through FairWeather/Instanced in
+the planet's frame (draws go by models in view; lists are remade only when the camera moves 15 m or turns 12 degrees). Tune a wood in `WoodRecipes.cs`,
+one entry a kind; models are instance library names, plus the two code-built in `WoodKit`. Go and see: `wood-<kind>` sites, called twice. `LayoutWoods.Instance.Report`
+gives cells, plants, draws and triangles. `WoodStandsTests` checks every plant against the claim rules.
+
 ## Tunnels
 
 `Layout/WorldTunnels.cs` decides which stretches of a route are bores, and lanes, ground edits and tests all ask it: a stretch under 60 m stays a

@@ -82,3 +82,7 @@ __pycache__/
 # The world layout's generated heights and maps: rebuilt from Heliopause > World Layout
 /Assets/Generated/Layout/
 /Assets/Generated/Layout.meta
+
+# Remade before every build by GameAssetsBuildStep
+/Assets/Resources/GameAssets.asset
+/Assets/Resources/GameAssets.asset.meta

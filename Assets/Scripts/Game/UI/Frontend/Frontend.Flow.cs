@@ -193,6 +193,7 @@ public partial class Frontend
 			{
 				frontend.EnterLoading("Charting the solar system");
 			}
+			frontend._status = "Charting the solar system";
 		}
 
 		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
@@ -277,6 +278,7 @@ public partial class Frontend
 		{
 			Frontend frontend = ctx.Get(FrontendKey);
 			Time.timeScale = 1;
+			frontend._status = "Letting the world run";
 			_from = frontend._loadProgress;
 			_until = Time.time + _seconds;
 		}

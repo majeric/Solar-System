@@ -30,7 +30,7 @@ public class PhysicsTests : MonoBehaviour
 
 	/// Slow tests run only when the filter names them (Majeric, 2026-10-01: skip the elevator ride from now on; it
 	/// was three minutes of an eight-minute run)
-	private static readonly string[] Slow = { "Ride the space elevator", "Ride the train from Central Station to the next station", "Run the train along its whole line" };
+	private static readonly string[] Slow = { "Ride the space elevator", "Ride the train from Central Station to the next station", "Run the train along its whole line", "Choose a train's destination at its cab" };
 
 	/// The longest a test may take (s; the elevator ride takes about three minutes): one waiting on something that
 	/// never came held the whole run
@@ -54,10 +54,12 @@ public class PhysicsTests : MonoBehaviour
 		("Leave the pilot's seat while travelling", t => t.LeavePilotSeatTravelling()),
 		("Roll in the cabin in orbit", t => t.RollInCabinInOrbit()),
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
+		("A fall takes as long as the gravity says", t => t.FallRates()),
 		("Air slows a coasting ship over Humble Abode", t => t.AirSlowsTheShip()),
 		("Ride the space elevator", t => t.RideElevator()),
 		("Ride the train from Central Station to the next station", t => t.RideTrain()),
 		("Run the train along its whole line", t => t.RunWholeLine()),
+		("Choose a train's destination at its cab", t => t.ChooseTrainDestination()),
 		("Dock through the airlock", t => t.DockThroughAirlock()),
 		("Dock the shuttle through the airlock", t => t.DockShuttleThroughAirlock()),
 		("The shuttle's wings carry it in air, not in vacuum", t => t.ShuttleWingsLift()),
@@ -515,6 +517,74 @@ public class PhysicsTests : MonoBehaviour
 		Note($"drift {drift:F3} m, fastest against the floor {worst:F2} m/s");
 		Check(drift < 0.1f, $"drifted {drift:F2} m over 5 s");
 		Check(worst < 0.5f, $"moved against the floor at {worst:F2} m/s");
+	}
+
+	/// Timed drops at Fair Weather's pad and in Humble Abode's town, and the shuttle's sink through the ring's air, which
+	/// was counted twice and held it to 5 m/s (Majeric, 2026-10-31: "it just hovers floating over the pad")
+	private IEnumerator FallRates()
+	{
+		SpinHabitat habitat = FindFirstObjectByType<SpinHabitat>();
+		Require(habitat, "no habitat in the scene");
+		yield return TimedFall("Fair Weather", habitat.spinGravity);
+
+		Ship shuttle = Shuttle;
+		ShuttleBerth berth = shuttle.GetComponent<ShuttleBerth>();
+		if (berth)
+		{
+			berth.TakeOver();
+		}
+
+		Vector3 floor = Ship.Main.Rigidbody.position;
+		habitat.TryGetUp(floor, out Vector3 up, out float _);
+		Vector3 start = floor + up * 150;
+		shuttle.TeleportTo(start, habitat.VelocityAt(start), Quaternion.LookRotation(Vector3.Cross(up, habitat.Axis), up));
+		yield return Seconds(6);
+		Vector3 at = shuttle.Rigidbody.position;
+		habitat.TryGetUp(at, out up, out float _);
+		float sink = -Vector3.Dot(shuttle.Rigidbody.linearVelocity - habitat.VelocityAt(at), up);
+		Note($"the shuttle sinks at {sink:F1} m/s after 6 s in the ring's air");
+		Check(sink > 8, $"the shuttle sinks at only {sink:F1} m/s after 6 s");
+
+		CelestialBody planet = Array.Find(GameWorld.Current.Bodies, b => b.bodyName == "Humble Abode");
+		Require(planet, "no Humble Abode");
+		Require(TestSites.Place("humble-abode-town", ship: false), TestSites.Report);
+		yield return Seconds(3);
+		yield return TimedFall("Humble Abode", planet.surfaceGravity);
+	}
+
+	/// Lifts the astronaut straight up, still against the ground, and times the drop back
+	private IEnumerator TimedFall(string place, float expected)
+	{
+		const float Height = 6;
+		PlayerController player = Player;
+		Rigidbody body = player.Rigidbody;
+		for (float end = Time.time + 5; !player.Grounded && Time.time < end;)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+
+		Vector3 groundVelocity = body.linearVelocity;
+		body.position += player.transform.up * Height;
+		yield return new WaitForFixedUpdate();
+		body.linearVelocity = groundVelocity;
+		float start = Time.fixedTime;
+		while (player.Grounded && Time.fixedTime < start + 1)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+
+		for (float end = start + 8; Time.fixedTime < end;)
+		{
+			yield return new WaitForFixedUpdate();
+			if (player.Grounded)
+			{
+				break;
+			}
+		}
+
+		float seconds = Time.fixedTime - start;
+		float felt = 2 * Height / (seconds * seconds);
+		Note($"{place}: fell {Height} m in {seconds:F2} s, {felt:F2} m/s2 against {expected:F2}, timeScale {Time.timeScale}");
 	}
 
 	/// Leaving the pilot's seat with the ship parked on the pad: the astronaut stands up in the cabin and stays there
@@ -2145,6 +2215,7 @@ public class PhysicsTests : MonoBehaviour
 
 		Require(network && network.Train, "no train at Central Station");
 		World.RailTrain train = network.Train;
+		train.Home();
 		World.RailStop from = train.Line.Stops.Find(s => s.Name == "Central Station");
 		World.RailStop to = train.Line.Stops.Find(s => s != from && s.S > (from?.S ?? 0));
 		Require(from != null && to != null, "no next station on the train's line");
@@ -2234,7 +2305,8 @@ public class PhysicsTests : MonoBehaviour
 
 			if (speed > 1 && log.Length < 1200)
 			{
-				log.Append($"[{train.S:F0} m, {train.Speed:F1} m/s: against the car {speed:F2}, on {player.debugGround}] ");
+				// (the astronaut walks on live keys: 6 m/s against the car is someone pressing W during the test, not a throw)
+				log.Append($"[{train.S:F0} m, {train.Speed:F1} m/s: against the car {speed:F2}, on {player.debugGround}, input {InputIdle.Seconds:F1} s ago] ");
 			}
 		}
 
@@ -2271,6 +2343,7 @@ public class PhysicsTests : MonoBehaviour
 
 		Require(network && network.Train, "no train at Central Station");
 		World.RailTrain train = network.Train;
+		train.Home();
 		World.RailLine line = train.Line;
 		Require(line.Length > 1000, $"its line is only {line.Length:F0} m long");
 		Note($"{line.Name}: {line.Length / 1000:F1} km, {line.Stops.Count} stops, {line.Metres('T') / 1000:F1} km in bores, {line.Metres('B') / 1000:F1} km on viaducts");
@@ -2345,12 +2418,165 @@ public class PhysicsTests : MonoBehaviour
 		Note($"the cars' ends stood off the line by at most {offTrack:F3} m up or down (at {offTrackAt:F0} m) and {across:F2} m across (at {acrossAt:F0} m)");
 		Note($"least room in the bores: the cars {room:F2} m (at {roomAt:F0} m), the pantograph's collector {collectorRoom:F2} m (at {collectorAt:F0} m)");
 		Check(train.Direction == 0 && line.Length - train.S < World.LayoutRailway.TrainReach + 5, $"stopped at {train.S:F0} m of {line.Length:F0} m");
+		// Run to the end of the line with no stop asked for, it still stands at the terminus's platform with its doors to open
+		if (line.Stops.Exists(stop => Mathf.Abs(stop.S - train.S) < 38))
+		{
+			Check(train.StoppingAt != null, "no stop for the doors at the end of the line");
+			yield return Seconds(2);
+			Check(train.DoorsOpen, "the doors didn't open at the end of the line");
+		}
 		Check(bored, "no bore on the line");
 		Check(room > 0, $"a car reaches the bore's lining at {roomAt:F0} m");
 		// (the collector stands 0.17 m under the crown on the level, a sag lifting the car's middle a little)
 		Check(collectorRoom > -0.05f, $"the pantograph reaches {-collectorRoom:F2} m into the bore's lining at {collectorAt:F0} m");
 		Check(across < 0.6f, $"a car's end swung {across:F2} m off the line at {acrossAt:F0} m");
 		Check(offTrack < 0.1f, $"a car left the line by {offTrack:F2} m at {offTrackAt:F0} m");
+	}
+
+	/// Choosing where the train goes at a cab, from Central Station: each cab offers every station it can reach through
+	/// the switches, each of those ways is a smooth track with no step or kink where lines join, and a station off the
+	/// train's own line, chosen by the cab's own controls, is where it stops with its doors open
+	private IEnumerator ChooseTrainDestination()
+	{
+		yield return PlaceAt("elevator-base");
+		World.RailNetwork network = World.RailNetwork.Instance;
+		for (float end = Time.time + 90; Time.time < end && (!network || !network.Train); network = World.RailNetwork.Instance)
+		{
+			yield return Seconds(1);
+		}
+
+		Require(network && network.Train, "no train at Central Station");
+		World.RailTrain train = network.Train;
+		train.Home();
+		yield return Seconds(1);
+		World.RailLine home = train.Line;
+		float start = train.S;
+		List<World.LayoutRailway.Destination> ahead = train.Choices(1).ToList(), behind = train.Choices(-1).ToList();
+		Note($"the front cab offers {ahead.Count} stations ({ahead.Count(d => d.Reverses)} reversing on the way), the rear {behind.Count}: {string.Join(", ", ahead.Select(d => $"{d.Name} {d.Distance / 1000:F1} km"))} / {string.Join(", ", behind.Select(d => $"{d.Name} {d.Distance / 1000:F1} km"))}");
+		// (41 stations, one of which it stands at, and Line 18's two stations join nothing)
+		Require(ahead.Count >= 38 && behind.Count >= 38, "a cab offers only part of the network");
+		Check(!ahead.Concat(behind).Any(d => d.Name == "Central Station"), "offered the station it stands at");
+
+		// Every way on offer, each cab: no step in height and no kink along it, the train's place on it unchanged
+		float worstStep = 0, worstTurn = 0, worstShift = 0;
+		string stepAt = "", turnAt = "";
+		foreach ((List<World.LayoutRailway.Destination> list, int direction) in new[] { (ahead, 1), (behind, -1) })
+		{
+			foreach (World.LayoutRailway.Destination destination in list)
+			{
+				World.RailLine way = network.Routes.Journey(home, start, direction, destination, out float s, out World.RailStop stop);
+				Require(stop != null, $"no stop for {destination.Name} on its way");
+				// (a train's length of track under it, whichever leg it leaves by)
+				foreach (float off in new[] { -34f, 0, 34f })
+				{
+					worstShift = Mathf.Max(worstShift, (way.PointAt(s + off, network.Radius, out _) - home.PointAt(start + off, network.Radius, out _)).magnitude);
+				}
+
+				for (int i = 1; i + 1 < way.Count; i++)
+				{
+					float step = Mathf.Abs(way.Level[i + 1] - way.Level[i]);
+					float turn = Vector3.Angle(way.Up[i] - way.Up[i - 1], way.Up[i + 1] - way.Up[i]);
+					if (step > worstStep)
+					{
+						worstStep = step;
+						stepAt = $"{destination.Name}, {i * World.RailLine.Spacing:F0} m";
+					}
+
+					if (turn > worstTurn)
+					{
+						worstTurn = turn;
+						turnAt = $"{destination.Name}, {i * World.RailLine.Spacing:F0} m";
+					}
+				}
+			}
+		}
+
+		Note($"worst of all the ways: {worstStep:F2} m height step in 5 m ({stepAt}), {worstTurn:F1} degrees turn in 5 m ({turnAt}), the train's place shifted {worstShift:F3} m");
+		Check(worstStep < 1.0f, $"a {worstStep:F2} m step in the track at {stepAt}");
+		// (the tightest turnout leg, 190 m, turns 1.5 degrees in 5 m)
+		Check(worstTurn < 4, $"a {worstTurn:F1} degree kink at {turnAt}");
+		Check(worstShift < 0.6f, $"the train jumped {worstShift:F3} m setting off");
+
+		// Off to a station not on its own line that takes a reverse on the way: the cab's wheel and F, then driven by its own
+		// control, as the whole-line run
+		int pick = ahead.FindIndex(d => d.Reverses && !home.Stops.Exists(s => s.Name == d.Name));
+		int direction2 = 1;
+		Require(pick >= 0, "no station off the train's own line with a reverse on the way");
+		World.LayoutRailway.Destination chosen = train.Choices(direction2)[pick];
+		train.Choose(direction2, pick);
+		Check(train.Chosen(direction2) == pick, "the choice didn't take");
+		Check(train.Message(direction2).Contains(chosen.Name), $"the cab says '{train.Message(direction2)}'");
+		train.Go(direction2);
+		Require(train.Direction == direction2, "the train didn't set off");
+		yield return Until(() => train.DoorsShut, 5);
+		float clock = 0, offTrack = 0, across = 0;
+		int steps = 0;
+		while (clock < 7200 && (train.Direction != 0 || train.Travelling))
+		{
+			if (++steps % 2000 == 0)
+			{
+				yield return null;
+			}
+
+			train.Drive(Time.fixedDeltaTime);
+			clock += Time.fixedDeltaTime;
+			if (train.Direction == 0)
+			{
+				continue;
+			}
+
+			train.OffTrack(out float up, out float sideways);
+			offTrack = Mathf.Max(offTrack, up);
+			across = Mathf.Max(across, sideways);
+		}
+
+		Note($"ran {chosen.Distance / 1000:F1} km to {chosen.Name} in {clock / 60:F1} minutes; off the line by at most {offTrack:F3} m up or down, {across:F2} m across");
+		Require(train.Direction == 0, "the train never stopped");
+		Check(train.StoppingAt != null && train.StoppingAt.Name == chosen.Name, $"stopped at {train.StoppingAt?.Name ?? "no station"}, not {chosen.Name}");
+		Check(offTrack < 0.1f, $"a car left the line by {offTrack:F2} m");
+		Check(across < 0.6f, $"a car's end swung {across:F2} m off the line");
+		yield return Seconds(2);
+		Check(train.DoorsOpen, $"the doors didn't open at {chosen.Name}");
+		// From there, the choice is offered again
+		Check(train.Choices(1).Count + train.Choices(-1).Count > 0, $"nowhere to go on from {chosen.Name}");
+
+		// A rider through a reverse, in real time: the train changes which track it stands on there, and they stay put
+		World.LayoutRailway.Destination nearest = null;
+		int way2 = 1;
+		foreach (int side in new[] { 1, -1 })
+		{
+			foreach (World.LayoutRailway.Destination option in train.Choices(side))
+			{
+				if (option.Reverses && (nearest == null || option.Distance < nearest.Distance))
+				{
+					nearest = option;
+					way2 = side;
+				}
+			}
+		}
+
+		Require(nearest != null, "no way on with a reverse");
+		Note(train.Board());
+		yield return Seconds(2);
+		Rigidbody rb = Player.Rigidbody;
+		train.Depart(way2, nearest);
+		float t0 = Time.time, worst = 0, turnedAt = -1;
+		while (Time.time - t0 < 200 && (turnedAt < 0 || Time.time - turnedAt < 8))
+		{
+			yield return new WaitForFixedUpdate();
+			if (turnedAt < 0 && train.Direction == -way2)
+			{
+				turnedAt = Time.time;
+			}
+
+			MonorailCar riding = train.CarAt(rb.position);
+			worst = Mathf.Max(worst, riding ? (rb.linearVelocity - riding.VelocityAt(rb.position)).magnitude : float.PositiveInfinity);
+			Check(riding, $"left the train at {train.S:F0} m");
+		}
+
+		Note($"rode a reverse on the way to {nearest.Name}: turned {turnedAt - t0:F0} s in, fastest against the car {worst:F2} m/s");
+		Check(turnedAt >= 0, "the train never reversed");
+		Check(worst < 1, $"moved against the car at up to {worst:F2} m/s");
 	}
 
 	/// How far the old rigid train's ends (68 m long, level with the line's middle under it) would stand off the line

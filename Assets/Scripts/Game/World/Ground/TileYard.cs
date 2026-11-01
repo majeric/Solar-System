@@ -98,11 +98,7 @@ namespace World
 
 		private static GeometryGraph Graph()
 		{
-#if UNITY_EDITOR
-			return UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(GraphPath);
-#else
-			return null;
-#endif
+			return GameAssets.Load<GeometryGraph>(GraphPath);
 		}
 
 		private static bool Find(out CelestialBodyGenerator generator, out Vector3 site)

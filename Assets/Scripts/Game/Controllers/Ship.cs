@@ -214,6 +214,31 @@ public class Ship : GravityObject
 		}
 
 		_reach += 2;
+		GiveSeatItsFunctions();
+	}
+
+	/// A craft with one seat (the shuttle) still has every station's work: the same seat gets a station of each kind, with
+	/// no zone of its own, so 2-4 switch what the seat does, the view staying where the pilot sits
+	private void GiveSeatItsFunctions()
+	{
+		if (!camViewPoint || GetComponentInChildren<ShipStation>(true))
+		{
+			return;
+		}
+		Transform functions = new GameObject("Seat Functions").transform;
+		functions.SetParent(camViewPoint.parent, false);
+		foreach (ShipStation.Kind kind in System.Enum.GetValues(typeof(ShipStation.Kind)))
+		{
+			GameObject function = new GameObject($"{kind} Function");
+			function.transform.SetParent(functions, false);
+			function.SetActive(false);
+			ShipStation station = function.AddComponent<ShipStation>();
+			station.kind = kind;
+			station.seatPoint = camViewPoint;
+			station.ship = this;
+			station.keysOnly = true;
+			function.SetActive(true);
+		}
 	}
 
 	private void Update()

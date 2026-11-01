@@ -22,6 +22,9 @@ namespace Layout
 		public float[] editSides;
 		public float[] editHeight;
 
+		/// How high the ground may stand under a structure (NaN: no limit: LineEdit.ceiling)
+		public float[] editCeiling;
+
 		/// A railway's points in a bore (WorldTunnels); null off the railways
 		public bool[] bore;
 	}
@@ -253,7 +256,7 @@ namespace Layout
 				}
 				LineEdit line = new LineEdit
 				{
-					railway = WorldCorridors.IsRailway(piece.kind), points = new Vector3[piece.points.Length], half = piece.editHalf, sides = piece.editSides, height = piece.editHeight,
+					railway = WorldCorridors.IsRailway(piece.kind), points = new Vector3[piece.points.Length], half = piece.editHalf, sides = piece.editSides, height = piece.editHeight, ceiling = piece.editCeiling,
 				};
 				for (int i = 0; i < piece.points.Length; i++)
 				{
@@ -368,6 +371,7 @@ namespace Layout
 						writer.Write(piece.editHalf[i]);
 						writer.Write(piece.editSides[i]);
 						writer.Write(piece.editHeight[i]);
+						writer.Write(piece.editCeiling != null ? piece.editCeiling[i] : float.NaN);
 					}
 					if (piece.bore != null)
 					{
@@ -585,6 +589,7 @@ namespace Layout
 					piece.editHalf = new float[n];
 					piece.editSides = new float[n];
 					piece.editHeight = new float[n];
+					piece.editCeiling = new float[n];
 				}
 				for (int i = 0; i < n; i++)
 				{
@@ -599,6 +604,7 @@ namespace Layout
 						piece.editHalf[i] = reader.ReadSingle();
 						piece.editSides[i] = reader.ReadSingle();
 						piece.editHeight[i] = reader.ReadSingle();
+						piece.editCeiling[i] = reader.ReadSingle();
 					}
 					if (bore)
 					{
@@ -753,7 +759,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 16;
+		private const int Version = 17;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

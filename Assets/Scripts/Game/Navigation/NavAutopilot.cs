@@ -57,7 +57,7 @@ public class NavAutopilot : MonoBehaviour
 	private double _aimedAt = double.NaN;
 
 	/// This machine flies the ship (not following another player's)
-	public bool Flies => _ship && !_ship.IsFollowing && !CrewPlan.NotFlyer;
+	public bool Flies => _ship && _ship == Ship.Flown && !_ship.IsFollowing && !CrewPlan.NotFlyer;
 
 	/// The next burn's moments by the game clock: when the turn for it starts, when it fires, and how long it fires
 	/// (false if there's none). For the countdowns at the stations and the time warp

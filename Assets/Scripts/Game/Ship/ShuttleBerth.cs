@@ -12,13 +12,16 @@ using UnityEngine;
 [RequireComponent(typeof(Ship))]
 public class ShuttleBerth : MonoBehaviour
 {
-	[Tooltip("How far from the jalopy's centre the spots tried are (m)")]
+	[Tooltip("How far from the jalopy's centre the widest ring of spots reaches, over four (m)")]
 	public float distance = 24;
 	[Tooltip("The steepest ground taken (degrees from the jalopy's up)")]
 	public float steepest = 10;
 
 	/// The start's berth has happened (or been given up for TakeOver)
 	public bool Done { get; private set; }
+
+	/// The shuttle has been set down beside the crew's ship (a berth can find no spot, and the tests stow it)
+	public bool Berthed { get; private set; }
 
 	private bool _takenOver;
 
@@ -81,8 +84,9 @@ public class ShuttleBerth : MonoBehaviour
 	}
 
 	/// Puts the shuttle beside the crew's ship (see the class's note): the first spot, on rings round it widening from
-	/// Distance, that is near level, about the jalopy's height and clear of anything else for the shuttle's size; true
-	/// when one was found. Four spots and a blind guess weren't enough: at the elevator's base all four fell on the
+	/// wingtip to wingtip, that is near level, about the jalopy's height and clear of anything else for the shuttle's
+	/// size; true when one was found. The rings once began at 24 m, past the elevator's pad, so the shuttle went down on
+	/// the grass below it and away from the ship (Majeric, 2026-10-31: "fix the shuttle spawning"). Four spots and a blind guess weren't enough: at the elevator's base all four fell on the
 	/// station or its slopes and the guess dropped the shuttle on the station's curved roof, on its side (2026-10-26,
 	/// Majeric: "work on your parking skills"). With no spot it stays out of the world rather than go somewhere unlooked at
 	public bool Berth()
@@ -99,7 +103,8 @@ public class ShuttleBerth : MonoBehaviour
 		Vector3 centre = main.Rigidbody.position;
 		Quaternion facing = main.Rigidbody.rotation;
 		float radius = Radius(shuttle);
-		for (float reach = distance; reach <= distance * 4; reach += 8)
+		float nearest = radius + Radius(main) + WingGap;
+		for (float reach = nearest; reach <= distance * 4; reach += 8)
 		{
 			for (int k = 0; k < Spots; k++)
 			{
@@ -118,12 +123,16 @@ public class ShuttleBerth : MonoBehaviour
 				}
 				Wake();
 				shuttle.TeleportTo(hit.point + up * 0.1f, main.VelocityAt(hit.point), facing);
+				Berthed = true;
 				return true;
 			}
 		}
 		Debug.LogWarning($"Shuttle berth: no level, clear ground within {distance * 4:F0} m of the ship; the shuttle stays out of the world");
 		return false;
 	}
+
+	/// The room between the two crafts' reaches on the nearest ring (m)
+	private const float WingGap = 1;
 
 	/// How many spots each ring tries
 	private const int Spots = 16;
@@ -132,19 +141,43 @@ public class ShuttleBerth : MonoBehaviour
 	/// beside it 12 m lower
 	private const float HeightRange = 20;
 
-	/// The shuttle's reach from its middle across the ground (m), from its colliders
-	private static float Radius(Ship shuttle)
+	/// A craft's reach from its middle across the ground (m), from its colliders in its own frame: their world bounds
+	/// swell on a tilted craft, and this measures the jalopy parked on the far side of a planet
+	private static float Radius(Ship craft)
 	{
 		float radius = 4;
-		foreach (Collider part in shuttle.GetComponentsInChildren<Collider>())
+		Quaternion toCraft = Quaternion.Inverse(craft.transform.rotation);
+		foreach (Collider part in craft.GetComponentsInChildren<Collider>())
 		{
-			if (!part.isTrigger)
+			if (part.isTrigger || !LocalBounds(part, out Bounds bounds))
 			{
-				Vector3 offset = part.bounds.center - shuttle.transform.position;
-				radius = Mathf.Max(radius, new Vector2(offset.x, offset.z).magnitude + Mathf.Max(part.bounds.extents.x, part.bounds.extents.z));
+				continue;
+			}
+			for (int corner = 0; corner < 8; corner++)
+			{
+				Vector3 sign = new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+				Vector3 point = toCraft * (part.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents, sign)) - craft.transform.position);
+				radius = Mathf.Max(radius, new Vector2(point.x, point.z).magnitude);
 			}
 		}
 		return Mathf.Min(radius, 12);
+	}
+
+	/// A box's or a mesh's bounds in its collider's own space; false for any other shape
+	private static bool LocalBounds(Collider part, out Bounds bounds)
+	{
+		bounds = default;
+		if (part is BoxCollider box)
+		{
+			bounds = new Bounds(box.center, box.size);
+			return true;
+		}
+		if (part is MeshCollider mesh && mesh.sharedMesh)
+		{
+			bounds = mesh.sharedMesh.bounds;
+			return true;
+		}
+		return false;
 	}
 
 	/// Ground under the whole of the shuttle: at eight points round its reach the ground is within a metre of the spot's

@@ -26,6 +26,8 @@ namespace World
 
 		public readonly List<RailLine> Lines = new();
 		public RailTrain Train { get; private set; }
+		/// How the lines join, for finding a train's way from one to another
+		public LayoutRailway.Network Routes { get; private set; }
 		public bool Ready { get; private set; }
 		public string Report { get; private set; } = "Not built";
 
@@ -110,13 +112,10 @@ namespace World
 			_materials = new[] { _structure, _structure, _structure, Kit("Rail Glass"), Kit("Rail Lamp"), Kit("Rail Cyan Strip") };
 		}
 
-		/// One of the rail kit's own materials (the editor's asset for now; a build will need them in Resources)
+		/// One of the rail kit's own materials
 		private Material Kit(string name)
 		{
-			Material m = null;
-#if UNITY_EDITOR
-			m = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/GeometryNodes/World/Rail/{name}.mat");
-#endif
+			Material m = GameAssets.Load<Material>($"Assets/GeometryNodes/World/Rail/{name}.mat");
 			return m ? m : _structure;
 		}
 
@@ -158,7 +157,7 @@ namespace World
 		private void Build()
 		{
 			Stopwatch timer = Stopwatch.StartNew();
-			List<RailLine> lines = LayoutRailway.Read(_body.bodyName, out string read);
+			List<RailLine> lines = LayoutRailway.Read(_body.bodyName, out string read, out LayoutRailway.Network routes);
 			if (lines == null)
 			{
 				Report = read;
@@ -167,6 +166,7 @@ namespace World
 			}
 
 			Lines.AddRange(lines);
+			Routes = routes;
 			// Every sample's ground in one read-back
 			List<Vector3> all = new List<Vector3>();
 			foreach (RailLine line in Lines)
@@ -207,6 +207,7 @@ namespace World
 					continue;
 				}
 
+				Routes.Platforms[stop.Name] = line.Up[stop.Sample];
 				Vector3 at = line.Point(stop.Sample, radius), up = line.Up[stop.Sample], forward = line.Tangent(stop.Sample, radius);
 				Vector3 right = Vector3.Cross(up, forward);
 				Vector3 before = line.Point(Mathf.Max(0, stop.Sample - 9), radius), after = line.Point(Mathf.Min(line.Count - 1, stop.Sample + 9), radius);
@@ -377,10 +378,7 @@ namespace World
 				return;
 			}
 
-			GeometryGraph graph = null;
-#if UNITY_EDITOR
-			graph = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(c.Graph);
-#endif
+			GeometryGraph graph = GameAssets.Load<GeometryGraph>(c.Graph);
 			if (!graph)
 			{
 				c.Error = "no graph";

@@ -40,6 +40,7 @@ restore()
 	fi
 }
 trap restore EXIT
+unity command eval --no-banner --code 'UnityEditor.PlayModeWindow.SetPlayModeFocused(false); return "unfocused";' >/dev/null 2>&1
 unity command editor_play --no-banner >/dev/null 2>&1
 for i in $(seq 1 60); do
 	r=$(timeout 10 unity command eval --no-banner --code "return NetworkTests.Run(\"$1\");" 2>&1 | grep -o '"result":"started"')

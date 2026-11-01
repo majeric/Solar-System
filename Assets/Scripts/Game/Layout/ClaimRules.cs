@@ -150,7 +150,7 @@ namespace Layout
 		}
 
 		/// Where the game reads a planet's rules (beside its cell plans)
-		public static string PathFor(string body) => $"Assets/Generated/Layout/{body} Claim Rules.json";
+		public static string PathFor(string body) => GameAssets.Data($"Assets/Generated/Layout/{body} Claim Rules.json");
 
 		public void Save(string body) => System.IO.File.WriteAllText(PathFor(body), JsonUtility.ToJson(new ClaimRules { rows = Complete() }, true));
 

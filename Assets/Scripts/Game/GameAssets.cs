@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// The one way the game reaches an asset or a generated file by its project path, in the editor and in a build. In
+/// the editor that's the asset database and the project folder, so nothing can go stale. A build has neither: assets
+/// come from this catalogue, kept in Resources and remade before every build (GameAssetsBuildStep) with direct
+/// references to only the graphs and materials the game loads by path; generated files are copied to StreamingAssets
+/// beside the player.
+public class GameAssets : ScriptableObject
+{
+	public const string ResourceName = "GameAssets";
+
+	public string[] paths = Array.Empty<string>();
+	public UnityEngine.Object[] assets = Array.Empty<UnityEngine.Object>();
+
+	private static string _streamingRoot;
+#if !UNITY_EDITOR
+	private static Dictionary<string, UnityEngine.Object> _byPath;
+#endif
+
+	/// Asked for once on the main thread: file paths are also wanted from workers
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	private static void Prepare() => _streamingRoot = Application.streamingAssetsPath;
+
+	/// The asset at a project path (Assets/GeometryNodes/...), or null. Main thread only.
+	public static T Load<T>(string path) where T : UnityEngine.Object
+	{
+#if UNITY_EDITOR
+		return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
+#else
+		if (_byPath == null)
+		{
+			_byPath = new Dictionary<string, UnityEngine.Object>();
+			GameAssets catalogue = Resources.Load<GameAssets>(ResourceName);
+			if (catalogue)
+			{
+				for (int i = 0; i < catalogue.paths.Length; i++)
+				{
+					_byPath[catalogue.paths[i]] = catalogue.assets[i];
+				}
+			}
+			else
+			{
+				Debug.LogError("Game assets: the catalogue isn't in the build");
+			}
+		}
+
+		if (_byPath.TryGetValue(path, out UnityEngine.Object found))
+		{
+			return found as T;
+		}
+
+		Debug.LogWarning("Game assets: not in the catalogue: " + path);
+		return null;
+#endif
+	}
+
+	/// Where a generated file with this project path (Assets/Generated/...) is to be read from
+	public static string Data(string path)
+	{
+#if UNITY_EDITOR
+		return path;
+#else
+		return _streamingRoot + path.Substring("Assets".Length);
+#endif
+	}
+}

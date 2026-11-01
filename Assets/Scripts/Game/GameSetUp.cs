@@ -13,8 +13,8 @@ public class GameSetUp : MonoBehaviour
 	public StartCondition startCondition;
 	public CelestialBody startBody;
 
-	/// The start has finished placing everything (the shuttle start seats the astronaut seconds in, once it has
-	/// berthed): the physics tests wait for it, as one begun earlier had the astronaut taken from under it
+	/// The start has finished placing everything (the start stands the astronaut by the shuttle seconds in, once it
+	/// has berthed): the physics tests wait for it, as one begun earlier had the astronaut taken from under it
 	public bool Done { get; private set; }
 
 	private IEnumerator Start()
@@ -81,20 +81,19 @@ public class GameSetUp : MonoBehaviour
 					ship.ToggleHatch();
 				}
 
-				// In the shuttle's pilot seat once it has berthed beside the ship, so the flying starts at once (Majeric,
-				// 2026-10-27: "Start me in the small shuttle by the way... that way I don't have to walk to it")
+				// Standing behind the shuttle, at the foot of its stair, once it has berthed beside the ship (Majeric,
+				// 2026-10-31: "you can put the player outside the shuttle now")
 				Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
 				ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
 				for (float wait = 0; berth && !berth.Done && wait < 30; wait += 0.5f)
 				{
 					yield return new WaitForSeconds(0.5f);
 				}
-				if (shuttle && (!berth || berth.Done))
+				if (shuttle && berth && berth.Berthed)
 				{
 					yield return new WaitForSeconds(1);
-					shuttle.PilotShip();
-					// Parked with its iris open, as the jalopy's door is: taking the seat shuts it, and standing up at the
-					// start found it shut (taking off shuts it again: ShipFlight)
+					TestSites.StandBehind(shuttle);
+					// Parked with its iris open, as the jalopy's door is (taking off shuts it: ShipFlight)
 					if (!shuttle.HatchOpen)
 					{
 						shuttle.ToggleHatch();

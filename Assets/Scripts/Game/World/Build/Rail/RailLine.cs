@@ -42,6 +42,10 @@ namespace World
 		public float[] Level;
 		public char[] Kind;
 		public readonly List<RailStop> Stops = new();
+		/// The layout's stretches this line runs along, each by the end it leaves by, and how far along each starts (m), one
+		/// more than the stretches: the last is the line's end. Null on a line not read from the layout
+		public List<LayoutRailway.End> Way;
+		public float[] WayStart;
 		/// The plan step each sample came from (for its marked kind)
 		private readonly List<float> _step = new();
 

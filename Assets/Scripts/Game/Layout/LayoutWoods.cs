@@ -1,0 +1,843 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using FairWeather;
+using HumbleAbode;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Layout
+{
+	/// The world layout's woods, built while the game runs from the plan's cells (no bake): round the camera each wooded
+	/// cell's ground is read, its stands planned on a worker (WoodStands) and its plants joined to one list per model, drawn
+	/// instanced in the planet's frame through FairWeather/Instanced as the wild is: a draw call per model in view, however
+	/// many cells, and no GameObject per tree. The lists hold planet-frame matrices, so a frame only hands them over; they
+	/// are made again when the camera has moved or turned far enough. Trunks near the walker and the ship get pooled
+	/// capsules. Set Enabled false to leave the woods out
+	public class LayoutWoods : MonoBehaviour
+	{
+		public static bool Enabled = true;
+
+		public static LayoutWoods Instance { get; private set; }
+
+		/// How far round the camera woods are built (m), how far past that they're dropped, how many cells are planned at
+		/// once, and how far the camera moves before the set of cells is worked out again (m)
+		private const float Reach = 1700, Drop = 300, Recentre = 80;
+		private const int AtOnce = 4;
+
+		/// Above this height over the planet's radius (m), nothing is drawn (as the edges)
+		private const float Highest = 1500;
+
+		/// Trees: full meshes this near, cross-fading over the band; stand-ins out to the end. Shrubs and stools the same,
+		/// nearer: they're small, and far fewer of them can be seen
+		private const float TreeNear = 150, TreeBand = 15, TreeEnd = 1650, EndFade = 150;
+		private const float SmallNear = 85, SmallBand = 10, SmallEnd = 950;
+
+		/// Stand-ins cast shadows this near (m), so a wood seen from low down sits on the ground: each cascade draws them again
+		private const float FarShadows = 420;
+
+		/// A stand-in has no self-shadowing, so it reads pale and minty beside the full trees: its albedo is brought down
+		/// to theirs (a material's colour, no light added)
+		private static readonly Color FarTint = new Color(0.68f, 0.76f, 0.56f);
+
+		/// The lists are made again when the camera has moved this far (m) or turned this far (degrees)
+		private const float MoveAgain = 15, TurnAgain = 12;
+
+		/// A cell is left out of the lists when it is outside the view by this much (degrees), past this distance (m)
+		private const float ConeMargin = 18, ConeFrom = 220;
+
+		private const int BatchSize = 1023;
+
+		/// How far into the ground a plant stands (m), plus this much for each unit of slope under a metre-wide trunk
+		private const float Sink = 0.3f;
+
+		/// Capsules kept this near the walker and the ship (m), at most Capsules of them, looked at every so often (s)
+		private const float TrunkReach = 40, TrunkEvery = 0.3f;
+		private const int Capsules = 48;
+
+		private static readonly int HabitatToWorld = Shader.PropertyToID("_HabitatToWorld");
+		private static readonly int FadeModeId = Shader.PropertyToID("_FadeMode");
+		private static readonly int FadeRangeId = Shader.PropertyToID("_FadeRange");
+		private static readonly int FadeEndId = Shader.PropertyToID("_FadeEnd");
+		private static readonly int UseVertexColourId = Shader.PropertyToID("_UseVertexColour");
+		private static readonly int OcclusionId = Shader.PropertyToID("_Occlusion");
+		private static readonly int ColorId = Shader.PropertyToID("_Color");
+		private static readonly int DappleOnId = Shader.PropertyToID("_DappleOn");
+
+		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
+
+		private class Part
+		{
+			public Mesh mesh;
+			public int submesh;
+			public Material material;
+			public int triangles;
+		}
+
+		/// One model of the kit: its levels, and the lists of what stands in view
+		private class Model
+		{
+			public string name;
+			public Part[] near, far;
+			public float height;
+			public float trunkRadius;
+			public Matrix4x4 local = Matrix4x4.identity;
+			public bool small;
+			public readonly List<Matrix4x4> nearList = new List<Matrix4x4>();
+			public readonly List<Matrix4x4> farList = new List<Matrix4x4>();
+			public readonly List<Matrix4x4> farShadowList = new List<Matrix4x4>();
+		}
+
+		/// A plant placed: its model and its matrix in the planet's frame
+		private struct Placed
+		{
+			public int model;
+			public Matrix4x4 matrix;
+			public Vector3 position;
+			public float trunk;
+		}
+
+		private class Built
+		{
+			public Vector3 centre;
+			public float radius;
+			public Placed[] plants;
+		}
+
+		public CelestialBody body;
+		private CelestialBodyGenerator generator;
+		private WorldCells cells;
+		private WorldCover cover;
+		private WorldLandUse landUse;
+		private ClaimRules rules;
+		private CellPack.Reader reader;
+		private InstancePrototypes library;
+		private float seedRadius, seaRadius;
+
+		private Model[] models;
+		private readonly Dictionary<string, int> modelIndex = new Dictionary<string, int>();
+		private readonly Dictionary<int, Built> built = new Dictionary<int, Built>();
+		private readonly HashSet<int> planning = new HashSet<int>();
+		private readonly List<int> waiting = new List<int>();
+		private readonly List<IEnumerator> running = new List<IEnumerator>();
+		private readonly Dictionary<(Material, string), Material> materials = new Dictionary<(Material, string), Material>();
+		private readonly Dictionary<(Mesh, string), Mesh> recoloured = new Dictionary<(Mesh, string), Mesh>();
+
+		private Vector3 gathered = new Vector3(float.MaxValue, 0, 0);
+		private Vector3 listedAt = new Vector3(float.MaxValue, 0, 0);
+		private Vector3 listedLook;
+		private bool listsStale = true;
+		private MaterialPropertyBlock[] blocks;
+		private float nextTrunks;
+		private CapsuleCollider[] capsules;
+
+		/// Last frame's instanced draws, plants drawn and triangles (the camera's own; shadows add to the near ones)
+		public int DrawCalls { get; private set; }
+		public int DrawnInstances { get; private set; }
+		public long DrawnTriangles { get; private set; }
+
+		/// The cells built, the plants in them, and the slowest single step on the main thread and the worst planning (ms)
+		public int CellsBuilt => built.Count;
+		public int Plants { get; private set; }
+		public double SlowestStepMs { get; private set; }
+		public double SlowestWorkerMs { get; private set; }
+		public double ListMs { get; private set; }
+
+		public string Report => $"Woods: {CellsBuilt} cells, {Plants} plants; last frame {DrawCalls} draws, {DrawnInstances} instances, {DrawnTriangles} triangles; " +
+		                        $"slowest step {SlowestStepMs:F1} ms, worker {SlowestWorkerMs:F1} ms, lists {ListMs:F2} ms; waiting {waiting.Count}";
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+		private static void Install()
+		{
+			if (!Enabled)
+			{
+				return;
+			}
+			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
+			{
+				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutWoods>())
+				{
+					new GameObject("Layout Woods").AddComponent<LayoutWoods>().body = found;
+				}
+			}
+		}
+
+		private void Start()
+		{
+			transform.SetParent(body.transform, false);
+			gameObject.layer = body.gameObject.layer;
+			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+			string name = body.bodyName;
+			string packPath = $"{Folder}/{name} Cells Plan.pack";
+			if (!System.IO.File.Exists(packPath))
+			{
+				enabled = false;
+				return;
+			}
+			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Cells.bytes"));
+			cover = WorldCover.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Cover.bytes"));
+			landUse = WorldLandUse.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Land Use.bytes"));
+			rules = ClaimRules.Load(name);
+			// (asked once here so its lookup is made before the workers read it)
+			rules.Excludes(ClaimKind.Lane, false, Occupant.Tree);
+			reader = new CellPack.Reader(packPath);
+			seedRadius = cells.Seeds[0].magnitude;
+			Instance = this;
+		}
+
+		/// The instance library, and the models made from it the first time they're wanted, once the scene has it
+		private bool Ready()
+		{
+			if (models != null)
+			{
+				return true;
+			}
+			if (!generator || !generator.TerrainReady)
+			{
+				return false;
+			}
+			if (!library)
+			{
+				FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>(FindObjectsInactive.Include);
+				library = town ? town.prototypes : null;
+				if (!library)
+				{
+					InstancePrototypes[] loaded = Resources.FindObjectsOfTypeAll<InstancePrototypes>();
+					library = loaded.Length > 0 ? loaded[0] : null;
+				}
+				if (!library)
+				{
+					return false;
+				}
+			}
+			seaRadius = generator.GetOceanRadius();
+			if (seaRadius <= 0)
+			{
+				seaRadius = body.radius;
+			}
+			MakeModels();
+			GameObject holder = new GameObject("Trunk Colliders") { layer = gameObject.layer };
+			holder.transform.SetParent(transform, false);
+			capsules = new CapsuleCollider[Capsules];
+			for (int k = 0; k < Capsules; k++)
+			{
+				GameObject trunk = new GameObject($"Trunk {k + 1}") { layer = gameObject.layer };
+				trunk.transform.SetParent(holder.transform, false);
+				capsules[k] = trunk.AddComponent<CapsuleCollider>();
+				trunk.SetActive(false);
+			}
+			blocks = new MaterialPropertyBlock[4];
+			for (int k = 0; k < blocks.Length; k++)
+			{
+				blocks[k] = new MaterialPropertyBlock();
+			}
+			Fades(blocks[0], blocks[1], TreeNear, TreeBand, TreeEnd);
+			Fades(blocks[2], blocks[3], SmallNear, SmallBand, SmallEnd);
+			return true;
+		}
+
+		private static void Fades(MaterialPropertyBlock near, MaterialPropertyBlock far, float at, float band, float end)
+		{
+			near.SetFloat(FadeModeId, 1);
+			near.SetVector(FadeRangeId, new Vector4(at - band, at + band, 0, 0));
+			near.SetVector(FadeEndId, Vector4.zero);
+			far.SetFloat(FadeModeId, -1);
+			far.SetVector(FadeRangeId, new Vector4(at - band, at + band, 0, 0));
+			far.SetVector(FadeEndId, new Vector4(end - EndFade, end, 0, 0));
+		}
+
+		/// Every model some recipe names: from the instance library with the wild's own material copies (no bounced light,
+		/// the wild's palette), and the two made in code on the wild trees' leaf material
+		private void MakeModels()
+		{
+			List<Model> list = new List<Model>();
+			HashSet<string> names = new HashSet<string>();
+			foreach (Cover kind in new[] { Cover.Coppice, Cover.Oak, Cover.Beech, Cover.Pine, Cover.Birch, Cover.Evergreen, Cover.Rainforest, Cover.Mangrove, Cover.Bamboo })
+			{
+				foreach (ClimateBand band in new[] { ClimateBand.Tropical, ClimateBand.Warm, ClimateBand.Temperate, ClimateBand.Boreal })
+				{
+					WoodRecipe recipe = WoodRecipes.For(kind, band, 99);
+					Collect(recipe.trees, names);
+					Collect(recipe.standards, names);
+					Collect(recipe.edge, names);
+					Collect(recipe.floor, names);
+				}
+			}
+			foreach (string name in names)
+			{
+				int index = library.IndexOf(name);
+				if (index < 0)
+				{
+					Debug.LogWarning($"Layout woods: no model {name} in the instance library");
+					continue;
+				}
+				InstancePrototypes.Prototype source = library.prototypes[index];
+				string family = WildPalette.Family(name);
+				list.Add(new Model
+				{
+					name = name, near = Parts(source.near, family), far = Parts(source.far, family, true), height = Mathf.Max(0.01f, source.height), trunkRadius = source.trunkRadius,
+					local = source.model, small = name.StartsWith("WildBush"),
+				});
+			}
+			Material leaves = LeafMaterial();
+			if (leaves)
+			{
+				WoodKit.MakeBamboo(out Mesh bambooNear, out Mesh bambooFar);
+				WoodKit.MakeMangrove(out Mesh mangroveNear, out Mesh mangroveFar);
+				list.Add(CodeModel(WoodKit.Bamboo, bambooNear, bambooFar, leaves, 0.02f));
+				list.Add(CodeModel(WoodKit.Mangrove, mangroveNear, mangroveFar, leaves, 0.04f));
+			}
+			models = list.ToArray();
+			for (int m = 0; m < models.Length; m++)
+			{
+				modelIndex[models[m].name] = m;
+			}
+		}
+
+		private static void Collect(WoodSpecies[] species, HashSet<string> names)
+		{
+			if (species == null)
+			{
+				return;
+			}
+			foreach (WoodSpecies one in species)
+			{
+				names.UnionWith(one.models);
+			}
+			names.Remove(WoodKit.Bamboo);
+			names.Remove(WoodKit.Mangrove);
+		}
+
+		private static Model CodeModel(string name, Mesh near, Mesh far, Material material, float trunk)
+		{
+			return new Model
+			{
+				name = name, height = 1, trunkRadius = trunk,
+				near = new[] { new Part { mesh = near, material = material, triangles = (int)(near.GetIndexCount(0) / 3) } },
+				far = new[] { new Part { mesh = far, material = material, triangles = (int)(far.GetIndexCount(0) / 3) } },
+			};
+		}
+
+		/// The wild trees' own leaf material, vertex coloured and dappled
+		private Material LeafMaterial()
+		{
+			int index = library.IndexOf("WildTree_Larch_1");
+			return index >= 0 ? Parts(library.prototypes[index].near, WildPalette.Family("WildTree_Larch_1"))[0].material : null;
+		}
+
+		private static bool VertexColoured(Material material) => material.HasProperty(UseVertexColourId) && material.GetFloat(UseVertexColourId) > 0.5f;
+
+		private Part[] Parts(List<InstancePrototypes.Part> parts, string family, bool far = false)
+		{
+			List<Part> list = new List<Part>();
+			foreach (InstancePrototypes.Part part in parts)
+			{
+				if (!part.mesh || !part.material)
+				{
+					continue;
+				}
+				string key = far ? family + " far" : family;
+				if (!materials.TryGetValue((part.material, key), out Material material))
+				{
+					material = new Material(part.material) { name = part.material.name + " (woods)", enableInstancing = true };
+					if (material.HasProperty(OcclusionId))
+					{
+						material.SetFloat(OcclusionId, 0);
+					}
+					if (material.HasProperty(ColorId) && !VertexColoured(material))
+					{
+						material.SetColor(ColorId, WildPalette.Map(family, material.GetColor(ColorId)));
+					}
+					if (far && material.HasProperty(ColorId))
+					{
+						material.SetColor(ColorId, material.GetColor(ColorId) * FarTint);
+					}
+					materials[(part.material, key)] = material;
+				}
+				int submesh = Mathf.Clamp(part.submesh, 0, part.mesh.subMeshCount - 1);
+				list.Add(new Part { mesh = Recoloured(part.mesh, material, family), submesh = submesh, material = material, triangles = (int)(part.mesh.GetIndexCount(submesh) / 3) });
+			}
+			return list.ToArray();
+		}
+
+		/// A vertex-coloured stand-in in the wild's palette, as WildScatter does: a copy made once per family
+		private Mesh Recoloured(Mesh mesh, Material material, string family)
+		{
+			if (!VertexColoured(material) || !mesh.isReadable || family.StartsWith("WildBush") || family.StartsWith("WildTree"))
+			{
+				return mesh;
+			}
+			if (!recoloured.TryGetValue((mesh, family), out Mesh copy))
+			{
+				copy = Instantiate(mesh);
+				copy.name = mesh.name + " (woods)";
+				Color[] colours = copy.colors;
+				for (int i = 0; i < colours.Length; i++)
+				{
+					colours[i] = WildPalette.Map(family, colours[i]);
+				}
+				copy.colors = colours;
+				recoloured[(mesh, family)] = copy;
+			}
+			return copy;
+		}
+
+		private void Update()
+		{
+			Camera cam = Camera.main;
+			if (!cam || cells == null || !Ready())
+			{
+				return;
+			}
+			Vector3 camera = transform.InverseTransformPoint(cam.transform.position);
+			if ((camera - gathered).sqrMagnitude > Recentre * Recentre)
+			{
+				gathered = camera;
+				Gather(camera);
+			}
+			FrameBudget.Begin(FrameBudget.Builder.Woods);
+			while (running.Count < AtOnce && waiting.Count > 0)
+			{
+				int cell = waiting[0];
+				waiting.RemoveAt(0);
+				if (!built.ContainsKey(cell) && planning.Add(cell))
+				{
+					running.Add(Build(cell));
+				}
+			}
+			for (int r = running.Count - 1; r >= 0 && FrameBudget.Has(FrameBudget.Builder.Woods); r--)
+			{
+				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
+				bool more = running[r].MoveNext();
+				SlowestStepMs = System.Math.Max(SlowestStepMs, step.Elapsed.TotalMilliseconds);
+				if (!more)
+				{
+					running.RemoveAt(r);
+				}
+			}
+			FrameBudget.End(FrameBudget.Builder.Woods);
+			if (Time.time >= nextTrunks)
+			{
+				nextTrunks = Time.time + TrunkEvery;
+				Trunks();
+			}
+		}
+
+		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
+		private void Gather(Vector3 camera)
+		{
+			if (camera.magnitude - seedRadius > Highest + Reach)
+			{
+				return;
+			}
+			Vector3 at = camera.normalized * seedRadius;
+			int start = cells.CellAt(at);
+			HashSet<int> near = new HashSet<int> { start };
+			Queue<int> open = new Queue<int>();
+			open.Enqueue(start);
+			List<(float, int)> found = new List<(float, int)>();
+			while (open.Count > 0)
+			{
+				int c = open.Dequeue();
+				float distance = Vector3.Distance(cells.Seeds[c], at);
+				if (WoodRecipes.Holds(landUse.Uses[c], cover.Covers[c]) && !built.ContainsKey(c) && !planning.Contains(c))
+				{
+					found.Add((distance, c));
+				}
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					int n = cells.Neighbour(c, k);
+					if (near.Add(n) && Vector3.Distance(cells.Seeds[n], at) < Reach)
+					{
+						open.Enqueue(n);
+					}
+				}
+			}
+			found.Sort();
+			waiting.Clear();
+			foreach ((float _, int c) in found)
+			{
+				waiting.Add(c);
+			}
+			List<int> far = null;
+			foreach (KeyValuePair<int, Built> pair in built)
+			{
+				if (Vector3.Distance(cells.Seeds[pair.Key], at) > Reach + Drop)
+				{
+					(far ??= new List<int>()).Add(pair.Key);
+				}
+			}
+			if (far != null)
+			{
+				foreach (int c in far)
+				{
+					Plants -= built[c].plants.Length;
+					built.Remove(c);
+				}
+				listsStale = true;
+			}
+		}
+
+		/// One cell: its plan read and lattice laid on a worker, the ground asked of the planet's shape (the same heights
+		/// as the fine ground, the layout's edits made on them), its stands planned on a worker, and its plants joined
+		private IEnumerator Build(int cell)
+		{
+			Cover kind = cover.Covers[cell];
+			float reach = landUse.Reach[cell];
+			int wooded = 0, neighbours = cells.CornerCount(cell);
+			for (int k = 0; k < neighbours; k++)
+			{
+				wooded += WoodRecipes.Wooded(cover.Covers[cells.Neighbour(cell, k)]) ? 1 : 0;
+			}
+			Task<(CellPlan plan, WoodGround ground, Vector3[] directions)> reading = Task.Run(() =>
+			{
+				CellPlan plan;
+				lock (reader)
+				{
+					plan = reader.Read(cell);
+				}
+				WoodGround ground = WoodGround.Over(plan);
+				Vector3[] directions = new Vector3[ground.Points.Count];
+				for (int i = 0; i < directions.Length; i++)
+				{
+					directions[i] = plan.ToWorld(ground.Points[i]).normalized;
+				}
+				return (plan, ground, directions);
+			});
+			while (!reading.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			(CellPlan plan, WoodGround ground, Vector3[] directions) read = reading.Result;
+			if (read.directions.Length == 0)
+			{
+				planning.Remove(cell);
+				yield break;
+			}
+			float[] heights = null;
+			bool answered = false;
+			ComputeBuffer directionBuffer = new ComputeBuffer(read.directions.Length, sizeof(float) * 3);
+			ComputeBuffer heightBuffer = new ComputeBuffer(read.directions.Length, sizeof(float));
+			directionBuffer.SetData(read.directions);
+			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			{
+				heights = got;
+				answered = true;
+			});
+			while (!answered)
+			{
+				yield return FrameBudget.Wait;
+			}
+			directionBuffer.Release();
+			heightBuffer.Release();
+			if (heights == null)
+			{
+				planning.Remove(cell);
+				yield break;
+			}
+			float scale = generator.BodyScale;
+			float sea = seaRadius;
+			Task<Built> planningTask = Task.Run(() =>
+			{
+				System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+				LayoutGround.Edit(read.directions, heights);
+				float[] metres = new float[heights.Length];
+				for (int i = 0; i < metres.Length; i++)
+				{
+					metres[i] = heights[i] * scale;
+				}
+				read.ground.Metres = metres;
+				WoodRecipe recipe = WoodRecipes.For(kind, read.plan.band, reach);
+				if (recipe == null)
+				{
+					return null;
+				}
+				float half = read.plan.use == LandUse.Wild ? 0.5f : 1;
+				List<WoodPlant> plants = WoodStands.Plan(read.plan, read.ground, recipe, rules, sea, wooded, neighbours, half);
+				Built result = Place(read.plan, read.ground, plants);
+				SlowestWorkerMs = System.Math.Max(SlowestWorkerMs, clock.Elapsed.TotalMilliseconds);
+				return result;
+			});
+			while (!planningTask.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			planning.Remove(cell);
+			if (planningTask.IsFaulted)
+			{
+				Debug.LogWarning($"Layout woods: cell {cell} couldn't be planned: {planningTask.Exception?.GetBaseException()}");
+				yield break;
+			}
+			if (planningTask.Result != null)
+			{
+				built[cell] = planningTask.Result;
+				Plants += planningTask.Result.plants.Length;
+				listsStale = true;
+			}
+		}
+
+		/// Each plant's matrix in the planet's frame: standing straight up from the planet's centre, sunk a little, more on a slope
+		private Built Place(CellPlan plan, WoodGround ground, List<WoodPlant> plants)
+		{
+			List<Placed> placed = new List<Placed>(plants.Count);
+			Vector3 centre = plan.seed.normalized;
+			float radius = 0;
+			foreach (WoodPlant plant in plants)
+			{
+				if (!modelIndex.TryGetValue(plant.model, out int m))
+				{
+					continue;
+				}
+				Model model = models[m];
+				float height = ground.At(plant.at);
+				if (float.IsNaN(height))
+				{
+					continue;
+				}
+				Vector3 up = plan.ToWorld(plant.at).normalized;
+				float scale = plant.height / model.height;
+				float trunk = plant.solid ? model.trunkRadius * scale : 0;
+				Vector3 position = up * (height - Sink - ground.Slope(plant.at) * 0.4f);
+				Quaternion rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, up).normalized, up) * Quaternion.Euler(0, plant.yaw, 0);
+				placed.Add(new Placed
+				{
+					model = m, matrix = Matrix4x4.TRS(position, rotation, Vector3.one * scale) * model.local, position = position, trunk = trunk,
+				});
+				radius = Mathf.Max(radius, plant.at.magnitude);
+			}
+			return new Built { centre = centre * plan.seed.magnitude, radius = radius, plants = placed.ToArray() };
+		}
+
+		/// The lists of what stands in view, by model and level: only when the camera has moved or turned enough
+		private void MakeLists(Vector3 camera, Vector3 look, float halfView)
+		{
+			System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+			listedAt = camera;
+			listedLook = look;
+			listsStale = false;
+			foreach (Model model in models)
+			{
+				model.nearList.Clear();
+				model.farList.Clear();
+				model.farShadowList.Clear();
+			}
+			float coneCos = Mathf.Cos(Mathf.Min(89, halfView + ConeMargin) * Mathf.Deg2Rad);
+			float above = camera.magnitude - seaRadius;
+			float horizon = Mathf.Sqrt(Mathf.Max(0, 2 * seaRadius * above)) + 600;
+			float end = Mathf.Min(TreeEnd, horizon);
+			foreach (Built cell in built.Values)
+			{
+				Vector3 toCell = cell.centre - camera;
+				float distance = toCell.magnitude;
+				if (distance - cell.radius > end)
+				{
+					continue;
+				}
+				if (distance > ConeFrom && Vector3.Dot(toCell / distance, look) < coneCos)
+				{
+					continue;
+				}
+				bool wholeFar = distance - cell.radius > TreeNear + TreeBand + MoveAgain;
+				foreach (Placed plant in cell.plants)
+				{
+					Model model = models[plant.model];
+					float near = model.small ? SmallNear : TreeNear;
+					float band = (model.small ? SmallBand : TreeBand) + MoveAgain;
+					float d = wholeFar && !model.small ? distance : (plant.position - camera).magnitude;
+					if (model.small && d > SmallEnd)
+					{
+						continue;
+					}
+					if (d < near + band)
+					{
+						model.nearList.Add(plant.matrix);
+					}
+					if (d > near - band)
+					{
+						(d < FarShadows ? model.farShadowList : model.farList).Add(plant.matrix);
+					}
+				}
+			}
+			ListMs = clock.Elapsed.TotalMilliseconds;
+		}
+
+		private void LateUpdate()
+		{
+			Camera cam = Camera.main;
+			DrawCalls = DrawnInstances = 0;
+			DrawnTriangles = 0;
+			if (!cam || models == null || blocks == null)
+			{
+				return;
+			}
+			Vector3 camera = transform.InverseTransformPoint(cam.transform.position);
+			if (camera.magnitude - seedRadius > Highest)
+			{
+				return;
+			}
+			Vector3 look = transform.InverseTransformDirection(cam.transform.forward);
+			if (listsStale || (camera - listedAt).sqrMagnitude > MoveAgain * MoveAgain || Vector3.Angle(look, listedLook) > TurnAgain)
+			{
+				float halfView = Mathf.Atan(Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(1, cam.aspect)) * Mathf.Rad2Deg;
+				MakeLists(camera, look, halfView);
+			}
+			Matrix4x4 bodyToWorld = transform.localToWorldMatrix;
+			foreach (MaterialPropertyBlock block in blocks)
+			{
+				block.SetMatrix(HabitatToWorld, bodyToWorld);
+			}
+			Bounds bounds = new Bounds(cam.transform.position, Vector3.one * (TreeEnd * 2.2f));
+			foreach (Model model in models)
+			{
+				int fade = model.small ? 2 : 0;
+				Submit(bounds, model.near, model.nearList, ShadowCastingMode.On, blocks[fade]);
+				Part[] far = model.far.Length > 0 ? model.far : model.near;
+				Submit(bounds, far, model.farShadowList, ShadowCastingMode.On, blocks[fade + 1]);
+				Submit(bounds, far, model.farList, ShadowCastingMode.Off, blocks[fade + 1]);
+			}
+		}
+
+		private void Submit(Bounds bounds, Part[] parts, List<Matrix4x4> matrices, ShadowCastingMode shadows, MaterialPropertyBlock block)
+		{
+			if (matrices.Count == 0)
+			{
+				return;
+			}
+			foreach (Part part in parts)
+			{
+				RenderParams rp = new RenderParams(part.material)
+				{
+					worldBounds = bounds, matProps = block, shadowCastingMode = shadows, receiveShadows = true, layer = gameObject.layer,
+				};
+				for (int start = 0; start < matrices.Count; start += BatchSize)
+				{
+					int count = Mathf.Min(BatchSize, matrices.Count - start);
+					Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, matrices, count, start);
+					DrawCalls++;
+					DrawnTriangles += (long)part.triangles * count;
+				}
+			}
+			DrawnInstances += matrices.Count;
+		}
+
+		/// Pooled capsules on the trunks nearest the walker and the ship
+		private void Trunks()
+		{
+			int used = 0;
+			PlayerController player = GameWorld.CurrentOrScene.Player;
+			if (player)
+			{
+				used = TrunksRound(transform.InverseTransformPoint(player.transform.position), used);
+			}
+			if (Ship.Main)
+			{
+				used = TrunksRound(transform.InverseTransformPoint(Ship.Main.transform.position), used);
+			}
+			for (int k = used; k < capsules.Length; k++)
+			{
+				if (capsules[k].gameObject.activeSelf)
+				{
+					capsules[k].gameObject.SetActive(false);
+				}
+			}
+		}
+
+		private int TrunksRound(Vector3 at, int used)
+		{
+			foreach (Built cell in built.Values)
+			{
+				if ((cell.centre - at).sqrMagnitude > (cell.radius + TrunkReach) * (cell.radius + TrunkReach))
+				{
+					continue;
+				}
+				foreach (Placed plant in cell.plants)
+				{
+					if (plant.trunk <= 0 || used >= capsules.Length || (plant.position - at).sqrMagnitude > TrunkReach * TrunkReach)
+					{
+						continue;
+					}
+					CapsuleCollider capsule = capsules[used++];
+					Transform trunk = capsule.transform;
+					trunk.localPosition = plant.position;
+					trunk.localRotation = Quaternion.FromToRotation(Vector3.up, plant.position.normalized);
+					capsule.radius = plant.trunk;
+					capsule.height = Mathf.Max(plant.trunk * 2, 6);
+					capsule.center = Vector3.up * 3;
+					if (!capsule.gameObject.activeSelf)
+					{
+						capsule.gameObject.SetActive(true);
+					}
+				}
+			}
+			return used;
+		}
+
+		/// The best cell to go and see a wood at, for TestSites' "wood-&lt;kind&gt;": woods all round it, on the gentlest
+		/// ground. Bamboo is the tropical woods near places (WoodRecipes). -1 if there's none
+		public static int SiteCell(string kind)
+		{
+			string name = "Humble Abode";
+			WorldCells cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Cells.bytes"));
+			WorldCover cover = WorldCover.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Cover.bytes"));
+			WorldLandUse landUse = WorldLandUse.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{name} Land Use.bytes"));
+			bool bamboo = kind == "bamboo";
+			if (!System.Enum.TryParse(bamboo ? "Rainforest" : kind, true, out Cover wanted))
+			{
+				return -1;
+			}
+			int best = -1;
+			float bestScore = float.NegativeInfinity;
+			for (int c = 0; c < cells.Count; c++)
+			{
+				bool nearPlace = landUse.Reach[c] <= WoodRecipes.BambooWithin;
+				if (cover.Covers[c] != wanted || landUse.Uses[c] != LandUse.Woodland || wanted == Cover.Rainforest && bamboo != nearPlace)
+				{
+					continue;
+				}
+				int wooded = 0;
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					wooded += WoodRecipes.Wooded(cover.Covers[cells.Neighbour(c, k)]) ? 1 : 0;
+				}
+				// (a mangrove's on the shore, where the highest cell is the likeliest to be land)
+				float score = wanted == Cover.Mangrove ? cells.Mean[c] : wooded * 40f / cells.CornerCount(c) - (cells.High[c] - cells.Low[c]);
+				if (score > bestScore)
+				{
+					bestScore = score;
+					best = c;
+				}
+			}
+			return best;
+		}
+
+		/// A spot among a built cell's plants (between two of its trees) in the planet's frame, to stand a visitor in the
+		/// wood rather than on the cell's middle; false until the cell is built
+		public bool StandIn(int cell, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			if (!built.TryGetValue(cell, out Built wood) || wood.plants.Length < 2)
+			{
+				return false;
+			}
+			int middle = wood.plants.Length / 2;
+			spot = (wood.plants[middle].position + wood.plants[middle - 1].position) / 2;
+			return true;
+		}
+
+		private void OnDestroy()
+		{
+			reader?.Dispose();
+			foreach (Material material in materials.Values)
+			{
+				if (material)
+				{
+					Destroy(material);
+				}
+			}
+			if (Instance == this)
+			{
+				Instance = null;
+			}
+		}
+	}
+}

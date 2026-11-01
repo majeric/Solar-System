@@ -26,6 +26,7 @@ python tools/unity.py compile >/dev/null || python tools/unity.py compile || { e
 GAME="Assets/Scenes/LargeSolarSystem.unity"
 # (opened in a queued job and waited for: a big scene outlasts an eval, which once read as "unsaved changes")
 python tools/unity.py open-scene "$GAME" || exit 1
+unity command eval --no-banner --code 'UnityEditor.PlayModeWindow.SetPlayModeFocused(false); return "unfocused";' >/dev/null 2>&1
 unity command editor_play --no-banner >/dev/null 2>&1
 for i in $(seq 1 60); do
 	r=$(timeout 10 unity command eval --no-banner --code "return PhysicsTests.Run(\"$1\", $VERBOSE);" 2>&1 | grep -o '"result":"started"')

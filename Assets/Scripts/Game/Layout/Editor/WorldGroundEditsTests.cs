@@ -422,5 +422,20 @@ namespace Layout
 			Assert.AreEqual(a.points[1], b.points[1]);
 			Assert.AreEqual(a.sides[1], b.sides[1]);
 		}
+
+		/// A deck's ground is only ever cut: a bank over the line comes down clear of it, and a river's channel under it stays
+		[Test]
+		public void GroundUnderADeckIsCutAndNeverFilled()
+		{
+			LineEdit line = new LineEdit
+			{
+				railway = true, points = new[] { Vector3.up * 6000, Vector3.up * 6000 + Vector3.forward * 20 }, half = new float[] { 4, 4 }, sides = new float[] { 8, 8 },
+				height = new[] { float.NaN, float.NaN }, ceiling = new[] { 8.4f, 8.4f }, bore = new bool[2],
+			};
+			Vector3 point = Vector3.up * 6000 + Vector3.forward * 10;
+			List<LineEdit> lines = new List<LineEdit> { line };
+			Assert.AreEqual(8.4f, WorldGroundEdits.Edited(point, 14, float.NaN, 0, lines, new List<PadEdit>(), 0.8f, 1), 0.001f, "the bank comes down");
+			Assert.AreEqual(3f, WorldGroundEdits.Edited(point, 3, float.NaN, 0, lines, new List<PadEdit>(), 0.8f, 1), 0.001f, "the channel stays");
+		}
 	}
 }

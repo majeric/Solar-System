@@ -10,7 +10,8 @@ public class BodyPlaceholder : MonoBehaviour
 	public bool generateCollider;
 	private Mesh mesh;
 
-	private bool settingsChanged;
+	// OnValidate is the editor's alone, so a build starts true or it never makes the sphere (the sun's surface among them)
+	private bool settingsChanged = true;
 
 	private void Update()
 	{

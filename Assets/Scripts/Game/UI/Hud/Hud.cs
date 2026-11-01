@@ -715,6 +715,14 @@ public class Hud : MonoBehaviour
 			}
 		}
 
+		// ---- a train's cab: the stations it can run to (the wheel chooses, F goes), in the right context slot
+		World.RailCab cab = World.RailCab.Showing;
+		if (cab)
+		{
+			Rect list = DrawPanel(new Vector2(HudLayout.Right(size) - HudLayout.PanelWidth, HudLayout.SlotTopY(size)), cab.ListTitle, cab.ListRowsText, true);
+			_canvas.KeyCap(new Vector2(list.xMin, list.yMin - HudLayout.RowHeight), "Wheel", "choose", text);
+		}
+
 		// ---- crosshair
 		Vector2 centre = size * 0.5f;
 		_canvas.Line(centre + new Vector2(-14, 0), centre + new Vector2(-5, 0), line);

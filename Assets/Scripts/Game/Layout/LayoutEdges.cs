@@ -48,7 +48,7 @@ namespace Layout
 		/// Above this height over the planet's radius (m), nothing is built
 		private const float Highest = 1500;
 
-		private const string Folder = "Assets/Generated/Layout";
+		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 		private const string GraphFolder = "Assets/GeometryNodes/Boundaries";
 
 		public string Report { get; private set; } = "";
@@ -274,34 +274,21 @@ namespace Layout
 			}
 		}
 
-		/// A boundary graph by name: from the asset database in the editor (a player build will want them in Resources,
-		/// as World.WorldGraphs notes)
+		/// A boundary graph by name
 		private static GeometryGraph FeatureGraph(string path)
 		{
-#if UNITY_EDITOR
-			return UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
-#else
-			return null;
-#endif
+			return GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
 		}
 
 		/// A material of the rail kit, as the graphs are got
 		private static Material RailMaterial(string materialName)
 		{
-#if UNITY_EDITOR
-			return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/GeometryNodes/World/Rail/{materialName}.mat");
-#else
-			return null;
-#endif
+			return GameAssets.Load<Material>($"Assets/GeometryNodes/World/Rail/{materialName}.mat");
 		}
 
 		private static GeometryGraph Graph(string graphName)
 		{
-#if UNITY_EDITOR
-			return UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{GraphFolder}/{graphName}.asset");
-#else
-			return null;
-#endif
+			return GameAssets.Load<GeometryGraph>($"{GraphFolder}/{graphName}.asset");
 		}
 
 		private void Update()
@@ -1221,7 +1208,8 @@ namespace Layout
 				}
 			}
 			// The railway at the plan's height: the track on its bed (cut or banked to it); where the plan leaves the ground
-			// alone and the line is above it, a viaduct with piers down to the ground; below it, a tunnel (not built yet)
+			// alone, a viaduct with piers down to the ground, even where the ground stands above the line (a river's bridge in
+			// a cutting): a run left out here left a hole in the track that the train drove on through; tunnels are bores
 			// (the plan's track heights are metres above the base surface: as the height pass gives them, multiples of the
 			// radius, then scaled to the body's space, as the ground's own points are)
 			float bodyRadius = body.radius;
@@ -1229,15 +1217,9 @@ namespace Layout
 			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<(int at, int point)> piers) in prepared.rails)
 			{
 				Vector3[] railPoints = new Vector3[count];
-				float above = 0;
 				for (int i = 0; i < count; i++)
 				{
 					railPoints[i] = directionArray[from + i] * ((1 + railHeights[i] / bodyRadius) * bodyScale);
-					above += railPoints[i].magnitude - points[from + i].magnitude;
-				}
-				if (structure && above < 0)
-				{
-					continue;
 				}
 				GeometryGraph graph = bored ? bore : structure ? viaductDeck : track;
 				if (!graph)
@@ -1245,7 +1227,26 @@ namespace Layout
 					continue;
 				}
 				lastStep = $"cell {cell}, {what}";
-				IEnumerator run = Run(holder.transform, graph, EdgeKind.None, railPoints, 0, count, what, materials: bored ? boreMaterials : null, appear: !bored);
+				// A deck is drawn only where the ground has dropped clear of its depth: where the line is still on the ground the
+				// ordinary track carries on (a deck's parapets would stand up out of the grass and its open end show as a bar)
+				Vector3[] deckPoints = railPoints;
+				int deckFirst = 0, deckLast = count - 1;
+				List<Vector3[]> approaches = new List<Vector3[]>();
+				if (structure && track)
+				{
+					DeckEnds(railPoints, points, from, out deckPoints, out deckFirst, out deckLast, approaches);
+				}
+				foreach (Vector3[] approach in approaches)
+				{
+					IEnumerator laying = Run(holder.transform, track, EdgeKind.None, approach, 0, approach.Length, $"{what} Approach");
+					while (laying.MoveNext())
+					{
+						Spent(3);
+						yield return laying.Current;
+						part.Restart();
+					}
+				}
+				IEnumerator run = Run(holder.transform, graph, EdgeKind.None, deckPoints, 0, deckPoints.Length, what, materials: bored ? boreMaterials : null, appear: !bored);
 				while (run.MoveNext())
 				{
 					Spent(3);
@@ -1271,6 +1272,10 @@ namespace Layout
 					part.Restart();
 					foreach ((int p, int point) in piers)
 					{
+						if (p < deckFirst || p > deckLast)
+						{
+							continue;
+						}
 						RailPier kind = RailPiers.At(point, railPoints[p].magnitude - points[from + p].magnitude);
 						if (kind == RailPier.Column)
 						{
@@ -1778,6 +1783,74 @@ namespace Layout
 				last++;
 			}
 			return last - first + 1;
+		}
+
+		/// How far above the ground a deck's underside must be, with the line this far above the ground (m): the deck's depth and a
+		/// little over, so the tray stands clear of the ground instead of out of it
+		public const float DeckClear = 1.5f;
+
+		/// Where along a viaduct run the deck is drawn: from the first point whose ground is DeckClear or more below the line,
+		/// to the last, each end brought to the exact crossing between its points; the ground-level stretches outside it come back
+		/// as runs for the ordinary track (approaches). A run with no point so clear (a short bridge over a stream, a lane) is
+		/// left whole, its ground read from the surface, not the carving
+		public static void DeckEnds(Vector3[] line, Vector3[] ground, int from, out Vector3[] deck, out int first, out int last, List<Vector3[]> approaches)
+		{
+			int count = line.Length;
+			float[] clear = new float[count];
+			first = -1;
+			last = -1;
+			for (int i = 0; i < count; i++)
+			{
+				clear[i] = line[i].magnitude - ground[from + i].magnitude;
+				if (clear[i] >= DeckClear)
+				{
+					first = first < 0 ? i : first;
+					last = i;
+				}
+			}
+			deck = line;
+			if (first < 0 || first == 0 && last == count - 1)
+			{
+				first = 0;
+				last = count - 1;
+				return;
+			}
+			List<Vector3> deckList = new List<Vector3>();
+			if (first > 0)
+			{
+				Vector3 start = DeckCrossing(line[first - 1], clear[first - 1], line[first], clear[first]);
+				List<Vector3> approach = new List<Vector3>();
+				for (int i = 0; i < first; i++)
+				{
+					approach.Add(line[i]);
+				}
+				approach.Add(start);
+				approaches.Add(approach.ToArray());
+				deckList.Add(start);
+			}
+			for (int i = first; i <= last; i++)
+			{
+				deckList.Add(line[i]);
+			}
+			if (last < count - 1)
+			{
+				Vector3 end = DeckCrossing(line[last], clear[last], line[last + 1], clear[last + 1]);
+				List<Vector3> approach = new List<Vector3> { end };
+				for (int i = last + 1; i < count; i++)
+				{
+					approach.Add(line[i]);
+				}
+				approaches.Add(approach.ToArray());
+				deckList.Add(end);
+			}
+			deck = deckList.ToArray();
+		}
+
+		/// The point between two of a run's where the line is DeckClear above the ground
+		private static Vector3 DeckCrossing(Vector3 a, float clearA, Vector3 b, float clearB)
+		{
+			float f = Mathf.Clamp01((DeckClear - clearA) / (clearB - clearA));
+			return Vector3.Slerp(a.normalized, b.normalized, f) * Mathf.Lerp(a.magnitude, b.magnitude, f);
 		}
 
 		/// A stretch of viaduct this many plan points long or shorter stands on no piers
