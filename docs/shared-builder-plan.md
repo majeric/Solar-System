@@ -7,6 +7,12 @@ Majeric: "One of my goals from the beginning and I stated this was that they wer
 streamers". And on 2026-10-22: "the constraints and shape are how fair weather and humble abode will deviate. They are effectively
 different inputs for the landscaping systems."
 
+## Status, 2026-11-01
+
+All nine steps are built and committed, and none of it has been played. Humble Abode's 20 baked files match step 0's bake byte for byte, and the planning checksum matches on all 20,106 cells. How the ring looks, runs and feels is unproven: see `test-shared-builder-ring` on the to-do list.
+
+Changes from the plan below: the ring's near mesh is its 2 m lattice uncut, so step 7 needed no cutting; the ring keeps its base colliders, and fine cells only draw; `LayoutHosts.WithRing()` chooses which streamers run on it.
+
 ## The idea
 
 Everything that differs between the two places goes behind two interfaces, and the builders stop knowing which one they're on.
