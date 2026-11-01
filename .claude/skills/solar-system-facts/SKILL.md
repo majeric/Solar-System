@@ -28,7 +28,7 @@ compact for its sizes.
 
 ## Humble Abode
 
-Sea at exactly 6,000 m; ground near the elevator 6,220-6,302 m; gravity 12 m/s²; day 600 s; tilt 15°; ice caps from
+Sea at exactly 6,000 m; ground near the elevator 6,220-6,302 m; gravity 12 m/s²; day 600 s; axial tilt 23° (LargeSolarSystem.unity; the `PlanetRotation` script's default of 15 is not used here); ice caps from
 66°; surface 452 km²; horizon 155 m standing, 1.1 km from 100 m up.
 
 ## Fair Weather

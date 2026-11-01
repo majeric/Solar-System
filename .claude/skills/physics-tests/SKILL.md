@@ -1,9 +1,11 @@
 ---
 name: physics-tests
-description: Run, read and write Heliopause's play-mode physics tests (tools/physics-tests.sh, PhysicsTests.cs) - running only the tests a change touches, telling a real failure from a known flaky one, and writing meaningful new tests. Use when a change touches physics, the player, the ship, vehicles or frames, or when adding a regression test.
+description: How Heliopause's play-mode physics tests were set up (the tests and tools/physics-tests.sh were deleted on 2026-10-31, so nothing runs today) - for setting up an approved test: standard sites, the reset, helpers, meaningful checks. Use only when Majeric has allowed a physics test; otherwise follow the testing rule in CLAUDE.md.
 ---
 
 # Physics tests
+
+**The tests are gone.** All automated tests and their scripts were deleted on 2026-10-31 (commit `e8272c1`; `461d43a` has them). Under the testing rule in `CLAUDE.md` no test is made or run without Majeric's express permission, an estimate, and a 5-minute cap. `tools/physics-tests.sh` and `PhysicsTests.cs` no longer exist (`git show 461d43a:<path>` has them). Ask Majeric before writing or running one; for changes to physics, put what to try under `test-<area>` on the to-do list instead. Everything below describes how the old suite worked, kept as a guide for setting up an approved test.
 
 `tools/physics-tests.sh [--verbose] [name filter]` runs the tests in `Assets/Scripts/Game/Debug/PhysicsTests.cs` in
 the open editor, in play mode. It prints one line per test as each finishes (`PASS name (12 s)`, or `FAIL name (12 s):

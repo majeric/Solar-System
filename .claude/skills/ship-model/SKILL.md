@@ -33,5 +33,5 @@ position; check them. Rebuild after every model change; don't edit the prefab by
 
 - Overlapping interactable zones fire two actions from one press: the old gangplank's zone overlapping the inside
   door zone toggled the door twice. Keep zones apart; aiming at buttons (a to-do item) would end this.
-- Every ship change needs its physics tests: the walk-out/ladder test, the hard landing, the pilot seat on the pad,
-  the stations test (see `physics-tests`).
+- The ship's physics tests are gone (deleted 2026-10-31). Put what to try (walk-out/ladder, hard landing, pilot seat on
+  the pad, stations) under `test-ships` on the to-do list for Majeric; no test is made or run without his permission.

@@ -87,7 +87,7 @@ Caveats:
 
 ## Placing the player
 
-For tests and renders, use a standard site first: `TestSites.Place("<site>", ship: true, player: true)` (see the
+For renders (and any test Majeric has allowed), use a standard site first: `TestSites.Place("<site>", ship: true, player: true)` (see the
 `physics-tests` skill for the list). By hand:
 
 Find the ground by raycasting down from well above (e.g. 1 km above the planet's radius along the local up); never
@@ -122,6 +122,7 @@ that is killed leaves the clock fast: put it back with `--mine eval 'Time.timeSc
 
 ## Physics tests
 
-`tools/physics-tests.sh` (read its usage: it can run a subset). Run only the tests your change touches. Set tests up in
+Deleted 2026-10-31: `tools/physics-tests.sh` and the other test scripts are gone, and no test is made or run without
+Majeric's express permission (testing rule, `CLAUDE.md`). If one is allowed, set it up in
 sensible, representative places (the pad, a clear flat patch checked for obstacles, the dock), never on whatever the
 ship lands on.

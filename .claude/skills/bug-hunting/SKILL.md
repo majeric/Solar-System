@@ -1,6 +1,6 @@
 ---
 name: bug-hunting
-description: Investigate a bug in Heliopause efficiently - ask Majeric first, use F8 snapshots and the editor log, time-box, reproduce minimally, suspect the usual culprits, and log side bugs instead of chasing them. Use when Majeric reports a bug or a test fails.
+description: Investigate a bug in Heliopause efficiently - ask Majeric first, use F8 snapshots and the editor log, time-box, reproduce minimally, suspect the usual culprits, and log side bugs instead of chasing them. Use when Majeric reports a bug.
 ---
 
 # Hunting a bug
@@ -13,7 +13,8 @@ distance-dependent cause. If a quick check in play would settle it, ask them to 
 
 ## Evidence
 
-- **F8** in the game saves `Snapshots/<date>.txt` (position, body, target, state) and a screenshot: ask for one when
+- **F8** in the game saves `Snapshots/<date>_<ID>.txt` (position, body, target, state) and a screenshot, and shows a
+  4-character ID in the HUD. When Majeric quotes an ID, the files are `Snapshots/*_<ID>.*`. Ask for one when
   a bug depends on where it happens.
 - The editor log: `%LOCALAPPDATA%\Unity\Editor\Editor.log`. `PerfProbe` logs frame times.
 - Measure in play with eval (positions, velocities, contacts) before changing code.
@@ -21,8 +22,8 @@ distance-dependent cause. If a quick check in play would settle it, ask them to 
 ## Time-box
 
 About 20 minutes on a simple fix. If it isn't converging, write down what you learned on the to-do item and move on
-or ask. A side bug found on the way goes on the list, not into this fix. Don't rerun the whole test suite to chase a
-flaky test.
+or ask. A side bug found on the way goes on the list, not into this fix. There are no automated tests now (deleted 2026-10-31); no test is made or run without Majeric's express permission
+(testing rule, `CLAUDE.md`), so ask Majeric to try it instead.
 
 ## Usual culprits here
 
@@ -37,5 +38,5 @@ flaky test.
 
 ## When fixed
 
-A regression test for physics, player or ship bugs; set the item `fixed` with a note "awaiting Majeric's look"; a
+Put what to try under that area's `test-<area>` item on the to-do list (no regression test unless Majeric allows one); set the item `fixed` with a note "awaiting Majeric's look"; a
 render or measurement as proof.

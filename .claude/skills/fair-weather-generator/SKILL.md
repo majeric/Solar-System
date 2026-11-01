@@ -60,8 +60,8 @@ Majeric, 2026-10-22: "The only thing I care about preserving on fair weather is 
 train. Anything else can change." So **byte-identical regeneration is no longer the rule** (it was, and the whole
 section that explained how to prove it is gone). What stands in its place:
 
-1. `tools/geonodes-tests.sh "Chart|Canal|Monorail|Patch|Plots"` -
-   `Assets/Scripts/Game/FairWeather/Editor/GroundSpaceTests.cs` pins the canal cut down the middle and full of
+1. (Tests deleted 2026-10-31, so none to run without Majeric's permission: testing rule, `CLAUDE.md`.) The old
+   `GroundSpaceTests.cs` (`461d43a`) pinned the canal cut down the middle and full of
    water, one monorail looping the whole ring over the canal, both charts round-tripping, a planet patch's frame
    matching the one settlements used to build by hand, and no overlapping plots.
 2. Regenerate from the highest node the change could affect (usually `Macro.LandUse`) and look at it: Fair Weather

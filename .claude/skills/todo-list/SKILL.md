@@ -34,6 +34,10 @@ generated from it. **Only `python tools/todo.py` changes it.** Read the top of `
 - **A fix is in:** `set <id> --status fixed` and `note <id> "Fixed, awaiting Majeric's look: <what and how>"`.
   Setting fixed or checked moves a top-level item into the Done section (marked "awaiting your look" or "checked");
   `tidy` moves any stragglers. Only Majeric's look makes it `checked` or `done`.
+- **Majeric is to test something** (Majeric, 2026-10-31): a sub-item of the area's `test-<area>`, saying what to do and what
+  to look for: `add next --parent test-<area> --status look --title ... --body ...`. Make the parent once, if it isn't
+  there: `add next --id test-<area> --title "To test: <area>" --body ... --project <area>`, where `--project` is the
+  list's nearest area (`projects`). Move an item already on the list with `move <id> --under test-<area>`.
 - **Something is learned but not fixed:** a note with the evidence (numbers, what was ruled out), so the next
   person starts ahead.
 - **A request belongs to an existing item:** use `--parent <id>` (it becomes 5b, 5c, ...) or a note, not a

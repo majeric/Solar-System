@@ -1,6 +1,6 @@
 ---
 name: humble-abode-decoration
-description: Work on decorating the planet Humble Abode - the setting (a rewilded world the solarpunk civilisation just left), the Voronoi-regions plan, the pilot town, terrain holes, sites (flat terraces for big things like the elevator), patch frames, climate bands and the runtime wild scatter. Use for anything under Assets/Scripts/Game/HumbleAbode/, Celestial/TerrainHoles.cs, or the planet's surface detail.
+description: Work on decorating the planet Humble Abode - the setting (a looked-after world where nothing is completely wild, solarpunk buildings in a managed landscape), the Voronoi-regions plan, the pilot town, terrain holes, sites (flat terraces for big things like the elevator), patch frames, climate bands and the runtime wild scatter. Use for anything under Assets/Scripts/Game/HumbleAbode/, Celestial/TerrainHoles.cs, or the planet's surface detail.
 ---
 
 # Decorating Humble Abode
@@ -10,9 +10,11 @@ Majeric's open questions.
 
 ## The setting (Majeric)
 
-An advanced solarpunk civilisation restored the wilderness and left recently (the players were asleep). So: mostly
-wild by design; a few abandoned towns, intact and maintained (never overgrown: janitors and drone robots keep them, Majeric 2026-10-08); older ruins from what was taken down for the
-rewilding; a few working stewardship posts; the space elevator still runs. Decorations reflect latitude.
+**Superseded (Majeric, 2026-10-22):** the old premise, a rewilded world the civilisation had left, is dropped. Nothing is
+completely wild: everything reads as looked after, forests included; the wild is one region among several. Fields,
+hedges, walls and lanes make the country read as lived in, and the close-up is clean and empty (robots tidy away
+clutter). Buildings are solarpunk. See the "Humble Abode's setting" rules in `CLAUDE.md` and `docs/world-plan.md`; the
+plan document and some notes below were written to the old premise. Decorations reflect latitude.
 
 ## Placing anything: ask the claim rules first
 
@@ -127,7 +129,7 @@ the hill. Go there with `TestSites.Place("tunnel-portal-N")`; `PortalViews.Shots
   a nav target from the start (`PadTarget`).
 - **Heroes** (`SettlementLayout.HeroLot`, built on their own mesh under Hero): a village's Glasshouse Dome, a town's
   Spire (a 40-50 m needle over the square's uphill corner), a city's Needle Tower.
-- **Kept, never overgrown** (Majeric, 2026-10-08: the janitors and their drones look after every place): no wild
+- **Kept, never overgrown** (Majeric, 2026-10-08, still true under the tended-landscape premise: the janitors and their drones look after every place): no wild
   inside a patch; the wild map keeps each footprint clear and a mown margin round it (`WildMapBaker.TidyMargin`,
   about 30 m, wobbling), the wild coming back over `WildEdge` (40 m) past that. Ruins get the same margin.
 - **Kinds** (`SettlementKind`, from the region's label via `Settlement.KindOf`): Village, TownCentre, Suburb,

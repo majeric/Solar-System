@@ -213,14 +213,14 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
 
 ## Checking and rendering
 
-- **Majeric wants unit tests only for this work: no screenshots or visual checks.**
+- **Majeric wants fast iteration here: no screenshots or visual checks.** The EditMode unit tests (`tools/geonodes-tests.sh`) were deleted on 2026-10-31 (`e8272c1`; `461d43a` has them). Under the testing rule in `CLAUDE.md`, no test is made or run without Majeric's express permission, an estimate and a 5-minute cap. Check with `python tools/typecheck.py` and the harness below.
 - **Numbers without the editor:** `python tools/geonodes-harness.py <file.cs>` compiles the runtime code and runs a
   C# file against it outside Unity (seconds, fine while someone plays). Helpers in `tools/geonodes-harness/Harness.cs`:
   `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by menu path; `Volume`, `Area`, `OpenEdges`, `Box`,
   `Print`. Copy `tools/geonodes-harness/example.cs` to start. Plain maths only: no Quaternion, Mesh, GameObject,
   ScriptableObject (so no graphs), Physics or Light. The EditMode tests stay the real check.
-- `tools/geonodes-tests.sh` runs the EditMode tests through an eval job, the package's (GeometryNodesTests) then the
-  game's (HeliopauseNodesTests), refusing in play mode (type-check first).
+- (Deleted 2026-10-31) `tools/geonodes-tests.sh` ran the EditMode tests through an eval job, the package's then the
+  game's, refusing in play mode. Only set one up again if Majeric allows it.
 - Renders without play mode or switching scenes: eval `GeometryNodes.Editor.GeometryNodesExamples.Render("<png>",
   eye, lookAt)` opens the examples scene additively, renders through its own camera, closes it. Queue it as a job
   (see unity-editor-ops); right after Create Examples the editor's main thread is busy importing for a minute and
