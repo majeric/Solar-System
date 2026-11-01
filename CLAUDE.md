@@ -99,6 +99,9 @@ Majeric often plays while agents work, and several agents may share the one edit
 **The testing rule** (Majeric, 2026-10-31; it overrides everything else in this file and every skill, and binds every agent):
 
 1. **No new test and no test run without Majeric's express permission.** Each time. A brief or a to-do item doesn't count.
+   Majeric can give that OK by turning on Auto in Heliopause > Test Queue, for the entries and total time shown at that moment;
+   entries added later wait for the next OK (Majeric, 2026-11-01: "Only entries I've seen"). The 5-minute limit stays, per test,
+   and nothing else in this rule changes.
 2. **Give an estimate of how long it will take when asking,** whether creating a test or running one.
 3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits. A test still going at
    5 minutes is ended there and then, whatever state it's in, and reported as cut short with what it had shown.
