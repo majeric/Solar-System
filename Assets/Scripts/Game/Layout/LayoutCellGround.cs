@@ -659,12 +659,19 @@ namespace Layout
 					}
 				});
 			}
+			// The cells whose ground this swap changed: most of a swap is far from anyone
+			HashSet<int> changed = new HashSet<int>(wantFine);
+			changed.ExceptWith(shownFine);
+			HashSet<int> newlyBorder = new HashSet<int>(wantBorder);
+			newlyBorder.ExceptWith(shownBorder);
+			changed.UnionWith(newlyBorder);
+			changed.UnionWith(newBorder.Keys);
 			shownFine.Clear();
 			shownFine.UnionWith(wantFine);
 			shownBorder.Clear();
 			shownBorder.UnionWith(wantBorder);
 			Physics.SyncTransforms();
-			LiftOntoNewGround(wantFine, wantBorder);
+			LiftOntoNewGround(changed, wantFine, wantBorder);
 			RefreshLog.Write("fine ground", change + $", holes +{add.Count} -{remove.Count}");
 			FineChanged?.Invoke();
 		}
@@ -1307,8 +1314,15 @@ namespace Layout
 		/// Anything standing on the ground a swap replaced is lifted onto the new ground if it now lies under it: a near
 		/// triangle cuts a straight chord under the true ground, so where a coarse or border cell turns fine its ground
 		/// can come up a metre or two under whoever stands there (an astronaut who had just arrived fell through,
-		/// 2026-10-27). Inside the fine cells this never happens: the cell the player is in is already fine
-		private void LiftOntoNewGround(HashSet<int> wantFine, HashSet<int> wantBorder)
+		/// 2026-10-27). Inside the fine cells this never happens: the cell the player is in is already fine. Each collider's
+		/// own lowest point is held against the ground under that point: measured from world-aligned bounds, which swell on
+		/// a turned craft, and against the ground under its middle, which stands above a sloping craft's low end, every swap
+		/// threw a resting shuttle 3.4 m up to fall again, and it never settled to park (Majeric, 2026-11-01: "it kind of
+		/// teleports and drops repeatedly"). A parked ship is held in the ground's frame, so lifting it did nothing but show.
+		/// Only whoever stands in a changed cell is looked at: run for everyone on every swap, about once a second while the
+		/// world loads, any error in it became a hop each time (Majeric, 2026-11-01: "The check every ground swap seems like
+		/// the flaw")
+		private void LiftOntoNewGround(HashSet<int> changed, HashSet<int> wantFine, HashSet<int> wantBorder)
 		{
 			List<Rigidbody> bodies = new List<Rigidbody>();
 			PlayerController player = GameWorld.Current?.Player;
@@ -1325,41 +1339,44 @@ namespace Layout
 			}
 			foreach (Rigidbody rigidbody in bodies)
 			{
-				if (!rigidbody.gameObject.activeInHierarchy)
+				if (!rigidbody.gameObject.activeInHierarchy || rigidbody.isKinematic)
 				{
 					continue;
 				}
 				Vector3 up = (rigidbody.position - body.Position).normalized;
 				Vector3 local = body.transform.InverseTransformPoint(rigidbody.position);
 				int cell = cells.CellAt(local.normalized * seedRadius);
+				if (!changed.Contains(cell))
+				{
+					continue;
+				}
 				Piece piece = wantFine.Contains(cell) && fine.TryGetValue(cell, out Piece f) ? f : wantBorder.Contains(cell) && border.TryGetValue(cell, out Piece b) ? b : null;
 				if (piece == null || !piece.collider)
 				{
 					continue;
 				}
-				// Its lowest point along up, from its colliders' bounds
-				float bottom = float.MaxValue;
+				// How far its lowest part lies under the new ground (looked for from well below it; sunk less than liftOver it is
+				// left to the physics engine: something resting on the old ground meets the new within centimetres)
+				const float lowestFrom = 1000;
+				const float liftOver = 0.1f;
+				MeshCollider ground = piece.collider.GetComponent<MeshCollider>();
+				float under = 0;
 				foreach (Collider part in rigidbody.GetComponentsInChildren<Collider>())
 				{
-					if (!part.isTrigger && part.enabled)
+					if (part.isTrigger || !part.enabled || part is MeshCollider { convex: false })
 					{
-						Bounds bounds = part.bounds;
-						bottom = Mathf.Min(bottom, Vector3.Dot(bounds.center - rigidbody.position, up) - Mathf.Abs(Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(up.x), Mathf.Abs(up.y), Mathf.Abs(up.z)))));
+						continue;
+					}
+					Vector3 lowest = part.ClosestPoint(rigidbody.position - up * lowestFrom);
+					if (ground.Raycast(new Ray(lowest + up * 30, -up), out RaycastHit hit, 60))
+					{
+						under = Mathf.Max(under, Vector3.Dot(hit.point - lowest, up));
 					}
 				}
-				if (bottom == float.MaxValue)
+				if (under > liftOver && under < 10)
 				{
-					continue;
-				}
-				MeshCollider ground = piece.collider.GetComponent<MeshCollider>();
-				if (ground.Raycast(new Ray(rigidbody.position + up * 30, -up), out RaycastHit hit, 60))
-				{
-					float under = Vector3.Dot(hit.point - rigidbody.position, up) - bottom;
-					if (under > 0 && under < 10)
-					{
-						rigidbody.position += up * (under + 0.05f);
-						rigidbody.transform.position = rigidbody.position;
-					}
+					rigidbody.position += up * (under + 0.05f);
+					rigidbody.transform.position = rigidbody.position;
 				}
 			}
 			Physics.SyncTransforms();
