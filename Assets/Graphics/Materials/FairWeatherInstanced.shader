@@ -39,6 +39,9 @@ Shader "FairWeather/Instanced"
 		CGPROGRAM
 		#pragma surface surf Standard fullforwardshadows vertex:vert addshadow
 		#pragma multi_compile_instancing
+		// Every instance is scaled evenly, so a call holds 1,023 instead of 511 (unity_WorldToObject, which vert reads, still
+		// comes, in a buffer of its own)
+		#pragma instancing_options assumeuniformscaling
 		#pragma target 3.5
 		#include "FairWeatherBounce.cginc"
 		#include "Dapple.cginc"

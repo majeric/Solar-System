@@ -33,8 +33,12 @@ namespace Layout
 		private const float TreeNear = 150, TreeBand = 15, TreeEnd = 1650, EndFade = 150;
 		private const float SmallNear = 85, SmallBand = 10, SmallEnd = 950;
 
-		/// Stand-ins cast shadows this near (m), so a wood seen from low down sits on the ground: each cascade draws them again
-		private const float FarShadows = 420;
+		/// Stand-ins cast shadows this near (m), so a wood seen from low down sits on the ground: each cascade draws them again,
+		/// and the sun's shadows stop at 90 m, so this is only long shadows from a low sun reaching in
+		private const float FarShadows = 200;
+
+		/// More than the tallest tree stands from its root (m)
+		private const float CasterHeight = 80;
 
 		/// A stand-in has no self-shadowing, so it reads pale and minty beside the full trees: its albedo is brought down
 		/// to theirs (a material's colour, no light added)
@@ -734,12 +738,14 @@ namespace Layout
 				block.SetMatrix(HabitatToWorld, bodyToWorld);
 			}
 			Bounds bounds = new Bounds(cam.transform.position, Vector3.one * (TreeEnd * 2.2f));
+			// A call is one thing to each shadow cascade, so the casters' calls are held to their own reach
+			Bounds casters = new Bounds(cam.transform.position, Vector3.one * (2 * (FarShadows + MoveAgain) + CasterHeight));
 			foreach (Model model in models)
 			{
 				int fade = model.small ? 2 : 0;
-				Submit(bounds, model.near, model.nearList, ShadowCastingMode.On, blocks[fade]);
+				Submit(casters, model.near, model.nearList, ShadowCastingMode.On, blocks[fade]);
 				Part[] far = model.far.Length > 0 ? model.far : model.near;
-				Submit(bounds, far, model.farShadowList, ShadowCastingMode.On, blocks[fade + 1]);
+				Submit(casters, far, model.farShadowList, ShadowCastingMode.On, blocks[fade + 1]);
 				Submit(bounds, far, model.farList, ShadowCastingMode.Off, blocks[fade + 1]);
 			}
 		}

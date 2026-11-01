@@ -52,6 +52,7 @@ public class CameraSplit : MonoBehaviour
 	private void Awake()
 	{
 		_near = GetComponent<Camera>();
+		ReachLayers.Apply(_near);
 		// The planet effects read the camera's depth. With one camera it always came along with the sun's shadows; the
 		// near camera looking out into space draws nothing with shadows, so without asking for it there would be no
 		// depth of its own and the effects would read the far camera's instead
@@ -61,6 +62,7 @@ public class CameraSplit : MonoBehaviour
 		{
 			// A copy of the split camera: adopt the far camera that came with it
 			_far = existing.GetComponent<Camera>();
+			ReachLayers.Apply(_far);
 			_far.GetComponent<FarPass>().split = this;
 			Shader shaderCopy = Shader.Find("Hidden/FarEyeDepth");
 			if (shaderCopy)
@@ -96,6 +98,7 @@ public class CameraSplit : MonoBehaviour
 		_far.nearClipPlane = splitDistance * (1 - overlap);
 		_far.farClipPlane = FarDistance;
 		_far.depth = _near.depth - 1;
+		ReachLayers.Apply(_far);
 		go.AddComponent<FarPass>().split = this;
 
 		_near.farClipPlane = splitDistance;
