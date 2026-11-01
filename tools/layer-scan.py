@@ -214,6 +214,17 @@ class Scan:
         self.footprints.append((layer, cell, name))
         return len(self.footprints) - 1
 
+    def fresh(self, kind, a, b):
+        """Whether a way or a paved junction hasn't been laid yet: LayoutEdges keys them by their two ends on two grids
+        half a metre apart, and a match on either is the same one"""
+        keys = []
+        for grid in (0, 0.5):
+            ends = sorted(tuple(round(v + grid) for v in p) for p in (a, b))
+            keys.append((kind, grid, ends[0], ends[1]))
+        new = not any(k in self.seen for k in keys)
+        self.seen.update(keys)
+        return new
+
     def strip(self, f, a, axes, along, start, end, near, far):
         """A way's strip from start to end (m from a), between two offsets across it, in pieces"""
         length = end - start
@@ -268,11 +279,8 @@ class Scan:
             if math.hypot(bx - ax, by - ay) < 1:
                 continue
             a, b = world((ax, ay)), world((bx, by))
-            middle = world(((ax + bx) / 2, (ay + by) / 2))
-            key = tuple(round(v * 2) for v in middle)
-            if ("way", key) in self.seen:
+            if not self.fresh("way", a, b):
                 continue
-            self.seen.add(("way", key))
             axes = frame(a)
             d = to_local(a, axes, b)
             total = math.hypot(d[0], d[1])
@@ -291,10 +299,8 @@ class Scan:
 
         for paved, points in p["junctions"]:
             node = world(points[0])
-            key = tuple(round(v * 2) for v in node)
-            if paved and ("j", key) in self.seen:
+            if paved and not self.fresh("j", node, node):
                 continue
-            self.seen.add(("j", key))
             f = self.footprint("Paved junction" if paved else "Junction", cell, "junction patch")
             rim = points[1:]
             for i in range(len(rim)):
