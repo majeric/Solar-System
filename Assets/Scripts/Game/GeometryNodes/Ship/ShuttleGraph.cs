@@ -107,6 +107,8 @@ namespace Heliopause.GeometryNodes
 			// (down to the high step's top: 12 cm thick, it left a gap over the step, so the astronaut's step ray passed
 			// under it, the threshold's edge counted as a wall and they stuck in the doorway, Majeric 2026-10-06)
 			("COL_Threshold", new Vector3(0, 0.575f, -4.85f), new Vector3(1.2f, 0.23f, 0.5f)),
+			// Docked only (ShuttleStair): the floor from the threshold to the port's tongue, between their heights
+			("COL_Dock_Sill", new Vector3(0, 0.67f, -5.26f), new Vector3(1.2f, 0.1f, 0.32f)),
 			("COL_Step_High", new Vector3(0, 0.23f, -5.25f), new Vector3(0.8f, 0.46f, 0.3f)),
 			("COL_Step_Low", new Vector3(0, 0.115f, -5.55f), new Vector3(0.8f, 0.23f, 0.3f)),
 			("COL_Foot_Front_Left", new Vector3(-1, 0.06f, 1.2f), new Vector3(0.36f, 0.12f, 1)),

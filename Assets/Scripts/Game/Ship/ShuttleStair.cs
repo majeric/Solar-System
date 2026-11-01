@@ -4,13 +4,16 @@ using UnityEngine;
 /// The shuttle's boarding stair: out only while the shuttle is parked on the ground, folded away otherwise, as the
 /// jalopy's ladder is. Docked at a port it hung inside the airlock's collar and the astronaut walking back to the cabin
 /// stuck on its steps (2026-10-06). It turns the graph's live Stair Out input (the steps fold up to the iris's sill)
-/// and its colliders come and go with it.
+/// and its colliders come and go with it. With the stair away the port's floor stops 0.32 m short of the threshold, a
+/// gap the astronaut's feet dropped into and stuck at, so the dock's sill fills it while the shuttle is held at a port.
 public class ShuttleStair : MonoBehaviour
 {
 	[Tooltip("The shuttle's graph renderer, whose live Stair Out input this turns")]
 	public GeometryGraphRenderer model;
 	[Tooltip("The steps' colliders")]
 	public Collider[] steps;
+	[Tooltip("The floor from the threshold to a port's tongue, there only while docked")]
+	public Collider dockSill;
 	[Tooltip("How long the stair takes to come out or fold away (s)")]
 	public float seconds = 0.8f;
 
@@ -24,6 +27,11 @@ public class ShuttleStair : MonoBehaviour
 
 	private void Update()
 	{
+		if (dockSill)
+		{
+			dockSill.enabled = _ship && _ship.IsAnchored;
+		}
+
 		float target = _ship && _ship.IsParked && !_ship.IsAnchored ? 1 : 0;
 		if (_amount < 0)
 		{
