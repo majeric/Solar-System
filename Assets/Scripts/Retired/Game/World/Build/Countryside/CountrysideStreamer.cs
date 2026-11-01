@@ -211,8 +211,7 @@ namespace World
 				return false;
 			}
 
-			FairWeatherInstances fw = FindAnyObjectByType<FairWeatherInstances>();
-			InstancePrototypes prototypes = WildScatter.Instance && WildScatter.Instance.prototypes ? WildScatter.Instance.prototypes : fw ? fw.prototypes : null;
+			InstancePrototypes prototypes = WildScatter.Instance && WildScatter.Instance.prototypes ? WildScatter.Instance.prototypes : PlantLibrary.Find();
 			if (!prototypes)
 			{
 				return false;
