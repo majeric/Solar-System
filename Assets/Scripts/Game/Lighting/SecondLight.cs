@@ -185,7 +185,7 @@ public class SecondLight : MonoBehaviour
 
 	/// How high a point stands over the horizon seen from the eye, about the sine of its angle. Near the ground that's
 	/// level (the sea's sphere is well under the hills), and it dips as the eye climbs
-	private static float Height(Vector3 eye, Vector3 point, CelestialBody home)
+	public static float Height(Vector3 eye, Vector3 point, CelestialBody home)
 	{
 		Vector3 fromCentre = eye - home.Position;
 		float distance = fromCentre.magnitude;
