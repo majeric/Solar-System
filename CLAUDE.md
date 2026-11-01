@@ -114,7 +114,13 @@ run away for hours.
 
 All automated tests and their scripts were deleted at Majeric's request on 2026-10-31 (`e8272c1`; `461d43a` has them). Lines
 below and in skills that call for them no longer apply: they describe how to set up a test once Majeric has allowed one.
-Compiling and `python tools/typecheck.py` are not tests.
+Compiling and `python tools/typecheck.py` are not tests. Agents may run `python tools/layer-scan.py` freely, without asking
+(Majeric, 2026-10-31): it's read-only and takes seconds.
+
+**Asking Majeric to test** (Majeric, 2026-10-31: "When an agent wants me to test something, it should add it to a new
+subcategory in the todo list associated with it's area."): each area has one parent item, id `test-<area>`, titled "To test:
+<area>". Each thing to test is a sub-item under it (`--parent test-<area>`) saying what to do and what to look for. See the
+`todo-list` skill.
 
 - Physics tests are for changes to **how physics works** (the player, the ship, vehicles, frames, gravity, contacts
   code). New geometry, colliders, places or visuals are not a physics change: no physics test (Majeric, 2026-09-30).
