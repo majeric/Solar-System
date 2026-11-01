@@ -482,8 +482,12 @@ namespace Layout
 			public float fall;
 			public float along;
 
-			/// How far along its mouth at the sea, 0 upstream of it to 1 at the waterline: the water and bed thin away
+			/// How far along its mouth at the sea, 0 upstream of it to 1 at the waterline: the water and bed thin away. The
+			/// same at the head of a river left above its lake (MeetLakes), there 1 at its first point
 			public float mouth;
+
+			/// Whether this is the river's very first point
+			public bool rises;
 		}
 
 		/// What stands by the river: which kind and variant, where on the base surface, turned how far (radians), and how
@@ -741,6 +745,7 @@ namespace Layout
 						bed = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t),
 						water = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t) + WaterDepth,
 						bend = Mathf.Lerp(bend[i], bend[i + 1], t), fall = fall, along = along + length * t, mouth = Mathf.Lerp(mouthFrom, mouthTo, t),
+						rises = piece.firstPoint + i == 0 && s == 0,
 					});
 				}
 				along += length;
@@ -1036,6 +1041,19 @@ namespace Layout
 				return endLake >= 0;
 			}
 			float length = run[run.Count - 1].along - run[0].along;
+			// A lake let down by a railway (WorldLakes.LowerToRailways) lies under its old outlet: eased up from the lake, the
+			// water stayed under the ground for most of MeetLake, over a dry bed. The river starts where it stands instead,
+			// thinning in from nothing at its head
+			if (run[0].water - lakes.Lakes[startLake].surface > OutletDrop)
+			{
+				for (int i = 0; run[0].rises && i < run.Count; i++)
+				{
+					Station s = run[i];
+					s.mouth = Mathf.Max(s.mouth, 1 - (s.along - run[0].along) / HeadFade);
+					run[i] = s;
+				}
+				return endLake >= 0;
+			}
 			for (int i = 0; i < run.Count; i++)
 			{
 				Station s = run[i];
@@ -1045,6 +1063,10 @@ namespace Layout
 			}
 			return true;
 		}
+
+		/// How far a river's start may stand over its lake and still flow from it (m), and how far a river left above its lake
+		/// takes to thin in (m)
+		private const float OutletDrop = 0.5f, HeadFade = 6;
 
 		private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
 		{
@@ -1583,7 +1605,7 @@ namespace Layout
 				lastStep = $"cell {cell}, combining {entry.Value.Count} for {label}";
 				Mesh combined = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 				combined.CombineMeshes(entry.Value.ToArray(), true, true);
-				GameObject go = new GameObject($"{label} ({entry.Key.material.name})") { layer = holder.layer };
+				GameObject go = new GameObject($"{label} ({entry.Key.material.name})") { layer = ReachLayers.Detail };
 				go.transform.SetParent(holder.transform, false);
 				go.AddComponent<MeshFilter>().sharedMesh = combined;
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -1660,6 +1682,8 @@ namespace Layout
 			{
 				Lake lake = lakes.Lakes[entry.Key];
 				float level = 1 + lake.surface / radius;
+				// One character for the whole lake, whichever cell builds which part of it
+				Vector2 carried = WaterCharacter.At(lake.points[0], lake.surface);
 				List<Vector3> vertices = new List<Vector3>();
 				List<Vector3> normals = new List<Vector3>();
 				List<Color> colours = new List<Color>();
@@ -1676,7 +1700,7 @@ namespace Layout
 						normals.Add(up);
 						// The river's own scale (0.3 at the edge to 0.9 in the middle, see ShapeWater), so the two match where they meet
 						float middle = Mathf.Clamp01(depth / 2);
-						colours.Add(new Color(Mathf.Lerp(0.3f, 0.9f, middle), 0, 0, Mathf.Lerp(0.6f, 0.92f, middle)));
+						colours.Add(new Color(Mathf.Lerp(0.3f, 0.9f, middle), carried.x, carried.y, Mathf.Lerp(0.6f, 0.92f, middle)));
 					}
 				}
 				FaceUp(vertices, triangles);
@@ -1694,6 +1718,7 @@ namespace Layout
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 				renderer.sharedMaterial = water;
 				renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+				go.AddComponent<LocalWater>();
 				HumbleAbode.Appear.On(go);
 			}
 		}
@@ -2058,11 +2083,12 @@ namespace Layout
 			{
 				Vector4 a = cut.attributes[i];
 				Vector3 direction = cut.vertices[i].normalized;
+				Vector2 carried = WaterCharacter.At(direction, a.x);
 				vertices[i] = direction * ((1 + a.x / radius) * scale);
 				normals[i] = direction;
 				uvs[i] = new Vector2(a.y, a.z);
 				float middle = (1 - Mathf.Abs(a.y * 2 - 1)) * (1 - a.w);
-				colours[i] = new Color(Mathf.Lerp(0.3f, 0.9f, middle), 0, 0, Mathf.Lerp(0.6f, 0.92f, middle) * (1 - a.w));
+				colours[i] = new Color(Mathf.Lerp(0.3f, 0.9f, middle), carried.x, carried.y, Mathf.Lerp(0.6f, 0.92f, middle) * (1 - a.w));
 			}
 			List<int> triangles = new List<int>(cut.triangles);
 			List<Vector3> list = new List<Vector3>(vertices);
@@ -2076,6 +2102,7 @@ namespace Layout
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = water;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			go.AddComponent<LocalWater>();
 			HumbleAbode.Appear.On(go);
 		}
 
@@ -2096,6 +2123,7 @@ namespace Layout
 			{
 				Station s = run[i];
 				float level = 1 + s.water / radius;
+				Vector2 carried = WaterCharacter.At(s.at, s.water);
 				for (int j = 0; j < 3; j++)
 				{
 					float side = 1 - j;
@@ -2104,7 +2132,7 @@ namespace Layout
 					normals[i * 3 + j] = direction;
 					uvs[i * 3 + j] = new Vector2(j * 0.5f, s.along / 4);
 					float left = 1 - s.mouth;
-					colours[i * 3 + j] = j == 1 ? new Color(Mathf.Lerp(0.3f, 0.9f, left), 0, 0, 0.92f * left) : new Color(0.3f, 0, 0, 0.6f * left);
+					colours[i * 3 + j] = j == 1 ? new Color(Mathf.Lerp(0.3f, 0.9f, left), carried.x, carried.y, 0.92f * left) : new Color(0.3f, carried.x, carried.y, 0.6f * left);
 				}
 			}
 			int[] triangles = new int[(n - 1) * 12];
@@ -2135,6 +2163,7 @@ namespace Layout
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = water;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			go.AddComponent<LocalWater>();
 			HumbleAbode.Appear.On(go);
 		}
 
