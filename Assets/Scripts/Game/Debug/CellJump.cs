@@ -6,7 +6,8 @@ using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
 /// F7 in play jumps to a place on Humble Abode (Majeric, 2026-11-01), for the spots the "To test" lists name: type a cell
-/// number (9204), a position in the planet's frame (4163, -4275, -625), or a test site's name (world-station), then Enter.
+/// number (9204), a position in the planet's frame (4163, -4275, -625), or a test site's name (world-station, or ring-cell-12
+/// for a cell on Fair Weather, whose ground is always there to land on), then Enter.
 /// F7 again or Escape leaves it; the game stands still while typing. Nothing is built at the far end yet, so the camera
 /// goes first (TestCamera, which leaves the astronaut held where they stood) and the streaming follows it. Once the ground
 /// is built, the astronaut is put on real ground near the place: dry by the plan, and with nothing standing on it by the

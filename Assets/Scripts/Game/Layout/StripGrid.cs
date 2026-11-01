@@ -46,9 +46,10 @@ namespace Layout
 			return wrapped * (CellsAcross + 1) + across;
 		}
 
-		private float CornerS(int corner) => (float)(corner / (CellsAcross + 1) * cellAlong);
+		/// Where a corner stands along the ring and across the floor
+		public float CornerS(int corner) => (float)(corner / (CellsAcross + 1) * cellAlong);
 
-		private float CornerA(int corner) => (float)(corner % (CellsAcross + 1) * cellAcross) - Space.HalfWidth;
+		public float CornerA(int corner) => (float)(corner % (CellsAcross + 1) * cellAcross) - Space.HalfWidth;
 
 		/// Triangle 2n of cell n lies across the floor from the diagonal, 2n + 1 along the ring from it
 		public void Corners(int triangle, out int a, out int b, out int c)

@@ -218,7 +218,7 @@ namespace FairWeather
 		}
 
 		/// The ground's normal from the height grid itself (not per mesh), so neighbouring chunks shade seamlessly
-		private Vector3 Normal(float s, float a)
+		public Vector3 Normal(float s, float a)
 		{
 			const float d = 1.5f;
 			Vector3 along = Space.ToLocal(s + d, a, _height.Sample(s + d, a)) - Space.ToLocal(s - d, a, _height.Sample(s - d, a));

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using HumbleAbode;
 using UnityEngine;
@@ -13,6 +14,8 @@ using UnityEngine;
 /// Sites (TestSites.Names):
 ///     fair-weather-pad     the physics tests' start (PhysicsTests.Reset): the ship on Fair Weather's pad, the astronaut
 ///                          on the deck beside it
+///     ring-cell-&lt;n&gt;       the astronaut only, on Fair Weather's ground as near as is dry and clear to the middle of
+///                          one of its cells (the Cell Inspector gives numbers); the ring's always built, so it answers at once
 ///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there);
 ///                          the elevator's clearing while the pilot town is switched off
 ///     elevator-base        the clearing beside the space elevator's base, past its ramp
@@ -120,6 +123,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("world-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => WorldSpot(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("ring-cell-"):
+				return RingCell(p, site);
 			case not null when site.StartsWith("layout-cell-"):
 				// (any cell of the world layout by its number: "layout-cell-8672"; the Cell Inspector gives numbers)
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => LayoutCell(b, site, out pt, out u, out f), site);
@@ -212,6 +217,92 @@ public static class TestSites
 		Report = "on Fair Weather's pad";
 		return true;
 	}
+
+	/// How far round a cell's middle to look for ground, how far apart the rings are, and how high the rays start (m)
+	private const float RingSearch = 120, RingStep = 3, RingRayFrom = 400;
+
+	/// The steepest ground to stand on (degrees), how far over the water it must be (m), and the astronaut's capsule (m)
+	private const float RingSteepest = 30, RingAboveWater = 0.5f, CapsuleLow = 0.7f, CapsuleHigh = 1.7f, CapsuleRadius = 0.4f, RingStand = 1.1f;
+
+	/// Fair Weather's cells, read once
+	private static Layout.WorldCells _ringCells;
+
+	/// Sets the astronaut down at the nearest place to the middle of a ring cell ("ring-cell-N"), ring by ring: dry by the plan,
+	/// which keeps off the canal, the ways and the walls, and on ground with nothing standing on it
+	private static bool RingCell(PlayerController player, string site)
+	{
+		SpinHabitat habitat = Object.FindFirstObjectByType<SpinHabitat>();
+		CelestialBody body = habitat ? habitat.GetComponent<CelestialBody>() : null;
+		string path = GameAssets.Data("Assets/Generated/Layout/Fair Weather Cells.bytes");
+		if (!body || !System.IO.File.Exists(path) || !int.TryParse(site.Substring("ring-cell-".Length), out int cell))
+		{
+			Report = $"no cell number in '{site}', or Fair Weather's cells aren't made";
+			return false;
+		}
+		_ringCells ??= Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+		if (cell < 0 || cell >= _ringCells.Count)
+		{
+			Report = $"no ring cell {cell}: 0 to {_ringCells.Count - 1}";
+			return false;
+		}
+
+		Layout.ISurface surface = Layout.LayoutSurfaces.For(body.bodyName);
+		Layout.ClaimRules rules = Layout.ClaimRules.Load(body.bodyName);
+		Dictionary<int, Layout.CellPlan> plans = new Dictionary<int, Layout.CellPlan>();
+		using Layout.CellPack.Reader reader = new Layout.CellPack.Reader(GameAssets.Data("Assets/Generated/Layout/Fair Weather Cells Plan.pack"), surface);
+		Vector3 seed = _ringCells.Seeds[cell];
+		for (float r = 0; r <= RingSearch; r += RingStep)
+		{
+			int steps = r <= 0 ? 1 : Mathf.CeilToInt(2 * Mathf.PI * r / RingStep);
+			for (int k = 0; k < steps; k++)
+			{
+				float a = k * 2 * Mathf.PI / steps;
+				Vector3 point = surface.ToWorld(seed, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
+				int here = _ringCells.CellAt(point);
+				if (!plans.TryGetValue(here, out Layout.CellPlan plan))
+				{
+					plans[here] = plan = reader.Read(here);
+				}
+				if (rules.Allows(plan, point, Layout.Occupant.Building) && RingGround(habitat, surface, point, out Vector3 ground, out Vector3 up))
+				{
+					surface.Frame(seed, out Vector3 east, out Vector3 _);
+					Vector3 forward = Vector3.ProjectOnPlane(habitat.PhysicsRotation * east, up);
+					PutPlayer(player, ground + up * RingStand, Quaternion.LookRotation(forward, up), habitat.VelocityAt);
+					Physics.SyncTransforms();
+					Report = $"on Fair Weather, ring cell {cell}";
+					return true;
+				}
+			}
+		}
+		Report = $"no safe ground near ring cell {cell}";
+		return false;
+	}
+
+	/// Whether the first thing a ray down meets is the ground itself, over the water and not too steep, with room to stand
+	private static bool RingGround(SpinHabitat habitat, Layout.ISurface surface, Vector3 point, out Vector3 ground, out Vector3 up)
+	{
+		ground = Vector3.zero;
+		up = habitat.PhysicsRotation * surface.Up(point);
+		Vector3 top = habitat.ToWorld(surface.At(surface.Foot(point), RingRayFrom));
+		if (!Physics.Raycast(top, -up, out RaycastHit hit, RingRayFrom + 100, ~0, QueryTriggerInteraction.Ignore) || !IsRingGround(hit.collider)
+			|| Vector3.Angle(hit.normal, up) > RingSteepest || surface.Level(habitat.ToLocal(hit.point)) < FairWeather.GroundSpace.Ring.WaterLevel + RingAboveWater)
+		{
+			return false;
+		}
+		int count = Physics.OverlapCapsuleNonAlloc(hit.point + up * CapsuleLow, hit.point + up * CapsuleHigh, CapsuleRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < count; i++)
+		{
+			if (!IsRingGround(Overlaps[i]))
+			{
+				return false;
+			}
+		}
+		ground = hit.point;
+		return count < Overlaps.Length;
+	}
+
+	/// The ring's ground is FairWeatherTerrain's chunks
+	private static bool IsRingGround(Collider collider) => collider.name.StartsWith("Terrain_");
 
 	// ---- Humble Abode's ground
 
