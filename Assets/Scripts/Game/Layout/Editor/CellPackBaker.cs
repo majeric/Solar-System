@@ -44,6 +44,7 @@ namespace Layout
 			List<CellPlan> plans = new List<CellPlan>(cells.Count);
 			for (int c = 0; c < cells.Count; c++)
 			{
+				BakeProgress.Report(c, cells.Count, "cutting cells");
 				int corners = cells.CornerCount(c);
 				CellPlan plan = new CellPlan
 				{
@@ -70,6 +71,7 @@ namespace Layout
 			List<(LineEdit piece, int line, int first)>[] editPieces = edits.ByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
+				BakeProgress.Report(c, cells.Count, "earthworks");
 				if (editPieces[c] == null)
 				{
 					continue;
@@ -185,6 +187,7 @@ namespace Layout
 			List<Bench>[] cellBenches = streets.BenchesByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
+				BakeProgress.Report(c, cells.Count, "town paths");
 				CellPlan plan = plans[c];
 				foreach (StreetPath path in cellPaths[c] ?? new List<StreetPath>())
 				{

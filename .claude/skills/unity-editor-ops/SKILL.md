@@ -50,6 +50,12 @@ return "queued";
 
 `EditorApplication.delayCall` proved unreliable when the editor is in the background; use `update`.
 
+**Long bakes report their progress** (Majeric, 2026-11-01). A bake holds the main thread, so the Bake Progress window
+(Heliopause > Bake Progress) shows only what it's told. Put `BakeProgress.Report(i, count, "what")` as the first line of
+any new long bake loop, and wrap a new kind of bake in `Begin`, `Started`, `Finished` and `End` or `Fail`, as
+`WorldLayoutBakeAll` does. Report does nothing between redraws and can't stop a bake. It's editor code, so call it only
+from editor classes.
+
 ## Compiling
 
 `UnityEditor.AssetDatabase.Refresh();` then poll
