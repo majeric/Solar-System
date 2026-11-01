@@ -81,23 +81,18 @@ public class GameSetUp : MonoBehaviour
 					ship.ToggleHatch();
 				}
 
-				// Standing behind the shuttle, at the foot of its stair, once it has berthed beside the ship (Majeric,
-				// 2026-10-31: "you can put the player outside the shuttle now")
+				// The shuttle, once it has berthed beside the ship, parked with its iris open, as the jalopy's door is (taking
+				// off shuts it: ShipFlight). The astronaut stays where the site put them: moved to its stair here, they were
+				// seen to jump there during the start (Majeric, 2026-11-01)
 				Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
 				ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
 				for (float wait = 0; berth && !berth.Done && wait < 30; wait += 0.5f)
 				{
 					yield return new WaitForSeconds(0.5f);
 				}
-				if (shuttle && berth && berth.Berthed)
+				if (shuttle && berth && berth.Berthed && !shuttle.HatchOpen)
 				{
-					yield return new WaitForSeconds(1);
-					TestSites.StandBehind(shuttle);
-					// Parked with its iris open, as the jalopy's door is (taking off shuts it: ShipFlight)
-					if (!shuttle.HatchOpen)
-					{
-						shuttle.ToggleHatch();
-					}
+					shuttle.ToggleHatch();
 				}
 			}
 			else if (startBody)
