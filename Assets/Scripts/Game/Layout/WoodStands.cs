@@ -142,7 +142,7 @@ namespace Layout
 			public float length, depth, age;
 		}
 
-		private static float Hash(int cell, int salt, int index = 0) => GeoRandom.Value(cell, salt, index);
+		public static float Hash(int cell, int salt, int index = 0) => GeoRandom.Value(cell, salt, index);
 
 		/// The plants of a cell. wooded: how many of its neighbours are wooded. half: the wild's half measure of the recipe
 		public static List<WoodPlant> Plan(CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, float seaRadius, int wooded, int neighbours, float half = 1)
@@ -170,7 +170,7 @@ namespace Layout
 
 			if (recipe.seedRadius > 0)
 			{
-				Seeded(plants, plan, ground, recipe, rules, Fertile);
+				EnergyPlanter.Plant(plants, plan, ground, recipe, rules, Fertile);
 				return plants;
 			}
 
@@ -226,30 +226,6 @@ namespace Layout
 			return plants;
 		}
 
-		/// Kerr's seeding alone, over the whole cell: every rule is in Can Grow, so it grows round them, and what it grows
-		/// stands as it fell, jittered in its lattice square, its species by seed
-		private static void Seeded(List<WoodPlant> plants, CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, Func<Vector2, bool> fertile)
-		{
-			int cell = plan.cell;
-			Vector3[] cells = new Vector3[ground.Points.Count];
-			bool[] canGrow = new bool[cells.Length];
-			for (int i = 0; i < cells.Length; i++)
-			{
-				Vector2 p = ground.Points[i];
-				cells[i] = new Vector3(p.x, 0, p.y);
-				canGrow[i] = fertile(p);
-			}
-			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, recipe.stands, recipe.seedRadius, recipe.seedStrength, recipe.seedDecay, recipe.fill, 40, cell, out int _, out float _);
-			for (int i = 0; i < rounds.Length; i++)
-			{
-				if (rounds[i] >= 0)
-				{
-					Vector2 at = ground.Points[i] + new Vector2(Hash(cell, 80, i) - 0.5f, Hash(cell, 81, i) - 0.5f) * (WoodGround.Step * 0.7f);
-					Add(plants, cell, i, recipe.trees, Clear(plan, at, rules) ? at : ground.Points[i], 1, false);
-				}
-			}
-		}
-
 		private static float Area(Vector2[] polygon)
 		{
 			float sum = 0;
@@ -285,7 +261,7 @@ namespace Layout
 		}
 
 		/// The rule table, asked for the trunk and round the crown
-		private static bool Clear(CellPlan plan, Vector2 p, ClaimRules rules)
+		public static bool Clear(CellPlan plan, Vector2 p, ClaimRules rules)
 		{
 			if (!rules.Allows(plan, p, Occupant.Tree) || !EnergyGardens.ClearOfParts(plan, p))
 			{
@@ -394,7 +370,7 @@ namespace Layout
 			return species[species.Length - 1];
 		}
 
-		private static void Add(List<WoodPlant> plants, int cell, int number, WoodSpecies[] species, Vector2 at, float scale, bool solid)
+		public static void Add(List<WoodPlant> plants, int cell, int number, WoodSpecies[] species, Vector2 at, float scale, bool solid)
 		{
 			WoodSpecies one = Pick(species, Hash(cell, 70, number));
 			plants.Add(new WoodPlant
