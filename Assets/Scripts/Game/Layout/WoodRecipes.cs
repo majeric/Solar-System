@@ -55,8 +55,9 @@ namespace Layout
 		public float ride = 6;
 
 		/// Above 0, Kerr's seeding alone over the whole cell, at this seed radius (m), from stands first plants to fill of
-		/// the ground that can grow: no stands, rides, thinning or laid edge, and trees' species picked by seed
-		public float seedRadius;
+		/// the ground that can grow: no stands, rides, thinning or laid edge, and trees' species picked by seed. Weak seed that
+		/// fades fast gives small loose patches
+		public float seedRadius, seedStrength, seedDecay;
 
 		public WoodSpecies[] trees;
 
@@ -111,11 +112,18 @@ namespace Layout
 
 		/// Low planting round an energy garden's parts, nothing to shade them: Kerr's seeding alone (Majeric, 2026-11-02: "It
 		/// doesn't look natural. Just use the seeding."), to loose patches with open ground between, as a cell holds and doesn't fill
-		private static WoodRecipe EnergyGarden => new WoodRecipe
+		private static WoodRecipe EnergyGarden
 		{
-			name = "Energy garden planting", stands = 9, fill = 0.1f, seedRadius = 10,
-			trees = new[] { new WoodSpecies(1, 1.4f, 2.8f, Two("WildBush_Hawthorn")), new WoodSpecies(1, 0.8f, 1.4f, Two("WildBush_Heather")) }, hero = WoodHero.None,
-		};
+			get
+			{
+				LiveTuning.EnergyPlanting tuned = LiveTuning.Planting;
+				return new WoodRecipe
+				{
+					name = "Energy garden planting", stands = tuned.firstPlants, fill = tuned.cover, seedRadius = tuned.seedRadius, seedStrength = tuned.seedStrength, seedDecay = tuned.seedDecay,
+					trees = new[] { new WoodSpecies(tuned.hawthorn, 1.4f, 2.8f, Two("WildBush_Hawthorn")), new WoodSpecies(tuned.heather, 0.8f, 1.4f, Two("WildBush_Heather")) }, hero = WoodHero.None,
+				};
+			}
+		}
 
 		public static WoodRecipe For(Cover cover, ClimateBand band, float reach)
 		{

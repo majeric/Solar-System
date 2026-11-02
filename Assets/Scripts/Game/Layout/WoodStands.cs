@@ -136,9 +136,6 @@ namespace Layout
 
 		private const float GladeRadius = 19, RingRadius = 20, CrownOfTree = 3;
 
-		/// Kerr's seed strength and decay where the seeding stands alone: weak seed that fades fast gives small loose patches
-		private const float LooseStrength = 0.15f, LooseDecay = 0.4f;
-
 		private struct Stand
 		{
 			public Vector2 centre, along;
@@ -242,7 +239,7 @@ namespace Layout
 				cells[i] = new Vector3(p.x, 0, p.y);
 				canGrow[i] = fertile(p);
 			}
-			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, recipe.stands, recipe.seedRadius, LooseStrength, LooseDecay, recipe.fill, 40, cell, out int _, out float _);
+			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, recipe.stands, recipe.seedRadius, recipe.seedStrength, recipe.seedDecay, recipe.fill, 40, cell, out int _, out float _);
 			for (int i = 0; i < rounds.Length; i++)
 			{
 				if (rounds[i] >= 0)

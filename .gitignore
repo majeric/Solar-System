@@ -75,6 +75,9 @@ __pycache__/
 # Feedback snapshots (F8 in play)
 /Snapshots/
 
+# Settings the game rereads in play (LiveTuning), the editor's only
+/LiveTuning/
+
 # Geometry Nodes bakes: re-made by the editor and the build (their meshes keep stable ids, so prefabs find them again)
 *.Baked/
 *.Baked.meta

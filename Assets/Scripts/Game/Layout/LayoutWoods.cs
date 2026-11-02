@@ -130,6 +130,7 @@ namespace Layout
 		private readonly Dictionary<string, int> modelIndex = new Dictionary<string, int>();
 		private readonly Dictionary<int, Built> built = new Dictionary<int, Built>();
 		private readonly HashSet<int> planning = new HashSet<int>();
+		private readonly HashSet<int> replan = new HashSet<int>();
 		private readonly List<int> waiting = new List<int>();
 		private readonly List<IEnumerator> running = new List<IEnumerator>();
 		private readonly Dictionary<(Material, string), Material> materials = new Dictionary<(Material, string), Material>();
@@ -453,6 +454,7 @@ namespace Layout
 				Gather(camera);
 			}
 			FrameBudget.Begin(FrameBudget.Builder.Woods);
+			replan.RemoveWhere(StartPlanning);
 			while (running.Count < AtOnce && waiting.Count > 0)
 			{
 				int cell = waiting[0];
@@ -478,6 +480,55 @@ namespace Layout
 				nextTrunks = Time.time + TrunkEvery;
 				Trunks();
 			}
+		}
+
+		/// Plans a built cell over again, its old plants standing until the new ones are ready (LiveTuning)
+		public static void Replan(string bodyName, int cell)
+		{
+			foreach (LayoutWoods woods in live)
+			{
+				if (woods.body.bodyName == bodyName)
+				{
+					woods.Replan(cell);
+				}
+			}
+		}
+
+		/// The same for every built Energy garden, as their planting has changed; how many
+		public static int ReplanEnergyGardens()
+		{
+			int count = 0;
+			foreach (LayoutWoods woods in live)
+			{
+				foreach (int cell in woods.built.Keys)
+				{
+					if (woods.landUse.Uses[cell] == LandUse.EnergyGardens)
+					{
+						woods.replan.Add(cell);
+						count++;
+					}
+				}
+			}
+			return count;
+		}
+
+		private void Replan(int cell)
+		{
+			if (built.ContainsKey(cell) || planning.Contains(cell))
+			{
+				replan.Add(cell);
+			}
+		}
+
+		/// False while the cell is still being planned, to try again next frame
+		private bool StartPlanning(int cell)
+		{
+			if (!planning.Add(cell))
+			{
+				return false;
+			}
+			running.Add(Build(cell));
+			return true;
 		}
 
 		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
@@ -626,6 +677,10 @@ namespace Layout
 			}
 			if (planningTask.Result != null)
 			{
+				if (built.TryGetValue(cell, out Built old))
+				{
+					Plants -= old.plants.Length;
+				}
 				built[cell] = planningTask.Result;
 				Plants += planningTask.Result.plants.Length;
 				listsStale = true;
