@@ -19,7 +19,7 @@ using UnityEngine.SceneManagement;
 public static class AnimationSheet
 {
 	public const string Astronaut = "Assets/Graphics/Models/Spacesuit (Humanoid).prefab";
-	private static readonly int GlossinessId = Shader.PropertyToID("_Glossiness");
+	private static readonly int GlossinessId = Shader.PropertyToID("_Smoothness");
 
 	private const int HiddenLayer = 31;
 

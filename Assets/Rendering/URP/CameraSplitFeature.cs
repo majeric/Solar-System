@@ -225,13 +225,12 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				return;
 			}
 
-			// What the built-in's OnRenderImage raised: the ocean mask's turn, and the finished picture for the stars to
-			// fade behind bright things. A small copy serves both: the stars' fade only needs the picture's brightness
+			// What the built-in's OnRenderImage raised: the finished picture for the stars to fade behind bright things. A
+			// small copy will do: they only need the picture's brightness
 			if (!_screenCopy)
 			{
 				_screenCopy = new RenderTexture(960, 540, 0, RenderTextureFormat.ARGB32) { name = "Screen Copy", hideFlags = HideFlags.DontSave };
 			}
-			Post.RaiseBegin(_screenCopy);
 
 			TextureDesc desc = resources.activeColorTexture.GetDescriptor(renderGraph);
 			desc.name = "Planet Effects";

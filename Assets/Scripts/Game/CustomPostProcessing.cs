@@ -1,100 +1,17 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-[ExecuteInEditMode]
-[ImageEffectAllowedInSceneView]
+/// The main camera's list of effects. CameraSplitFeature draws them; only PlanetEffects is left, as the pipeline does
+/// bloom and FXAA
 public class CustomPostProcessing : MonoBehaviour
 {
 	public PostProcessingEffect[] effects;
-	private Shader defaultShader;
-	private Material defaultMat;
-	private List<RenderTexture> temporaryTextures = new();
-	public bool debugOceanMask;
 
 	public event System.Action<RenderTexture> onPostProcessingComplete;
 	public event System.Action<RenderTexture> onPostProcessingBegin;
 
-	/// The events' moments on the Universal pipeline, where OnRenderImage is never called (CameraSplitFeature)
-	public void RaiseBegin(RenderTexture screen) => onPostProcessingBegin?.Invoke(screen);
+	/// The finished picture's moment (CameraSplitFeature)
 	public void RaiseComplete(RenderTexture screen) => onPostProcessingComplete?.Invoke(screen);
-
-	private void Init()
-	{
-		if (defaultShader == null)
-		{
-			defaultShader = Shader.Find("Unlit/Texture");
-		}
-
-		// Created once: making a new one every frame leaked a Material (and its GPU resources) per frame per camera
-		if (defaultMat == null)
-		{
-			defaultMat = new Material(defaultShader) { hideFlags = HideFlags.DontSave };
-		}
-	}
-
-	[ImageEffectOpaque]
-	private void OnRenderImage(RenderTexture intialSource, RenderTexture finalDestination)
-	{
-		if (onPostProcessingBegin != null)
-		{
-			onPostProcessingBegin(finalDestination);
-		}
-
-		Init();
-
-		temporaryTextures.Clear();
-
-		RenderTexture currentSource = intialSource;
-		RenderTexture currentDestination = null;
-
-		if (effects != null)
-		{
-			for (int i = 0; i < effects.Length; i++)
-			{
-				PostProcessingEffect effect = effects[i];
-				if (effect != null)
-				{
-					if (i == effects.Length - 1)
-					{
-						// Final effect, so render into final destination texture
-						currentDestination = finalDestination;
-					}
-					else
-					{
-						// Get temporary texture to render this effect into
-						currentDestination = TemporaryRenderTexture(finalDestination);
-						temporaryTextures.Add(currentDestination); //
-					}
-
-					effect.Render(currentSource, currentDestination); // render the effect
-					currentSource = currentDestination; // output texture of this effect becomes input for next effect
-				}
-			}
-		}
-
-		// In case dest texture was not rendered into (due to being provided a null effect), copy current src to dest
-		if (currentDestination != finalDestination)
-		{
-			Graphics.Blit(currentSource, finalDestination, defaultMat);
-		}
-
-		// Release temporary textures
-		for (int i = 0; i < temporaryTextures.Count; i++)
-		{
-			RenderTexture.ReleaseTemporary(temporaryTextures[i]);
-		}
-
-		if (debugOceanMask)
-		{
-			Graphics.Blit(FindFirstObjectByType<OceanMaskRenderer>().oceanMaskTexture, finalDestination, defaultMat);
-		}
-
-		// Trigger post processing complete event
-		if (onPostProcessingComplete != null)
-		{
-			onPostProcessingComplete(finalDestination);
-		}
-	}
 
 	// Helper function for blitting a list of materials
 	public static void RenderMaterials(RenderTexture source, RenderTexture destination, List<Material> materials)
