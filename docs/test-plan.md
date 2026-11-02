@@ -131,7 +131,7 @@ Each step is Majeric's call, and each stops if it doesn't pay.
 2. Network compartment: nobody can check it by hand, and it's a minute long.
 3. Predictions compartment.
 4. Editor groups for rail and ways, as bakes are where faults land most.
-5. Walking and seats, then Flight and ground. These could shorten stops 5 and 7 of Majeric's hand run.
+5. Walking and seats, then Flight and ground. These could shorten the shuttle stops of Majeric's hand run.
 6. Docking and transit, last.
 
 ## The Test Queue

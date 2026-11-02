@@ -2047,6 +2047,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     4507 or 12665 look for an even grassy slope down from the platform, no sheer block, and for the rail deck's
     pillars looking right in it. Platforms at 8656, 10089 and 6687 end over a river passing under the line: is that
     fine to look at?
+  - **test-step3-same-world. Humble Abode unchanged after the shared streamers** [checked] (Majeric, 2026-11-01):
+    Before the shared builder's step 4. Restart the game, then F7 to cell 2885, a town by a station, with a river,
+    railway, hedges and walls beside it. Then F7 to cell 1279 for the woods. It should all look as before: ground
+    fills in with no holes or gaps at cell edges, ways and walls dissolve in and lie on the ground, trees appear and
+    you can't walk through them, the river and bridges are there, you stand on the ground without falling through.
+    Walk or fly about a minute at each. The Console should show no new errors from Layout. Fair Weather should look as
+    it did. About 5 minutes. Awaiting Majeric's look. Majeric, 2026-11-01: "I've checked things out. They look okay."
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2082,6 +2089,46 @@ top. Order is by priority (the user can move anything up). Done items move to th
     further from the river white. Press Claim the spine: it should take about 2 seconds, and the land should come out
     at about 260 ha usable. Nothing is built from these yet, so there's nothing to see in the game. Awaiting Majeric's
     look
+  - **test-fw-ring-places. Fair Weather's regions, exhibits, settlements and land use** [look] (Majeric, 2026-11-01):
+    Open Heliopause > World Layout, pick Fair Weather and scroll to Regions, places, paths and woods. Press Plan
+    regions and places: about 2 seconds. Look for four maps: 35 exhibits in colour along the banks; 8 regions, one to
+    a tram stop; 4 cities and 4 towns round the stops on both banks and 12 villages out in the country; and what each
+    cell holds, with woods, farms, gardens and meadows reading as a walk along the ring. Awaiting Majeric's look
+  - **test-fw-ring-paths. Walk Fair Weather's new paths** [look] (Majeric, 2026-11-01): Start on Fair Weather (site
+    fair-weather-pad), go down a station's stairs and walk. Look for: paths out from each stair and bridge foot into
+    the town; pale stone walkways inside towns and cities; earth-coloured paths joining the places along each bank;
+    paths seen from far off painted on the ground. None should run on the river, its walkway or across the bridges and
+    stairs. Tell me where a path stops short or leaves a place unreachable. Awaiting Majeric's look *2026-11-01:* The
+    decks were buried at height 0 by a wake-order bug, fixed (EnsureGrids). Re-enter play to see them. Best places:
+    Linford Central and Valemouth Central, at the foot of the north stairs, for the stone walkways; Sorrel Halt's
+    north stairs, out along Lindenby Acres, for a country path.
+  - **test-fw-ring-woods. Walk Fair Weather's new woods** [look] (Majeric, 2026-11-01): Walk or fly along the ring.
+    Look for: tended stands, not filled cells, with rides through them and clean edges; different woods by exhibit,
+    such as pine at Tarningwood, beech at Ember Chase, bamboo at Linden Forest, birch at Larkdenwood, cloud forest at
+    Cleve Chase; none on the river's walkway, paths, bridges or stairs. Trees should stop you and bushes shouldn't.
+    Tell me if it's too sparse: 3,590 plants against about 35,000 before. Awaiting Majeric's look
+  - **test-ring-cell-plans. The ring's cell plans in the Cell Inspector** [look] (Majeric, 2026-11-01): Open the World
+    Layout window on Fair Weather, cut the cell plans, then Inspect a cell in a city at a tram stop and one out in the
+    country. Look for streets, plots and lanes lying sensibly inside the cell, and nothing crossing the river or the
+    walkways. Also try a cell at the seam, near Ivybridge, where the ring closes. Takes a few minutes, no play
+    session. Awaiting Majeric's look.
+  - **test-ring-cell-jump. Jump to a ring cell with F7** [look] (Majeric, 2026-11-01): Press F7 and type
+    ring-cell-300, then Enter. You should land on dry ground near that cell, not in the canal, on a path or inside a
+    wall, and stay standing as the ring turns. Try a low number, a middle one and 631. The numbers are in the Cell
+    Inspector. Awaiting Majeric's look
+  - **test-ring-hud-names. The HUD's place names on the ring** [look] (Majeric, 2026-11-01): Walk along Fair Weather's
+    banks. The helmet should name the exhibit you are in, such as Ivybridge, and when you cross into the next one a
+    message should say its name and what it is, such as 'Ivybridge: garden terraces'. Look for missing names over the
+    canal and for windows and lamps still lighting at night, as that code moved. Awaiting Majeric's look
+  - **test-shared-builder-ring. The ring on the shared streamers: first look** [checked] (Majeric, 2026-11-01): All of
+    the shared builder, 2026-11-01, none of it played. After test-step3-same-world on Humble Abode, go to Fair Weather
+    and F7 to ring-cell-378 (busiest town cell), ring-cell-138 (woods), ring-cell-0 (the join). Look for: the game
+    starts with no new Layout errors; a short hitch at most when you first reach the ring (the near mesh and the
+    terrain's textures are made once); woods and paths appear; ground near you has no gaps, no flicker and no colour
+    line where the fine ground meets the base (a hairline along a cell's edge is the known risk); hedges and walls
+    stand on the ground; walking is steady on the fine ground; trees are solid; the far side overhead shows trees and
+    painted paths; no streak at the join. Watch the frame rate. About 5 minutes. Awaiting Majeric's look. Majeric,
+    2026-11-01: "I've checked things out. They look okay."
 
 89. *Tools, tests and housekeeping:* **Layer scan: finds z-fighting between laid ways in the baked plans** [look]
     (Majeric, 2026-10-31): Majeric, 2026-10-31: research strategies for identifying z-fighting so we can eliminate it;
@@ -2183,6 +2230,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **test-start-no-jump. New game: no jump to the shuttle during start-up** [look] (2026-11-01): Start a new game at
     the elevator's base. Look for: the astronaut staying beside the jalopy, with no jump to the shuttle's stair, and
     the shuttle parked nearby with its iris open. Awaiting Majeric's look
+  - **test-start-places. Heliopause > Start Places: choose where a game starts** [look] (Majeric, 2026-11-01): Press
+    Play with the settings as they are: the ship should be parked on Linford Spaceport on Fair Weather with its door
+    open, the shuttle on the Space Elevator Pad with its iris open, and you beside the shuttle in the morning. Fly to
+    Fair Weather or F7 there and check the ship is waiting. Then change the pads and the astronaut in the window and
+    start again. F7 from a seat should park that craft on its pad. Watch for a craft that sinks through its pad or
+    stays in the air while you are far away. Awaiting Majeric's look
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [blocked] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
@@ -3066,6 +3119,13 @@ The home planet: the wild, the towns, the space elevator.
   Editor.log, 2026-11-01, from the URP copy's editor (D:/Github/Heliopause-urp): LayoutCellGround.Swap, line 525,
   Show(fine[c], true) with a cell that isn't in fine yet. The code is the same here, so it may happen in this project
   too. A throw there leaves the swap half done. Not looked into.
+- **Partial bakes from the ground up drift: each one moves the rails and lakes a little** [bug] (Claude's suggestion,
+  2026-11-01): Found 2026-11-01 at the shared builder's step 0. Baking from 'clearing the old lanes and edits' twice
+  in a row gives different Corridors, Lakes, Ground Edits, Lanes, Streets, Way Seats, Claims and pack. Rail levels
+  read the lake surface (WorldCorridorsBaker RailLake) and WorldLakes.LowerToRailways lowers the lakes from the rail,
+  and Lakes.bytes keeps the lowering, so each bake starts from the last. From identical files a bake repeats exactly,
+  20 of 20. Not random. Not fixed: a full bake from the lakes step shouldn't drift, but hasn't been checked. For the
+  real-lake re-plan to settle.
 
 ### Fair Weather
 

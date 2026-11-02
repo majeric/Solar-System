@@ -13,8 +13,7 @@ including subagents.
 Majeric (2026-10-25): "Before reinventing the wheel check to see if there's an existing solution." Before a
 non-trivial fix or a new system, find how the real world and other games already solve it, itemise the options, then
 pick one; show Majeric the options when the choice is big. And when work is split into layers or agents, visit
-where the slices meet and solve that seam on purpose: one owner per place, and every change passes the shared world
-check, not only its own. See the `research-before-solving` skill.
+where the slices meet and solve that seam on purpose, with one owner per place. See the `research-before-solving` skill.
 
 ## The most important rule: leave tools behind
 
@@ -140,8 +139,9 @@ subcategory in the todo list associated with it's area."): each area has one par
   thinking time on extras: Majeric wants fast iteration there (2026-09-30).
 - Changes to shared assets, shaders or generation code: check every other space that uses them, not just the one
   you're working on (Fair Weather, Humble Abode, the other planets, the ship's cabin).
-- Fair Weather's generator changes that are meant to be structural must regenerate byte for byte (see the
-  `fair-weather-generator` skill).
+- Changes to the shared builder must leave Humble Abode's baked files and planning checksum matching
+  (`tools/layout-checksums.py`, `tools/plan-checksum.py`), unless they change Humble Abode on purpose, which gets its own
+  commit and a fresh baseline (Majeric, 2026-11-01).
 
 ## Look and art
 
