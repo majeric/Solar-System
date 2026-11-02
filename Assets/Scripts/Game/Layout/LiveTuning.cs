@@ -70,13 +70,21 @@ namespace Layout
 		[Serializable]
 		public class SeededWoods
 		{
-			public float firstPerHectare = 3;
+			public float firstPerHectare = 14;
 			public int rounds = 8;
 			public float seedRadius = 12;
-			public float seedStrength = 0.35f;
+			public float seedStrength = 0.5f;
 			public float seedDecay = 0.2f;
-			public float bandLeast = 30;
-			public float bandMost = 80;
+			public float bandLeast = 40;
+			public float bandMost = 110;
+			public int thinningPasses = 3;
+
+			/// How much of a recipe's spacing is kept, and how tall a tree deep in the wood stands for its species: so crowns meet
+			public float closeness = 0.8f;
+			public float deepHeight = 1.25f;
+
+			/// How much of the wave that shapes a wood is left open, as glades and bays (0 to 1)
+			public float glades = 0.4f;
 
 			/// Keeps a mistyped value from stopping the planning
 			public void Keep()
@@ -88,6 +96,10 @@ namespace Layout
 				seedDecay = Mathf.Clamp01(seedDecay);
 				bandLeast = Mathf.Max(0, bandLeast);
 				bandMost = Mathf.Max(bandLeast, bandMost);
+				thinningPasses = Mathf.Clamp(thinningPasses, 1, 5);
+				closeness = Mathf.Clamp(closeness, 0.5f, 1.5f);
+				deepHeight = Mathf.Clamp(deepHeight, 0.6f, 2);
+				glades = Mathf.Clamp01(glades);
 			}
 		}
 

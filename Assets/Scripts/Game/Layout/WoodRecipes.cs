@@ -69,6 +69,9 @@ namespace Layout
 		public WoodSpecies[] edge;
 		public float edgeSpacing = 6;
 
+		/// Their size in a wood across cells (WoodSeeding). A low wide bush scaled up by its height is a slab on the ground
+		public float edgeScale = 1;
+
 		/// Bushes under the trees, about one for this many trees (0: a clear floor)
 		public WoodSpecies[] floor;
 		public float floorEvery;
@@ -155,7 +158,7 @@ namespace Layout
 					return new WoodRecipe
 					{
 						name = "Birch drifts", stands = 3, share = 0.28f, aspect = 1.6f, spacing = 5.5f, fill = 0.7f, ride = 0, trees = One(9, 14, Five("BirchTree")),
-						edge = One(1, 1.8f, Two("WildBush_ArcticWillow")), edgeSpacing = 5,
+						edge = One(1, 1.8f, Two("WildBush_ArcticWillow")), edgeSpacing = 5, edgeScale = 0.45f,
 					};
 				case Cover.Evergreen:
 					return new WoodRecipe
