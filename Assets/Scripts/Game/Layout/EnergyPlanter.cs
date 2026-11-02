@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Layout
 {
 	/// The planting of an Energy garden, on its own so that it can be reloaded in play (Unity's code reload, Majeric, 2026-11-02):
-	/// a reloaded body reaches only public members, and the woods plan on workers, so it stays off the main thread
-	public static class EnergyPlanter
+	/// a reloaded body reaches only public members, and the woods plan on workers, so it stays off the main thread. Not a
+	/// static class, whose methods the reload refuses
+	public class EnergyPlanter
 	{
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 		/// Named so that this assembly references the code reload's runtime: the attribute lives in an assembly of its own, the
