@@ -31,7 +31,9 @@ namespace HumbleAbode
 		public float smallNearDistance = 110;
 		public float smallFarDistance = 380;
 		[Tooltip("Small things on the ground (plants, logs, stumps): drawn within this distance (m), not at all beyond")]
-		public float groundDistance = 70;
+		public float groundDistance = 50;
+		[Tooltip("Ground plants: how many times the catalogue's density. Twice at 50 m draws about what once did at 70 m (Majeric, 2026-11-02)")]
+		public float groundDensity = 2;
 		[Tooltip("Level-of-detail cross-fades (m): how wide the band is where a tree's full mesh dissolves into its " +
 		         "stand-in, the same for bushes and rocks, and how far before the draw distance things dissolve out")]
 		public float treeFade = 40;

@@ -886,7 +886,7 @@ namespace HumbleAbode
 				_placed.Clear();
 				for (WildKind kind = WildKind.Tree; kind <= WildKind.Ground; kind++)
 				{
-					float most = catalogue.MaxDensity(kind);
+					float most = catalogue.MaxDensity(kind) * (kind == WildKind.Ground ? settings.groundDensity : 1);
 					if (kind == WildKind.Tree)
 					{
 						// A grid with one square per tree at the densest; the density test then thins it
@@ -1048,7 +1048,7 @@ namespace HumbleAbode
 					// scattering"): a cell that draws one grows a patch of four to seven of a kind about 1.5 m across, at a fifth
 					// of the chance, so the land's density is kept; most patches in the herb fringe just outside the trees,
 					// thinning to the open meadow's own a few cells further out (WoodlandEdge.HerbFringe)
-					if (Draw(40) < band.ground * WildMap.GroundShare(bits) * WoodlandEdge.HerbFringe(edges.Depth(c)) * mapCellHa / 5)
+					if (Draw(40) < band.ground * settings.groundDensity * WildMap.GroundShare(bits) * WoodlandEdge.HerbFringe(edges.Depth(c)) * mapCellHa / 5)
 					{
 						Vector3 middle = At(41, 0.7f);
 						Vector3 across = Vector3.Cross(middle, Mathf.Abs(middle.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
@@ -1284,7 +1284,7 @@ namespace HumbleAbode
 				WildKind.Tree => Mathf.Lerp(band.openTrees, band.trees, wood),
 				WildKind.Bush => band.bushes * (1 - 0.6f * wood) * land.bushes,
 				WildKind.Rock => band.rocks * land.rocks,
-				_ => band.ground * (0.4f + 0.6f * wood) * land.ground,
+				_ => band.ground * settings.groundDensity * (0.4f + 0.6f * wood) * land.ground,
 			};
 			if (keep * most >= density)
 			{
