@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Heliopause.GeometryNodes
+{
+	/// What a farm building is for: the house, or a building the farm works from
+	public enum FarmRole
+	{
+		Farmhouse,
+		Working,
+	}
+
+	/// One farm building: who builds it, what for, the graph that draws it and the block it fills best
+	public sealed class FarmForm
+	{
+		public string Province, Name, Node;
+		public FarmRole Role;
+		public float Width, Depth;
+		public int Storeys;
+
+		/// The graph, for GameAssets.Load
+		public string Path => $"{FarmForms.Root}/{Province}/Farm/{Name}.asset";
+	}
+
+	/// Humble Abode's farm buildings by province and role. Each graph takes Width, Depth, Storeys, Seed, Warmth and Wetness (0 to
+	/// 1, a half being the form as its tradition builds it), stands on y = 0 centred on the block, and faces +z. Every province
+	/// has a farmhouse and at least one working building; Of gives them in their order
+	public static class FarmForms
+	{
+		public const string Root = "Assets/GeometryNodes/World";
+
+		public static readonly FarmForm[] All =
+		{
+			new() { Province = "Dryfield", Role = FarmRole.Farmhouse, Name = "Masseria", Node = "World/Masseria", Width = 24, Depth = 20, Storeys = 2 },
+			new() { Province = "Dryfield", Role = FarmRole.Working, Name = "Trullo Store", Node = "World/Trullo Store", Width = 16, Depth = 6.5f, Storeys = 1 },
+			new() { Province = "Dryfield", Role = FarmRole.Working, Name = "Vault Byre", Node = "World/Vault Byre", Width = 15, Depth = 12, Storeys = 1 },
+			new() { Province = "Saltmere", Role = FarmRole.Farmhouse, Name = "Stolp Farmhouse", Node = "World/Stolp Farmhouse", Width = 20, Depth = 20, Storeys = 1 },
+			new() { Province = "Saltmere", Role = FarmRole.Working, Name = "Hay Barrack", Node = "World/Hay Barrack", Width = 8, Depth = 8, Storeys = 2 },
+			new() { Province = "Thwaite", Role = FarmRole.Farmhouse, Name = "Bale Tani", Node = "World/Bale Tani", Width = 13, Depth = 11, Storeys = 1 },
+			new() { Province = "Thwaite", Role = FarmRole.Working, Name = "Lumbung", Node = "World/Lumbung", Width = 7, Depth = 6, Storeys = 1 },
+			new() { Province = "Carrowmoor", Role = FarmRole.Farmhouse, Name = "Einhof", Node = "World/Einhof", Width = 14, Depth = 24, Storeys = 2 },
+			new() { Province = "Carrowmoor", Role = FarmRole.Working, Name = "Stadel", Node = "World/Stadel", Width = 7, Depth = 6, Storeys = 1 },
+			new() { Province = "Appleforth", Role = FarmRole.Farmhouse, Name = "Gassho Farmhouse", Node = "World/Gassho Farmhouse", Width = 12, Depth = 18, Storeys = 3 },
+			new() { Province = "Appleforth", Role = FarmRole.Working, Name = "Oast Barn", Node = "World/Oast Barn", Width = 20, Depth = 9, Storeys = 1 },
+			new() { Province = "Appleforth", Role = FarmRole.Working, Name = "Kura", Node = "World/Kura", Width = 7, Depth = 6, Storeys = 2 },
+			new() { Province = "Wintermarch", Role = FarmRole.Farmhouse, Name = "Burstabaer", Node = "World/Burstabaer", Width = 18, Depth = 11, Storeys = 1 },
+			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Turf Byre", Node = "World/Turf Byre", Width = 11, Depth = 11, Storeys = 1 },
+			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Njalla", Node = "World/Njalla", Width = 5, Depth = 5, Storeys = 1 },
+		};
+
+		/// A province's buildings of a role, in order; none for a province that isn't one of the six
+		public static List<FarmForm> Of(string province, FarmRole role)
+		{
+			List<FarmForm> found = new List<FarmForm>();
+			foreach (FarmForm form in All)
+			{
+				if (form.Province == province && form.Role == role)
+				{
+					found.Add(form);
+				}
+			}
+
+			return found;
+		}
+	}
+
+	/// Registers the farm buildings' nodes by their own module, as the other province forms do
+	public static class FarmNodes
+	{
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+#if UNITY_EDITOR
+		[UnityEditor.InitializeOnLoadMethod]
+#endif
+		public static void Register()
+		{
+			global::GeometryNodes.NodeRegistry.Register(Add);
+		}
+
+		private static void Add(global::GeometryNodes.NodeModule m)
+		{
+			m.Add(() => new MasseriaNode());
+			m.Add(() => new TrulloStoreNode());
+			m.Add(() => new VaultByreNode());
+			m.Add(() => new StolpFarmhouseNode());
+			m.Add(() => new HayBarrackNode());
+			m.Add(() => new BaleTaniNode());
+			m.Add(() => new LumbungNode());
+			m.Add(() => new EinhofNode());
+			m.Add(() => new StadelNode());
+			m.Add(() => new GasshoFarmhouseNode());
+			m.Add(() => new OastBarnNode());
+			m.Add(() => new KuraNode());
+			m.Add(() => new BurstabaerNode());
+			m.Add(() => new TurfByreNode());
+			m.Add(() => new NjallaNode());
+		}
+	}
+}
