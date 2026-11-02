@@ -137,6 +137,9 @@ namespace Layout
 		public int Looped, MergedLinks;
 		public string LoopNotes = "";
 
+		/// What standing over the lakes asked of the lines, for reading (not saved)
+		public string LakeNotes = "";
+
 		public WorldCorridors(CorridorSettings settings, Corridor[] corridors, Node[] nodes)
 		{
 			Settings = settings;
@@ -148,23 +151,29 @@ namespace Layout
 
 		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings,
 			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null,
-			System.Func<Vector3, Vector3> railMeeting = null)
+			System.Func<Vector3, Vector3> railMeeting = null, System.Func<Vector3, float> railBare = null, System.Func<Vector3, float> railMostOff = null)
 		{
 			List<Corridor> corridors = new List<Corridor>();
 			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
 			List<Node> junctions = new List<Node>();
 			int looped = 0, merged = 0;
 			string notes = "";
+			string lakeNotes = "";
 			if (routes != null)
 			{
 				corridors.AddRange(RailNetwork(cells, routes, settlements, settings));
 				KeepRailwaysOffRivers(corridors, settings);
-				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake, railMeeting);
+				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake, railMeeting, railBare,
+					routes.Settings.TunnelFrom, railMostOff);
 				junctions.AddRange(aligned.Junctions);
 				junctions.AddRange(aligned.Turnouts);
 				looped = aligned.Looped;
 				merged = aligned.Merged;
 				notes = aligned.Notes;
+				lakeNotes = aligned.Lifted > 0 ? $"; {aligned.Lifted} stretches lifted for lakes' rims, by up to {aligned.MostLifted:F0} m at {aligned.MostLiftedAt}" : "";
+				lakeNotes += aligned.Raised > 0 ? $"; {aligned.Raised} nodes raised for them, by up to {aligned.MostRaised:F0} m at {aligned.MostRaisedAt}" : "";
+				lakeNotes += aligned.HeldDown > 0 ? $"; {aligned.HeldDown} nodes held below what their lakes asked" : "";
+				lakeNotes += aligned.PastBand > 0 ? $"; {aligned.PastBand} nodes moved off their ground by a climb past a rack's limit, up to {aligned.MostPastBand:F0} m further at {aligned.MostPastBandAt}" : "";
 			}
 			List<Node> nodes = FindCrossings(corridors, cells, settlements, settings);
 			nodes.AddRange(junctions);
@@ -172,7 +181,7 @@ namespace Layout
 			{
 				nodes.AddRange(Springs(gridRivers, cells));
 			}
-			return new WorldCorridors(settings, corridors.ToArray(), nodes.ToArray()) { Looped = looped, MergedLinks = merged, LoopNotes = notes };
+			return new WorldCorridors(settings, corridors.ToArray(), nodes.ToArray()) { Looped = looped, MergedLinks = merged, LoopNotes = notes, LakeNotes = lakeNotes };
 		}
 
 		/// The railways merged into one network over the cells: every step any line takes is one edge, a main line's if

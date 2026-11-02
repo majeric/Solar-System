@@ -1045,7 +1045,7 @@ namespace Layout
 				return endLake >= 0;
 			}
 			float length = run[run.Count - 1].along - run[0].along;
-			// A lake let down by a railway (WorldLakes.LowerToRailways) lies under its old outlet: eased up from the lake, the
+			// A lake let down by a railway (WorldLakesBaker.LetDown) lies under its old outlet: eased up from the lake, the
 			// water stayed under the ground for most of MeetLake, over a dry bed. The river starts where it stands instead,
 			// thinning in from nothing at its head
 			if (run[0].water - lakes.Lakes[startLake].surface > OutletDrop)

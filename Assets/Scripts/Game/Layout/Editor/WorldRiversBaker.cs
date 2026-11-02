@@ -54,7 +54,17 @@ namespace Layout
 		public static WorldRivers Load(string bodyName)
 		{
 			string path = PathFor(bodyName);
-			return System.IO.File.Exists(path) ? WorldRivers.FromBytes(System.IO.File.ReadAllBytes(path)) : null;
+			if (!System.IO.File.Exists(path))
+			{
+				return null;
+			}
+			WorldRivers rivers = WorldRivers.FromBytes(System.IO.File.ReadAllBytes(path));
+			LakeCells real = WorldLakesBaker.LoadCells(bodyName);
+			if (real != null)
+			{
+				rivers.TakeRealLakes(real);
+			}
+			return rivers;
 		}
 	}
 }

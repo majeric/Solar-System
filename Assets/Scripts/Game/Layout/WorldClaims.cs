@@ -146,14 +146,18 @@ namespace Layout
 					Corridor corridor = corridors.Corridors[k];
 					if (edits != null && WorldCorridors.IsRailway(corridor.kind))
 					{
-						// The bed (with its margin) and the earthworks' sides each way; over a tunnel, nothing
+						// The bed (with its margin) and the earthworks' sides, each as far as it goes: a strip with its middle moved
+						// uphill, so a face reaching 100 m up a hill doesn't take 100 m of the valley too. Over a tunnel, nothing
 						LineEdit edit = edits.Lines[k];
 						float[] widths = new float[corridor.points.Length];
+						Vector3[] points = new Vector3[widths.Length];
 						for (int i = 0; i < widths.Length; i++)
 						{
-							widths[i] = 2 * (edit.half[i] + edit.sides[i]);
+							widths[i] = 2 * edit.half[i] + edit.right[i] + edit.left[i];
+							Vector3 moved = corridor.points[i] + WorldGroundEdits.Across(corridor.points, i) * ((edit.right[i] - edit.left[i]) / 2);
+							points[i] = moved.normalized * corridor.points[i].magnitude;
 						}
-						lines.Add(new LineClaim { kind = corridor.kind, points = corridor.points, widths = widths, margin = 0 });
+						lines.Add(new LineClaim { kind = corridor.kind, points = points, widths = widths, margin = 0 });
 						continue;
 					}
 					lines.Add(new LineClaim
