@@ -157,7 +157,7 @@ public class TestQueueWindow : EditorWindow, ICallbacks
 		}
 		if (toRun.Count > 0 && Busy() == null && !(Auto && SceneChanged()))
 		{
-			Start(toRun.Dequeue());
+			RunEntry(toRun.Dequeue());
 		}
 	}
 
@@ -455,7 +455,7 @@ public class TestQueueWindow : EditorWindow, ICallbacks
 		ticked.Clear();
 	}
 
-	private void Start(string id)
+	private void RunEntry(string id)
 	{
 		Read();
 		Entry entry = queue.items.FirstOrDefault(e => e.id == id);

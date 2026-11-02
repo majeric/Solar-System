@@ -7,12 +7,12 @@ namespace Layout
 	public static class WorldCorridorsBaker
 	{
 		/// How far over the ground the track stands at the elevator's base, and how far from Central Station that holds (m):
-		/// over the drum's top and past its edge (SpaceElevator's Base Station)
-		private const float OverBase = 14, OverBaseReach = 120;
+		/// just over the drum's top (SpaceElevator's Base Station, 8 m), where the platform and the pad's deck meet
+		private const float OverBase = 8.5f, OverBaseReach = 120;
 
-		/// How far Central Station may move from that height (m): the elevator's base was built round it, 186.8 m at the last
-		/// look, and a climb on a line out of it lifted it 15 m with no rule broken
-		private const float CentralOff = 6;
+		/// How far Central Station may move from that height (m): hardly at all, since the base was built round it, and a climb
+		/// on a line out of it lifted it 8 m clear of the drum with no rule broken (Majeric, 2026-11-02)
+		private const float CentralOff = 0.5f;
 
 		/// How far from the elevator's axis Central Station stands (m): its line, straight past the station, then clears the
 		/// foot of the roof's sloped step (SpaceElevator's Base Station, 60 m) by more than a deck's half width. From the cell's
@@ -158,9 +158,6 @@ namespace Layout
 
 			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare, RailMostOff);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), corridors.ToBytes());
-			// The routes' levels came from the cells' means; the track was fitted since, and it's the track a station stands on
-			KeepStationLevels(routes, cells, corridors);
-			System.IO.File.WriteAllBytes(WorldRoutesBaker.PathFor(bodyName), routes.ToBytes());
 			return $"{bodyName}: {Summary(corridors)}{corridors.LakeNotes}; shaped in {timer.ElapsedMilliseconds} ms";
 		}
 
@@ -186,37 +183,6 @@ namespace Layout
 				}
 			}
 			return blocks;
-		}
-
-		/// Each station's level from the track at its meeting: the station nearest each line's end that is one
-		private static void KeepStationLevels(WorldRoutes routes, WorldCells cells, WorldCorridors corridors)
-		{
-			foreach (Corridor line in corridors.Corridors)
-			{
-				if (!WorldCorridors.IsRailway(line.kind) || line.track == null)
-				{
-					continue;
-				}
-				int n = line.points.Length;
-				foreach ((bool station, int i) in new[] { (line.startStation, 0), (line.endStation, n - 1) })
-				{
-					int nearest = -1;
-					float best = float.PositiveInfinity;
-					for (int s = 0; station && s < routes.Stations.Length; s++)
-					{
-						float d = routes.Stations[s] >= 0 ? (cells.Seeds[routes.Stations[s]] - line.points[i]).sqrMagnitude : float.PositiveInfinity;
-						if (d < best)
-						{
-							best = d;
-							nearest = s;
-						}
-					}
-					if (nearest >= 0)
-					{
-						routes.StationLevels[nearest] = line.track[i];
-					}
-				}
-			}
 		}
 
 		/// The curves and crossings, for reading

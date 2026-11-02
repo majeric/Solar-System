@@ -1958,10 +1958,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     under a deep stretch of river. Look for: the same underwater look as the sea, switching cleanly as the camera
     crosses the surface, both ways; the right level along a river, not one height for all of it; looking up, the sky
     through the surface; how far you can see (LocalWater.DepthScale, 600, sets it: lower is murkier). Then check it
-    does NOT come on: standing in shallows with your head above water; beside a lake or river; in the dry hollow of
-    lake 54 (F7 -3281, 879, -4946) and the dry lakes 246 and 267; in a railway tunnel under a river. Note: a deep walk
-    needs a body of water deeper than the eye; there's no swimming in lakes yet, so the astronaut may sink or walk the
-    bed.
+    does NOT come on: standing in shallows with your head above water; beside a lake or river; in a railway tunnel
+    under a river. Note: a deep walk needs a body of water deeper than the eye; there's no swimming in lakes yet, so
+    the astronaut may sink or walk the bed. *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on
+    2026-11-02, from the baked files, not seen in game: lakes 54, 246 and 267 are full again, so those dry checks are
+    gone. Lake 280 is the deep one to try, 58 m: F7 -422, 5483, 2400 lands by its shore.
   - **test-night-sun. No sun through the planet at night** (2026-11-01): About 4 minutes. Stand under a viaduct on
     Humble Abode at night: its underside, sides and piers should be dark but for moonlight, with no cream glow. Look
     at buildings, trees, the ruins and the ship too. Stay out through a dusk and a dawn: the light should fade
@@ -1970,7 +1971,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     should come back without a jump. Check Fair Weather, the ship in space and the other planets are unchanged. Known:
     the top of the elevator stays dark seen from the night-side ground, though real sun would reach it. *2026-11-01:*
     Majeric's spot: snapshot KA74, Humble Abode local (-4511, 989, 3834), on foot. The snapshot is from 09:51, before
-    the fix was saved at 09:59, so it shows the fault, not the fix.
+    the fix was saved at 09:59, so it shows the fault, not the fix. *2026-11-01:* Rechecked against the re-plan's bake
+    (c0aef24) on 2026-11-02, from the baked files, not seen in game: Majeric's spot is still 48 m from a railway (line
+    278, track about 15 m). F7 -4528, 1021, 3802 is on the line. Whether it's still a viaduct there wasn't checked.
   - **test-water-colour. Water colour by climate** (2026-11-01): About 4 minutes. From high up or orbit, look along
     Humble Abode's seas from the equator to the ice: a strong blue near the equator through to a dark green near the
     poles. The bands may only show from high up, since from the ground a sea looks one colour at a time, and the
@@ -1985,68 +1988,88 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **test-river-endings. River mouths at the sea** [look] (Majeric, 2026-10-31): Restart the game first, then go in
     daylight, on foot, with F7. A river should stop at the waterline, widen a little and fade out, with no dark strip
     running out under the water, no square end and no hard line across the channel. There should be no stones on bare
-    ground on its last stretch and no reeds past the shoreline. 1. F7 4419, the widest mouth: follow the river up from
-    the sea through cell 4330's old gap. The water should run unbroken, with no grey stretch of bed and no straight
-    cut across it. 2. F7 10110, where two rivers meet by the shore: no dark box of water with straight sides, both
-    rivers thinning away where they join, and no reeds or stones out in the sea. 3. F7 4163, -4275, -625, the bay in
-    the 22:22 snapshot. 4. F7 -4526, 988, 3813 and F7 4240, -3528, -2362, the two mouths with a railway within 3 m of
-    their last stretch (lines 274 and 284): nothing should cut into the track. Also worth a look: any other river
-    where you remember a dry stretch, since the same fault could hide water anywhere. Unchanged, so not part of this
-    test: the dark strip down the hillside above the shore. See river-mouth-clean-ending, bug-rivers-join-at-mouth and
-    bug-river-water-gaps-at-mouth. *2026-11-01:* Merged in from river-mouth-clean-ending (Rivers end cleanly at the
-    sea): A river's channel stops at the waterline at sea level, widens over its last 30 m (by half its width and half
-    again, 6 m a side at most), and its water and bed thin away there. All 110 river mouths end at sea level; before,
-    the water ran on under the sea, 21 m down at the worst one looked at. Rail stands within 3 m of the last stretch
-    at mouths 159 and 212. Bigger shaped mouths (gravel fans, sandbars, estuaries) were not asked for. Awaiting
-    Majeric's look. *2026-11-01:* Merged in from test-river-join-at-mouth (Two rivers joining at the shore, and mouths
-    with nothing in the sea): Restart the game first. Use unity.py site layout-cell-10110, in daylight. Look at where
-    the two rivers meet by the shore: no dark box of water with straight sides, both rivers thinning away where they
-    join, and no reeds or stones out in the sea. At any other mouth, such as the bay in your 22:22 snapshot, the last
-    stretch should have no stones on bare ground and no reeds past the shoreline. Not part of this test: the stretch
-    of missing water at cell 4330, which is bug-river-water-gaps-at-mouth. See bug-rivers-join-at-mouth. *2026-11-01:*
-    Merged in from test-river-water-gaps (River water with no gaps, and a soft end at the sea): Restart the game
-    first. Use unity.py site layout-cell-4419, in daylight. Follow the river up from the sea: the water should run
-    unbroken, with no grey stretch of bed and no straight cut across it, and it should fade out into the shore with no
-    hard line across the channel. Also worth a look: any other river where you remember a dry stretch, since the same
-    fault could hide water anywhere. See bug-river-water-gaps-at-mouth.
+    ground on its last stretch and no reeds past the shoreline. 1. F7 4419: follow the river up from the sea through
+    cell 4330's old gap. The water should run unbroken, with no grey stretch of bed and no straight cut across it. 2.
+    F7 10110, where two rivers meet by the shore: no dark box of water with straight sides, both rivers thinning away
+    where they join, and no reeds or stones out in the sea. 3. F7 4163, -4275, -625, the bay in the 22:22 snapshot. 4.
+    F7 1459, 1773, 5543 and F7 -4526, 988, 3813, two mouths with a railway within 5 m of their last stretch: nothing
+    should cut into the track. Also worth a look: any other river where you remember a dry stretch, since the same
+    fault could hide water anywhere. Unchanged, so not part of this test: the dark strip down the hillside above the
+    shore. See river-mouth-clean-ending, bug-rivers-join-at-mouth and bug-river-water-gaps-at-mouth. *2026-11-01:*
+    Merged in from river-mouth-clean-ending (Rivers end cleanly at the sea): A river's channel stops at the waterline
+    at sea level, widens over its last 30 m (by half its width and half again, 6 m a side at most), and its water and
+    bed thin away there. All 110 river mouths end at sea level; before, the water ran on under the sea, 21 m down at
+    the worst one looked at. Rail stands within 3 m of the last stretch at mouths 159 and 212. Bigger shaped mouths
+    (gravel fans, sandbars, estuaries) were not asked for. Awaiting Majeric's look. *2026-11-01:* Merged in from
+    test-river-join-at-mouth (Two rivers joining at the shore, and mouths with nothing in the sea): Restart the game
+    first. Use unity.py site layout-cell-10110, in daylight. Look at where the two rivers meet by the shore: no dark
+    box of water with straight sides, both rivers thinning away where they join, and no reeds or stones out in the
+    sea. At any other mouth, such as the bay in your 22:22 snapshot, the last stretch should have no stones on bare
+    ground and no reeds past the shoreline. Not part of this test: the stretch of missing water at cell 4330, which is
+    bug-river-water-gaps-at-mouth. See bug-rivers-join-at-mouth. *2026-11-01:* Merged in from test-river-water-gaps
+    (River water with no gaps, and a soft end at the sea): Restart the game first. Use unity.py site layout-cell-4419,
+    in daylight. Follow the river up from the sea: the water should run unbroken, with no grey stretch of bed and no
+    straight cut across it, and it should fade out into the shore with no hard line across the channel. Also worth a
+    look: any other river where you remember a dry stretch, since the same fault could hide water anywhere. See
+    bug-river-water-gaps-at-mouth. *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on 2026-11-02, from
+    the baked files, not seen in game: cells 4419 and 10110 and the bay still hold river mouths. The mouth by the old
+    line 284 no longer has a railway near it; the mouth at 4419 now has one within 2.2 m. Whether 4419 is still the
+    widest mouth wasn't checked.
   - **test-town-edge-path. Town edge path where a lane used to lie on it** [look] (Majeric, 2026-10-31): Walk the path
     in the 22:50 snapshot (Snapshots/2026-10-31_22-50-15), best at night with the torch. It should be solid white
     paving with green verges and no tan patches, steady as you move. Then look at the junctions at its two ends, and
     at any lane meeting a town's edge: the lane should run onto the paving cleanly with no gap. A bridge or crossing
     that used to be on the lane should still be there. See bug-lane-on-town-edge-path. *2026-11-01:* To get there: on
-    foot, F7 -5460, 1376, 2383, the 22:50 snapshot's spot (cells 7617 and 7761).
+    foot, F7 -5460, 1376, 2383, the 22:50 snapshot's spot (cells 7617 and 7761). *2026-11-01:* Rechecked against the
+    re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in game: the snapshot's spot is still in
+    cell 7617, which keeps its edge paths and is now a station. F7 11612 has the most lanes given to an edge path (4),
+    for the junctions.
   - **test-ways-by-rivers. Ways beside and over rivers** [look] (Majeric, 2026-10-31): Restart the game first. On
     foot, F7 6805, F7 16925 and F7 7295. Look at the street or lane where it runs along the river: it should be clean
     paving or earth with no brown patches flickering in it as you move, and it should stand above the water, not under
     it. The river's bed should fade out a metre or two short of the way and its verge. Worth a look: whether a bank
     looks oddly bare or green next to a way where the bed now stops. At 6805 the river still goes under the lane for
     about 80 m: that is bug-ways-on-top-of-rivers, not this test. See bug-ways-laid-along-rivers-overlapping.
+    *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in
+    game: 6805, 16925 and 7295 are still the three worst places in tools/layer-scan.py, so these spots stand.
   - **test-town-ways-once. Town streets laid once, with no gaps** [look] (Majeric, 2026-11-01): Restart the game
-    first. On foot, F7 7365 and walk over into cell 7886, or F7 7564 and walk into 8174. Nothing should look
+    first. On foot, F7 6136 and walk over into cell 6369, or F7 10657 and walk into 10568. Nothing should look
     different: the streets and edge paths should be whole, with no missing stretch, gap or flicker where two cells
     meet, and paved junctions should be there. A street that used to have two copies now has one, so a missing stretch
     is what to look for. Fewer triangles is the gain, and you won't see that by eye. See bug-134-town-ways-are-laid.
-  - **test-lake-over-railway. Station at cell 8725 in the open, no water over it** [look] (Majeric, 2026-11-01):
-    Restart the game first. On foot, F7 8725, the station from snapshots RF4L and QFL3. There should be no dark sheet
-    over the station or rails, and the hollow beside the line should be dry. Then look at where lakes meet the
-    railway: F7 -570, 5485, 2363 for lake 280 and F7 -5708, 1785, 477 for lake 330. Water should be below the track,
-    and the shore further back than before. See bug-lake-over-railway.
-  - **test-rivers-leave-lakes. Rivers starting beside a lowered lake** [look] (Majeric, 2026-11-01): Restart the game
-    first. On foot, F7 -3281, 879, -4946 for river 31, leaving the dry hollow of lake 54 beside the station at cell
-    8725. Then F7 -422, 5483, 2400 for the river leaving lake 280, and F7 -5782, 1551, 398 for the one leaving lake
-    330. Each should fade in over a few metres at its own level, with no long dry bed and no water coming up out of
-    the ground, and no square end. Does a river simply beginning there look right, or does it want a spring's rocks?
-    See bug-rivers-leave-lowered-lakes.
+    *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in
+    game: cells 7365, 7886, 7564 and 8174 have no streets now. The new pairs are the neighbouring cells with the most
+    streets.
+  - **test-lake-over-railway. Lakes full beside the railway, no water over the track** [look] (Majeric, 2026-11-01):
+    Restart the game first. Lakes are back at their full height and the station that stood in lake 54 has gone. On
+    foot, F7 8725: lake 54 should be full, at 240 m. Then look where a line passes a lake: F7 -3203, 953, -4983 by
+    lake 54, and F7 -5667, 1906, 501 by lake 330. There should be no dark sheet of water over the rails. Then the
+    three places where track runs below a lake's surface within 15 m of its shore: F7 4304, 3522, -2252 (lake 121, 16
+    m under), F7 -4002, -257, -4463 (lake 428, 9 m under) and F7 2464, -4471, -3152 (lake 466, 8 m under). If the line
+    is in a tunnel there, that's fine; water standing over open track isn't. See bug-lake-over-railway. *2026-11-01:*
+    Rechecked against the re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in game: the three
+    places come from comparing every rail point with each lake's points. Bores aren't read, so some or all may be
+    tunnels. Lake 280 has no railway within 3 km now.
+  - **test-rivers-leave-lakes. Rivers leaving a full lake** [look] (Majeric, 2026-11-01): Restart the game first.
+    Lakes are back at their full height, so a river should leave its lake at the lake's own level. On foot, F7 -3281,
+    879, -4946 for river 31 leaving lake 54, F7 -422, 5483, 2400 for the river leaving lake 280, and F7 -5782, 1551,
+    398 for the one leaving lake 330. Look for: the water meets the lake with no step, no long dry bed and no square
+    end. See bug-rivers-leave-lowered-lakes. *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on
+    2026-11-02, from the baked files, not seen in game: these rivers start in the same places, but the lakes are full,
+    so the old question about a dry start and a spring's rocks may no longer arise.
   - **test-station-platform-bench. Station platforms on their own bench** [look] (Majeric, 2026-11-01): Restart the
-    game first. On foot, F7 8725, then F7 12536. The platform should stand on level ground at the rails, with the rest
-    of the cell keeping its own slope and no trench or flat rectangular cut. At 12536 the lake should be open water
-    clear of the station. Then F7 4507 or 12665, where a viaduct station now stands on an embankment: look for an even
-    grassy slope down from the platform, no sheer block, and the rail deck's pillars looking right in it. Then F7
-    8656, and 10089 or 6687 if there's time: the platform ends over a river passing under the line. Is that fine to
-    look at? See bug-station-cell-level-stale. Updated 2026-11-01: the viaduct stations now stand on embankments. At
-    4507 or 12665 look for an even grassy slope down from the platform, no sheer block, and for the rail deck's
-    pillars looking right in it. Platforms at 8656, 10089 and 6687 end over a river passing under the line: is that
-    fine to look at?
+    game first. On foot, F7 6713, an ordinary station: the platform should stand on level ground at the rails, with
+    the rest of the cell keeping its own slope and no trench or flat rectangular cut. F7 11513, with a little lake in
+    the cell: the water should be clear of the station. F7 14141, where the track stands about 30 m over the cell's
+    ground, or 6306 at about 15 m: look for an even grassy slope down from the platform, no sheer block, and the rail
+    deck's pillars looking right in it. F7 12735, where the track is about 20 m under the cell's ground: no sheer
+    trench. F7 7459: the platform may end over a river passing under the line. Is that fine to look at? See
+    bug-station-cell-level-stale. Updated 2026-11-01: the viaduct stations now stand on embankments. At 4507 or 12665
+    look for an even grassy slope down from the platform, no sheer block, and for the rail deck's pillars looking
+    right in it. Platforms at 8656, 10089 and 6687 end over a river passing under the line: is that fine to look at?
+    *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in
+    game: of the old cells only 7459 is still a station, so 8725, 12536, 4507, 12665, 8656, 10089 and 6687 are
+    replaced. The heights compare the track with the cell's mean ground, so they're rough.
   - **test-step3-same-world. Humble Abode unchanged after the shared streamers** [checked] (Majeric, 2026-11-01):
     Before the shared builder's step 4. Restart the game, then F7 to cell 2885, a town by a station, with a river,
     railway, hedges and walls beside it. Then F7 to cell 1279 for the woods. It should all look as before: ground
@@ -2054,6 +2077,20 @@ top. Order is by priority (the user can move anything up). Done items move to th
     you can't walk through them, the river and bridges are there, you stand on the ground without falling through.
     Walk or fly about a minute at each. The Console should show no new errors from Layout. Fair Weather should look as
     it did. About 5 minutes. Awaiting Majeric's look. Majeric, 2026-11-01: "I've checked things out. They look okay."
+  - **test-lake-replan. The re-planned Humble Abode: first look** [look] (Majeric, 2026-11-01): The real-lake re-plan,
+    2026-11-02, not seen in game. Restart the game. Fly over or F7 round: towns should sit beside lakes, not in them;
+    lakes should be full at their natural levels; railway cuttings should have steep rock faces meeting the hill, not
+    walls. Then cell 6957, the station moved off the cliff, and ride or look along lines 279 and 291, the steep climbs
+    at 33 and 30%. Look at the viaducts on land over 100 m high: 6.4 km now against 3.7 km. Awaiting Majeric's look.
+  - **test-recheck-named-cells. Named cells and stations before the re-plan no longer match** [fixed] (Claude's
+    suggestion, 2026-11-01): For test management. The lake re-plan of 2026-11-02 moved towns, stations and rail on
+    Humble Abode, so any cell, station, town or line number in a to-do or To test item written before commit c0aef24
+    may point at something else. Includes test-step3-same-world's cells 2885 and 1279, and
+    test-station-platform-bench's cells. Recheck each and pick new ones. *2026-11-01:* Done 2026-11-02 from the baked
+    files: test-rail-line-262-crossing, test-rail-line-265-swing, test-river-endings, test-lake-over-railway,
+    test-rivers-leave-lakes, test-station-platform-bench, test-town-ways-once, test-underwater-lakes reworded;
+    test-town-edge-path, test-ways-by-rivers, test-night-sun and test-rail-steep-climbs noted; docs/jump-list.json
+    updated. Nothing seen in game.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2129,6 +2166,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     stand on the ground; walking is steady on the fine ground; trees are solid; the far side overhead shows trees and
     painted paths; no streak at the join. Watch the frame rate. About 5 minutes. Awaiting Majeric's look. Majeric,
     2026-11-01: "I've checked things out. They look okay."
+  - **test-ring-boardwalk. Fair Weather: paths stop short of the boardwalk** [look] (Majeric, 2026-11-01): Walk the
+    river banks through a city: at s 2332 or s 7081 on the ring (cells near them with F7, ring-cell-N), and the tram's
+    stairs and bridge feet. The boardwalk should show as one unbroken strip 22 to 40 m out from the river, with no
+    town path on it or crossing it, and paths should end about a metre short of its edge. Say if the ends look abrupt.
+    awaiting Majeric's look
 
 89. *Tools, tests and housekeeping:* **Layer scan: finds z-fighting between laid ways in the baked plans** [look]
     (Majeric, 2026-10-31): Majeric, 2026-10-31: research strategies for identifying z-fighting so we can eliminate it;
@@ -2179,22 +2221,36 @@ top. Order is by priority (the user can move anything up). Done items move to th
     travel time): Majeric 2026-10-31: provide a travel time estimate for the destination. RailTrain.TimeLeft walks the
     rest of the run by Drive's rule, curves and braking included, plus any reversals on the way, rounded up to 10 s.
     Shows only at the cab controls. Awaiting Majeric's look.
-  - **test-rail-line-262-crossing. Line 262 no longer crosses at the station** [look] (2026-10-31): Restart the game
-    to load the new layout, then go to the spot in snapshot 2026-10-31_22-33-05, planet position about (4892, 1838,
-    2955), about 300 m north of the station. Look for: the two viaducts no longer run through each other; the line
-    going south curves off to the right, inside the other line; neither deck has a wall or parapet across the track.
-    Awaiting Majeric's look. *2026-11-01:* To get there: F7, then 4892, 1838, 2955, then Enter, on foot. You land
-    within 120 m of the spot.
-  - **test-rail-line-265-swing. Line 265's swing out of its station** [look] (2026-10-31): Restart the game to load
-    the new layout, then go to the station at planet position about (4016, -3528, -2724) and follow line 265 out by
-    the north-west end. It swings about 190 degrees to head east and is 380 m longer than before. Look for: no
-    crossing with the other lines there; the wide curve looks like a railway's, not a detour; the viaduct or bank
-    through the curve sits properly on the land. Awaiting Majeric's look. *2026-11-01:* To get there: F7, then 4016,
-    -3528, -2724, then Enter, on foot. You land within 120 m of the station.
+  - **test-rail-line-262-crossing. Lines 267 and 268 don't cross at their station** [look] (2026-10-31): Restart the
+    game first. On foot, F7 4965, 1661, 2931, just north of the station at cell 7459, where lines 267 and 268 come
+    within 6 m of each other at about the same height. Look for: the two viaducts don't run through each other;
+    neither deck has a wall or parapet across the track. Awaiting Majeric's look. *2026-11-01:* To get there: F7, then
+    4892, 1838, 2955, then Enter, on foot. You land within 120 m of the spot. *2026-11-01:* Rechecked against the
+    re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in game: the re-plan renumbered the lines
+    and moved this spot; the old line 262 at 4892, 1838, 2955 is gone. 19 pairs of lines come this close more than 80
+    m from their ends, most of them fanning out at a station, so this one stands for the rest.
+  - **test-rail-line-265-swing. Line 298's swing out of its station** [look] (2026-10-31): Restart the game first. On
+    foot, F7 4651, the station on lines 297 and 298, and follow line 298 out. It turns about 190 degrees in its first
+    700 m. Look for: no crossing with the other lines there; the wide curve looks like a railway's, not a detour; the
+    viaduct or bank through the curve sits properly on the land. Awaiting Majeric's look. *2026-11-01:* To get there:
+    F7, then 4016, -3528, -2724, then Enter, on foot. You land within 120 m of the station. *2026-11-01:* Rechecked
+    against the re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not seen in game: the old station at
+    4016, -3528, -2724 is gone, with line 265's swing. Line 298 has the biggest turn out of a station now (193
+    degrees).
   - **test-central-platform-side. Central Station's platform stands away from the base** [look] (2026-11-01): Restart
     the game first. Start at Central Station on top of the elevator base's drum. Look for: the platform is on the side
     away from the base's roof; the train and rails run clear of the roof's sloped step, not through it. Awaiting
     Majeric's look. Wording: the line's move was baked on 2026-11-01 and compiled, so nothing now waits on a bake.
+  - **test-rail-steep-climbs. Ride the steepest new lines** (2026-11-01): Humble Abode, after the re-plan: ride the
+    lines into cells 6957 (33%), 11513 (30%) and 7459 (25%). Look for whether the train climbs them sensibly, at a
+    believable speed, without jerking or stalling, and whether the track looks right on the hillside. Rock-face
+    cuttings: look at line ends near cell 16491 for steep faces meeting the hill rather than sheer walls. A few
+    minutes. *2026-11-01:* Rechecked against the re-plan's bake (c0aef24) on 2026-11-02, from the baked files, not
+    seen in game: cell 16491 is no longer a station. Cell 12735 has the deepest station cutting, about 20 m.
+  - **test-central-station-level. Central Station's new height** (2026-11-01): Humble Abode, Central Station at the
+    elevator's base: its track now stands at 194.7 m, 7.9 m higher than before the re-plan (186.8 m). Look for whether
+    the platform and track still sit right against the base's roof, with nothing clipping and the way between them
+    still usable.
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -3073,9 +3129,6 @@ The home planet: the wild, the towns, the space elevator.
   (2026-10-31): JointsAreLevelAcross (Bridge 1, cell 10169, 2.54 m), WaysMeetPanelsAtTheirTop (level crossing, cell
   7046, 0.27 m), NoRiverPlantStandsWhereTheRulesKeepItOff (one plant, cell 7784), WaysStandClearOfRiverWater 36
   against 35. Also 1 grade crossing now where there were 0.
-- **Railway cuttings up to 73 m by stations and meetings** [bug] (2026-10-31): 2026-10-31: deepest cutting 73 m (54.5
-  m before), 18 runs over 25 m, all in the openings a station or meeting forces (Town 36's hillside the worst, its
-  track 27 m under the ground). Sides stop at 30 m, so they stand as walls.
 - **Train: doors stayed shut at the end of the line or when a stop was asked for late** [fixed] (2026-10-31): Doors
   only opened if a stop had been accepted while moving. Now they go by the platform the train rests at; the cab no
   longer offers a stop it can't make. Awaiting Majeric's look.
@@ -3109,23 +3162,15 @@ The home planet: the wild, the towns, the space elevator.
   every piece alive at stop leaks a render and a collider mesh: about 130 meshes a session, 50-120 MB by calculation,
   a third to a half of the editor's per-session growth. Fix, about 8 lines: destroy the pieces in fine and border in
   OnDestroy, or drop DontSave as LayoutEdges and LayoutRivers do. See bug-the-editors-managed-heap-grows.
-- **Deep railway cuttings end in walls where their earthworks stop** [bug] (Claude's suggestion, 2026-11-01): Found
-  2026-11-01 checking the station benches. Where a cutting's sides reach MaxSides (30 m), the ground stops at a wall:
-  80 m at cell 16491, 24 m at 11673, 23 m at 8656 and 6957, 14 m at 14141. Not caused by the benches. Rail earthworks,
-  for trains. Not seen in game. 2026-11-01: the embankment bake moved these walls out, it didn't remove them: past the
-  bench's 45 m slope, 78 m high at cell 16491, 30 m at 11673, 19 m at 6957, 7 m at 14141, all 56 m from the line.
-  Beyond the platform strip they stay as they were.
 - **Fine ground swap throws KeyNotFoundException on a cell it hasn't made** [bug] (2026-11-01): Seen 42 times in
   Editor.log, 2026-11-01, from the URP copy's editor (D:/Github/Heliopause-urp): LayoutCellGround.Swap, line 525,
   Show(fine[c], true) with a cell that isn't in fine yet. The code is the same here, so it may happen in this project
   too. A throw there leaves the swap half done. Not looked into.
-- **Partial bakes from the ground up drift: each one moves the rails and lakes a little** [bug] (Claude's suggestion,
-  2026-11-01): Found 2026-11-01 at the shared builder's step 0. Baking from 'clearing the old lanes and edits' twice
-  in a row gives different Corridors, Lakes, Ground Edits, Lanes, Streets, Way Seats, Claims and pack. Rail levels
-  read the lake surface (WorldCorridorsBaker RailLake) and WorldLakes.LowerToRailways lowers the lakes from the rail,
-  and Lakes.bytes keeps the lowering, so each bake starts from the last. From identical files a bake repeats exactly,
-  20 of 20. Not random. Not fixed: a full bake from the lakes step shouldn't drift, but hasn't been checked. For the
-  real-lake re-plan to settle.
+- **RailBeds still installs the 25 October plan's rail beds** [bug] (2026-11-01): RailBeds.Install reads the 50 rails
+  in World/HumbleAbodePlan.json (25 Oct), not the layout's lines (LayoutRailway), and installs them as permanent
+  ground edits whenever RailNetwork.Enabled. So its slope and reach have nothing to do with the layout's rock faces,
+  and it may be cutting beds where no line runs now. Found by trains during the real-lake re-plan, 2026-11-02: read
+  from the code, not seen in game.
 
 ### Fair Weather
 
@@ -3137,6 +3182,12 @@ The ring habitat's garden city.
   Majeric's screenshot (a pole in the middle of the Linford Arcades stairs): the raised walkways' piers avoided the
   ground paths but not other raised ways, so a pier could stand inside a flight of stairs. Piers now also keep clear
   of any raised way whose deck passes below their top. Rocks and lamps: still need a snapshot (F8) of one.
+- **Fair Weather: three farmed cells have no lane** [bug] [low priority] (2026-11-01): Keeping lanes off the spine
+  left cells 160, 223 and 494 with no lane on any edge (their edges all reach the walkway or the tram's ways). Every
+  farmed cell is meant to have a gate. Found 2026-11-02 with the boardwalk fix.
+- **Fair Weather: the tram's stairs and bridge feet join no path** [bug] [low priority] (2026-11-01): StripPaths laid
+  a short link from each stair and bridge foot to the walkway and the nearest way. Step 6 of the shared builder
+  dropped them and nothing lays them now, so the 48 feet land on open ground.
 
 ### Menus, HUD and audio
 
@@ -6624,6 +6675,31 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-01: [awaiting your look] **Partial bakes from the ground up drift: each one moves the rails and lakes a
+  little** (Claude's suggestion, 2026-11-01): Found 2026-11-01 at the shared builder's step 0. Baking from 'clearing
+  the old lanes and edits' twice in a row gives different Corridors, Lakes, Ground Edits, Lanes, Streets, Way Seats,
+  Claims and pack. Rail levels read the lake surface (WorldCorridorsBaker RailLake) and WorldLakes.LowerToRailways
+  lowers the lakes from the rail, and Lakes.bytes keeps the lowering, so each bake starts from the last. From
+  identical files a bake repeats exactly, 20 of 20. Not random. Not fixed: a full bake from the lakes step shouldn't
+  drift, but hasn't been checked. For the real-lake re-plan to settle. *2026-11-01:* Fixed 2026-11-02 by the lake
+  re-plan: nothing lowers lakes from the railways any more. Lakes 428 and 121 are let down by name at the lakes step,
+  before anything plans (WorldLakesBaker.LetDown), so rail levels no longer feed back. A bake from 'lakes' repeats
+  byte for byte, 21 files of 21. Awaiting Majeric's look.
+- 2026-11-01: [awaiting your look] **Railway cuttings up to 73 m by stations and meetings** (2026-10-31): 2026-10-31:
+  deepest cutting 73 m (54.5 m before), 18 runs over 25 m, all in the openings a station or meeting forces (Town 36's
+  hillside the worst, its track 27 m under the ground). Sides stop at 30 m, so they stand as walls. *2026-11-01:*
+  Real-lake re-plan, 2026-11-02: no station has ground 25 m over its track within 200 m, against 9 before; the worst
+  is 21 m, against 72 m. Stations and junctions stay within 15 m of their ground and stretches take the rest of the
+  climb. Not seen in game, awaiting Majeric's look.
+- 2026-11-01: [awaiting your look] **Deep railway cuttings end in walls where their earthworks stop** (Claude's
+  suggestion, 2026-11-01): Found 2026-11-01 checking the station benches. Where a cutting's sides reach MaxSides (30
+  m), the ground stops at a wall: 80 m at cell 16491, 24 m at 11673, 23 m at 8656 and 6957, 14 m at 14141. Not caused
+  by the benches. Rail earthworks, for trains. Not seen in game. 2026-11-01: the embankment bake moved these walls
+  out, it didn't remove them: past the bench's 45 m slope, 78 m high at cell 16491, 30 m at 11673, 19 m at 6957, 7 m
+  at 14141, all 56 m from the line. Beyond the platform strip they stay as they were. *2026-11-01:* Real-lake re-plan,
+  2026-11-02: rail cuttings have their own 1 in 1 rock faces reaching 100 m, each side sized on its own. 43 sides
+  still end in a wall of 5 m or more, the worst 92 m on line 267 where the natural ground is steeper than 1 in 1,
+  against 162 before. Not seen in game, awaiting Majeric's look.
 - 2026-11-01: [awaiting your look] **Most station cells are levelled to an old height, not their track** (2026-11-01):
   Measured 2026-11-01. WorldStreets levels a station's cell to routes.StationLevels, the height from routing, but
   RailAlignment.FitHeights sets the track's height later and nothing updates the stored one. 34 of 42 stations differ
@@ -6650,7 +6726,8 @@ The home planet: the wild, the towns, the space elevator.
   14 stations to 2 (8656 and 6687, both river banks), 7 of the 8 viaduct stations now have an even 1 in 2. 6 platforms
   remain off the track: 8656, 10089, 6687 and 7459 where rivers pass under a bridge, and 1.6 m clear under a deck at
   16491 and 15975. Not a town-edge fade, as first guessed. Rail, lakes and ground edits unchanged. Not seen in game.
-  Awaiting Majeric's look.
+  Awaiting Majeric's look. *2026-11-01:* Real-lake re-plan, 2026-11-02: routes.StationLevels is now rewritten from the
+  fitted track in the corridors step. Awaiting Majeric's look.
 - 2026-11-01: [awaiting your look] **Ruins (and likely other Standard-shaded structures) lit at night on Humble
   Abode** (2026-10-08): Renders of the ruins with the sun 20 degrees or more below the horizon (2026-10-08): the
   viaduct's piers and the lighthouse tower show pale and lit with cast shadows while the ground and trees are black;
@@ -6693,7 +6770,9 @@ The home planet: the wild, the towns, the space elevator.
   the track. Lakes 54, 246 and 267 are dry. Not seen in game. A lowered level stays until the lakes step is baked
   again, even if a line later moves away. Rivers leaving these lakes: bug-rivers-leave-lowered-lakes. Awaiting
   Majeric's look. 2026-11-01, Majeric's decision: the re-plan that teaches towns and rail about the real lakes comes
-  after Majeric's test run. Don't start it before then.
+  after Majeric's test run. Don't start it before then. *2026-11-01:* 2026-11-02: re-planned as Majeric chose. Towns
+  and rail plan from the real lakes (LakeCells), lake levels natural, 428 and 121 dry by name, lake 466 accepted with
+  6 short points on line 276. Commit c0aef24. Not seen in game. Awaiting Majeric's look.
 - 2026-11-01: [awaiting your look] **134 town ways are laid twice** (Claude's suggestion, 2026-10-31): Found
   2026-10-31 by tools/layer-scan.py: 84 edge paths and 50 streets have the same two ends in two cells' plans but
   different keys, so each would be built twice. LayoutEdges keys a way by the middle of its ends in the cell's own
