@@ -51,6 +51,9 @@ public class StarTest : MonoBehaviour
 	public float daytimeFade = 4; // higher value means it needs to be darker before stars will appear
 	public Material mat;
 
+	/// A review render's camera copy (SceneCapture): it fades the sky against its own picture, as the game's camera does
+	public static Camera CaptureCamera;
+
 	[Header("Galactic plane")]
 	[Tooltip("Concentrate part of the stars into a band, and show the galaxy glow")]
 	public bool galacticPlane = true;
@@ -185,6 +188,7 @@ public class StarTest : MonoBehaviour
 		// stars behind wherever the planet happens to be in the game view, so the fade only applies to that camera.
 		// (Only the game's own cameras: a copy for a review render looks elsewhere.)
 		bool game = cam != null && (camera == cam || camera.transform.parent == cam.transform);
+		game |= CaptureCamera != null && (camera == CaptureCamera || camera.transform.parent == CaptureCamera.transform);
 		Shader.SetGlobalFloat(SkyMaskStrengthId, game ? 1 : 0);
 
 		MeshRenderer skyRenderer = GetComponent<MeshRenderer>();
