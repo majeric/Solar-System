@@ -120,27 +120,27 @@ namespace Layout
 			}
 		}
 
-		/// Kerr's seeding alone, over the whole cell: every rule is in Can Grow, so it grows round them, and what it grows
-		/// stands as it fell, jittered in its lattice square, its species by seed
+		/// Kerr's seeding alone, over the whole cell, on points scattered two lattice steps wide so no rows read from above:
+		/// every rule is in Can Grow, so it grows round them, and what it grows stands as it fell, its species by seed
 		[CodeReload(RequireMainThread = false)]
 		public static void Plant(List<WoodPlant> plants, CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, Func<Vector2, bool> fertile)
 		{
 			int cell = plan.cell;
-			Vector3[] cells = new Vector3[ground.Points.Count];
-			bool[] canGrow = new bool[cells.Length];
-			for (int i = 0; i < cells.Length; i++)
+			Vector2[] spots = new Vector2[ground.Points.Count];
+			Vector3[] cells = new Vector3[spots.Length];
+			bool[] canGrow = new bool[spots.Length];
+			for (int i = 0; i < spots.Length; i++)
 			{
-				Vector2 p = ground.Points[i];
-				cells[i] = new Vector3(p.x, 0, p.y);
-				canGrow[i] = fertile(p);
+				spots[i] = ground.Points[i] + new Vector2(WoodStands.Hash(cell, 80, i) - 0.5f, WoodStands.Hash(cell, 81, i) - 0.5f) * (WoodGround.Step * 2);
+				cells[i] = new Vector3(spots[i].x, 0, spots[i].y);
+				canGrow[i] = fertile(spots[i]);
 			}
 			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, recipe.stands, recipe.seedRadius, recipe.seedStrength, recipe.seedDecay, recipe.fill, 40, cell, out int _, out float _);
 			for (int i = 0; i < rounds.Length; i++)
 			{
 				if (rounds[i] >= 0)
 				{
-					Vector2 at = ground.Points[i] + new Vector2(WoodStands.Hash(cell, 80, i) - 0.5f, WoodStands.Hash(cell, 81, i) - 0.5f) * (WoodGround.Step * 0.7f);
-					WoodStands.Add(plants, cell, i, recipe.trees, WoodStands.Clear(plan, at, rules) ? at : ground.Points[i], 1, false);
+					WoodStands.Add(plants, cell, i, recipe.trees, spots[i], 1, false);
 				}
 			}
 		}

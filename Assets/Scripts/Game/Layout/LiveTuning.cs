@@ -15,11 +15,11 @@ namespace Layout
 		[Serializable]
 		public class EnergyPlanting
 		{
-			public int firstPlants = 9;
+			public int firstPlants = 30;
 			public float seedRadius = 10;
-			public float seedStrength = 0.15f;
-			public float seedDecay = 0.4f;
-			public float cover = 0.1f;
+			public float seedStrength = 0.1f;
+			public float seedDecay = 0.5f;
+			public float cover = 0.2f;
 			public float hawthorn = 1;
 			public float heather = 1;
 
