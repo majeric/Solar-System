@@ -197,3 +197,25 @@ the elevator uses it, and `SetSmoothness` for URP's `_Smoothness`. `Heliopause/V
 reads clear from the seat). The two saved ship window materials (Fade on main) lost their state in the move: `UrpGlassFix.Fix`
 (Heliopause/URP menu) restores them, `UrpGlassFix.Report` lists every transparent material. Renders: docs/urp-spike/glass/.
 Planet effects run after the skybox and before transparents, so glass is not hazed by the atmosphere at long range.
+
+## Addendum: the full port (2026-11-01)
+
+Majeric: "DO the URP conversion." `urp-spike` now holds the main line to 6b3fbbe on 6000.3.27f2, with these decisions:
+
+- **The sun.** The point sun can't work on URP (inverse square at millions of metres), so its share is a shadowless directional light,
+  Sun Share, made by `SunShadowCaster`. The night gate works as on the main line, except that the bodies a near camera sees at night are
+  drawn on rendering layer 2 and the share is masked to that layer, because Forward+ ignores a light's culling mask. Light layers are a
+  define in `UrpLitKeywords.hlsl`, not a keyword, so they don't double every variant. `RenderSettings.sun` keeps the pipeline's main
+  light on the shadowed sun when the share outshines it at dusk.
+- **Lamps.** `LampFalloff` brings every point and spot light up by range^2 / 25, which is the old curve past a fifth of the lamp's range.
+  It works through the light's colour, so scripts that set intensity every frame keep working. Under a lamp it's brighter than before.
+- **The 256-light cap.** The chooser already existed: `WorldStreamer.NearLamps` picks the nearest lamps. It went from 12 to 200.
+- **Bloom and FXAA** are URP's own. Bloom is set from the old effect's asset (threshold 2, intensity 0.21). Tonemapping, the grade and
+  SSAO are off, so the picture stays the game's.
+- **HDR buffer** 64 bit: the default 32 bit format has fewer steps than 8 bit near mid grey in gamma, and the built-in's was 64 bit.
+- **Lamp shadows** are on (additional light shadows): the flashlight and the ship's floodlight cast them.
+- **CabinFlood and SunInterior** draw after transparents, in `CameraSplitFeature`.
+- **The ocean mask** is no longer drawn: no shader reads it.
+
+**Why editor flight was slower (not measured yet):** the editor compiles C# in Debug. Built-in's render loop is native; URP's is C#, so it
+runs unoptimised in the editor and not in a player. The worktree's editor is now set to Release.
