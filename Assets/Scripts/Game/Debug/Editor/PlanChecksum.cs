@@ -464,7 +464,7 @@ public static class PlanChecksum
 		{
 			wooded += WoodRecipes.Wooded(cover.Covers[cells.Neighbour(cell, k)]) ? 1 : 0;
 		}
-		WoodRecipe recipe = WoodRecipes.For(cover.Covers[cell], plan.band, landUse.Reach[cell]);
+		WoodRecipe recipe = WoodRecipes.For(landUse.Uses[cell], cover.Covers[cell], plan.band, landUse.Reach[cell]);
 		if (recipe == null)
 		{
 			return 0;

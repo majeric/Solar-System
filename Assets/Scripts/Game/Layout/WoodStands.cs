@@ -257,7 +257,7 @@ namespace Layout
 		/// The rule table, asked for the trunk and round the crown
 		private static bool Clear(CellPlan plan, Vector2 p, ClaimRules rules)
 		{
-			if (!rules.Allows(plan, p, Occupant.Tree))
+			if (!rules.Allows(plan, p, Occupant.Tree) || !EnergyGardens.ClearOfParts(plan, p))
 			{
 				return false;
 			}

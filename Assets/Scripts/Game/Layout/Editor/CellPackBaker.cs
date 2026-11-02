@@ -257,6 +257,7 @@ namespace Layout
 				Debug.Log("Join tiles, " + picks.Report(tileSettings.Province));
 			}
 			Sides(plans, cells, lanes, climate, shore, claims, laneSettings, rules, laneTrims, picks);
+			EnergyGardens.Furnish(plans, cells, landUse, rules);
 
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)

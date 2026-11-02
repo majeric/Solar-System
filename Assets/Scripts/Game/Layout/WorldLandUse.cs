@@ -22,6 +22,9 @@ namespace Layout
 		Ice,
 		Lake,
 		Sea,
+
+		/// A solar array or a couple of wind turbines among planting (EnergyGardens). After Sea: the files hold these as bytes
+		EnergyGardens,
 	}
 
 	/// The land use layer's settings, tunable in the World Layout window
@@ -98,7 +101,7 @@ namespace Layout
 		}
 
 		public static WorldLandUse Work(WorldCells cells, WorldShore shore, WorldClimate climate, WorldRivers rivers, WorldRegions regions, WorldSettlements settlements,
-			LandUseSettings settings)
+			LandUseSettings settings, WorldRoutes routes = null)
 		{
 			int count = cells.Count;
 			LandUse[] uses = new LandUse[count];
@@ -173,6 +176,10 @@ namespace Layout
 				{
 					uses[c] = Use(Slope(cells, c), reach[c], climate.Bands[c], chance, settings);
 				}
+			}
+			if (routes != null)
+			{
+				EnergyGardens.Place(uses, reach, from, cells, climate, rivers, settlements, routes);
 			}
 			return new WorldLandUse(settings, uses, from, reach);
 		}

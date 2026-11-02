@@ -23,7 +23,7 @@ namespace Layout
 			{
 				return "Make every layer up to the settlements first";
 			}
-			WorldLandUse landUse = WorldLandUse.Work(cells, shore, climate, rivers, regions, settlements, settings);
+			WorldLandUse landUse = WorldLandUse.Work(cells, shore, climate, rivers, regions, settlements, settings, WorldRoutesBaker.Load(bodyName));
 			System.IO.File.WriteAllBytes(PathFor(bodyName), landUse.ToBytes());
 			long worked = timer.ElapsedMilliseconds;
 			Texture2D map = LayoutPictures.LandUseMap(WorldHeightsBaker.Load(bodyName), cells, shore, landUse, WorldRoutesBaker.Load(bodyName), 4096);

@@ -9,6 +9,9 @@ namespace Layout
 	{
 		Tree,
 		Signpost,
+		SolarArray,
+		SolarFlower,
+		WindTurbine,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it

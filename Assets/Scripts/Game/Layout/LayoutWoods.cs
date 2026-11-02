@@ -603,7 +603,7 @@ namespace Layout
 					metres[i] = heights[i] * scale;
 				}
 				read.ground.Metres = metres;
-				WoodRecipe recipe = WoodRecipes.For(kind, read.plan.band, reach);
+				WoodRecipe recipe = WoodRecipes.For(read.plan.use, kind, read.plan.band, reach);
 				if (recipe == null)
 				{
 					return null;

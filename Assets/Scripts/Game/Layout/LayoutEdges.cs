@@ -254,6 +254,10 @@ namespace Layout
 				featureGraphs["Trees/" + species] = FeatureGraph("Trees/" + species);
 			}
 			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
+			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Array" })
+			{
+				featureGraphs[energy] = FeatureGraph(energy);
+			}
 			// The walls' and hedges' graphs warmed with a short stretch each, so the first one met in play isn't slow
 			foreach (GeometryGraph graph in new[] { wall, garden, hedge, track, viaductDeck, laneBridge, levelCrossing, bore })
 			{
@@ -1446,7 +1450,7 @@ namespace Layout
 				Vector3 at = points[featureStart + f];
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
-				string label = $"{(feature.kind == CellFeatureKind.Tree ? LaneSides.Species[feature.species] : "Signpost")} {f + 1}";
+				string label = $"{FeatureName(feature)} {f + 1}";
 				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
 				// time, its meshes made once into a kind of the tiles; every one after is another of that kind
 				string key = FeatureKey(feature, label, out string graphName, out int variant);
@@ -1454,7 +1458,7 @@ namespace Layout
 				{
 					featureGraphs.TryGetValue(graphName, out GeometryGraph graph);
 					lastStep = $"cell {cell}, starting {key}'s job";
-					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = variant + 1 }, Matrix4x4.identity, realise: true) : null;
+					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
 					while (job != null && !job.IsDone)
 					{
 						yield return FrameBudget.Wait;
@@ -1462,7 +1466,7 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind == CellFeatureKind.Tree) : -1;
+					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost) : -1;
 					yield return null;
 					part.Restart();
 				}
@@ -1758,9 +1762,41 @@ namespace Layout
 		/// A feature's template's name, with its graph and the variant (one of three, by its label)
 		private static string FeatureKey(CellFeature feature, string label, out string graphName, out int variant)
 		{
-			variant = Mathf.Abs(label.GetHashCode()) % 3;
-			graphName = feature.kind == CellFeatureKind.Tree ? "Trees/" + LaneSides.Species[feature.species] : "Props/Fingerpost";
+			variant = feature.kind == CellFeatureKind.Tree || feature.kind == CellFeatureKind.Signpost ? Mathf.Abs(label.GetHashCode()) % 3 : 0;
+			graphName = feature.kind switch
+			{
+				CellFeatureKind.Tree => "Trees/" + LaneSides.Species[feature.species],
+				CellFeatureKind.SolarArray => "City/Roof Solar Array",
+				CellFeatureKind.SolarFlower => "Landmarks/Solar Flower Array",
+				CellFeatureKind.WindTurbine => "City/Wind Turbine",
+				_ => "Props/Fingerpost",
+			};
 			return graphName + variant;
+		}
+
+		/// What a feature is called in the hierarchy
+		private static string FeatureName(CellFeature feature)
+		{
+			return feature.kind switch
+			{
+				CellFeatureKind.Tree => LaneSides.Species[feature.species],
+				CellFeatureKind.SolarArray => "Solar Array",
+				CellFeatureKind.SolarFlower => "Solar Flower Array",
+				CellFeatureKind.WindTurbine => "Wind Turbine",
+				_ => "Signpost",
+			};
+		}
+
+		/// A feature graph's inputs: a ground array is a roof array's graph over a wider patch
+		private static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)
+		{
+			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Seed"] = variant + 1 };
+			if (feature.kind == CellFeatureKind.SolarArray)
+			{
+				inputs["Width"] = EnergyGardens.ArrayWidth;
+				inputs["Depth"] = EnergyGardens.ArrayDepth;
+			}
+			return inputs;
 		}
 
 		/// A tree's or signpost's built objects, kept inactive under Templates to be copied (none if its graph failed)

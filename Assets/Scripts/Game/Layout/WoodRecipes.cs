@@ -91,13 +91,26 @@ namespace Layout
 		public static bool Wooded(Cover cover) => cover >= Cover.Rainforest && cover <= Cover.Coppice;
 
 		/// Whether a cell holds a wood: woodland, or the tropical wild's half measure of forest garden
-		public static bool Holds(LandUse use, Cover cover) => use == LandUse.Woodland && Wooded(cover) || use == LandUse.Wild && cover == Cover.Rainforest;
+		public static bool Holds(LandUse use, Cover cover) => use == LandUse.Woodland && Wooded(cover) || use == LandUse.Wild && cover == Cover.Rainforest || use == LandUse.EnergyGardens;
 
 		private static WoodSpecies[] One(float low, float high, params string[] models) => new[] { new WoodSpecies(1, low, high, models) };
 
 		private static string[] Five(string name) => new[] { $"{name}_1", $"{name}_2", $"{name}_3", $"{name}_4", $"{name}_5" };
 
 		private static string[] Two(string name) => new[] { $"{name}_1", $"{name}_2" };
+
+		/// A cell's recipe, by what it's used for where that decides it
+		public static WoodRecipe For(LandUse use, Cover cover, ClimateBand band, float reach)
+		{
+			return use == LandUse.EnergyGardens ? EnergyGarden : For(cover, band, reach);
+		}
+
+		/// Low planting round an energy garden's parts: clumps of shrubs and a tended edge, nothing to shade them
+		private static WoodRecipe EnergyGarden => new WoodRecipe
+		{
+			name = "Energy garden planting", stands = 3, share = 0.3f, aspect = 2, spacing = 5, fill = 0.7f, ride = 0, trees = One(1.4f, 2.8f, Two("WildBush_Hawthorn")),
+			edge = One(0.8f, 1.4f, Two("WildBush_Heather")), edgeSpacing = 3.5f, hero = WoodHero.None,
+		};
 
 		public static WoodRecipe For(Cover cover, ClimateBand band, float reach)
 		{
