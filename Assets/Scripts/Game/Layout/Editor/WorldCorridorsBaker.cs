@@ -8,7 +8,7 @@ namespace Layout
 	{
 		/// How far over the ground the track stands at the elevator's base, and how far from Central Station that holds (m):
 		/// just over the drum's top (SpaceElevator's Base Station, 8 m), where the platform and the pad's deck meet
-		private const float OverBase = 8.5f, OverBaseReach = 120;
+		private const float OverBase = 9, OverBaseReach = 120;
 
 		/// How far Central Station may move from that height (m): hardly at all, since the base was built round it, and a climb
 		/// on a line out of it lifted it 8 m clear of the drum with no rule broken (Majeric, 2026-11-02)

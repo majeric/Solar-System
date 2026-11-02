@@ -548,7 +548,7 @@ public class Ship : GravityObject
 
 		if (InFlight || _turnAgainst)
 		{
-			_rb.MoveRotation(_smoothedRot);
+			_rb.MoveRotation(Quaternion.Normalize(_smoothedRot));
 		}
 		_turnAgainst = false;
 	}

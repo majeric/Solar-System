@@ -1,6 +1,6 @@
 ---
 name: real-lighting
-description: Light Heliopause scenes the authentic way - only real sources, the sun's two lights, the night's second light (SecondLight), SkyLight under atmospheres, lamps as emissive fittings plus real point lights, night switching, the gamma colour space and pixel light limits. Use when something renders too dark or too bright, when adding lamps, or when touching lighting, ambient or emission.
+description: Light Heliopause scenes the authentic way - only real sources, the sun's two lights, the night's second light (SecondLight), SkyLight under atmospheres, lamps as emissive fittings plus real point lights, night switching, the gamma colour space and URP's lamp falloff and light limit. Use when something renders too dark or too bright, when adding lamps, or when touching lighting, ambient or emission.
 ---
 
 # Real lighting
@@ -16,9 +16,11 @@ wrong colour space) or add a real lamp that belongs there.
 
 ## The lights that exist
 
-- **The sun:** a point light (`Point Light (Sun)`, range 1,600 km, no shadows) for distance falloff, plus
-  `Sun Shadow Caster`, a directional light that `SunShadowCaster` aims at `Camera.main` each frame (so render
-  cameras far from the player are lit from a slightly wrong direction).
+- **The sun:** `Sun Shadow Caster`, a directional light that `SunShadowCaster` aims at each camera as it renders, plus
+  `Sun Share`, a shadowless directional light it makes at runtime with the old point light's share (intensity /
+  (1 + 25 (d / 1,600 km)^2) at the camera). The scene's `Point Light (Sun)` is switched off: URP's point lights are
+  inverse-square, so at millions of metres it lit nothing. A near camera on a night side gets no sun; other bodies are
+  drawn again for it on rendering layer 2, which the share keeps lighting (a light's culling mask does nothing in Forward+).
 - **Sky light** (`Environment/SkyLight.cs`): while the camera is inside a planet's atmosphere, the ambient becomes the
   sky's colour from above and the sunlit ground's bounce from below, scaled by the sun's height and thinning with
   altitude; black in space and at night. The planets' surface shaders (Earth, MoonA, MoonB, Alien) opt out with
@@ -32,10 +34,13 @@ wrong colour space) or add a real lamp that belongs there.
 
 - The project is in **gamma colour space**. Unity treats ambient colours as gamma and linearises them, so a 0.3 sky
   lights as about 0.07. Convert intended linear light with `Color.gamma` when setting ambient.
-- Built-in point lights fall off steeply (roughly 1/(1+25(d/r)^2)): a 10 m range lights a floor 4.7 m below at about
-  15%. Give room lights range about four times the ceiling height.
-- `QualitySettings.pixelLightCount` is 6 on Ultra (`ProjectSettings/QualitySettings.asset`; lower tiers have fewer):
-  beyond that many lights on an object the rest are per-vertex and blotchy. Keep lamps few and well placed.
+- Point and spot lights are set as the built-in's were, roughly 1/(1+25(d/r)^2). URP's are inverse-square, so
+  `LampFalloff` multiplies every lamp's colour by r^2 / 25, which matches past a fifth of the range; right under a lamp
+  it's brighter than the old curve. So keep setting intensity and range as before, don't convert them by hand, and read a
+  lamp's colour with `LampFalloff.Authored`. A 10 m range lights a floor 4.7 m below at about 18%. Give room lights range
+  about four times the ceiling height.
+- Forward+ has no limit per object, but at most 256 lights a camera: `WorldStreamer.NearLamps` (200) keeps the nearest
+  lamps on and leaves room for the rest.
 - **The night's second light** (`Game/Lighting/SecondLight.cs`, settings in `SecondLightSettings`: Heliopause > Night Light):
   one directional light after the sun, off by day, pointing at whichever moon, planet or Ember lights the camera most,
   with brightness worked out from real size, distance and phase. **Eye Adaptation** (`eyeAdaptation`, default 7) is the one

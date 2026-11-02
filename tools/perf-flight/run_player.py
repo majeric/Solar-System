@@ -24,7 +24,7 @@ for spec in sys.argv[2:]:
     if len(p) > 4:
         args += ['-spikeSite', p[4]] if p[4] else []
     t0 = time.time()
-    proc = subprocess.Popen(args, cwd=r'D:/Github/Heliopause-urp')
+    proc = subprocess.Popen(args, cwd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     try:
         proc.wait(timeout=420)
     except subprocess.TimeoutExpired:

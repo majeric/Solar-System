@@ -5,6 +5,15 @@ description: Write and debug Heliopause's shaders - float precision at solar-sys
 
 # Shader pitfalls
 
+## The Universal pipeline
+
+Surface shaders and `ForwardBase` passes don't draw: they're pink. Lit shaders are vertex/fragment passes tagged
+`UniversalForward`, lit through `UrpLit` (`Assets/Rendering/URP/`), with `ShadowCaster` and `DepthOnly` passes; copy Earth or
+Dappled. Keep material properties inside `UnityPerMaterial`, or the SRP Batcher drops the shader (`ShaderValidate` says which).
+`OnRenderImage`, `OnPreRender`, `OnPostRender` and `Camera.onPreCull` never run: use `CameraEvents` and a pass in
+`CameraSplitFeature`. Anything that draws for a pass must do it in the render function, never while recording, or it reads the
+last camera's depth and matrices.
+
 ## Distances break float32
 
 The solar system is millions of metres across. Formulas that subtract nearly equal large numbers lose everything:
@@ -29,8 +38,9 @@ light directions are opposite.
 
 ## The camera split
 
-The main camera draws out to 100 km with shadows and image effects; a far camera behind it draws everything beyond
-(`CameraSplit.cs`). Planet effects read depth through `SceneDepth.cginc` (`_FarEyeDepth` for the far camera's). A glow
+The main camera draws out to 100 km with shadows and post effects; a far camera, drawn first into a texture, draws
+everything beyond (`CameraSplit.cs`, `CameraSplitFeature.cs`). Planet effects read depth through `SceneDepth.cginc`
+(`_FarEyeDepth` for the far camera's). A glow
 drawn by both cameras must not double in the overlap (`_CameraSplitDistance`). Something that changes at a fixed
 distance is often this, a level of detail, or float precision.
 

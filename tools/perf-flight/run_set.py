@@ -4,7 +4,7 @@ import subprocess
 import sys
 import time
 
-W = r'D:/Github/Heliopause-urp'
+W = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(W)
 sys.path.insert(0, W + '/tools')
 import unity  # noqa
