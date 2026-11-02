@@ -4,9 +4,11 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-// LampFalloff brings a lamp up by range^2 / 25, which matches the built-in pipeline's curve from a fifth of its range out.
-// Nearer in the inverse square runs away: 64 times too bright at 2 m for the flashlight, with its 80 m range. This takes
-// a lamp's light back to the built-in's curve: 1 / (1 + x) in place of 1 / x, with x = 25 (distance / range)^2
+// LampFalloff's cap on the range it brightens a lamp for (m): keep the two the same
+#define LAMP_BRIGHTENED_RANGE 20
+
+// Takes a lamp's light from the pipeline's inverse square, brightened by LampFalloff, to the built-in pipeline's curve,
+// 1 / (1 + 25 (distance / range)^2). The inverse square alone runs away close to a lamp
 float LampNearFalloff(uint lightIndex, float3 positionWS)
 {
 	#if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
@@ -21,8 +23,9 @@ float LampNearFalloff(uint lightIndex, float3 positionWS)
 		return 1;
 	}
 	float3 toLight = lightPosition.xyz - positionWS;
-	float x = 25 * dot(toLight, toLight) * oneOverRangeSquared;
-	return x / (1 + x);
+	float distanceSquared = dot(toLight, toLight);
+	float brightened = min(1 / oneOverRangeSquared, LAMP_BRIGHTENED_RANGE * LAMP_BRIGHTENED_RANGE) / 25;
+	return distanceSquared / (brightened * (1 + 25 * distanceSquared * oneOverRangeSquared));
 }
 
 // ambient false: the planets' ground, tuned without the sky light (the surface shaders' noambient).

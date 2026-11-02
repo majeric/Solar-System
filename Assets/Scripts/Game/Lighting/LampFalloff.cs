@@ -4,14 +4,17 @@ using UnityEngine;
 /// Every lamp in the game was tuned for the built-in pipeline's falloff, 1 / (1 + 25 (d / range)^2). The Universal
 /// pipeline's is the inverse square of the distance, so those lamps light next to nothing. Past about a fifth of its range
 /// the old curve is very nearly (range^2 / 25) / d^2, so a lamp brought up by range^2 / 25 lights its surroundings as it
-/// did. UrpLit puts the nearer part of the curve right; materials on URP's own Lit shader don't have that, and are too
-/// bright inside a fifth of a lamp's range. Lamps are made in a dozen places and saved in prefabs, and some
+/// did. UrpLit puts every distance right whatever the factor, but materials on URP's own Lit shader only have this, and
+/// were blown out close to a long-range lamp (the flashlight, 80 m), so the factor stops at BrightenedRange's: on those
+/// materials a longer lamp is a little dim far off instead. Lamps are made in a dozen places and saved in prefabs, and some
 /// scripts set their intensity every frame, so this one class does it for all of them, through the light's colour (gamma
 /// lighting: colour and intensity are simply multiplied). A lamp is put right within Every seconds of being made.
 public class LampFalloff : MonoBehaviour
 {
 	private const float Every = 0.5f;
 	private const float OldCurve = 25;
+	/// The longest range the factor is worked out for (m). UrpLit's LAMP_BRIGHTENED_RANGE must match
+	private const float BrightenedRange = 20;
 
 	private struct Seen
 	{
@@ -70,7 +73,8 @@ public class LampFalloff : MonoBehaviour
 			if (light.range != seen.Range)
 			{
 				seen.Range = light.range;
-				seen.Written = seen.Authored * (seen.Range * seen.Range / OldCurve);
+				float range = Mathf.Min(seen.Range, BrightenedRange);
+				seen.Written = seen.Authored * (range * range / OldCurve);
 				light.color = seen.Written;
 			}
 			_spare[light] = seen;

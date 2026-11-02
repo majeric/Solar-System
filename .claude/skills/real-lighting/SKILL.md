@@ -35,9 +35,9 @@ wrong colour space) or add a real lamp that belongs there.
 - The project is in **gamma colour space**. Unity treats ambient colours as gamma and linearises them, so a 0.3 sky
   lights as about 0.07. Convert intended linear light with `Color.gamma` when setting ambient.
 - Point and spot lights are set as the built-in's were, roughly 1/(1+25(d/r)^2). URP's are inverse-square, so
-  `LampFalloff` multiplies every lamp's colour by r^2 / 25, which matches past a fifth of the range, and `UrpLit` puts the
-  nearer part back on the old curve. Materials on URP's own Lit shader miss that second step, so they're too bright inside
-  a fifth of a lamp's range. Keep setting intensity and range as before, don't convert them by hand, and read a lamp's colour
+  `LampFalloff` multiplies every lamp's colour by r^2 / 25, r capped at 20 m, and `UrpLit` turns that into the old curve at
+  every distance (the two share the cap). Materials on URP's own Lit shader miss that second step: they're too bright very
+  close to a lamp, and a little dim far from a long one. Keep setting intensity and range as before, don't convert them by hand, and read a lamp's colour
   with `LampFalloff.Authored`. A 10 m range lights a floor 4.7 m below at about 15%. Give room lights range about four times
   the ceiling height.
 - Forward+ has no limit per object, but at most 256 lights a camera: `WorldStreamer.NearLamps` (200) keeps the nearest
