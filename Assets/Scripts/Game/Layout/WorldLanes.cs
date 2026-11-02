@@ -297,11 +297,13 @@ namespace Layout
 		private const float ShallowestSine = 0.2f;
 
 		public static WorldLanes Lay(WorldCells cells, WorldShore shore, WorldClimate climate, WorldSettlements settlements, WorldLandUse landUse,
-			WorldCorridors corridors, LaneSettings settings, StreetSettings? streets = null, List<SpotClaim> reserved = null, ClaimRules rules = null)
+			WorldCorridors corridors, LaneSettings settings, StreetSettings? streets = null, List<SpotClaim> reserved = null, ClaimRules rules = null, WorldClaims spine = null)
 		{
 			List<CellEdge> edges = AllEdges(cells);
 			ClaimRules table = rules ?? ClaimRules.Default;
 			ShoreIndex kept = reserved != null ? new ShoreIndex(reserved.FindAll(spot => table.Excludes(spot.kind, false, Occupant.Way))) : null;
+			List<int>[] spineNear = null;
+			spine?.Candidates(cells, out spineNear, out List<int>[] _);
 			List<int>[] edgesOfCell = new List<int>[cells.Count];
 			for (int e = 0; e < edges.Count; e++)
 			{
@@ -348,7 +350,7 @@ namespace Layout
 				// "bridges over rivers should be orthogonal to the river within a certain angle tolerance")
 				if (!Passable(landUse.Uses[edge.left]) || !Passable(landUse.Uses[edge.right]) ||
 				    kept != null && kept.Reaches(cells.Corners[edge.from], cells.Corners[edge.to], settings.LaneWidth / 2) ||
-				    skewed[e])
+				    skewed[e] || spine != null && OnSpine(spine, cells, edge, settings, table, spineNear))
 				{
 					cost[e] = float.PositiveInfinity;
 					continue;
@@ -505,6 +507,15 @@ namespace Layout
 			// Junctions too close together for their patches merged into one, lanes' and town ways' alike
 			Dictionary<int, Vector3> merged = MergeJunctions(cells, settlements, edges, lane, settings, streets ?? StreetSettings.Default, out int merges, out int refused);
 			return new WorldLanes(settings, edges.ToArray(), nodes.ToArray(), merged) { MergedCount = merges, RefusedCount = refused };
+		}
+
+		/// Whether a lane along an edge would reach the ground a ring keeps for its spine; a lane there goes round
+		private static bool OnSpine(WorldClaims spine, WorldCells cells, CellEdge edge, LaneSettings settings, ClaimRules rules, List<int>[] near)
+		{
+			Vector3 from = cells.Corners[edge.from];
+			Vector3 to = cells.Corners[edge.to];
+			List<(Vector3 from, Vector3 to)> pieces = spine.WayPieces(from, to, settings.LaneWidth / 2 + ClaimRules.TownVerge, rules, near[edge.left] ?? new List<int>());
+			return pieces.Count != 1 || pieces[0].from != from || pieces[0].to != to;
 		}
 
 		/// Every cell edge once, with its two corners and the two cells it parts

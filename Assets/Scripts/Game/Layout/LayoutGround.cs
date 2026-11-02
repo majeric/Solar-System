@@ -251,7 +251,7 @@ namespace Layout
 				if (seats[c] != null)
 				{
 					float seated = WaySeats.Apply(point, height, ground, seats[c]);
-					height = seated > height ? Mathf.Min(seated, Mathf.Max(height, WorldGroundEdits.BedLimit(point, lines[c] ?? noLines, edits.Settings.SideSlope))) : seated;
+					height = seated > height ? Mathf.Min(seated, Mathf.Max(height, WorldGroundEdits.BedLimit(point, lines[c] ?? noLines))) : seated;
 				}
 				if (Mathf.Abs(height - ground) < 1e-3f)
 				{

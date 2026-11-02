@@ -44,6 +44,9 @@ namespace Layout
 
 		/// A join tile's footprint (docs/world-tiles.md)
 		JoinTile,
+
+		/// A ring's walkways and the tram's stairs and bridges: the ground that stays the spine's, ways kept off it too
+		Spine,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -143,14 +146,18 @@ namespace Layout
 					Corridor corridor = corridors.Corridors[k];
 					if (edits != null && WorldCorridors.IsRailway(corridor.kind))
 					{
-						// The bed (with its margin) and the earthworks' sides each way; over a tunnel, nothing
+						// The bed (with its margin) and the earthworks' sides, each as far as it goes: a strip with its middle moved
+						// uphill, so a face reaching 100 m up a hill doesn't take 100 m of the valley too. Over a tunnel, nothing
 						LineEdit edit = edits.Lines[k];
 						float[] widths = new float[corridor.points.Length];
+						Vector3[] points = new Vector3[widths.Length];
 						for (int i = 0; i < widths.Length; i++)
 						{
-							widths[i] = 2 * (edit.half[i] + edit.sides[i]);
+							widths[i] = 2 * edit.half[i] + edit.right[i] + edit.left[i];
+							Vector3 moved = corridor.points[i] + WorldGroundEdits.Across(corridor.points, i) * ((edit.right[i] - edit.left[i]) / 2);
+							points[i] = moved.normalized * corridor.points[i].magnitude;
 						}
-						lines.Add(new LineClaim { kind = corridor.kind, points = corridor.points, widths = widths, margin = 0 });
+						lines.Add(new LineClaim { kind = corridor.kind, points = points, widths = widths, margin = 0 });
 						continue;
 					}
 					lines.Add(new LineClaim
@@ -397,6 +404,62 @@ namespace Layout
 		}
 
 		private static float Sqr(float x) => x * x;
+
+		/// How finely a way is tested against the strips that keep ways off (m), and the shortest piece left worth laying (m)
+		private const float WayStep = 0.5f, ShortestWay = 4;
+
+		/// The pieces of a way from a to b, this far either side of its line, clear of every strip that keeps ways off: the way
+		/// itself where none reaches it, as ever on a planet, whose ways cross what they meet
+		public List<(Vector3 from, Vector3 to)> WayPieces(Vector3 a, Vector3 b, float half, ClaimRules rules, List<int> segmentCandidates)
+		{
+			NumberSegments();
+			List<int> keeping = segmentCandidates.FindAll(i => rules.Excludes(Lines[lineOf[i]].kind, false, Occupant.Way));
+			List<(Vector3, Vector3)> pieces = new List<(Vector3, Vector3)>();
+			if (keeping.Count == 0)
+			{
+				pieces.Add((a, b));
+				return pieces;
+			}
+			int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / WayStep));
+			int from = -1;
+			for (int k = 0; k <= steps + 1; k++)
+			{
+				bool clear = k <= steps && !Reaches(Vector3.Lerp(a, b, k / (float)steps), half, keeping);
+				if (clear && from < 0)
+				{
+					from = k;
+				}
+				else if (!clear && from >= 0)
+				{
+					Vector3 start = Vector3.Lerp(a, b, from / (float)steps);
+					Vector3 end = Vector3.Lerp(a, b, (k - 1) / (float)steps);
+					if (Vector3.Distance(start, end) >= ShortestWay)
+					{
+						pieces.Add((start, end));
+					}
+					from = -1;
+				}
+			}
+			return pieces;
+		}
+
+		/// Whether a point is within this far of any of these strips
+		private bool Reaches(Vector3 point, float half, List<int> segments)
+		{
+			foreach (int i in segments)
+			{
+				LineClaim line = Lines[lineOf[i]];
+				int s = segmentAt[i];
+				Vector3 a = line.points[s];
+				Vector3 ab = line.points[s + 1] - a;
+				float along = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				if ((a + ab * along - point).sqrMagnitude < Sqr(line.HalfWidth(s, along) + half))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
 
 		/// Lanes, hedges, walls, fences and the lanes' crossings: the claims along the cell edges
 		public static bool IsLaneWork(ClaimKind kind) => kind >= ClaimKind.Lane && kind <= ClaimKind.LaneCrossing;

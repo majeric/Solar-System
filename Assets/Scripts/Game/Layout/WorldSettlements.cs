@@ -122,7 +122,7 @@ namespace Layout
 		/// river, the coast and a kind climate
 		public static float Suitability(int cell, WorldCells cells, WorldShore shore, WorldClimate climate, WorldRivers rivers, float size)
 		{
-			if (shore.Kinds[cell] != CellKind.Land || rivers.Lake[cell] >= 0)
+			if (shore.Kinds[cell] != CellKind.Land || rivers.WetLake(cell) >= 0)
 			{
 				return 0;
 			}
@@ -290,7 +290,7 @@ namespace Layout
 				return reached.Count;
 			}
 
-			bool Free(int c, int province) => taken[c] < 0 && regions.Region[c] == province && shore.Kinds[c] == CellKind.Land && rivers.Lake[c] < 0;
+			bool Free(int c, int province) => taken[c] < 0 && regions.Region[c] == province && shore.Kinds[c] == CellKind.Land && rivers.WetLake(c) < 0;
 
 			// Grows a place from its centre over its gentlest free neighbours in the same region until it fills its cells
 			void Found(SettlementKind kind, int province, int centre, int size)

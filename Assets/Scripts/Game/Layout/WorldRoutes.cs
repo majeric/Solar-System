@@ -132,6 +132,22 @@ namespace Layout
 		/// Within this of the ground (m) the track is plain; beyond it, a cutting or an embankment
 		private const float Plain = 1.25f;
 
+		/// Where a station may stand: ground this steep (the cell's rise over its width) costs nothing; what steeper costs for
+		/// each unit of slope past it, and for each metre of hill standing over a station past what a tunnel would take, and for
+		/// the whole of a cell under water, all in metres of plain track. So a line comes into a place by its gentlest cell: the
+		/// first it enters, still (Majeric, 2026-10-25), but it chooses which that is. Cell 16491's station stood on a 45 degree
+		/// slope with a 72 m cut, whose wall no earthwork could hide
+		private const float GentleSite = 0.2f, SteepSite = 2000, HillOverSite = 40, WetSite = 5000;
+
+		/// A new line that climbs steeper than this from its station to the network it joins, over the whole way, is searched
+		/// again with its steep steps priced up, so it goes round and lengthens the climb, as a real railway would: a junction
+		/// in a valley 1 km from a station on a 390 m cliff is a climb no train can make. Only that line; steps steeper than
+		/// the next value cost the last for each unit of slope past it, times their length. (A step-by-step limit on every line
+		/// would have changed 31 of the 43, which climb past their steep steps in tunnels.) It keeps off every cell already on
+		/// the network until its goal: the network is built by the cell, so a line that touches another makes a node there,
+		/// and a first try wove along its neighbour, making loops, parallel track and a crossing
+		private const float MostJoinClimb = 0.25f, DetourFrom = 0.2f, DetourCost = 30;
+
 		public readonly RouteSettings Settings;
 		public readonly Route[] Routes;
 
@@ -150,8 +166,8 @@ namespace Layout
 		/// Whether a cell is a station
 		public bool IsStation(int cell) => System.Array.IndexOf(Stations, cell) >= 0;
 
-		/// The track's ground in a cell for routing: the sea's level over the sea, a lake's surface over a lake,
-		/// otherwise the cell's mean ground
+		/// The track's ground in a cell for routing: the sea's level over the sea, a lake's surface over a lake and at least
+		/// that in a cell with water in it, otherwise the cell's mean ground
 		private static float Ground(int cell, WorldCells cells, WorldShore shore, WorldRivers rivers)
 		{
 			if (shore.Kinds[cell] == CellKind.Sea || shore.Kinds[cell] == CellKind.DeepSea)
@@ -162,7 +178,23 @@ namespace Layout
 			{
 				return rivers.LakeSurface[rivers.Lake[cell]];
 			}
-			return Mathf.Max(cells.Mean[cell], shore.Settings.SeaLevel);
+			float ground = Mathf.Max(cells.Mean[cell], shore.Settings.SeaLevel);
+			int wet = rivers.WetLake(cell);
+			return wet >= 0 ? Mathf.Max(ground, rivers.LakeSurface[wet]) : ground;
+		}
+
+		/// What making a cell a station costs, as metres of plain track
+		private static float SiteCost(int cell, WorldCells cells, WorldShore shore, WorldRivers rivers, RouteSettings settings, float grade)
+		{
+			float slope = (cells.High[cell] - cells.Low[cell]) / cells.Settings.Size;
+			float level = Ground(cell, cells, shore, rivers);
+			float over = cells.High[cell] - level;
+			for (int k = 0; k < cells.CornerCount(cell); k++)
+			{
+				int n = cells.Neighbour(cell, k);
+				over = Mathf.Max(over, cells.Mean[n] - level - grade * Vector3.Distance(cells.Seeds[cell], cells.Seeds[n]));
+			}
+			return SteepSite * Mathf.Max(0, slope - GentleSite) + HillOverSite * Mathf.Max(0, over - settings.TunnelFrom) + WetSite * rivers.WaterShare(cell);
 		}
 
 		public static WorldRoutes Plan(WorldCells cells, WorldShore shore, WorldRivers rivers, WorldSettlements settlements, RouteSettings settings)
@@ -194,15 +226,24 @@ namespace Layout
 
 			// A line between two places: from and to each one's station, or where there is none yet from its centre, cut
 			// back to the first of its cells the line enters, which becomes its station
+			HashSet<int> network = new HashSet<int>();
 			Route Connect(int a, int b, float grade)
 			{
-				Route route = Search(cells, shore, rivers, settings, stations[a] >= 0 ? stations[a] : settlements.Places[a].centre,
+				Route Find(float steepFrom, HashSet<int> keepOff) => Search(cells, shore, rivers, settings, stations[a] >= 0 ? stations[a] : settlements.Places[a].centre,
 					stations[b] >= 0 ? stations[b] : settlements.Places[b].centre, grade, settlements.SettlementOf, stations[a] < 0 ? a : -1, stations[b] < 0 ? b : -1,
-					stations);
+					stations, steepFrom, keepOff);
+				Route route = Find(float.PositiveInfinity, null);
 				if (route == null)
 				{
 					return null;
 				}
+				float climb = JoinClimb(route, network, cells, shore, rivers);
+				if (climb > MostJoinClimb)
+				{
+					Route longer = Find(DetourFrom, network);
+					route = longer != null && JoinClimb(longer, network, cells, shore, rivers) < climb ? longer : route;
+				}
+				network.UnionWith(route.cells);
 				if (stations[a] < 0)
 				{
 					stations[a] = route.cells[0];
@@ -303,7 +344,7 @@ namespace Layout
 		/// yet, or into a station; and the line is cut back at those places to the first of their cells it enters. Then
 		/// the track's profile is fitted
 		public static Route Search(WorldCells cells, WorldShore shore, WorldRivers rivers, RouteSettings settings, int start, int goal, float grade, int[] settlementOf = null,
-			int cutFrom = -1, int cutTo = -1, int[] stations = null)
+			int cutFrom = -1, int cutTo = -1, int[] stations = null, float steepFrom = float.PositiveInfinity, HashSet<int> keepOff = null)
 		{
 			int count = cells.Count;
 			float[] best = new float[count];
@@ -330,11 +371,30 @@ namespace Layout
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					int n = cells.Neighbour(c, k);
+					if (keepOff != null && n != goal && keepOff.Contains(n))
+					{
+						continue;
+					}
 					float step = StepCost(c, n, cells, shore, rivers, settings, grade);
+					if (!float.IsPositiveInfinity(steepFrom))
+					{
+						float across = Vector3.Distance(cells.Seeds[c], cells.Seeds[n]);
+						float slope = Mathf.Abs(Ground(n, cells, shore, rivers) - Ground(c, cells, shore, rivers)) / Mathf.Max(1, across);
+						step += across * DetourCost * Mathf.Max(0, slope - steepFrom);
+					}
 					if (settlementOf != null && settlementOf[n] >= 0 && settlementOf[n] != cutFrom && settlementOf[n] != cutTo &&
 					    (stations == null || stations[settlementOf[n]] != n))
 					{
 						step *= ThroughTown;
+					}
+					// The cell a line enters a place by, or leaves it by, is that place's station
+					if (settlementOf != null && cutTo >= 0 && settlementOf[n] == cutTo && settlementOf[c] != cutTo)
+					{
+						step += SiteCost(n, cells, shore, rivers, settings, grade);
+					}
+					if (settlementOf != null && cutFrom >= 0 && settlementOf[c] == cutFrom && settlementOf[n] != cutFrom)
+					{
+						step += SiteCost(c, cells, shore, rivers, settings, grade);
 					}
 					float through = best[c] + step;
 					if (through < best[n])
@@ -395,6 +455,26 @@ namespace Layout
 			return route;
 		}
 
+		/// How steeply a new line climbs from either end to the first cell it shares with the network, over the whole way
+		private static float JoinClimb(Route route, HashSet<int> network, WorldCells cells, WorldShore shore, WorldRivers rivers)
+		{
+			int n = route.cells.Length;
+			float Over(int from, int step)
+			{
+				float along = 0;
+				for (int i = from; i + step >= 0 && i + step < n; i += step)
+				{
+					along += Vector3.Distance(cells.Seeds[route.cells[i]], cells.Seeds[route.cells[i + step]]);
+					if (network.Contains(route.cells[i + step]))
+					{
+						return Mathf.Abs(Ground(route.cells[i + step], cells, shore, rivers) - Ground(route.cells[from], cells, shore, rivers)) / Mathf.Max(1, along);
+					}
+				}
+				return 0;
+			}
+			return Mathf.Max(Over(0, 1), Over(n - 1, -1));
+		}
+
 		/// What a step from one cell to its neighbour costs, its climb priced in
 		private static float StepCost(int c, int n, WorldCells cells, WorldShore shore, WorldRivers rivers, RouteSettings settings, float grade)
 		{
@@ -407,11 +487,12 @@ namespace Layout
 			{
 				return distance * settings.LakeCost;
 			}
+			float wet = distance * settings.LakeCost * Mathf.Clamp01(rivers.WaterShare(n) / LakeCells.HoldsFrom);
 			float excess = Mathf.Max(0, Mathf.Abs(Ground(n, cells, shore, rivers) - Ground(c, cells, shore, rivers)) - grade * distance);
 			// The climb beyond the grade, taken up by earthworks averaging half its depth, or by a structure
 			float earthworks = 1 + settings.EarthworkPerMetre * excess / 2;
 			float structure = Mathf.Min(settings.TunnelCost, settings.ViaductCost + settings.ViaductPerMetre * excess / 2);
-			return distance * Mathf.Min(earthworks, structure) + Crossing(c, n, rivers, settings);
+			return Mathf.Max(distance * Mathf.Min(earthworks, structure), wet) + Crossing(c, n, rivers, settings);
 		}
 
 		/// The track's height along a line: as close to the ground as it can be while no step climbs steeper than the

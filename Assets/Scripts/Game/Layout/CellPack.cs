@@ -22,6 +22,11 @@ namespace Layout
 		public float[] editSides;
 		public float[] editHeight;
 
+		/// A railway's earthworks on each side of it in the plan's frame: over is to the left going along it, under to the right
+		/// (sides is the further of them; on a river, or from an older pack, the same both ways)
+		public float[] editOver;
+		public float[] editUnder;
+
 		/// How high the ground may stand under a structure (NaN: no limit: LineEdit.ceiling)
 		public float[] editCeiling;
 
@@ -336,6 +341,8 @@ namespace Layout
 						writer.Write(piece.editSides[i]);
 						writer.Write(piece.editHeight[i]);
 						writer.Write(piece.editCeiling != null ? piece.editCeiling[i] : float.NaN);
+						writer.Write(piece.editOver[i]);
+						writer.Write(piece.editUnder[i]);
 					}
 					if (piece.bore != null)
 					{
@@ -506,8 +513,9 @@ namespace Layout
 			}
 		}
 
-		public static CellPlan Read(BinaryReader reader)
+		public static CellPlan Read(BinaryReader reader, int version = CellPack.Version)
 		{
+			bool twoSided = version >= CellPack.TwoSidedFrom;
 			CellPlan plan = new CellPlan { cell = reader.ReadInt32(), seed = ReadVector(reader) };
 			int corners = reader.ReadByte();
 			plan.corners = new Vector2[corners];
@@ -554,6 +562,8 @@ namespace Layout
 					piece.editSides = new float[n];
 					piece.editHeight = new float[n];
 					piece.editCeiling = new float[n];
+					piece.editOver = twoSided ? new float[n] : piece.editSides;
+					piece.editUnder = twoSided ? new float[n] : piece.editSides;
 				}
 				for (int i = 0; i < n; i++)
 				{
@@ -569,6 +579,11 @@ namespace Layout
 						piece.editSides[i] = reader.ReadSingle();
 						piece.editHeight[i] = reader.ReadSingle();
 						piece.editCeiling[i] = reader.ReadSingle();
+						if (twoSided)
+						{
+							piece.editOver[i] = reader.ReadSingle();
+							piece.editUnder[i] = reader.ReadSingle();
+						}
 					}
 					if (bore)
 					{
@@ -723,7 +738,12 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 17;
+		public const int Version = 18;
+
+		/// The version that added a railway's two sides (CellPiece.editOver), and the last before it: Fair Weather's pack can
+		/// stand at that one until its own next bake
+		public const int TwoSidedFrom = 18;
+		private const int LastOneSided = 17;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)
@@ -757,6 +777,7 @@ namespace Layout
 			private readonly BinaryReader reader;
 			private readonly long[] offsets;
 			private readonly ISurface surface;
+			private readonly int version;
 
 			public Reader(string path, ISurface surface = null)
 			{
@@ -767,8 +788,8 @@ namespace Layout
 				{
 					throw new InvalidDataException("not a cell pack");
 				}
-				int version = reader.ReadInt32();
-				if (version != Version)
+				version = reader.ReadInt32();
+				if (version != Version && version != LastOneSided)
 				{
 					throw new InvalidDataException($"cell pack version {version}, expected {Version}: write it again");
 				}
@@ -785,7 +806,7 @@ namespace Layout
 			public CellPlan Read(int cell)
 			{
 				file.Position = offsets[cell];
-				CellPlan plan = CellPlan.Read(reader);
+				CellPlan plan = CellPlan.Read(reader, version);
 				plan.surface = surface;
 				return plan;
 			}

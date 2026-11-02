@@ -271,7 +271,7 @@ namespace Layout
 			{
 				return edited;
 			}
-			float wall = portal.height + Mathf.Max(WallTop - past / 2, past / 2);
+			float wall = portal.height + Mathf.Max(WallTop - past / WorldGroundEdits.RailFace, past / WorldGroundEdits.RailFace);
 			float cut = wall + s * BackSlope;
 			float cover = portal.height + WallTop - past - Mathf.Max(0, s - CoverLength);
 			return Mathf.Clamp(ground, cover, cut);

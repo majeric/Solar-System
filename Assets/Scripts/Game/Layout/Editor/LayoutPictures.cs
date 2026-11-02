@@ -430,6 +430,7 @@ namespace Layout
 			new Color(0.6f, 0.36f, 0.16f), new Color(0.9f, 0.45f, 0.1f), new Color(0.4f, 0.8f, 0.95f), new Color(0.95f, 0.85f, 0.2f),
 			new Color(0.86f, 0.74f, 0.5f), new Color(0.12f, 0.36f, 0.14f), new Color(0.55f, 0.55f, 0.52f), new Color(0.45f, 0.3f, 0.18f), new Color(1f, 1f, 1f),
 			new Color(0.75f, 0.75f, 0.8f), new Color(0.4f, 0.7f, 0.85f), new Color(0.95f, 0.95f, 1f), new Color(0.8f, 0.9f, 1f),
+			new Color(0.85f, 0.85f, 0.75f), new Color(0.95f, 0.6f, 0.2f), new Color(0.2f, 0.2f, 0.25f), new Color(0.7f, 0.5f, 0.7f), new Color(0.82f, 0.86f, 0.9f),
 		};
 
 		/// The claims at a whole-world scale: each cell shaded by how much of it is still usable (white all of it, deep

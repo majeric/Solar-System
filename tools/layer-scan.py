@@ -25,7 +25,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "Assets", "Generated", "Layout", "Humble Abode Cells Plan.pack")
-MAGIC, VERSION = 0x4B435049, 17
+MAGIC, VERSION, ONE_SIDED = 0x4B435049, 18, 17
 TIME_LIMIT = 240
 
 # Enums as in the game
@@ -61,7 +61,7 @@ class Bytes:
         self.at += size
 
 
-def read_plan(r):
+def read_plan(r, version):
     """The parts of CellPlan.Read this scan needs; the same order, the rest skipped"""
     p = {"cell": r.one("i"), "seed": r.take("3f")}
     count = r.one("B")
@@ -84,7 +84,7 @@ def read_plan(r):
             width = r.one("f")
             r.skip(4 if track else 0)
             half, side = r.take("2f") if edit else (width / 2, 0)
-            r.skip((8 if edit else 0) + (1 if bore else 0))
+            r.skip((8 if edit else 0) + (8 if edit and version >= VERSION else 0) + (1 if bore else 0))
             halves.append(half)
             sides.append(side)
         if kind == RIVER and n >= 2:
@@ -420,7 +420,7 @@ def main():
     with open(args.pack, "rb") as f:
         data = f.read()
     magic, version, count = struct.unpack_from("<iii", data, 0)
-    if magic != MAGIC or version != VERSION:
+    if magic != MAGIC or version not in (VERSION, ONE_SIDED):
         sys.exit(f"cell pack version {version}, this reads {VERSION}: update read_plan from CellPlan.Read")
     offsets = struct.unpack_from(f"<{count}q", data, 12)
 
@@ -430,7 +430,7 @@ def main():
         if c % 500 == 0 and time.time() > deadline:
             print(f"CUT SHORT at {TIME_LIMIT} s reading cell {c} of {count}")
             break
-        plan = read_plan(Bytes(data, offsets[c]))
+        plan = read_plan(Bytes(data, offsets[c]), version)
         given += sum(1 for k, e in enumerate(plan["lane_ends"]) if math.isnan(e[0]) and plan["edges"][k] == EDGE_LANE and plan["cell"] < plan["neighbours"][k])
         scan.plan(plan, args.lay_given_lanes)
     print(f"{count} cells, {len(scan.footprints)} footprints, {len(scan.pieces)} pieces, {given} lanes given way to a town, read in {time.time() - begun:.0f} s")

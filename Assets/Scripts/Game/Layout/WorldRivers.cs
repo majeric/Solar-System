@@ -69,7 +69,10 @@ namespace Layout
 		public readonly int[] Lake;
 
 		/// Each lake's surface (m)
-		public readonly float[] LakeSurface;
+		public float[] LakeSurface { get; private set; }
+
+		/// The real lakes on the cells, once laid over the cells' own hollows (TakeRealLakes)
+		private LakeCells realLakes;
 
 		public WorldRivers(RiverSettings settings, int[] downstream, float[] level, float[] flow, int[] lake, float[] lakeSurface)
 		{
@@ -82,6 +85,23 @@ namespace Layout
 		}
 
 		public int Count => Downstream.Length;
+
+		/// The real lakes in place of the cells' own hollows, for everything that plans by the cell
+		public void TakeRealLakes(LakeCells real)
+		{
+			realLakes = real;
+			LakeSurface = real.Surfaces;
+			for (int c = 0; c < Lake.Length; c++)
+			{
+				Lake[c] = real.Share[c] >= LakeCells.HoldsFrom ? real.Lake[c] : -1;
+			}
+		}
+
+		/// The lake in a cell wet enough to keep towns and stations off, or -1
+		public int WetLake(int cell) => realLakes == null ? Lake[cell] : realLakes.Share[cell] >= LakeCells.WetFrom ? realLakes.Lake[cell] : -1;
+
+		/// The share of a cell under water
+		public float WaterShare(int cell) => realLakes == null ? Lake[cell] >= 0 ? 1 : 0 : realLakes.Share[cell];
 
 		/// Whether a cell carries a river (not under a lake)
 		public bool IsRiver(int cell) => Flow[cell] >= Settings.RiverFrom && Lake[cell] < 0 && Downstream[cell] >= 0;

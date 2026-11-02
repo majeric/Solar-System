@@ -42,6 +42,24 @@ namespace Layout
 
 			/// Each looped stretch, for reading
 			public string Notes = "";
+
+			/// Stretches lifted over a lake, how far at the most (m) and where, for reading
+			public int Lifted;
+			public float MostLifted;
+			public Vector3 MostLiftedAt;
+
+			/// Nodes raised for a lake by their lines, how far at the most (m) and where, for reading
+			public int Raised;
+			public float MostRaised;
+			public Vector3 MostRaisedAt;
+
+			/// Nodes whose lakes asked them to stand higher than a node may
+			public int HeldDown;
+
+			/// Nodes a climb past a rack's limit moved further from their ground than a node may, and the furthest (m) and where
+			public int PastBand;
+			public float MostPastBand;
+			public Vector3 MostPastBandAt;
 		}
 
 		/// One end of a stretch at a node
@@ -90,14 +108,15 @@ namespace Layout
 
 		/// Aligns every railway among the corridors in place: merged links are removed from the list
 		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement, System.Func<Vector3, float> ground = null,
-			System.Func<Vector3, float> lake = null, System.Func<Vector3, Vector3> meetingAt = null)
+			System.Func<Vector3, float> lake = null, System.Func<Vector3, Vector3> meetingAt = null, System.Func<Vector3, float> bare = null, float boreFrom = float.PositiveInfinity,
+			System.Func<Vector3, float> mostOff = null)
 		{
 			Result result = new Result();
 			List<Meeting> meetings = Meetings(corridors);
 			result.Merged = MergeClose(corridors, meetings, settings);
 			foreach (Meeting meeting in meetings)
 			{
-				if (meetingAt != null)
+				if (meetingAt != null && meeting.Station)
 				{
 					MoveTo(meeting, meetingAt(meeting.At));
 				}
@@ -208,7 +227,7 @@ namespace Layout
 					e.Line.endClear = e.Last ? clear : e.Line.endClear;
 				}
 			}
-			FitHeights(corridors, meetings, settings, ground, lake);
+			FitHeights(corridors, meetings, settings, ground, lake, bare, boreFrom, mostOff, result);
 			return result;
 		}
 
@@ -334,7 +353,8 @@ namespace Layout
 				order[i].Rank = i;
 			}
 
-			meeting.Through = order[^1];
+			// (a side no line leaves by has no order to keep)
+			meeting.Through = order.Count > 0 ? order[^1] : meeting.Through;
 			Share(meeting, settings);
 		}
 
@@ -1229,15 +1249,25 @@ namespace Layout
 		/// stands where its town is, a junction can go up or down the hill
 		private const float StationGive = 0.1f;
 
-		/// A station with a lake this near along its line stands above the lake's surface (m): a lake can lie higher than the
-		/// ground at the station, and a line under it would be cut below the water
-		private const float StationOverLake = 150;
+		/// How far a station or a junction stands from the ground it's on, over it or under (m), whatever a lake or a climb
+		/// asks (Majeric, 2026-11-02): past this it's a platform in the air, 265 m up at the worst when nothing held it, or
+		/// sunk 91 m when only its height was held. The stretch climbs steeper instead, to a rack's limit (MostRackGrade),
+		/// and only a climb even that can't take moves a node further
+		public const float MostOffGround = 15;
+
+		/// The steepest a line climbs to clear a lake it can't bore past: past this the lake has to give way
+		private const float MostLakeGrade = 0.12f;
 
 		/// The heights over the new line, fitted to the ground it really crosses. Where lines meet they share one height,
 		/// that of the ground there, moved as little as lets each stretch climb between its ends within its grade (a
 		/// station's less than a junction's); each line is level from its node to past its turnouts, since a turnout has to
-		/// lie in one plane; between, it keeps as near the ground as the grade allows
-		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings, System.Func<Vector3, float> ground, System.Func<Vector3, float> lake)
+		/// lie in one plane; between, it keeps as near the ground as the grade allows. Lakes keep their levels (Majeric,
+		/// 2026-11-02), so a line runs by one without cutting into its rim (lake: the least height at a point, NaN away from
+		/// any). Only that: it need never stand over its own ground, unless it's in the water, and where it's deep enough to
+		/// bore (boreFrom under the bare ground) it's left alone. Asked to clear every lake outright, a tarn on a ridge held a
+		/// line 5 km long up in the air on 100 m viaducts
+		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings, System.Func<Vector3, float> ground, System.Func<Vector3, float> lake,
+			System.Func<Vector3, float> bare, float boreFrom, System.Func<Vector3, float> mostOff, Result result)
 		{
 			float[] levels = new float[meetings.Count];
 			for (int m = 0; m < meetings.Count; m++)
@@ -1256,16 +1286,6 @@ namespace Layout
 					}
 				}
 				levels[m] = sum / Mathf.Max(1, count);
-				foreach (End end in meetings[m].Ends)
-				{
-					Vector3[] p = end.Line.points;
-					int reach = lake == null || !meetings[m].Station ? -1 : Mathf.Min(p.Length - 1, Mathf.CeilToInt(StationOverLake / settings.Spacing));
-					for (int k = 0; k <= reach; k++)
-					{
-						float surface = lake(p[end.Last ? p.Length - 1 - k : k]);
-						levels[m] = float.IsNaN(surface) ? levels[m] : Mathf.Max(levels[m], surface);
-					}
-				}
 			}
 			List<(Corridor line, int a, int b, float aLevel, float bLevel)> stretches = new List<(Corridor, int, int, float, float)>();
 			foreach (Corridor line in corridors)
@@ -1279,6 +1299,46 @@ namespace Layout
 				float aLevel = meetings[a].Ends.Find(e => e.Line == line && !e.Last).Hold + LevelPast * settings.TurnoutLength;
 				float bLevel = meetings[b].Ends.Find(e => e.Line == line && e.Last).Hold + LevelPast * settings.TurnoutLength;
 				stretches.Add((line, a, b, aLevel, bLevel));
+			}
+			// What each node must stand at for its lines to keep to the lakes' rims where they can't bore, and what each line must
+			float[] least = new float[meetings.Count];
+			System.Array.Fill(least, float.NegativeInfinity);
+			Dictionary<Corridor, float[]> floors = new Dictionary<Corridor, float[]>();
+			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
+			{
+				float[] floor = Floor(line, lake, ground);
+				if (floor == null)
+				{
+					continue;
+				}
+				floors[line] = floor;
+				float curve = CurveWindow(line.grade, LengthOf(line.points));
+				least[a] = Mathf.Max(least[a], LeastAtEnd(line, floor, false, aLevel + curve / 2, line.startClear, levels[a], bare, boreFrom));
+				least[b] = Mathf.Max(least[b], LeastAtEnd(line, floor, true, bLevel + curve / 2, line.endClear, levels[b], bare, boreFrom));
+			}
+			float[] grounds = (float[])levels.Clone();
+			float[] highest = new float[meetings.Count];
+			float[] lowest = new float[meetings.Count];
+			for (int m = 0; m < meetings.Count; m++)
+			{
+				float off = mostOff != null ? mostOff(meetings[m].At) : MostOffGround;
+				highest[m] = levels[m] + off;
+				if (least[m] > highest[m])
+				{
+					result.HeldDown++;
+					least[m] = highest[m];
+				}
+				lowest[m] = Mathf.Max(levels[m] - off, least[m]);
+				if (least[m] > levels[m])
+				{
+					result.Raised++;
+					if (least[m] - levels[m] > result.MostRaised)
+					{
+						result.MostRaised = least[m] - levels[m];
+						result.MostRaisedAt = meetings[m].At;
+					}
+					levels[m] = least[m];
+				}
 			}
 			for (int pass = 0; pass < 400; pass++)
 			{
@@ -1300,20 +1360,52 @@ namespace Layout
 					{
 						continue;
 					}
-					float sign = Mathf.Sign(levels[a] - levels[b]);
-					float giveA = meetings[a].Station ? StationGive : 1, giveB = meetings[b].Station ? StationGive : 1;
-					levels[a] -= sign * over * giveA / (giveA + giveB);
-					levels[b] += sign * over * giveB / (giveA + giveB);
-					moved = Mathf.Max(moved, over);
+					// Each end moves only as far as a node may, then the stretch takes the climb; only a climb past a rack's limit
+					// moves a node further, a junction before a station, since track that can't be joined up is no track at all
+					int high = levels[a] > levels[b] ? a : b, low = high == a ? b : a;
+					float down = levels[high] - lowest[high], up = highest[low] - levels[low];
+					bool held = up < 0.01f || down < 0.01f;
+					if (held && line.grade < MostRackGrade)
+					{
+						line.grade = Mathf.Min(MostRackGrade, apart / room);
+						moved = Mathf.Max(moved, over);
+						continue;
+					}
+					float giveHigh = meetings[high].Station ? StationGive : 1, giveLow = meetings[low].Station ? StationGive : 1;
+					float fromHigh = held ? over * giveHigh / (giveHigh + giveLow) : Mathf.Min(over * giveHigh / (giveHigh + giveLow), down);
+					float fromLow = held ? over - fromHigh : Mathf.Min(over - fromHigh, up);
+					levels[high] -= fromHigh;
+					levels[low] += fromLow;
+					moved = Mathf.Max(moved, fromHigh + fromLow);
 				}
 				if (moved < 0.01f)
 				{
 					break;
 				}
 			}
+			for (int m = 0; m < meetings.Count; m++)
+			{
+				float past = Mathf.Abs(levels[m] - grounds[m]) - (mostOff != null ? mostOff(meetings[m].At) : MostOffGround);
+				if (past > 0.5f)
+				{
+					result.PastBand++;
+					if (past > result.MostPastBand)
+					{
+						result.MostPastBand = past;
+						result.MostPastBandAt = meetings[m].At;
+					}
+				}
+			}
 			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
 			{
-				Fit(line, levels[a], levels[b], aLevel, bLevel, ground);
+				floors.TryGetValue(line, out float[] floor);
+				// Tried at its own grade first, to see what it can't reach of what the lakes ask
+				if (floor != null)
+				{
+					Fit(line, levels[a], levels[b], aLevel, bLevel, ground, floor, bare, boreFrom, new Result());
+					line.grade = Mathf.Max(line.grade, Mathf.Min(MostLakeGrade, GradeForLakes(line, floor, levels[a], levels[b], aLevel, bLevel, bare, boreFrom)));
+				}
+				Fit(line, levels[a], levels[b], aLevel, bLevel, ground, floor, bare, boreFrom, result);
 			}
 			for (int m = 0; m < meetings.Count; m++)
 			{
@@ -1324,12 +1416,126 @@ namespace Layout
 			}
 		}
 
+		/// The least height at each of a line's points, NaN where it runs by no lake; null where it runs by none at all: what
+		/// its rim asks, and never more than the line's own ground (which is the water, in the water)
+		private static float[] Floor(Corridor line, System.Func<Vector3, float> lake, System.Func<Vector3, float> ground)
+		{
+			if (lake == null || ground == null)
+			{
+				return null;
+			}
+			float[] floor = new float[line.points.Length];
+			bool any = false;
+			for (int i = 0; i < floor.Length; i++)
+			{
+				float rim = lake(line.points[i]);
+				floor[i] = float.IsNaN(rim) ? float.NaN : Mathf.Min(rim, ground(line.points[i]));
+				any |= !float.IsNaN(floor[i]);
+			}
+			return any ? floor : null;
+		}
+
+		/// The grade a fitted line needs to reach from its ends what the lakes ask of it, where it can't bore past them
+		private static float GradeForLakes(Corridor line, float[] floor, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> bare, float boreFrom)
+		{
+			int n = line.points.Length;
+			float length = LengthOf(line.points);
+			float curve = CurveWindow(line.grade, length);
+			float keepA = fromLevel + curve / 2, keepB = toLevel + curve / 2;
+			float needed = 0;
+			float along = 0;
+			for (int i = 0; i < n; i++)
+			{
+				bool open = along < line.startClear || length - along < line.endClear;
+				bool bored = !open && bare != null && bare(line.points[i]) - line.track[i] >= boreFrom;
+				if (!float.IsNaN(floor[i]) && !bored && line.track[i] < floor[i] - 0.3f)
+				{
+					needed = along > keepA ? Mathf.Max(needed, (floor[i] - from) / (along - keepA)) : needed;
+					needed = length - along > keepB ? Mathf.Max(needed, (floor[i] - to) / (length - along - keepB)) : needed;
+				}
+				along += i + 1 < n ? Vector3.Distance(line.points[i], line.points[i + 1]) : 0;
+			}
+			return needed;
+		}
+
+		/// How much a moving average over a vertical curve takes off a peak climbed to at a grade (m)
+		private static float PeakLoss(float grade, float curve) => grade * curve / 4;
+
+		/// The level a line's end must stand at for what the lakes ask along it, climbing from past its level stretch at its
+		/// grade: everywhere it can't bore, which is what it keeps open (clear) and wherever climbing from its level leaves it
+		/// too near the ground to. A line already climbing at its grade past a lake can only reach it if its end stands higher
+		private static float LeastAtEnd(Corridor line, float[] floor, bool last, float keep, float clear, float level, System.Func<Vector3, float> bare, float boreFrom)
+		{
+			float least = float.NegativeInfinity;
+			float along = 0;
+			int n = line.points.Length;
+			for (int k = 0; k < n; k++)
+			{
+				int i = last ? n - 1 - k : k;
+				float climb = line.grade * Mathf.Max(0, along - keep);
+				if (!float.IsNaN(floor[i]) && (along < clear || bare == null || bare(line.points[i]) - (level + climb) < boreFrom))
+				{
+					least = Mathf.Max(least, floor[i] - climb);
+				}
+				along += k + 1 < n ? Vector3.Distance(line.points[i], line.points[last ? i - 1 : i + 1]) : 0;
+			}
+			return least;
+		}
+
+		/// Heights lifted to what the lakes ask, falling away at the grade either side, unless the line's deep enough to bore
+		/// there; never past what its ends can climb to, and what's kept level stays
+		private static void Lift(float[] t, float[] floor, float[] bare, float boreFrom, float[] along, float grade, float pad, float keepA, float keepB, float from, float to, Corridor line,
+			Result result)
+		{
+			int n = t.Length;
+			float length = along[n - 1];
+			float[] was = (float[])t.Clone();
+			float most = 0;
+			int mostAt = 0;
+			for (int i = 0; i < n; i++)
+			{
+				bool open = along[i] < line.startClear || length - along[i] < line.endClear;
+				if (float.IsNaN(floor[i]) || !open && bare[i] - was[i] >= boreFrom)
+				{
+					continue;
+				}
+				for (int k = 0; k < n; k++)
+				{
+					if (along[k] <= keepA || length - along[k] <= keepB)
+					{
+						continue;
+					}
+					float high = Mathf.Min(from + (along[k] - keepA) * grade, to + (length - keepB - along[k]) * grade);
+					float wanted = Mathf.Min(floor[i] + pad - grade * Mathf.Abs(along[i] - along[k]), high);
+					if (wanted > t[k])
+					{
+						if (wanted - t[k] > most)
+						{
+							most = wanted - t[k];
+							mostAt = k;
+						}
+						t[k] = wanted;
+					}
+				}
+			}
+			if (most > 0)
+			{
+				result.Lifted++;
+				if (most > result.MostLifted)
+				{
+					result.MostLifted = most;
+					result.MostLiftedAt = line.points[mostAt];
+				}
+			}
+		}
+
 		/// How much of a stretch may climb, between what its ends keep level
 		private static float Room(float length, float fromLevel, float toLevel) => Mathf.Max(length * 0.4f, length - fromLevel - toLevel);
 
 		/// One stretch's heights between its ends' levels: over the ground it crosses, or the routed heights without it, held
 		/// to the grade, then rounded so the grade changes along a vertical curve (the moving average of CurveWindow)
-		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> ground)
+		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> ground, float[] floor, System.Func<Vector3, float> bare,
+			float boreFrom, Result result)
 		{
 			int n = line.points.Length;
 			float[] along = new float[n];
@@ -1365,6 +1571,15 @@ namespace Layout
 			for (int i = 0; i < n; i++)
 			{
 				t[i] = along[i] <= keepA ? from : length - along[i] <= keepB ? to : (forth[i] + back[i]) / 2;
+			}
+			if (floor != null)
+			{
+				float[] bareGround = new float[n];
+				for (int i = 0; i < n; i++)
+				{
+					bareGround[i] = bare != null ? bare(line.points[i]) : float.NegativeInfinity;
+				}
+				Lift(t, floor, bareGround, boreFrom, along, line.grade, PeakLoss(line.grade, curve), keepA, keepB, from, to, line, result);
 			}
 			int half = Mathf.RoundToInt(curve / 2 / (length / (n - 1)));
 			float[] sums = new float[n + 1];

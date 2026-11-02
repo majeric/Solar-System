@@ -93,49 +93,14 @@ namespace Layout
 			return lake >= 0 ? Lakes[lake].surface : float.NaN;
 		}
 
-		/// A railway stands where the ground suits it and a lake where its rim holds it, so a cutting can go below a lake's
-		/// surface, and the lake's water stood over the rails (Majeric, 2026-11-01: a station under a flat sheet of water).
-		/// A cutting below the rim is a lower rim: each lake within a line's earthworks falls to LowerUnderRails below the
-		/// lowest track there, drying out altogether if that's under its deepest ground. Lines in bores leave it alone.
-		/// Returns how many lakes fell
-		public int LowerToRailways(LineEdit[] lines, Corridor[] corridors)
+		/// A lake let down to a level, drying out altogether if that's under its deepest ground
+		public void LetDown(int number, float level)
 		{
-			Dictionary<int, float> lowest = new Dictionary<int, float>();
-			for (int k = 0; k < lines.Length; k++)
-			{
-				LineEdit line = lines[k];
-				float[] track = corridors[k].track;
-				if (!line.railway || track == null)
-				{
-					continue;
-				}
-				for (int i = 0; i < line.points.Length; i++)
-				{
-					if (line.bore != null && line.bore[i])
-					{
-						continue;
-					}
-					int near = LakeNear(line.points[i], Mathf.Clamp(line.half[i] + line.sides[i], RailsReach, WetCell));
-					if (near >= 0 && track[i] - LowerUnderRails < Lakes[near].surface && (!lowest.TryGetValue(near, out float low) || track[i] < low))
-					{
-						lowest[near] = track[i];
-					}
-				}
-			}
-			foreach (KeyValuePair<int, float> entry in lowest)
-			{
-				Lake lake = Lakes[entry.Key];
-				float level = entry.Value - LowerUnderRails;
-				lake.depth = Mathf.Max(0, lake.depth - (lake.surface - level));
-				lake.surface = level;
-			}
+			Lake lake = Lakes[number];
+			lake.depth = Mathf.Max(0, lake.depth - (lake.surface - level));
+			lake.surface = level;
 			wetPoints = null;
-			return lowest.Count;
 		}
-
-		/// How far under a railway a lake it cuts through stands (m), and how near its water a line counts as through it,
-		/// whatever its earthworks (m): the height grid's corners lie 18 m apart, and a line in the water is this near one
-		private const float LowerUnderRails = 1, RailsReach = 14;
 
 		/// The lake whose water lies nearest a point on the base surface, within reach (at most WetCell), or -1
 		private int LakeNear(Vector3 point, float reach)

@@ -97,6 +97,7 @@ namespace Layout
 							piece.track[i] = corridor.track[first + i];
 						}
 					}
+					TwoSides(piece, edit, plan);
 					plan.pieces.Add(piece);
 				}
 			}
@@ -354,6 +355,22 @@ namespace Layout
 						plan.crossings.Add(new CellCrossing { kind = kind, edge = k, centre = meeting.centre, along = along, span = span });
 					}
 				}
+			}
+		}
+
+		/// A piece's earthworks on each side, in its plan's frame, whichever way round that holds the line
+		private static void TwoSides(CellPiece piece, LineEdit edit, CellPlan plan)
+		{
+			int n = piece.points.Length;
+			piece.editOver = edit.right != null ? new float[n] : edit.sides;
+			piece.editUnder = edit.right != null ? new float[n] : edit.sides;
+			for (int i = 0; i < n && edit.right != null; i++)
+			{
+				Vector2 forward = piece.points[Mathf.Min(i + 1, n - 1)] - piece.points[Mathf.Max(i - 1, 0)];
+				Vector2 right = plan.ToLocal(edit.points[i] + WorldGroundEdits.Across(edit.points, i) * 10) - piece.points[i];
+				bool over = forward.x * right.y - forward.y * right.x > 0;
+				piece.editOver[i] = over ? edit.right[i] : edit.left[i];
+				piece.editUnder[i] = over ? edit.left[i] : edit.right[i];
 			}
 		}
 

@@ -8,11 +8,8 @@ namespace Layout
 	[System.Serializable]
 	public struct GroundEditSettings
 	{
-		[Tooltip("A cutting's or embankment's sides: metres out for each metre down or up (2 is 1 in 2)")]
+		[Tooltip("Soil's sides: a railway's embankments, and benches and banks: metres out for each metre down or up (2 is 1 in 2). A railway's cuttings have their own rock faces (WorldGroundEdits.RailFace)")]
 		[Range(0.5f, 4)] public float SideSlope;
-
-		[Tooltip("The furthest a cutting's or embankment's side reaches (m): where the hill is too steep for the slope to meet it sooner, the side stands steeper there, as a retaining wall")]
-		[Range(5, 80)] public float MaxSides;
 
 		[Tooltip("Whether settlements are terraced at all: off, every settlement keeps its natural ground (the railways' stations keep their level benches). Off for now (Majeric, 2026-10-26: \"revert the terracing for now... an added complication that doesn't really work\")")]
 		public bool Terraces;
@@ -38,7 +35,7 @@ namespace Layout
 		[Tooltip("A junction's pad is level out to this share of its radius, then blends to the ground")]
 		[Range(0, 1)] public float PadFlat;
 
-		public static GroundEditSettings Default => new GroundEditSettings { Terraces = false, SideSlope = 2, MaxSides = 30, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
+		public static GroundEditSettings Default => new GroundEditSettings { Terraces = false, SideSlope = 2, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
 	}
 
 	/// One line's edit, in whatever frame the caller uses: points along it, the half width of its bed or channel, its
@@ -51,6 +48,11 @@ namespace Layout
 		public float[] half;
 		public float[] sides;
 		public float[] height;
+
+		/// A railway's earthworks on each side of it, along Across and against it (m): sides is the further of them, and
+		/// the claims take these, since a cutting on a hillside reaches far uphill and hardly at all down. Null on a river
+		public float[] right;
+		public float[] left;
 
 		/// How high the ground may stand under a structure (NaN: no limit; null on a river): a river's bridge in a cutting
 		/// takes no bed, which would fill the channel, but the banks are cut down clear of its deck
@@ -84,7 +86,25 @@ namespace Layout
 	public class WorldGroundEdits
 	{
 		private const int Magic = 0x45475049; // "IPGE"
-		private const int Version = 4;
+		private const int Version = 5;
+
+		/// The version that added a railway's two sides (LineEdit.right), and the last before it: Fair Weather's edits can stand
+		/// at that one until its own next bake
+		private const int TwoSidedFrom = 5, LastOneSided = 4;
+
+		/// A railway cutting's faces, metres out for each metre up, and how far they reach past the bed (m): rock, which stands
+		/// where soil's 1 in 2 won't. At 1 in 2, stopped at 30 m, a cut on steep ground ended in a sheer wall, 80 m high at the
+		/// worst (Majeric, 2026-11-01). 1 in 1 is a stylised rock face, not a standard: real rock cuttings stand steeper still
+		public const float RailFace = 1, RailFaceReach = 100;
+
+		/// How far an embankment's foot reaches past the bed (m): past this a hillside falling faster than the bank is left be
+		public const float RailBankReach = 30;
+
+		/// How often the ground is looked at, working out from the bed for where a face meets it (m)
+		private const float ReachStep = 5;
+
+		/// Points along a line a side's reach is held for: it can jump from one point to the next, and the ground shouldn't
+		private const int ReachHeld = 2;
 
 		public readonly GroundEditSettings Settings;
 
@@ -157,6 +177,8 @@ namespace Layout
 				};
 				if (line.railway)
 				{
+					line.right = new float[n];
+					line.left = new float[n];
 					line.ceiling = new float[n];
 					line.bore = corridor.track != null ? WorldTunnels.BorePoints(k, corridors, heights, routeSettings) : new bool[n];
 					for (int i = 0; i < n; i++)
@@ -169,31 +191,17 @@ namespace Layout
 						bool bridge = bridges.Exists(b => (b.centre - at).sqrMagnitude < b.radius * b.radius);
 						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) || bridge;
 						line.height[i] = structure ? float.NaN : corridor.track[i];
-						line.sides[i] = structure ? 0 : Mathf.Min(Mathf.Abs(offset) * settings.SideSlope, settings.MaxSides);
 						bool carried = structure && !tunnel;
 						line.ceiling[i] = carried ? corridor.track[i] - BridgeClear : float.NaN;
 						if (carried && offset < BridgeClear)
 						{
-							line.sides[i] = Mathf.Min((BridgeClear - offset) * settings.SideSlope, settings.MaxSides);
+							line.right[i] = line.left[i] = Mathf.Min((BridgeClear - offset) * RailFace, RailFaceReach);
 						}
-						// On a side-hill the uphill side must reach further: sized from the ground out at both edges too,
-						// over again as the edges move out, with a metre to spare (the face itself stops at the ground)
 						if (!structure && n > 1)
 						{
-							Vector3 up = corridor.points[i].normalized;
-							Vector3 side = Vector3.Cross(up, corridor.points[Mathf.Min(i + 1, n - 1)] - corridor.points[Mathf.Max(i - 1, 0)]).normalized;
-							float radius = corridor.points[i].magnitude;
-							for (int pass = 0; pass < 8; pass++)
-							{
-								float reach = line.half[i] + line.sides[i];
-								float worst = Mathf.Abs(offset);
-								foreach (float sign in new[] { 1f, -1f })
-								{
-									Vector3 edge = (corridor.points[i] + side * (sign * reach)).normalized * radius;
-									worst = Mathf.Max(worst, Mathf.Abs(corridor.track[i] - heights.HeightAt(edge)));
-								}
-								line.sides[i] = Mathf.Min(worst * settings.SideSlope + 1, settings.MaxSides);
-							}
+							Vector3 side = Across(corridor.points, i);
+							line.right[i] = Reach(corridor.points[i], side, line.half[i], corridor.track[i], settings.SideSlope, heights);
+							line.left[i] = Reach(corridor.points[i], -side, line.half[i], corridor.track[i], settings.SideSlope, heights);
 						}
 						// A tunnel takes no ground on the surface, unless its cover is thin (a bore carried under a dip): there the
 						// ground comes up over the lining
@@ -204,9 +212,15 @@ namespace Layout
 							{
 								line.height[i] = corridor.track[i] + CoverOver;
 								line.half[i] = CoverHalf;
-								line.sides[i] = CoverSides;
+								line.right[i] = line.left[i] = CoverSides;
 							}
 						}
+					}
+					Held(line.right, line.height);
+					Held(line.left, line.height);
+					for (int i = 0; i < n; i++)
+					{
+						line.sides[i] = Mathf.Max(line.right[i], line.left[i]);
 					}
 					// The cutting runs on square past a portal's face, full width, for the portal's ground to take over; one
 					// point on, so it stops at the portal's own step and tapers to nothing behind it
@@ -218,10 +232,14 @@ namespace Layout
 						line.height[i] = corridor.track[i];
 						line.half[i] = line.half[outside];
 						line.sides[i] = line.sides[outside];
+						line.right[i] = line.right[outside];
+						line.left[i] = line.left[outside];
 						if (inside >= 0 && inside < n)
 						{
 							line.half[inside] = line.half[outside];
 							line.sides[inside] = line.sides[outside];
+							line.right[inside] = line.right[outside];
+							line.left[inside] = line.left[outside];
 						}
 						pads.Add(WorldTunnels.Edit(portal));
 					}
@@ -289,6 +307,47 @@ namespace Layout
 				outlines[s] = outline.ToArray();
 			}
 			return new WorldGroundEdits(settings, lines, pads.ToArray(), steps, outlines);
+		}
+
+		/// Square across a line at one of its points, on the ground
+		public static Vector3 Across(Vector3[] points, int i)
+		{
+			Vector3 along = points[Mathf.Min(i + 1, points.Length - 1)] - points[Mathf.Max(i - 1, 0)];
+			return Vector3.Cross(points[i].normalized, along).normalized;
+		}
+
+		/// How far a railway's earthworks reach to one side of a point, past its bed (m): out from the bed's edge to where a
+		/// cutting's face or a bank's foot first meets the ground, and a metre to spare. The first meeting, so a hill beyond a
+		/// dip isn't cut away with it. Where it hasn't met by the limit, it stops there, as a wall
+		private static float Reach(Vector3 at, Vector3 side, float half, float track, float bankSlope, WorldHeights heights)
+		{
+			float radius = at.magnitude;
+			float Ground(float beyond) => heights.HeightAt((at + side * (half + beyond)).normalized * radius);
+			bool cutting = Ground(0) >= track;
+			float limit = cutting ? RailFaceReach : RailBankReach;
+			for (float past = 0; past < limit; past += ReachStep)
+			{
+				float ground = Ground(past);
+				if (cutting ? ground <= track + past / RailFace : ground >= track - past / bankSlope)
+				{
+					return Mathf.Min(past + 1, limit);
+				}
+			}
+			return limit;
+		}
+
+		/// A side's reach held out to its neighbours along the line, on open track: each point's own, where the hill next to it
+		/// needed more, ended its face in a notch
+		private static void Held(float[] reach, float[] height)
+		{
+			float[] own = (float[])reach.Clone();
+			for (int i = 0; i < reach.Length; i++)
+			{
+				for (int k = Mathf.Max(0, i - ReachHeld); k <= Mathf.Min(reach.Length - 1, i + ReachHeld) && !float.IsNaN(height[i]); k++)
+				{
+					reach[i] = Mathf.Max(reach[i], own[k]);
+				}
+			}
 		}
 
 		/// How far the terraces hold at a point, from 0 on the settlement's outline to 1 once the fade is passed: the
@@ -537,11 +596,13 @@ namespace Layout
 					height = Mathf.Min(height, d <= half ? target : Mathf.Lerp(target, ground, (d - half) / Mathf.Max(0.01f, sides)));
 					continue;
 				}
-				// A cutting's face rises from the bed's edge at the side slope until it meets the ground (as terraced or
-				// channelled), an embankment's falls the same way; a side cut short by its furthest reach stands there as a wall
-				float rise = Mathf.Max(0, d - half) / sideSlope;
+				// A cutting's face rises from the bed's edge until it meets the ground (as terraced or channelled), an embankment
+				// falls in soil's gentler slope and only so far; a face cut short by its furthest reach stands there as a wall
+				float past = Mathf.Max(0, d - half);
+				float rise = past / RailFace;
+				float bank = past <= RailBankReach ? Mathf.Max(height, target - past / sideSlope) : height;
 				// (under a bridge the ground is only ever cut, so the river keeps its channel)
-				float edited = float.IsNaN(target) ? Mathf.Min(height, ceiling + rise) : height > target ? Mathf.Min(height, target + rise) : Mathf.Max(height, target - rise);
+				float edited = float.IsNaN(target) ? Mathf.Min(height, ceiling + rise) : height > target ? Mathf.Min(height, target + rise) : bank;
 				if (d < nearestRailway)
 				{
 					nearestRailway = d;
@@ -549,7 +610,7 @@ namespace Layout
 				}
 			}
 			height = float.IsNaN(railwayHeight) ? height : railwayHeight;
-			height = Mathf.Min(height, BedLimit(point, lines, sideSlope));
+			height = Mathf.Min(height, BedLimit(point, lines));
 			foreach (PadEdit pad in pads)
 			{
 				if (pad.portal)
@@ -558,13 +619,13 @@ namespace Layout
 				}
 			}
 			// (a portal's hill stands behind its wall, beside the line, but never on another stretch's open bed)
-			return Mathf.Min(height, BedLimit(point, lines, sideSlope, false));
+			return Mathf.Min(height, BedLimit(point, lines, false));
 		}
 
 		/// The highest the ground may stand at a point for the railways reaching it, whatever else raised it (a portal's hill
 		/// behind a close neighbour, a junction's pad, a way's seat): a line's bed or the ceiling under its deck, and the
 		/// cutting's face beyond; bores excepted. Infinite where no railway reaches
-		public static float BedLimit(Vector3 point, IEnumerable<LineEdit> lines, float sideSlope, bool faces = true)
+		public static float BedLimit(Vector3 point, IEnumerable<LineEdit> lines, bool faces = true)
 		{
 			float limit = float.PositiveInfinity;
 			foreach (LineEdit line in lines)
@@ -576,7 +637,7 @@ namespace Layout
 				float bed = float.IsNaN(target) ? ceiling : target;
 				if (!float.IsNaN(bed))
 				{
-					limit = Mathf.Min(limit, bed + Mathf.Max(0, d - half) / sideSlope);
+					limit = Mathf.Min(limit, bed + Mathf.Max(0, d - half) / RailFace);
 				}
 			}
 			return limit;
@@ -686,6 +747,13 @@ namespace Layout
 				piece.bore = new bool[n];
 				System.Array.Copy(line.bore, first, piece.bore, 0, n);
 			}
+			if (line.right != null)
+			{
+				piece.right = new float[n];
+				piece.left = new float[n];
+				System.Array.Copy(line.right, first, piece.right, 0, n);
+				System.Array.Copy(line.left, first, piece.left, 0, n);
+			}
 			return piece;
 		}
 
@@ -702,6 +770,9 @@ namespace Layout
 				found.Add(cells.CellAt(p));
 				found.Add(cells.CellAt(p + side * reach));
 				found.Add(cells.CellAt(p - side * reach));
+				// (a cutting can reach further than a cell is wide)
+				found.Add(cells.CellAt(p + side * reach / 2));
+				found.Add(cells.CellAt(p - side * reach / 2));
 			}
 			found.Add(cells.CellAt(a - forward * reach));
 			found.Add(cells.CellAt(b + forward * reach));
@@ -764,6 +835,7 @@ namespace Layout
 				writer.Write(line.points.Length);
 				writer.Write(line.bore != null);
 				writer.Write(line.ceiling != null);
+				writer.Write(line.right != null);
 				for (int i = 0; i < line.points.Length; i++)
 				{
 					writer.Write(line.points[i].x);
@@ -779,6 +851,11 @@ namespace Layout
 					if (line.bore != null)
 					{
 						writer.Write(line.bore[i]);
+					}
+					if (line.right != null)
+					{
+						writer.Write(line.right[i]);
+						writer.Write(line.left[i]);
 					}
 				}
 			}
@@ -821,7 +898,7 @@ namespace Layout
 				throw new InvalidDataException("not a ground edits file");
 			}
 			int version = reader.ReadInt32();
-			if (version != Version)
+			if (version != Version && version != LastOneSided)
 			{
 				throw new InvalidDataException($"ground edits version {version}, expected {Version}: work them out again");
 			}
@@ -837,6 +914,9 @@ namespace Layout
 				line.height = new float[n];
 				line.bore = reader.ReadBoolean() ? new bool[n] : null;
 				line.ceiling = reader.ReadBoolean() ? new float[n] : null;
+				bool bySide = version >= TwoSidedFrom && reader.ReadBoolean();
+				line.right = bySide ? new float[n] : null;
+				line.left = bySide ? new float[n] : null;
 				for (int i = 0; i < n; i++)
 				{
 					line.points[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
@@ -851,6 +931,16 @@ namespace Layout
 					{
 						line.bore[i] = reader.ReadBoolean();
 					}
+					if (bySide)
+					{
+						line.right[i] = reader.ReadSingle();
+						line.left[i] = reader.ReadSingle();
+					}
+				}
+				if (line.railway && !bySide)
+				{
+					line.right = line.sides;
+					line.left = line.sides;
 				}
 				lines[k] = line;
 			}

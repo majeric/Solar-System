@@ -66,7 +66,8 @@ namespace Layout
 		/// The rows as built: paths, crossings and railways keep everything off; water keeps off what can't stand in it
 		/// (bank plants and stones welcome); banks and margins keep off buildings and borders; hedges, walls and fences keep
 		/// off trees and buildings (grass at their foot is fine); plots keep off plants, trees and rocks. A lake keeps
-		/// everything off its water and shore but shore plants, ways too: no other claim keeps a way off, as they cross
+		/// everything off its water and shore but shore plants, ways too: otherwise only what a way can't pass keeps it off,
+		/// as ways cross the rest
 		public static ClaimRule[] DefaultRows()
 		{
 			return new[]
@@ -95,6 +96,7 @@ namespace Layout
 				Row(ClaimKind.LandingPad, All | Occupant.Way),
 				Row(ClaimKind.RailPortal, All | Occupant.Way),
 				Row(ClaimKind.JoinTile, All),
+				Row(ClaimKind.Spine, All | Occupant.Way, Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
 			};
 		}
 
@@ -173,6 +175,15 @@ namespace Layout
 			}
 		}
 
+		/// How far a railway's bed and earthworks reach on a point's side of its line: a cutting on a hillside claims the hill,
+		/// not as much of the valley too
+		private static float Earthworks(CellPiece piece, int i, float along, Vector2 local)
+		{
+			Vector2 at = piece.points[i], forward = piece.points[i + 1] - at;
+			float[] sides = forward.x * (local.y - at.y) - forward.y * (local.x - at.x) > 0 ? piece.editOver : piece.editUnder;
+			return Mathf.Lerp(piece.editHalf[i] + sides[i], piece.editHalf[i + 1] + sides[i + 1], along);
+		}
+
 		/// Whether anything covering a point of a cell (in its frame) keeps this occupant off, asked of the cell's plan:
 		/// the whole cell's claim, its rivers' and railways' strips, its spots, its lanes, the lanes' crossings and
 		/// junctions, the town's paths and their junctions, and its plots. Every claim covering the point is asked, not
@@ -198,7 +209,7 @@ namespace Layout
 					// A railway with its ground edit claims its bed and earthworks (as WorldClaims does), nothing more
 					bool edited = railway && piece.editHalf != null && piece.editSides != null;
 					float half = edited
-						? Mathf.Lerp(piece.editHalf[i] + piece.editSides[i], piece.editHalf[i + 1] + piece.editSides[i + 1], along)
+						? Earthworks(piece, i, along, local)
 						: Mathf.Lerp(piece.widths[i], piece.widths[i + 1], along) / 2;
 					float beyond = edited ? 0 : piece.margin;
 					if (distance <= half && (core & who) != 0 || distance <= half + beyond && distance > half && (margin & who) != 0)

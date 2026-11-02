@@ -28,9 +28,10 @@ namespace Layout
 			File.WriteAllBytes(WorldRoutesBaker.PathFor(bodyName), new WorldRoutes(settings.routes, new Route[0], new int[0], new float[0]).ToBytes());
 			File.WriteAllBytes(WorldCorridorsBaker.PathFor(bodyName), new WorldCorridors(settings.corridors, new Corridor[0], new Node[0]).ToBytes());
 			File.WriteAllBytes(WorldSpecialPlacesBaker.PathFor(bodyName), new WorldSpecialPlaces(settings.specialPlaces, new SpecialPlace[0]).ToBytes());
-			WorldLanes lanes = WorldLanes.Lay(cells, shore, places.Climate, places.Settlements, places.LandUse, null, settings.lanes);
+			WorldClaims spine = StripPlanner.SpineClaims(cells, shore, space, networks, settings.claims);
+			WorldLanes lanes = WorldLanes.Lay(cells, shore, places.Climate, places.Settlements, places.LandUse, null, settings.lanes, null, null, settings.claimRules, spine);
 			File.WriteAllBytes(WorldLanesBaker.PathFor(bodyName), lanes.ToBytes());
-			WorldClaims claims = RingClaims(cells, shore, space, networks, places, lanes, settings.claims);
+			WorldClaims claims = RingClaims(cells, spine, places, lanes, settings.claims);
 			File.WriteAllBytes(WorldClaimsBaker.PathFor(bodyName), claims.ToBytes());
 			return $"{bodyName}: empty rivers, routes, corridors and special places; {claims.Lines.Length} claims with the lanes, in {timer.ElapsedMilliseconds} ms";
 		}
@@ -60,9 +61,8 @@ namespace Layout
 		}
 
 		/// The spine's claims, then what the ring's places take: settled cells whole, and the lanes along their edges
-		private static WorldClaims RingClaims(WorldCells cells, WorldShore shore, RingStrip space, Networks networks, StripPlaces places, WorldLanes lanes, ClaimSettings settings)
+		private static WorldClaims RingClaims(WorldCells cells, WorldClaims spine, StripPlaces places, WorldLanes lanes, ClaimSettings settings)
 		{
-			WorldClaims spine = StripPlanner.SpineClaims(cells, shore, space, networks, settings);
 			List<LineClaim> lines = new List<LineClaim>(spine.Lines);
 			foreach (CellEdge edge in lanes.Edges)
 			{
