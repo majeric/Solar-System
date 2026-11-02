@@ -181,7 +181,7 @@ public sealed class PlanetRenderTiles
 		}
 
 		_skirtDrop = drop;
-		Camera.onPreCull += OnPreCull;
+		CameraEvents.PreCull += OnPreCull;
 	}
 
 	private readonly float _skirtDrop;
@@ -423,7 +423,7 @@ public sealed class PlanetRenderTiles
 
 	public void Dispose()
 	{
-		Camera.onPreCull -= OnPreCull;
+		CameraEvents.PreCull -= OnPreCull;
 		if (_hidden)
 		{
 			Object.Destroy(_hidden);

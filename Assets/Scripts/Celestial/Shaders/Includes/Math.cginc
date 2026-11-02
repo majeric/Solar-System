@@ -1,4 +1,6 @@
+#ifndef PI
 static const float PI = 3.14159265359;
+#endif
 static const float TAU = PI * 2;
 static const float maxFloat = 3.402823466e+38;
 

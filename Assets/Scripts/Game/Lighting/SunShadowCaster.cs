@@ -1,8 +1,9 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// Aims the sun's directional light from the sun at the camera, so its light and shadows fall the right way where the
-/// camera is. Every camera gets its own aim just before it renders (Camera.onPreCull): a review render's camera at
+/// camera is. Every camera gets its own aim just before it renders (CameraEvents.PreCull): a review render's camera at
 /// another planet or a station used to be lit as if the sun shone towards the main camera, 27 degrees off and dark in
 /// its own shadow (2026-10-08). Between renders it follows the main camera, for anything reading the light's direction.
 ///
@@ -10,13 +11,13 @@ using UnityEngine;
 /// (FarSunShadow.cginc), so a body too far off for its shadow's dark core to reach the camera casts none: the point-sun
 /// shadow map put the elevator's base in a hard, black eclipse under Fiery Twin, 500 km away (2026-10-29).
 ///
-/// And it tells the glass how much of the sun a body hides from the camera: transparent surfaces get no shadow maps and
-/// the point sun has none, so the sun's highlight showed in a train's window after sunset (Majeric, 2026-10-31).
+/// And it tells the glass how much of the sun a body hides from the camera: past the shadows' reach nothing stops the sun
+/// but this, so its highlight showed in a train's window after sunset (Majeric, 2026-10-31).
 ///
 /// And it stops the sun at the ground. The planet can't shadow its own night side: shadows end 90 m from the camera, and
 /// the near ground's back faces don't cast, so the sun shone up through it onto whatever faced it, a viaduct's underside
 /// as bright as noon (Majeric, 2026-11-01). A near camera on a planet's night side, so, gets no sun, fading through
-/// dusk; other bodies in its view keep theirs, drawn on a layer only the point sun reaches.
+/// dusk; other bodies in its view keep theirs, drawn on a rendering layer the sun's share reaches.
 public class SunShadowCaster : MonoBehaviour
 {
 	private static readonly int SunShadowFocusId = Shader.PropertyToID("_SunShadowFocus");
@@ -33,13 +34,13 @@ public class SunShadowCaster : MonoBehaviour
 	private const float LowUntil = 1500, HighFrom = 3000;
 	/// A far camera (CameraSplit) starts further out than this (m), and sees only what the sun really reaches
 	private const float FarCameraStart = 1000;
-	/// The point sun's range while it stands in for the directional one: its falloff gone
-	private const float WholeRange = 1e9f;
+	/// The rendering layer only the bodies drawn for a near camera on a night side are on, as well as the default one: the
+	/// only thing the sun's share lights then. The two suns add up to the whole sun there
+	private const uint BodiesLayerMask = 2;
 
 	private CelestialBody _sun;
-	private Light _directional, _point;
+	private Light _directional, _point, _share;
 	private float _directionalIntensity, _pointIntensity, _pointRange;
-	private int _pointMask;
 	private Color _pointColour;
 	private bool _gated;
 	private CelestialBody[] _bodies;
@@ -51,7 +52,7 @@ public class SunShadowCaster : MonoBehaviour
 
 	private void OnEnable()
 	{
-		Camera.onPreCull += Aim;
+		CameraEvents.PreCull += Aim;
 		if (TryGetComponent(out Light sun))
 		{
 			ReachLayers.ApplyShadows(sun);
@@ -61,25 +62,27 @@ public class SunShadowCaster : MonoBehaviour
 		foreach (Light light in lights.GetComponentsInChildren<Light>(true))
 		{
 			ReachLayers.Include(light);
-			if (light.type == LightType.Directional)
+			if (light.type == LightType.Directional && light.shadows != LightShadows.None)
 			{
 				_directional = light;
 				_directionalIntensity = light.intensity;
+				// So the pipeline's main light stays this one, the one with shadows, when the share outshines it at dusk
+				RenderSettings.sun = light;
 			}
 			else if (light.type == LightType.Point)
 			{
 				_point = light;
 				_pointIntensity = light.intensity;
 				_pointRange = light.range;
-				_pointMask = light.cullingMask;
 				_pointColour = light.color;
 			}
 		}
+		MakeShare();
 	}
 
 	private void OnDisable()
 	{
-		Camera.onPreCull -= Aim;
+		CameraEvents.PreCull -= Aim;
 		Ungate();
 	}
 
@@ -102,11 +105,37 @@ public class SunShadowCaster : MonoBehaviour
 		}
 	}
 
+	/// The point sun can't be one here: the Universal pipeline's point lights fall off as the square of the distance, so
+	/// at millions of metres it lights nothing. Its share of the sun comes from a directional light of its own, as much as
+	/// the built-in's falloff gave it at the camera (a directional light can't fall off, but the camera is what counts)
+	private void MakeShare()
+	{
+		if (!_point || _share)
+		{
+			return;
+		}
+		GameObject go = new GameObject("Sun Share");
+		go.transform.SetParent(transform, false);
+		_share = go.AddComponent<Light>();
+		_share.type = LightType.Directional;
+		_share.shadows = LightShadows.None;
+		_share.color = _pointColour;
+		_share.cullingMask = _point.cullingMask;
+		_point.enabled = false;
+	}
+
+	/// The point sun's share at a place: its intensity over its falloff, as the built-in pipeline worked it out
+	private float Share(Vector3 position)
+	{
+		float toSun = (transform.position - position).magnitude / _pointRange;
+		return toSun < 1 ? _pointIntensity / (1 + 25 * toSun * toSun) : 0;
+	}
+
 	/// How far the sun is cut off from a near camera on a body's night side, 0 not at all .. 1 wholly, and that body
 	private float Night(Camera cam, out CelestialBody home)
 	{
 		home = null;
-		if (cam.cameraType != CameraType.Game || cam.nearClipPlane > FarCameraStart || !_sun || !_directional || !_point)
+		if (cam.cameraType != CameraType.Game || cam.nearClipPlane > FarCameraStart || !_sun || !_directional || !_share)
 		{
 			return 0;
 		}
@@ -138,28 +167,34 @@ public class SunShadowCaster : MonoBehaviour
 		return low * (1 - Mathf.SmoothStep(0, 1, day));
 	}
 
-	/// The sun's lights for this camera. By day and for a far camera they stay as they were. The point sun's share goes
-	/// to the directional one as it fades, so a wall turned to the sunset doesn't step down; the point sun, with its
-	/// falloff gone and its mask on the Bodies layer, takes up what the fade leaves, so a moon overhead doesn't change
+	/// The sun's lights for this camera. By day and for a far camera they stay as they were, with the share at its
+	/// strength here. The share goes to the directional light as that fades, so a wall turned to the sunset doesn't step
+	/// down; and the share, on the rendering layer only the bodies drawn here are on, takes up what the fade leaves, so a
+	/// moon overhead doesn't change
 	private void Gate(Camera cam)
 	{
+		if (!_share)
+		{
+			return;
+		}
+		Vector3 eye = cam.transform.position;
+		float share = Share(eye);
 		float night = Night(cam, out CelestialBody home);
 		if (night <= 0)
 		{
 			Ungate();
+			_share.intensity = cam.nearClipPlane > FarCameraStart ? share : share * (1 - SunHidden(eye));
 			return;
 		}
 
 		ShowBodies();
 		_gated = true;
-		float toSun = (transform.position - cam.transform.position).magnitude / _pointRange;
-		float whole = _directionalIntensity + (toSun < 1 ? _pointIntensity / (1 + 25 * toSun * toSun) : 0);
+		float whole = _directionalIntensity + share;
 		_directional.intensity = whole * (1 - night);
 		_directional.enabled = night < 1;
-		_point.range = WholeRange;
-		_point.cullingMask = 1 << ReachLayers.Bodies;
-		_point.color = _directional.color;
-		_point.intensity = whole * night;
+		_share.GetUniversalAdditionalLightData().renderingLayers = BodiesLayerMask;
+		_share.color = _directional.color;
+		_share.intensity = whole * night;
 		DrawBodies(cam, home);
 	}
 
@@ -173,14 +208,12 @@ public class SunShadowCaster : MonoBehaviour
 		_gated = false;
 		_directional.enabled = true;
 		_directional.intensity = _directionalIntensity;
-		_point.range = _pointRange;
-		_point.cullingMask = _pointMask;
-		_point.color = _pointColour;
-		_point.intensity = _pointIntensity;
+		_share.GetUniversalAdditionalLightData().renderingLayers = uint.MaxValue;
+		_share.color = _pointColour;
 	}
 
-	/// The other bodies in the near camera's view, drawn on the Bodies layer for it alone. Their own objects stay on their
-	/// layer: a body's collider is on the same one, and the walkable masks read it
+	/// The other bodies in the near camera's view, drawn again for it alone with the share as their sun. Their own objects
+	/// stay as they are: a body's collider is on the same layer, and the walkable masks read it
 	private void DrawBodies(Camera cam, CelestialBody home)
 	{
 		if (_generators == null || _generators.Length != _bodies.Length)
@@ -209,8 +242,8 @@ public class SunShadowCaster : MonoBehaviour
 			_standIns.Add(renderer);
 			RenderParams draw = new RenderParams(renderer.sharedMaterial)
 			{
-				camera = cam, layer = ReachLayers.Bodies, worldBounds = renderer.bounds, receiveShadows = false,
-				shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On,
+				camera = cam, layer = renderer.gameObject.layer, worldBounds = renderer.bounds, receiveShadows = false,
+				shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, renderingLayerMask = BodiesLayerMask | 1,
 			};
 			Graphics.RenderMesh(draw, filter.sharedMesh, 0, filter.transform.localToWorldMatrix);
 		}

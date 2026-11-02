@@ -322,7 +322,7 @@ public class CrewSync : MonoBehaviour
 		head.localPosition = eyes + mine.transform.localPosition;
 		Light lamp = head.gameObject.AddComponent<Light>();
 		lamp.type = LightType.Spot;
-		lamp.color = mine.color;
+		lamp.color = LampFalloff.Authored(mine);
 		lamp.intensity = mine.intensity;
 		lamp.range = mine.range;
 		lamp.spotAngle = mine.spotAngle;

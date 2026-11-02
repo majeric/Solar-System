@@ -25,13 +25,13 @@ public class PlanetRings : MonoBehaviour
 	private void OnEnable()
 	{
 		body = GetComponent<CelestialBody>();
-		Camera.onPreCull -= UpdateRing;
-		Camera.onPreCull += UpdateRing;
+		CameraEvents.PreCull -= UpdateRing;
+		CameraEvents.PreCull += UpdateRing;
 	}
 
 	private void OnDisable()
 	{
-		Camera.onPreCull -= UpdateRing;
+		CameraEvents.PreCull -= UpdateRing;
 		if (ring)
 		{
 			DestroyImmediate(ring);

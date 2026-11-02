@@ -19,7 +19,7 @@ using UnityEngine.SceneManagement;
 public static class AnimationSheet
 {
 	public const string Astronaut = "Assets/Graphics/Models/Spacesuit (Humanoid).prefab";
-	private static readonly int GlossinessId = Shader.PropertyToID("_Glossiness");
+	private static readonly int GlossinessId = Shader.PropertyToID("_Smoothness");
 
 	private const int HiddenLayer = 31;
 
@@ -584,7 +584,7 @@ public static class AnimationSheet
 		Texture2D chequers = new Texture2D(2, 2) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
 		chequers.SetPixels(new[] { new Color(0.62f, 0.62f, 0.6f), new Color(0.48f, 0.48f, 0.47f), new Color(0.48f, 0.48f, 0.47f), new Color(0.62f, 0.62f, 0.6f) });
 		chequers.Apply();
-		Material material = new Material(Shader.Find("Standard")) { mainTexture = chequers, mainTextureScale = new Vector2(6, 6) };
+		Material material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { mainTexture = chequers, mainTextureScale = new Vector2(6, 6) };
 		material.SetFloat(GlossinessId, 0.1f);
 		floor.GetComponent<MeshRenderer>().sharedMaterial = material;
 		Object.DestroyImmediate(floor.GetComponent<Collider>());

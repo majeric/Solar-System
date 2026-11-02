@@ -82,14 +82,20 @@ public static class SceneCapture
 				Shader.SetGlobalFloat(CameraSplitId, 0);
 			}
 
-			if (split)
+			System.Action shoot = () =>
 			{
-				split.RenderInto(texture);
-			}
-			else
-			{
-				camera.Render();
-			}
+				if (split)
+				{
+					split.RenderInto(texture);
+				}
+				else
+				{
+					camera.Render();
+				}
+			};
+			System.Action detachStars = FadeStarsFor(copy, camera, shoot);
+			shoot();
+			detachStars?.Invoke();
 			RenderTexture.active = texture;
 			var image = new Texture2D(width, height, TextureFormat.RGB24, false);
 			image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
@@ -151,14 +157,20 @@ public static class SceneCapture
 				{ antiAliasing = camera.allowMSAA ? Mathf.Max(1, QualitySettings.antiAliasing) : 1 };
 			camera.targetTexture = texture;
 			var split = copy.GetComponent<CameraSplit>();
-			if (split)
+			System.Action shoot = () =>
 			{
-				split.RenderInto(texture);
-			}
-			else
-			{
-				camera.Render();
-			}
+				if (split)
+				{
+					split.RenderInto(texture);
+				}
+				else
+				{
+					camera.Render();
+				}
+			};
+			System.Action detachStars = FadeStarsFor(copy, camera, shoot);
+			shoot();
+			detachStars?.Invoke();
 			RenderTexture.active = texture;
 			var image = new Texture2D(width, height, TextureFormat.RGB24, false);
 			image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
@@ -176,5 +188,27 @@ public static class SceneCapture
 		{
 			Object.DestroyImmediate(copy);
 		}
+	}
+
+	/// A camera copy gets no star fade of its own: the stars fade behind bright things using the previous frame of the
+	/// camera they follow. Hand the sky this copy's post-processing and render once to fill that picture, then the real
+	/// render fades like the game's
+	private static System.Action FadeStarsFor(GameObject copy, Camera camera, System.Action renderOnce)
+	{
+		StarTest stars = Object.FindFirstObjectByType<StarTest>();
+		CustomPostProcessing post = copy.GetComponent<CustomPostProcessing>();
+		if (!stars || !post)
+		{
+			return null;
+		}
+
+		post.onPostProcessingComplete += stars.Set;
+		StarTest.CaptureCamera = camera;
+		renderOnce();
+		return () =>
+		{
+			post.onPostProcessingComplete -= stars.Set;
+			StarTest.CaptureCamera = null;
+		};
 	}
 }

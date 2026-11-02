@@ -1,0 +1,12 @@
+label s-u-grd-day
+site pad-tansyport
+night False
+bare True
+screen 1920x1080
+api Direct3D11
+fill 2.0 s
+sun at end -0.41
+lights on 28, within 2 km 1
+frame timing True
+pipeline Heliopause URP
+quality Ultra

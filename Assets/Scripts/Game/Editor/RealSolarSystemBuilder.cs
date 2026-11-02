@@ -335,7 +335,7 @@ public static class RealSolarSystemBuilder
 	{
 		string dir = EnsureFolder($"{AssetRoot}/{spec.name}");
 		Color colour = spec.kind == Kind.Earth ? C(0.3f, 0.55f, 0.9f) : spec.colours[spec.colours.Length / 2];
-		Material material = new Material(Shader.Find("Standard")) { color = colour };
+		Material material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
 		AssetDatabase.CreateAsset(material, $"{dir}/Preview.mat");
 		return material;
 	}

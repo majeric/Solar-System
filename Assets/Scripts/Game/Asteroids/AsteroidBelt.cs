@@ -10,7 +10,7 @@ namespace Asteroids
 	/// orbit round the sun (AsteroidOrbit), a function of time, so tens of thousands of them cost no physics. Every frame
 	/// a compute shader (AsteroidBelt.compute) works out where each one is and sorts it by how big it looks: a detailed
 	/// mesh, a coarse mesh, or a lit dot far away; the GPU then draws each pile with one indirect instanced draw
-	/// (Graphics.RenderMeshIndirect). The placing is done for each camera as it's about to draw (Camera.onPreCull): the
+	/// (Graphics.RenderMeshIndirect). The placing is done for each camera as it's about to draw (CameraEvents.PreCull): the
 	/// game camera and its split far camera (which share one placing), a review copy of the game camera anywhere in the
 	/// system, and the Scene view each see the rocks sized and culled for themselves. Behind the rocks, a faint sunlit
 	/// glow is ray-marched through the belt's volume (AsteroidBeltGlow.shader), so from afar the belt reads as a band
@@ -257,12 +257,12 @@ namespace Asteroids
 
 		private void OnEnable()
 		{
-			Camera.onPreCull += OnCameraPreCull;
+			CameraEvents.PreCull += OnCameraPreCull;
 		}
 
 		private void OnDisable()
 		{
-			Camera.onPreCull -= OnCameraPreCull;
+			CameraEvents.PreCull -= OnCameraPreCull;
 		}
 
 		// ---- the belt's layout
@@ -959,7 +959,7 @@ namespace Asteroids
 		}
 
 		/// Places the rocks for a camera and queues its draws. Called for every camera that sees the belt as it's about
-		/// to be culled (Camera.onPreCull), including a copy of the game camera rendered by hand (SceneCapture), so
+		/// to be culled (CameraEvents.PreCull), including a copy of the game camera rendered by hand (SceneCapture), so
 		/// nothing else needs to call it; public for a camera that's rendered some other way. The placing runs on the
 		/// GPU in order with the cameras' drawing, so each camera's draws read its own placing.
 		public void PrepareFor(Camera cam) => PrepareFor(cam, true);

@@ -23,7 +23,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static readonly int DotHueId = Shader.PropertyToID("_DotHue");
 		private static readonly int DotShadeId = Shader.PropertyToID("_DotShade");
 		private static readonly int DotSizeId = Shader.PropertyToID("_DotSize");
-		private static readonly int GlossinessId = Shader.PropertyToID("_Glossiness");
+		private static readonly int GlossinessId = Shader.PropertyToID("_Smoothness");
 		private static readonly int HighMapId = Shader.PropertyToID("_HighMap");
 		private static readonly int LowMapId = Shader.PropertyToID("_LowMap");
 		private static readonly int MapSizeId = Shader.PropertyToID("_MapSize");
@@ -574,7 +574,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				return m;
 			}
-			m = new Material(Shader.Find("Standard")) { color = new Color(0.16f, 0.34f, 0.46f) };
+			m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.16f, 0.34f, 0.46f) };
 			m.SetFloat(GlossinessId, 0.85f);
 			AssetDatabase.CreateAsset(m, path);
 			return m;

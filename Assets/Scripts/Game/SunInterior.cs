@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// Flying into a star: instead of the inside of a hollow shell, a glowing ocean of hot gas all round (SunInterior
 /// shader). The view fades within a few kilometres into the gas's own glow, white-yellow deep down and orange near
-/// the surface, with slow currents rolling past and shafts of brighter light falling from the surface. Runs as the
-/// last image effect on the main camera, and only while the camera is inside a star: the sun, or the red dwarf Ember
+/// the surface, with slow currents rolling past and shafts of brighter light falling from the surface. Drawn last over
+/// the main camera's picture (CameraSplitFeature), and only while the camera is inside a star: the sun, or the red dwarf Ember
 /// (BinaryStar), which is cooler, so its gas glows orange deep down and deep red near the surface.
 [RequireComponent(typeof(Camera))]
 public class SunInterior : MonoBehaviour
@@ -79,12 +79,12 @@ public class SunInterior : MonoBehaviour
 		}
 	}
 
-	private void OnRenderImage(RenderTexture source, RenderTexture destination)
+	/// The material for this frame, ready to draw, or null with nothing to draw
+	public Material Effect()
 	{
 		if (!_material || !_inside)
 		{
-			Graphics.Blit(source, destination);
-			return;
+			return null;
 		}
 
 		bool dwarf = _inside != _sun;
@@ -95,7 +95,7 @@ public class SunInterior : MonoBehaviour
 		_material.SetColor(SurfaceColourId, dwarf ? dwarfSurfaceColour : surfaceColour);
 		_material.SetFloat(BrightnessId, dwarf ? dwarfBrightness : brightness);
 		_material.SetFloat(ChurnId, churn);
-		Graphics.Blit(source, destination, _material);
+		return _material;
 	}
 
 	private void OnDestroy()

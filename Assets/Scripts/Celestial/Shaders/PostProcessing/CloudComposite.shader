@@ -17,6 +17,7 @@ Shader "Hidden/PlanetCloudComposite"
 			#pragma vertex vert_img
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 
 			sampler2D _MainTex;
 			sampler2D _CloudTex;
@@ -26,9 +27,12 @@ Shader "Hidden/PlanetCloudComposite"
 
 			// Edge-aware 3x3 filter of the half-resolution cloud render: smooths out the grain left by the ray march's
 			// per-pixel jitter, while neighbours with very different transmittance (across a cloud's edge) count less,
-			// so edges stay crisp instead of smearing into the background
+			// so edges stay crisp instead of smearing into the background. The march stops at the scene's depth, so a
+			// half-resolution texel across a terrain edge holds a cloud cut at the wrong place for this pixel: neighbours
+			// whose own scene depth differs from this pixel's count less (a bilateral upsample, with no extra target)
 			float4 SampleClouds(float2 uv, out float3 transmittance)
 			{
+				float centreDepth = SceneEyeDepth(uv);
 				float4 centre = tex2D(_CloudTex, uv);
 				float4 sum = centre * 4;
 				float3 transmittanceSum = tex2D(_CloudTransmittance, uv).rgb * 4;
@@ -45,7 +49,9 @@ Shader "Hidden/PlanetCloudComposite"
 						}
 
 						float4 neighbour = tex2D(_CloudTex, uv + float2(x, y) * _CloudTex_TexelSize.xy);
-						float weight = (x == 0 || y == 0 ? 2 : 1) * saturate(1 - abs(neighbour.a - centre.a) * 3);
+						float2 neighbourUv = uv + float2(x, y) * _CloudTex_TexelSize.xy;
+						float depthDifference = abs(SceneEyeDepth(neighbourUv) - centreDepth) / max(centreDepth, 1);
+						float weight = (x == 0 || y == 0 ? 2 : 1) * saturate(1 - abs(neighbour.a - centre.a) * 3) * saturate(1 - depthDifference * 10);
 						sum += neighbour * weight;
 						transmittanceSum += tex2D(_CloudTransmittance, uv + float2(x, y) * _CloudTex_TexelSize.xy).rgb * weight;
 						totalWeight += weight;

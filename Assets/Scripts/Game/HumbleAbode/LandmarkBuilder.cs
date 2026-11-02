@@ -192,13 +192,13 @@ namespace HumbleAbode
 			SolarPanel = array ? array.panel : null;
 			if (!SolarFrame)
 			{
-				SolarFrame = new Material(Shader.Find("Standard")) { name = "Landmark Solar Frame", color = TownGrammar.White };
+				SolarFrame = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Landmark Solar Frame", color = TownGrammar.White };
 				_owned.Add(SolarFrame);
 			}
 
 			if (!SolarPanel)
 			{
-				SolarPanel = new Material(Shader.Find("Standard")) { name = "Landmark Solar Panel", color = new Color(0.10f, 0.18f, 0.35f) };
+				SolarPanel = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Landmark Solar Panel", color = new Color(0.10f, 0.18f, 0.35f) };
 				_owned.Add(SolarPanel);
 			}
 

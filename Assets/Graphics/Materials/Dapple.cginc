@@ -7,7 +7,9 @@
 #define HELIOPAUSE_DAPPLE_INCLUDED
 
 sampler2D _NoiseTex;
+#ifndef DAPPLE_PROPERTIES_DECLARED
 float _NoiseScale, _NoiseScale2, _Dapple, _DotSize, _DotShade, _DotHue, _DotCover;
+#endif
 
 float4 DappleTriplanar(float3 p, float3 n, float scale)
 {

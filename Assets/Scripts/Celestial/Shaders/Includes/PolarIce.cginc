@@ -3,10 +3,12 @@
 // position. Caps cover everything poleward of the ice line; away from the caps, snow lies on high ground above a
 // snow line that comes down towards the poles, meeting the shore at the caps' edge, and slides off steep slopes.
 
+#ifndef POLAR_ICE_PROPERTIES_DECLARED
 float _PolarIce;       // 0 off, 1 on
 float _IceLatitude;    // sine of the latitude where the caps begin
 float _SnowLine;       // height above the shore (0..1 of the way to the highest peaks) where snow lies at the equator
 float4 _IceColour;
+#endif
 
 // objPos: object-space position; height01: 0 at the shore, 1 at the highest peaks; steepness: 0 flat .. 1 steep;
 // noise: -0.5 .. 0.5, to break up the edges

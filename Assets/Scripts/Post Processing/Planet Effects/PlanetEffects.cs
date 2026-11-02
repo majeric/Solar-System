@@ -12,6 +12,9 @@ public class PlanetEffects : PostProcessingEffect
 	private static readonly int CloudTexId = Shader.PropertyToID("_CloudTex");
 	private static readonly int CloudDepthEnabledId = Shader.PropertyToID("cloudDepthEnabled");
 
+	/// Set by the render pass, for it has no Camera.current
+	public static Camera CameraOverride;
+
 	public Shader oceanShader;
 	public Shader atmosphereShader;
 	public bool displayOceans = true;
@@ -41,6 +44,9 @@ public class PlanetEffects : PostProcessingEffect
 
 	/// Number of full-screen planet passes in the last frame (for profiling)
 	public int LastPassCount { get; private set; }
+
+	/// The clouds this frame's materials need drawn first, from inside the frame (CloudEffect.Draw)
+	public List<CloudEffect> PendingClouds { get; } = new();
 	private readonly List<CloudSettings> visibleCloudLayers = new();
 
 	private List<EffectHolder> effectHolders;
@@ -52,6 +58,16 @@ public class PlanetEffects : PostProcessingEffect
 	public override void Render(RenderTexture source, RenderTexture destination)
 	{
 		var materials = GetMaterials();
+		using (var cmd = new UnityEngine.Rendering.CommandBuffer { name = "Planet Clouds" })
+		{
+			foreach (var clouds in PendingClouds)
+			{
+				clouds.Draw(cmd);
+			}
+
+			Graphics.ExecuteCommandBuffer(cmd);
+		}
+
 		CustomPostProcessing.RenderMaterials(source, destination, materials);
 	}
 
@@ -94,6 +110,7 @@ public class PlanetEffects : PostProcessingEffect
 
 		sortDistances.Clear();
 		postProcessingMaterials.Clear();
+		PendingClouds.Clear();
 	}
 
 	/// Forget the planets found so far (call after adding, removing or re-configuring planets in play mode)
@@ -121,7 +138,7 @@ public class PlanetEffects : PostProcessingEffect
 
 		if (effectHolders.Count > 0)
 		{
-			var cam = Camera.current;
+			var cam = CameraOverride ? CameraOverride : Camera.current;
 			// Every planet effect traces rays out from the camera's position, which an orthographic camera (e.g. the
 			// Scene view in Iso mode) doesn't have, so skip them there and show the plain scene instead of garbage
 			if (cam == null || cam.orthographic)
@@ -206,6 +223,7 @@ public class PlanetEffects : PostProcessingEffect
 					if (visibleCloudLayers.Count > 0)
 					{
 						postProcessingMaterials.Add(effectHolder.cloudEffect.Render(effectHolder.generator, visibleCloudLayers, this, cam, effectHolder.gasGiantSettings, showLayers && !layers.liquid, gasHidden));
+						PendingClouds.Add(effectHolder.cloudEffect);
 						cloudsDrawn = true;
 					}
 				}
@@ -247,7 +265,7 @@ public class PlanetEffects : PostProcessingEffect
 		// The air inside spinning habitats (after the planets: a habitat in view is nearer than any planet behind it)
 		if (displayAtmospheres && Application.isPlaying)
 		{
-			var cam = Camera.current;
+			var cam = CameraOverride ? CameraOverride : Camera.current;
 			if (cam != null && !cam.orthographic)
 			{
 				CalculateViewPlanes(cam);

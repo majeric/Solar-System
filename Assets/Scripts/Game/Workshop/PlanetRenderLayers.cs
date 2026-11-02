@@ -21,8 +21,8 @@ public class PlanetRenderLayers : MonoBehaviour
 
 	private void OnEnable()
 	{
-		Camera.onPreCull -= Apply;
-		Camera.onPreCull += Apply;
+		CameraEvents.PreCull -= Apply;
+		CameraEvents.PreCull += Apply;
 	}
 
 	// Right before any camera renders, so the switches hold even when Update doesn't run (edit mode, after a
@@ -61,7 +61,7 @@ public class PlanetRenderLayers : MonoBehaviour
 
 	private void OnDisable()
 	{
-		Camera.onPreCull -= Apply;
+		CameraEvents.PreCull -= Apply;
 		// Leave the planet fully visible when the component is switched off or removed
 		foreach (MeshRenderer meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
 		{

@@ -26,14 +26,9 @@ using UnityEngine;
 /// Geostationary radius: r = (GM / w^2)^(1/3), with GM = g R^2 (Humble Abode: g 12, R 6 km, a 600 s day: 15.8 km).
 public class SpaceElevator : MonoBehaviour
 {
-	private static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
 	private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-	private static readonly int GlossinessId = Shader.PropertyToID("_Glossiness");
-	private static readonly int ModeId = Shader.PropertyToID("_Mode");
 	private static readonly int PlanetCentreId = Shader.PropertyToID("_PlanetCentre");
-	private static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
 	private static readonly int ToSunId = Shader.PropertyToID("_ToSun");
-	private static readonly int ZWriteId = Shader.PropertyToID("_ZWrite");
 
 	public string bodyName = "Humble Abode";
 	[Tooltip("How far past geostationary height the counterweight hangs, as a fraction of the geostationary radius")]
@@ -306,11 +301,11 @@ public class SpaceElevator : MonoBehaviour
 
 	private void Materials()
 	{
-		Shader shader = Shader.Find("Standard");
+		Shader shader = Shader.Find("Universal Render Pipeline/Lit");
 		Material Make(Color c, float gloss, Color? glow = null)
 		{
 			Material m = new Material(shader) { color = c };
-			m.SetFloat(GlossinessId, gloss);
+			UrpMaterials.SetSmoothness(m, gloss);
 			if (glow.HasValue)
 			{
 				m.EnableKeyword("_EMISSION");
@@ -327,18 +322,10 @@ public class SpaceElevator : MonoBehaviour
 		_accent = Make(new Color(0.2f, 0.85f, 0.8f), 0.3f, new Color(0.1f, 0.6f, 0.55f));
 		_seat = Make(new Color(0.30f, 0.72f, 0.82f), 0.3f);
 
-		// See-through glass for the cars and the stations: the Standard shader's Transparent mode (premultiplied, so
-		// the reflections stay bright while the pane lets the view through)
+		// See-through glass for the cars and the stations: premultiplied, so the reflections stay bright while the pane lets
+		// the view through
 		_clear = Make(new Color(0.35f, 0.55f, 0.75f, 0.22f), 0.95f);
-		_clear.SetFloat(ModeId, 3);
-		_clear.SetOverrideTag("RenderType", "Transparent");
-		_clear.SetInt(SrcBlendId, (int)UnityEngine.Rendering.BlendMode.One);
-		_clear.SetInt(DstBlendId, (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-		_clear.SetInt(ZWriteId, 0);
-		_clear.DisableKeyword("_ALPHATEST_ON");
-		_clear.DisableKeyword("_ALPHABLEND_ON");
-		_clear.EnableKeyword("_ALPHAPREMULTIPLY_ON");
-		_clear.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+		UrpMaterials.MakeTransparent(_clear);
 	}
 
 	// ---- building

@@ -40,7 +40,7 @@ public static class BuildingWorkshopSetup
 		floor.name = "Floor";
 		floor.transform.localScale = Vector3.one * 30;
 		floor.transform.position = Vector3.down * 0.05f;
-		var grass = new Material(Shader.Find("Standard")) { color = new Color(0.42f, 0.62f, 0.3f) };
+		var grass = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.42f, 0.62f, 0.3f) };
 		AssetDatabase.CreateAsset(grass, "Assets/Scenes/BuildingWorkshopFloor.mat");
 		floor.GetComponent<MeshRenderer>().sharedMaterial = grass;
 

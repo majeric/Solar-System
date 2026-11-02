@@ -19,6 +19,7 @@ public class SuitColours : MonoBehaviour
 
 	private MaterialPropertyBlock _block;
 	private static readonly int ColourId = Shader.PropertyToID("_Color");
+	private static readonly int BaseColourId = Shader.PropertyToID("_BaseColor");
 
 	private void OnEnable() => Apply();
 
@@ -39,6 +40,7 @@ public class SuitColours : MonoBehaviour
 				}
 				r.GetPropertyBlock(_block, i);
 				_block.SetColor(ColourId, colour);
+				_block.SetColor(BaseColourId, colour);
 				r.SetPropertyBlock(_block, i);
 			}
 		}

@@ -3,8 +3,8 @@ using UnityEngine;
 /// Draws the liquid filling the ship's cabin when the hatch is opened under a sea, in a gas giant or inside a star
 /// (ShipCabin.Flood). The world's ocean and star effects already treat the cabin as inside their medium, but they fade
 /// over the scale of a sea or a star, so across a few metres of cabin they show nothing; this fades over metres, in
-/// the colour of whatever came in (CabinFlood shader). Runs as an image effect on the main camera while it's in a
-/// flooded cabin.
+/// the colour of whatever came in (CabinFlood shader). Drawn over the main camera's picture while it's in a flooded
+/// cabin (CameraSplitFeature).
 [RequireComponent(typeof(Camera))]
 public class CabinFlood : MonoBehaviour
 {
@@ -48,15 +48,15 @@ public class CabinFlood : MonoBehaviour
 		}
 	}
 
-	private void OnRenderImage(RenderTexture source, RenderTexture destination)
+	/// The material for this frame, ready to draw, or null with nothing to draw
+	public Material Effect()
 	{
 		ShipCabin cabin = ShipCabin.Instance;
 		Ship ship = cabin ? cabin.Ship : null;
 		bool inCabin = cabin && cabin.Flood > 0.001f && ((ship && ship.IsPiloted) || cabin.ContainsRendered(transform.position));
 		if (!_material || !inCabin)
 		{
-			Graphics.Blit(source, destination);
-			return;
+			return null;
 		}
 
 		Surroundings.Conditions with = cabin.FloodedWith;
@@ -65,7 +65,7 @@ public class CabinFlood : MonoBehaviour
 		_material.SetFloat(VisibilityId, visibility);
 		_material.SetFloat(AmountId, cabin.Flood);
 		_material.SetFloat(TintId, tint);
-		Graphics.Blit(source, destination, _material);
+		return _material;
 	}
 
 	/// The colour of what's in the cabin, and how far one sees through it

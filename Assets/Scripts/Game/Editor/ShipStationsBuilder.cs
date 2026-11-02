@@ -278,7 +278,7 @@ public static class ShipStationsBuilder
 			{
 				continue;
 			}
-			Material material = hull ? new Material(hull) : new Material(Shader.Find("Standard"));
+			Material material = hull ? new Material(hull) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
 			material.color = colour;
 			if (emission != Color.black)
 			{

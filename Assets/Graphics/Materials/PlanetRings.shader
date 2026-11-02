@@ -23,8 +23,11 @@ Shader "Celestial/Planet Rings"
 		CGINCLUDE
 		#include "UnityCG.cginc"
 
-		float4 _InnerColour, _OuterColour;
+		// All the material's properties in one UnityPerMaterial block, for the SRP Batcher (_Color is the orbit line's, unused here)
+		CBUFFER_START(UnityPerMaterial)
+		float4 _Color, _InnerColour, _OuterColour;
 		float _Opacity, _GapPosition, _GapWidth, _BandSeed, _Brightness;
+		CBUFFER_END
 
 		float hash1(float n)
 		{
@@ -53,7 +56,7 @@ Shader "Celestial/Planet Rings"
 
 		Pass
 		{
-			Tags { "LightMode" = "ForwardBase" }
+			// No LightMode: the Universal pipeline never draws a ForwardBase pass, and this one is unlit
 			Cull Off
 			ZWrite Off
 			Blend SrcAlpha OneMinusSrcAlpha

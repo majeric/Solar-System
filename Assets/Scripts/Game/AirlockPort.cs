@@ -499,7 +499,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 	private void Build(Material white, Material glass, Material dark)
 	{
-		Shader shader = Shader.Find("Standard");
+		Shader shader = Shader.Find("Universal Render Pipeline/Lit");
 		_lamp = new Material(shader) { color = new Color(0.9f, 0.9f, 0.9f) };
 		_lamp.EnableKeyword("_EMISSION");
 		_lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;

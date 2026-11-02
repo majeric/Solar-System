@@ -1,4 +1,4 @@
-﻿
+
 Shader "Celestial/Earth"
 {
 	Properties
@@ -91,308 +91,189 @@ Shader "Celestial/Earth"
 	}
 	SubShader
 	{
-		Tags { "RenderType"="Opaque" }
+		Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
 		LOD 200
 
-		CGPROGRAM
+		HLSLINCLUDE
+		#pragma target 4.5
+		#pragma multi_compile_instancing
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-		// Physically based Standard lighting model, and enable shadows on all light types
-		// (addshadow: the shadow and depth passes run vert too, so a hidden cell casts nothing)
-		#pragma surface surf Standard fullforwardshadows vertex:vert noambient addshadow
-		#pragma target 3.5
+		CBUFFER_START(UnityPerMaterial)
+			float2 heightMinMax;
+			float bodyScale, oceanLevel;
+			float _PolarIce, _IceLatitude, _SnowLine;
+			float4 _IceColour;
+			float _CellHiding;
+			float4 _HiddenCells_TexelSize, _CoastMap_TexelSize;
+			float4 _ShoreLow, _ShoreHigh, _FlatLowA, _FlatHighA, _FlatLowB, _FlatHighB, _FlatLowC, _FlatHighC;
+			float _BiomeLatitude, _BiomeBlend, _BiomeNoise;
+			float _RainBase, _RainEquatorWidth, _RainFrontLatitude, _RainFrontWidth, _DryStrength, _DryNoise;
+			float _HasCoastMap, _CoastReach, _CoastDamp;
+			float _FlatColBlend, _FlatColBlendNoise, _DappleFill, _ShoreHeight, _ShoreBlend, _MaxFlatHeight;
+			float4 _SteepLow, _SteepHigh;
+			float _SteepBands, _SteepBandStrength, _SteepnessThreshold, _FlatToSteepBlend, _FlatToSteepNoise;
+			float _UseSnowyPoles;
+			float4 _SnowCol;
+			float _SnowLongitude, _SnowBlend, _SnowSpecular, _SnowHighlight, _SnowNoiseA, _SnowNoiseB;
+			float _NoiseScale, _NoiseScale2;
+			float4 _FresnelCol;
+			float _FresnelStrengthNear, _FresnelStrengthFar, _FresnelPow, _Glossiness, _Metallic;
+			float4 _TestParams;
+		CBUFFER_END
 
-		#include "../Includes/Triplanar.cginc"
+		sampler2D _HiddenCells, _CoastMap, _NoiseTex;
+
+		#define POLAR_ICE_PROPERTIES_DECLARED
 		#include "../Includes/Math.cginc"
+		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/PolarIce.cginc"
 		#include "../Includes/FarSunShadow.cginc"
+		#include "../Includes/EarthSurface.hlsl"
 
-		float4 _TestParams;
-		float4 _FresnelCol;
-		float _FresnelStrengthNear;
-		float _FresnelStrengthFar;
-		float _FresnelPow;
-		float bodyScale;
-		float _CellHiding;
-		sampler2D _HiddenCells;
-		float4 _HiddenCells_TexelSize;
-
-		struct Input
+		struct Attributes
 		{
-			float2 uv_MainTex;
-			float3 worldPos;
-			float4 terrainData;
-			float3 vertPos;
-			float3 normal;
-			float4 tangent;
-			float fresnel;
+			float4 positionOS : POSITION;
+			float3 normalOS : NORMAL;
+			float4 uv0 : TEXCOORD0;
+			float4 uv3 : TEXCOORD3;
+			UNITY_VERTEX_INPUT_INSTANCE_ID
 		};
 
-		void vert (inout appdata_full v, out Input o)
+		// A hidden cell's vertex (uv3.x is its cell plus one; 0 for none) moves to the centre: its triangles, whose
+		// corners are all that cell's, fold to nothing and are not drawn
+		float4 FoldedPosition(Attributes v)
 		{
-			UNITY_INITIALIZE_OUTPUT(Input, o);
-			FoldFarSunShadow(v.vertex);
-			// A hidden cell's vertex (uv3.x is its cell plus one; 0 for none) moves to the centre: its triangles,
-			// whose corners are all that cell's, fold to nothing and are not drawn
-			if (_CellHiding > 0.5 && v.texcoord3.x > 0.5)
+			float4 p = v.positionOS;
+			if (_CellHiding > 0.5 && v.uv3.x > 0.5)
 			{
-				float c = v.texcoord3.x - 1;
+				float c = v.uv3.x - 1;
 				float width = _HiddenCells_TexelSize.z;
 				float row = floor((c + 0.5) / width);
 				float2 uv = (float2(c - row * width, row) + 0.5) * _HiddenCells_TexelSize.xy;
 				if (tex2Dlod(_HiddenCells, float4(uv, 0, 0)).r > 0.5)
 				{
-					v.vertex = float4(0, 0, 0, 1);
+					p = float4(0, 0, 0, 1);
 				}
 			}
-			o.vertPos = v.vertex;
-			o.normal = v.normal;
-			o.terrainData = v.texcoord;
-			o.tangent = v.tangent;
-
-			// Fresnel (fade out when close to body)
-			float3 worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
-			float3 bodyWorldCentre = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
-			float camRadiiFromSurface = (length(bodyWorldCentre - _WorldSpaceCameraPos.xyz) - bodyScale) / bodyScale;
-			float fresnelT = smoothstep(0,1,camRadiiFromSurface);
-			float3 viewDir = normalize(worldPos - _WorldSpaceCameraPos.xyz);
-			float3 normWorld = normalize(mul(unity_ObjectToWorld, float4(v.normal,0)));
-			float fresStrength = lerp(_FresnelStrengthNear, _FresnelStrengthFar, fresnelT);
-			o.fresnel = saturate(fresStrength * pow(1 + dot(viewDir, normWorld), _FresnelPow));
+			return p;
 		}
+		ENDHLSL
 
-		// Flat terrain:
-		float4 _ShoreLow;
-		float4 _ShoreHigh;
-
-		float4 _FlatLowA;
-		float4 _FlatHighA;
-		float4 _FlatLowB;
-		float4 _FlatHighB;
-
-		float _BiomeLatitude;
-		float _BiomeBlend;
-		float _BiomeNoise;
-
-		float4 _FlatLowC;
-		float4 _FlatHighC;
-		float _RainBase;
-		float _RainEquatorWidth;
-		float _RainFrontLatitude;
-		float _RainFrontWidth;
-		float _DryStrength;
-		float _DryNoise;
-
-		// How much rain a latitude gets, 0 dry .. 1 wet. Air rises and rains at the equator and again at the polar
-		// front, and sinks dry between them and over the poles: that belt of sinking air near 30 degrees is where
-		// Earth keeps the Sahara, the Arabian, the Kalahari and the Australian deserts. Kept in step with
-		// Climate.Rainfall on the CPU, which the plants read
-		float Rainfall(float latitude)
+		Pass
 		{
-			float equator = exp(-pow(latitude / max(1, _RainEquatorWidth), 2));
-			float front = exp(-pow((latitude - _RainFrontLatitude) / max(1, _RainFrontWidth), 2));
-			return saturate(_RainBase + (1 - _RainBase) * max(equator, front));
-		}
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
 
-		// How far a place lies from the sea, in metres: the baked field (HumbleAbode's CoastMapBaker), its six
-		// cube-sphere faces laid out in a row, a texel a cell. The face and the place on it are found exactly as
-		// CubeSphereGrid.Locate finds them on the CPU, so the ground agrees with the plants standing on it
-		sampler2D _CoastMap;
-		float4 _CoastMap_TexelSize;
-		float _HasCoastMap;
-		float _CoastReach;
-		float _CoastDamp;
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#define _ENVIRONMENTREFLECTIONS_OFF
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
 
-		float CoastMetres(float3 d)
-		{
-			float3 a = abs(d);
-			float3 n, u, v;
-			float face;
-			if (a.x >= a.y && a.x >= a.z)
+			struct Varyings
 			{
-				face = d.x >= 0 ? 0 : 1;
-				n = float3(d.x >= 0 ? 1 : -1, 0, 0);
-				u = float3(0, 0, d.x >= 0 ? -1 : 1);
-				v = float3(0, 1, 0);
-			}
-			else if (a.y >= a.z)
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float3 vertPos : TEXCOORD2;
+				float3 normal : TEXCOORD3;
+				float4 terrainData : TEXCOORD4;
+				float fresnel : TEXCOORD5;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
 			{
-				face = d.y >= 0 ? 2 : 3;
-				n = float3(0, d.y >= 0 ? 1 : -1, 0);
-				u = float3(1, 0, 0);
-				v = float3(0, 0, d.y >= 0 ? -1 : 1);
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				float4 p = FoldedPosition(v);
+				o.vertPos = p.xyz;
+				o.normal = v.normalOS;
+				o.terrainData = v.uv0;
+				o.positionWS = TransformObjectToWorld(p.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+
+				// Fresnel (fade out when close to body)
+				float3 bodyWorldCentre = TransformObjectToWorld(float3(0, 0, 0));
+				float camRadiiFromSurface = (length(bodyWorldCentre - _WorldSpaceCameraPos.xyz) - bodyScale) / bodyScale;
+				float fresnelT = smoothstep(0, 1, camRadiiFromSurface);
+				float3 viewDir = normalize(o.positionWS - _WorldSpaceCameraPos.xyz);
+				float fresStrength = lerp(_FresnelStrengthNear, _FresnelStrengthFar, fresnelT);
+				o.fresnel = saturate(fresStrength * pow(abs(1 + dot(viewDir, o.normalWS)), _FresnelPow));
+				return o;
 			}
-			else
+
+			half4 frag(Varyings i) : SV_Target
 			{
-				face = d.z >= 0 ? 4 : 5;
-				n = float3(0, 0, d.z >= 0 ? 1 : -1);
-				u = float3(d.z >= 0 ? 1 : -1, 0, 0);
-				v = float3(0, 1, 0);
+				UNITY_SETUP_INSTANCE_ID(i);
+				EarthInput input;
+				input.vertPos = i.vertPos;
+				input.normal = i.normal;
+				input.terrainData = i.terrainData;
+				input.fresnel = i.fresnel;
+				EarthOutput s = EarthSurface(input);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), s.albedo, s.metallic, s.smoothness, 0, 1, false);
 			}
-			float across = dot(d, n);
-			float s = atan(dot(d, u) / across) / (PI / 4);
-			float t = atan(dot(d, v) / across) / (PI / 4);
-			// Half a cell in from the face's own border, so the filter never blends one face into the next: a texel of
-			// the whole row is a sixth of a cell of one face
-			float inset = _CoastMap_TexelSize.x * 3;
-			float2 st = clamp(float2(s, t) * 0.5 + 0.5, inset, 1 - inset);
-			return tex2D(_CoastMap, float2((face + st.x) / 6, st.y)).r;
+			ENDHLSL
 		}
 
-		// How wet a place is, 0 dry .. 1 wet: what the circulation brings its latitude, with the sea's damp on top, so
-		// a coast stays green inside the dry belt while the interior goes to sand. Climate.Sample on the CPU does the
-		// same sum for the plants
-		float Wetness(float latitude, float3 d)
+		Pass
 		{
-			float coast = _HasCoastMap > 0.5 ? exp(-CoastMetres(d) / max(1, _CoastReach)) : 0;
-			return saturate(lerp(Rainfall(latitude), 1, coast * _CoastDamp));
+			Name "ShadowCaster"
+			Tags { "LightMode" = "ShadowCaster" }
+			ZWrite On
+			ZTest LEqual
+			ColorMask 0
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#define UNITY_PASS_SHADOWCASTER
+			#include "Assets/Rendering/URP/UrpShadow.hlsl"
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				float4 p = FoldedPosition(v);
+				FoldFarSunShadowCaster(p);
+				return ShadowClipPosition(p.xyz, v.normalOS);
+			}
+
+			half4 frag() : SV_Target
+			{
+				return 0;
+			}
+			ENDHLSL
 		}
 
-		float _FlatColBlend;
-		float _FlatColBlendNoise;
-		float _DappleFill;
-		float _ShoreHeight;
-		float _ShoreBlend;
-		float _MaxFlatHeight;
-
-		// Steep terrain
-		float4 _SteepLow;
-		float4 _SteepHigh;
-		float _SteepBands;
-		float _SteepBandStrength;
-
-		// Flat to steep transition
-		float _SteepnessThreshold;
-		float _FlatToSteepBlend;
-		float _FlatToSteepNoise;
-
-		// Snowy poles
-		float _UseSnowyPoles;
-		float3 _SnowCol;
-		float _SnowLongitude;
-		float _SnowBlend;
-		float _SnowSpecular;
-		float _SnowHighlight;
-		float _SnowNoiseA;
-		float _SnowNoiseB;
-
-		// Other:
-		float _Glossiness;
-		float _Metallic;
-
-		sampler2D _NoiseTex;
-		sampler2D _SnowNormal;
-		float _NoiseScale;
-		float _NoiseScale2;
-	
-
-		// Height data:
-		float2 heightMinMax;
-		float oceanLevel;
-
-
-
-		fixed4 LightingNoLighting(SurfaceOutput s, fixed3 lightDir, fixed atten)
+		Pass
 		{
-			fixed4 c;
-			c.rgb = s.Albedo * 0.8; 
-			c.a = s.Alpha;
-			return c;
+			Name "DepthOnly"
+			Tags { "LightMode" = "DepthOnly" }
+			ZWrite On
+			ColorMask R
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return TransformObjectToHClip(FoldedPosition(v).xyz);
+			}
+
+			half frag(float4 p : SV_POSITION) : SV_Target
+			{
+				return p.z;
+			}
+			ENDHLSL
 		}
-
-		void surf (Input IN, inout SurfaceOutputStandard o)
-		{
-		
-			// Calculate steepness: 0 where totally flat, 1 at max steepness
-			float3 sphereNormal = normalize(IN.vertPos);
-			float steepness = 1 - dot (sphereNormal, IN.normal);
-			steepness = remap01(steepness, 0, 0.65);
-
-			// Calculate heights
-			float terrainHeight = length(IN.vertPos);
-			float shoreHeight = lerp(heightMinMax.x, 1, oceanLevel);
-			float aboveShoreHeight01 = remap01(terrainHeight, shoreHeight, heightMinMax.y);
-			float flatHeight01 = remap01(aboveShoreHeight01, 0, _MaxFlatHeight);
-
-			// Sample noise texture at two different scales
-			float4 texNoise = triplanar(IN.vertPos, IN.normal, _NoiseScale, _NoiseTex);
-			float4 texNoise2 = triplanar(IN.vertPos, IN.normal, _NoiseScale2, _NoiseTex);
-
-			// Flat terrain colour A and B
-			float flatColBlendWeight = Blend(0, _FlatColBlend, (flatHeight01-.5) + (texNoise.b - 0.5) * _FlatColBlendNoise);
-			float3 flatTerrainColA = lerp(_FlatLowA, _FlatHighA, flatColBlendWeight);
-			flatTerrainColA = lerp(flatTerrainColA, (_FlatLowA + _FlatHighA) / 2, texNoise.a);
-			float3 flatTerrainColB = lerp(_FlatLowB, _FlatHighB, flatColBlendWeight);
-			flatTerrainColB = lerp(flatTerrainColB, (_FlatLowB + _FlatHighB) / 2, texNoise.a);
-			float3 flatTerrainColC = lerp(_FlatLowC, _FlatHighC, flatColBlendWeight);
-			flatTerrainColC = lerp(flatTerrainColC, (_FlatLowC + _FlatHighC) / 2, texNoise.a);
-
-			// Biome: the warm palette (A) gives way to the cold one (B) towards the poles. The sine of the latitude
-			// about the spin axis, as PolarIce.cginc takes it, with the noise wobbling the edge so the change is not a
-			// clean ring (Climate.cs wobbles its own bands the same way). It used to blend on _TestParams, which
-			// nothing ever set, so every latitude took the same colour
-			float sinLatitude = abs(normalize(IN.vertPos).y);
-			float biomeWeight = Blend(_BiomeLatitude, _BiomeBlend, sinLatitude + (texNoise.r - 0.5) * _BiomeNoise);
-
-			// The dry belt: warm ground parches where there is no rain to keep it, so the lush palette gives way to the
-			// dry one (C) before the cold one (B) takes over towards the poles. The sea's damp holds a green strip along
-			// the shore inside the belt, which is why Earth's Mediterranean coast is not the Sahara behind it
-			float latitude = degrees(asin(saturate(sinLatitude)));
-			float dryness = saturate((1 - Wetness(latitude, normalize(IN.vertPos))) * _DryStrength + (texNoise.g - 0.5) * _DryNoise);
-			float3 warmTerrainCol = lerp(flatTerrainColA, flatTerrainColC, dryness);
-			float3 flatTerrainCol = lerp(warmTerrainCol, flatTerrainColB, biomeWeight);
-
-			// The dapple above draws a circle towards the palette's middle, so where the height already sits on that
-			// middle (about 210 m up on Humble Abode, the pad's meadows among it) it had nothing to draw and the ground
-			// went flat. There the circles shade the colour instead, fading out as the dapple above takes over
-			float dappleGap = 1 - abs(flatColBlendWeight * 2 - 1);
-			flatTerrainCol *= 1 + (0.54 - texNoise.a) * _DappleFill * dappleGap;
-
-			// Shore
-			float shoreBlendWeight = 1-Blend(_ShoreHeight, _ShoreBlend, flatHeight01);
-			float4 shoreCol = lerp(_ShoreLow, _ShoreHigh, remap01(aboveShoreHeight01, 0, _ShoreHeight));
-			shoreCol = lerp(shoreCol, (_ShoreLow + _ShoreHigh) / 2, texNoise.g);
-			flatTerrainCol = lerp(flatTerrainCol, shoreCol, shoreBlendWeight);
-
-			// Steep terrain colour
-			float3 sphereTangent = normalize(float3(-sphereNormal.z, 0, sphereNormal.x));
-			float3 normalTangent = normalize(IN.normal - sphereNormal * dot(IN.normal, sphereNormal));
-			float banding = dot(sphereTangent, normalTangent) * .5 + .5;
-			banding = (int)(banding * (_SteepBands + 1)) / _SteepBands;
-			banding = (abs(banding - 0.5) * 2 - 0.5) * _SteepBandStrength;
-			float3 steepTerrainCol = lerp(_SteepLow, _SteepHigh, aboveShoreHeight01 + banding);
-			
-			// Flat to steep colour transition
-			float flatBlendNoise = (texNoise2.r - 0.5) * _FlatToSteepNoise;
-			float flatStrength = 1 - Blend(_SteepnessThreshold + flatBlendNoise, _FlatToSteepBlend, steepness);
-			float flatHeightFalloff = 1 - Blend(_MaxFlatHeight + flatBlendNoise, _FlatToSteepBlend, aboveShoreHeight01);
-			flatStrength *= flatHeightFalloff;
-			
-			// Snowy poles
-			float3 snowCol = 0;
-			float snowWeight = 0;
-			float snowLineNoise = IN.terrainData.y * _SnowNoiseA * 0.01 + (texNoise.b-0.5) * _SnowNoiseB * 0.01;
-			snowWeight = Blend(_SnowLongitude, _SnowBlend, abs(IN.vertPos.y + snowLineNoise)) * _UseSnowyPoles;
-			float snowSpeckle = 1 - texNoise2.g * 0.5 * 0.1;
-			snowCol = _SnowCol * lerp (1, _SnowHighlight, aboveShoreHeight01 + banding) * snowSpeckle;
-
-			// Polar ice caps and snow on the peaks, about the spin axis
-			float ice = PolarIceWeight(IN.vertPos, aboveShoreHeight01, steepness, texNoise.b - 0.5);
-			snowCol = lerp(snowCol, _IceColour.rgb * lerp(1, _SnowHighlight, aboveShoreHeight01 + banding) * snowSpeckle, ice);
-			snowWeight = max(snowWeight, ice);
-
-			// Set surface colour
-			float3 compositeCol = lerp(steepTerrainCol, flatTerrainCol, flatStrength);
-			compositeCol = lerp(compositeCol, snowCol, snowWeight);
-			compositeCol = lerp(compositeCol, _FresnelCol, IN.fresnel);
-			o.Albedo = compositeCol;
-
-			// Glossiness
-			float glossiness = dot(o.Albedo, 1) / 3 * _Glossiness;
-			glossiness = max(glossiness, snowWeight * lerp(_SnowSpecular, 0.35, ice));
-			o.Smoothness = glossiness;
-			o.Metallic = _Metallic;
-		}
-		ENDCG
 	}
-	FallBack "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

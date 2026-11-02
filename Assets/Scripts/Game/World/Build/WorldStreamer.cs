@@ -29,7 +29,7 @@ namespace World
 		public const float Claim = 650;
 
 		/// Real lamps lit at night: at most so many, within so far of the camera (m)
-		public const int NearLamps = 12;
+		public const int NearLamps = 200;
 		public const float LampReach = 150;
 
 		private const string PlanResource = "World/HumbleAbodePlan";

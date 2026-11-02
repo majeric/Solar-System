@@ -1,0 +1,404 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Unity.Profiling;
+using UnityEngine;
+
+/// The URP spike's measured route, the same in the built-in and URP versions, in the editor and in a standalone build:
+/// tools/perf-flight/flight.py's fly-over (a pad, 150 m up, 60 m/s, heading 0, 15 degrees down) with the frame's times
+/// and render counters written a row a frame. Standalone: run the player with
+///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeOut folder]
+/// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
+/// In the editor: SpikeFlight.Run("label", night, bare) in play mode.
+/// -spikeBare switches off what the URP spike doesn't port (clouds, aurora, gas giants, bloom and the other effects),
+/// so the built-in can be measured with the same things off.
+public class SpikeFlight : MonoBehaviour
+{
+	public static string Status = "";
+	public static bool Done;
+
+	private string _label = "run", _site = "pad-tansyport", _folder = "Temp/spike";
+	private float _seconds = 90;
+	private int _lamps;
+	private bool _night, _bare, _standalone;
+
+	private PlanetEffects _planets;
+	private string _phase = "-";
+	private readonly StringBuilder _rows = new StringBuilder(1 << 20);
+	private ProfilerRecorder _loop, _draws, _setPass, _batches, _triangles, _shadowCasters;
+	private readonly FrameTiming[] _timing = new FrameTiming[1];
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	private static void FromCommandLine()
+	{
+		string[] args = System.Environment.GetCommandLineArgs();
+		int at = System.Array.IndexOf(args, "-spikeFlight");
+		if (at < 0 || at + 1 >= args.Length)
+		{
+			return;
+		}
+		SpikeFlight run = Make(args[at + 1], System.Array.IndexOf(args, "-spikeNight") >= 0, System.Array.IndexOf(args, "-spikeBare") >= 0);
+		run._standalone = true;
+		int i = System.Array.IndexOf(args, "-spikeSeconds");
+		if (i >= 0)
+		{
+			run._seconds = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeSite");
+		if (i >= 0)
+		{
+			run._site = args[i + 1];
+		}
+		i = System.Array.IndexOf(args, "-spikeLamps");
+		if (i >= 0)
+		{
+			run._lamps = int.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeOut");
+		if (i >= 0)
+		{
+			run._folder = args[i + 1];
+		}
+	}
+
+	public static SpikeFlight Make(string label, bool night, bool bare)
+	{
+		GameObject go = new GameObject("Spike Flight");
+		DontDestroyOnLoad(go);
+		SpikeFlight run = go.AddComponent<SpikeFlight>();
+		run._label = label;
+		run._night = night;
+		run._bare = bare;
+		return run;
+	}
+
+	/// From the editor, in play mode
+	public static string Run(string label, bool night, bool bare, float seconds = 90, string site = "pad-tansyport")
+	{
+		Done = false;
+		SpikeFlight run = Make(label, night, bare);
+		run._seconds = seconds;
+		run._site = site;
+		return "started " + label;
+	}
+
+	private void Say(string what)
+	{
+		Status = _label + ": " + what;
+		Debug.Log("[Spike] " + Status);
+	}
+
+	private IEnumerator Start()
+	{
+		Application.runInBackground = true;
+		QualitySettings.vSyncCount = 0;
+		Application.targetFrameRate = -1;
+		PerfCapture.Enabled = false;
+		RefreshLog.Enabled = Application.isEditor;
+		Directory.CreateDirectory(_folder);
+
+		_loop = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "PlayerLoop", 1);
+		_draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 1);
+		_setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count", 1);
+		_batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count", 1);
+		_triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", 1);
+		_shadowCasters = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Shadow Casters Count", 1);
+
+		// A new game from the menu, unless we are in the world already (play pressed in the game scene)
+		if (_standalone)
+		{
+			Say("menu");
+			while (!Frontend.Instance || Frontend.Instance.CurrentPage == Frontend.Page.Splash)
+			{
+				if (Frontend.Instance)
+				{
+					Frontend.Instance.SendMessage("OnSpikeSkipSplash", SendMessageOptions.DontRequireReceiver);
+				}
+				yield return null;
+			}
+			yield return new WaitForSecondsRealtime(1);
+			typeof(Frontend).GetMethod("StartNewGame", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(Frontend.Instance, null);
+		}
+
+		Say("waiting for the world");
+		float limit = Time.realtimeSinceStartup + 400;
+		while (Time.realtimeSinceStartup < limit && !(Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing && SpaceElevator.Instance && SpaceElevator.Instance.Built))
+		{
+			yield return new WaitForSecondsRealtime(0.5f);
+		}
+		yield return new WaitForSecondsRealtime(5);
+
+		Say("placing");
+		for (int i = 0; i < 40 && !TestSites.Place(_site); i++)
+		{
+			yield return new WaitForSecondsRealtime(3);
+		}
+		Say(TestSites.Report);
+
+		if (_bare)
+		{
+			Bare();
+		}
+
+		// The same sun at the same moment of the turn: on its way down through 0.75 by day, 0.55 of the way to midnight by night
+		Say("waiting for the sun");
+		Time.timeScale = 20;
+		float want = _night ? -0.7f : 0.75f;
+		float last = Sun();
+		float deadline = Time.realtimeSinceStartup + 120;
+		while (Time.realtimeSinceStartup < deadline)
+		{
+			yield return null;
+			float now = Sun();
+			if (last >= want && now < want)
+			{
+				break;
+			}
+			last = now;
+		}
+		Time.timeScale = 1;
+		Say("sun " + Sun().ToString("F2"));
+
+		TestCamera.AboveAstronaut(150, 0, 15);
+		yield return new WaitForSecondsRealtime(2);
+		Say("filling");
+		float t0 = Time.realtimeSinceStartup;
+		yield return new WaitForSecondsRealtime(2);
+		while (Time.realtimeSinceStartup - t0 < 200 && !Settled())
+		{
+			yield return new WaitForSecondsRealtime(0.5f);
+		}
+		float fill = Time.realtimeSinceStartup - t0;
+		yield return new WaitForSecondsRealtime(5);
+
+		if (_lamps > 0)
+		{
+			Lamps(_lamps);
+			yield return new WaitForSecondsRealtime(1);
+		}
+		Shot("pad-150m");
+		yield return new WaitForSecondsRealtime(1);
+		TestCamera.AboveAstronaut(25, 0, 8);
+		yield return new WaitForSecondsRealtime(2);
+		Shot("pad-25m");
+		yield return new WaitForSecondsRealtime(1);
+		TestCamera.AboveAstronaut(150, 0, 15);
+		yield return new WaitForSecondsRealtime(3);
+
+		_phase = "hold";
+		Say("holding");
+		yield return new WaitForSecondsRealtime(15);
+
+		_phase = "fly";
+		Say("flying");
+		TestCamera.Fly(0, _seconds * 60, 60, 150, 15);
+		while (TestCamera.Flying)
+		{
+			yield return null;
+		}
+		_phase = "-";
+		// Written now as well, so a run cut short at its time limit still leaves the flight
+		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
+
+		Say("settling");
+		float t1 = Time.realtimeSinceStartup;
+		while (Time.realtimeSinceStartup - t1 < 60 && !Settled())
+		{
+			yield return new WaitForSecondsRealtime(0.5f);
+		}
+		yield return new WaitForSecondsRealtime(3);
+		Shot("end-of-route");
+		yield return new WaitForSecondsRealtime(1);
+
+		DumpShaders();
+		string head = "frame\tphase\tdt_ms\tcpu_main_ms\tcpu_present_wait_ms\tcpu_render_ms\tgpu_ms\tloop_ms\tdraws\tsetpass\tbatches\ttris\tshadow_casters\n";
+		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), head + _rows);
+		int lights = 0, near = 0;
+		foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+		{
+			if (l.isActiveAndEnabled)
+			{
+				lights++;
+				if (Vector3.Distance(l.transform.position, Camera.main.transform.position) < 2000)
+				{
+					near++;
+				}
+			}
+		}
+		File.WriteAllText(Path.Combine(_folder, _label + ".txt"),
+			$"label {_label}\nsite {_site}\nnight {_night}\nbare {_bare}\nscreen {Screen.width}x{Screen.height}\napi {SystemInfo.graphicsDeviceType}\nfill {fill:F1} s\nsun at end {Sun():F2}\nlights on {lights}, within 2 km {near}\nframe timing {FrameTimingManager.IsFeatureEnabled()}\npipeline {(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name : "built-in")}\nquality {QualitySettings.names[QualitySettings.GetQualityLevel()]}\n");
+		Say("done");
+		Done = true;
+		if (_standalone)
+		{
+			Application.Quit();
+		}
+		Destroy(gameObject);
+	}
+
+	private void OnDestroy()
+	{
+		if (_planets)
+		{
+			_planets.displayClouds = true;
+			_planets.displayGasGiants = true;
+		}
+		_loop.Dispose();
+		_draws.Dispose();
+		_setPass.Dispose();
+		_batches.Dispose();
+		_triangles.Dispose();
+		_shadowCasters.Dispose();
+	}
+
+	private void Update()
+	{
+		if (_phase == "-")
+		{
+			return;
+		}
+		FrameTimingManager.CaptureFrameTimings();
+		uint got = FrameTimingManager.GetLatestTimings(1, _timing);
+		FrameTiming t = got > 0 ? _timing[0] : default;
+		_rows.Append(Time.frameCount).Append('\t').Append(_phase).Append('\t')
+			.Append((Time.unscaledDeltaTime * 1000).ToString("F2")).Append('\t')
+			.Append(t.cpuMainThreadFrameTime.ToString("F2")).Append('\t')
+			.Append(t.cpuMainThreadPresentWaitTime.ToString("F2")).Append('\t')
+			.Append(t.cpuRenderThreadFrameTime.ToString("F2")).Append('\t')
+			.Append(t.gpuFrameTime.ToString("F2")).Append('\t')
+			.Append((_loop.Valid ? _loop.LastValue / 1e6 : 0).ToString("F2")).Append('\t')
+			.Append(_draws.Valid ? _draws.LastValue : 0).Append('\t')
+			.Append(_setPass.Valid ? _setPass.LastValue : 0).Append('\t')
+			.Append(_batches.Valid ? _batches.LastValue : 0).Append('\t')
+			.Append(_triangles.Valid ? _triangles.LastValue : 0).Append('\t')
+			.Append(_shadowCasters.Valid ? _shadowCasters.LastValue : 0).Append('\n');
+	}
+
+	private void Shot(string name)
+	{
+		ScreenCapture.CaptureScreenshot(Path.GetFullPath(Path.Combine(_folder, _label + "-" + name + ".png")));
+	}
+
+	private static bool Settled()
+	{
+		Layout.LayoutEdges e = FindFirstObjectByType<Layout.LayoutEdges>();
+		Layout.LayoutRivers r = FindFirstObjectByType<Layout.LayoutRivers>();
+		Layout.LayoutCellGround g = FindFirstObjectByType<Layout.LayoutCellGround>();
+		return (!g || g.Settled) && (!e || e.Settled) && (!r || r.Settled);
+	}
+
+	/// The sun's height at the ship, -1 midnight .. 1 noon (unity.py sun)
+	private static float Sun()
+	{
+		Vector3 p = Ship.Main.transform.position;
+		CelestialBody near = null, sun = null;
+		float best = float.MaxValue;
+		foreach (CelestialBody b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		{
+			if (b.bodyType == CelestialBody.BodyType.Sun)
+			{
+				sun = b;
+				continue;
+			}
+			float d = (b.Position - p).magnitude - b.radius;
+			if (d < best)
+			{
+				best = d;
+				near = b;
+			}
+		}
+		return near && sun ? Vector3.Dot((p - near.Position).normalized, (sun.Position - p).normalized) : 0;
+	}
+
+	/// A square of test lamps on the ground in view, 25 m apart, for the Forward+ test: not part of the game
+	private static void Lamps(int count)
+	{
+		Camera cam = Camera.main;
+		Vector3 up = cam.transform.parent ? (cam.transform.position - cam.transform.parent.position).normalized : Vector3.up;
+		Vector3 ahead = Vector3.ProjectOnPlane(cam.transform.forward, up).normalized;
+		Vector3 right = Vector3.Cross(up, ahead);
+		int side = Mathf.CeilToInt(Mathf.Sqrt(count));
+		Vector3 centre = cam.transform.position + ahead * 300;
+		for (int i = 0; i < count; i++)
+		{
+			Vector3 at = centre + right * ((i % side - side * 0.5f) * 25) + ahead * ((i / side - side * 0.5f) * 25) + up * 200;
+			if (!Physics.Raycast(at, -up, out RaycastHit hit, 1000))
+			{
+				continue;
+			}
+			GameObject go = new GameObject("Test Lamp " + i);
+			go.transform.SetParent(cam.transform.parent, true);
+			go.transform.position = hit.point + up * 6;
+			Light light = go.AddComponent<Light>();
+			light.type = LightType.Point;
+			light.range = 40;
+			light.intensity = 30;
+			light.color = new Color(1, 0.8f, 0.55f);
+		}
+	}
+
+	/// Which shaders the world is drawing with: renderers (visible now) and every live material (the instanced wild's too)
+	private void DumpShaders()
+	{
+		Dictionary<string, int> renderers = new Dictionary<string, int>();
+		foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+		{
+			if (!r.isVisible)
+			{
+				continue;
+			}
+			foreach (Material m in r.sharedMaterials)
+			{
+				string name = m && m.shader ? m.shader.name : "(none)";
+				renderers.TryGetValue(name, out int n);
+				renderers[name] = n + 1;
+			}
+		}
+		Dictionary<string, int> materials = new Dictionary<string, int>();
+		foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
+		{
+			string name = m.shader ? m.shader.name : "(none)";
+			materials.TryGetValue(name, out int n);
+			materials[name] = n + 1;
+		}
+		StringBuilder sb = new StringBuilder("visible renderers by shader\n");
+		foreach (KeyValuePair<string, int> e in renderers)
+		{
+			sb.Append(e.Value).Append('\t').Append(e.Key).Append('\n');
+		}
+		sb.Append("all materials by shader\n");
+		foreach (KeyValuePair<string, int> e in materials)
+		{
+			sb.Append(e.Value).Append('\t').Append(e.Key).Append('\n');
+		}
+		File.WriteAllText(Path.Combine(_folder, _label + "-shaders.txt"), sb.ToString());
+	}
+
+	/// What the URP spike doesn't port, off
+	private void Bare()
+	{
+		foreach (Camera c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+		{
+			CustomPostProcessing post = c.GetComponent<CustomPostProcessing>();
+			if (!post || post.effects == null)
+			{
+				continue;
+			}
+			List<PostProcessingEffect> kept = new List<PostProcessingEffect>();
+			foreach (PostProcessingEffect effect in post.effects)
+			{
+				if (effect is PlanetEffects planets)
+				{
+					_planets = planets;
+					planets.displayClouds = false;
+					planets.displayGasGiants = false;
+					planets.displayOceans = true;
+					kept.Add(planets);
+				}
+			}
+			post.effects = kept.ToArray();
+			Say("bare: effects " + kept.Count + " on " + c.name);
+		}
+	}
+}

@@ -202,7 +202,7 @@ namespace HumbleAbode
 					mesh.AddPoint(p);
 					top = Mathf.Max(top, p.y);
 				}
-				Color colour = part.material && part.material.HasProperty("_Color") ? part.material.GetColor("_Color") : Color.white;
+				Color colour = !part.material ? Color.white : part.material.HasProperty("_BaseColor") ? part.material.GetColor("_BaseColor") : part.material.HasProperty("_Color") ? part.material.GetColor("_Color") : Color.white;
 				// A vertex-coloured prototype (the code-built bushes and trees: one white material) takes its faces'
 				// colours from its vertices
 				Color[] vertexColours = part.material && part.material.HasProperty("_UseVertexColour") && part.material.GetFloat("_UseVertexColour") > 0.5f ? part.mesh.colors : null;

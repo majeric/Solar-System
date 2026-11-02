@@ -44,7 +44,7 @@ namespace Heliopause.GeometryNodes.Editor
 			if (material == null)
 			{
 				EnsureFolder(Folder);
-				material = new Material(Shader.Find("Standard")) { name = name };
+				material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
 				material.color = colour * 0.3f;
 				material.EnableKeyword("_EMISSION");
 				material.SetColor("_EmissionColor", colour * strength);

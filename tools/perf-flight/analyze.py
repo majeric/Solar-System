@@ -1,58 +1,22 @@
-"""Summarises a flight's .tsv: frames over 30 and 50 ms of PlayerLoop, the worst frame per builder, GC in the slow
-frames, allocation, and the slow builder frames' biggest markers. usage: python tools/perf-flight/analyze.py before [after]"""
-import os
+# Summaries of SpikeFlight's tsv files: python analyze.py folder label ...
+import csv
+import statistics as st
 import sys
-from collections import Counter
 
-HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "Temp", "perf-flight")
-
-
-def load(label):
-    rows = []
-    with open(os.path.join(HERE, label + ".tsv"), encoding="utf-8") as f:
-        next(f)
-        for line in f:
-            if line.startswith("#"):
-                continue
-            p = line.rstrip("\n").split("\t")
-            if len(p) < 9:
-                continue
-            rows.append(dict(frame=int(p[0]), total=float(p[1]), loop=float(p[2]), edges=float(p[3]), ground=float(p[4]),
-                             rivers=float(p[5]), gc=float(p[6]), gcb=float(p[7]), kb=int(p[8]), detail=p[9] if len(p) > 9 else ""))
-    return rows
+folder = sys.argv[1]
 
 
-def summary(label):
-    rows = load(label)
-    n = len(rows)
-    out = [f"== {label}: {n} frames"]
-    loops = sorted(r["loop"] for r in rows)
-    out.append(f"PlayerLoop median {loops[n // 2]:.1f} ms, p99 {loops[int(n * 0.99)]:.1f}, max {loops[-1]:.1f}")
-    out.append(f"frames over 30 ms (PlayerLoop): {sum(r['loop'] > 30 for r in rows)}, over 50 ms: {sum(r['loop'] > 50 for r in rows)}")
-    for b in ("edges", "ground", "rivers"):
-        v = sorted(r[b] for r in rows)
-        out.append(f"{b}: worst {v[-1]:.1f} ms, frames over 4 ms {sum(x > 4 for x in v)}, over 8 ms {sum(x > 8 for x in v)}, mean {sum(v) / n:.2f}")
-    builders = sorted(r["edges"] + r["ground"] + r["rivers"] for r in rows)
-    out.append(f"all builders a frame: worst {builders[-1]:.1f}, p99 {builders[int(n * 0.99)]:.1f}, mean {sum(builders) / n:.2f}")
-    slow = [r for r in rows if r["loop"] > 30]
-    out.append(f"GC.Collect: {sum(r['gc'] > 0 for r in rows)} frames, total {sum(r['gc'] for r in rows):.0f} ms, worst {max(r['gc'] for r in rows):.1f};"
-               f" in the slow frames {sum(r['gc'] for r in slow):.0f} ms over {sum(r['gc'] > 0 for r in slow)} of them; inside builders {sum(r['gcb'] for r in rows):.0f} ms")
-    kb = sorted(r["kb"] for r in rows)
-    out.append(f"allocation a frame: mean {sum(kb) / n:.0f} KB, p90 {kb[int(n * 0.9)]} KB, max {kb[-1]} KB")
-    c = Counter()
-    for r in rows:
-        for part in r["detail"].split(" || ")[0].split(" | ")[1:]:
-            who, _, rest = part.partition(":")
-            for item in rest.split():
-                name, _, ms = item.rpartition("=")
-                c[(who, name)] = max(c[(who, name)], float(ms))
-    names = {"0": "edges", "1": "ground", "2": "rivers"}
-    out.append("biggest markers inside slow builder frames:")
-    for (who, name), ms in sorted(c.items(), key=lambda x: -x[1])[:25]:
-        out.append(f"  {names.get(who, who)}: {name} {ms:.1f}")
-    return "\n".join(out)
+def pct(v, q):
+    v = sorted(v)
+    return v[int(len(v) * q)] if v else 0
 
 
-if __name__ == "__main__":
-    for label in sys.argv[1:]:
-        print(summary(label))
+print('label phase frames fps | dt mean p95 | main mean p95 | render mean | gpu mean p95 | loop mean p95 | >30 >50 | draws setpass batches Mtris')
+for label in sys.argv[2:]:
+    rows = list(csv.DictReader(open(f'{folder}/{label}.tsv'), delimiter='\t'))
+    for phase in ('hold', 'fly'):
+        r = [x for x in rows if x['phase'] == phase]
+        r = r[3:]
+        g = lambda k: [float(x[k]) for x in r]
+        dt, main, ren, gpu, loop = g('dt_ms'), [x for x in g('cpu_main_ms') if x > 0], g('cpu_render_ms'), [x for x in g('gpu_ms') if 0 < x < 1000], g('loop_ms')
+        print(f"{label:18s} {phase:4s} {len(r):5d} {1000 / st.mean(dt):5.0f} | {st.mean(dt):5.1f} {pct(dt, .95):5.1f} | {st.mean(main):5.1f} {pct(main, .95):5.1f} | {st.mean(ren):5.1f} | {st.mean(gpu):5.1f} {pct(gpu, .95):5.1f} | {st.mean(loop):5.1f} {pct(loop, .95):5.1f} | {sum(x > 30 for x in dt):3d} {sum(x > 50 for x in dt):3d} | {st.mean(g('draws')):6.0f} {st.mean(g('setpass')):5.0f} {st.mean(g('batches')):6.0f} {st.mean(g('tris')) / 1e6:5.2f}")
