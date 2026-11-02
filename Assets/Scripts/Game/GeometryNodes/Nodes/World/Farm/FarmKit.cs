@@ -167,6 +167,9 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
+		/// How far an arbour of this depth reaches out from its wall, to keep it inside the block
+		public static float ArbourRoom(float depth, float shade) => shade > 0 ? depth * shade * 1.05f + 0.2f : 0;
+
 		/// A vine arbour along x off a wall at z, its depth by the climate's shade: posts, beams and a green top. Nothing where the
 		/// place isn't warm
 		public static void Arbour(PrismWriter w, float x0, float x1, float z, float y, float depth, float shade, int seed)
@@ -192,10 +195,9 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// A leaning ladder from the ground to a sill, along z
-		public static void Ladder(PrismWriter w, float x, float z, float height, Color colour)
+		/// A ladder leaning in along z from the ground to a sill at z
+		public static void Ladder(PrismWriter w, float x, float z, float height, float lean, Color colour)
 		{
-			float lean = height * 0.35f;
 			foreach (float side in new[] { -0.22f, 0.22f })
 			{
 				Vector3 a = V(x + side, 0, z + lean), b = V(x + side, height, z);

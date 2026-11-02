@@ -39,6 +39,12 @@ namespace Heliopause.GeometryNodes.Editor
 			foreach (FarmForm form in FarmForms.All)
 			{
 				all[form.Name] = Make(form, save);
+				if (save)
+				{
+					GeometryGraph building = all[form.Name];
+					CityGraphs.EnsureFolder(Path.GetDirectoryName(form.LevelsPath)?.Replace('\\', '/'));
+					GeometryNodesExamples.CreateGraphAt(form.LevelsPath, b => LodGraphs.BuildBuildingWithLevels(b, building));
+				}
 			}
 
 			if (save)

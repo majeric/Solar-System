@@ -67,14 +67,15 @@ namespace Heliopause.GeometryNodes
 					WindowZ(d, x, floor + 1.4f, wz, 1, 1, 1.2f, White, Glass);
 				}
 
-				Box(d, -wx, wx, floor, floor + 0.12f, wz, wz + 1.05f, LightWood, BoxSides.Standing | BoxSides.Bottom);
-				Box(d, -wx, wx, floor + 0.9f, floor + 1.02f, wz + 0.95f, wz + 1.05f, wood, BoxSides.Standing);
+				float balcony = Mathf.Min(1.05f, over);
+				Box(d, -wx, wx, floor, floor + 0.12f, wz, wz + balcony, LightWood, BoxSides.Standing | BoxSides.Bottom);
+				Box(d, -wx, wx, floor + 0.9f, floor + 1.02f, wz + balcony - 0.1f, wz + balcony, wood, BoxSides.Standing);
 				for (float x = -wx; x <= wx; x += 0.55f)
 				{
-					QuadZ(d, x - 0.07f, x + 0.07f, floor + 0.12f, floor + 0.9f, wz + 1.03f, 1, DarkWood);
+					QuadZ(d, x - 0.07f, x + 0.07f, floor + 0.12f, floor + 0.9f, wz + balcony - 0.02f, 1, DarkWood);
 				}
 
-				Planter(d, 0, floor + 1.02f, wz + 0.78f, wx * 1.7f, 0.25f, DarkWood, Green);
+				Planter(d, 0, floor + 1.02f, wz + balcony - 0.27f, wx * 1.7f, 0.25f, DarkWood, Green);
 			}
 
 			return ridge + 0.3f;
@@ -108,7 +109,7 @@ namespace Heliopause.GeometryNodes
 					float x = side * hx * (1 - share);
 					float y = Mathf.Lerp(atEave, ridge, share) + Thick;
 					Box(r, x - 0.06f, x + 0.06f, y, y + 0.08f, -hz + 0.2f, hz - 0.2f, DarkWood, BoxSides.Standing);
-					for (float z = -hz + 0.8f; z < hz; z += 1.5f + 0.5f * f.Rnd((int)(z * 7) + side))
+					for (float z = -hz + 0.8f; z < hz - 0.3f; z += 1.5f + 0.5f * f.Rnd((int)(z * 7) + side))
 					{
 						FormKit.Blob(r, V(x, y + 0.14f, z), V(0.24f, 0.13f, 0.26f), Stone, (int)(z * 13) + side);
 					}
@@ -186,9 +187,11 @@ namespace Heliopause.GeometryNodes
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
-			float hx = f.Width / 2, hz = f.Depth / 2;
-			int gables = Mathf.Clamp(Mathf.RoundToInt(f.Width / 4.5f), 2, 5);
-			float half = f.Width / gables / 2;
+			// The turf banks are part of the block: warm places keep them lower
+			float bank = Mathf.Lerp(1.2f, 0.55f, climate.Warmth);
+			float hx = f.Width / 2 - bank, hz = f.Depth / 2 - bank;
+			int gables = Mathf.Clamp(Mathf.RoundToInt(2 * hx / 4.5f), 2, 5);
+			float half = hx / gables;
 			float slope = climate.Pitch(1.05f);
 			float wall = Wall + (f.Storeys - 1) * 2.4f;
 			float highest = 0;
@@ -220,8 +223,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			// The turf banks: back and ends, stone-footed, thick and sloping. Warm places keep them lower
-			float bank = Mathf.Lerp(1.2f, 0.55f, climate.Warmth);
+			// The turf banks: back and ends, stone-footed, thick and sloping
 			BackBanks(parts.Walls, hx, hz, bank, wall, f.Seed);
 			PanelOn(parts.Details, V(-hx * 0.8f, 0.5f, -hz - bank * 0.4f), V(-hx * 0.2f, 0.5f, -hz - bank * 0.4f), V(-hx * 0.2f, wall * 0.8f, -hz - bank * 0.1f), V(-hx * 0.8f, wall * 0.8f, -hz - bank * 0.1f), Panel);
 			return highest + 0.08f;
@@ -270,10 +272,11 @@ namespace Heliopause.GeometryNodes
 			// The door hood through the turf, its stone cheeks and timber lintel
 			PrismWriter d = parts.Details;
 			float front = hz * 0.72f;
-			Box(d, -1.3f, -0.8f, 0, 2.2f, front, hz + 0.1f, Stone);
-			Box(d, 0.8f, 1.3f, 0, 2.2f, front, hz + 0.1f, Stone);
-			Box(d, -1.4f, 1.4f, 2.2f, 2.55f, front, hz + 0.2f, DarkWood, BoxSides.Standing | BoxSides.Bottom);
-			RoofZ(d, 0, (front + hz) / 2, 1.5f, (hz - front) / 2 + 0.2f, 2.55f, 3.2f, Turf, DarkWood);
+			float hood = hz - 0.25f;
+			Box(d, -1.3f, -0.8f, 0, 2.2f, front, hood + 0.1f, Stone);
+			Box(d, 0.8f, 1.3f, 0, 2.2f, front, hood + 0.1f, Stone);
+			Box(d, -1.4f, 1.4f, 2.2f, 2.55f, front, hood + 0.2f, DarkWood, BoxSides.Standing | BoxSides.Bottom);
+			RoofZ(d, 0, (front + hood) / 2, 1.5f, (hood - front) / 2 + 0.2f, 2.55f, 3.2f, Turf, DarkWood);
 			QuadZ(d, -0.8f, 0.8f, 0, 2.2f, front + 0.3f, 1, DarkWood);
 			return rise + 0.6f;
 		}
@@ -292,7 +295,7 @@ namespace Heliopause.GeometryNodes
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
-			float hx = Mathf.Min(f.Width, f.Depth) * 0.36f, hz = hx * 0.86f;
+			float hx = Mathf.Min(f.Width, f.Depth) * 0.3f, hz = hx * 0.86f;
 			float over = climate.Eaves(0.28f);
 			FormKit.Cylinder(parts.Walls, V(0, 0, 0), 0.32f, Leg, 8, DarkWood, 0.24f, false);
 			Box(parts.Walls, -hx - 0.1f, hx + 0.1f, Leg, Leg + 0.16f, -hz - 0.1f, hz + 0.1f, LightWood, BoxSides.All);
@@ -308,7 +311,7 @@ namespace Heliopause.GeometryNodes
 			parts.Walls.Polygon(new[] { V(hx, eave, -hz), V(-hx, eave, -hz), V(0, eave + rise, -hz) }, Vector3.back, logs);
 			RoofZ(parts.Roof, 0, 0, hx + over, hz + over, eave - over * 0.3f, eave + rise + 0.1f, Turf, DarkWood);
 			QuadZ(parts.Details, -0.42f, 0.42f, y + 0.1f, y + 1.3f, hz + 0.12f, 1, Tar);
-			Ladder(parts.Details, 0.1f, hz + 0.2f, y, DarkWood);
+			Ladder(parts.Details, 0.1f, hz + 0.2f, y, Mathf.Max(0.1f, f.Depth / 2 - hz - 0.25f), DarkWood);
 			return eave + rise + 0.1f;
 		}
 	}

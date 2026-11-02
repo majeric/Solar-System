@@ -15,11 +15,11 @@ namespace Heliopause.GeometryNodes
 		protected override float DefaultWidth => 24;
 		protected override float DefaultDepth => 20;
 
-		private const float Wall = 0.5f, CourtWall = 3.1f, RangeHeight = 3.8f, Storey = 3.1f;
+		private const float Wall = 0.5f, CourtWall = 3.1f, RangeHeight = 3.8f, Storey = 3.1f, Overhang = 0.3f;
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
-			float hx = f.Width / 2, hz = f.Depth / 2;
+			float hx = f.Width / 2 - Overhang, hz = f.Depth / 2 - Overhang;
 			PrismWriter w = parts.Walls;
 			float rangeDepth = Mathf.Clamp(f.Depth * 0.3f, 4, 6.5f);
 			float sideDepth = Mathf.Clamp(f.Width * 0.22f, 3.5f, 5.5f);
@@ -132,27 +132,29 @@ namespace Heliopause.GeometryNodes
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
-			int cones = Mathf.Clamp(Mathf.RoundToInt(f.Width / (f.Depth * 0.9f)), 1, 4);
+			float room = ArbourRoom(1.8f, climate.Shade);
+			float depth = f.Depth - room, cz = -room / 2;
+			int cones = Mathf.Clamp(Mathf.RoundToInt(f.Width / (depth * 0.9f)), 1, 4);
 			float pitch = climate.Pitch(1.15f);
 			float top = 0;
 			for (int k = 0; k < cones; k++)
 			{
 				float share = cones == 1 ? 0 : Mathf.Lerp(-1, 1, k / (float)(cones - 1));
 				float big = k == (cones - 1) / 2 ? 1 : 0.84f + 0.1f * f.Rnd(k);
-				float radius = Mathf.Min(f.Width / cones / 2, f.Depth / 2) * big;
+				float radius = Mathf.Min(f.Width / cones / 2, depth / 2) * big;
 				float x = share * (f.Width / 2 - radius);
-				FormKit.Cylinder(parts.Walls, V(x, 0, 0), radius, Drum, 12, Lime, radius * 0.96f, false);
+				FormKit.Cylinder(parts.Walls, V(x, 0, cz), radius, Drum, 12, Lime, radius * 0.96f, false);
 				if (k + 1 < cones)
 				{
 					float next = cones == 1 ? 0 : Mathf.Lerp(-1, 1, (k + 1) / (float)(cones - 1)) * (f.Width / 2 - radius);
-					Box(parts.Walls, x, next, 0, Drum * 0.7f, -radius * 0.5f, radius * 0.5f, Lime);
+					Box(parts.Walls, x, next, 0, Drum * 0.7f, cz - radius * 0.5f, cz + radius * 0.5f, Lime);
 				}
 
 				float height = radius * pitch;
-				Cone(parts.Roof, V(x, Drum, 0), radius * 0.98f, height, 7, new Color(0.56f, 0.55f, 0.52f), White, f.Seed + k);
+				Cone(parts.Roof, V(x, Drum, cz), radius * 0.98f, height, 7, new Color(0.56f, 0.55f, 0.52f), White, f.Seed + k);
 				top = Mathf.Max(top, Drum + height + 0.7f);
-				DoorZ(parts.Details, x, radius * 0.98f, 0.9f, 1.8f, DarkWood);
-								Arbour(parts.Details, x - 1, x + 1, radius * 0.96f, 2.1f, 1.8f, climate.Shade, f.Seed + k);
+				DoorZ(parts.Details, x, cz + radius * 0.98f, 0.9f, 1.8f, DarkWood);
+								Arbour(parts.Details, x - 1, x + 1, cz + radius * 0.96f, 2.1f, 1.8f, climate.Shade, f.Seed + k);
 			}
 
 			return top;
@@ -172,28 +174,29 @@ namespace Heliopause.GeometryNodes
 		{
 			int vaults = Mathf.Clamp(Mathf.RoundToInt(f.Width / 5), 2, 5);
 			float half = f.Width / vaults / 2;
-			float hz = f.Depth / 2;
+			float room = ArbourRoom(2.4f, climate.Shade);
+			float back = -f.Depth / 2, front = f.Depth / 2 - room - 0.05f;
 			float rise = half * climate.Pitch(0.95f);
 			const float Spring = 1.6f;
 			for (int v = 0; v < vaults; v++)
 			{
 				float x = -f.Width / 2 + half * (2 * v + 1);
-				Box(parts.Walls, x + half - 0.25f, x + half + 0.25f, 0, Spring, -hz, hz, FormKit.Sand, v == vaults - 1 ? BoxSides.None : BoxSides.Standing);
-				Vault(parts.Roof, x, half, hz, Spring, rise, f.Seed + v);
-				Mouth(parts.Details, x, half, hz, Spring, rise);
+				Box(parts.Walls, x + half - 0.25f, x + half + 0.25f, 0, Spring, back, front, FormKit.Sand, v == vaults - 1 ? BoxSides.None : BoxSides.Standing);
+				Vault(parts.Roof, x, half, back, front, Spring, rise, f.Seed + v);
+				Mouth(parts.Details, x, half, front, Spring, rise);
 			}
 
 			foreach (int end in new[] { -1, 1 })
 			{
-				QuadX(parts.Walls, -hz, hz, 0, Spring, end * f.Width / 2, end, FormKit.Sand);
+				QuadX(parts.Walls, back, front, 0, Spring, end * f.Width / 2, end, FormKit.Sand);
 			}
 
-			QuadZ(parts.Walls, -f.Width / 2, f.Width / 2, 0, Spring, -hz, -1, FormKit.Sand);
-			Arbour(parts.Details, -f.Width / 2 + 0.3f, f.Width / 2 - 0.3f, hz, 2.3f, 2.4f, climate.Shade, f.Seed);
+			QuadZ(parts.Walls, -f.Width / 2, f.Width / 2, 0, Spring, back, -1, FormKit.Sand);
+			Arbour(parts.Details, -f.Width / 2 + 0.3f, f.Width / 2 - 0.3f, front, 2.3f, 2.4f, climate.Shade, f.Seed);
 			return Spring + rise;
 		}
 
-		private static void Vault(PrismWriter w, float x, float half, float hz, float spring, float rise, int seed)
+		private static void Vault(PrismWriter w, float x, float half, float back, float front, float spring, float rise, int seed)
 		{
 			const int n = 8;
 			for (int k = 0; k < n; k++)
@@ -202,16 +205,16 @@ namespace Heliopause.GeometryNodes
 				Vector3 p = V(x + Mathf.Cos(a0) * half, spring + Mathf.Sin(a0) * rise, 0), q = V(x + Mathf.Cos(a1) * half, spring + Mathf.Sin(a1) * rise, 0);
 				Vector3 normal = new Vector3((p.x + q.x) / 2 - x, ((p.y + q.y) / 2 - spring) * half / rise, 0);
 				Color shade = Tone(FormKit.Sand, 0.96f + 0.08f * Hash(seed, k));
-				w.Polygon(new[] { p + Vector3.forward * hz, p - Vector3.forward * hz, q - Vector3.forward * hz, q + Vector3.forward * hz }, normal, shade);
+				w.Polygon(new[] { p + Vector3.forward * front, p + Vector3.forward * back, q + Vector3.forward * back, q + Vector3.forward * front }, normal, shade);
 			}
 
-			foreach (int end in new[] { -1, 1 })
+			foreach (float end in new[] { back, front })
 			{
 				List<Vector3> face = new List<Vector3>();
 				for (int k = 0; k <= n; k++)
 				{
 					float a = Mathf.PI * k / n;
-					face.Add(V(x + Mathf.Cos(a) * half, spring + Mathf.Sin(a) * rise, end * hz));
+					face.Add(V(x + Mathf.Cos(a) * half, spring + Mathf.Sin(a) * rise, end));
 				}
 
 				w.Polygon(face, new Vector3(0, 0, end), Lime);
@@ -219,10 +222,10 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// The arched mouth, dark behind a white reveal
-		private static void Mouth(PrismWriter d, float x, float half, float hz, float spring, float rise)
+		private static void Mouth(PrismWriter d, float x, float half, float front, float spring, float rise)
 		{
-			ArchZ(d, x, 0, half * 1.7f, spring + rise * 0.82f, hz + 0.02f, 1, White);
-			ArchZ(d, x, 0, half * 1.4f, spring + rise * 0.72f, hz + 0.04f, 1, FormKit.Opening);
+			ArchZ(d, x, 0, half * 1.7f, spring + rise * 0.82f, front + 0.02f, 1, White);
+			ArchZ(d, x, 0, half * 1.4f, spring + rise * 0.72f, front + 0.04f, 1, FormKit.Opening);
 		}
 	}
 }

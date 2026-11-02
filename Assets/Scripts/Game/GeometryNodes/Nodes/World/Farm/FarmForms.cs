@@ -20,6 +20,10 @@ namespace Heliopause.GeometryNodes
 
 		/// The graph, for GameAssets.Load
 		public string Path => $"{FarmForms.Root}/{Province}/Farm/{Name}.asset";
+
+		/// The same building with its far levels (LodGraphs): near, then simplified from 120 m, a massing block from 300 m. Its
+		/// meshes carry Level 0, 1 and 2 and the inputs are the same
+		public string LevelsPath => $"{FarmForms.Root}/{Province}/Farm/Levels/{Name}.asset";
 	}
 
 	/// Humble Abode's farm buildings by province and role. Each graph takes Width, Depth, Storeys, Seed, Warmth and Wetness (0 to
@@ -47,6 +51,40 @@ namespace Heliopause.GeometryNodes
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Turf Byre", Node = "World/Turf Byre", Width = 11, Depth = 11, Storeys = 1 },
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Njalla", Node = "World/Njalla", Width = 5, Depth = 5, Storeys = 1 },
 		};
+
+		/// The province of each of the layout's regions on Humble Abode, by number, ranked from their land and farm cells as the
+		/// provinces' characters are (Regions.bytes, Climate.bytes, 2026-11-02): Wintermarch the coldest, Carrowmoor the higher of
+		/// the two temperate regions, Saltmere the low wet coast, Dryfield the great warm dry interior, Appleforth the lower
+		/// temperate one, Thwaite the wettest and hilliest. Holds for the regions as baked: growing them again means reading it again
+		public static readonly string[] RegionProvinces = { "Wintermarch", "Carrowmoor", "Saltmere", "Dryfield", "Appleforth", "Thwaite" };
+
+		/// A layout region's province, or null for the ice caps and the open sea (WorldRegions.International, OpenSea)
+		public static string ProvinceOfRegion(int region) => region >= 0 && region < RegionProvinces.Length ? RegionProvinces[region] : null;
+
+		/// What suits Fair Weather's brief among the forms: white walls, curves and planted roofs, no timber, thatch or tar. Not
+		/// tuned for the ring yet
+		private static readonly string[] OnTheRing = { "Masseria", "Trullo Store", "Vault Byre", "Turf Byre", "Kura" };
+
+		/// The climate the ring's farms are built for, always: mild, kept watered, warm enough for a vine
+		public const float RingWarmth = 0.65f, RingWetness = 0.4f;
+
+		/// The ring's buildings of a role, in order
+		public static List<FarmForm> OnRing(FarmRole role)
+		{
+			List<FarmForm> found = new List<FarmForm>();
+			foreach (string name in OnTheRing)
+			{
+				foreach (FarmForm form in All)
+				{
+					if (form.Name == name && form.Role == role)
+					{
+						found.Add(form);
+					}
+				}
+			}
+
+			return found;
+		}
 
 		/// A province's buildings of a role, in order; none for a province that isn't one of the six
 		public static List<FarmForm> Of(string province, FarmRole role)
