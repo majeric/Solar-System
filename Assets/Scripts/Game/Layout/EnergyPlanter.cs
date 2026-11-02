@@ -10,6 +10,12 @@ namespace Layout
 	/// a reloaded body reaches only public members, and the woods plan on workers, so it stays off the main thread
 	public static class EnergyPlanter
 	{
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+		/// Named so that this assembly references the code reload's runtime: the attribute lives in an assembly of its own, the
+		/// compiler drops a reference nothing uses, and without it the method is never woven (a warning in the editor's log)
+		public static readonly Type Runtime = typeof(CodeReloadRegistry);
+#endif
+
 		/// Kerr's seeding alone, over the whole cell: every rule is in Can Grow, so it grows round them, and what it grows
 		/// stands as it fell, jittered in its lattice square, its species by seed
 		[CodeReload(RequireMainThread = false)]
