@@ -17,6 +17,71 @@ namespace Layout
 		public static readonly Type Runtime = typeof(CodeReloadRegistry);
 #endif
 
+		/// A solar garden's panels, many copies of one flower gathered by Kerr's seeding over a coarse lattice, so they fall in
+		/// loose patches with ground between them. The rules and the cell's edge are in Can Grow; the oldest panels stand
+		/// first, and one that would touch its neighbour's head doesn't stand. Each opens towards the equator, facing the
+		/// way the marker says, turned and tilted a little by its own seed
+		[CodeReload(RequireMainThread = false)]
+		public static void Panels(List<CellFeature> features, CellPlan plan, ClaimRules rules, float facing)
+		{
+			LiveTuning.SolarPanels tuned = LiveTuning.Panels;
+			int cell = plan.cell;
+			Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
+			foreach (Vector2 corner in plan.corners)
+			{
+				low = Vector2.Min(low, corner);
+				high = Vector2.Max(high, corner);
+			}
+			List<Vector2> spots = new List<Vector2>();
+			int row = 0;
+			for (float y = low.y; y <= high.y; y += tuned.spacing)
+			{
+				for (float x = low.x + (row % 2) * tuned.spacing / 2; x <= high.x; x += tuned.spacing)
+				{
+					int n = spots.Count;
+					spots.Add(new Vector2(x, y) + new Vector2(WoodStands.Hash(cell, 140, n) - 0.5f, WoodStands.Hash(cell, 141, n) - 0.5f) * (tuned.spacing * tuned.jitter));
+				}
+				row++;
+			}
+			Vector3[] cells = new Vector3[spots.Count];
+			bool[] canGrow = new bool[cells.Length];
+			for (int i = 0; i < cells.Length; i++)
+			{
+				cells[i] = new Vector3(spots[i].x, 0, spots[i].y);
+				canGrow[i] = EnergyGardens.Fits(plan, spots[i], EnergyGardens.PanelRoom, rules);
+			}
+			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, tuned.firstPanels, tuned.seedRadius, tuned.seedStrength, tuned.seedDecay, tuned.cover, 40, cell, out int _, out float _);
+			List<int> order = new List<int>();
+			for (int i = 0; i < rounds.Length; i++)
+			{
+				if (rounds[i] >= 0)
+				{
+					order.Add(i);
+				}
+			}
+			order.Sort((a, b) => rounds[a] != rounds[b] ? rounds[a].CompareTo(rounds[b]) : a.CompareTo(b));
+			List<(Vector2 at, float radius)> standing = new List<(Vector2, float)>();
+			foreach (int i in order)
+			{
+				float scale = Mathf.Lerp(tuned.smallest, tuned.largest, WoodStands.Hash(cell, 142, i));
+				float radius = scale * EnergyGardens.HeadRadius;
+				bool free = true;
+				foreach ((Vector2 at, float other) in standing)
+				{
+					free &= (at - spots[i]).magnitude >= radius + other;
+				}
+				if (!free)
+				{
+					continue;
+				}
+				standing.Add((spots[i], radius));
+				float turned = facing + Mathf.PI + (WoodStands.Hash(cell, 143, i) - 0.5f) * 2 * tuned.turn * Mathf.Deg2Rad;
+				float tilt = Mathf.Lerp(tuned.leastTilt, tuned.mostTilt, WoodStands.Hash(cell, 144, i));
+				features.Add(new CellFeature { kind = CellFeatureKind.SolarStem, at = spots[i], facing = turned, scale = scale });
+				features.Add(new CellFeature { kind = CellFeatureKind.SolarHead, at = spots[i], facing = turned, scale = scale, tilt = tilt });
+			}
+		}
+
 		/// Kerr's seeding alone, over the whole cell: every rule is in Can Grow, so it grows round them, and what it grows
 		/// stands as it fell, jittered in its lattice square, its species by seed
 		[CodeReload(RequireMainThread = false)]

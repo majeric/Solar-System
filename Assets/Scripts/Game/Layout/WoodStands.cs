@@ -152,6 +152,7 @@ namespace Layout
 			{
 				return plants;
 			}
+			EnergyGardens.Gather(plan);
 			bool deep = wooded == neighbours && neighbours > 0;
 			float share = recipe.share * half;
 			if (deep)

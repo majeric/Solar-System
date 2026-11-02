@@ -64,6 +64,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(Folder);
 			_head = Save("Sunflower Head", SunflowerHead);
+			Save("Solar Flower Stem", SolarFlowerStem);
 			_dome = Save("Greenhouse Dome", GreenhouseDome);
 			_silo = Save("Seed Silo", SeedSilo);
 			_racks = Save("Seed Racks", SeedRacks);
@@ -338,14 +339,10 @@ namespace Heliopause.GeometryNodes.Editor
 			for (int k = -1; k <= 1; k++)
 			{
 				Vector3 at = new Vector3(k * 18, 0, 0);
-				GraphBuilder.NodeRef footing = Box(b, new Vector3(1.8f, 0.8f, 1.8f), at + new Vector3(0, -0.2f, 0), Concrete);
-				GraphBuilder.NodeRef mast = Prim(b, Cone(b, 10, 0.24f, 0.34f, FlowerMast), at + new Vector3(0, 0.2f + FlowerMast / 2, 0), White);
-				GraphBuilder.NodeRef collar = Prim(b, Cyl(b, 10, 0.36f, 0.35f), at + new Vector3(0, 0.2f + FlowerMast + 0.175f, 0), White);
 				GraphBuilder.NodeRef tilt = Vec(b, M(b, "Multiply", Rnd(b, 1 + k * 3 + 3, 32, 40), -1f), Rnd(b, 2 + k * 3 + 3, -6, 6), 0f);
 				GraphBuilder.NodeRef head = b.Node("Geometry/Transform").Set("Translation", at + new Vector3(0, 0.2f + FlowerMast + 0.95f, 0)).From(tilt, "Vector", "Rotation")
 					.From(b.Node("Group/Node Group").Set("Graph", _head), "Geometry", "Geometry").Label("Head, open to the south");
-				parts.Add(Join(b, b.Node("Geometry/Box Collider").From(Join(b, footing, mast, collar), "Geometry", "Geometry").Set("Name", "Flower Mast"), head)
-					.Label("Sunflower " + (k + 2)));
+				parts.Add(Join(b, FlowerStem(b, at), head).Label("Sunflower " + (k + 2)));
 			}
 
 			GraphBuilder.NodeRef cabinet = Join(b, TopBlock(b, new Vector3(1.8f, 2.4f, 1.0f), new Vector3(0, 0.6f, 5), White, Garden, Plants),
@@ -354,6 +351,21 @@ namespace Heliopause.GeometryNodes.Editor
 			parts.Add(Join(b, Footing(b, new Vector3(-18, 0, 0), 1.8f), Footing(b, Vector3.zero, 1.8f), Footing(b, new Vector3(18, 0, 0), 1.8f),
 				Footing(b, new Vector3(0, 0, 5.1f), 1.8f, 1.2f)).Label("Footings"));
 			b.Output(Join(b, parts.ToArray()));
+		}
+
+		/// A sunflower's footing, mast and collar, with its head left off so that one mast can carry a head at any tilt
+		private static GraphBuilder.NodeRef FlowerStem(GraphBuilder b, Vector3 at)
+		{
+			GraphBuilder.NodeRef footing = Box(b, new Vector3(1.8f, 0.8f, 1.8f), at + new Vector3(0, -0.2f, 0), Concrete);
+			GraphBuilder.NodeRef mast = Prim(b, Cone(b, 10, 0.24f, 0.34f, FlowerMast), at + new Vector3(0, 0.2f + FlowerMast / 2, 0), White);
+			GraphBuilder.NodeRef collar = Prim(b, Cyl(b, 10, 0.36f, 0.35f), at + new Vector3(0, 0.2f + FlowerMast + 0.175f, 0), White);
+			return b.Node("Geometry/Box Collider").From(Join(b, footing, mast, collar), "Geometry", "Geometry").Set("Name", "Flower Mast");
+		}
+
+		/// One flower's stem, on its own, for a solar garden (EnergyPlanter.Panels), which draws many
+		private static void SolarFlowerStem(GraphBuilder b)
+		{
+			b.Output(FlowerStem(b, Vector3.zero).Label("Stem"));
 		}
 
 		/// Fair Weather's sunflower head (SolarArray's petals, hub and truss) scaled from its 1.4 km head to about

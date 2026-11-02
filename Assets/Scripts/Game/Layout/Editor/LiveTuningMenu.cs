@@ -22,7 +22,7 @@ namespace Layout
 		[MenuItem("Heliopause/Live Tuning/Rebuild Energy Gardens")]
 		public static void Rebuild()
 		{
-			Debug.Log($"Live tuning: {LayoutWoods.ReplanEnergyGardens()} cells being planned again");
+			Debug.Log($"Live tuning: {LiveTuning.RebuildEnergyGardens()} cells being planned again");
 		}
 
 		[MenuItem("Heliopause/Live Tuning/Rebuild Energy Gardens", true)]

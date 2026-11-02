@@ -10,8 +10,14 @@ namespace Layout
 		Tree,
 		Signpost,
 		SolarArray,
-		SolarFlower,
+
+		/// Marks a solar garden: EnergyGardens.Gather puts its panels in its place as the game reads the cell
+		SolarGarden,
 		WindTurbine,
+
+		/// One panel of a solar garden, a sunflower: its stem, and its head on top, so that the head can tilt on its own
+		SolarStem,
+		SolarHead,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it
@@ -32,6 +38,9 @@ namespace Layout
 		public Vector2 at;
 		public byte species;
 		public float facing;
+
+		/// A panel's size and its head's tilt (degrees): worked out as the game reads the cell, so not in the file
+		public float scale = 1, tilt;
 	}
 
 	/// The lane's sides (Majeric, 2026-10-26): "A lane isn't intersecting hedges. It's a path between hedges on either

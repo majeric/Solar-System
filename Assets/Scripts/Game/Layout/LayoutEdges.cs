@@ -254,7 +254,7 @@ namespace Layout
 				featureGraphs["Trees/" + species] = FeatureGraph("Trees/" + species);
 			}
 			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
-			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Array" })
+			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Stem", "Landmarks/Sunflower Head" })
 			{
 				featureGraphs[energy] = FeatureGraph(energy);
 			}
@@ -477,6 +477,19 @@ namespace Layout
 			Report = $"{built.Count} cells' edges built, {waiting.Count} waiting";
 		}
 
+		/// Builds a cell of a body again, as its panels have changed (LiveTuning)
+		public static void Rebuild(string bodyName, int cell)
+		{
+			foreach (LayoutEdges edges in FindObjectsByType<LayoutEdges>(FindObjectsSortMode.None))
+			{
+				if (edges.body.bodyName == bodyName && edges.built.ContainsKey(cell))
+				{
+					edges.TakeDown(cell);
+					edges.waiting.Insert(0, cell);
+				}
+			}
+		}
+
 		/// A cell's edges taken down (its ways free to be built again by whichever cell reaches them next)
 		private void TakeDown(int c)
 		{
@@ -624,6 +637,7 @@ namespace Layout
 		public static Prepared Prepare(CellPack.Reader source, int cell)
 		{
 			CellPlan plan = source.Read(cell);
+			EnergyGardens.Gather(plan);
 			ISurface surface = plan.surface;
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
@@ -1767,7 +1781,8 @@ namespace Layout
 			{
 				CellFeatureKind.Tree => "Trees/" + LaneSides.Species[feature.species],
 				CellFeatureKind.SolarArray => "City/Roof Solar Array",
-				CellFeatureKind.SolarFlower => "Landmarks/Solar Flower Array",
+				CellFeatureKind.SolarStem => "Landmarks/Solar Flower Stem",
+				CellFeatureKind.SolarHead => "Landmarks/Sunflower Head",
 				CellFeatureKind.WindTurbine => "City/Wind Turbine",
 				_ => "Props/Fingerpost",
 			};
@@ -1781,7 +1796,8 @@ namespace Layout
 			{
 				CellFeatureKind.Tree => LaneSides.Species[feature.species],
 				CellFeatureKind.SolarArray => "Solar Array",
-				CellFeatureKind.SolarFlower => "Solar Flower Array",
+				CellFeatureKind.SolarStem => "Solar Flower Stem",
+				CellFeatureKind.SolarHead => "Solar Flower Head",
 				CellFeatureKind.WindTurbine => "Wind Turbine",
 				_ => "Signpost",
 			};
@@ -1790,7 +1806,11 @@ namespace Layout
 		/// A feature graph's inputs: a ground array is a roof array's graph over a wider patch
 		private static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)
 		{
-			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Seed"] = variant + 1 };
+			Dictionary<string, object> inputs = new Dictionary<string, object>();
+			if (feature.kind != CellFeatureKind.SolarStem && feature.kind != CellFeatureKind.SolarHead)
+			{
+				inputs["Seed"] = variant + 1;
+			}
 			if (feature.kind == CellFeatureKind.SolarArray)
 			{
 				inputs["Width"] = EnergyGardens.ArrayWidth;
@@ -1830,7 +1850,12 @@ namespace Layout
 			}
 			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(host.Surface.Up(at), Vector3.up), host.Surface.Up(at));
 			// The tree's graph is a metre tall: grown to its species' height, a little more or less for each
-			float scale = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : 1;
+			float scale = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : feature.scale;
+			if (feature.kind == CellFeatureKind.SolarHead)
+			{
+				at += host.Surface.Up(at) * (EnergyGardens.HeadHeight * scale);
+				turned *= Quaternion.Euler(-feature.tilt, 0, 0);
+			}
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
 			GameObject solid = tiles.Colliders(kit);
 			if (solid)

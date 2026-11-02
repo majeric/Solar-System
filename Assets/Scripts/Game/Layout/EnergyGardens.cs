@@ -21,11 +21,14 @@ namespace Layout
 		/// How far over its neighbours a cell must stand to catch the wind (m)
 		private const float WindRise = 6;
 
-		/// How many solar sites have the Solar Flower Array, the nearest their places
+		/// How many solar sites are solar gardens, the nearest their places
 		private const int HeroSites = 4;
 
 		/// How much ground a part keeps clear of planting and needs clear of the cell's edge (m)
-		private const float FlowerRoom = 30, ArrayRoom = 14, TurbineRoom = 8;
+		private const float ArrayRoom = 14, TurbineRoom = 8;
+
+		/// A sunflower panel at full size: its head's radius, how high its head stands, and the room it needs (m)
+		public const float HeadRadius = 7.92f, HeadHeight = 9.65f, PanelRoom = 9;
 
 		/// The width and depth of a site's ground array (m), and how far apart its arrays and its turbines stand
 		public const float ArrayWidth = 24, ArrayDepth = 14;
@@ -122,7 +125,7 @@ namespace Layout
 				}
 				else if (solar.IndexOf(c) < HeroSites)
 				{
-					Add(plan, CellFeatureKind.SolarFlower, Vector2.zero, FlowerRoom, angle, rules);
+					plan.features.Add(new CellFeature { kind = CellFeatureKind.SolarGarden, facing = angle });
 				}
 				else
 				{
@@ -149,7 +152,40 @@ namespace Layout
 			}
 		}
 
-		private static bool Fits(CellPlan plan, Vector2 at, float room, ClaimRules rules)
+		/// Puts a solar garden's panels in place of its marker, however many readers read the cell. Planned here and not in the
+		/// bake so that LiveTuning can move them. On workers, and always the same panels for the same values
+		public static void Gather(CellPlan plan)
+		{
+			int marker = plan.features.FindIndex(feature => feature.kind == CellFeatureKind.SolarGarden);
+			if (marker >= 0)
+			{
+				float facing = plan.features[marker].facing;
+				plan.features.RemoveAt(marker);
+				EnergyPlanter.Panels(plan.features, plan, Rules, facing);
+			}
+		}
+
+		/// The planet's claim rules, for the panels (gardens are on the planet only)
+		private static ClaimRules Rules
+		{
+			get
+			{
+				lock (RulesLock)
+				{
+					if (rules == null)
+					{
+						rules = ClaimRules.Load("Humble Abode");
+						rules.Excludes(ClaimKind.Lane, false, Occupant.Tree);
+					}
+					return rules;
+				}
+			}
+		}
+
+		private static readonly object RulesLock = new object();
+		private static ClaimRules rules;
+
+		public static bool Fits(CellPlan plan, Vector2 at, float room, ClaimRules rules)
 		{
 			if (!WorldStreets.Inside(plan.corners, at) || WorldStreets.FromEdge(plan.corners, at) < room || !rules.Allows(plan, at, Occupant.Building))
 			{
@@ -171,7 +207,8 @@ namespace Layout
 		{
 			foreach (CellFeature feature in plan.features)
 			{
-				float room = feature.kind == CellFeatureKind.SolarFlower ? FlowerRoom : feature.kind == CellFeatureKind.SolarArray ? ArrayRoom : feature.kind == CellFeatureKind.WindTurbine ? TurbineRoom : 0;
+				float room = feature.kind == CellFeatureKind.SolarStem ? feature.scale * HeadRadius + LiveTuning.Panels.plantingRoom :
+					feature.kind == CellFeatureKind.SolarArray ? ArrayRoom : feature.kind == CellFeatureKind.WindTurbine ? TurbineRoom : 0;
 				if (room > 0 && (feature.at - point).sqrMagnitude < room * room)
 				{
 					return false;

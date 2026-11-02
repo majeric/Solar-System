@@ -494,10 +494,10 @@ namespace Layout
 			}
 		}
 
-		/// The same for every built Energy garden, as their planting has changed; how many
-		public static int ReplanEnergyGardens()
+		/// The same for every built Energy garden, as their planting has changed; which cells
+		public static List<int> ReplanEnergyGardens()
 		{
-			int count = 0;
+			List<int> cells = new List<int>();
 			foreach (LayoutWoods woods in live)
 			{
 				foreach (int cell in woods.built.Keys)
@@ -505,11 +505,11 @@ namespace Layout
 					if (woods.landUse.Uses[cell] == LandUse.EnergyGardens)
 					{
 						woods.replan.Add(cell);
-						count++;
+						cells.Add(cell);
 					}
 				}
 			}
-			return count;
+			return cells;
 		}
 
 		private void Replan(int cell)
