@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// Layers for what needn't be drawn, or cast a shadow, from far off, so a camera drops them by distance instead of drawing
-/// them behind a hill or from a thousand metres up. Spherical, so turning on the spot changes nothing. Only things with
-/// no collider go on these layers: the walkable and grounded masks read a collider's layer. Both halves of the camera
+/// them behind a hill or from a thousand metres up. The distances are measured along the view (the Universal pipeline
+/// has no spherical culling), so things at the screen's edge go a little sooner. Only things with no collider go on these
+/// layers: the walkable and grounded masks read a collider's layer. Both halves of the camera
 /// split need the distances, and they aren't saved with a camera, so a copy of one needs them again.
 public static class ReachLayers
 {
@@ -25,7 +26,6 @@ public static class ReachLayers
 	public static void Apply(Camera camera)
 	{
 		camera.layerCullDistances = Reaches;
-		camera.layerCullSpherical = true;
 	}
 
 	/// The sun's shadows of these layers stop at their distances (directional lights only)

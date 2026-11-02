@@ -198,6 +198,8 @@ public class SpikeFlight : MonoBehaviour
 			yield return null;
 		}
 		_phase = "-";
+		// Written now as well, so a run cut short at its time limit still leaves the flight
+		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
 
 		Say("settling");
 		float t1 = Time.realtimeSinceStartup;

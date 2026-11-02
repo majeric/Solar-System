@@ -212,7 +212,8 @@ public class CameraSplit : MonoBehaviour
 			_farColour.Release();
 			_farDepth.Release();
 		}
-		_farColour = new RenderTexture(width, height, 0, RenderTextureFormat.DefaultHDR) { name = "Far Colour", hideFlags = HideFlags.DontSave };
+		// With a depth buffer: the pipeline warns every frame about a camera's target without one, and the stack trace costs time
+		_farColour = new RenderTexture(width, height, 24, RenderTextureFormat.DefaultHDR) { name = "Far Colour", hideFlags = HideFlags.DontSave };
 		_farDepth = new RenderTexture(width, height, 0, RenderTextureFormat.RFloat) { name = "Far Eye Depth", hideFlags = HideFlags.DontSave };
 		_far.targetTexture = _farColour;
 	}

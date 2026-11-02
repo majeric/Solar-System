@@ -100,34 +100,26 @@ public class CameraSplitFeature : ScriptableRendererFeature
 	private class FarColourPass : ScriptableRenderPass
 	{
 		public CameraSplit Split;
-		private RTHandle _handle;
-		private RenderTexture _wrapped;
 
 		private class Data
 		{
-			public TextureHandle Far;
+			public RenderTexture Far;
+			public TextureHandle Colour;
 		}
 
 		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
 		{
 			UniversalResourceData resources = frameData.Get<UniversalResourceData>();
-			RenderTexture far = Split.FarColour;
-			if (_wrapped != far)
+			// Its picture has a depth buffer too, so the render graph can't import it as a colour texture: a plain blit
+			using (IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass<Data>("Far Camera's Picture", out Data data))
 			{
-				_handle?.Release();
-				_handle = RTHandles.Alloc(far);
-				_wrapped = far;
-			}
-			TextureHandle farTexture = renderGraph.ImportTexture(_handle);
-			using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<Data>("Far Camera's Picture", out Data data))
-			{
-				data.Far = farTexture;
-				builder.UseTexture(farTexture);
-				builder.SetRenderAttachment(resources.activeColorTexture, 0);
+				data.Far = Split.FarColour;
+				data.Colour = resources.activeColorTexture;
+				builder.UseTexture(data.Colour, AccessFlags.ReadWrite);
 				builder.AllowPassCulling(false);
-				builder.SetRenderFunc((Data d, RasterGraphContext context) =>
+				builder.SetRenderFunc((Data d, UnsafeGraphContext context) =>
 				{
-					Blitter.BlitTexture(context.cmd, d.Far, new Vector4(1, 1, 0, 0), 0, false);
+					CommandBufferHelpers.GetNativeCommandBuffer(context.cmd).Blit(d.Far, d.Colour);
 				});
 			}
 		}
