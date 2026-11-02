@@ -4,28 +4,98 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-// ambient false: the planets' ground, tuned without the sky light (the surface shaders' noambient)
+// LampFalloff brings a lamp up by range^2 / 25, which matches the built-in pipeline's curve from a fifth of its range out.
+// Nearer in the inverse square runs away: 64 times too bright at 2 m for the flashlight, with its 80 m range. This takes
+// a lamp's light back to the built-in's curve: 1 / (1 + x) in place of 1 / x, with x = 25 (distance / range)^2
+float LampNearFalloff(uint lightIndex, float3 positionWS)
+{
+	#if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
+	float4 lightPosition = _AdditionalLightsBuffer[lightIndex].position;
+	float oneOverRangeSquared = _AdditionalLightsBuffer[lightIndex].attenuation.x;
+	#else
+	float4 lightPosition = _AdditionalLightsPosition[lightIndex];
+	float oneOverRangeSquared = _AdditionalLightsAttenuation[lightIndex].x;
+	#endif
+	if (lightPosition.w == 0)
+	{
+		return 1;
+	}
+	float3 toLight = lightPosition.xyz - positionWS;
+	float x = 25 * dot(toLight, toLight) * oneOverRangeSquared;
+	return x / (1 + x);
+}
+
+// ambient false: the planets' ground, tuned without the sky light (the surface shaders' noambient).
+// The pipeline's UniversalFragmentPBR without the parts these shaders don't use, and lamps through LampNearFalloff
 half4 UrpLit(float4 positionCS, float3 positionWS, float3 normalWS, float3 albedo, float metallic, float smoothness, float3 emission, float alpha, bool ambient)
 {
-	InputData input = (InputData)0;
-	input.positionWS = positionWS;
-	input.positionCS = positionCS;
-	input.normalWS = normalWS;
-	input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(positionWS);
-	input.shadowCoord = TransformWorldToShadowCoord(positionWS);
-	input.bakedGI = ambient ? SampleSH(normalWS) : half3(0, 0, 0);
-	input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
-	input.shadowMask = half4(1, 1, 1, 1);
+	InputData inputData = (InputData)0;
+	inputData.positionWS = positionWS;
+	inputData.positionCS = positionCS;
+	inputData.normalWS = normalWS;
+	inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(positionWS);
+	inputData.shadowCoord = TransformWorldToShadowCoord(positionWS);
+	inputData.bakedGI = ambient ? SampleSH(normalWS) : half3(0, 0, 0);
+	inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
+	inputData.shadowMask = half4(1, 1, 1, 1);
 
-	SurfaceData surface = (SurfaceData)0;
-	surface.albedo = albedo;
-	surface.metallic = metallic;
-	surface.smoothness = smoothness;
-	surface.normalTS = half3(0, 0, 1);
-	surface.emission = emission;
-	surface.occlusion = 1;
-	surface.alpha = alpha;
-	return UniversalFragmentPBR(input, surface);
+	SurfaceData surfaceData = (SurfaceData)0;
+	surfaceData.albedo = albedo;
+	surfaceData.metallic = metallic;
+	surfaceData.smoothness = smoothness;
+	surfaceData.normalTS = half3(0, 0, 1);
+	surfaceData.emission = emission;
+	surfaceData.occlusion = 1;
+	surfaceData.alpha = alpha;
+
+	BRDFData brdfData;
+	InitializeBRDFData(surfaceData, brdfData);
+	BRDFData brdfDataClearCoat = CreateClearCoatBRDFData(surfaceData, brdfData);
+	half4 shadowMask = CalculateShadowMask(inputData);
+	AmbientOcclusionFactor aoFactor = CreateAmbientOcclusionFactor(inputData, surfaceData);
+	uint meshRenderingLayers = GetMeshRenderingLayer();
+	Light mainLight = GetMainLight(inputData, shadowMask, aoFactor);
+	MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
+
+	LightingData lightingData = CreateLightingData(inputData, surfaceData);
+	lightingData.giColor = GlobalIllumination(brdfData, brdfDataClearCoat, surfaceData.clearCoatMask, inputData.bakedGI, aoFactor.indirectAmbientOcclusion,
+		inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV);
+	if (IsMatchingLightLayer(mainLight.layerMask, meshRenderingLayers))
+	{
+		lightingData.mainLightColor = LightingPhysicallyBased(brdfData, brdfDataClearCoat, mainLight, inputData.normalWS, inputData.viewDirectionWS, surfaceData.clearCoatMask, false);
+	}
+
+	#if defined(_ADDITIONAL_LIGHTS)
+	uint pixelLightCount = GetAdditionalLightsCount();
+
+	#if USE_CLUSTER_LIGHT_LOOP
+	[loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
+	{
+		CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
+
+		Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, aoFactor);
+		if (IsMatchingLightLayer(light.layerMask, meshRenderingLayers))
+		{
+			lightingData.additionalLightsColor += LightingPhysicallyBased(brdfData, brdfDataClearCoat, light, inputData.normalWS, inputData.viewDirectionWS, surfaceData.clearCoatMask, false);
+		}
+	}
+	#endif
+
+	LIGHT_LOOP_BEGIN(pixelLightCount)
+		Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, aoFactor);
+		if (IsMatchingLightLayer(light.layerMask, meshRenderingLayers))
+		{
+			#if USE_CLUSTER_LIGHT_LOOP
+			light.distanceAttenuation *= LampNearFalloff(lightIndex, inputData.positionWS);
+			#else
+			light.distanceAttenuation *= LampNearFalloff(GetPerObjectLightIndex(lightIndex), inputData.positionWS);
+			#endif
+			lightingData.additionalLightsColor += LightingPhysicallyBased(brdfData, brdfDataClearCoat, light, inputData.normalWS, inputData.viewDirectionWS, surfaceData.clearCoatMask, false);
+		}
+	LIGHT_LOOP_END
+	#endif
+
+	return CalculateFinalColor(lightingData, surfaceData.alpha);
 }
 
 // UrpLit with the sun's light taken back out by how much of it a body hides, 0 .. 1: for surfaces that must not show the

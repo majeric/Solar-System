@@ -4,7 +4,8 @@ using UnityEngine;
 /// Every lamp in the game was tuned for the built-in pipeline's falloff, 1 / (1 + 25 (d / range)^2). The Universal
 /// pipeline's is the inverse square of the distance, so those lamps light next to nothing. Past about a fifth of its range
 /// the old curve is very nearly (range^2 / 25) / d^2, so a lamp brought up by range^2 / 25 lights its surroundings as it
-/// did; right under it, it's brighter, as a real lamp is. Lamps are made in a dozen places and saved in prefabs, and some
+/// did. UrpLit puts the nearer part of the curve right; materials on URP's own Lit shader don't have that, and are too
+/// bright inside a fifth of a lamp's range. Lamps are made in a dozen places and saved in prefabs, and some
 /// scripts set their intensity every frame, so this one class does it for all of them, through the light's colour (gamma
 /// lighting: colour and intensity are simply multiplied). A lamp is put right within Every seconds of being made.
 public class LampFalloff : MonoBehaviour

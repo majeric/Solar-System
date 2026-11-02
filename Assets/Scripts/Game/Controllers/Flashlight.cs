@@ -41,8 +41,9 @@ public class Flashlight : MonoBehaviour
 		Camera cam = GetComponent<PlayerController>().Camera;
 		GameObject holder = new GameObject("Flashlight");
 		holder.transform.SetParent(cam.transform, false);
-		// Slightly below and to the side of the eyes, like a helmet lamp, so shadows are visible
-		holder.transform.localPosition = new Vector3(0.15f, -0.1f, 0);
+		// Slightly below and to the side of the eyes, like a helmet lamp, so shadows are visible. Ahead of the camera's near
+		// plane: Forward+ works out a cone cut by that plane by a shorter route, which may be what cut the lit ground into steps
+		holder.transform.localPosition = new Vector3(0.15f, -0.1f, 0.2f);
 
 		_light = holder.AddComponent<Light>();
 		_light.type = LightType.Spot;
