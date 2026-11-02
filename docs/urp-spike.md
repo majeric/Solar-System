@@ -219,3 +219,17 @@ Majeric: "DO the URP conversion." `urp-spike` now holds the main line to 6b3fbbe
 
 **Why editor flight was slower (not measured yet):** the editor compiles C# in Debug. Built-in's render loop is native; URP's is C#, so it
 runs unoptimised in the editor and not in a player. The worktree's editor is now set to Release.
+
+**Measured (2026-11-01), one run each, editor, 1982x1239, vsync off, the same start, 150 m up, 60 s at 60 m/s:**
+
+| | Built-in, Debug code | URP, Release code |
+|---|---|---|
+| Held: frame ms | 15.0 | 11.2 |
+| Flying: frame ms mean / p95 / worst | 18.9 / 35.5 / 1,982 | 10.3 / 16.7 / 133 |
+| Frames over 33 ms / 100 ms | 177 / 19 | 26 / 10 |
+| Main thread, flying | 15.2 | 9.2 |
+| GPU, flying | 7.3 | 8.8 |
+| Draws / SetPass / triangles, flying | 422 / 223 / 3.4M | 251 / 78 / 1.6M |
+
+Not like for like: the two differ in code optimisation. Part of the spike's slower editor flight was URP's own warning, logged with a stack
+trace every frame because the far camera's picture had no depth buffer: gone. Debug against Release on URP alone wasn't measured.
