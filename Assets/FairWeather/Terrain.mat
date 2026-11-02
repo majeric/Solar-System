@@ -27,6 +27,22 @@ Material:
         m_Texture: {fileID: 2800000, guid: f5c8f5ca9c4e64acd865c37e279ec79a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _RingCells:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RingHidden:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RingKind:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RingPaint:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BiomeRepeats: 7
@@ -42,6 +58,8 @@ Material:
     - _NoiseRepeats: 60
     - _NoiseRepeats2: 300
     - _NoiseRepeats3: 2000
+    - _RingCellCount: 1
+    - _RingHiding: 0
     - _ShoreBlend: 0.089
     - _ShoreHeight: 0.058
     - _ShoreTop: 0.6
@@ -80,6 +98,7 @@ Material:
     - _FlatLowB: {r: 0.58, g: 0.86, b: 0, a: 1}
     - _PathBrown: {r: 0.56, g: 0.45, b: 0.32, a: 1}
     - _PathGrey: {r: 0.66, g: 0.64, b: 0.6, a: 1}
+    - _RingGrid: {r: 1, g: 1, b: 1, a: 1}
     - _ShoreHigh: {r: 0.95, g: 0.91, b: 0.38, a: 1}
     - _ShoreLow: {r: 0.98, g: 1, b: 0.67, a: 1}
     - _Soil: {r: 0.4, g: 0.3, b: 0.2, a: 1}
