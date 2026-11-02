@@ -54,6 +54,10 @@ namespace Layout
 		/// A ride along each stand (m wide), or 0
 		public float ride = 6;
 
+		/// Above 0, Kerr's seeding alone over the whole cell, at this seed radius (m), from stands first plants to fill of
+		/// the ground that can grow: no stands, rides, thinning or laid edge, and trees' species picked by seed
+		public float seedRadius;
+
 		public WoodSpecies[] trees;
 
 		/// Tall trees standing over the coppice stools, a share of the stems
@@ -105,11 +109,12 @@ namespace Layout
 			return use == LandUse.EnergyGardens ? EnergyGarden : For(cover, band, reach);
 		}
 
-		/// Low planting round an energy garden's parts: clumps of shrubs and a tended edge, nothing to shade them
+		/// Low planting round an energy garden's parts, nothing to shade them: Kerr's seeding alone (Majeric, 2026-11-02: "It
+		/// doesn't look natural. Just use the seeding."), to loose patches with open ground between, as a cell holds and doesn't fill
 		private static WoodRecipe EnergyGarden => new WoodRecipe
 		{
-			name = "Energy garden planting", stands = 3, share = 0.3f, aspect = 2, spacing = 5, fill = 0.7f, ride = 0, trees = One(1.4f, 2.8f, Two("WildBush_Hawthorn")),
-			edge = One(0.8f, 1.4f, Two("WildBush_Heather")), edgeSpacing = 3.5f, hero = WoodHero.None,
+			name = "Energy garden planting", stands = 9, fill = 0.1f, seedRadius = 10,
+			trees = new[] { new WoodSpecies(1, 1.4f, 2.8f, Two("WildBush_Hawthorn")), new WoodSpecies(1, 0.8f, 1.4f, Two("WildBush_Heather")) }, hero = WoodHero.None,
 		};
 
 		public static WoodRecipe For(Cover cover, ClimateBand band, float reach)

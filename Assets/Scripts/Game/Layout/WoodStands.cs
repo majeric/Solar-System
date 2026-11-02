@@ -136,6 +136,9 @@ namespace Layout
 
 		private const float GladeRadius = 19, RingRadius = 20, CrownOfTree = 3;
 
+		/// Kerr's seed strength and decay where the seeding stands alone: weak seed that fades fast gives small loose patches
+		private const float LooseStrength = 0.15f, LooseDecay = 0.4f;
+
 		private struct Stand
 		{
 			public Vector2 centre, along;
@@ -166,6 +169,12 @@ namespace Layout
 			{
 				float height = ground.At(p);
 				return !float.IsNaN(height) && height > sea && OffEdges(plan, p, deep) && ground.Slope(p) < SteepestTree && Clear(plan, p, rules);
+			}
+
+			if (recipe.seedRadius > 0)
+			{
+				Seeded(plants, plan, ground, recipe, rules, Fertile);
+				return plants;
 			}
 
 			// The stands: laid along the contour on the best of a few spots
@@ -218,6 +227,30 @@ namespace Layout
 			Field(plants, plan.cell, ground, stands, recipe, Fertile);
 			Hero(plants, plan, hero, heroAt, contour, recipe, rules);
 			return plants;
+		}
+
+		/// Kerr's seeding alone, over the whole cell: every rule is in Can Grow, so it grows round them, and what it grows
+		/// stands as it fell, jittered in its lattice square, its species by seed
+		private static void Seeded(List<WoodPlant> plants, CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, Func<Vector2, bool> fertile)
+		{
+			int cell = plan.cell;
+			Vector3[] cells = new Vector3[ground.Points.Count];
+			bool[] canGrow = new bool[cells.Length];
+			for (int i = 0; i < cells.Length; i++)
+			{
+				Vector2 p = ground.Points[i];
+				cells[i] = new Vector3(p.x, 0, p.y);
+				canGrow[i] = fertile(p);
+			}
+			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, recipe.stands, recipe.seedRadius, LooseStrength, LooseDecay, recipe.fill, 40, cell, out int _, out float _);
+			for (int i = 0; i < rounds.Length; i++)
+			{
+				if (rounds[i] >= 0)
+				{
+					Vector2 at = ground.Points[i] + new Vector2(Hash(cell, 80, i) - 0.5f, Hash(cell, 81, i) - 0.5f) * (WoodGround.Step * 0.7f);
+					Add(plants, cell, i, recipe.trees, Clear(plan, at, rules) ? at : ground.Points[i], 1, false);
+				}
+			}
 		}
 
 		private static float Area(Vector2[] polygon)
