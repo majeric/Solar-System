@@ -114,6 +114,8 @@ public static class ShuttleBuilder
 			ShuttleStair stair = root.AddComponent<ShuttleStair>();
 			stair.model = renderer;
 			stair.steps = System.Array.FindAll(colliders.GetComponentsInChildren<BoxCollider>(), c => c.name.StartsWith("COL_Step"));
+			stair.dockSill = System.Array.Find(colliders.GetComponentsInChildren<BoxCollider>(), c => c.name == "COL_Dock_Sill");
+			stair.dockSill.enabled = false;
 			ShuttleIris control = door.AddComponent<ShuttleIris>();
 			control.model = renderer;
 			control.doorCollider = iris;

@@ -26,6 +26,18 @@ public class TestCamera : MonoBehaviour
 	/// Whether a hold is being measured
 	public static bool Holding => Active && Active.holdUntil > 0;
 
+	/// Whether everything built round the camera has been
+	public static bool WorldSettled
+	{
+		get
+		{
+			Layout.LayoutCellGround ground = Layout.LayoutCellGround.For(Planet());
+			Layout.LayoutEdges edges = FindFirstObjectByType<Layout.LayoutEdges>();
+			Layout.LayoutRivers rivers = FindFirstObjectByType<Layout.LayoutRivers>();
+			return (!ground || ground.Settled) && (!edges || edges.Settled) && (!rivers || rivers.Settled);
+		}
+	}
+
 	/// How quickly the height over the ground follows the ground below (per second): smooth, but never far behind
 	private const float HeightFollow = 3;
 
@@ -50,6 +62,13 @@ public class TestCamera : MonoBehaviour
 	private float holdUntil;
 	private Vector3 flyStart, flyAxis;
 	private float flyTravelled, flyDistance, flySpeed, flyHeight, flyPitch, flyAbove;
+
+	/// Held over a cell: the way up there, and how high over the ground (0: not)
+	private Vector3 cellUp;
+	private float cellHeight;
+
+	/// As high over the planet's radius as the camera goes over a cell: the layout stops building past 1500 m
+	private const float HighestOverCell = 1400;
 
 	/// Takes the camera and holds it over the astronaut: height (m) over the ground, heading (degrees from north),
 	/// pitch (degrees down)
@@ -78,6 +97,7 @@ public class TestCamera : MonoBehaviour
 			return Report;
 		}
 		Active.flying = false;
+		Active.cellHeight = 0;
 		Active.position = local;
 		Active.rotation = Quaternion.LookRotation(target - local, local.normalized);
 		return Report = $"placed at {local}, looking at {target}";
@@ -103,9 +123,150 @@ public class TestCamera : MonoBehaviour
 		t.flyPitch = pitch;
 		t.flyAbove = t.position.magnitude - t.GroundRadius(up);
 		t.flying = true;
+		t.cellHeight = 0;
 		t.frameMs.Clear();
 		RefreshLog.Write("test camera", $"flying {distance:F0} m at {speed:F0} m/s, {height:F0} m up, heading {heading:F0}");
 		return Report = $"flying {distance:F0} m on heading {heading:F0} at {speed:F0} m/s, {height:F0} m over the ground ({distance / t.flySpeed:F0} s)";
+	}
+
+	/// Takes the camera and holds it straight above a cell of Humble Abode's world layout, north at the top, high enough
+	/// for all of the cell to fit a square view of this field of view (degrees). Whether it could; Report says
+	public static bool OverCell(int cell, float fieldOfView)
+	{
+		Layout.WorldCells cells = TestSites.LayoutCells();
+		if (cells == null || cell < 0 || cell >= cells.Count)
+		{
+			Report = cells == null ? "the world layout's cells aren't made" : $"no cell {cell}";
+			return false;
+		}
+		CelestialBody planet = Planet();
+		if (!planet)
+		{
+			Report = "no Humble Abode";
+			return false;
+		}
+		if (Active && Active.body != planet)
+		{
+			Report = "not while the camera is held over another body: give it back first";
+			return false;
+		}
+		if (!Take(planet.transform.position))
+		{
+			return false;
+		}
+
+		TestCamera t = Active;
+		t.flying = false;
+		t.cellHeight = CellView(cells, cell, fieldOfView, out t.cellUp, out float across);
+		t.rotation = Look(t.cellUp, Ahead(t.cellUp, 0), 90);
+		Report = $"over cell {cell}, {across:F0} m across, {t.cellHeight:F0} m up";
+		return true;
+	}
+
+	/// Where to see the cell the player is in from straight above, north at the top, in a square view of this field of
+	/// view (degrees), in the world's space: nothing is moved, and the cell round the player is built already. Whether
+	/// the player is over the world layout; Report says
+	public static bool AbovePlayersCell(float fieldOfView, out int cell, out Vector3 eye, out Quaternion look)
+	{
+		cell = -1;
+		eye = Vector3.zero;
+		look = Quaternion.identity;
+		Layout.WorldCells cells = TestSites.LayoutCells();
+		CelestialBody planet = Planet();
+		if (cells == null || !planet)
+		{
+			Report = "the world layout isn't here";
+			return false;
+		}
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
+		Ship ship = Ship.Flown;
+		Vector3 at = player ? player.transform.position : ship ? ship.transform.position : Camera.main.transform.position;
+		Vector3 local = planet.transform.InverseTransformPoint(at);
+		if (local.magnitude > planet.radius + HighestOverCell)
+		{
+			Report = "not over Humble Abode";
+			return false;
+		}
+
+		cell = cells.CellAt(local.normalized * cells.Seeds[0].magnitude);
+		float height = CellView(cells, cell, fieldOfView, out Vector3 up, out float across);
+		eye = planet.transform.TransformPoint(up * Mathf.Min(GroundRadius(planet, up) + height, planet.radius + HighestOverCell));
+		look = planet.transform.rotation * Look(up, Ahead(up, 0), 90);
+		Report = $"cell {cell}, {across:F0} m across, seen from {height:F0} m up";
+		return true;
+	}
+
+	/// How high over a cell all of it fits a square view, the way up over its middle, and how far across it is (m)
+	private static float CellView(Layout.WorldCells cells, int cell, float fieldOfView, out Vector3 up, out float across)
+	{
+		int count = cells.CornerCount(cell);
+		Vector3 sum = Vector3.zero;
+		for (int k = 0; k < count; k++)
+		{
+			sum += cells.Corner(cell, k);
+		}
+		Vector3 middle = sum / count;
+		float reach = 0;
+		for (int k = 0; k < count; k++)
+		{
+			reach = Mathf.Max(reach, Vector3.Distance(cells.Corner(cell, k), middle));
+		}
+		up = middle.normalized;
+		across = reach * 2;
+		return reach * 1.1f / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
+	}
+
+	/// The way up over a cell's middle, in the planet's frame
+	public static Vector3 CellMiddle(int cell)
+	{
+		CellView(TestSites.LayoutCells(), cell, 60, out Vector3 up, out float _);
+		return up;
+	}
+
+	/// Moves the held astronaut (world space, physics pose), who carries on from there when the camera lets go
+	public static void PutHeld(Vector3 position, Quaternion rotation)
+	{
+		if (!Active || !Active.held)
+		{
+			return;
+		}
+		TestCamera t = Active;
+		t.held.transform.SetPositionAndRotation(position, rotation);
+		t.held.position = position;
+		t.held.rotation = rotation;
+		t.heldLocal = t.frame.ToLocal(position);
+		t.heldLocalRotation = Quaternion.Inverse(t.frame.PhysicsRotation) * rotation;
+		Physics.SyncTransforms();
+	}
+
+	public static CelestialBody Planet()
+	{
+		foreach (CelestialBody b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		{
+			if (b.bodyName == "Humble Abode")
+			{
+				return b;
+			}
+		}
+		return null;
+	}
+
+	/// The sun's height where the camera is (-1 midnight, 1 overhead)
+	public static float SunHeight()
+	{
+		if (!Active)
+		{
+			return 0;
+		}
+		Vector3 up = (Active.cam.transform.position - Active.body.transform.position).normalized;
+		foreach (CelestialBody b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		{
+			if (b.bodyType == CelestialBody.BodyType.Sun)
+			{
+				return Vector3.Dot(up, (b.Position - Active.cam.transform.position).normalized);
+			}
+		}
+		return 0;
 	}
 
 	/// Measures the frame times for a while with the camera where it is
@@ -232,6 +393,7 @@ public class TestCamera : MonoBehaviour
 	private string Hover(Vector3 up, float height, float heading, float pitch)
 	{
 		flying = false;
+		cellHeight = 0;
 		position = up * (GroundRadius(up) + height);
 		rotation = Look(up, Ahead(up, heading), pitch);
 		return Report = $"over the astronaut, {height:F0} m up, heading {heading:F0}, {pitch:F0} down";
@@ -255,7 +417,9 @@ public class TestCamera : MonoBehaviour
 
 	/// The ground's distance from the body's centre under a direction (body-local), by a ray down from high above;
 	/// the body's radius if nothing is hit
-	private float GroundRadius(Vector3 up)
+	private float GroundRadius(Vector3 up) => GroundRadius(body, up);
+
+	private static float GroundRadius(CelestialBody body, Vector3 up)
 	{
 		float top = body.radius + 5000;
 		Vector3 from = body.transform.TransformPoint(up * top);
@@ -316,6 +480,11 @@ public class TestCamera : MonoBehaviour
 				RefreshLog.Write("test camera", "fly-over done");
 				Measured("fly-over");
 			}
+		}
+		if (cellHeight > 0)
+		{
+			// (each frame: the ground under it may only just have arrived)
+			position = cellUp * Mathf.Min(GroundRadius(cellUp) + cellHeight, body.radius + HighestOverCell);
 		}
 		if (cam.transform.parent != body.transform)
 		{

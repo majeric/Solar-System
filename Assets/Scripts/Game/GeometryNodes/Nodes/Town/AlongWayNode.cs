@@ -4,7 +4,7 @@ using GeometryNodes;
 
 namespace Heliopause.GeometryNodes
 {
-	/// Points beside a way, the way Fair Weather's props are placed (PropNode.Along): every Spacing along each curve,
+	/// Points beside a way, the way Fair Weather's props are placed: every Spacing along each curve,
 	/// the first half a spacing in, Offset beyond the way's edge, on alternating sides, both, or one; every Nth left
 	/// out (Skip Every: the hedges' gaps) and any within Clearance of Keep Clear's curves (crossings). Each point faces
 	/// the way (its rotation's forward points at it, so a model's length lies along the way) and carries its side

@@ -11,7 +11,7 @@ namespace Layout
 	///
 	/// Each vertex is edited on the CPU from the layout's files (Assets/Generated/Layout): its cell found, and only the
 	/// cells some edit reaches looked at further, with the same query the cell plans give (WorldGroundEdits.Edited)
-	public static class LayoutGround
+	public sealed class LayoutGround
 	{
 		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
@@ -21,68 +21,84 @@ namespace Layout
 		public static string Report { get; private set; } = "Not installed";
 
 		/// Whether the edits are on a planet's height pass now
-		public static bool Installed => shape != null;
+		public static bool Installed => installed.Count > 0;
 
-		private static CelestialBodyShape shape;
-		private static float radius;
-		private static WorldCells cells;
-		private static WorldGroundEdits edits;
-		private static List<LineEdit>[] lines;
-		private static List<PadEdit>[] pads;
-		private static List<Bench>[] benches;
+		/// Each body's edits: every body with a layout has its own
+		private static readonly Dictionary<CelestialBody, LayoutGround> installed = new Dictionary<CelestialBody, LayoutGround>();
+
+		private CelestialBodyShape shape;
+		private float radius;
+		private WorldCells cells;
+		private WorldGroundEdits edits;
+		private List<LineEdit>[] lines;
+		private List<PadEdit>[] pads;
+		private List<Bench>[] benches;
 
 		/// Each cell's benches' corners in the cell's own frame, worked out once, with their levels
-		private static List<(Vector2[] corners, float level)>[] benchFrames;
-		private static List<Vector3>[] outlines;
-		private static bool[] touched;
+		private List<(Vector2[] corners, float level)>[] benchFrames;
+		private bool[] touched;
 
 		/// The ground under the ways (WaySeats), by cell: made last, over every other edit
-		private static List<WaySeat>[] seats;
+		private List<WaySeat>[] seats;
+
+		/// A body's edits, or null where it has none. Main thread only
+		public static LayoutGround For(CelestialBody body) => body && installed.TryGetValue(body, out LayoutGround found) ? found : null;
+
+		/// A body's portals, or none before its layout loads
+		public static IEnumerable<PadEdit> PortalsOf(CelestialBody body) => For(body)?.Portals() ?? new PadEdit[0];
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
 			CelestialBodyShape.HeightEdits -= Apply;
-			shape = null;
+			installed.Clear();
 			if (Off)
 			{
 				return;
 			}
-			foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (body.bodyName != "Humble Abode" || !body.GetComponent<PlanetRotation>())
-				{
-					continue;
-				}
+				CelestialBody body = host.Body;
 				CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 				if (!generator || !generator.body || !generator.body.shape)
 				{
 					continue;
 				}
 				System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
-				if (!Load(body.bodyName))
+				LayoutGround ground = Read(body.bodyName, body.radius);
+				if (ground == null)
 				{
 					Report = $"Layout ground: {body.bodyName}'s layout isn't built (the World Layout window makes it); the ground is left as the shape makes it";
 					Debug.Log(Report);
-					return;
+					continue;
 				}
-				shape = generator.body.shape;
-				radius = body.radius;
-				CelestialBodyShape.HeightEdits += Apply;
+				ground.shape = generator.body.shape;
+				installed[body] = ground;
 				Report = $"Layout ground: {body.bodyName}'s edits read in {timer.ElapsedMilliseconds} ms";
 				Debug.Log(Report);
-				return;
+			}
+			if (installed.Count > 0)
+			{
+				CelestialBodyShape.HeightEdits += Apply;
 			}
 		}
 
+		/// A body's edits read from its layout's files, or null if they aren't there
+		public static LayoutGround Read(string bodyName, float radius)
+		{
+			LayoutGround ground = new LayoutGround { radius = radius };
+			return ground.Load(bodyName) ? ground : null;
+		}
+
 		/// The layout's files for a body, and each cell's share of the edits
-		private static bool Load(string bodyName)
+		private bool Load(string bodyName)
 		{
 			WorldSettlements settlements;
 			WorldStreets streets;
 			try
 			{
 				cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Cells.bytes"));
+				cells.Surface = LayoutSurfaces.For(bodyName);
 				settlements = WorldSettlements.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Settlements.bytes"));
 				edits = WorldGroundEdits.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Ground Edits.bytes"));
 				streets = WorldStreets.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{bodyName} Streets.bytes"));
@@ -121,12 +137,11 @@ namespace Layout
 					Vector2[] local = new Vector2[bench.corners.Length];
 					for (int i = 0; i < local.Length; i++)
 					{
-						local[i] = CellPlan.ToLocal(cells.Seeds[c], bench.corners[i]);
+						local[i] = cells.Surface.ToLocal(cells.Seeds[c], bench.corners[i]);
 					}
 					benchFrames[c].Add((local, bench.level));
 				}
 			}
-			outlines = edits.OutlineByCell(cells, settlements);
 			string seatPath = $"{Folder}/{bodyName} Way Seats.bytes";
 			seats = System.IO.File.Exists(seatPath) ? WaySeats.FromBytes(System.IO.File.ReadAllBytes(seatPath)).ByCell(cells) : new List<WaySeat>[cells.Count];
 			touched = new bool[cells.Count];
@@ -142,7 +157,18 @@ namespace Layout
 		/// The edits on a batch of the shape's heights (multiples of the radius) at the batch's directions
 		private static void Apply(CelestialBodyShape edited, ComputeBuffer vertexBuffer, ComputeBuffer heightBuffer)
 		{
-			if (Off || edited != shape || cells == null)
+			foreach (LayoutGround ground in installed.Values)
+			{
+				if (edited == ground.shape)
+				{
+					ground.ApplyHere(vertexBuffer, heightBuffer);
+				}
+			}
+		}
+
+		private void ApplyHere(ComputeBuffer vertexBuffer, ComputeBuffer heightBuffer)
+		{
+			if (Off || cells == null)
 			{
 				return;
 			}
@@ -159,8 +185,11 @@ namespace Layout
 			}
 		}
 
+		/// Whether any cell has an edit on it
+		public bool AnyEdits => touched != null && System.Array.IndexOf(touched, true) >= 0;
+
 		/// Every railway portal on the planet, in the plan's order (test sites and renders), or none before the layout loads
-		public static IEnumerable<PadEdit> Portals()
+		public IEnumerable<PadEdit> Portals()
 		{
 			if (edits == null)
 			{
@@ -176,7 +205,7 @@ namespace Layout
 		}
 
 		/// The railway portals whose ground reaches a cell, for the fine ground's holes (safe on workers); null for none
-		public static List<PadEdit> PortalsReaching(int cell)
+		public List<PadEdit> PortalsReaching(int cell)
 		{
 			List<PadEdit> found = null;
 			if (pads != null && pads[cell] != null)
@@ -194,16 +223,15 @@ namespace Layout
 
 		/// The layout's edits on heights (multiples of the radius) at directions, in place; how many changed. Pure
 		/// arithmetic on what Load read, so it may run on a worker thread (LayoutEdges asks for the ground this way)
-		public static int Edit(Vector3[] directions, float[] heights)
+		public int Edit(Vector3[] directions, float[] heights)
 		{
 			if (Off || cells == null)
 			{
 				return 0;
 			}
-			float baseRadius = cells.Seeds[0].magnitude;
+			float baseLevel = cells.Surface.Level(cells.Seeds[0]);
 			List<PadEdit> noPads = new List<PadEdit>();
 			List<LineEdit> noLines = new List<LineEdit>();
-			List<Vector3> noOutline = new List<Vector3>();
 			int changed = 0;
 			System.Threading.Tasks.Parallel.For(0, directions.Length, () => 0, (i, _, count) =>
 			{
@@ -211,31 +239,15 @@ namespace Layout
 				{
 					return count;
 				}
-				Vector3 point = directions[i].normalized * baseRadius;
+				Vector3 point = cells.Surface.At(cells.Surface.Foot(directions[i]), baseLevel);
 				int c = cells.CellAt(point);
-				if (!touched[c])
+				if (c < 0 || !touched[c])
 				{
 					return count;
 				}
 				float ground = (heights[i] - 1) * radius;
-				float level = float.NaN;
-				float fromEdge = 0;
-				if (benchFrames[c] != null)
-				{
-					Vector2 local = CellPlan.ToLocal(cells.Seeds[c], point);
-					foreach ((Vector2[] corners, float benchLevel) in benchFrames[c])
-					{
-						if (WorldStreets.Inside(corners, local))
-						{
-							level = benchLevel;
-							fromEdge = WorldStreets.FromEdge(corners, local);
-							break;
-						}
-					}
-				}
-				float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[c] ?? noOutline, edits.Settings.EdgeBlend) *
-				                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
-				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+				float level = benchFrames[c] != null ? WorldStreets.BenchGround(benchFrames[c], cells.Surface.ToLocal(cells.Seeds[c], point), ground, edits.Settings.SideSlope) : float.NaN;
+				float height = WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				if (seats[c] != null)
 				{
 					float seated = WaySeats.Apply(point, height, ground, seats[c]);

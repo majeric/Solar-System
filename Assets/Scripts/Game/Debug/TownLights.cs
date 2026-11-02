@@ -191,7 +191,7 @@ public class TownLights : MonoBehaviour
 			{
 				continue;
 			}
-			LayoutGround.Edit(directionArray, heights);
+			LayoutGround.For(body).Edit(directionArray, heights);
 			float scale = generator.BodyScale;
 			Vector3 origin = directionArray[0] * (heights[0] * scale);
 			GameObject holder = new GameObject($"Cell {cell}");
@@ -578,7 +578,7 @@ public class TownLights : MonoBehaviour
 		heightBuffer.Release();
 		if (heights != null)
 		{
-			LayoutGround.Edit(one, heights);
+			LayoutGround.For(body).Edit(one, heights);
 			LastGround = heights[0] * generator.BodyScale;
 		}
 	}

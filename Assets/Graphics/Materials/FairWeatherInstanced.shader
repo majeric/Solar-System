@@ -39,6 +39,9 @@ Shader "FairWeather/Instanced"
 		HLSLINCLUDE
 		#pragma target 4.5
 		#pragma multi_compile_instancing
+		// Every instance is scaled evenly, so a call holds 1,023 instead of 511 (unity_WorldToObject, which vert reads, still
+		// comes, in a buffer of its own)
+		#pragma instancing_options assumeuniformscaling
 		#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 		#include "Assets/Rendering/URP/UrpVertexColour.hlsl"

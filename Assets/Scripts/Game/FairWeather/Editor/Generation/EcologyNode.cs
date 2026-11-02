@@ -20,10 +20,13 @@ namespace FairWeather.Generation
 		public override string Id => "Ecology.Plants";
 		public override int Level => 6;
 		public override string Description => "Trees and undergrowth by land-use community, slope, water and walls";
-		public override string[] Inputs => new[] { "Macro.LandUse", "Terrain.Height", "Terrain.Fields", "Networks.Routes", "Parcels.Plots", "Buildings.Shapes" };
+		public override string[] Inputs => new[] { "Macro.LandUse", "Terrain.Height", "Terrain.Fields", "Networks.Routes", "Parcels.Plots" };
 		public override string Fingerprint(GenContext context) => context.Plan.seed + JsonUtility.ToJson(context.Settings.ecology);
 
 		public const string TreesPath = GenStore.Root + "/trees.bytes";
+
+		/// What the old town left: its list and its footprints, empty on a cleared ring
+		private const string BuildingsPath = GenStore.Root + "/buildings.json", BuiltGrid = "built";
 		public const string UndergrowthPath = GenStore.Root + "/undergrowth.bytes";
 
 		public override void Run(GenContext context, GenScope scope)
@@ -108,7 +111,7 @@ namespace FairWeather.Generation
 			RingGrid clear = context.Store.Grid(NetworkNode.ClearGrid);
 			Networks networks = NetworkNode.Load();
 			RingGrid plots = context.Store.Grid(ParcelNode.PlotGrid);
-			RingGrid built = context.Store.Grid(BuildingNode.BuiltGrid);
+			RingGrid built = context.Store.Grid(BuiltGrid);
 			// Plots that are built over or paved: nothing grows there (gardens and lots keep their trees)
 			bool Built(float s, float a)
 			{
@@ -405,12 +408,12 @@ namespace FairWeather.Generation
 		private void BuildingPlants(GenContext context, GenScope scope, InstancePrototypes library, InstanceData trees,
 			InstanceData undergrowth, int seed)
 		{
-			if (!File.Exists(BuildingNode.JsonPath))
+			if (!File.Exists(BuildingsPath))
 			{
 				return;
 			}
 			GenerationSettings.EcologySettings settings = context.Settings.ecology;
-			Buildings buildings = JsonUtility.FromJson<Buildings>(File.ReadAllText(BuildingNode.JsonPath));
+			Buildings buildings = JsonUtility.FromJson<Buildings>(File.ReadAllText(BuildingsPath));
 			for (int k = 0; k < buildings.plantings.Count; k++)
 			{
 				Vector4 spot = buildings.plantings[k];
@@ -622,7 +625,7 @@ namespace FairWeather.Generation
 		private void StreetTrees(GenContext context, GenScope scope, Networks networks, LandUse land, CellLookup cells, RingGrid height,
 			RingGrid clear, InstancePrototypes library, InstanceData trees, int seed)
 		{
-			RingGrid built = context.Store.Grid(BuildingNode.BuiltGrid);
+			RingGrid built = context.Store.Grid(BuiltGrid);
 			GenerationSettings.EcologySettings settings = context.Settings.ecology;
 			for (int r = 0; r < networks.routes.Count; r++)
 			{
@@ -1010,42 +1013,26 @@ namespace FairWeather.Generation
 	{
 		public static void Ensure(InstancePrototypes library, IEnumerable<string> layerPaths)
 		{
-			List<TextAsset> layers = layerPaths.Select(AssetDatabase.LoadAssetAtPath<TextAsset>).Where(t => t).ToList();
 			GameObject root = PrefabUtility.LoadPrefabContents(TerrainSurfaceNode.PrefabPath);
 			try
 			{
-				Transform holder = root.transform.Find("Instances");
+				PlantLibrary holder = root.GetComponentInChildren<PlantLibrary>(true);
 				if (!holder)
 				{
-					holder = new GameObject("Instances").transform;
-					holder.SetParent(root.transform, false);
+					GameObject made = new GameObject("Plant Library");
+					made.transform.SetParent(root.transform, false);
+					holder = made.AddComponent<PlantLibrary>();
 				}
 
-				FairWeatherInstances renderer = holder.GetComponent<FairWeatherInstances>() ?? holder.gameObject.AddComponent<FairWeatherInstances>();
-				bool changed = renderer.prototypes != library;
-				renderer.prototypes = library;
-				foreach (TextAsset layer in layers)
+				if (holder.prototypes != library)
 				{
-					if (!renderer.layers.Contains(layer))
-					{
-						renderer.layers.Add(layer);
-						changed = true;
-					}
-				}
-
-				if (changed)
-				{
+					holder.prototypes = library;
 					PrefabUtility.SaveAsPrefabAsset(root, TerrainSurfaceNode.PrefabPath);
 				}
 			}
 			finally
 			{
 				PrefabUtility.UnloadPrefabContents(root);
-			}
-
-			foreach (FairWeatherInstances renderer in UnityEngine.Object.FindObjectsByType<FairWeatherInstances>(FindObjectsSortMode.None))
-			{
-				renderer.Reload();
 			}
 		}
 	}

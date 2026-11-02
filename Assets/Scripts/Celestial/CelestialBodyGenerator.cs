@@ -48,6 +48,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 	private MeshFilter terrainMeshFilter;
 	private Material terrainMatInstance;
 
+	/// The body's one terrain mesh as drawn, with no mesh while its tiles draw instead
+	public MeshFilter TerrainFilter => terrainMeshFilter;
+
 	private static Dictionary<int, SphereMesh> sphereGenerators;
 
 	private void Start()

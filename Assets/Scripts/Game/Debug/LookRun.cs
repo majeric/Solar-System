@@ -261,7 +261,7 @@ public class LookRun : MonoBehaviour
 	{
 		Layout.LayoutEdges e = FindFirstObjectByType<Layout.LayoutEdges>();
 		Layout.LayoutRivers r = FindFirstObjectByType<Layout.LayoutRivers>();
-		Layout.LayoutCellGround g = Layout.LayoutCellGround.Instance;
+		Layout.LayoutCellGround g = FindFirstObjectByType<Layout.LayoutCellGround>();
 		return (!g || g.Settled) && (!e || e.Settled) && (!r || r.Settled);
 	}
 

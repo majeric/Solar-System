@@ -224,24 +224,11 @@ namespace Layout
 		/// What the tiles take out of the lanes this cell lays
 		public List<CellWayGap> wayGaps = new List<CellWayGap>();
 
-		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
-		/// sampling, so both agree)
-		public static void Frame(Vector3 seed, out Vector3 east, out Vector3 north)
-		{
-			Vector3 up = seed.normalized;
-			east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
-			north = Vector3.Cross(up, east);
-		}
+		/// The shape this plan stands on, which gives its frame. Not in the pack: the reader sets it
+		public ISurface surface = SphereSurface.Instance;
 
-		/// A point of the planet into this cell's frame: along its line from the planet's centre onto the plane touching
-		/// the planet at the seed, so ToWorld takes it back exactly
-		public static Vector2 ToLocal(Vector3 seed, Vector3 point)
-		{
-			Frame(seed, out Vector3 east, out Vector3 north);
-			Vector3 onPlane = point * (seed.sqrMagnitude / Vector3.Dot(point, seed));
-			Vector3 d = onPlane - seed;
-			return new Vector2(Vector3.Dot(d, east), Vector3.Dot(d, north));
-		}
+		/// A point of the body into this cell's frame
+		public Vector2 ToLocal(Vector3 point) => surface.ToLocal(seed, point);
 
 		/// A point's height in this cell once the edits are made, from the natural ground there: worked out from this plan
 		/// alone, the same as the whole world's edits give
@@ -277,24 +264,8 @@ namespace Layout
 				pads.Add(PortalEdit(portal));
 			}
 			Vector3 point = ToWorld(local);
-			List<Vector3> edge = new List<Vector3>(outline.Count);
-			foreach (Vector2 p in outline)
-			{
-				edge.Add(ToWorld(p));
-			}
-			float level = float.NaN;
-			float fromEdge = 0;
-			foreach (CellBench bench in benches)
-			{
-				if (WorldStreets.Inside(bench.corners, local))
-				{
-					level = bench.level;
-					fromEdge = WorldStreets.FromEdge(bench.corners, local);
-					break;
-				}
-			}
-			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend) * WorldGroundEdits.Bank(fromEdge, settings.BankWidth);
-			return WorldGroundEdits.Edited(point, ground, level, weight, lines, pads, settings.PadFlat, settings.SideSlope);
+			float level = WorldStreets.BenchGround(benches.ConvertAll(bench => (bench.corners, bench.level)), local, ground, settings.SideSlope);
+			return WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines, pads, settings.PadFlat, settings.SideSlope);
 		}
 
 		/// A portal as the ground edit it is
@@ -303,20 +274,13 @@ namespace Layout
 			Vector3 centre = ToWorld(portal.centre);
 			return new PadEdit
 			{
-				portal = true, centre = centre, forward = Vector3.ProjectOnPlane(ToWorld(portal.centre + portal.forward * 10) - centre, centre.normalized).normalized, height = portal.bed,
+				portal = true, centre = centre, forward = Vector3.ProjectOnPlane(ToWorld(portal.centre + portal.forward * 10) - centre, surface.Up(centre)).normalized, height = portal.bed,
 				sides = portal.sides, radius = portal.radius,
 			};
 		}
 
-		/// A point in this cell's frame back onto the planet's base surface
-		public Vector3 ToWorld(Vector2 local) => ToWorld(seed, local);
-
-		/// A point in a frame round a seed back onto the planet's base surface
-		public static Vector3 ToWorld(Vector3 seed, Vector2 local)
-		{
-			Frame(seed, out Vector3 east, out Vector3 north);
-			return (seed + east * local.x + north * local.y).normalized * seed.magnitude;
-		}
+		/// A point in this cell's frame back onto the base surface
+		public Vector3 ToWorld(Vector2 local) => surface.ToWorld(seed, local);
 
 		public void Write(BinaryWriter writer)
 		{
@@ -792,9 +756,11 @@ namespace Layout
 			private readonly FileStream file;
 			private readonly BinaryReader reader;
 			private readonly long[] offsets;
+			private readonly ISurface surface;
 
-			public Reader(string path)
+			public Reader(string path, ISurface surface = null)
 			{
+				this.surface = surface ?? SphereSurface.Instance;
 				file = File.OpenRead(path);
 				reader = new BinaryReader(file);
 				if (reader.ReadInt32() != Magic)
@@ -819,7 +785,9 @@ namespace Layout
 			public CellPlan Read(int cell)
 			{
 				file.Position = offsets[cell];
-				return CellPlan.Read(reader);
+				CellPlan plan = CellPlan.Read(reader);
+				plan.surface = surface;
+				return plan;
 			}
 
 			/// How many bytes a cell's record takes

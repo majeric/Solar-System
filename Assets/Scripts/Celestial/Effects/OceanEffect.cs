@@ -14,12 +14,16 @@ public class OceanEffect
 	private static readonly int PlanetScaleId = Shader.PropertyToID("planetScale");
 	private static readonly int SpinAxisId = Shader.PropertyToID("spinAxis");
 	private static readonly int WorldToPlanetId = Shader.PropertyToID("worldToPlanet");
+	private static readonly int WaterClimateId = Shader.PropertyToID("waterClimate");
+	private static readonly int ColAId = Shader.PropertyToID("colA");
+	private static readonly int ColBId = Shader.PropertyToID("colB");
 
 	private Light light;
 	protected Material material;
 
-	/// ignoreGas: a gas giant's envelope is hidden (Planet Workshop), so the liquid isn't dimmed by it
-	public void UpdateSettings(CelestialBodyGenerator generator, Shader shader, bool ignoreGas = false)
+	/// ignoreGas: a gas giant's envelope is hidden (Planet Workshop), so the liquid isn't dimmed by it. surfaceRadius and
+	/// depthScale: a lake or river the camera is under (LocalWater), in place of the sea's radius and the planet's scale
+	public void UpdateSettings(CelestialBodyGenerator generator, Shader shader, bool ignoreGas = false, float surfaceRadius = 0, float depthScale = 0)
 	{
 		if (material == null || material.shader != shader)
 		{
@@ -32,11 +36,11 @@ public class OceanEffect
 		}
 
 		Vector3 centre = generator.transform.position;
-		float radius = generator.GetOceanRadius();
+		float radius = surfaceRadius > 0 ? surfaceRadius : generator.GetOceanRadius();
 		material.SetVector(OceanCentreId, centre);
 		material.SetFloat(OceanRadiusId, radius);
 
-		material.SetFloat(PlanetScaleId, generator.BodyScale);
+		material.SetFloat(PlanetScaleId, depthScale > 0 ? depthScale : generator.BodyScale);
 		if (light)
 		{
 			// From the sea's own centre, as the air and clouds take it: the light's forward is aimed at the camera, so a
@@ -50,6 +54,13 @@ public class OceanEffect
 		}
 
 		generator.body.shading.SetOceanProperties(material);
+		OceanSettings ocean = generator.body.shading.oceanSettings;
+		bool climate = surfaceRadius <= 0 && ocean && ocean.climateColours;
+		material.SetFloat(WaterClimateId, climate ? 1 : 0);
+		if (climate)
+		{
+			ocean.SetClimateProperties(material, WaterCharacter.Settings);
+		}
 		// Sea ice round the poles: the body's up is its spin axis
 		generator.body.shading.SetPolarIceProperties(material);
 		material.SetVector(SpinAxisId, generator.transform.up);
@@ -67,6 +78,13 @@ public class OceanEffect
 			material.SetFloat(GasMultipleScatteringId, gas.multipleScattering);
 			material.SetColor(GasMurkColourId, gas.MurkColour);
 		}
+	}
+
+	/// A lake's or river's own colours, in place of the sea's
+	public void SetColours(Color shallow, Color deep)
+	{
+		material.SetColor(ColAId, shallow);
+		material.SetColor(ColBId, deep);
 	}
 
 	public Material GetMaterial()

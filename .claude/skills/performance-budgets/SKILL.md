@@ -9,6 +9,8 @@ description: Keep Heliopause within its rendering budgets - draw calls and trian
 flies 60 m/s at 150 m with the Profiler on and records every frame; `tools/perf-flight/analyze.py before after` compares two runs, `compare.py old new`
 compares what was built, mesh by mesh. Results are in Temp/perf-flight/. Count only PlayerLoop: its own commands add 10-20 ms of EditorLoop.
 
+**Ultra quality** (`ProjectSettings/QualitySettings.asset`): 6 pixel lights, 2 shadow cascades to 90 m.
+
 ## Targets
 
 **60 fps** (Majeric, 2026-10-26: "My target is 60fps"): a frame of **16.7 ms**, on the CPU's main thread as much as the

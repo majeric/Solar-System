@@ -143,8 +143,23 @@ namespace Layout
 		/// Where the ways at a corner meet: the corner, or the junction it was merged into
 		public Vector3 NodeAt(WorldCells cells, int corner) => Merged.TryGetValue(corner, out Vector3 at) ? at : cells.Corners[corner];
 
-		/// Whether an edge's two corners were merged into one junction: no way runs along it any more
-		public bool Collapsed(CellEdge edge) => Merged.TryGetValue(edge.from, out Vector3 a) && Merged.TryGetValue(edge.to, out Vector3 b) && a == b;
+		/// Whether an edge's two corners were merged into one junction, or a town's way has taken it over: no lane runs
+		/// along it any more
+		public bool Collapsed(CellEdge edge) => UnderWay(edge.from, edge.to) || Merged.TryGetValue(edge.from, out Vector3 a) && Merged.TryGetValue(edge.to, out Vector3 b) && a == b;
+
+		/// Whether a town's way has taken over the lane between two corners (GiveWayToTown)
+		public bool UnderWay(int from, int to) => underWays.Contains((from, to));
+
+		/// The cell plans lay no lane along one of a town's ways: it is the same line, laid at the same height, and the two
+		/// showed through each other in patches (Majeric, 2026-10-31: "this z-fighting path problem"). The town's way stays,
+		/// with its paving and verges, and the lane's network carries on along it
+		public void GiveWayToTown(CellEdge edge)
+		{
+			underWays.Add((edge.from, edge.to));
+			underWays.Add((edge.to, edge.from));
+		}
+
+		private readonly HashSet<(int, int)> underWays = new HashSet<(int, int)>();
 
 		/// The ways along the cell edges, for merging close junctions: every lane, and every edge of a settled cell (a
 		/// street inside its settlement, an edge path on its outline), each with its half width (the widest on an edge)
@@ -171,7 +186,7 @@ namespace Layout
 					links.Add((edge.from, edge.to));
 				}
 			}
-			return Junctions.Merge(cells.Corners, ways, out merged, out refused, links);
+			return Junctions.Merge(cells.Surface, cells.Corners, ways, out merged, out refused, links);
 		}
 
 		/// How many junctions were merged and refused when these lanes were laid (for the log)

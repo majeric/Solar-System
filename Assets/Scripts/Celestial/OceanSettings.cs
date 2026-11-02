@@ -27,12 +27,31 @@ public class OceanSettings : ScriptableObject
 	private static readonly int SmoothnessId = Shader.PropertyToID("smoothness");
 	private static readonly int SpecularColId = Shader.PropertyToID("specularCol");
 	private static readonly int WaveNormalAId = Shader.PropertyToID("waveNormalA");
+	private static readonly int ClimateEdgesId = Shader.PropertyToID("climateEdges");
+	private static readonly int ClimateWanderId = Shader.PropertyToID("climateWander");
+	private static readonly int ClimateWanderScaleId = Shader.PropertyToID("climateWanderScale");
+	private static readonly int TropicalShallowId = Shader.PropertyToID("tropicalShallow");
+	private static readonly int TropicalDeepId = Shader.PropertyToID("tropicalDeep");
+	private static readonly int ColdShallowId = Shader.PropertyToID("coldShallow");
+	private static readonly int ColdDeepId = Shader.PropertyToID("coldDeep");
 
 	public float depthMultiplier = 10;
 	public float alphaMultiplier = 70;
 	public Color colA;
 	public Color colB;
 	public Color specularCol = Color.white;
+
+	[Header("Colour by climate")]
+	[Tooltip("The sea's colour changes with latitude, at the climate's bands: colA and colB stay as the middle latitudes'")]
+	public bool climateColours;
+	[Tooltip("Shallows in the tropics: turquoise over pale sand")]
+	public Color tropicalShallow = new(0.20f, 0.90f, 0.85f);
+	[Tooltip("Open sea in the tropics: clear water with little growing in it, a strong blue")]
+	public Color tropicalDeep = new(0.02f, 0.22f, 0.55f);
+	[Tooltip("Shallows in cold seas")]
+	public Color coldShallow = new(0.30f, 0.55f, 0.50f);
+	[Tooltip("Open sea in cold latitudes: darker and greener")]
+	public Color coldDeep = new(0.05f, 0.16f, 0.17f);
 
 	// The water's surface (WaterSurface.cginc; Majeric, 2026-10-07: "the way the water travels and the way the surface
 	// looks is awkward"): travelling waves, fine detail, the sky's reflection, foam and surf
@@ -76,6 +95,18 @@ public class OceanSettings : ScriptableObject
 	[Tooltip("How quickly everything darkens as the camera goes deeper below the surface (0 = no darkening)")]
 	public float depthDarkening;
 	public Vector4 testParams;
+
+	/// The latitude colours, for the planets' ocean effect only: the ring's water never reads them
+	public void SetClimateProperties(Material material, HumbleAbode.ClimateSettings climate)
+	{
+		material.SetVector(ClimateEdgesId, climate.bandEdges);
+		material.SetFloat(ClimateWanderId, climate.edgeNoise);
+		material.SetFloat(ClimateWanderScaleId, climate.planetRadius / Mathf.Max(1, climate.edgeNoiseScale));
+		material.SetColor(TropicalShallowId, tropicalShallow);
+		material.SetColor(TropicalDeepId, tropicalDeep);
+		material.SetColor(ColdShallowId, coldShallow);
+		material.SetColor(ColdDeepId, coldDeep);
+	}
 
 	public void SetProperties(Material material, int seed, bool randomize)
 	{

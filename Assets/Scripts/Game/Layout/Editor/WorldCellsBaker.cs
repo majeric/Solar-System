@@ -17,6 +17,10 @@ namespace Layout
 			CelestialBody body = WorldHeightsBaker.Find(bodyName);
 			BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
 			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
+			if (heights.Grid is StripGrid strip)
+			{
+				return strip.Space.WaterLevel;
+			}
 			float low = float.PositiveInfinity;
 			foreach (float m in heights.Metres)
 			{
@@ -29,7 +33,7 @@ namespace Layout
 		public static WorldCells Make(string bodyName, CellSettings settings)
 		{
 			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
-			WorldCells cells = SphereVoronoi.Make(((SphereGrid)heights.Grid).Radius, settings);
+			WorldCells cells = heights.Grid is StripGrid strip ? StripVoronoi.Make(strip.Space, settings) : SphereVoronoi.Make(((SphereGrid)heights.Grid).Radius, settings);
 			cells.MeasureGround(heights);
 			return cells;
 		}
@@ -42,26 +46,36 @@ namespace Layout
 			string path = PathFor(bodyName);
 			System.IO.File.WriteAllBytes(path, cells.ToBytes());
 			long made = timer.ElapsedMilliseconds;
-			Texture2D map = LayoutPictures.CellsMap(WorldHeightsBaker.Load(bodyName), cells, SeaLevelNow(bodyName), 4096);
+			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
+			Texture2D map = LayoutPictures.CellsMap(heights, cells, SeaLevelNow(bodyName), 4096);
 			System.IO.File.WriteAllBytes(MapPathFor(bodyName), map.EncodeToPNG());
 			Object.DestroyImmediate(map);
 			float smallest = float.PositiveInfinity;
 			float largest = 0;
 			double total = 0;
-			foreach (float area in cells.Area)
+			// A ring's two caps are walls, not ground
+			int floor = heights.Grid is StripGrid ? cells.Count - 2 : cells.Count;
+			for (int c = 0; c < floor; c++)
 			{
+				float area = cells.Area[c];
 				smallest = Mathf.Min(smallest, area);
 				largest = Mathf.Max(largest, area);
 				total += area;
 			}
-			return $"{bodyName}: {cells.Count:N0} cells of {settings.Size:F0} m, {total / cells.Count / 10000:F2} ha on average " +
+			return $"{bodyName}: {cells.Count:N0} cells of {settings.Size:F0} m, {total / floor / 10000:F2} ha on average " +
 			       $"({smallest / 10000:F2} to {largest / 10000:F2} ha), {cells.Corners.Length:N0} corners, made in {made} ms, mapped in {timer.ElapsedMilliseconds - made} ms";
 		}
 
 		public static WorldCells Load(string bodyName)
 		{
 			string path = PathFor(bodyName);
-			return System.IO.File.Exists(path) ? WorldCells.FromBytes(System.IO.File.ReadAllBytes(path)) : null;
+			if (!System.IO.File.Exists(path))
+			{
+				return null;
+			}
+			WorldCells cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+			cells.Surface = LayoutSurfaces.For(bodyName);
+			return cells;
 		}
 	}
 }

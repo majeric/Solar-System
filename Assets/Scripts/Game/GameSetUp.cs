@@ -53,6 +53,10 @@ public class GameSetUp : MonoBehaviour
 				yield return SitAtRole(ship, Lobby.LaunchedRole);
 			}
 		}
+		else if (startCondition == StartCondition.OnBody && StartPlaces.Current && StartPlaces.Current.on)
+		{
+			yield return StartAt(StartPlaces.Current);
+		}
 		else if (startCondition == StartCondition.OnBody)
 		{
 			if (startBody && startBody.TryGetComponent(out SpinHabitat habitat))
@@ -81,23 +85,18 @@ public class GameSetUp : MonoBehaviour
 					ship.ToggleHatch();
 				}
 
-				// Standing behind the shuttle, at the foot of its stair, once it has berthed beside the ship (Majeric,
-				// 2026-10-31: "you can put the player outside the shuttle now")
+				// The shuttle, once it has berthed beside the ship, parked with its iris open, as the jalopy's door is (taking
+				// off shuts it: ShipFlight). The astronaut stays where the site put them: moved to its stair here, they were
+				// seen to jump there during the start (Majeric, 2026-11-01)
 				Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
 				ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
 				for (float wait = 0; berth && !berth.Done && wait < 30; wait += 0.5f)
 				{
 					yield return new WaitForSeconds(0.5f);
 				}
-				if (shuttle && berth && berth.Berthed)
+				if (shuttle && berth && berth.Berthed && !shuttle.HatchOpen)
 				{
-					yield return new WaitForSeconds(1);
-					TestSites.StandBehind(shuttle);
-					// Parked with its iris open, as the jalopy's door is (taking off shuts it: ShipFlight)
-					if (!shuttle.HatchOpen)
-					{
-						shuttle.ToggleHatch();
-					}
+					shuttle.ToggleHatch();
 				}
 			}
 			else if (startBody)
@@ -121,6 +120,77 @@ public class GameSetUp : MonoBehaviour
 				ship.ToggleHatch();
 				Physics.SyncTransforms();
 			}
+		}
+	}
+
+	/// How long a pad or site is waited for after load (s), and how often it's asked
+	private const float PadWait = 20, PadAsk = 0.5f;
+
+	/// The places chosen in Heliopause > Start Places: each craft on its pad and the astronaut where they were asked for, the
+	/// astronaut before anything else is waited for, so they aren't seen to jump during the start
+	private static IEnumerator StartAt(StartPlaces places)
+	{
+		Ship ship = Ship.Main;
+		Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+		ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
+		bool sharing = places.ship == places.shuttle;
+		if (berth && !sharing)
+		{
+			berth.Stow();
+		}
+
+		bool atSite = places.astronaut == StartPlaces.AtSite;
+		if (!atSite && places.AstronautPad == StartPlaces.ElevatorPad && SpaceElevator.Instance)
+		{
+			for (float wait = 0; wait < PadWait && SpaceElevator.Instance.Radial == Vector3.zero; wait += 0.1f)
+			{
+				yield return new WaitForSeconds(0.1f);
+			}
+			MorningAt(SpaceElevator.Instance.Body, SpaceElevator.Instance.Radial);
+		}
+
+		for (float wait = 0; wait < PadWait && !TestSites.PutOnPad(ship, places.ship); wait += PadAsk)
+		{
+			yield return new WaitForSeconds(PadAsk);
+		}
+		if (!ship.HatchOpen)
+		{
+			ship.ToggleHatch();
+		}
+
+		if (shuttle && !sharing)
+		{
+			for (float wait = 0; wait < PadWait && !TestSites.PadReady(places.shuttle); wait += PadAsk)
+			{
+				yield return new WaitForSeconds(PadAsk);
+			}
+			if (TestSites.PadReady(places.shuttle))
+			{
+				if (berth)
+				{
+					berth.TakeOver();
+				}
+				TestSites.PutOnPad(shuttle, places.shuttle);
+			}
+			else
+			{
+				Debug.LogWarning($"Start Places: {TestSites.Report}; the shuttle stays out of the world");
+			}
+		}
+
+		for (float wait = 0; wait < PadWait && !(atSite ? TestSites.Place(places.astronautSite, false) : TestSites.PutAstronautOnPad(places.AstronautPad)); wait += PadAsk)
+		{
+			yield return new WaitForSeconds(PadAsk);
+		}
+
+		// The shuttle's iris opens once it's down, as the jalopy's door is open (taking off shuts it: ShipFlight)
+		for (float wait = 0; shuttle && wait < PadWait && !shuttle.IsParked && !(sharing && berth && berth.Done); wait += PadAsk)
+		{
+			yield return new WaitForSeconds(PadAsk);
+		}
+		if (shuttle && (shuttle.IsParked || sharing && berth && berth.Berthed) && !shuttle.HatchOpen)
+		{
+			shuttle.ToggleHatch();
 		}
 	}
 

@@ -70,6 +70,9 @@ namespace HumbleAbode
 		private static readonly int HabitatToWorld = Shader.PropertyToID("_HabitatToWorld");
 		private const int Batch = 1023;
 
+		/// More than the tallest caster stands from its root (m)
+		private const float CasterHeight = 80;
+
 		// Tiers of drawing, by what a thing is
 		private const int TreeClass = 0, SmallClass = 1, GroundClass = 2, Classes = 3;
 
@@ -383,11 +386,7 @@ namespace HumbleAbode
 
 			if (!prototypes)
 			{
-				FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>();
-				if (town)
-				{
-					prototypes = town.prototypes;
-				}
+				prototypes = PlantLibrary.Find();
 			}
 
 			if (!prototypes)
@@ -1556,13 +1555,15 @@ namespace HumbleAbode
 				return;
 			}
 			Bounds bounds = new Bounds((worldMin + worldMax) / 2, worldMax - worldMin);
+			// A call is one thing to each shadow cascade, so the shadows' call is held to the casters' own reach
+			Bounds casters = new Bounds(cam.transform.position, Vector3.one * (2 * settings.shadowDistance + CasterHeight));
 			for (int key = 0; key < _nearLists.Length; key++)
 			{
 				Proto proto = _protos[key / Classes];
 				int fade = key % Classes * 2;
 				if (_shadowLists[key].Count > 0)
 				{
-					Submit(cam, main, bounds, proto.near, _shadowLists[key], true, _fadeBlocks[fade]);
+					Submit(cam, main, casters, proto.near, _shadowLists[key], true, _fadeBlocks[fade]);
 				}
 				if (_nearLists[key].Count > 0)
 				{

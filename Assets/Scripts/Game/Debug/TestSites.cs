@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using HumbleAbode;
 using UnityEngine;
@@ -13,6 +14,8 @@ using UnityEngine;
 /// Sites (TestSites.Names):
 ///     fair-weather-pad     the physics tests' start (PhysicsTests.Reset): the ship on Fair Weather's pad, the astronaut
 ///                          on the deck beside it
+///     ring-cell-&lt;n&gt;       the astronaut only, on Fair Weather's ground as near as is dry and clear to the middle of
+///                          one of its cells (the Cell Inspector gives numbers); the ring's always built, so it answers at once
 ///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there);
 ///                          the elevator's clearing while the pilot town is switched off
 ///     elevator-base        the clearing beside the space elevator's base, past its ramp
@@ -120,6 +123,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("world-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => WorldSpot(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("ring-cell-"):
+				return RingCell(p, site);
 			case not null when site.StartsWith("layout-cell-"):
 				// (any cell of the world layout by its number: "layout-cell-8672"; the Cell Inspector gives numbers)
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => LayoutCell(b, site, out pt, out u, out f), site);
@@ -181,6 +186,80 @@ public static class TestSites
 	private static CelestialBody Body(string name) =>
 		Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == name);
 
+	// ---- Pads, for either craft (StartPlaces)
+
+	/// How high over a pad a craft is let go (m)
+	private const float PadDrop = 7;
+
+	/// A pad by its name in StartPlaces.Pads: its middle, up, and the way a craft faces on it. False if it isn't there yet (the
+	/// elevator's takes a moment after load), and Report says
+	private static bool FindPad(string pad, out IRotatingFrame frame, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		frame = null;
+		point = up = forward = Vector3.zero;
+		if (pad == StartPlaces.ElevatorPad)
+		{
+			CelestialBody body = Body("Humble Abode");
+			frame = RotatingFrame.Of(body);
+			return frame != null && ElevatorPad(body, out point, out up, out forward);
+		}
+
+		SpinHabitat habitat = Object.FindFirstObjectByType<SpinHabitat>();
+		FairWeather.FairWeatherStructures structures = habitat ? habitat.GetComponentInChildren<FairWeather.FairWeatherStructures>(true) : null;
+		FairWeather.Networks networks = structures && structures.networks ? FairWeather.Networks.FromJson(structures.networks.text) : null;
+		FairWeather.Networks.Route route = networks?.routes.Find(r => r.kind == FairWeather.Networks.Kind.PadDeck && r.name == pad);
+		if (route == null)
+		{
+			Report = $"no pad '{pad}'";
+			return false;
+		}
+
+		Vector3 middle = route.points[0];
+		FairWeather.RingStrip ring = FairWeather.GroundSpace.Ring;
+		frame = habitat;
+		point = habitat.ToWorld(ring.ToLocal(middle.x, middle.y, middle.z));
+		up = habitat.PhysicsRotation * ring.Up(middle.x);
+		forward = habitat.PhysicsRotation * ring.Along(middle.x);
+		return true;
+	}
+
+	/// Whether a pad can be used yet
+	public static bool PadReady(string pad) => FindPad(pad, out IRotatingFrame _, out Vector3 _, out Vector3 _, out Vector3 _);
+
+	/// Sets a craft down on a pad, moving with it. False if the pad isn't ready, with the craft left where it was
+	public static bool PutOnPad(Ship craft, string pad)
+	{
+		if (!FindPad(pad, out IRotatingFrame frame, out Vector3 point, out Vector3 up, out Vector3 forward))
+		{
+			return false;
+		}
+		Vector3 at = point + up * PadDrop;
+		craft.TeleportTo(at, frame.VelocityAt(at), Quaternion.LookRotation(forward, up));
+		craft.Rigidbody.angularVelocity = frame.AngularVelocity;
+		Physics.SyncTransforms();
+		Report = $"on {pad}";
+		return true;
+	}
+
+	/// Stands the astronaut on a pad, a few paces off the nose of a craft on it, facing it
+	public static bool PutAstronautOnPad(string pad)
+	{
+		PlayerController player = GameWorld.CurrentOrScene.Player;
+		if (!player || !FindPad(pad, out IRotatingFrame frame, out Vector3 point, out Vector3 up, out Vector3 forward))
+		{
+			return false;
+		}
+		Vector3 at = point + forward * 14 + Vector3.Cross(up, forward) * 3;
+		if (Physics.Raycast(at + up * 50, -up, out RaycastHit hit, 100, ~0, QueryTriggerInteraction.Ignore))
+		{
+			at = hit.point;
+		}
+		PutPlayer(player, at + up * 1.1f, Quaternion.LookRotation(-forward, up), frame.VelocityAt);
+		Physics.SyncTransforms();
+		Report = $"on {pad}";
+		return true;
+	}
+
 	// ---- Fair Weather
 
 	private static bool FairWeatherPad(Ship ship, PlayerController player, bool placeShip, bool placePlayer)
@@ -212,6 +291,92 @@ public static class TestSites
 		Report = "on Fair Weather's pad";
 		return true;
 	}
+
+	/// How far round a cell's middle to look for ground, how far apart the rings are, and how high the rays start (m)
+	private const float RingSearch = 120, RingStep = 3, RingRayFrom = 400;
+
+	/// The steepest ground to stand on (degrees), how far over the water it must be (m), and the astronaut's capsule (m)
+	private const float RingSteepest = 30, RingAboveWater = 0.5f, CapsuleLow = 0.7f, CapsuleHigh = 1.7f, CapsuleRadius = 0.4f, RingStand = 1.1f;
+
+	/// Fair Weather's cells, read once
+	private static Layout.WorldCells _ringCells;
+
+	/// Sets the astronaut down at the nearest place to the middle of a ring cell ("ring-cell-N"), ring by ring: dry by the plan,
+	/// which keeps off the canal, the ways and the walls, and on ground with nothing standing on it
+	private static bool RingCell(PlayerController player, string site)
+	{
+		SpinHabitat habitat = Object.FindFirstObjectByType<SpinHabitat>();
+		CelestialBody body = habitat ? habitat.GetComponent<CelestialBody>() : null;
+		string path = GameAssets.Data("Assets/Generated/Layout/Fair Weather Cells.bytes");
+		if (!body || !System.IO.File.Exists(path) || !int.TryParse(site.Substring("ring-cell-".Length), out int cell))
+		{
+			Report = $"no cell number in '{site}', or Fair Weather's cells aren't made";
+			return false;
+		}
+		_ringCells ??= Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+		if (cell < 0 || cell >= _ringCells.Count)
+		{
+			Report = $"no ring cell {cell}: 0 to {_ringCells.Count - 1}";
+			return false;
+		}
+
+		Layout.ISurface surface = Layout.LayoutSurfaces.For(body.bodyName);
+		Layout.ClaimRules rules = Layout.ClaimRules.Load(body.bodyName);
+		Dictionary<int, Layout.CellPlan> plans = new Dictionary<int, Layout.CellPlan>();
+		using Layout.CellPack.Reader reader = new Layout.CellPack.Reader(GameAssets.Data("Assets/Generated/Layout/Fair Weather Cells Plan.pack"), surface);
+		Vector3 seed = _ringCells.Seeds[cell];
+		for (float r = 0; r <= RingSearch; r += RingStep)
+		{
+			int steps = r <= 0 ? 1 : Mathf.CeilToInt(2 * Mathf.PI * r / RingStep);
+			for (int k = 0; k < steps; k++)
+			{
+				float a = k * 2 * Mathf.PI / steps;
+				Vector3 point = surface.ToWorld(seed, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
+				int here = _ringCells.CellAt(point);
+				if (!plans.TryGetValue(here, out Layout.CellPlan plan))
+				{
+					plans[here] = plan = reader.Read(here);
+				}
+				if (rules.Allows(plan, point, Layout.Occupant.Building) && RingGround(habitat, surface, point, out Vector3 ground, out Vector3 up))
+				{
+					surface.Frame(seed, out Vector3 east, out Vector3 _);
+					Vector3 forward = Vector3.ProjectOnPlane(habitat.PhysicsRotation * east, up);
+					PutPlayer(player, ground + up * RingStand, Quaternion.LookRotation(forward, up), habitat.VelocityAt);
+					Physics.SyncTransforms();
+					Report = $"on Fair Weather, ring cell {cell}";
+					return true;
+				}
+			}
+		}
+		Report = $"no safe ground near ring cell {cell}";
+		return false;
+	}
+
+	/// Whether the first thing a ray down meets is the ground itself, over the water and not too steep, with room to stand
+	private static bool RingGround(SpinHabitat habitat, Layout.ISurface surface, Vector3 point, out Vector3 ground, out Vector3 up)
+	{
+		ground = Vector3.zero;
+		up = habitat.PhysicsRotation * surface.Up(point);
+		Vector3 top = habitat.ToWorld(surface.At(surface.Foot(point), RingRayFrom));
+		if (!Physics.Raycast(top, -up, out RaycastHit hit, RingRayFrom + 100, ~0, QueryTriggerInteraction.Ignore) || !IsRingGround(hit.collider)
+			|| Vector3.Angle(hit.normal, up) > RingSteepest || surface.Level(habitat.ToLocal(hit.point)) < FairWeather.GroundSpace.Ring.WaterLevel + RingAboveWater)
+		{
+			return false;
+		}
+		int count = Physics.OverlapCapsuleNonAlloc(hit.point + up * CapsuleLow, hit.point + up * CapsuleHigh, CapsuleRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < count; i++)
+		{
+			if (!IsRingGround(Overlaps[i]))
+			{
+				return false;
+			}
+		}
+		ground = hit.point;
+		return count < Overlaps.Length;
+	}
+
+	/// The ring's ground is FairWeatherTerrain's chunks
+	private static bool IsRingGround(Collider collider) => collider.name.StartsWith("Terrain_");
 
 	// ---- Humble Abode's ground
 
@@ -445,6 +610,17 @@ public static class TestSites
 	/// The world layout's cells (Layout.WorldCells), read once
 	private static Layout.WorldCells _layoutCells;
 
+	/// The world layout's cells, or null if they aren't made
+	public static Layout.WorldCells LayoutCells()
+	{
+		string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Cells.bytes");
+		if (_layoutCells == null && System.IO.File.Exists(path))
+		{
+			_layoutCells = Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+		}
+		return _layoutCells;
+	}
+
 	/// The ground at the middle of a world layout cell ("layout-cell-N"), facing north
 	private static bool LayoutCell(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
@@ -455,11 +631,7 @@ public static class TestSites
 			Report = $"no cell number in '{site}', or Humble Abode isn't turning";
 			return false;
 		}
-		string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Cells.bytes");
-		if (_layoutCells == null && System.IO.File.Exists(path))
-		{
-			_layoutCells = Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
-		}
+		LayoutCells();
 		if (_layoutCells == null || cell < 0 || cell >= _layoutCells.Count)
 		{
 			Report = _layoutCells == null ? "the world layout's cells aren't made (the World Layout window)" : $"no cell {cell}";
@@ -489,7 +661,7 @@ public static class TestSites
 			return false;
 		}
 		IRotatingFrame frame = RotatingFrame.Of(body);
-		if (Layout.LayoutWoods.Instance && Layout.LayoutWoods.Instance.StandIn(cell, out Vector3 spot))
+		if (Layout.LayoutWoods.For(body) && Layout.LayoutWoods.For(body).StandIn(cell, out Vector3 spot))
 		{
 			Vector3 radial = frame.PhysicsRotation * spot.normalized;
 			if (Physics.Raycast(frame.ToWorld(spot.normalized * (body.radius + 1000)), -radial, out RaycastHit hit, 2000, ~0, QueryTriggerInteraction.Ignore))
@@ -506,7 +678,7 @@ public static class TestSites
 	{
 		point = up = forward = Vector3.zero;
 		IRotatingFrame frame = RotatingFrame.Of(body);
-		System.Collections.Generic.List<Layout.PadEdit> portals = new System.Collections.Generic.List<Layout.PadEdit>(Layout.LayoutGround.Portals());
+		System.Collections.Generic.List<Layout.PadEdit> portals = new System.Collections.Generic.List<Layout.PadEdit>(Layout.LayoutGround.PortalsOf(body));
 		if (frame == null || !int.TryParse(site.Substring("tunnel-portal-".Length), out int number) || number < 0 || number >= portals.Count)
 		{
 			Report = $"no portal '{site}': there are {portals.Count}";

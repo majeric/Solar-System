@@ -13,8 +13,7 @@ including subagents.
 Majeric (2026-10-25): "Before reinventing the wheel check to see if there's an existing solution." Before a
 non-trivial fix or a new system, find how the real world and other games already solve it, itemise the options, then
 pick one; show Majeric the options when the choice is big. And when work is split into layers or agents, visit
-where the slices meet and solve that seam on purpose: one owner per place, and every change passes the shared world
-check, not only its own. See the `research-before-solving` skill.
+where the slices meet and solve that seam on purpose, with one owner per place. See the `research-before-solving` skill.
 
 ## The most important rule: leave tools behind
 
@@ -99,6 +98,9 @@ Majeric often plays while agents work, and several agents may share the one edit
 **The testing rule** (Majeric, 2026-10-31; it overrides everything else in this file and every skill, and binds every agent):
 
 1. **No new test and no test run without Majeric's express permission.** Each time. A brief or a to-do item doesn't count.
+   Majeric can give that OK by turning on Auto in Heliopause > Test Queue, for the entries and total time shown at that moment;
+   entries added later wait for the next OK (Majeric, 2026-11-01: "Only entries I've seen"). The 5-minute limit stays, per test,
+   and nothing else in this rule changes.
 2. **Give an estimate of how long it will take when asking,** whether creating a test or running one.
 3. **No test or test run takes longer than 5 minutes.** Split tests into compartments so each fits. A test still going at
    5 minutes is ended there and then, whatever state it's in, and reported as cut short with what it had shown.
@@ -114,7 +116,13 @@ run away for hours.
 
 All automated tests and their scripts were deleted at Majeric's request on 2026-10-31 (`e8272c1`; `461d43a` has them). Lines
 below and in skills that call for them no longer apply: they describe how to set up a test once Majeric has allowed one.
-Compiling and `python tools/typecheck.py` are not tests.
+Compiling and `python tools/typecheck.py` are not tests. Agents may run `python tools/layer-scan.py` freely, without asking
+(Majeric, 2026-10-31): it's read-only and takes seconds.
+
+**Asking Majeric to test** (Majeric, 2026-10-31: "When an agent wants me to test something, it should add it to a new
+subcategory in the todo list associated with it's area."): each area has one parent item, id `test-<area>`, titled "To test:
+<area>". Each thing to test is a sub-item under it (`--parent test-<area>`) saying what to do and what to look for. See the
+`todo-list` skill.
 
 - Physics tests are for changes to **how physics works** (the player, the ship, vehicles, frames, gravity, contacts
   code). New geometry, colliders, places or visuals are not a physics change: no physics test (Majeric, 2026-09-30).
@@ -131,8 +139,9 @@ Compiling and `python tools/typecheck.py` are not tests.
   thinking time on extras: Majeric wants fast iteration there (2026-09-30).
 - Changes to shared assets, shaders or generation code: check every other space that uses them, not just the one
   you're working on (Fair Weather, Humble Abode, the other planets, the ship's cabin).
-- Fair Weather's generator changes that are meant to be structural must regenerate byte for byte (see the
-  `fair-weather-generator` skill).
+- Changes to the shared builder must leave Humble Abode's baked files and planning checksum matching
+  (`tools/layout-checksums.py`, `tools/plan-checksum.py`), unless they change Humble Abode on purpose, which gets its own
+  commit and a fresh baseline (Majeric, 2026-11-01).
 
 ## Look and art
 

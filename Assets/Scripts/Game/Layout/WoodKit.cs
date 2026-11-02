@@ -161,5 +161,55 @@ namespace Layout
 			stand.Stem(new[] { Vector3.zero, Vector3.up * 0.6f }, 0.16f, 0.04f, 3, Root);
 			far = stand.Mesh("Mangrove Far");
 		}
+
+		/// The far stand-in for the palm trees, in place of the cone the instance library bakes for every tree: a thin
+		/// leaning trunk and a wide, flat-topped crown of six drooping fronds, a low-poly umbrella. height, crown (the
+		/// crown's centre over the trunk's foot) and spread (the crown's reach) are the near model's own measures in
+		/// metres, so the cross-fade doesn't pop. Built in the model's space through toMesh. variant turns the fronds
+		public static Mesh MakePalmFar(string name, float height, Vector2 crown, float spread, int variant, Matrix4x4 toMesh)
+		{
+			const int Fronds = 6;
+			Color leaf = HumbleAbode.WildPalette.Map("PalmTree", new Color(0.82f, 0.96f, 0.74f, 1));
+			Color under = new Color(leaf.r * 0.8f, leaf.g * 0.8f, leaf.b * 0.8f, 1);
+			Color trunk = HumbleAbode.WildPalette.Map("PalmTree", new Color(1, 0.81f, 0.77f, 1));
+			trunk.a = 0;
+			Facets facets = new Facets();
+			Vector3 top = new Vector3(crown.x, height * 0.8f, crown.y);
+			Vector3 middle = new Vector3(crown.x * 0.3f - crown.y * 0.06f, height * 0.4f, crown.y * 0.3f + crown.x * 0.06f);
+			facets.Stem(new[] { Vector3.zero, middle, top }, height * 0.026f, height * 0.015f, 3, trunk);
+			float phase = variant * 0.52f;
+			for (int f = 0; f < Fronds; f++)
+			{
+				float turn = phase + f * 2 * Mathf.PI / Fronds + 0.15f * Mathf.Sin(f * 2.3f + variant);
+				Vector3 out1 = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)), side = new Vector3(-out1.z, 0, out1.x);
+				float reach = spread * (0.9f + 0.1f * Mathf.Repeat(f * 0.618f + variant * 0.31f, 1));
+				Vector3 mid = top + out1 * reach * 0.55f + Vector3.up * height * 0.2f;
+				Vector3 tip = top + out1 * reach + Vector3.down * height * 0.1f;
+				Vector3 left = mid + side * reach * 0.2f, right = mid - side * reach * 0.2f;
+				TwoSided(facets, top, left, right, leaf, under);
+				TwoSided(facets, left, tip, right, leaf, under);
+			}
+			Mesh mesh = facets.Mesh(name);
+			Vector3[] vertices = mesh.vertices;
+			for (int v = 0; v < vertices.Length; v++)
+			{
+				vertices[v] = toMesh.MultiplyPoint3x4(vertices[v]);
+			}
+			mesh.vertices = vertices;
+			mesh.RecalculateNormals();
+			mesh.RecalculateBounds();
+			return mesh;
+		}
+
+		/// A triangle seen from both sides: the top in one colour, the underside darker
+		private static void TwoSided(Facets facets, Vector3 a, Vector3 b, Vector3 c, Color top, Color under)
+		{
+			if (Vector3.Cross(b - a, c - a).y < 0)
+			{
+				(b, c) = (c, b);
+			}
+			facets.Triangle(a, b, c, top);
+			facets.Triangle(a, c, b, under);
+		}
 	}
 }

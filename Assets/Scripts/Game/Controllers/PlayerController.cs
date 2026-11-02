@@ -899,8 +899,10 @@ public class PlayerController : GravityObject
 		lift = 0;
 		float reach = _capsule.radius + 0.3f;
 		Vector3 bottom = Bottom;
+		// (Both rays ask for the hit: without it, on Humble Abode's cell ground on a slope, the second came back true at
+		// any reach with nothing there, so a stair walked up towards from below was a wall, Majeric, 2026-11-01)
 		if (!Physics.Raycast(bottom + up * 0.05f, -across, out RaycastHit face, reach, ~0, QueryTriggerInteraction.Ignore) ||
-		    Physics.Raycast(bottom + up * (stepHeight + 0.05f), -across, reach, ~0, QueryTriggerInteraction.Ignore))
+		    Physics.Raycast(bottom + up * (stepHeight + 0.05f), -across, out _, reach, ~0, QueryTriggerInteraction.Ignore))
 		{
 			return false;
 		}

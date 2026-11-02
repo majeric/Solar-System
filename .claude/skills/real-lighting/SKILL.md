@@ -1,6 +1,6 @@
 ---
 name: real-lighting
-description: Light Heliopause scenes the authentic way - only real sources, the sun's two lights, SkyLight under atmospheres, lamps as emissive fittings plus real point lights, night switching, the gamma colour space and pixel light limits. Use when something renders too dark or too bright, when adding lamps, or when touching lighting, ambient or emission.
+description: Light Heliopause scenes the authentic way - only real sources, the sun's two lights, the night's second light (SecondLight), SkyLight under atmospheres, lamps as emissive fittings plus real point lights, night switching, the gamma colour space and pixel light limits. Use when something renders too dark or too bright, when adding lamps, or when touching lighting, ambient or emission.
 ---
 
 # Real lighting
@@ -34,8 +34,13 @@ wrong colour space) or add a real lamp that belongs there.
   lights as about 0.07. Convert intended linear light with `Color.gamma` when setting ambient.
 - Built-in point lights fall off steeply (roughly 1/(1+25(d/r)^2)): a 10 m range lights a floor 4.7 m below at about
   15%. Give room lights range about four times the ceiling height.
-- `QualitySettings.pixelLightCount` is 4: beyond four lights on an object the rest are per-vertex and blotchy. Keep
-  lamps few and well placed.
+- `QualitySettings.pixelLightCount` is 6 on Ultra (`ProjectSettings/QualitySettings.asset`; lower tiers have fewer):
+  beyond that many lights on an object the rest are per-vertex and blotchy. Keep lamps few and well placed.
+- **The night's second light** (`Game/Lighting/SecondLight.cs`, settings in `SecondLightSettings`: Heliopause > Night Light):
+  one directional light after the sun, off by day, pointing at whichever moon, planet or Ember lights the camera most,
+  with brightness worked out from real size, distance and phase. **Eye Adaptation** (`eyeAdaptation`, default 7) is the one
+  named setting that brightens it for the screen, for the moon and Ember alike; true brightness is nearly black. Don't add
+  moonlight to ambient or `SkyLight`.
 
 ## Checking
 

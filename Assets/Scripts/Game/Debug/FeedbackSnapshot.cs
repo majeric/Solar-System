@@ -9,12 +9,30 @@ using UnityEngine;
 /// file with the position (relative to the nearest body, and in Fair Weather's ring coordinates when on it), the
 /// velocity against that body, where the camera looks, the ship's state and what's targeted, and a screenshot of the
 /// game view beside it. Saved in the project's Snapshots folder (not in Assets, and ignored by git), so they can be
-/// read back and the spot reproduced exactly.
+/// read back and the spot reproduced exactly. Each has a short ID (Majeric, 2026-10-31: "so that I can tell you which
+/// screenshot I'm referring to"), shown in the HUD as it's saved and on the end of its file names: Snapshots/*_K7QM.*
+/// F9 does the same with the picture taken from straight above the Voronoi cell the player is in (Majeric, 2026-10-31).
 public class FeedbackSnapshot : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F8;
+	private const KeyCode CellKey = KeyCode.F9;
+
+	/// A cell's picture: narrow, so buildings lean out as little as they can, and square (px)
+	public const float CellFieldOfView = 40;
+	public const int CellSize = 1200;
+
+	/// Renders a view to a file: position, rotation, path, field of view, width, height (SceneCapture, set by CellCapture:
+	/// it's editor code, which this can't call)
+	public static System.Func<Vector3, Quaternion, string, float, int, int, string> RenderView;
+
+	/// Hard to mistake read aloud or retyped: no 0 or O, 1 or I, 2 or Z, 5 or S, 8 or B, and none of the rhyming letters
+	private const string IdCharacters = "AFHJKLMQRWXY3479";
+	private const int IdLength = 4;
+
+	/// Its own generator, so a snapshot leaves the game's random sequence alone
+	private static readonly System.Random IdRandom = new();
 	private float _savedAt = -10;
-	private string _savedName;
+	private string _caption;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -31,14 +49,18 @@ public class FeedbackSnapshot : MonoBehaviour
 		{
 			Save();
 		}
+		if (Input.GetKeyDown(CellKey))
+		{
+			SaveCell();
+		}
 		if (Time.unscaledTime - _savedAt < 2.5f)
 		{
-			GameUI.DisplayInteractionInfo($"Snapshot saved: {_savedName}");
+			GameUI.DisplayInteractionInfo(_caption);
 		}
-		else if (_savedName != null)
+		else if (_caption != null)
 		{
 			GameUI.CancelInteractionDisplay();
-			_savedName = null;
+			_caption = null;
 		}
 	}
 
@@ -46,22 +68,62 @@ public class FeedbackSnapshot : MonoBehaviour
 	{
 		var folder = Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Snapshots");
 		Directory.CreateDirectory(folder);
-		var name = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-		File.WriteAllText(Path.Combine(folder, name + ".txt"), Describe());
+		string id = NewId(folder);
+		string name = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) + "_" + id;
+		File.WriteAllText(Path.Combine(folder, name + ".txt"), Describe(id));
 		ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
-		Debug.Log($"Feedback snapshot saved: Snapshots/{name}.txt and .png");
+		Debug.Log($"Feedback snapshot {id} saved: Snapshots/{name}.txt and .png");
 		_savedAt = Time.unscaledTime;
-		_savedName = name;
+		_caption = $"Snapshot {id}";
 	}
 
-	private static string Describe()
+	/// The cell the player is in, from above: saved as a snapshot is, with the place it was taken from in its text
+	private void SaveCell()
+	{
+		_savedAt = Time.unscaledTime;
+		if (RenderView == null || !TestCamera.AbovePlayersCell(CellFieldOfView, out int cell, out Vector3 eye, out Quaternion look))
+		{
+			_caption = $"No cell capture: {TestCamera.Report}";
+			return;
+		}
+		string about = TestCamera.Report;
+		string folder = Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Snapshots");
+		Directory.CreateDirectory(folder);
+		string id = NewId(folder);
+		string name = $"{System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)}_cell-{cell}_{id}";
+		File.WriteAllText(Path.Combine(folder, name + ".txt"), Describe(id) + $"Cell capture from above: {about}\n");
+		RenderView(eye, look, Path.Combine(folder, name + ".png"), CellFieldOfView, CellSize, CellSize);
+		Debug.Log($"Cell capture {id} saved: Snapshots/{name}.txt and .png");
+		_caption = $"Cell {cell}: {id}";
+	}
+
+	/// An ID no snapshot in the folder has
+	private static string NewId(string folder)
+	{
+		while (true)
+		{
+			char[] characters = new char[IdLength];
+			for (int i = 0; i < IdLength; i++)
+			{
+				characters[i] = IdCharacters[IdRandom.Next(IdCharacters.Length)];
+			}
+
+			string id = new(characters);
+			if (Directory.GetFiles(folder, $"*_{id}.*").Length == 0)
+			{
+				return id;
+			}
+		}
+	}
+
+	private static string Describe(string id)
 	{
 		var sb = new StringBuilder();
 		string V(Vector3 v) => $"({v.x:F2}, {v.y:F2}, {v.z:F2})";
 		var player = GameWorld.CurrentOrScene.Player;
 		var ship = Ship.Main;
 		var cam = Camera.main;
-		sb.AppendLine($"Heliopause snapshot, {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, game time {Time.time:F1} s, scene {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+		sb.AppendLine($"Heliopause snapshot {id}, {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, game time {Time.time:F1} s, scene {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
 
 		// Where: the astronaut, or the ship while seated or piloting
 		var seated = ship && (ship.IsPiloted || ship.SeatedAt);

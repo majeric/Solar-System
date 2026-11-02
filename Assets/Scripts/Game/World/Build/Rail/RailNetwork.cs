@@ -22,6 +22,8 @@ namespace World
 		/// Real lamps lit (stations, day and night): at most so many, within so far of the camera (m)
 		private const int NearLamps = 10;
 		private const float LampReach = 200;
+		/// How far from the elevator's axis a station counts as beside its base (m): out past the drum and a platform's width
+		private const float BaseReach = 130;
 		private const string StationGraph = "Assets/GeometryNodes/World/Rail/Rail Station.asset";
 
 		public readonly List<RailLine> Lines = new();
@@ -214,6 +216,17 @@ namespace World
 				if (Vector3.Dot(before - at, right) + Vector3.Dot(after - at, right) > 0)
 				{
 					forward = -forward;
+				}
+
+				// Central Station's line is straight, so the curve can't choose: its platform stands away from the elevator's base
+				PlanetSites sites = _generator.body.shape.sites;
+				if (sites && sites.TryGet(SpaceElevator.SiteName, out PlanetSite site))
+				{
+					Vector3 fromBase = at - site.direction.normalized * radius;
+					if (fromBase.sqrMagnitude < BaseReach * BaseReach && Vector3.Dot(Vector3.Cross(up, forward), fromBase) < 0)
+					{
+						forward = -forward;
+					}
 				}
 
 				_chunks.Add(new Chunk { Line = line, Graph = StationGraph, Name = stop.Name, Origin = at, Rotation = Quaternion.LookRotation(forward, up) });

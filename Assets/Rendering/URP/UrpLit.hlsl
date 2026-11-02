@@ -28,4 +28,20 @@ half4 UrpLit(float4 positionCS, float3 positionWS, float3 normalWS, float3 albed
 	return UniversalFragmentPBR(input, surface);
 }
 
+// UrpLit with the sun's light taken back out by how much of it a body hides, 0 .. 1: for surfaces that must not show the
+// sun past the shadows' reach. Emission none; opaque or premultiplied, as the pass says
+half4 UrpLitSunHidden(float4 positionCS, float3 positionWS, float3 normalWS, float3 albedo, float metallic, float smoothness, float alpha, float sunHidden)
+{
+	half4 lit = UrpLit(positionCS, positionWS, normalWS, albedo, metallic, smoothness, 0, alpha, true);
+	if (sunHidden > 0)
+	{
+		BRDFData brdf;
+		half alphaLeft = alpha;
+		InitializeBRDFData(albedo, metallic, half3(0, 0, 0), smoothness, alphaLeft, brdf);
+		Light sun = GetMainLight(TransformWorldToShadowCoord(positionWS), positionWS, half4(1, 1, 1, 1));
+		lit.rgb = max(0, lit.rgb - sunHidden * LightingPhysicallyBased(brdf, sun, normalWS, GetWorldSpaceNormalizeViewDir(positionWS)));
+	}
+	return lit;
+}
+
 #endif

@@ -20,8 +20,8 @@ namespace Layout
 		public int Reused { get; private set; }
 
 		/// Merges the renderers under root (but not under the transforms skip says to leave, nor any with levels of
-		/// detail) into new objects under root, one per material and shadow setting; returns the merged meshes
-		public List<Mesh> Merge(Transform root, System.Func<Transform, bool> skip)
+		/// detail) into new objects under root, one per material and shadow setting, on a layer; returns the merged meshes
+		public List<Mesh> Merge(Transform root, System.Func<Transform, bool> skip, int layer)
 		{
 			Dictionary<(Material, ShadowCastingMode), List<CombineInstance>> groups = new Dictionary<(Material, ShadowCastingMode), List<CombineInstance>>();
 			List<MeshRenderer> merged = new List<MeshRenderer>();
@@ -71,7 +71,7 @@ namespace Layout
 				string name = $"Merged {(group.Key.Item1 ? group.Key.Item1.name : "Unlit")}" + (group.Key.Item2 == ShadowCastingMode.Off ? "" : " (shadows)");
 				mesh.name = name;
 				mesh.CombineMeshes(group.Value.ToArray(), true, true);
-				GameObject go = new GameObject(name) { layer = root.gameObject.layer };
+				GameObject go = new GameObject(name) { layer = layer };
 				go.transform.SetParent(root, false);
 				go.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();

@@ -10,6 +10,10 @@ Shader "FairWeather/Terrain"
 	// port; the colour maths is in FairWeatherTerrainSurface.hlsl.
 	//   uv0: ring position s, a and height h, in metres
 	//   uv1: path weight, crop weight, crop index
+	// Near the player the world layout's fine meshes stand in for the cells it covers (RingCellHiding): this shader clips
+	// those cells' triangles away, and RING_FINE_GROUND is the variant the fine meshes draw with, taking the same colour and
+	// uv1 from the grids at their vertices, which are the grid's own corners. A variant, not a shader of its own, so
+	// the two can't differ where they meet
 	Properties
 	{
 		[Header(Flat Terrain)]
@@ -81,6 +85,14 @@ Shader "FairWeather/Terrain"
 
 		[Header(Other)]
 		_Glossiness ("Smoothness", Range(0,1)) = 0.05
+
+		[HideInInspector] _RingHiding ("Hiding cells", Float) = 0
+		[HideInInspector] _RingCellCount ("Cells", Float) = 1
+		[HideInInspector] _RingGrid ("Ring: length, half width, squares along, squares across", Vector) = (1, 1, 1, 1)
+		[HideInInspector] _RingCells ("Each triangle's cell", 2D) = "black" {}
+		[HideInInspector] _RingHidden ("Hidden cells", 2D) = "black" {}
+		[HideInInspector] _RingPaint ("The colour grid", 2D) = "black" {}
+		[HideInInspector] _RingKind ("The ground grid", 2D) = "black" {}
 	}
 	SubShader
 	{
@@ -101,6 +113,8 @@ Shader "FairWeather/Terrain"
 			float _WaterLevel, _HeightRange, _GreenLift, _BiomeRepeats, _Circumference;
 			float _NoiseRepeats, _NoiseRepeats2;
 			float _Glossiness;
+			float _RingHiding, _RingCellCount;
+			float4 _RingGrid;
 			float4 _Soil, _PathGrey, _PathBrown;
 			float _NoiseRepeats3;
 			float4 _CropLeaf0, _CropFruit0, _CropRows0;
@@ -114,6 +128,7 @@ Shader "FairWeather/Terrain"
 		CBUFFER_END
 
 		sampler2D _NoiseTex;
+		sampler2D _RingCells, _RingHidden, _RingPaint, _RingKind;
 
 		struct Attributes
 		{
@@ -134,6 +149,7 @@ Shader "FairWeather/Terrain"
 			HLSLPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
+			#pragma multi_compile_local __ RING_FINE_GROUND
 			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
 			#include "Assets/Rendering/URP/UrpLit.hlsl"
 			#include "Assets/Scripts/Celestial/Shaders/Includes/Math.cginc"
@@ -156,6 +172,14 @@ Shader "FairWeather/Terrain"
 				Varyings o;
 				UNITY_SETUP_INSTANCE_ID(v);
 				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				#ifdef RING_FINE_GROUND
+				// A texel to a corner: a vertex on a corner reads exactly what the terrain's vertex there holds
+				float2 corner = float2(frac(v.uv0.x / _RingGrid.x) * _RingGrid.z, (v.uv0.y + _RingGrid.y) / (2 * _RingGrid.y) * _RingGrid.w);
+				float4 cornerUV = float4((corner + 0.5) / float2(_RingGrid.z, _RingGrid.w + 1), 0, 0);
+				v.color = tex2Dlod(_RingPaint, cornerUV);
+				float4 kind = tex2Dlod(_RingKind, cornerUV);
+				v.uv1 = float3(kind.r, kind.g, kind.b * 255);
+				#endif
 				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -165,9 +189,31 @@ Shader "FairWeather/Terrain"
 				return o;
 			}
 
+			// Clips a pixel of a cell the fine ground has taken over: its square on the lattice, and which of the square's two
+			// triangles, as StripGrid.Locate finds them
+			void ClipHiddenCell(float2 sa)
+			{
+				float x = frac(sa.x / _RingGrid.x) * _RingGrid.z;
+				float y = clamp((sa.y + _RingGrid.y) / (2 * _RingGrid.y) * _RingGrid.w, 0, _RingGrid.w - 0.001);
+				float along = floor(x), across = floor(y);
+				float second = y - across >= x - along ? 0 : 1;
+				float2 uv = (float2(along * 2 + second, across) + 0.5) / float2(_RingGrid.z * 2, _RingGrid.w);
+				float cell = round(tex2Dlod(_RingCells, float4(uv, 0, 0)).r * 65535);
+				if (cell > 0 && tex2Dlod(_RingHidden, float4((cell - 0.5) / _RingCellCount, 0.5, 0, 0)).r > 0.5)
+				{
+					discard;
+				}
+			}
+
 			half4 frag(Varyings i) : SV_Target
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
+				#ifndef RING_FINE_GROUND
+				if (_RingHiding > 0.5)
+				{
+					ClipHiddenCell(i.ring.xy);
+				}
+				#endif
 				TerrainInput input;
 				input.color = i.color;
 				input.ring = i.ring;

@@ -272,6 +272,8 @@ public class NavHologram : MonoBehaviour
 		}
 		Camera cam = Camera.main;
 		bool near = cam && (cam.transform.position - transform.position).sqrMagnitude < visibleWithin * visibleWithin;
+		// A single seat's navigation is one of its functions: the shuttle shows the hologram only while it's the one in use
+		near &= !_station.keysOnly || InUse;
 		if (_view.gameObject.activeSelf != near)
 		{
 			_view.gameObject.SetActive(near);

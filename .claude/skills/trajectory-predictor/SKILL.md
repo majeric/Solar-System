@@ -1,6 +1,6 @@
 ---
 name: trajectory-predictor
-description: Use and change Heliopause's trajectory predictor (TrajectoryPredictor, Assets/Scripts/Game/Navigation/Trajectory*.cs) - its sun-relative frame, the half-step velocity rule, the burn frame, Capture versus Solve threading, the refresh rule, its cost, and its tests (tools/trajectory-tests.sh). Use when drawing, planning burns or flying the autopilot from a prediction, or when editing the predictor.
+description: Use and change Heliopause's trajectory predictor (TrajectoryPredictor, Assets/Scripts/Game/Navigation/Trajectory*.cs) - its sun-relative frame, the half-step velocity rule, the burn frame, Capture versus Solve threading, the refresh rule, its cost, and the cost and limits it was tested to (its tests were deleted on 2026-10-31). Use when drawing, planning burns or flying the autopilot from a prediction, or when editing the predictor.
 ---
 
 # The trajectory predictor
@@ -65,9 +65,11 @@ About 18 ms on the worker per refresh (about 8.5 ms the bodies' paths, the rest 
 points. 18 ms on the main thread would hitch: never call `Predict` every frame (previews while dragging a burn: Capture,
 then Solve on a task). Each refresh allocates about 0.6 MB.
 
-## Tests
+## Tests (deleted)
 
-`bash tools/trajectory-tests.sh [filter]` (part of a name; several joined by |). It holds the editor lock, compiles,
+**Gone since 2026-10-31** (`e8272c1`; `461d43a` has them): `tools/trajectory-tests.sh` and `TrajectoryTests` no longer exist. No test is made or run without Majeric's express permission, an estimate and a 5-minute cap (testing rule, `CLAUDE.md`). The text below records what the old tests checked and the figures they reached, as targets if an approved test is ever set up.
+
+(Old) `bash tools/trajectory-tests.sh [filter]` (part of a name; several joined by |). It holds the editor lock, compiles,
 opens LargeSolarSystem if another unchanged scene is open (and puts it back), plays, runs `TrajectoryTests`, stops.
 Each test sits the astronaut at Navigation at a standard site and lets the ship coast with nobody flying:
 
@@ -77,7 +79,7 @@ Each test sits the astronaut at Navigation at a standard site and lets the ship 
 - deep space, the sun dominant (0.73 m at 120 s; limit 2 m);
 - the refresh rule and its cost (worker refreshes, main thread under 1 ms, stops when unseated and unread).
 
-Not physics tests: don't run `tools/physics-tests.sh` for predictor changes.
+Not physics tests either way: a predictor change would not have called for the physics suite.
 
 ## Rough edges
 

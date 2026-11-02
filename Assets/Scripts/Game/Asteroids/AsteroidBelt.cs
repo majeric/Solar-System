@@ -113,6 +113,7 @@ namespace Asteroids
 
 		private CelestialBody _sun;
 		private Light _sunLight;
+		private SunShadowCaster _sunCaster;
 		private double _mu;
 		private Vector3d _ex, _ey, _normal;   // the belt's plane: two axes in it, and its normal (prograde)
 
@@ -238,6 +239,7 @@ namespace Asteroids
 			if (shadowCaster)
 			{
 				_sunLight = shadowCaster.GetComponent<Light>();
+				_sunCaster = shadowCaster;
 			}
 			_mu = Gravity.Mu((double)_sun.Mass);
 
@@ -1164,12 +1166,12 @@ namespace Asteroids
 
 		private Color SunColour()
 		{
-			if (!_sunLight || !_sunLight.isActiveAndEnabled)
+			if (!_sunLight || !_sunCaster.isActiveAndEnabled)
 			{
 				return Color.black;
 			}
 			Color colour = QualitySettings.activeColorSpace == ColorSpace.Linear ? _sunLight.color.linear : _sunLight.color;
-			return colour * _sunLight.intensity;
+			return colour * _sunCaster.FullIntensity;
 		}
 
 		// ---- the belt's geometry, for the proxies and the gravel

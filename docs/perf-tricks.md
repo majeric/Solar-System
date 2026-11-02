@@ -7,9 +7,9 @@ measured (FrameProfile, Frame Debugger) before it is promised.
 
 - **Built-in pipeline** (`GraphicsSettings.asset`: `m_CustomRenderPipeline: {fileID: 0}`), Unity 6000.3.12f1. Surface shaders
   (`Earth.shader`, `Dappled.shader`: `#pragma surface ... fullforwardshadows`, Earth has `addshadow`).
-- **Quality level 5 = Ultra** (`m_CurrentQuality: 5`): 4 pixel lights, shadows to 150 m, **4 cascades**, 2x MSAA, LOD bias 2.
+- **Quality level 5 = Ultra** (`m_CurrentQuality: 5`): 6 pixel lights, shadows to 90 m, **2 cascades**, 2x MSAA, LOD bias 2.
   Very High is 2 cascades / 70 m / 3 pixel lights / LOD bias 1.5.
-- `gcIncremental: 0`. Burst and Collections packages: not checked in `manifest.json` by name; builders use `Task.Run`, `GraphJob`
+- `gcIncremental: 1` (on since commit `2d762aa`). Burst and Collections packages: not checked in `manifest.json` by name; builders use `Task.Run`, `GraphJob`
   and one `BakeJob` (`LayoutCellGround.cs` line 1695), not Burst.
 - **Renderers a cell makes** (grep of `AddComponent<MeshRenderer>`): ground, 1 renderer + 1 MeshCollider object each
   (`LayoutCellGround.MakeObjects`); edges, one renderer per path strip and per border graph output, plus one *instantiated
@@ -20,8 +20,8 @@ measured (FrameProfile, Frame Debugger) before it is promised.
   `SettlementStreamer` (588) and `FairWeatherInstances` (338-418, including a merged "HLOD" canopy mesh per chunk beyond
   `nearDistance` = 320 m and shadows only within `shadowDistance` = 160 m). `FairWeatherTerrain` already uses `LODGroup`.
   The pattern for far merging and distance-gated shadows already exists in the project.
-- **Why 4.5-6.5 draws per renderer:** forward base + additional lights, shadow caster passes (up to 4 cascades), the depth
-  texture pass (`CameraSplit` asks both cameras for `DepthTextureMode.Depth`, so every opaque renderer is drawn again),
+- **Why 4.5-6.5 draws per renderer:** forward base + additional lights, shadow caster passes (2 cascades on Ultra), the depth
+  texture pass (the near camera's, which the sun's cascaded shadows need, so every opaque renderer is drawn again),
   and the far camera. These multiply every renderer you keep. Cutting renderer count or passes pays several times over.
 
 ## Ranked list
@@ -59,16 +59,16 @@ Ranking = gain per effort for THIS code, CPU first (the game is CPU-bound, 98% o
 - **Risk:** the ship flying low over distant ground needs the collider before it arrives; use a collider ring a little beyond the speed times lookahead. Test with `TestSites` `terrain-seam`; this is a physics change, so run the ground/seam physics tests only.
 
 ### 4. Turn GC from a hitch into a smooth cost -- S (switch) then M (allocations)
-- **What:** Incremental GC spreads collection across frames (`gcIncremental: 0` today). Allocations: per frame 1.9 MB at 2000 m, up to 83-175 MB in one frame on a fine-cell build.
-- **Here:** set Player Settings > Use incremental GC (`ProjectSettings.asset` line 718) and `GarbageCollector.incrementalTimeSliceNanoseconds`. Then remove the allocators:
+- **What:** Incremental GC spreads collection across frames (already on: `gcIncremental: 1`, commit `2d762aa`). Allocations: per frame 1.9 MB at 2000 m, up to 83-175 MB in one frame on a fine-cell build.
+- **Here:** the switch is on (`ProjectSettings.asset` line 719); `GarbageCollector.incrementalTimeSliceNanoseconds` can still be tuned. Then remove the allocators:
   `LayoutEdges.Path` (`new Vector3[]`, `new Color[]`, `int[]`, `RecalculateNormals`), `mesh.vertices = ...` setters (copy managed arrays), `Instantiate` of tree templates,
   `entry.Value.ToArray()` before `CombineMeshes`, list growth in `LayoutCellGround` (`triangles.ToArray()`). Use pooled arrays/lists and `Mesh.SetVertexBufferData` (as `MakeMesh` in `LayoutCellGround` already does, a good model).
 - **Gain:** removes about half of the 60 ms-plus hitches (19 of 38 had a GC.Collect of 30-120 ms). Also in a build, Boehm incremental GC is on all platforms in 6000.x.
 - **Risk:** incremental GC has write-barrier overhead (about 1 to a few percent on the main thread); the editor behaves differently from a build. Call `GC.Collect()` deliberately at loading screens.
 
 ### 5. Shadows: fewer cascades, shorter distance, and no casters beyond a range -- S
-- **What:** each cascade re-draws every caster in its range. Ultra uses 4 cascades to 150 m.
-- **Here:** try 2 cascades, 70-100 m (the Very High numbers), or a custom `QualitySettings.shadowCascade2Split`; and the cheapest
+- **What:** each cascade re-draws every caster in its range. Ultra uses 2 cascades to 90 m.
+- **Here:** Ultra is already at 2 cascades to 90 m (commit `2d762aa`, with `shadowCascade2Split` 0.167); the cheapest
   big win: **`Light.layerShadowCullDistances`** on the sun (`Light.layerShadowCullDistances` works for directional lights only) so the ground-detail layer, hedges and trees stop casting beyond 60-100 m while the ship and buildings still do.
   This needs those objects on their own layers (see item 6). Many layout objects already have `shadowCastingMode = Off` (paths, borders, river parts), good;
   trees and combined river rocks still cast.
@@ -112,9 +112,9 @@ Ranking = gain per effort for THIS code, CPU first (the game is CPU-bound, 98% o
 - **Risk:** cracks at band boundaries and the banks/edits of `WorldGroundEdits` (steep edit edges already zigzag on a 2 m grid, a coarser grid makes them worse); same seam rule. Do it after item 2, since area HLOD also wants a coarse ground.
 
 ### 12. Cut the fixed pass cost: depth texture, MSAA, pixel lights, Ultra quality -- S
-- **What:** the findings show GPU 10-12 ms with only 350-800 draws: 4 cascades, 2x MSAA, two depth passes.
-- **Here:** `CameraSplit` lines 49, 55, 91 request the depth texture on both cameras (an extra full opaque pass in forward rendering). Ask for it only on the camera that the planet effects read (the far camera when the near sees only space; the near when it is in a scene with the ground); or use a DepthTextureMode only while an atmosphere is visible. Set pixel lights from 4 to 2 and test MSAA off against 2x (MSAA doubles bandwidth for big triangles; but flat-shaded low poly looks rough without it, so judge by eye). Set the quality level used by builds to Very High, not Ultra.
-- **Gain:** 3-5 ms GPU, a third of the draw calls (depth pass draws are counted); also lower CPU (a pass is submit work).
+- **What:** the findings show GPU 10-12 ms with only 350-800 draws: 4 cascades (2 now), 2x MSAA, two depth passes.
+- **Here:** the near camera's depth pass can't be dropped: Unity builds the cascaded sun shadows on it, so it runs whether or not `CameraSplit` asks for it, and the planet effects read it too (to-do `try-dropping-depth-pass`). Only the far camera's could go, and it has (`CameraSplit.FarDepthFromBuffer`). Set pixel lights from 6 to 2 and test MSAA off against 2x (MSAA doubles bandwidth for big triangles; but flat-shaded low poly looks rough without it, so judge by eye). Set the quality level used by builds to Very High, not Ultra.
+- **Gain:** the far camera's pass, measured 2026-10-31: no clear change looking at the ground; 3.6% of draw calls and about 1 ms GPU looking up. MSAA and pixel lights not measured.
 - **Risk:** atmosphere/planet effects read the depth; verify every effect on both cameras (`shader-pitfalls` skill, "near/far camera split").
 
 ### 13. Culling cost of thousands of renderers: CullingGroup, visibility gating by area -- S/M
@@ -140,7 +140,7 @@ Ranking = gain per effort for THIS code, CPU first (the game is CPU-bound, 98% o
 - **Gain:** SetPass is the main CPU cost of the render thread (10-14 ms). Part of items 2 and 7.
 
 ### 17. Move to URP? -- not now
-- URP gives the SRP Batcher (cuts SetPass cost per material), `BatchRendererGroup`, the GPU Resident Drawer (auto-instances GameObjects) and GPU occlusion culling. In Unity 6 the Built-in pipeline is on a deprecation path (marked deprecated in 6.5; supported at least to the end of 2028). **But** the project depends on surface shaders, the near/far camera split with custom depth, and the planet/atmosphere effects, all written for built-in; a port means rewriting every shader (Earth, Dappled, atmospheres, far depth) in HLSL/Shader Graph and is a multi-week job with its own regression risk. Better: do items 1-9 on the built-in pipeline; revisit URP when the shaders are due for a rewrite anyway, or when the built-in deprecation lands.
+- URP gives the SRP Batcher (cuts SetPass cost per material), `BatchRendererGroup`, the GPU Resident Drawer (auto-instances GameObjects) and GPU occlusion culling. In Unity 6 the Built-in pipeline is on a deprecation path (marked deprecated in 6.5). Unity gives its support window two ways: the [current manual](https://docs.unity.com/en-us/engine/current/manual/render-pipelines) (6.6) says it stays supported "through the full Unity 6.7 LTS lifecycle"; the [Render Pipelines strategy for 2026](https://unity.com/topics/render-pipelines-strategy-for-2026) says official support runs at least until the end of 2028 (2029 with Enterprise or Industry licences), with no removal date decided. **But** the project depends on surface shaders, the near/far camera split with custom depth, and the planet/atmosphere effects, all written for built-in; a port means rewriting every shader (Earth, Dappled, atmospheres, far depth) in HLSL/Shader Graph and is a multi-week job with its own regression risk. Better: do items 1-9 on the built-in pipeline; revisit URP when the shaders are due for a rewrite anyway, or when the built-in deprecation lands.
 
 ## Things that do not apply (say so, don't try)
 - `BatchRendererGroup`, GPU Resident Drawer, SRP Batcher: not on built-in.
@@ -151,7 +151,8 @@ Ranking = gain per effort for THIS code, CPU first (the game is CPU-bound, 98% o
 
 ## Sources
 - Unity manual, BatchRendererGroup (works with SRP only): https://docs.unity3d.com/6000.0/Documentation/Manual/batch-renderer-group-how.html
-- Unity Discussions, Render Pipelines strategy for 2026 (Built-in deprecated from 6.5): https://unity.com/topics/render-pipelines-strategy-for-2026
+- Unity, Render Pipelines strategy for 2026 (Built-in deprecated from 6.5, support dates): https://unity.com/topics/render-pipelines-strategy-for-2026
+- Unity manual, render pipelines (Built-in's support through 6.7 LTS): https://docs.unity.com/en-us/engine/current/manual/render-pipelines
 - Camera.layerCullDistances / layerCullSpherical (built-in only): https://docs.unity3d.com/ScriptReference/Camera-layerCullDistances.html and https://docs.unity3d.com/ScriptReference/Camera-layerCullSpherical.html
 - Light.layerShadowCullDistances (directional lights only, smaller of the two wins): https://docs.unity3d.com/ScriptReference/Light-layerShadowCullDistances.html
 - Not re-verified in this session (from knowledge): RenderMeshInstanced's 1023-per-call limit, Physics.BakeMesh thread safety, MeshDataArray, incremental GC. Check the Scripting API before relying on exact limits.
@@ -159,8 +160,8 @@ Ranking = gain per effort for THIS code, CPU first (the game is CPU-bound, 98% o
 ## Recommended order for tonight (one agent, biggest gain per effort first)
 
 1. **Per-layer reach (item 1)** and **hide detail above about 600 m altitude** (item 13): a few lines, measure with FrameProfile at the standard 2000 m site. Keep the current Reach as the fallback.
-2. **Incremental GC on** (item 4, the switch only), plus **colliders only near the player** (item 3, including tree colliders): both small, both remove hitches.
-3. **Shadows (item 5) and the depth pass (item 12)**: change cascades/distance and the `CameraSplit` depth request; measure GPU ms and draws with the Frame Debugger. Set the sun's `layerShadowCullDistances` once item 6 has layers.
+2. **Incremental GC on** (item 4, the switch only; already done), plus **colliders only near the player** (item 3, including tree colliders): both small, both remove hitches.
+3. **Shadows (item 5)**: cascades and distance are done, and the near camera's depth pass has to stay (item 12); measure GPU ms and draws with the Frame Debugger. Set the sun's `layerShadowCullDistances` once item 6 has layers.
 4. **Layers and `layerCullDistances` (item 6)** for trees, edges, river detail: one new layer set, one setup in `CameraSplit`, Majeric checks pop-in by eye.
 5. **Merge per-cell renderers (item 7)** in `LayoutEdges` and `LayoutRivers`, then move the lane trees and signposts to **`RenderMeshInstanced` (item 8)**, copying `WildScatter`'s pattern.
 6. **Allocation clean-up in the builders (item 14)**, starting with `LayoutEdges.Path` and the `CombineMeshes` ToArray.

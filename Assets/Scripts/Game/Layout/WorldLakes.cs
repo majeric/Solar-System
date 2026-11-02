@@ -89,53 +89,106 @@ namespace Layout
 		/// The surface of the lake whose water lies within reach of a point on the base surface, NaN with none
 		public float SurfaceAt(Vector3 point, float reach)
 		{
+			int lake = LakeNear(point, reach);
+			return lake >= 0 ? Lakes[lake].surface : float.NaN;
+		}
+
+		/// A railway stands where the ground suits it and a lake where its rim holds it, so a cutting can go below a lake's
+		/// surface, and the lake's water stood over the rails (Majeric, 2026-11-01: a station under a flat sheet of water).
+		/// A cutting below the rim is a lower rim: each lake within a line's earthworks falls to LowerUnderRails below the
+		/// lowest track there, drying out altogether if that's under its deepest ground. Lines in bores leave it alone.
+		/// Returns how many lakes fell
+		public int LowerToRailways(LineEdit[] lines, Corridor[] corridors)
+		{
+			Dictionary<int, float> lowest = new Dictionary<int, float>();
+			for (int k = 0; k < lines.Length; k++)
+			{
+				LineEdit line = lines[k];
+				float[] track = corridors[k].track;
+				if (!line.railway || track == null)
+				{
+					continue;
+				}
+				for (int i = 0; i < line.points.Length; i++)
+				{
+					if (line.bore != null && line.bore[i])
+					{
+						continue;
+					}
+					int near = LakeNear(line.points[i], Mathf.Clamp(line.half[i] + line.sides[i], RailsReach, WetCell));
+					if (near >= 0 && track[i] - LowerUnderRails < Lakes[near].surface && (!lowest.TryGetValue(near, out float low) || track[i] < low))
+					{
+						lowest[near] = track[i];
+					}
+				}
+			}
+			foreach (KeyValuePair<int, float> entry in lowest)
+			{
+				Lake lake = Lakes[entry.Key];
+				float level = entry.Value - LowerUnderRails;
+				lake.depth = Mathf.Max(0, lake.depth - (lake.surface - level));
+				lake.surface = level;
+			}
+			wetPoints = null;
+			return lowest.Count;
+		}
+
+		/// How far under a railway a lake it cuts through stands (m), and how near its water a line counts as through it,
+		/// whatever its earthworks (m): the height grid's corners lie 18 m apart, and a line in the water is this near one
+		private const float LowerUnderRails = 1, RailsReach = 14;
+
+		/// The lake whose water lies nearest a point on the base surface, within reach (at most WetCell), or -1
+		private int LakeNear(Vector3 point, float reach)
+		{
 			if (wetPoints == null)
 			{
-				wetPoints = new Dictionary<Vector3Int, List<(Vector3, float)>>();
-				foreach (Lake lake in Lakes)
+				wetPoints = new Dictionary<Vector3Int, List<(Vector3, int)>>();
+				for (int l = 0; l < Lakes.Length; l++)
 				{
+					Lake lake = Lakes[l];
 					for (int i = 0; i < lake.points.Length; i++)
 					{
 						if (lake.ground[i] < lake.surface)
 						{
 							Vector3Int key = Vector3Int.FloorToInt(lake.points[i] / WetCell);
-							if (!wetPoints.TryGetValue(key, out List<(Vector3, float)> list))
+							if (!wetPoints.TryGetValue(key, out List<(Vector3, int)> list))
 							{
-								wetPoints[key] = list = new List<(Vector3, float)>();
+								wetPoints[key] = list = new List<(Vector3, int)>();
 							}
-							list.Add((lake.points[i], lake.surface));
+							list.Add((lake.points[i], l));
 						}
 					}
 				}
 			}
 			Vector3Int at = Vector3Int.FloorToInt(point / WetCell);
-			float nearest = reach, surface = float.NaN;
+			float nearest = reach;
+			int found = -1;
 			for (int x = -1; x <= 1; x++)
 			{
 				for (int y = -1; y <= 1; y++)
 				{
 					for (int z = -1; z <= 1; z++)
 					{
-						if (wetPoints.TryGetValue(at + new Vector3Int(x, y, z), out List<(Vector3, float)> list))
+						if (wetPoints.TryGetValue(at + new Vector3Int(x, y, z), out List<(Vector3, int)> list))
 						{
-							foreach ((Vector3 p, float level) in list)
+							foreach ((Vector3 p, int lake) in list)
 							{
 								float d = (p - point).magnitude;
 								if (d < nearest)
 								{
 									nearest = d;
-									surface = level;
+									found = lake;
 								}
 							}
 						}
 					}
 				}
 			}
-			return surface;
+			return found;
 		}
 
 		private const float WetCell = 30;
-		private Dictionary<Vector3Int, List<(Vector3, float)>> wetPoints;
+		private Dictionary<Vector3Int, List<(Vector3, int)>> wetPoints;
 
 		/// Each lake's water as discs on the base surface, each one just holding the water in one height grid triangle (the
 		/// dry corners cut back to where the ground rises through the surface), so the claim follows the real waterline,

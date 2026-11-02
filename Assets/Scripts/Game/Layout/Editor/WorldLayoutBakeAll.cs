@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -9,8 +10,30 @@ namespace Layout
 	/// callback, not a 5 s eval (the unity-editor-ops skill)
 	public static class WorldLayoutBakeAll
 	{
+		private static readonly string[] StepNames =
+		{
+			"heights", "cells", "shore", "climate", "rivers", "lakes", "regions", "settlements", "railways", "land use", "woods and wild", "special places",
+			"clearing the old lanes and edits", "curves and crossings", "lanes", "ground edits", "streets and cell plans"
+		};
+
 		/// From a step on (by its name below, e.g. "cells"), or from the heights when none is given
 		public static string All(string bodyName, string from = null)
+		{
+			BakeProgress.Begin(bodyName, string.IsNullOrEmpty(from) ? StepNames : StepNames.SkipWhile(name => name != from));
+			try
+			{
+				string report = Bake(bodyName, from);
+				BakeProgress.End(report);
+				return report;
+			}
+			catch (System.Exception e)
+			{
+				BakeProgress.Fail(e.Message);
+				throw;
+			}
+		}
+
+		private static string Bake(string bodyName, string from)
 		{
 			LayoutSettings settings = LayoutSettingsAssets.For(bodyName);
 			StringBuilder report = new StringBuilder();
@@ -24,7 +47,9 @@ namespace Layout
 					return;
 				}
 				System.Diagnostics.Stopwatch one = System.Diagnostics.Stopwatch.StartNew();
+				BakeProgress.Started(name);
 				string result = step();
+				BakeProgress.Finished(name);
 				report.AppendLine($"{name} ({one.Elapsed.TotalSeconds:F0} s): {result}");
 				Debug.Log($"World layout bake, {name}: {result}");
 			}

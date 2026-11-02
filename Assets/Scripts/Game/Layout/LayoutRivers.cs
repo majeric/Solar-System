@@ -63,8 +63,10 @@ namespace Layout
 
 		public string Report { get; private set; } = "";
 
+		/// The body this streams on
+		public ILayoutHost host;
+
 		private CelestialBody body;
-		private CelestialBodyGenerator generator;
 		private WorldCells cells;
 
 		/// The fine ground, when there is one: its cells are the ones built, and the beds are laid on it
@@ -131,11 +133,13 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
+			foreach (ILayoutHost host in LayoutHosts.All())
 			{
-				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutRivers>())
+				if (!host.Body.GetComponentInChildren<LayoutRivers>())
 				{
-					new GameObject("Layout Rivers").AddComponent<LayoutRivers>().body = found;
+					LayoutRivers made = new GameObject("Layout Rivers").AddComponent<LayoutRivers>();
+					made.host = host;
+					made.body = host.Body;
 				}
 			}
 		}
@@ -144,7 +148,6 @@ namespace Layout
 		{
 			transform.SetParent(body.transform, false);
 			gameObject.layer = body.gameObject.layer;
-			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
 			string packPath = $"{Folder}/{body.bodyName} Cells Plan.pack";
 			if (!System.IO.File.Exists(cellsPath) || !System.IO.File.Exists(packPath))
@@ -154,7 +157,8 @@ namespace Layout
 				return;
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
-			workerReader = new CellPack.Reader(packPath);
+			cells.Surface = host.Surface;
+			workerReader = new CellPack.Reader(packPath, host.Surface);
 			rules = ClaimRules.Load(body.bodyName);
 			lakesPath = $"{Folder}/{body.bodyName} Lakes.bytes";
 			Shader shader = Shader.Find("HumbleAbode/World Water");
@@ -192,14 +196,14 @@ namespace Layout
 
 		private void Update()
 		{
-			if (!generator || cells == null)
+			if (!host.Ready || cells == null)
 			{
 				return;
 			}
 			if (!lakesLoaded)
 			{
 				// The lakes need the planet's near mesh (their points are its vertices): nothing is built before
-				if (generator.NearVertices == null)
+				if (host.NearGround.NearVertices == null)
 				{
 					return;
 				}
@@ -256,9 +260,9 @@ namespace Layout
 				}
 			}
 			FrameBudget.End(FrameBudget.Builder.Rivers);
-			if (!ground && LayoutCellGround.Instance)
+			if (!ground && LayoutCellGround.For(body))
 			{
-				ground = LayoutCellGround.Instance;
+				ground = LayoutCellGround.For(body);
 				ground.FineChanged += () => fineChanged = true;
 				fineChanged = true;
 			}
@@ -359,7 +363,7 @@ namespace Layout
 				lakes = null;
 				return;
 			}
-			Vector3[] near = generator.NearVertices;
+			Vector3[] near = host.NearGround.NearVertices;
 			float seedRadius = cells.Seeds[0].magnitude;
 			for (int l = 0; l < lakes.Lakes.Length; l++)
 			{
@@ -481,6 +485,13 @@ namespace Layout
 			public float bend;
 			public float fall;
 			public float along;
+
+			/// How far along its mouth at the sea, 0 upstream of it to 1 at the waterline: the water and bed thin away. The
+			/// same at the head of a river left above its lake (MeetLakes), there 1 at its first point
+			public float mouth;
+
+			/// Whether this is the river's very first point
+			public bool rises;
 		}
 
 		/// What stands by the river: which kind and variant, where on the base surface, turned how far (radians), and how
@@ -538,6 +549,9 @@ namespace Layout
 			/// Each run's water cut where it enters a lake (directions, and its level, place across and along in the
 			/// attribute), or null where nothing was cut and the run's own ribbon stands
 			public readonly List<LayoutCellGround.GroundSurface.Laid> waters = new List<LayoutCellGround.GroundSurface.Laid>();
+
+			/// How much of the bed is left at each of its points: 1, thinning to nothing at a river's mouth
+			public readonly List<float> bedLeft = new List<float>();
 		}
 
 		/// A lake's bed follows the ground closer than the height grid's triangles (18 m) do: each is cut this many times
@@ -606,6 +620,7 @@ namespace Layout
 						{
 							float side = 1 - 2f * j / (BedAcross - 1);
 							prepared.bed.Add(s.at + s.across * (side * (s.waterHalf + BedBeyond)));
+							prepared.bedLeft.Add(Mathf.Clamp01(1 - s.mouth * (1 + Mathf.Abs(side) * MouthRound)));
 						}
 					}
 					Grass(run, random, prepared.things, cell, plan, rules);
@@ -708,6 +723,8 @@ namespace Layout
 				Vector3 p3 = points[Mathf.Min(n - 1, i + 2)];
 				float length = Vector3.Distance(p1, p2);
 				float fall = Mathf.Max(0, piece.editHeight[i] - piece.editHeight[i + 1]) / Mathf.Max(1, length);
+				float mouthFrom = WorldGroundEdits.MouthShare(piece.editHalf[i], piece.widths[i]);
+				float mouthTo = WorldGroundEdits.MouthShare(piece.editHalf[i + 1], piece.widths[i + 1]);
 				int steps = Mathf.Max(1, Mathf.CeilToInt(length / WaterStep));
 				// The segment's last point is the next one's first: added only at the run's end
 				bool last = i + 1 >= n - 1 || owned && !WorldStreets.Inside(plan.corners, (piece.points[i + 1] + piece.points[Mathf.Min(n - 1, i + 2)]) / 2);
@@ -731,7 +748,8 @@ namespace Layout
 						waterHalf = channel + banks * WaterUpTheBanks + 0.3f,
 						bed = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t),
 						water = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t) + WaterDepth,
-						bend = Mathf.Lerp(bend[i], bend[i + 1], t), fall = fall, along = along + length * t,
+						bend = Mathf.Lerp(bend[i], bend[i + 1], t), fall = fall, along = along + length * t, mouth = Mathf.Lerp(mouthFrom, mouthTo, t),
+						rises = piece.firstPoint + i == 0 && s == 0,
 					});
 				}
 				along += length;
@@ -849,7 +867,7 @@ namespace Layout
 				Station s = run[i];
 				float side = 1 - j;
 				triangles.Add(s.at + s.across * (side * s.waterHalf));
-				attributes.Add(new Vector4(s.water, j * 0.5f, s.along / 4, 0));
+				attributes.Add(new Vector4(s.water, j * 0.5f, s.along / 4, s.mouth));
 			}
 			for (int i = 0; i < run.Count - 1; i++)
 			{
@@ -1027,6 +1045,19 @@ namespace Layout
 				return endLake >= 0;
 			}
 			float length = run[run.Count - 1].along - run[0].along;
+			// A lake let down by a railway (WorldLakes.LowerToRailways) lies under its old outlet: eased up from the lake, the
+			// water stayed under the ground for most of MeetLake, over a dry bed. The river starts where it stands instead,
+			// thinning in from nothing at its head
+			if (run[0].water - lakes.Lakes[startLake].surface > OutletDrop)
+			{
+				for (int i = 0; run[0].rises && i < run.Count; i++)
+				{
+					Station s = run[i];
+					s.mouth = Mathf.Max(s.mouth, 1 - (s.along - run[0].along) / HeadFade);
+					run[i] = s;
+				}
+				return endLake >= 0;
+			}
 			for (int i = 0; i < run.Count; i++)
 			{
 				Station s = run[i];
@@ -1036,6 +1067,10 @@ namespace Layout
 			}
 			return true;
 		}
+
+		/// How far a river's start may stand over its lake and still flow from it (m), and how far a river left above its lake
+		/// takes to thin in (m)
+		private const float OutletDrop = 0.5f, HeadFade = 6;
 
 		private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
 		{
@@ -1065,6 +1100,10 @@ namespace Layout
 			for (int i = 0; i < run.Count; i++)
 			{
 				Station s = run[i];
+				if (s.mouth > MouthBare)
+				{
+					continue;
+				}
 				bool inside = s.bend * side > Bend;
 				bool outside = s.bend * side < -Bend;
 				float from = s.channelHalf + s.banks * (outside ? 1f : 0.4f);
@@ -1107,6 +1146,10 @@ namespace Layout
 			for (int i = 0; i < run.Count; i++)
 			{
 				Station s = run[i];
+				if (s.mouth > MouthBare)
+				{
+					continue;
+				}
 				if (Mathf.Abs(s.bend) > Bend)
 				{
 					float inside = Mathf.Sign(s.bend);
@@ -1154,6 +1197,10 @@ namespace Layout
 				}
 			}
 			own.near = plans;
+			if (!ReferenceEquals(meet, null))
+			{
+				KeepBedOffWays(own, source, plans);
+			}
 			own.things.RemoveAll(thing => !own.Allows(rules, thing.at, OccupantOf(thing.kind)));
 			return own;
 		}
@@ -1170,12 +1217,97 @@ namespace Layout
 			return found;
 		}
 
+		/// A river's bed gives way to what is laid beside or along it: a way by a river stands on its seat clear of the water
+		/// (WaySeats), and a bed laid on the same ground lay level with it and showed through it in patches. So the bed
+		/// thins away round every way, verge and junction patch as they are really laid, gaps at crossings and all
+		private static void KeepBedOffWays(Prepared prepared, CellPack.Reader source, List<CellPlan> plans)
+		{
+			if (prepared.bed.Count == 0)
+			{
+				return;
+			}
+			Dictionary<Vector3Int, List<Vector3>> laid = new Dictionary<Vector3Int, List<Vector3>>();
+			List<(Vector3 hub, float reach)> patches = new List<(Vector3, float)>();
+			foreach (CellPlan plan in plans)
+			{
+				LayoutEdges.Prepared ways = LayoutEdges.Prepare(source, plan.cell);
+				float radius = plan.seed.magnitude;
+				foreach ((string what, EdgeKind kind, int from, int count, float _) in ways.pieces)
+				{
+					if (kind != EdgeKind.Lane)
+					{
+						continue;
+					}
+					if (what.Contains("unction"))
+					{
+						Vector3 hub = ways.directions[from] * radius;
+						float reach = 0;
+						for (int i = 1; i < count; i++)
+						{
+							reach = Mathf.Max(reach, (ways.directions[from + i] * radius - hub).magnitude);
+						}
+						patches.Add((hub, reach));
+						continue;
+					}
+					for (int i = 0; i < count; i++)
+					{
+						Vector3 at = ways.directions[from + i] * radius;
+						Vector3Int box = Vector3Int.FloorToInt(at / (BedClear + BedThin));
+						if (!laid.TryGetValue(box, out List<Vector3> points))
+						{
+							laid[box] = points = new List<Vector3>();
+						}
+						points.Add(at);
+					}
+				}
+			}
+			for (int i = 0; i < prepared.bed.Count; i++)
+			{
+				Vector3 at = prepared.bed[i];
+				float nearest = float.PositiveInfinity;
+				Vector3Int box = Vector3Int.FloorToInt(at / (BedClear + BedThin));
+				for (int x = -1; x <= 1; x++)
+				{
+					for (int y = -1; y <= 1; y++)
+					{
+						for (int z = -1; z <= 1; z++)
+						{
+							if (laid.TryGetValue(box + new Vector3Int(x, y, z), out List<Vector3> points))
+							{
+								foreach (Vector3 point in points)
+								{
+									nearest = Mathf.Min(nearest, (point - at).magnitude);
+								}
+							}
+						}
+					}
+				}
+				foreach ((Vector3 hub, float reach) in patches)
+				{
+					nearest = Mathf.Min(nearest, (hub - at).magnitude - reach);
+				}
+				prepared.bedLeft[i] *= Mathf.Clamp01((nearest - BedClear) / BedThin);
+			}
+		}
+
+		/// How far into a mouth (0 to 1) grass and stones stop: its banks open wide of the river, out past the shoreline
+		private const float MouthBare = 0.1f;
+
+		/// How much sooner a mouth's bed thins at its sides than down its middle, so it ends in a tongue, not a straight
+		/// line across the channel with the water dark on one side and pale on the other
+		private const float MouthRound = 2;
+
+		/// How far the bed stands off the lines a way is laid along (m), past its edges wherever a point lies between them,
+		/// and over how much further it comes back (m)
+		private const float BedClear = 3, BedThin = 2;
+
 		/// A neighbour's beds and things joined to a cell's, to be laid and stood only where they lie over its ground (not
 		/// its water, which its own cell builds whole)
 		private static void Join(Prepared into, Prepared other, int otherCell)
 		{
 			int offset = into.bed.Count;
 			into.bed.AddRange(other.bed);
+			into.bedLeft.AddRange(other.bedLeft);
 			for (int b = 0; b < other.beds.Count; b++)
 			{
 				into.beds.Add((other.beds[b].from + offset, other.beds[b].stations));
@@ -1233,7 +1365,7 @@ namespace Layout
 				yield break;
 			}
 			lastStep = $"cell {cell}, the water";
-			float scale = generator.BodyScale;
+			float scale = host.Scale;
 			float radius = body.radius;
 			for (int r = 0; r < prepared.runs.Count; r++)
 			{
@@ -1276,10 +1408,7 @@ namespace Layout
 			}
 			float[] heights = null;
 			bool answered = false;
-			ComputeBuffer directionBuffer = new ComputeBuffer(directions.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(directions.Length, sizeof(float));
-			directionBuffer.SetData(directions);
-			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			host.AskHeights(directions, got =>
 			{
 				heights = got;
 				answered = true;
@@ -1288,13 +1417,11 @@ namespace Layout
 			{
 				yield return FrameBudget.Wait;
 			}
-			directionBuffer.Release();
-			heightBuffer.Release();
 			if (heights == null || !holder)
 			{
 				yield break;
 			}
-			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => LayoutGround.Edit(directions, heights));
+			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => host.Edit(directions, heights));
 			while (!edit.IsCompleted)
 			{
 				yield return FrameBudget.Wait;
@@ -1387,7 +1514,7 @@ namespace Layout
 			{
 				for (int b = 0; b < prepared.beds.Count; b++)
 				{
-					Bed(holder.transform, directions, heights, thingCount + prepared.beds[b].from, prepared.beds[b].stations, scale, cell * 31 + b, $"River Bed {b + 1}");
+					Bed(holder.transform, directions, heights, thingCount + prepared.beds[b].from, prepared.beds[b].stations, scale, cell * 31 + b, $"River Bed {b + 1}", prepared.bedLeft, prepared.beds[b].from);
 				}
 				if (prepared.lakeParts.Count > 0)
 				{
@@ -1477,7 +1604,7 @@ namespace Layout
 				lastStep = $"cell {cell}, combining {entry.Value.Count} for {label}";
 				Mesh combined = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 				combined.CombineMeshes(entry.Value.ToArray(), true, true);
-				GameObject go = new GameObject($"{label} ({entry.Key.material.name})") { layer = holder.layer };
+				GameObject go = new GameObject($"{label} ({entry.Key.material.name})") { layer = ReachLayers.Detail };
 				go.transform.SetParent(holder.transform, false);
 				go.AddComponent<MeshFilter>().sharedMesh = combined;
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -1554,6 +1681,8 @@ namespace Layout
 			{
 				Lake lake = lakes.Lakes[entry.Key];
 				float level = 1 + lake.surface / radius;
+				// One character for the whole lake, whichever cell builds which part of it
+				Vector2 carried = WaterCharacter.At(lake.points[0], lake.surface);
 				List<Vector3> vertices = new List<Vector3>();
 				List<Vector3> normals = new List<Vector3>();
 				List<Color> colours = new List<Color>();
@@ -1570,7 +1699,7 @@ namespace Layout
 						normals.Add(up);
 						// The river's own scale (0.3 at the edge to 0.9 in the middle, see ShapeWater), so the two match where they meet
 						float middle = Mathf.Clamp01(depth / 2);
-						colours.Add(new Color(Mathf.Lerp(0.3f, 0.9f, middle), 0, 0, Mathf.Lerp(0.6f, 0.92f, middle)));
+						colours.Add(new Color(Mathf.Lerp(0.3f, 0.9f, middle), carried.x, carried.y, Mathf.Lerp(0.6f, 0.92f, middle)));
 					}
 				}
 				FaceUp(vertices, triangles);
@@ -1588,6 +1717,7 @@ namespace Layout
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 				renderer.sharedMaterial = water;
 				renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+				go.AddComponent<LocalWater>();
 				HumbleAbode.Appear.On(go);
 			}
 		}
@@ -1687,7 +1817,7 @@ namespace Layout
 				{
 					Color colour = BedColours[random.Next(BedColours.Length)];
 					int across = i % BedAcross;
-					corner[i] = new Vector4(colour.r, colour.g, colour.b, across == 0 || across == BedAcross - 1 ? 0 : 1);
+					corner[i] = new Vector4(colour.r, colour.g, colour.b, (across == 0 || across == BedAcross - 1 ? 0 : 1) * prepared.bedLeft[from + i]);
 				}
 				List<Vector3> triangles = new List<Vector3>();
 				List<Vector4> attributes = new List<Vector4>();
@@ -1878,7 +2008,7 @@ namespace Layout
 
 		/// A riverbed: a strip over the channel's bed and up the banks a little past the water, on the ground (lifted a
 		/// little, as the paths are), in browns and greys mixed point by point and dappled by its shader
-		private void Bed(Transform holder, Vector3[] directions, float[] heights, int from, int stations, float scale, int seed, string label)
+		private void Bed(Transform holder, Vector3[] directions, float[] heights, int from, int stations, float scale, int seed, string label, List<float> left, int leftFrom)
 		{
 			if (!bedMaterial)
 			{
@@ -1895,7 +2025,7 @@ namespace Layout
 				vertices[i] = up * (heights[from + i] * scale) + up * BedLift;
 				colours[i] = BedColours[random.Next(BedColours.Length)];
 				int across = i % BedAcross;
-				cover[i] = new Vector2(across == 0 || across == BedAcross - 1 ? 0 : 1, 0);
+				cover[i] = new Vector2((across == 0 || across == BedAcross - 1 ? 0 : 1) * left[leftFrom + i], 0);
 			}
 			int[] triangles = new int[(stations - 1) * (BedAcross - 1) * 6];
 			int next = 0;
@@ -1952,11 +2082,12 @@ namespace Layout
 			{
 				Vector4 a = cut.attributes[i];
 				Vector3 direction = cut.vertices[i].normalized;
+				Vector2 carried = WaterCharacter.At(direction, a.x);
 				vertices[i] = direction * ((1 + a.x / radius) * scale);
 				normals[i] = direction;
 				uvs[i] = new Vector2(a.y, a.z);
-				float middle = 1 - Mathf.Abs(a.y * 2 - 1);
-				colours[i] = new Color(Mathf.Lerp(0.3f, 0.9f, middle), 0, 0, Mathf.Lerp(0.6f, 0.92f, middle));
+				float middle = (1 - Mathf.Abs(a.y * 2 - 1)) * (1 - a.w);
+				colours[i] = new Color(Mathf.Lerp(0.3f, 0.9f, middle), carried.x, carried.y, Mathf.Lerp(0.6f, 0.92f, middle) * (1 - a.w));
 			}
 			List<int> triangles = new List<int>(cut.triangles);
 			List<Vector3> list = new List<Vector3>(vertices);
@@ -1970,11 +2101,12 @@ namespace Layout
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = water;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			go.AddComponent<LocalWater>();
 			HumbleAbode.Appear.On(go);
 		}
 
 		/// A run of the river's water: a ribbon three points across (its banks and its middle), deeper and less clear in
-		/// the middle, its uv running along it in metres over 4 for the water's flow
+		/// the middle, its uv running along it in metres over 4 for the water's flow, and thinning away in a mouth at the sea
 		private void Water(Transform holder, List<Station> run, float radius, float scale, string label)
 		{
 			if (!water)
@@ -1990,6 +2122,7 @@ namespace Layout
 			{
 				Station s = run[i];
 				float level = 1 + s.water / radius;
+				Vector2 carried = WaterCharacter.At(s.at, s.water);
 				for (int j = 0; j < 3; j++)
 				{
 					float side = 1 - j;
@@ -1997,7 +2130,8 @@ namespace Layout
 					vertices[i * 3 + j] = direction * (level * scale);
 					normals[i * 3 + j] = direction;
 					uvs[i * 3 + j] = new Vector2(j * 0.5f, s.along / 4);
-					colours[i * 3 + j] = j == 1 ? new Color(0.9f, 0, 0, 0.92f) : new Color(0.3f, 0, 0, 0.6f);
+					float left = 1 - s.mouth;
+					colours[i * 3 + j] = j == 1 ? new Color(Mathf.Lerp(0.3f, 0.9f, left), carried.x, carried.y, 0.92f * left) : new Color(0.3f, carried.x, carried.y, 0.6f * left);
 				}
 			}
 			int[] triangles = new int[(n - 1) * 12];
@@ -2015,15 +2149,12 @@ namespace Layout
 					triangles[next++] = v + 3;
 				}
 			}
-			// Facing up from the planet
-			if (Vector3.Dot(Vector3.Cross(vertices[1] - vertices[0], vertices[3] - vertices[0]), normals[0]) < 0)
-			{
-				for (int t = 0; t < triangles.Length; t += 3)
-				{
-					(triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
-				}
-			}
-			Mesh mesh = new Mesh { name = label, vertices = vertices, normals = normals, uv = uvs, colors = colours, triangles = triangles };
+			// Facing up from the planet, each triangle for itself: a tight bend can fold the first one over, and everything
+			// flipped by that one faced the ground and went unseen (Majeric, 2026-11-01: a whole cell's water missing)
+			List<int> faced = new List<int>(triangles);
+			FaceUp(new List<Vector3>(vertices), faced);
+			Mesh mesh = new Mesh { name = label, vertices = vertices, normals = normals, uv = uvs, colors = colours };
+			mesh.SetTriangles(faced, 0);
 			mesh.RecalculateBounds();
 			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
@@ -2031,6 +2162,7 @@ namespace Layout
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = water;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			go.AddComponent<LocalWater>();
 			HumbleAbode.Appear.On(go);
 		}
 

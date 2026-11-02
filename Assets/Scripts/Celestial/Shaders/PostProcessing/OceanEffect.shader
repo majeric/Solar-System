@@ -20,6 +20,7 @@
 			#include "../Includes/Math.cginc"
 			#include "../Includes/Triplanar.cginc"
 			#include "../Includes/WaterSurface.cginc"
+			#include "../Includes/WaterColour.hlsl"
 
 			struct appdata {
 					float4 vertex : POSITION;
@@ -63,6 +64,17 @@
 			float4x4 worldToPlanet;
 			float oceanRadius;
 			float3 dirToSun;
+			float3 _SecondLightDir;      // the moon or Ember at night (SecondLight.cs)
+			float4 _SecondLightColour;   // its colour and strength; a is 0 while it's off
+			// The sea's colours by latitude (OceanSettings.climateColours; off, it keeps colA and colB everywhere)
+			float waterClimate;
+			float4 climateEdges;     // degrees: where the climate's bands meet
+			float climateWander;     // degrees the edges wander by
+			float climateWanderScale;
+			float4 tropicalShallow;
+			float4 tropicalDeep;
+			float4 coldShallow;
+			float4 coldDeep;
 			float depthDarkening; // light fading with the camera's depth below the surface (per planet radius)
 
 			// Sea ice (see PolarIce.cginc for the terrain's caps)
@@ -98,6 +110,18 @@
 			float gasMultipleScattering;
 			float4 gasMurkColour;
 
+			// A light's glint off the waves. With the light straight behind the planet the half vector is the difference of
+			// two nearly equal directions (zero, and its normalize NaN, when they meet) and rounding took the dot past 1 (acos
+			// NaN): NaN pixels the bloom spread into black blotches. It also needs the light above the sea's horizon
+			float WaveGlint(float3 dirToLight, float3 rayDir, float3 waveNormal, float3 sphereNormal, float glintWidth)
+			{
+				float3 halfVector = dirToLight - rayDir;
+				halfVector *= rsqrt(max(dot(halfVector, halfVector), 1e-12));
+				float specularAngle = acos(clamp(dot(halfVector, waveNormal), -1, 1));
+				float specularExponent = specularAngle / glintWidth;
+				return exp(-specularExponent * specularExponent) * saturate(dot(sphereNormal, dirToLight) * 20) * (1 - smoothness) / glintWidth;
+			}
+
 			fixed4 frag (v2f i) : SV_Target
 			{
 	
@@ -126,7 +150,15 @@
 
 					float t = 1 - exp(-oceanViewDepth / planetScale * depthMultiplier);
 					float alpha =  1-exp(-oceanViewDepth / planetScale * alphaMultiplier);
-					float4 oceanCol = lerp(colA, colB, t);
+					float4 shallowCol = colA;
+					float4 deepCol = colB;
+					if (waterClimate > 0)
+					{
+						float3 climateUp = normalize(mul((float3x3)worldToPlanet, rayOceanIntersectPos));
+						float latitude = degrees(asin(saturate(abs(climateUp.y)))) + (iceNoise(climateUp * climateWanderScale) - 0.5) * climateWander;
+						WaterClimateColours(latitude, climateEdges, tropicalShallow, tropicalDeep, coldShallow, coldDeep, shallowCol, deepCol);
+					}
+					float4 oceanCol = lerp(shallowCol, deepCol, t);
 
 					float3 oceanSphereNormal = normalize(rayOceanIntersectPos);
 
@@ -143,16 +175,9 @@
 					// The sea's colour lit by its waves too (not only the glint), gently, and only with the sun up
 					float sunUp = saturate(dot(oceanSphereNormal, dirToSun));
 					float diffuseLighting = saturate(lerp(dot(oceanSphereNormal, dirToSun), dot(waveNormal, dirToSun), 0.6)) * saturate(sunUp * 20);
-					// With the sun straight behind the planet the half vector is the difference of two nearly equal
-					// directions (zero, and its normalize NaN, when they meet) and rounding took the dot past 1 (acos NaN):
-					// NaN pixels the bloom spread into black blotches. The glint also needs the sun above the sea's horizon
-					float3 halfVector = dirToSun - rayDir;
-					halfVector *= rsqrt(max(dot(halfVector, halfVector), 1e-12));
-					float specularAngle = acos(clamp(dot(halfVector, waveNormal), -1, 1));
 					// The glint widens by the slope of waves too small to see (far off, from orbit: a broad soft sunglint)
 					float glintWidth = WaterGlintWidth(smoothness, lostSlope);
-					float specularExponent = specularAngle / glintWidth;
-					float specularHighlight = exp(-specularExponent * specularExponent) * saturate(dot(oceanSphereNormal, dirToSun) * 20) * (1 - smoothness) / glintWidth;
+					float specularHighlight = WaveGlint(dirToSun, rayDir, waveNormal, oceanSphereNormal, glintWidth);
 				
 					if (gasTop01 > 0)
 					{
@@ -172,8 +197,17 @@
 					}
 					else
 					{
+						float3 waterCol = oceanCol.rgb;
 						oceanCol *= diffuseLighting;
 						oceanCol += specularHighlight * (dstAboveWater > 0) * specularCol;
+						if (_SecondLightColour.a > 0)
+						{
+							// The moon's path on the sea, and its faint light on the waves
+							float secondUp = saturate(dot(oceanSphereNormal, _SecondLightDir));
+							float secondLit = saturate(lerp(secondUp, dot(waveNormal, _SecondLightDir), 0.6)) * saturate(secondUp * 20);
+							float secondGlint = WaveGlint(_SecondLightDir, rayDir, waveNormal, oceanSphereNormal, glintWidth);
+							oceanCol.rgb += (waterCol * secondLit + specularCol.rgb * secondGlint * (dstAboveWater > 0)) * _SecondLightColour.rgb;
+						}
 					}
 					
 					//return float4(oceanSphereNormal,1);

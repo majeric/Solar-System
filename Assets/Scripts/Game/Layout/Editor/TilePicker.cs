@@ -238,7 +238,7 @@ namespace Layout
 				}
 				int cornerA = cells.CellCorners[cells.Start[cell] + k], cornerB = cells.CellCorners[cells.Start[cell] + (k + 1) % plan.corners.Length];
 				Way way = new Way { cell = cell, k = k, cornerA = cornerA, cornerB = cornerB, a = plan.ToWorld(plan.NodeAt(k)), b = plan.ToWorld(plan.NodeAt((k + 1) % plan.corners.Length)) };
-				way.total = Junctions.Distance(way.a, way.b);
+				way.total = Junctions.Distance(cells.Surface, way.a, way.b);
 				way.nodeA = NodeOf(cornerA, way, true, cornerB);
 				way.nodeB = NodeOf(cornerB, way, false, cornerA);
 				ways.Add(way);
@@ -251,7 +251,7 @@ namespace Layout
 			Vector3Int key = CellPackBaker.NodeKey(at, plans);
 			if (!nodes.TryGetValue(key, out Node node))
 			{
-				Vector3 onBase = at.normalized * plans[0].seed.magnitude;
+				Vector3 onBase = cells.Surface.At(cells.Surface.Foot(at), cells.Surface.Level(plans[0].seed));
 				nodes[key] = node = new Node { corner = corner, key = key, at = onBase, region = plans[cells.CellAt(onBase)].region };
 			}
 			node.town |= townTrims.ContainsKey((corner, other));
@@ -276,7 +276,7 @@ namespace Layout
 						continue;
 					}
 					Vector3 centre = plan.ToWorld(crossing.centre);
-					float s = Vector2.Dot(CellPlan.ToLocal(way.a, centre), CellPlan.ToLocal(way.a, way.b).normalized);
+					float s = Vector2.Dot(cells.Surface.ToLocal(way.a, centre), cells.Surface.ToLocal(way.a, way.b).normalized);
 					Item item = new Item { crossing = crossing, laneKind = crossing.kind, region = plan.region, s = s, span = crossing.span, at = centre };
 					way.items.Add(item);
 					switch (crossing.kind)
@@ -322,7 +322,7 @@ namespace Layout
 				item.kind = ItemKind.Refused;
 				return;
 			}
-			Vector3 up = item.at.normalized;
+			Vector3 up = cells.Surface.Up(item.at);
 			Vector3 along = Vector3.ProjectOnPlane(way.b - way.a, up).normalized;
 			Vector3 crossed = Vector3.ProjectOnPlane(plan.ToWorld(item.crossing.centre + best.crossed * 10) - item.at, up).normalized;
 			Vector3 forward = Vector3.Cross(up, crossed).normalized;
@@ -408,7 +408,10 @@ namespace Layout
 			return arms;
 		}
 
-		private static Vector3 Arm(Node node, Way way, bool atA) => Vector3.ProjectOnPlane((atA ? way.b : way.a) - node.at, node.at.normalized).normalized;
+		private Vector3 Arm(Node node, Way way, bool atA) => Vector3.ProjectOnPlane((atA ? way.b : way.a) - node.at, cells.Surface.Up(node.at)).normalized;
+
+		/// The point a distance along a way, at its level
+		private Vector3 OnWay(Way way, float s) => cells.Surface.At(cells.Surface.Foot(Junctions.AtNode(cells.Surface, way.a, way.b, s, 0)), cells.Surface.Level(way.a));
 
 		private static readonly int[] TeeSides = { 2, 4, 6 };
 		private static readonly int[] WyeSides = { 0, 3, 5 };
@@ -443,7 +446,7 @@ namespace Layout
 				node.why = arms.Count == 4 ? "crossroads" : "five or more";
 				return;
 			}
-			Vector3 up = node.at.normalized;
+			Vector3 up = cells.Surface.Up(node.at);
 			Vector3 first = Arm(node, arms[0].way, arms[0].atA), right = Vector3.Cross(up, first);
 			if (arms.Count == 1)
 			{
@@ -552,8 +555,7 @@ namespace Layout
 		/// The ground's level for a footprint: its mean, clear of a river's water; false if it strays too far
 		private bool LevelOf(Vector3 at, float radius, CellPlan plan, out float level)
 		{
-			Vector3 up = at.normalized;
-			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized, north = Vector3.Cross(up, east);
+			cells.Surface.Frame(at, out Vector3 east, out Vector3 north);
 			float sum = heights.HeightAt(at), low = sum, high = sum;
 			for (int i = 0; i < 8; i++)
 			{
@@ -564,7 +566,7 @@ namespace Layout
 				high = Mathf.Max(high, h);
 			}
 			level = sum / 9;
-			if (WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, at), radius + 4, out float water))
+			if (WayCrossings.RiverAt(plan, plan.ToLocal(at), radius + 4, out float water))
 			{
 				level = Mathf.Max(level, water + WaySeats.Freeboard);
 			}
@@ -600,7 +602,7 @@ namespace Layout
 			foreach (int c in WorldGroundEdits.Reached(cells, at, at, radius))
 			{
 				CellPlan plan = plans[c];
-				Vector2 local = CellPlan.ToLocal(plan.seed, at);
+				Vector2 local = plan.ToLocal(at);
 				foreach (CellPiece piece in plan.pieces)
 				{
 					if (piece.kind != ClaimKind.River && !WorldCorridors.IsRailway(piece.kind))
@@ -685,7 +687,7 @@ namespace Layout
 			return true;
 		}
 
-		private static bool Touches(Node node, Vector3 point) => node != null && (node.at - point.normalized * node.at.magnitude).sqrMagnitude < 0.01f;
+		private bool Touches(Node node, Vector3 point) => node != null && (node.at - cells.Surface.At(cells.Surface.Foot(point), cells.Surface.Level(node.at))).sqrMagnitude < 0.01f;
 
 		// ------------------------------------------------------------------------------------------------------------
 		// What each way has room for
@@ -775,8 +777,8 @@ namespace Layout
 		/// (true: the way runs on from the dead end towards b, its socket facing b)
 		private void AddDeadEnd(Way way, float s, bool facesB)
 		{
-			Vector3 at = Junctions.AtNode(way.a, way.b, s, 0).normalized * way.a.magnitude;
-			Vector3 towardB = Vector3.ProjectOnPlane(way.b - way.a, at.normalized).normalized;
+			Vector3 at = OnWay(way, s);
+			Vector3 towardB = Vector3.ProjectOnPlane(way.b - way.a, cells.Surface.Up(at)).normalized;
 			LevelOf(at, TileKit.DeadEnd.Shape.Radius, plans[cells.CellAt(at)], out float level);
 			way.deadEnds.Add(new DeadEnd { s = s, at = at, forward = facesB ? -towardB : towardB, level = level, facesA = !facesB });
 		}
@@ -810,7 +812,7 @@ namespace Layout
 				if (i == 0)
 				{
 					float s = refused[0].start - StopBack - apothem;
-					while (s > low + apothem + Between && !Clear(Junctions.AtNode(way.a, way.b, s, 0).normalized * way.a.magnitude, TileKit.DeadEnd.Shape.Radius, null, way) && refused[0].start - s < MostSlide)
+					while (s > low + apothem + Between && !Clear(OnWay(way, s), TileKit.DeadEnd.Shape.Radius, null, way) && refused[0].start - s < MostSlide)
 					{
 						s -= SlideBy;
 					}
@@ -827,7 +829,7 @@ namespace Layout
 				if (i == refused.Count - 1)
 				{
 					float s = refused[i].end + StopBack + apothem;
-					while (s < high - apothem - Between && !Clear(Junctions.AtNode(way.a, way.b, s, 0).normalized * way.a.magnitude, TileKit.DeadEnd.Shape.Radius, null, way) && s - refused[i].end < MostSlide)
+					while (s < high - apothem - Between && !Clear(OnWay(way, s), TileKit.DeadEnd.Shape.Radius, null, way) && s - refused[i].end < MostSlide)
 					{
 						s += SlideBy;
 					}
@@ -1047,11 +1049,11 @@ namespace Layout
 
 		/// Sets where a cut's end meets a socket: atStart for the end of the way coming to the cut, otherwise for the way
 		/// leaving it
-		private static void Arrive(CellWayGap cut, Vector3 at, Vector3 forward, TileDefinition tile, int side, bool atStart)
+		private void Arrive(CellWayGap cut, Vector3 at, Vector3 forward, TileDefinition tile, int side, bool atStart)
 		{
-			Vector3 up = at.normalized;
+			Vector3 up = cells.Surface.Up(at);
 			Vector3 facing = Quaternion.AngleAxis(side * 45, up) * forward;
-			Vector3 socket = (at + facing * tile.Shape.Apothem).normalized * at.magnitude;
+			Vector3 socket = cells.Surface.At(cells.Surface.Foot(at + facing * tile.Shape.Apothem), cells.Surface.Level(at));
 			if (atStart)
 			{
 				cut.socketA = socket;

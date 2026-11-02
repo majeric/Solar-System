@@ -44,6 +44,7 @@ public class CameraSplit : MonoBehaviour
 	private void Awake()
 	{
 		_near = GetComponent<Camera>();
+		ReachLayers.Apply(_near);
 		// The planet effects read the camera's depth. With one camera it always came along with the sun's shadows; the
 		// near camera looking out into space draws nothing with shadows, so without asking for it there would be no
 		// depth of its own and the effects would read the far camera's instead
@@ -54,6 +55,7 @@ public class CameraSplit : MonoBehaviour
 		{
 			// A copy of the split camera: adopt the far camera that came with it
 			_far = existing.GetComponent<Camera>();
+			ReachLayers.Apply(_far);
 			Shader shaderCopy = Shader.Find("Hidden/FarEyeDepth");
 			if (shaderCopy)
 			{
@@ -97,6 +99,7 @@ public class CameraSplit : MonoBehaviour
 		farData.renderPostProcessing = false;
 		_far.allowMSAA = false;
 		EnsureTargets();
+		ReachLayers.Apply(_far);
 
 		_near.farClipPlane = splitDistance;
 		_near.clearFlags = CameraClearFlags.SolidColor;
@@ -165,6 +168,8 @@ public class CameraSplit : MonoBehaviour
 		_far.aspect = _near.aspect;
 		_far.cullingMask = _near.cullingMask;
 		_far.allowHDR = _near.allowHDR;
+		// Without MSAA the pipeline copies the depth buffer it has just drawn rather than drawing everything again
+		_far.allowMSAA = false;
 	}
 
 	private void OnPreCull()

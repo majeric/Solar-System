@@ -22,6 +22,9 @@ namespace FairWeather
 		private static readonly int SteepHighId = Shader.PropertyToID("_SteepHigh");
 		private static readonly int SteepLowId = Shader.PropertyToID("_SteepLow");
 
+		/// The body whose layout's edits this ground takes
+		private const string RingBody = "Fair Weather";
+
 		public TextAsset heightGrid;
 		public TextAsset colourGrid;
 		[Tooltip("What the painted ground is, for the shader: path weight, crop weight, crop index")]
@@ -111,6 +114,10 @@ namespace FairWeather
 		{
 			_chunks ??= new GameObject[Space.Chunks];
 			_height = heightGrid ? RingGrid.Load(Space, heightGrid.bytes) : null;
+			if (_height != null && Space is RingStrip ring)
+			{
+				Layout.StripHost.EditGround(_height, ring, RingBody);
+			}
 			_colour = colourGrid ? RingGrid.Load(Space, colourGrid.bytes) : null;
 			_ground = groundGrid ? RingGrid.Load(Space, groundGrid.bytes) : null;
 		}
@@ -143,6 +150,15 @@ namespace FairWeather
 				}
 
 				Build(c);
+			}
+		}
+
+		/// Loads the grids if this hasn't been enabled yet: a neighbour reading the ground may wake first
+		public void EnsureGrids()
+		{
+			if (_height == null || _colour == null)
+			{
+				Load();
 			}
 		}
 
@@ -202,7 +218,7 @@ namespace FairWeather
 		}
 
 		/// The ground's normal from the height grid itself (not per mesh), so neighbouring chunks shade seamlessly
-		private Vector3 Normal(float s, float a)
+		public Vector3 Normal(float s, float a)
 		{
 			const float d = 1.5f;
 			Vector3 along = Space.ToLocal(s + d, a, _height.Sample(s + d, a)) - Space.ToLocal(s - d, a, _height.Sample(s - d, a));

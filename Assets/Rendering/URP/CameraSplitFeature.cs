@@ -79,7 +79,7 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				builder.SetRenderFunc((Data d, UnsafeGraphContext context) =>
 				{
 					CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
-					cmd.SetGlobalTexture("_CameraDepthTexture", d.Depth);
+					cmd.SetGlobalTexture("_FarRawDepth", d.Depth);
 					cmd.Blit(null, d.Target, d.Material);
 					cmd.SetGlobalTexture("_FarEyeDepth", d.Target);
 				});
@@ -136,7 +136,6 @@ public class CameraSplitFeature : ScriptableRendererFeature
 			public Camera Camera;
 			public RenderTexture ScreenCopy;
 			public CustomPostProcessing Post;
-		private RenderTexture _screenCopy;
 		}
 
 		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)

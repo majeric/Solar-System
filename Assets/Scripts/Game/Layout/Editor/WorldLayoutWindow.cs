@@ -74,6 +74,7 @@ namespace Layout
 		private WorldRegions regions;
 		private string regionsNote;
 		private Texture2D regionsImage;
+		private Texture2D ringExhibitsImage;
 		private WorldRivers rivers;
 		private Texture2D riversImage;
 		private WorldClimate climate;
@@ -139,7 +140,7 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			cellsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(cellsOpen, "2. Cells: Voronoi over the whole planet");
+			cellsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(cellsOpen, Ring() ? "2. Cells: Voronoi round the whole ring" : "2. Cells: Voronoi over the whole planet");
 			if (cellsOpen)
 			{
 				DrawCells();
@@ -150,9 +151,23 @@ namespace Layout
 			shoreOpen = EditorGUILayout.BeginFoldoutHeaderGroup(shoreOpen, "3. Shoreline: land, shore, sea and deep sea");
 			if (shoreOpen)
 			{
-				DrawShore();
+				if (Ring())
+				{
+					DrawRingShore();
+				}
+				else
+				{
+					DrawShore();
+				}
 			}
 			EditorGUILayout.EndFoldoutHeaderGroup();
+			if (Ring())
+			{
+				DrawRingPlaces();
+				settings?.ApplyModifiedProperties();
+				EditorGUILayout.EndScrollView();
+				return;
+			}
 
 			EditorGUILayout.Space();
 			climateOpen = EditorGUILayout.BeginFoldoutHeaderGroup(climateOpen, "4. Climate: bands, wetness and ice");
@@ -289,7 +304,7 @@ namespace Layout
 			foreach (CelestialBody candidate in FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 			{
 				BodyPlaceholder placeholder = candidate.GetComponentInChildren<BodyPlaceholder>(true);
-				if (placeholder && placeholder.bodySettings && placeholder.bodySettings.shape)
+				if (candidate.GetComponent<SpinHabitat>() || placeholder && placeholder.bodySettings && placeholder.bodySettings.shape)
 				{
 					bodyNames.Add(candidate.bodyName);
 				}
@@ -297,6 +312,9 @@ namespace Layout
 			bodyNames.Sort();
 			return bodyNames;
 		}
+
+		/// A ring, not a planet: its ground panel only, for now
+		private bool Ring() => Body() && body.GetComponent<SpinHabitat>();
 
 		private void HierarchyChanged()
 		{
@@ -381,7 +399,7 @@ namespace Layout
 				return;
 			}
 
-			Line($"Grid: an octahedron sphere of {divisions} divisions, the near mesh's own (the spawner sets it); radius {body.radius:F0} m");
+			Line(Ring() ? "Grid: a strip round the ring, the ground's own 2 m lattice; heights read from the ring's height grid" : $"Grid: an octahedron sphere of {divisions} divisions, the near mesh's own (the spawner sets it); radius {body.radius:F0} m");
 
 			WorldHeights loaded = Heights();
 			bool baked = loaded != null;
@@ -395,9 +413,10 @@ namespace Layout
 				EditorGUILayout.HelpBox("No heights baked for this body yet.", MessageType.Info);
 			}
 
+			float aspect = baked ? loaded.Grid.MapAspect : 2;
 			SerializedProperty width = Layout().FindProperty("mapWidth");
 			int widthIndex = Mathf.Max(0, System.Array.IndexOf(mapWidths, width.intValue));
-			int newIndex = EditorGUILayout.Popup("Height map width", widthIndex, System.Array.ConvertAll(mapWidths, w => $"{w} x {w / 2}"));
+			int newIndex = EditorGUILayout.Popup("Height map width", widthIndex, System.Array.ConvertAll(mapWidths, w => $"{w} x {Mathf.RoundToInt(w / aspect)}"));
 			width.intValue = mapWidths[newIndex];
 
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
@@ -406,14 +425,14 @@ namespace Layout
 				if (GUILayout.Button("Bake heights and map"))
 				{
 					Apply();
-					Run(() => WorldHeightsBaker.BakeAndSave(bodyName) + "\n" + WorldHeightsBaker.BakeHeightMap(bodyName, mapWidths[newIndex]));
+					Run("heights", () => WorldHeightsBaker.BakeAndSave(bodyName) + "\n" + WorldHeightsBaker.BakeHeightMap(bodyName, mapWidths[newIndex]));
 				}
 				using (new EditorGUI.DisabledScope(!baked))
 				{
 					if (GUILayout.Button("Rebuild the map only"))
 					{
 						Apply();
-						Run(() => WorldHeightsBaker.BakeHeightMap(bodyName, mapWidths[newIndex]));
+						Run("height map", () => WorldHeightsBaker.BakeHeightMap(bodyName, mapWidths[newIndex]));
 					}
 				}
 				EditorGUILayout.EndHorizontal();
@@ -427,7 +446,7 @@ namespace Layout
 				EditorGUILayout.HelpBox(lastResult, MessageType.None);
 			}
 
-			DrawMap(MapImage(), "Dark blue lowest to yellow highest, relief exaggerated 20 times; north at the top, longitude 0 (+z) in the middle");
+			DrawMap(MapImage(), Ring() ? "Dark blue lowest to yellow highest, relief exaggerated; the ring unrolled, the canal along the middle" : "Dark blue lowest to yellow highest, relief exaggerated 20 times; north at the top, longitude 0 (+z) in the middle");
 		}
 
 		/// The height map, filling the window's width, with the height under the cursor
@@ -450,7 +469,9 @@ namespace Layout
 				float v = 1 - (e.mousePosition.y - rect.y) / rect.height;
 				Vector3 point = loaded.Grid.MapPoint(u, v);
 				float height = loaded.HeightAt(point);
-				readout = $"Latitude {(v - 0.5f) * 180:F2}, longitude {(u - 0.5f) * 360:F2}: {height:F1} m";
+				readout = loaded.Grid is StripGrid strip
+					? $"{u * 360:F1} degrees round, {(v * 2 - 1) * strip.Space.HalfWidth:F0} m across: {height:F1} m"
+					: $"Latitude {(v - 0.5f) * 180:F2}, longitude {(u - 0.5f) * 360:F2}: {height:F1} m";
 				WorldCells made = Cells();
 				if (made != null && made.Mean != null)
 				{
@@ -459,12 +480,12 @@ namespace Layout
 				}
 			}
 			EditorGUILayout.LabelField(readout, EditorStyles.wordWrappedLabel);
-			EditorGUILayout.LabelField(legend + ". Click for a close-up", EditorStyles.wordWrappedMiniLabel);
-			if (clickedCell >= 0 && GUILayout.Button($"Inspect cell {clickedCell} (the last clicked)"))
+			EditorGUILayout.LabelField(Ring() ? legend : legend + ". Click for a close-up", EditorStyles.wordWrappedMiniLabel);
+			if (clickedCell >= 0 && !Ring() && GUILayout.Button($"Inspect cell {clickedCell} (the last clicked)"))
 			{
 				CellInspectorWindow.Inspect(bodyName, clickedCell);
 			}
-			if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition) && loaded != null)
+			if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition) && loaded != null && !Ring())
 			{
 				float u = (e.mousePosition.x - rect.x) / rect.width;
 				float v = 1 - (e.mousePosition.y - rect.y) / rect.height;
@@ -502,12 +523,15 @@ namespace Layout
 				if (GUILayout.Button("Make cells"))
 				{
 					Apply();
-					Run(() => WorldCellsBaker.MakeAndSave(bodyName, Settings().cells));
-					MakeCloseUp();
+					Run("cells", () => WorldCellsBaker.MakeAndSave(bodyName, Settings().cells), MakeCloseUp);
 				}
 			}
 
 			DrawMap(CellsImage(), $"Each cell one colour for its mean height: blues under the sea (the level the game draws now, {PlanetSea():F0} m, until the shoreline layer sets it), greens, olives, browns and grey peaks above; over the ground's shading");
+			if (Ring())
+			{
+				return;
+			}
 
 			EditorGUILayout.Space();
 			float metres = EditorGUILayout.Slider(new GUIContent("Close-up across (m)"), closeUpMetres, 300, 6000);
@@ -536,6 +560,10 @@ namespace Layout
 
 		private void MakeCloseUp()
 		{
+			if (Ring())
+			{
+				return;
+			}
 			WorldHeights loaded = Heights();
 			if (loaded == null || closeUpCentre == Vector3.zero)
 			{
@@ -574,23 +602,47 @@ namespace Layout
 			EditorGUILayout.LabelField(text, EditorStyles.wordWrappedLabel);
 		}
 
-		private void Run(System.Func<string> job)
+		/// The bake runs from the next editor tick, not inside OnGUI, so the Bake Progress window can redraw during it.
+		/// Whatever needs its results goes in after, which runs when it ends, whether it worked or failed
+		private void Run(string step, System.Func<string> job, System.Action after = null)
 		{
-			try
+			BakeWindow.Open();
+			EditorApplication.CallbackFunction tick = null;
+			tick = () =>
 			{
-				EditorUtility.DisplayProgressBar("World Layout", $"Baking {bodyName}'s ground...", 0.5f);
-				lastResult = job();
-			}
-			catch (System.Exception e)
-			{
-				lastResult = "Failed: " + e.Message;
-				Debug.LogException(e);
-			}
-			finally
-			{
-				EditorUtility.ClearProgressBar();
-				Forget();
-			}
+				EditorApplication.update -= tick;
+				if (!this)
+				{
+					return;
+				}
+				if (EditorApplication.isPlayingOrWillChangePlaymode)
+				{
+					lastResult = "Not baked: play mode started first";
+					Repaint();
+					return;
+				}
+				try
+				{
+					BakeProgress.Begin(bodyName, new[] { step });
+					BakeProgress.Started(step);
+					lastResult = job();
+					BakeProgress.Finished(step);
+					BakeProgress.End(lastResult);
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Failed: " + e.Message;
+					BakeProgress.Fail(lastResult);
+					Debug.LogException(e);
+				}
+				finally
+				{
+					Forget();
+				}
+				after?.Invoke();
+				Repaint();
+			};
+			EditorApplication.update += tick;
 		}
 
 		private WorldHeights Heights()
@@ -652,13 +704,13 @@ namespace Layout
 				if (GUILayout.Button("Label cells"))
 				{
 					Apply();
-					Run(() => WorldShoreBaker.LabelAndSave(bodyName, settings));
+					Run("shore", () => WorldShoreBaker.LabelAndSave(bodyName, settings));
 				}
 				using (new EditorGUI.DisabledScope(!differs))
 				{
 					if (GUILayout.Button($"Set the planet's ocean to {settings.SeaLevel:F1} m"))
 					{
-						Run(() => WorldShoreBaker.SetPlanetSea(bodyName, settings.SeaLevel));
+						Run("sea level", () => WorldShoreBaker.SetPlanetSea(bodyName, settings.SeaLevel));
 					}
 				}
 				EditorGUILayout.EndHorizontal();
@@ -676,6 +728,88 @@ namespace Layout
 			{
 				EditorGUILayout.HelpBox("No shoreline labelled yet.", MessageType.Info);
 			}
+		}
+
+		/// A ring's water level is its own, so only the labels are worked
+		private void DrawRingShore()
+		{
+			WorldCells made = Cells();
+			if (Heights() == null || made == null || made.Mean == null)
+			{
+				EditorGUILayout.HelpBox("Bake the heights and make the cells first.", MessageType.Info);
+				return;
+			}
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Label cells"))
+				{
+					Apply();
+					Run("ring shore", () => StripPlanBaker.ShoreAndSave(bodyName, Settings().shore));
+				}
+			}
+			WorldShore labelled = Shore();
+			if (labelled != null)
+			{
+				int[] counts = labelled.Counts();
+				Line($"Water at {labelled.Settings.SeaLevel:F1} m: {counts[0]:N0} land, {counts[1]:N0} shore, {counts[2]:N0} water and {counts[3]:N0} wall cells");
+				DrawMap(ShoreImage(), "Land coloured for its height, lake shores sand, the river's row and the lakes pale blue");
+				using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+				{
+					if (GUILayout.Button("Claim the spine"))
+					{
+						Apply();
+						Run("ring claims", () => StripPlanBaker.SpineClaimsAndSave(bodyName, Settings().claims));
+					}
+				}
+				DrawMap(LoadImage(ref claimsImage, WorldClaimsBaker.MapPathFor(bodyName)), "Each land cell by how much of it is still usable (white all, deep red none): the river, its walkways and the tram's ways keep the rest");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No shoreline labelled yet.", MessageType.Info);
+			}
+		}
+
+		/// A ring's regions, places and cell plans: planned from the tram and the exhibits, and streamed like a planet's
+		private void DrawRingPlaces()
+		{
+			if (Shore() == null)
+			{
+				return;
+			}
+			EditorGUILayout.Space();
+			EditorGUILayout.LabelField("Regions, places and cell plans", EditorStyles.boldLabel);
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				EditorGUILayout.BeginHorizontal();
+				if (GUILayout.Button("Plan regions and places"))
+				{
+					Apply();
+					Run("ring places", () => StripPlacesBaker.PlanAndSave(bodyName, Settings()));
+				}
+				EditorGUILayout.EndHorizontal();
+			}
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				EditorGUILayout.BeginHorizontal();
+				if (GUILayout.Button("Cut the cell plans"))
+				{
+					Apply();
+					Run("ring cell plans", () => StripInputsBaker.CutPlans(bodyName, Settings()));
+				}
+				if (GUILayout.Button("Open the Cell Inspector"))
+				{
+					CellInspectorWindow.Inspect(bodyName, Mathf.Max(0, clickedCell));
+				}
+				EditorGUILayout.EndHorizontal();
+			}
+			if (!string.IsNullOrEmpty(lastResult))
+			{
+				EditorGUILayout.HelpBox(lastResult, MessageType.None);
+			}
+			DrawMap(LoadImage(ref ringExhibitsImage, StripPlacesBaker.ExhibitsMapPathFor(bodyName)), "The 35 exhibits along the banks, each its own colour");
+			DrawMap(LoadImage(ref regionsImage, WorldRegionsBaker.MapPathFor(bodyName)), "The 8 regions, one to a tram stop, each seat marked");
+			DrawMap(LoadImage(ref settlementsImage, WorldSettlementsBaker.MapPathFor(bodyName)), "Cities at the Centrals, towns at the Halts, villages out in the country");
+			DrawMap(LoadImage(ref landUseImage, WorldLandUseBaker.MapPathFor(bodyName)), "What each cell holds");
 		}
 
 		private void DrawClimate()
@@ -697,7 +831,7 @@ namespace Layout
 				if (GUILayout.Button("Work out the climate"))
 				{
 					Apply();
-					Run(() => WorldClimateBaker.WorkAndSave(bodyName));
+					Run("climate", () => WorldClimateBaker.WorkAndSave(bodyName));
 				}
 			}
 
@@ -727,7 +861,7 @@ namespace Layout
 				if (GUILayout.Button("Work out the rivers and lakes"))
 				{
 					Apply();
-					Run(() => WorldRiversBaker.WorkAndSave(bodyName, Settings().rivers));
+					Run("rivers", () => WorldRiversBaker.WorkAndSave(bodyName, Settings().rivers));
 				}
 			}
 
@@ -750,8 +884,7 @@ namespace Layout
 				if (GUILayout.Button("Find the lakes and ponds"))
 				{
 					Apply();
-					Run(() => WorldLakesBaker.WorkAndSave(bodyName, Settings().lakes, Settings().rivers));
-					lakesNote = null;
+					Run("lakes", () => WorldLakesBaker.WorkAndSave(bodyName, Settings().lakes, Settings().rivers), () => lakesNote = null);
 				}
 			}
 			if (lakesNote == null)
@@ -775,7 +908,7 @@ namespace Layout
 				if (GUILayout.Button("Grow the regions"))
 				{
 					Apply();
-					Run(() => WorldRegionsBaker.GrowAndSave(bodyName, Settings().regions));
+					Run("regions", () => WorldRegionsBaker.GrowAndSave(bodyName, Settings().regions));
 				}
 			}
 
@@ -819,7 +952,7 @@ namespace Layout
 				if (GUILayout.Button("Place the settlements"))
 				{
 					Apply();
-					Run(() => WorldSettlementsBaker.PlaceAndSave(bodyName, Settings().settlements));
+					Run("settlements", () => WorldSettlementsBaker.PlaceAndSave(bodyName, Settings().settlements));
 				}
 			}
 
@@ -863,7 +996,7 @@ namespace Layout
 				if (GUILayout.Button("Route the railways"))
 				{
 					Apply();
-					Run(() => WorldRoutesBaker.RouteAndSave(bodyName, Settings().routes));
+					Run("railways", () => WorldRoutesBaker.RouteAndSave(bodyName, Settings().routes));
 				}
 			}
 
@@ -907,7 +1040,7 @@ namespace Layout
 				if (GUILayout.Button("Work out the land use"))
 				{
 					Apply();
-					Run(() => WorldLandUseBaker.WorkAndSave(bodyName, Settings().landUse));
+					Run("land use", () => WorldLandUseBaker.WorkAndSave(bodyName, Settings().landUse));
 				}
 			}
 
@@ -951,7 +1084,7 @@ namespace Layout
 				if (GUILayout.Button("Work out the woods and wild"))
 				{
 					Apply();
-					Run(() => WorldCoverBaker.WorkAndSave(bodyName, Settings().cover));
+					Run("woods and wild", () => WorldCoverBaker.WorkAndSave(bodyName, Settings().cover));
 				}
 			}
 
@@ -995,7 +1128,7 @@ namespace Layout
 				if (GUILayout.Button("Find the special places"))
 				{
 					Apply();
-					Run(() => WorldSpecialPlacesBaker.FindAndSave(bodyName, Settings().specialPlaces));
+					Run("special places", () => WorldSpecialPlacesBaker.FindAndSave(bodyName, Settings().specialPlaces));
 				}
 			}
 
@@ -1039,8 +1172,7 @@ namespace Layout
 				if (GUILayout.Button("Shape the curves and find the crossings"))
 				{
 					Apply();
-					Run(() => WorldCorridorsBaker.ShapeAndSave(bodyName, Settings().corridors) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims));
-					MakeCloseUp();
+					Run("curves and crossings", () => WorldCorridorsBaker.ShapeAndSave(bodyName, Settings().corridors) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims), MakeCloseUp);
 				}
 			}
 			if (corridorsNote == null)
@@ -1069,8 +1201,7 @@ namespace Layout
 				if (GUILayout.Button("Lay the lanes, hedges and walls"))
 				{
 					Apply();
-					Run(() => WorldLanesBaker.LayAndSave(bodyName, Settings().lanes) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims));
-					MakeCloseUp();
+					Run("lanes", () => WorldLanesBaker.LayAndSave(bodyName, Settings().lanes) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims), MakeCloseUp);
 				}
 			}
 			if (lanesNote == null)
@@ -1090,7 +1221,7 @@ namespace Layout
 				if (GUILayout.Button("Work out the ground edits"))
 				{
 					Apply();
-					Run(() => WorldGroundEditsBaker.WorkAndSave(bodyName, Settings().groundEdits) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims) + "\n" +
+					Run("ground edits to cell plans", () => WorldGroundEditsBaker.WorkAndSave(bodyName, Settings().groundEdits) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims) + "\n" +
 					          WorldStreetsBaker.LayAndSave(bodyName, Settings().streets) + "\n" + CellPackBaker.CutAndSave(bodyName));
 				}
 			}
@@ -1111,12 +1242,14 @@ namespace Layout
 				if (GUILayout.Button("Lay out the streets and plots"))
 				{
 					Apply();
-					Run(() => WorldStreetsBaker.LayAndSave(bodyName, Settings().streets) + "\n" + CellPackBaker.CutAndSave(bodyName));
-					if (townImage)
+					Run("streets and cell plans", () => WorldStreetsBaker.LayAndSave(bodyName, Settings().streets) + "\n" + CellPackBaker.CutAndSave(bodyName), () =>
 					{
-						DestroyImmediate(townImage);
-					}
-					townImage = null;
+						if (townImage)
+						{
+							DestroyImmediate(townImage);
+						}
+						townImage = null;
+					});
 				}
 			}
 			if (streetsNote == null)
@@ -1152,7 +1285,7 @@ namespace Layout
 			{
 				if (GUILayout.Button("Write the cell plans"))
 				{
-					Run(() => CellPackBaker.CutAndSave(bodyName));
+					Run("cell plans", () => CellPackBaker.CutAndSave(bodyName));
 				}
 			}
 			packNote ??= CellPackBaker.Summary(CellPackBaker.PathFor(bodyName));
@@ -1177,8 +1310,7 @@ namespace Layout
 				if (GUILayout.Button("Gather the claims"))
 				{
 					Apply();
-					Run(() => WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims));
-					MakeCloseUp();
+					Run("claims", () => WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims), MakeCloseUp);
 				}
 			}
 			if (Claims() != null)
@@ -1395,6 +1527,10 @@ namespace Layout
 		/// The sea the game draws now (m): from the shading's ocean level and the lowest ground, both at hand
 		private float PlanetSea()
 		{
+			if (heights?.Grid is StripGrid strip)
+			{
+				return strip.Space.WaterLevel;
+			}
 			return Body() && shading && heights != null ? WorldShoreBaker.SeaLevelFor(lowest, shading.oceanLevel) : 0;
 		}
 
@@ -1427,6 +1563,11 @@ namespace Layout
 				DestroyImmediate(claimsImage);
 			}
 			claimsImage = null;
+			if (ringExhibitsImage)
+			{
+				DestroyImmediate(ringExhibitsImage);
+			}
+			ringExhibitsImage = null;
 			if (specialImage)
 			{
 				DestroyImmediate(specialImage);

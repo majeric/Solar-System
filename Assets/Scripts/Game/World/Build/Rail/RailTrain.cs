@@ -62,6 +62,8 @@ namespace World
 		/// The station it is going on to after reversing at _destination, the way it will set off, and how long it waits (s)
 		private string _onward;
 		private int _turnTo;
+		/// How long the trip goes on past _destination (s): the waits and runs from there to _onward
+		private float _beyond;
 		private float _turning;
 		private RailLine _homeLine;
 		private RailStop _homeStop;
@@ -92,6 +94,9 @@ namespace World
 
 		/// How long it stands at a station where it reverses (s)
 		private const float TurnTime = 4;
+
+		/// The most reversals a trip's time is worked out through
+		private const int MostReversals = 8;
 
 		/// Builds the train standing at a stop
 		public static RailTrain Make(RailNetwork network, RailLine line, RailStop stop)
@@ -412,6 +417,11 @@ namespace World
 
 			RailStop ahead = NextStop(direction, 1);
 			string going = _onward ?? _destination?.Name;
+			if (_destination != null)
+			{
+				going = $"{going}, {TimeLeft()}";
+			}
+
 			if (_destination != null && ahead == _destination)
 			{
 				return $"Going to {going}";
@@ -419,6 +429,61 @@ namespace World
 
 			string stop = CanStopAt(ahead) ? $"Press F to stop at {ahead.Name}" : "Press F to stop";
 			return going != null ? $"{stop} (going to {going})" : stop;
+		}
+
+		/// How long until it arrives, rounded up to ten seconds so the caption counts down without flickering
+		private string TimeLeft()
+		{
+			int seconds = Mathf.CeilToInt((RunTime(Line, S, _destination.S, Direction, Speed) + _beyond) / 10) * 10;
+			int minutes = seconds / 60;
+			return minutes == 0 ? $"{seconds} s" : seconds % 60 == 0 ? $"{minutes} min" : $"{minutes} min {seconds % 60} s";
+		}
+
+		/// How long a run to a stop takes (s), walked along the line by Drive's rule: speeding up at Accelerate to the most it
+		/// may run at, so the curves' slowing and the braking at the end count. A step's speed changes evenly, so its time
+		/// is its length over its mean speed
+		private static float RunTime(RailLine line, float from, float to, int direction, float speed)
+		{
+			float time = 0;
+			float left = (to - from) * direction;
+			while (left > 0)
+			{
+				float step = Mathf.Min(left, RailLine.Spacing);
+				from += direction * step;
+				left -= step;
+				float allowed = Mathf.Min(Mathf.Min(Cruise, Mathf.Sqrt(2 * Brake * left)), line.SpeedAt(from, direction));
+				float next = Mathf.Min(allowed, Mathf.Sqrt(speed * speed + 2 * Accelerate * step));
+				time += 2 * step / Mathf.Max(speed + next, 1);
+				speed = next;
+			}
+
+			return time;
+		}
+
+		/// How long the trip goes on after it stops to reverse at a stop (s): each wait and run as TurnOnward will make them,
+		/// on lines made for the sum
+		private float Beyond(RailLine line, RailStop stop, int direction, string name)
+		{
+			float time = 0;
+			for (int turn = 0; turn < MostReversals && stop != null; turn++)
+			{
+				direction = -direction;
+				LayoutRailway.Destination to = _network.Routes.Destinations(line, stop.S, direction, stop.Name).Find(d => d.Name == name);
+				if (to == null)
+				{
+					break;
+				}
+
+				line = _network.Routes.Journey(line, stop.S, direction, to, out float s, out stop);
+				line.Speeds(Cruise, Brake * 0.8f);
+				time += TurnTime + (stop != null ? RunTime(line, s, stop.S, direction, 0) : 0);
+				if (!to.Reverses)
+				{
+					break;
+				}
+			}
+
+			return time;
 		}
 
 		/// The stations a cab offers, nearest first; none while the train is moving
@@ -488,6 +553,7 @@ namespace World
 			_stopping = false;
 			_destination = stop;
 			_onward = to.Reverses ? to.Name : null;
+			_beyond = to.Reverses ? Beyond(journey, stop, direction, to.Name) : 0;
 			StoppingAt = null;
 		}
 

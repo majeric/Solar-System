@@ -3,7 +3,8 @@ Shader "Heliopause/Vertex Glass"
 	// Glass tinted by its vertex colour: the colour is the tint and its alpha how much light the glass holds back (a
 	// graph's Canopy Tint, the shuttle's canopy). Lit and glossy like everything else, so the sun glints on it, and
 	// seen through, so the cabin shows from outside and the sky from inside. Both faces of a pane use it (the graph
-	// builds the inside as its own, turned faces).
+	// builds the inside as its own, turned faces). Past the shadows' reach nothing stops the sun, so it is dimmed here by
+	// _SunHidden (SunShadowCaster), or its highlight shows in the glass after sunset.
 	Properties
 	{
 		_Glossiness ("Smoothness", Range(0, 1)) = 0.9
@@ -33,6 +34,7 @@ Shader "Heliopause/Vertex Glass"
 			CBUFFER_START(UnityPerMaterial)
 				float _Glossiness;
 			CBUFFER_END
+			float _SunHidden;
 
 			struct Attributes
 			{
@@ -66,7 +68,7 @@ Shader "Heliopause/Vertex Glass"
 			half4 frag(Varyings i) : SV_Target
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
-				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), i.color.rgb, 0, _Glossiness, 0, i.color.a, true);
+				return UrpLitSunHidden(i.positionCS, i.positionWS, normalize(i.normalWS), i.color.rgb, 0, _Glossiness, i.color.a, _SunHidden);
 			}
 			ENDHLSL
 		}

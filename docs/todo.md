@@ -24,13 +24,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
   elevator' and the Scene Time tests pass. Left: the shaders' _Time (a global world time for them), not touched:
   they're shared by every space and need looking at.
 
-- *Cats:* **Polish the cats' pose and bed placement in the ship** [look] (Majeric, 2026-10-02): Majeric (2026-10-02):
-  tune the cat pose and where the beds sit in the ship's cabin until no cat clips anything and every cat can be seen.
-  *2026-10-30:* Cats now lie 6 cm toward the aisle (CatRescue.AisleShift) and the new CatBedAudit (Tools > Ship >
-  Audit cat beds) measures it: before, 4 of 13 cats hidden from every viewpoint; after, 0 hidden, none clipping, none
-  overlapping, none hanging off. Standing eyes still see only slivers: the shelves are above head height. awaiting
-  Majeric's look
-
 6. *Humble Abode:* **Decoration pass on Humble Abode, like Fair Weather's** (Majeric, 2026-09-28): towns, forests,
    fields, paths and props on the planet's surface, reusing Fair Weather's generator (the eight levels: land use,
    ground, ways, plots, buildings, trees, life, drawing) and its building grammar. Humble Abode only (confirmed by the
@@ -489,7 +482,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and the landmark and settlement builders once they exist; a workshop scene like the Solar Array Workshop (flat
     ground, the real sun, day and night).
 
-34. *Geometry Nodes:* **Instanced batches: assumeuniformscaling to fill 1,023 per call** (Claude's suggestion,
+34. *Geometry Nodes:* **Instanced batches: assumeuniformscaling to fill 1,023 per call** [look] (Claude's suggestion,
     2026-09-30): Found while writing the procedural-trees tutorial (2026-09-30). Unity's RenderMeshInstanced docs: a
     batch is 511 instances by default (objectToWorld and worldToObject both uploaded) and 1,023 only with '#pragma
     instancing_options assumeuniformscaling'. FairWeatherInstanced.shader has no such pragma but
@@ -502,7 +495,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     wrongly. Needs a check that every prototype's model scale is uniform (or folding non-uniform ones into the mesh)
     before adding the pragma to FairWeather/Instanced, then the draw-call counts in play. The Geometry Nodes
     renderer's own batches aren't uniformly scaled (Instance on Points takes a vector scale), so it keeps 1,023 runs
-    without the pragma.
+    without the pragma. 2026-11-01, Majeric's five: done differently from the research. Calls are not split by cell:
+    WildScatter and LayoutWoods already cull per cell and join one list per model, so splitting would add draw calls.
+    Done: assumeuniformscaling on FairWeather/Instanced, so a call holds 1,023 (checked: all 122 prototypes' model
+    matrices and every placement scale evenly; unity_WorldToObject still comes in its own buffer,
+    UnityInstancing.cginc). Casting calls get bounds of their own reach, since a call goes whole to each shadow
+    cascade it touches: WildScatter's and the woods'. Woods' FarShadows 420 m to 200 m (woods-shadow-cost). Fair
+    Weather's chunks were already tight. Type-checked, not compiled in the editor, not seen. Awaiting Majeric's look
 
 - *Ship, crew and flight:* **Remove the player's unused bodies (Lague's astronaut, and the Meshy one)** [low priority]
   (2026-10-02): 2026-10-02: the player now wears Quaternius's Astronaut (Assets/CC0Assets/Astronaut by Quaternius,
@@ -559,73 +558,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
   2026-10-04: every sub-item is built and waiting for Majeric's look; the full Geometry Nodes suite passes. Left for
   1.0: Majeric's look at the items (49, gn-part-tags, gn-land-borders, 36, 38-43, the fixes in Done, and these
   sub-items).
-
-52. *Multiplayer:* **Voice chat between the crew (UniVoice over FishNet)** [look] (Majeric, 2026-10-04): Majeric,
-    2026-10-04: 'Let's add voice' (UniVoice 4.12, which they installed: UniMic for the microphone, Concentus for
-    Opus). Built: CrewVoice (Assets/Scripts/Game/Multiplayer/CrewVoice.cs), one object for the whole run, made with
-    the network manager so it lives through the lobby, menus, pause and loading (Majeric: 'One thing that I've always
-    hated about multiplayer games is that you can't continue to talk when the game level is loading'). Hold B to talk
-    ('Talking to the crew' above the message bar); the microphone records only while connected. A voice plays from the
-    crewmate's head when you share the cabin, otherwise over the suit radio (flat, any distance, 300-3400 Hz band);
-    the Voice volume in Settings sets it. Network test 'Voice: the voice chat joins with the game' passes (the host
-    joins, hears both bots). Not heard by anyone yet: needs two real players (a friend over Steam, or Multiplayer Play
-    Mode's Player 2). Next: the talking mark on the loading screen and over crewmates, mute per player in the lobby, a
-    microphone choice and push-to-talk key in Settings, measuring launch hitches (voices break up during long
-    main-thread stalls). Awaiting Majeric's look. 2026-10-04, tested with a meow (Majeric: 'Can you send the cat mew
-    instead of a tone?'): network test 'Voice: a bot's meow reaches the host as it was said' (bash
-    tools/network-tests.sh meow). The crew bot sends Kerzoven's soft meow as 60 ms Opus frames in UniVoice's own
-    message format; all 41 frames arrive, the first within about 200 ms, what the host hears matches the same frames
-    decoded locally sample for sample (1.000), the host's player plays, and muting stops it (0 frames). The codec
-    itself softens the meow's sharpest clicks (peaks 0.84 to about 0.32; loudness correlation 0.73 against the
-    original): Temp/voice-sent.wav and Temp/voice-received.wav are saved each run for Majeric to listen to. Once, a
-    run reported 'passed 0' without running the test; the next run was fine.
-
-53. *Geometry Nodes:* **Geometry Nodes Workshop: a scene and window to make and show graphs** [look] (Majeric,
-    2026-10-04): Majeric, 2026-10-04: 'build me a little editor workshop in Unity ... where I can create and display
-    graphs' ('it's specifically for the Heliopause game'). Built: Tools > Geometry Nodes > Workshop
-    (Assets/Scripts/Game/GeometryNodes/Editor/GeometryNodesWorkshop.cs) opens
-    Assets/Scenes/GeometryNodesWorkshop.unity (made the first time: a real sun, the Building Workshop's floor, a
-    camera, a Workbench renderer at the origin) and its window: pick any graph to show on the bench, New graph... (an
-    asset in Assets/GeometryNodes/Workshop with its Group Input and Output, put on the bench and opened in the graph
-    window), Edit, Rebuild, Frame, and the sun's height and turn. Checked: the scene is made and the Fence example
-    builds on the bench (536 triangles). Awaiting Majeric's look.
-
-54. *Geometry Nodes:* **Join Geometry grows an input for each one linked** [look] (Majeric, 2026-10-04): Majeric,
-    2026-10-04: 'Can we make Join Geometry to be exactly one inputs larger than the number of geometries already
-    connected to it? (basically it dynamically resizes)'. Built: Join Geometry's inputs are the linked ones plus one
-    spare (no limit of eight); linking into the spare adds the next, and taking a link out closes the gap (the rest
-    renumber, Geometry 1..n). Graphs built in code may link any Geometry n. Test JoinGeometryGrowsAnInputForEachLinked
-    (ten cubes joined, a gap closed); the whole Geometry Nodes suite passes (327). Awaiting Majeric's look.
-
-55. *Geometry Nodes:* **Graph window: double-click a group to open it, Back and a trail of graphs** [look] (Majeric,
-    2026-10-04): Majeric, 2026-10-04: 'double clicking on a group should open the group. There should be a back button
-    in the top bar that lets me go back to the previous graph that I was just editing. (Need to figure out better
-    navigation between graphs and subgraphs)'. Built in GeometryGraphWindow: double-clicking the title of a Node
-    Group, For Each Region or Repeat opens the graph inside it; the toolbar has a Back button and a trail (each outer
-    graph a button to jump straight back to it, then the group's label in bold); opening a graph from outside (the
-    field, an asset) starts a fresh trail; the trail survives a recompile. Checked by eval: Fence Grouped, into Fence
-    Post, Back to Fence Grouped. Ideas for later: Ctrl+click or a menu to open a group in a second window; a key for
-    Back. Awaiting Majeric's look.
-
-56. *Geometry Nodes:* **Stylized Autumn: Shahriyar Shahrabi's Blender scene rebuilt 1:1 in Geometry Nodes** [look]
-    (2026-10-04): Assets/GeometryNodes/Stylized Autumn/ (graphs, scene, shader, materials); builder code
-    Assets/Scripts/GeometryNodes/Editor/StylizedAutumn/; menu Tools > Geometry Nodes > Create Stylized Autumn. Blender
-    groups ported node for node; new nodes Subdivision Surface, Extrude Edges, Mesh From Text, Value List, Curve
-    Tangent, Radius, Duplicate Elements, Split to Instances, Color Ramp; lit shader porting Blender's noise groups
-    under a real sun. Still guesses: Value nodes and RGB/Float curves the export missed (run scratchpad values-all.py
-    in Blender). Rock bodies too dark. Awaiting Majeric's look. Packaged and removed from the project for copyright
-    reasons (the Blender scene has no licence; Majeric, 2026-10-04): C:\Users\Jeremy
-    Denton\Desktop\GeometryNodes-Stylized-Scene-Generator-Autumn\Heliopause Stylized Autumn.unitypackage (64 files:
-    graphs, scene, shader, materials, builder code, tests). The new generic nodes and engine fixes stay; their tests
-    moved to Assets/Scripts/GeometryNodes/Editor/GeometryBlenderPortTests.cs.
-
-- *Ship, crew and flight:* **Seats you can aim at: look at a station's seat and press F to sit** [look] (Majeric,
-  2026-10-05): Majeric (2026-10-05): 'For the stations, Make the seats selectable so that you can enter the station
-  that way. (it avoid the issue of having to get around the chairs, which can be irritating.)' Stations are entered by
-  walking into their trigger zones (ShipStation, an Interactable); aiming at the seat itself should offer it.
-  *2026-10-05:* Done: look at a seat's chair (pilot's or a station's) from up to 3.5 m, nothing solid between, and F
-  sits you there (Interactable.ChairLookedAt; ShipStation.SeatPoint). Tests: 'Sit at a station by looking at its
-  chair' (new) and 'Sit at and leave each station' pass. Awaiting Majeric's look.
 
 - *Ship, crew and flight:* **Shuttle: the HUD, sounds, navigation and docking follow the craft you're flying** [look]
   [high priority] (Majeric, 2026-10-05): 2026-10-05: the shuttle flies with the jalopy's Ship code, but everything
@@ -775,130 +707,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     (heights every 10 m, steepest slope, biggest step), the flatness over the pad, and rendered 30 m and 150 m views.
     As tools/unity.py commands ('profile <site>', 'look <site>') it would check any pad, clearing or town ground in
     one line. Suggestion, for Majeric's say.
-
-- *Humble Abode:* **Space Elevator Pad on the elevator's base** [look] (Majeric, 2026-10-08): Majeric (2026-10-08): "I
-  think it would be good to have a pad there so that we can spawn ships and player there if need be. It should be on
-  the elevator's base itself." Built: the settlements' Landing Pad kit on the drum's top on the west side (away from
-  the ramp), its middle 80 m from the ribbon, facing the station; the drum's top ring is only 24 m wide, so the pad's
-  outer side stands on a white apron built out from the drum's rim at the same height (8 m), on three columns. Real
-  pad lights at night. A navigation target like the settlements' pads; test site pad-space-elevator (ship parked,
-  astronaut beside it); physics test 'Land on the Space Elevator Pad and park, the ladder out, and walk into the
-  station' (passes: parks in 4.4 s, ladder foot 0.2 m over the deck, walks into the lower station's west doorway).
-  Awaiting Majeric's look.
-
-- *Humble Abode:* **Humble Abode: older ruins (viaduct, lighthouse, gantry, arcology)** [look] (Majeric, 2026-10-08):
-  Majeric (2026-10-08): "Let's elaborate on ruins on Humble Abode. Rather than just broken walls." Four kinds built,
-  one of each, placed on purpose by Heliopause > Humble Abode > Plan ruins (RuinPlanBaker, RuinPlans.json; in Bake
-  surface before the wild map): Harrowmere Viaduct, Cape Stillwater Light, Larkmoor Gantry, Fernhallow Dome. Each a
-  Geometry Nodes graph (Resources/HumbleAbode/Ruins) on a game node (Nodes/Ruins), streamed in by RuinStreamer, a nav
-  target, a ruin-<name> test site. Awaiting Majeric's look. *2026-10-08:* Three traditional ruins added (Majeric's
-  request): Wrenscar Castle, Greenmantle Pyramid, Snowcairn Temple; the planner now reads the climate and the land
-  use's wood. Awaiting Majeric's look.
-  - **td-ha-ruin-viaduct. Harrowmere Viaduct: a collapsed viaduct over a sea inlet** [look] (2026-10-08): 280 m of
-    stone arches 55 m over a sea inlet (the deepest valley a 120-320 m bridge crosses), two spans fallen with their
-    piers broken, pieces and rubble in the water, bushes and saplings on the deck, ivy on piers. 6.7k triangles, 243
-    boxes; graph 77 ms on a worker, 17 ms main thread over frames (worst 6 ms). Awaiting Majeric's look.
-  - **td-ha-ruin-lighthouse. Cape Stillwater Light: a broken lighthouse on a sea cliff** [look] (2026-10-08): A 28 m
-    limewashed tower with a faded red band on a cliff top 89 m over the sea, its seaward wall fallen to about half
-    height over the spiral stair (walkable steps), the gallery and lamp room's iron frame open to the sky, the
-    keeper's cottage roofless with a tree inside, a broken boundary wall. 3.5k triangles, 200 boxes; 39 ms worker, 10
-    ms main over frames (worst 2 ms). Awaiting Majeric's look.
-  - **td-ha-ruin-gantry. Larkmoor Gantry: a rusted launch tower on an open plain** [look] (2026-10-08): An 80 m rusted
-    lattice tower with a lightning mast on the flattest plain far from everything (level to 1.3 m), a cracked raised
-    pad with a 9 m blast pit and deflector, two service arms over the pit and one fallen across the pad, a crawlerway
-    running 200 m off going green. No grading: the pad is its own hardstand. 5.9k triangles, 24 boxes; 73 ms worker, 3
-    ms main. Awaiting Majeric's look.
-  - **td-ha-ruin-arcology. Fernhallow Dome: an arcology's ribs with a wood inside** [look] (2026-10-08): 20 ribs 220 m
-    across and 62 m high on low hills, some broken off and lying inside, hoops rusted through, a few panes of glass
-    left, a broken wall with four gates, a dry basin and toppled column in the middle; the wild map grows a dense wood
-    inside (grove). 7.1k triangles, 250 boxes; 56 ms worker, 12 ms main over frames (worst 2 ms). Awaiting Majeric's
-    look.
-  - **idea-ruin-dam. Ruins: an overgrown dam** (2026-10-08): A dam across a valley, its spillway cracked, a lake
-    behind it gone to reed beds (Majeric, 2026-10-08: more kinds of ruins)
-  - **idea-ruin-amphitheatre. Ruins: a sunken amphitheatre** (2026-10-08): Stone tiers cut into a hillside bowl, grass
-    in the joints, a stage platform at the foot (Majeric, 2026-10-08: more kinds of ruins)
-  - **idea-ruin-turbines. Ruins: toppled wind turbines** (2026-10-08): A line of old turbines along a ridge, some
-    standing bladeless, some fallen with blades in the grass (Majeric, 2026-10-08: more kinds of ruins)
-  - **idea-ruin-observatory. Ruins: an old observatory** (2026-10-08): A domed observatory on a summit, its dome half
-    open and rusted, the telescope mount inside (Majeric, 2026-10-08: more kinds of ruins)
-  - **idea-ruin-minehead. Ruins: a mine head** (2026-10-08): A headframe over a shaft, spoil heaps going green, rails
-    and a collapsed winding house (Majeric, 2026-10-08: more kinds of ruins)
-  - **idea-ruin-terraces. Ruins: farm terraces** (2026-10-08): Stepped terrace walls round a hillside, broken here and
-    there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins)
-  - **td-ha-ruin-castle. Wrenscar Castle: a ruined castle on a crag** [look] (Majeric, 2026-10-08): Majeric
-    (2026-10-08): "Can I get 3 traditional ruins: a castle, a pyramid and a temple high up in the mountains like a
-    Tibetan temple." On the steepest-sided hilltop found (62 m above the sea, falling 43 m on average within 100 m on
-    every side; temperate): a seven-sided curtain wall with merlons and a walkable wall walk, round hollow towers
-    (some fallen to stumps), a breach, a gatehouse with a ramp down the gentlest side, a broken keep with a tree
-    inside, trees in the court, ivy, rubble down the slopes. Ruins/Hill Castle (CastleNode). 4.5k triangles, 270
-    boxes; graph about 50-200 ms on a worker, under 10 ms worst main-thread frame. Walked: up the wall stair onto the
-    wall walk. Awaiting Majeric's look.
-  - **td-ha-ruin-pyramid. Greenmantle Pyramid: a stepped temple pyramid in the jungle** [look] (Majeric, 2026-10-08):
-    The stepped (Mesoamerican) kind, as it stands in the tropical rainforest band (9 degrees from the equator, 20 m
-    above the sea, land 100% wooded): nine mossy limestone tiers 36 m up, 72 m across, a 45-degree stair between
-    balustrades up the +z face, a shrine with three doorways and a broken roof comb on top (47 m in all), vines down
-    the faces, trees on the lower terraces, a corner of the shrine fallen; the wild map plants the jungle outright
-    round it (the plan's new jungle radius). Ruins/Step Pyramid (PyramidNode). 10.8k triangles, 46 boxes. Walked: from
-    the stair's foot to the platform (36 m climb, 14 s). Awaiting Majeric's look.
-  - **td-ha-ruin-temple. Snowcairn Temple: a mountain monastery in the snow** [look] (Majeric, 2026-10-08): On the
-    highest suitable ledge found under a peak (499 m above the sea, 127 m under the peak, polar by height: full snow):
-    three whitewashed halls stepping up the slope with leaning walls, maroon bands, flat roofs and small dark windows
-    (the top hall red, a faded gilt pavilion on it; the middle one roofless; a corner of the lowest's roof fallen in),
-    two stupas (one spire fallen), a switchback stair up from 90 m below to the door, prayer-flag lines (one fallen),
-    snow on roofs, ledges and steps. Ruins/Mountain Temple (TempleNode). 9.5k triangles, about 190 boxes. Awaiting
-    Majeric's look.
-
-60. *Humble Abode:* **Places kept, not overgrown (Humble Abode)** [look] (2026-10-08): Majeric 2026-10-08: the
-    janitors and drones keep every place; nothing overgrown. Code done 2026-10-08: the wild map's reclaim ring, the
-    dome's grove and the pyramid's jungle replaced by a mown margin (WildMapBaker.TidyMargin 30 m, wild back over
-    WildEdge 40 m); the dome's whole floor cleared in its plan; settlements' edge woods, meadow scatter, mossy and
-    missing paving and cracked-paving tufts gone, gardens neat; ruin nodes lose their trees, bushes, ivy, vines and
-    green decks, moss toned to RuinWriter.Weathering; ruin tests now assert nothing grows (Overgrown == 0). Still to
-    do once the editor is back: Create Ruin Graphs, Plan ruins, Bake wild map, the ruin tests, after renders. Fair
-    Weather checked: nothing overgrown, unchanged. Awaiting Majeric's look. 2026-10-09: rebaked (ruin graphs, ruin
-    plans, wild map) and checked: no trees or thickets within 20-40 m of any ruin or settlement footprint (before: up
-    to 88% trees by the pyramid, 13-21% in the dome's ring); the 8 ruin tests pass with nothing overgrown.
-    Before/after sheets of the castle, pyramid, dome and viaduct, after sheets of Tansyport and Thistlecombe (their
-    before renders were lost to the crash). Awaiting Majeric's look.
-
-61. *Geometry Nodes:* **Geometry graph XML interchange with Ada3D** [look] (Majeric, 2026-10-11): Assets > Geometry
-    Nodes > Export as XML… / Import XML… (Assets/Scripts/GeometryNodes/Editor/GeometryGraphXml.cs): the shared XML
-    file Ada3D also reads and writes, in Unity's frame. Built from Ada3D's side (format:
-    Ada3D/GEOMETRY_NODES_UNITY_COMPAT.md, 'The shared file'). Type-checked with tools/typecheck.py; not yet run in the
-    editor: export a graph, import it back, compare. Awaiting Majeric's look.
-
-- *Ship, crew and flight:* **Shuttle graph reorganised into named parts** [look] (2026-10-11): ShuttleGraph builds
-  every part as its own node group (Part helper, as the jalopy's): top level 16 nodes (Hull, Canopy, Cabin Lining,
-  Wings, Engines, Light Strips, Iris Door, Cabin, Legs, Boarding Stair), nested down to Cowl and Intake, Pilot Console
-  > Left Panel, each stair section; largest graph 24 nodes (was one flat graph). Bake identical vertex for vertex per
-  material; 17 moving pieces. Each part now bakes as its own named child (25 to 42 meshes in the model, a few more
-  draw calls). Awaiting Majeric's look.
-
-62. *Planets and the solar system:* **Planet Workshop: turn any body under the mouse** [look] (Majeric, 2026-10-20):
-    Majeric: "a control that allows me to rotate Humble Abode up and down with the mouse or asdwqe and the mouse wheel
-    zooms in and out. shift moves in and out faster", and then every celestial body selectable bar Fair Weather.
-    Extended the existing Planet Workshop scene rather than building a new one. Drag with either mouse button turns
-    the planet; W A S D turn it from the keyboard (what a drag does, eased in and out), Q and E pull out and push in;
-    the wheel zooms in proportion to altitude; Shift makes turning and zooming five times faster and never moves the
-    sun by itself. The system's bodies are listed down the right of the play view and can be clicked, [ ] still step
-    through them, and the keys are written in the corner (H hides them). The scene opens on LargeSolarSystem / Humble
-    Abode. Fair Weather is not a celestial body so it never appears; the large system's sun is a plain material sphere
-    with no settings, so it has nothing to show in the workshop either. awaiting Majeric's look Second piece
-    (2026-10-21): the point is seeing Humble Abode's decorations, not just turning the globe. The wild, settlements
-    and ruins install themselves at scene load on a CelestialBody called Humble Abode carrying a PlanetRotation, and
-    stream round Camera.main; the workshop's planet had no PlanetRotation, so the workshop showed a bare globe. It now
-    carries one (switched off, so the workshop's own R still does the turning), and the workshop hands the wild Fair
-    Weather's prototype library (Assets/Generated/FairWeather/Prototypes.asset) - without it the wild switches itself
-    off, which is why nothing grew. Zoom is now measured from the land, not the sea, and goes down to 1.7 m, so the
-    view can stand among the trees. Verified: 647 cells, 6,317 instances, 315k triangles at 300 m over woodland; 459
-    instances at 25 m. Streamers are put away when another body is on the stand. awaiting Majeric's look The workshop
-    is usable for reviewing the surface now (2026-10-21): the planet stands on the celestial bodies' layer, so the sun
-    lights it. Woodland, the space elevator and its pad, the Harrowmere Viaduct and the Cape Stillwater coast all
-    render from 45 to 500 m (workshop-content.png). Two things still rough: settlements and their pads never build
-    there (bug-settlements-do-not-build-in, cause now noted on that item), and the sun shines about 40 per cent too
-    bright (bug-planet-workshop-the-sun-lights). Saving the scene with the layer fix also put Humble Abode itself back
-    on the stand in place of the Humble Abode Tectonic copy, and wrote the new control fields, which had never been
-    saved.
 
 - *Planets and the solar system:* **Open ground by region: meadow, desert, tundra** [look] (Majeric, 2026-10-21):
   Majeric (2026-10-21), looking at the Planet Workshop's content sheet: the open ground away from trees is one uniform
@@ -1545,7 +1353,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **world-builder-plan-central-station. Plan: Central Station sits inside the space elevator's base** [bug]
     (2026-10-24): Line 1 and 9 start at Teakside's station cell, inside the elevator base building; the train stands
     inside it and the clearance sweep hits Space Elevator/Base Station at 65-70 m. Move the station off the base (the
-    paths builder's 58 m offset isn't reaching the plot) or run the line past it.
+    paths builder's 58 m offset isn't reaching the plot) or run the line past it. Overnight 2026-11-01, cause: Central
+    Station's meeting is the cell's seed, 61 m from the elevator's axis, so its straight line passes 56.6 m from the
+    axis, inside the roof step's 60 m foot: 30 m of rails run up to 1.2 m under the step and the front car stands in
+    it. The platform's side was left to a line too straight to choose (0.002 m of curve). Fixed that side in
+    RailNetwork.Stations: the platform stands away from the base. Line's move is a patch waiting for agreement on the
+    shared layout files, and a bake. 2026-11-01: the line's move is applied, type-checked, not compiled or baked:
+    WorldCorridorsBaker moves any rail meeting within 72 m of the elevator's axis out to 72 m (RailAlignment.MoveTo).
+    Awaiting the next bake and Majeric's look. Baked 2026-11-01: meeting 72.0 m from the elevator's axis, line 66.4 m
+    at its nearest (was 56.6), so a 4.5 m half-width deck clears the 60 m step by about 1.9 m; level 186.83. Awaiting
+    Majeric's look.
   - **world-builder-plan-viaduct-b. Plan: viaduct (B) steps with ground over the grade** [bug] (2026-10-24): Clearance
     sweep over the plan's curves: ground over the line at 534 open samples (405 on B stretches, median 4 m, up to 16
     m, e.g. Line 1 at 810 m). B stretches whose ground is above the grade should be T, or the grade raised.
@@ -2028,9 +1845,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
 - *Humble Abode:* **Taller train windows** [look] (2026-10-31): Windows 1.30-2.80 m (were 1.55-2.60), racks raised 0.2
   m, walk-in train remade. Not looked at in a render. awaiting Majeric's look
 
-- *Ship, crew and flight:* **Shuttle landing fix** [look] (2026-10-31): Changed 2026-10-31; try landing the shuttle.
-  awaiting Majeric's look
-
 - *Ship, crew and flight:* **Jetpack: 5 s of thrust** [look] (2026-10-31): Changed 2026-10-31 (Player prefab); try the
   jetpack. awaiting Majeric's look
 
@@ -2066,6 +1880,439 @@ top. Order is by priority (the user can move anything up). Done items move to th
 - *Humble Abode:* **Bamboo's leaves are round tufts** (2026-10-31): WoodKit's bamboo reads as lollipops on sticks
   close up: it wants leaf sprays, not lumps. Also add WorldCover's change so bamboo near places is in the bake
   (WoodRecipes.BambooWithin stands in for it).
+
+87. *Humble Abode:* **Distant palms read as palms, not pines** [look] (Majeric, 2026-10-31): Layout woods now swap the
+    cone far stand-in of PalmTree_1 to 4 for a 36-triangle umbrella: a leaning thin trunk and six drooping fronds,
+    sized from the near model's bounds (WoodKit.MakePalmFar, LayoutWoods.PalmFar). Fair Weather and the wild scatter
+    still use the baked cone. Awaiting Majeric's look
+
+- *Performance:* **To test: rendering** (2026-10-31): Things for Majeric to try in the game, from the rendering
+  session. Each sub-item says what to do and what to look for.
+  - **test-far-depth-planets. Far camera depth: distant planets from orbit or at night** [look] (2026-10-31): Go to
+    orbit, or stand on Humble Abode at night, and look at a distant planet with a sea or an atmosphere. Look for: seas
+    and atmospheres stopping at the land, not covering it; slightly rougher planet edges are expected. Also watch the
+    asteroid belt's glow stay behind planets, and a planet passing in front of the sun. If a planet looks fully hazed
+    or flooded, set CameraSplit.FarDepthFromBuffer = false and tell the rendering session, which will revert it (to-do
+    try-dropping-depth-pass).
+  - **test-second-light. Moonlight at night** [look] (2026-10-31): About 4 minutes; stop at 5 whatever has been seen.
+    On Humble Abode, stand with the sea in view and press F6 to set the clock to x5, so a day takes a little over 2
+    minutes. A bright moon comes about every other night, so two nights at most. Look for: pale blue light on the
+    ground, buildings and trees from where the moon really is; dimmer at half moon, gone when it sets; a moon path on
+    the sea; the light fading in at dusk and out at dawn, with no jump when it changes body. Expected: no moon
+    shadows, and it leaks through roofs and into the cabin, as Ember's light always has. To change the night's
+    brightness: Heliopause > Night Light, then the Eye Adaptation slider (default 7; 1 is true brightness, nearly
+    black). It shows at once in play and stays. Press F6 until the clock is back to x1 afterwards. *2026-11-01:*
+    Merged in from moonlight-second-light (Moonlight and Ember through one second light): Majeric, 2026-10-31: moons
+    reflect sunlight onto the planet, sometimes at night, and Ember should cast some light. Research done, nothing
+    built: real-number sums and three options in the rendering session's report. Recommended: the existing Ember light
+    points at whichever body lights the camera most, off by day, then a moon glint on the sea. Waiting on Majeric's
+    choice, and whether to allow an eye-adaptation setting, since the true brightness is only about 7/255 on grey
+    ground. [2026-10-31] Built 2026-10-31 (SecondLight.cs, SecondLightSettings, Heliopause > Night Light, the sea's
+    glint; Ember's own light removed). Compiled, code confirmed loaded, not seen running, nothing committed. Stays on
+    through eclipses until visible-eclipses. Awaiting Majeric's look Split 2026-11-01 to fit the 5-minute limit: the
+    first version asked for two or three nights in about 7 minutes, but a day is about 650 s, so that was over 20
+    minutes at normal speed. This part uses the F6 clock; Ember and the daytime draw calls went to
+    test-second-light-ember.
+  - **test-second-light-ember. Ember's light on a moonless night, and draw calls by day** [look] (Majeric,
+    2026-11-01): About 3 minutes, as a separate run from test-second-light. On Humble Abode, press F6 for x5 and wait
+    for a night with no moon. Look for: a faint red from Ember if it's up. It's high at midnight in one season of the
+    2-hour year, so in the other season it won't show, which isn't a fault. Then, by day, say if draw calls look
+    lower: the old Ember light is gone by day. Press F6 until the clock is back to x1 afterwards.
+  - **test-reach-and-shadows. Reach layers and shadow distances** [look] (2026-11-01): About 3 minutes. Walk along a
+    lane and a river on Humble Abode by day, then rise in the shuttle to about 800 m. Look for: grass and gravel by
+    rivers dropping out only past 250 m; lanes, walls and hedges gone from about 600 m, which is expected but may be
+    too near; river rocks' shadows stopping at 40 m, walls' and hedges' at 70 m, and a cell's shadows dropping as a
+    block; everything on those layers still lit by the sun and the moon, not dark; nothing lost on the ring, the
+    elevator, the planets, in towns or in the cabin. A wall still stops the astronaut and takes the ship's landing,
+    since colliders stayed on their old layers. Merged in from perf-reach-layers (Reach per layer: near detail and
+    landscape drop out by distance): Majeric, 2026-11-01, from perf-60fps-research.md item 1. Two new layers
+    (ReachLayers: Near Detail 20, Landscape 21), spherical layer cull distances on both cameras of the split and on
+    review copies: a river's grass, gravel and rocks to 250 m; a cell's merged lanes, walls and hedges to 600 m. Only
+    renderers with no collider moved, because walkableMask and groundedMask read a collider's layer. The sun's two
+    lights have a saved culling mask of 1847, which would have left these layers unlit, so SunShadowCaster adds them
+    at run time. The ring, elevator, planets, cabin, settlements, railways and river water stay on their old layers.
+    The research's numbers predate edges and rivers being cut to a 300 m reach, so the gain is smaller than it says,
+    mostly from the air. Type-checked, not compiled in the editor, not seen. Awaiting Majeric's look Now compiled in
+    the editor (Assembly-CSharp, 2026-11-01 08:40, from file dates). Merged in from perf-sun-shadow-reach (Sun shadow
+    cull distances per layer): Majeric, 2026-11-01, research item 2. Light.layerShadowCullDistances on the sun: Near
+    Detail casts to 40 m, Landscape to 70 m, against 90 m for everything else. Only reaches GameObject renderers on
+    those layers: river rocks, and merged walls and hedges. A merged cell casts or doesn't as one piece, so a cell's
+    shadows can drop out together. Type-checked, not compiled in the editor, not seen. Awaiting Majeric's look Now
+    compiled in the editor (Assembly-CSharp, 2026-11-01 08:40, from file dates). Measured 2026-11-01 (one 4 min 26 s
+    session, Majeric's OK): the elevator-base placement failed, so it ran at the start position, at night, with the
+    world still building. From 300 m up, on against off: 757 against 836 draw calls (-9%), 5.5M against 6.8M counted
+    triangles (-19%), GPU 7.1 against 7.7 ms, frame time no clear change. From the ground no verdict: the world was
+    still loading in. Shadow distances not exercised: night.
+  - **test-instanced-trees. Lane trees, woods and wild after the instancing changes** [look] (2026-11-01): About 3
+    minutes. Find lane trees and a signpost at a lane junction on Humble Abode: right colours, right size, standing on
+    the ground, dissolving in, shadows close by, gone with their cell. Then stand in a wood and in Fair Weather's
+    trees: leaves lit as before (the shaders now assume even scaling, so a wrong normal would show as odd shading),
+    trees near the camera still casting, a low sun's long shadows from a wood reaching only about 200 m. Merged in
+    from perf-lane-trees-instanced (Lane trees and signposts drawn instanced): Majeric, 2026-11-01, research item 4.
+    LayoutEdges' trees and signposts are now kinds in LayoutTiles (AddKit), drawn instanced in lists instead of one
+    pooled object each; colliders stay pooled objects, for the kinds that have any (no tree or signpost graph shows
+    one). Tiles and features now stop at 600 m, cast only within 150 m, and dissolve in as tiles do. Also keeps only a
+    graph's near level. Landscaping's way key in LayoutEdges is untouched. Type-checked, not compiled in the editor,
+    not seen. Awaiting Majeric's look Now compiled in the editor (Assembly-CSharp, 2026-11-01 08:40, from file dates).
+  - **test-underwater-lakes. Under a lake and a river** (2026-11-01): About 3 minutes. Walk or swim under a lake, then
+    under a deep stretch of river. Look for: the same underwater look as the sea, switching cleanly as the camera
+    crosses the surface, both ways; the right level along a river, not one height for all of it; looking up, the sky
+    through the surface; how far you can see (LocalWater.DepthScale, 600, sets it: lower is murkier). Then check it
+    does NOT come on: standing in shallows with your head above water; beside a lake or river; in the dry hollow of
+    lake 54 (F7 -3281, 879, -4946) and the dry lakes 246 and 267; in a railway tunnel under a river. Note: a deep walk
+    needs a body of water deeper than the eye; there's no swimming in lakes yet, so the astronaut may sink or walk the
+    bed.
+  - **test-night-sun. No sun through the planet at night** (2026-11-01): About 4 minutes. Stand under a viaduct on
+    Humble Abode at night: its underside, sides and piers should be dark but for moonlight, with no cream glow. Look
+    at buildings, trees, the ruins and the ship too. Stay out through a dusk and a dawn: the light should fade
+    smoothly on walls facing the sun, with no step. Then with the moon up at night: it must stay sunlit, at the same
+    brightness, its phase unchanged, through dusk as well. Rise above 3 km on the night side: the planet's sunlit edge
+    should come back without a jump. Check Fair Weather, the ship in space and the other planets are unchanged. Known:
+    the top of the elevator stays dark seen from the night-side ground, though real sun would reach it. *2026-11-01:*
+    Majeric's spot: snapshot KA74, Humble Abode local (-4511, 989, 3834), on foot. The snapshot is from 09:51, before
+    the fix was saved at 09:59, so it shows the fault, not the fix.
+  - **test-water-colour. Water colour by climate** (2026-11-01): About 4 minutes. From high up or orbit, look along
+    Humble Abode's seas from the equator to the ice: a strong blue near the equator through to a dark green near the
+    poles. The bands may only show from high up, since from the ground a sea looks one colour at a time, and the
+    planet is small. At a coast: turquoise shallows in the tropics. Then rivers and lakes: brown silt in warm dry
+    country, amber peat in wet cool lowland, milky blue-green in cold high ground, clear elsewhere; a river's colour
+    should change smoothly along it, with no step at a cell's edge. Go under a tinted lake: the colour should match.
+    Check the other planets' seas and Fair Weather's canal are as they were. Rivers are coloured as cells build, so
+    restart play first. Colours are on Humble Abode's Ocean asset and the World Water material.
+
+- *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
+  Each sub-item says what to do and what to look for.
+  - **test-river-endings. River mouths at the sea** [look] (Majeric, 2026-10-31): Restart the game first, then go in
+    daylight, on foot, with F7. A river should stop at the waterline, widen a little and fade out, with no dark strip
+    running out under the water, no square end and no hard line across the channel. There should be no stones on bare
+    ground on its last stretch and no reeds past the shoreline. 1. F7 4419, the widest mouth: follow the river up from
+    the sea through cell 4330's old gap. The water should run unbroken, with no grey stretch of bed and no straight
+    cut across it. 2. F7 10110, where two rivers meet by the shore: no dark box of water with straight sides, both
+    rivers thinning away where they join, and no reeds or stones out in the sea. 3. F7 4163, -4275, -625, the bay in
+    the 22:22 snapshot. 4. F7 -4526, 988, 3813 and F7 4240, -3528, -2362, the two mouths with a railway within 3 m of
+    their last stretch (lines 274 and 284): nothing should cut into the track. Also worth a look: any other river
+    where you remember a dry stretch, since the same fault could hide water anywhere. Unchanged, so not part of this
+    test: the dark strip down the hillside above the shore. See river-mouth-clean-ending, bug-rivers-join-at-mouth and
+    bug-river-water-gaps-at-mouth. *2026-11-01:* Merged in from river-mouth-clean-ending (Rivers end cleanly at the
+    sea): A river's channel stops at the waterline at sea level, widens over its last 30 m (by half its width and half
+    again, 6 m a side at most), and its water and bed thin away there. All 110 river mouths end at sea level; before,
+    the water ran on under the sea, 21 m down at the worst one looked at. Rail stands within 3 m of the last stretch
+    at mouths 159 and 212. Bigger shaped mouths (gravel fans, sandbars, estuaries) were not asked for. Awaiting
+    Majeric's look. *2026-11-01:* Merged in from test-river-join-at-mouth (Two rivers joining at the shore, and mouths
+    with nothing in the sea): Restart the game first. Use unity.py site layout-cell-10110, in daylight. Look at where
+    the two rivers meet by the shore: no dark box of water with straight sides, both rivers thinning away where they
+    join, and no reeds or stones out in the sea. At any other mouth, such as the bay in your 22:22 snapshot, the last
+    stretch should have no stones on bare ground and no reeds past the shoreline. Not part of this test: the stretch
+    of missing water at cell 4330, which is bug-river-water-gaps-at-mouth. See bug-rivers-join-at-mouth. *2026-11-01:*
+    Merged in from test-river-water-gaps (River water with no gaps, and a soft end at the sea): Restart the game
+    first. Use unity.py site layout-cell-4419, in daylight. Follow the river up from the sea: the water should run
+    unbroken, with no grey stretch of bed and no straight cut across it, and it should fade out into the shore with no
+    hard line across the channel. Also worth a look: any other river where you remember a dry stretch, since the same
+    fault could hide water anywhere. See bug-river-water-gaps-at-mouth.
+  - **test-town-edge-path. Town edge path where a lane used to lie on it** [look] (Majeric, 2026-10-31): Walk the path
+    in the 22:50 snapshot (Snapshots/2026-10-31_22-50-15), best at night with the torch. It should be solid white
+    paving with green verges and no tan patches, steady as you move. Then look at the junctions at its two ends, and
+    at any lane meeting a town's edge: the lane should run onto the paving cleanly with no gap. A bridge or crossing
+    that used to be on the lane should still be there. See bug-lane-on-town-edge-path. *2026-11-01:* To get there: on
+    foot, F7 -5460, 1376, 2383, the 22:50 snapshot's spot (cells 7617 and 7761).
+  - **test-ways-by-rivers. Ways beside and over rivers** [look] (Majeric, 2026-10-31): Restart the game first. On
+    foot, F7 6805, F7 16925 and F7 7295. Look at the street or lane where it runs along the river: it should be clean
+    paving or earth with no brown patches flickering in it as you move, and it should stand above the water, not under
+    it. The river's bed should fade out a metre or two short of the way and its verge. Worth a look: whether a bank
+    looks oddly bare or green next to a way where the bed now stops. At 6805 the river still goes under the lane for
+    about 80 m: that is bug-ways-on-top-of-rivers, not this test. See bug-ways-laid-along-rivers-overlapping.
+  - **test-town-ways-once. Town streets laid once, with no gaps** [look] (Majeric, 2026-11-01): Restart the game
+    first. On foot, F7 7365 and walk over into cell 7886, or F7 7564 and walk into 8174. Nothing should look
+    different: the streets and edge paths should be whole, with no missing stretch, gap or flicker where two cells
+    meet, and paved junctions should be there. A street that used to have two copies now has one, so a missing stretch
+    is what to look for. Fewer triangles is the gain, and you won't see that by eye. See bug-134-town-ways-are-laid.
+  - **test-lake-over-railway. Station at cell 8725 in the open, no water over it** [look] (Majeric, 2026-11-01):
+    Restart the game first. On foot, F7 8725, the station from snapshots RF4L and QFL3. There should be no dark sheet
+    over the station or rails, and the hollow beside the line should be dry. Then look at where lakes meet the
+    railway: F7 -570, 5485, 2363 for lake 280 and F7 -5708, 1785, 477 for lake 330. Water should be below the track,
+    and the shore further back than before. See bug-lake-over-railway.
+  - **test-rivers-leave-lakes. Rivers starting beside a lowered lake** [look] (Majeric, 2026-11-01): Restart the game
+    first. On foot, F7 -3281, 879, -4946 for river 31, leaving the dry hollow of lake 54 beside the station at cell
+    8725. Then F7 -422, 5483, 2400 for the river leaving lake 280, and F7 -5782, 1551, 398 for the one leaving lake
+    330. Each should fade in over a few metres at its own level, with no long dry bed and no water coming up out of
+    the ground, and no square end. Does a river simply beginning there look right, or does it want a spring's rocks?
+    See bug-rivers-leave-lowered-lakes.
+  - **test-station-platform-bench. Station platforms on their own bench** [look] (Majeric, 2026-11-01): Restart the
+    game first. On foot, F7 8725, then F7 12536. The platform should stand on level ground at the rails, with the rest
+    of the cell keeping its own slope and no trench or flat rectangular cut. At 12536 the lake should be open water
+    clear of the station. Then F7 4507 or 12665, where a viaduct station now stands on an embankment: look for an even
+    grassy slope down from the platform, no sheer block, and the rail deck's pillars looking right in it. Then F7
+    8656, and 10089 or 6687 if there's time: the platform ends over a river passing under the line. Is that fine to
+    look at? See bug-station-cell-level-stale. Updated 2026-11-01: the viaduct stations now stand on embankments. At
+    4507 or 12665 look for an even grassy slope down from the platform, no sheer block, and for the rail deck's
+    pillars looking right in it. Platforms at 8656, 10089 and 6687 end over a river passing under the line: is that
+    fine to look at?
+  - **test-step3-same-world. Humble Abode unchanged after the shared streamers** [checked] (Majeric, 2026-11-01):
+    Before the shared builder's step 4. Restart the game, then F7 to cell 2885, a town by a station, with a river,
+    railway, hedges and walls beside it. Then F7 to cell 1279 for the woods. It should all look as before: ground
+    fills in with no holes or gaps at cell edges, ways and walls dissolve in and lie on the ground, trees appear and
+    you can't walk through them, the river and bridges are there, you stand on the ground without falling through.
+    Walk or fly about a minute at each. The Console should show no new errors from Layout. Fair Weather should look as
+    it did. About 5 minutes. Awaiting Majeric's look. Majeric, 2026-11-01: "I've checked things out. They look okay."
+
+- *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
+  Each sub-item says what to do and what to look for.
+  - **test-fw-surface-clear. Fair Weather's cleared surface (step 1)** [look] (Majeric, 2026-10-31): Start on Fair
+    Weather, ride the tram a stop or two, walk down a station's stairs. Look for: bare green hills and lakes all round
+    the ring; only the tram line, stations, canal lamps and river standing on the land; the ship on its pad as usual;
+    the tram running and stopping at all 8 stations; stairs ending on grass with no path at the foot; the HUD's place
+    names still showing; farmland now plain meadow. See fw-surface-clear. Awaiting Majeric's look *2026-11-01:* Merged
+    in from fw-surface-clear (Fair Weather: surface cleared for the new landscaping model): Majeric, 2026-10-31: "Keep
+    the land and lakes for fairweather. Just the surface landscaping." SurfaceClear (Editor/Generation) rewrote the
+    generator's output: buildings, props, trees, plots, crops, painted paths and all ways but the tram's gone (350
+    routes to 65). Height grid unchanged, canal lamps, falls, stations, 8 roof pads and the river's paved band kept.
+    Don't run Networks or above in the old generator: it brings the old surface back. Five cat rescue hints still name
+    old places. Awaiting Majeric's look
+  - **test-fw-ring-cells. Fair Weather's cells in the World Layout window** [look] (Majeric, 2026-11-01): Open
+    Heliopause > World Layout, pick Fair Weather, open panel 2. Cells. Look for: a long strip of cells, about 632 at
+    75 m; one even row down the middle holding the river, two rows of irregular cells each side, darker cells on the
+    hills and blue on the lakes; pointing at a cell reads its number, size and heights. Change Cell size or the Seed
+    and press Make cells: it should take about a second. Set the size back to 75 afterwards. Then pick Humble Abode
+    and check its panels and cells look as before. Awaiting Majeric's look
+  - **test-fw-ring-shore. Fair Weather's shore labels in the World Layout window** [look] (Majeric, 2026-11-01): Open
+    Heliopause > World Layout, pick Fair Weather, open panel 3. Shoreline. Look for: an unbroken pale blue row down
+    the whole ring for the river; six lakes in blue with sand-coloured shores, five on the south bank and Pellmere on
+    the north; everything else land. The line above the map should read 448 land, 53 shore, 129 water and 2 wall
+    cells. Press Label cells: it should take under a second. Panel 4 onward stay hidden for the ring. Awaiting
+    Majeric's look *2026-11-01:* Correction to what to look for: the lakes show mostly as sand cells with the coast
+    drawn through them as a line, as cells stay whole. Only 3 lake cells are wholly water, so only a little of them is
+    blue.
+  - **test-fw-spine-claims. Fair Weather's exclusive zones: river, walkway and tram** [look] (Majeric, 2026-11-01):
+    Open Heliopause > World Layout, pick Fair Weather, open panel 3. Shoreline and scroll to the second map, under
+    Claim the spine. Look for: the river's row in blue; the first land cells on each bank a little pink, because the
+    walkway takes their inner edge; a little more near each stop, where the bridges and stairs reach out; everything
+    further from the river white. Press Claim the spine: it should take about 2 seconds, and the land should come out
+    at about 260 ha usable. Nothing is built from these yet, so there's nothing to see in the game. Awaiting Majeric's
+    look
+  - **test-fw-ring-places. Fair Weather's regions, exhibits, settlements and land use** [look] (Majeric, 2026-11-01):
+    Open Heliopause > World Layout, pick Fair Weather and scroll to Regions, places, paths and woods. Press Plan
+    regions and places: about 2 seconds. Look for four maps: 35 exhibits in colour along the banks; 8 regions, one to
+    a tram stop; 4 cities and 4 towns round the stops on both banks and 12 villages out in the country; and what each
+    cell holds, with woods, farms, gardens and meadows reading as a walk along the ring. Awaiting Majeric's look
+  - **test-fw-ring-paths. Walk Fair Weather's new paths** [look] (Majeric, 2026-11-01): Start on Fair Weather (site
+    fair-weather-pad), go down a station's stairs and walk. Look for: paths out from each stair and bridge foot into
+    the town; pale stone walkways inside towns and cities; earth-coloured paths joining the places along each bank;
+    paths seen from far off painted on the ground. None should run on the river, its walkway or across the bridges and
+    stairs. Tell me where a path stops short or leaves a place unreachable. Awaiting Majeric's look *2026-11-01:* The
+    decks were buried at height 0 by a wake-order bug, fixed (EnsureGrids). Re-enter play to see them. Best places:
+    Linford Central and Valemouth Central, at the foot of the north stairs, for the stone walkways; Sorrel Halt's
+    north stairs, out along Lindenby Acres, for a country path.
+  - **test-fw-ring-woods. Walk Fair Weather's new woods** [look] (Majeric, 2026-11-01): Walk or fly along the ring.
+    Look for: tended stands, not filled cells, with rides through them and clean edges; different woods by exhibit,
+    such as pine at Tarningwood, beech at Ember Chase, bamboo at Linden Forest, birch at Larkdenwood, cloud forest at
+    Cleve Chase; none on the river's walkway, paths, bridges or stairs. Trees should stop you and bushes shouldn't.
+    Tell me if it's too sparse: 3,590 plants against about 35,000 before. Awaiting Majeric's look
+  - **test-ring-cell-plans. The ring's cell plans in the Cell Inspector** [look] (Majeric, 2026-11-01): Open the World
+    Layout window on Fair Weather, cut the cell plans, then Inspect a cell in a city at a tram stop and one out in the
+    country. Look for streets, plots and lanes lying sensibly inside the cell, and nothing crossing the river or the
+    walkways. Also try a cell at the seam, near Ivybridge, where the ring closes. Takes a few minutes, no play
+    session. Awaiting Majeric's look.
+  - **test-ring-cell-jump. Jump to a ring cell with F7** [look] (Majeric, 2026-11-01): Press F7 and type
+    ring-cell-300, then Enter. You should land on dry ground near that cell, not in the canal, on a path or inside a
+    wall, and stay standing as the ring turns. Try a low number, a middle one and 631. The numbers are in the Cell
+    Inspector. Awaiting Majeric's look
+  - **test-ring-hud-names. The HUD's place names on the ring** [look] (Majeric, 2026-11-01): Walk along Fair Weather's
+    banks. The helmet should name the exhibit you are in, such as Ivybridge, and when you cross into the next one a
+    message should say its name and what it is, such as 'Ivybridge: garden terraces'. Look for missing names over the
+    canal and for windows and lamps still lighting at night, as that code moved. Awaiting Majeric's look
+  - **test-shared-builder-ring. The ring on the shared streamers: first look** [checked] (Majeric, 2026-11-01): All of
+    the shared builder, 2026-11-01, none of it played. After test-step3-same-world on Humble Abode, go to Fair Weather
+    and F7 to ring-cell-378 (busiest town cell), ring-cell-138 (woods), ring-cell-0 (the join). Look for: the game
+    starts with no new Layout errors; a short hitch at most when you first reach the ring (the near mesh and the
+    terrain's textures are made once); woods and paths appear; ground near you has no gaps, no flicker and no colour
+    line where the fine ground meets the base (a hairline along a cell's edge is the known risk); hedges and walls
+    stand on the ground; walking is steady on the fine ground; trees are solid; the far side overhead shows trees and
+    painted paths; no streak at the join. Watch the frame rate. About 5 minutes. Awaiting Majeric's look. Majeric,
+    2026-11-01: "I've checked things out. They look okay."
+
+89. *Tools, tests and housekeeping:* **Layer scan: finds z-fighting between laid ways in the baked plans** [look]
+    (Majeric, 2026-10-31): Majeric, 2026-10-31: research strategies for identifying z-fighting so we can eliminate it;
+    chose a depth reading, then a layer scan. tools/layer-scan.py reads the cell pack with no editor (2 s, stops
+    itself at 4 minutes) and reports footprints laid at the same height: lanes, town ways, verges, junction patches,
+    river beds. Temp/layer-scan.csv has every overlap. Control: with --lay-given-lanes it finds all 152 lanes that
+    were fixed. It doesn't see meshes built at run time. Research: depth buffer is 32-bit float, reversed, so a 4 cm
+    lift is safe at any distance ways are laid.
+
+- *Tools, tests and housekeeping:* **To test: debugging** (Majeric, 2026-10-31): Things the debugging session wants
+  Majeric to test. Each sub-item says what to do and what to look for.
+  - **88. F8 snapshots get a short ID shown in the HUD** [look] (Majeric, 2026-10-31): Majeric, 2026-10-31: 'add a
+    quick unique ID so that I can tell you which screenshot I'm referring to. it should be in the HUD display when
+    creating the screenshot (F8). Like 4 characters should probably be sufficient.' FeedbackSnapshot.cs: each snapshot
+    gets 4 characters that are hard to mistake, shown in the HUD for 2.5 s, on the end of its file names
+    (Snapshots/*_K7QM.*), first line of the text file and the console. *2026-10-31:* To test: in play, press F8 a few
+    times. The HUD should say Snapshot and four characters, such as Snapshot K7QM, for 2.5 s, different each time,
+    using only AFHJKLMQRWXY3479. Then quote one to an agent: its files are Snapshots/*_K7QM.* Awaiting Majeric's look.
+    Snapshots of 2026-11-01 already carry the IDs (33LJ, RF4L, QFL3 in their file names), so this may only want
+    Majeric's yes. Still open until they say so.
+  - **test-cell-capture-f9. F9: a picture of the cell you're in, from above** [look] (Majeric, 2026-10-31): Majeric,
+    2026-10-31: 'The cell capture should capture the cell that the player currently occupies' and 'These cell captures
+    should be treated the same way as screenshots (F8).' In play on Humble Abode, on foot or flying, press F9. Your
+    view shouldn't move or pause beyond a brief hitch. The HUD should show Cell and its number and a 4-character ID,
+    such as Cell 9204: K7QM, for 2.5 s. Snapshots gets a .png and a .txt named with the cell and the ID, found by
+    Snapshots/*_K7QM.* Look for: the picture is straight down with north at the top, the whole cell in frame, with the
+    time of day as it is now. Try it near a cell's edge, in the ship, and out in space, where the HUD should say it
+    isn't over Humble Abode. Awaiting Majeric's look. A cell file exists from 2026-11-01
+    (Snapshots/2026-11-01_08-24-44_cell-8725_QFL3), so F9 has run. Still to see: near a cell's edge, in the ship, and
+    out in space.
+  - **test-cell-jump. F7: jump to a cell, a position or a site** [look] (Majeric, 2026-11-01): Majeric, 2026-11-01: an
+    in-game way to reach the spots on the To test lists. In play press F7: the game stops and a line appears, 'Jump
+    to:'. Type one of these and press Enter: a cell number (9204), a position in the planet's frame (4163, -4275,
+    -625; commas optional), or a site name (world-station, wood-oak, elevator-base). F7 again or Escape leaves without
+    going. After Enter your view lifts to high over the place while it builds, a few seconds, then you land on foot.
+    Look for: you end up there and stay there, on dry open ground, not in a lake, on a hedge, on a road or inside a
+    building, and you don't fall through. Try it from on foot, from the pilot's seat (the ship should go to the
+    elevator's pad) and with a cell out at sea (it should say there's no safe ground and leave you where you were). A
+    cell or position lands somewhere near, up to 120 m away, if the exact spot isn't safe. A site name lands exactly
+    on the site with none of those safety checks, and doesn't wait for the place to build. Awaiting Majeric's look.
+
+- *Humble Abode:* **To test: trains** (2026-10-31): Things in the trains area waiting for Majeric to test in the game.
+  - **test-train-travel-time. Travel time in the train caption** [look] (2026-10-31): Board a train, choose a far
+    station and press F at the cab. Stay standing at the cab controls for the ride. Look for: the caption reads like
+    'Going to City 9 Station, 4 min 20 s'; it counts down steadily in 10 s steps; it slows sensibly through curves and
+    reaches about 10 s as the train stops; on a trip with a reversal, the time carries through the stop without
+    jumping up. Awaiting Majeric's look. *2026-11-01:* Merged in from train-travel-time (Train caption shows the
+    travel time): Majeric 2026-10-31: provide a travel time estimate for the destination. RailTrain.TimeLeft walks the
+    rest of the run by Drive's rule, curves and braking included, plus any reversals on the way, rounded up to 10 s.
+    Shows only at the cab controls. Awaiting Majeric's look.
+  - **test-rail-line-262-crossing. Line 262 no longer crosses at the station** [look] (2026-10-31): Restart the game
+    to load the new layout, then go to the spot in snapshot 2026-10-31_22-33-05, planet position about (4892, 1838,
+    2955), about 300 m north of the station. Look for: the two viaducts no longer run through each other; the line
+    going south curves off to the right, inside the other line; neither deck has a wall or parapet across the track.
+    Awaiting Majeric's look. *2026-11-01:* To get there: F7, then 4892, 1838, 2955, then Enter, on foot. You land
+    within 120 m of the spot.
+  - **test-rail-line-265-swing. Line 265's swing out of its station** [look] (2026-10-31): Restart the game to load
+    the new layout, then go to the station at planet position about (4016, -3528, -2724) and follow line 265 out by
+    the north-west end. It swings about 190 degrees to head east and is 380 m longer than before. Look for: no
+    crossing with the other lines there; the wide curve looks like a railway's, not a detour; the viaduct or bank
+    through the curve sits properly on the land. Awaiting Majeric's look. *2026-11-01:* To get there: F7, then 4016,
+    -3528, -2724, then Enter, on foot. You land within 120 m of the station.
+  - **test-central-platform-side. Central Station's platform stands away from the base** [look] (2026-11-01): Restart
+    the game first. Start at Central Station on top of the elevator base's drum. Look for: the platform is on the side
+    away from the base's roof; the train and rails run clear of the roof's sloped step, not through it. Awaiting
+    Majeric's look. Wording: the line's move was baked on 2026-11-01 and compiled, so nothing now waits on a bake.
+
+- *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
+  the game.
+  - **86. Night display: contour, level line and warning** [look] (Majeric, 2026-10-31): Night display (NightVision),
+    in the ship and the shuttle. Fly low at night (or press N until it's on). Look for: the faint level line across
+    the window, with ground above it higher than you; an amber warning along the window's foot (Terrain ahead: pull
+    up, Obstacle ahead, Sink rate), also in the top bar as before; the grid no longer shaking (jitter fix, unverified
+    in play). Obstacle marks, the flight path, nose and title stay out. Obstacles are now warned of by the sweep along
+    the flight path only, so one passing just off the hull won't warn. Fly a slow landing too: the terrain warning may
+    fire on approach, as it always did. Compiles clean; awaiting Majeric's look
+  - **test-shuttle-dock-walk. Shuttle docked: walk out through the iris into the collar** [look] (2026-11-01): Dock
+    the shuttle at the elevator's airlock (or any port), open the iris and walk out into the collar and back. Look
+    for: the astronaut no longer stopping just outside the iris ring, with a small step only where the sill meets the
+    port's floor. Walk off-centre too: the sill is 1.2 m wide, as the port's tongue is. Awaiting Majeric's look
+  - **test-stair-on-a-slope. Walk up the shuttle's stair when it's parked on a slope** [look] (2026-11-01): Land the
+    shuttle on a hillside with its nose uphill, step out, walk round and go back up the stair. Look for: the astronaut
+    climbing the steps instead of stopping at the bottom one (snapshot 33LJ's spot). Kerbs and steps on any uphill
+    ground should work the same. Awaiting Majeric's look
+  - **test-standup-docked. Shuttle docked at the elevator's top: stand up from the seat** [look] (2026-11-01): Dock
+    the shuttle at the elevator's top station, leave the pilot's seat (F) and walk out through the iris. Look for: the
+    view dropping lower than normal after standing, the astronaut sinking into the floor, or catching at the doorway.
+    About 3 minutes with the debug jump. Tells us whether bug-shuttle-standup-sink still happens; it was only ever
+    seen in a deleted test.
+  - **test-shuttle-lands-and-stays. Land the shuttle on Humble Abode: it should stay down and park** [look]
+    (2026-11-01): Land on Humble Abode's cell ground, on the flat and on a slope, and walk or hover near it so the
+    ground keeps refreshing. Look for: no jump up and drop after touching down, no one-frame flick while parked, and
+    the stair coming out within about 5 seconds of stopping. On foot, at spawn and walking about: no repeated hop as
+    new ground comes in, and no sinking or falling through when arriving somewhere. The lift now only looks at someone
+    whose own cell changed. Awaiting Majeric's look *2026-11-01:* Merged in from look-shuttle-landing (Shuttle landing
+    fix): Changed 2026-10-31; try landing the shuttle. awaiting Majeric's look Majeric, 2026-11-01, via the
+    coordinator: the spawn hop didn't happen the last time they tried. The shuttle's landing and parking are still to
+    look at.
+  - **test-start-no-jump. New game: no jump to the shuttle during start-up** [look] (2026-11-01): Start a new game at
+    the elevator's base. Look for: the astronaut staying beside the jalopy, with no jump to the shuttle's stair, and
+    the shuttle parked nearby with its iris open. Awaiting Majeric's look
+  - **test-start-places. Heliopause > Start Places: choose where a game starts** [look] (Majeric, 2026-11-01): Press
+    Play with the settings as they are: the ship should be parked on Linford Spaceport on Fair Weather with its door
+    open, the shuttle on the Space Elevator Pad with its iris open, and you beside the shuttle in the morning. Fly to
+    Fair Weather or F7 there and check the ship is waiting. Then change the pads and the astronaut in the window and
+    start again. F7 from a seat should park that craft on its pad. Watch for a craft that sinks through its pad or
+    stays in the air while you are far away. Awaiting Majeric's look
+
+- *Performance:* **Colliders near the player only: stopped, needs a design** [blocked] (Majeric, 2026-11-01): Majeric,
+  2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
+  the only large case left is the fine ground's mesh colliders, to 1,000 m. Those replace the planet's own collider
+  inside their holes, so a ship, shuttle or train reaching a cell whose collider has been dropped would fall through.
+  Flight can cross that distance in seconds, and a teleport or TestSites placement arrives before any collider is
+  rebuilt, so it can't be guaranteed. It would also change LayoutCellGround.cs, where the ships session has work. A
+  safe version needs a lookahead per moving body and a fallback. Majeric set this aside on 2026-11-01. Nothing was
+  built for it.
+
+- *Tools, tests and housekeeping:* **Bake Progress window: see a bake running and how far along it is** [look]
+  (2026-11-01): Majeric, 2026-11-01: 'Create an editor window that displays the baking process. I should see the bake
+  in progress and know how far along I am in the bake.' Heliopause > Bake Progress: a bar for the whole bake with time
+  left, a bar for the current step, every step with its time. BakeProgress.cs and BakeWindow.cs are in
+  Assets/Scripts/Game/Editor/Bake, type-checked, not compiled. Waiting on landscaping's review of the edits to
+  WorldLayoutWindow, WorldLayoutBakeAll and CellPackBaker, and the coordinator's go. *2026-11-01:* Built and compiled,
+  reviewed by landscaping; no bake has been run with it yet. To try it: test-bake-progress under To test: tools.
+  Awaiting Majeric's look
+
+- *Tools, tests and housekeeping:* **To test: tools** (2026-11-01): What the tools session wants Majeric to try.
+  - **test-bake-progress. Bake Progress window: does it move during a bake?** [look] (2026-11-01): Open Heliopause >
+    World Layout and press 'Cut the cell plans' or whichever bake you want next; about 20 seconds if you pick the cell
+    plans. Bake Progress should open by itself (it's also at Heliopause > Bake Progress). Look for: the second bar
+    moving and its text counting cells during the bake, a tick and a time when it ends, and the World Layout window's
+    results updating afterwards. The time left only appears from the second bake of a step, since the first bake
+    teaches it the times; steps with no progress reports of their own (all but the cell plans so far) show only when
+    they start and end. Also tell me whether Unity's 'Hold on' box gets in the way. Note: the first bake with the
+    window open turns off Windows' 'Not Responding' for the rest of the editor session, so a truly hung editor won't
+    say so until Unity is restarted. Awaiting Majeric's look *2026-11-01:* Correction: the button is 'Write the cell
+    plans'. Awaiting Majeric's look
+  - **test-f7-lists. F7's lists: pick a place, and visits get ticked** [look] (2026-11-01): About 3 minutes, in play
+    on foot. Press F7: a panel with Common places on the left and To visit on the right, with the first unvisited spot
+    highlighted and what to look for underneath. Try: Up and Down move, Tab changes list, Enter goes; clicking a row
+    goes too. Pick a spot in To visit, land, press F7 again: it should show [x] with the date and the highlight should
+    have moved on. A place with no safe ground shouldn't be ticked. Typing still works: a typed cell, position or site
+    wins over the highlight, and typing a place that's on To visit ticks it too. F7 or Escape leaves with the mouse
+    locked again, and Up, Down, Enter and Tab do nothing new when the panel is shut. Spots live in
+    docs/jump-list.json, the ticks in UserSettings/JumpVisits.json. See test-cell-jump for F7 itself, which hasn't
+    been run yet either. Awaiting Majeric's look
+  - **test-test-queue. Test Queue: list, order and modes** [look] (Majeric, 2026-11-01): About 2 minutes, no play.
+    Open Heliopause > Test Queue. There are three example entries; no real tests exist yet. Look for: each row shows
+    its goal, what it solved, its tests and time. Drag a row to re-order it, close and reopen the window, and the
+    order should hold. Delete one with its x. Tick one and press Run ticked: it should say 'not found', since nothing
+    matches. Switch to Auto: the rest should run the same way, and Auto should stop and go back to Manual at the first
+    'not found'. Then Clear the list, which asks first. Awaiting Majeric's look *2026-11-01:* Auto now asks first: it
+    should show the waiting entries and the total time, with Run them and Not now. Press Run them, then add an entry
+    with tools/test-queue.py while it's waiting on something: the new one should show as held and not run. Play
+    entries aren't offered.
+
+- *Humble Abode:* **Under a lake or river: the ocean's underwater look** [look] (Majeric, 2026-11-01): Majeric,
+  2026-11-01: 'If you are submerged under a lake or river, the same rendering effect should occur as the ocean.'
+  Built: the same OceanEffect pass with its sphere at the water's own surface at the camera, so no new shader code.
+  LocalWater, one on each drawn water mesh (three lines in LayoutRivers), finds the water above the camera: a
+  shortlist of pieces within about 130 m, remade when the camera has moved 30 m, then the line from the planet's
+  centre through the camera against those pieces' triangles, then a ray down from the surface so ground between (a
+  tunnel, a bed) cancels it. Dry lakes have no drawn water. Depth scale 600 m in place of the planet's 6,000 m
+  (LocalWater.DepthScale), so a lake closes in as the sea does over hundreds of metres. Compiled and loaded in the
+  editor, not seen. Awaiting Majeric's look
+
+- *Tools, tests and housekeeping:* **Test Queue window: agents queue tests, Majeric runs them** [look] (Majeric,
+  2026-11-01): Majeric, 2026-11-01: a test queue where a test can be assigned and Majeric runs it, with an auto-test
+  mode and a manual mode to choose what to execute; each test labels its goal and the feature just solved, and Majeric
+  can re-arrange or delete tests or clear the whole list. Built: Heliopause > Test Queue (TestQueueWindow.cs), filled
+  by tools/test-queue.py; the list is UserSettings/test-queue.json. It runs editor tests through Unity's test runner.
+  Play tests can queue but not run until a play compartment is restored. Plan for restoring tests: docs/test-plan.md.
+  Compiles clean, not seen working. Awaiting Majeric's look Auto changed 2026-11-01 (Majeric: "Only entries I've
+  seen"): turning it on shows what's waiting and the total time, and agreeing is the OK for those entries only. Later
+  entries show as held. Compiles clean, not seen working.
+
+- *Planets and the solar system:* **Water colour by climate** [look] (Majeric, 2026-11-01): Majeric chose option 1 of
+  the water colour research, 2026-11-01. Sea: latitude colours in OceanEffect.shader, with the band edges from
+  ClimateSettings: colA and colB stay as the middle latitudes', a strong blue and turquoise in the tropics, darker and
+  greener past the boreal edge, wandering as the land's bands do. Humble Abode is opted in
+  (OceanSettings.climateColours); no other body is, and HabitatWater.shader is untouched. Rivers and lakes:
+  WaterCharacter picks silt, peat or glacial milk from the climate, kept in the water meshes' vertex colour green and
+  blue, drawn by World Water (colours on that shader's material); under a lake or river LocalWater takes the same
+  colours. New maths in WaterColour.hlsl. Compiled, not seen, costs not measured. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2304,42 +2551,16 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   and at the elevator's base clearing, it parks. Suspects: the town ground's mesh collider (built in the planet
   generator's unit space, under a transform scaled by the radius, and re-baked on a job), contacts across the seam
   between it and the planet's collider, or the ladder deploying. To reproduce: TestSites with the flattest spot by the
-  town, or put the ship on the path by hand.
-- **Shuttle docked: the astronaut sticks at the iris ring walking into the port's collar** [bug] (2026-10-06):
-  2026-10-06, physics test 'Dock the shuttle through the airlock': capture, latch, the shuttle's cabin breathing
-  station air all pass, but walking out the astronaut stops just inside the iris ring (shuttle space z -5.2, 3.6 m
-  short of the collar), touching COL_Threshold (normal up) and the port's Collar (normal y -0.55: something overhead
-  or a lip); it passed twice earlier the same night and failed the last two runs. Also found and fixed on the way:
-  docked, the boarding stair hung inside the collar and the astronaut stuck on its steps going back (now ShuttleStair:
-  out only while parked on the ground, a live Stair Out input). Next: compare the port's collar floor and lip (1.15 m
-  under its line, made for the jalopy's 1.3 m iris) with the shuttle's sill (1.1 m under the iris centre) and the
-  capsule's clearance; the shuttle's iris is 2.2 m for a 2 m capsule. 2026-10-08: rerun of 'Dock the shuttle through
-  the airlock' (docks and latches fine, cabin air right): walking out, the astronaut now wedges in the doorway at
-  shuttle z -4.6, touching COL_Threshold (normal up 0.9) and, overhead, COL_Transom_Top (-0.86) and COL_Roof_Aft
-  (-1.00). The doorway gives 2.21 m from the threshold's top (0.69) to the transom's underside (2.90), the capsule is
-  2.0 m. Suspect the step-up: PlayerController lifts by the full stepHeight (0.6 m, sqrt(2*10*0.6) up) whatever the
-  ledge's real height, so a 9 cm threshold pops the head into the transom and it wedges there. Next: measure the
-  capsule's bottom and top against the doorway at the stuck moment; if confirmed, lift only the ledge's measured
-  height plus a margin, capped by the headroom (IsStep can ray down onto the ledge's top), then run the stair, ladder
-  and shuttle tests. 2026-10-08 (bug-fixer), part fixed, part not. Measured: the gravity felt at the elevator's top
-  station is 0.53 m/s² (the planet's spin cancels most of its pull), but the step-up was timed for 10 m/s² and lifted
-  by the whole 0.6 m step whatever the ledge: 3.5 m/s up there would fly the astronaut about 11 m. Fixed in
-  PlayerController: it measures the gravity felt on the ground stood on (the bodies' pull less the ground's own
-  acceleration, smoothed), and IsStep measures the ledge's real height and the room overhead (here and over the ledge)
-  and lifts by the ledge plus 5 cm, no more than the room allows. With it the four step tests passed together once
-  (walk-out and ladder, the jalopy's airlock, the shuttle's airlock, the shuttle's stair; and the monorail). Still
-  failing, about 4 runs in 5, two other ways: (1) standing up from the pilot's seat (seat point at y 1.91, floor
-  COL_Belly at 0.73), the astronaut falls without any contact through the floor's surface and only touches COL_Belly
-  24 cm down (centre 1.49 instead of 1.73), then at the doorway drops out under the shuttle; the first step after
-  standing up reports a contact with the planet's Terrain Mesh (8 km below) and the controller then reads 'ground' and
-  pushes down at groundPush 0.5 m/s; (2) on the floor, it stops at shuttle z -4.3 against COL_Threshold with a
-  horizontal normal (the threshold's top is 0.69, under the floor) and COL_Engine_Left, 4.5 m short. Both look like
-  the shuttle's colliders being met somewhere other than where its physics pose puts them (the same family as the
-  elevator rider's shove: everything here moves at the station's orbital speed). The airlock test now notes the
-  stand-up's heights and contacts when it ends sunk, the path through the doorway, and checks the head stays under the
-  transom and the feet don't sink (new checks). Next: log the shuttle's collider poses (Physics.SyncTransforms,
-  collider.bounds against rb.position) at the stand-up and at the stuck spot; and stop the spurious Terrain Mesh
-  contact from counting as ground.
+  town, or put the ship on the path by hand. 2026-11-01: Majeric sees this with the shuttle on Humble Abode (snapshot
+  4Y7X): on the cell ground, iris open, on foot, stair never out, so it landed again and again to get the stair. Not
+  its balance: centre of mass between the feet, no bounce, angular damping 10. Parking works elsewhere: read live, it
+  parked in about 3 s on a Fair Weather structure. Read live on Cell 17446 Ground Collider just after touching down:
+  off level 3.6 degrees. Parking wants 1 s quiet within 2 degrees, or 3 s within 6. Next: read the numbers during a
+  landing on Humble Abode's grass, then fix the limits. 2026-11-01: while watching, the shuttle did park on a Humble
+  Abode hillside (11.7 degrees off vertical, stair out), so parking on the cell ground isn't always refused. Snapshot
+  4Y7X's folded stair is still not explained; see also bug-parked-shuttle-one-frame-jump. 2026-11-01: probably the
+  same cause as bug-parked-shuttle-one-frame-jump, now fixed: every ground swap threw a settling ship up, restarting
+  its wait to park. Not confirmed: see test-shuttle-lands-and-stays. Close this if the shuttle parks every time.
 - **Physics test: leaving the pilot's seat on Fair Weather's pad sometimes spikes** [bug] (2026-10-06): 'Leave the
   pilot's seat parked on the pad' fails about one run in three since 2026-10-06 (half-size jalopy): a single reading
   of up to 7.45 m/s against the ship (once at 5.09 s) while the astronaut stays within 0.23 m of the seat, so it looks
@@ -2347,15 +2568,6 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   Ship.StandUp now keeps 5 cm clear of everything (StandUpMargin); that didn't remove it. 2026-10-30: one of three
   alone runs read 1.96 m/s. Suspect the same reference velocity mismatch as bug-elevator-pad-rocks; measuring from
   movement in the ship's frame would tell.
-- **Shuttle: the astronaut gets stuck in the iris doorway boarding** [bug] (2026-10-06): Majeric (2026-10-06,
-  screenshot): stuck in the doorway at the iris boarding up the stair, leaning. Not reproduced: the new physics test
-  'Walk up the shuttle's stair into its cabin' walks straight in from behind at the start's berth and passes, with or
-  without the threshold deepened to the high step (kept deepened). Asked Majeric how they approached, where it caught,
-  and where the shuttle was. 2026-10-08 (bug-fixer): likely the step-up: walking into a ledge it lifted by the whole
-  0.6 m step whatever the ledge, with the shuttle's transom 2.21 m over its threshold for a 2 m astronaut, so a step
-  at the doorway could put the head into the transom. Now it lifts by the ledge's measured height plus 5 cm, capped by
-  the room overhead, timed by the gravity felt there. The stair test ('Walk up the shuttle's stair into its cabin')
-  passes. Majeric: does boarding up the stair still catch at the iris?
 - **Crashed into trees, the ship can't turn away** [fixed] (2026-10-07): Majeric (2026-10-07): 'If i crash into the
   trees, I can get stuck.' The mouse's turning was held while the ship touched anything, a tree trunk too. Now the
   physics turns the ship while it touches something (so it still settles level on landing), but mouse input turns it
@@ -2437,6 +2649,16 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
 - **Shuttle spawned on the grass below the pad** [fixed] (2026-10-31): Fixed 2026-10-31: berth rings start at the two
   crafts' reaches, so it lands on the pad 12.6 m from the jalopy. The game now starts on foot behind the shuttle, at
   its stair (TestSites.StandBehind). Checked in play: parked, iris open, tilt 0.6 degrees. awaiting Majeric's look
+- **Shuttle docked: standing up from the seat sinks the astronaut into the floor** [bug] (2026-11-01): From
+  bug-shuttle-collar-walk's note of 2026-10-08, at the elevator's top station: standing up from the pilot's seat, the
+  astronaut fell 24 cm through the floor's surface before touching COL_Belly, then caught COL_Threshold's side at
+  shuttle z -4.3 or dropped out under the shuttle at the doorway, about 4 runs in 5. Not looked into. Suspected: the
+  shuttle's colliders met away from their physics pose at orbital speed. 2026-11-01, read from the code, no change
+  made: cause not found. Ruled out: the jump on ground swaps (no cell ground at the station), collisions switched off
+  anywhere, depenetration limits (the defaults), the ship's and the astronaut's speeds (held ship and floor agree),
+  falling into free-fall mode (a held ship is exempt). The stand-up itself is sound: the capsule is placed from the
+  physics pose. The report dates from 2026-10-08, before the flight states and the held ship of 2026-10-30, and only
+  ever came from a test now deleted, so it may no longer happen. Next: Majeric's look, test-standup-docked.
 
 ### Multiplayer
 
@@ -2487,7 +2709,15 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   clouds and haze would paint over any near lamp, since a glow writes no depth; the shader's wrong comment corrected.
   (12) tried a depth-aware upsample (joint bilateral, 16 taps) and reverted it: no visible gain at a ridge for a real
   cost, not tested against the ship. Not touched: 4 (depth steps), 8 (two suns: the point light adds a little
-  everywhere), 9, 10, 11 (lighting design, Majeric's call), 13. Awaiting Majeric's look.
+  everywhere), 9, 10, 11 (lighting design, Majeric's call), 13. Awaiting Majeric's look. 2026-11-01 overnight, code
+  and sums only, nothing run: causes and a proposed fix per point in the side-session notes, planet-layers-review.md.
+  Corrections to the notes above: item 3 isn't fixed (the raw test is what treats depth past 87 km as empty, and the
+  far camera starts at 90 km); item 2 is only half fixed (from the ground the aurora still shows through thick cloud);
+  item 8 confirmed at 9.7%, and that light is the ground's only shadow fill. Nothing changed; waiting on Majeric's
+  choice of which to do. 2026-11-01 correction: item 4 redone on the real depth format (D32_SFloat_S8_UInt, reversed
+  Z): about 2 mm a step at 20 km, so no coarse depth at 20-100 km. The 240 m was a 24-bit sum and the banding was
+  never seen. Lowering the split is dropped. Item 3: overlap = 0.15 is enough. New: raySphere loses metres in float
+  past 100 km (180 m at 500 km at the limb), fixable with closest approach. Details in planet-layers-review.md.
 - **Other planets: the walking collider is coarser than the drawn ground (metres apart)** [bug] (2026-10-03):
   2026-10-03: every generated body but Humble Abode still has a 290 collider against a 600 drawn mesh
   (SolarSystemSpawner.maxColliderResolution), so feet sink or float by metres on rough ground. Adding a body to
@@ -2504,7 +2734,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   smooth in the 10-100 m sea renders, so it's specific to the Planet Workshop's view from 0.3 radii up (the workshop
   scene was another agent's at the time). Not chased further. Suspects to test there: the sea bed's triangles against
   the sea's limb in OceanEffect (oceanViewDepth takes the depth buffer's bed, about 15 m a step at 5 km on the near
-  camera), or the coarse tiles' silhouette.
+  camera), or the coarse tiles' silhouette. 2026-11-01 overnight, from the code, not reproduced: likely coarse land
+  triangles at the waterline stretched by foreshortening, not the sea's limb or the depth steps. One look in the
+  Planet Workshop settles it (are the teeth on land, a triangle wide?). See side-session notes,
+  planet-layers-review.md. 2026-11-01: the 15 m depth steps above were a 24-bit sum. On the real float format they are
+  under a millimetre, so they are not the cause.
 - **Stars show through Humble Abode's daytime sky over the sea** (Claude's suggestion, 2026-10-29): Seen 2026-10-29 in
   the water ladder (WaterShots.Shot over open sea 1 km from the elevator's base, sun 0.92 above the horizon): the
   whole blue sky is speckled with stars. At the elevator's base clearing at sun 0.6 none show. Suspect the stars'
@@ -2584,26 +2818,11 @@ The home planet: the wild, the towns, the space elevator.
   its dapple in world space, which slides as the planet turns and the floating origin moves. Fixed: it reads the
   object's own frame in metres (vertex times the object's scale). Compiled, no shader errors; not yet watched in
   motion. Lesson added to the shader-pitfalls skill. Awaiting Majeric's look.
-- **Ruins (and likely other Standard-shaded structures) lit at night on Humble Abode** [bug] (2026-10-08): Renders of
-  the ruins with the sun 20 degrees or more below the horizon (2026-10-08): the viaduct's piers and the lighthouse
-  tower show pale and lit with cast shadows while the ground and trees are black; the gantry (dark rust) and arcology
-  less so. Looks like the sun's light reaching the night side through the planet (no planet shadow); not checked
-  whether settlements show the same. Renders in the ruins agent's scratch folder.
 - **Snowcairn Temple's stair: the astronaut doesn't always make it to the door** [bug] (Majeric, 2026-10-08): A
   scripted walk up the switchback stair (2026-10-08) climbed 49 m through 43 of its 48 flights, then stepped off at
   the hairpin by the door; another run went off at flight 20 onto the terrain, which may stand over the steps there
   (the stair's heights come from the planned 4 m ground grid, not the terrain mesh). The castle's wall stair and the
   pyramid's stair walk end to end.
-- **Falling through the world during the performance work** [bug] [high priority] (Majeric, 2026-10-24): Majeric,
-  2026-10-24, playing during the performance pass: 'I'm seeing a lot of falling through worlds.' Prime suspect:
-  collider rebakes moved off the main thread (a hole cut, or a tile collider swapped out, before its replacement is
-  assigned). The planet-tile change touched rendering only, but check it too. Fix so a collider is always under the
-  player, with a physics test. *2026-10-24:* perf-stream: not reproduced. The new test at terrain-seam (patch built,
-  hole cut and closed 3 times under a standing astronaut) passes with no frame lacking ground; flying Ambersound to
-  Gullness at 150 m/s, 9 rays a frame round the astronaut found ground every frame (565 frames). Patch colliders go in
-  before their holes and stay until the tiles are back. Switches to rule the new code out: World.GroundPatch.Gradual =
-  false, CelestialBodyGenerator.SliceTileWork = false. Need from Majeric: where (planet, place, on foot or in the
-  ship) and what he was doing.
 - **Countryside: floating pieces, repeated popping, too dense** [look] [high priority] (Majeric, 2026-10-25): Majeric,
   2026-10-25, after playing: 'There's still quite a bit of landscaping that is floating in the air.' 'I'm also seeing
   landscaping loading in, disappearing and loading again. It's popping in multiple times.' 'Framerate is still really
@@ -2670,7 +2889,11 @@ The home planet: the wild, the towns, the space elevator.
   runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts
   Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner,
   RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river
-  viaducts used to hide.
+  viaducts used to hide. Overnight 2026-11-01: this bug's code no longer runs. The name survives only in a comment in
+  World/Plan/RailCorridorBuilder.cs; the game's railway is LayoutRailway, read from the layout's corridors. Measured
+  on today's bake: no surface rail point has ground over 0.3 m above the rails, at any station either. What survives
+  of it is rail-deep-cuttings: 12 of 42 stations have natural ground over 10 m above the rail within 70 m, worst 72 m
+  at (4614, -3834, 82), a station on a slope of about 45 degrees. Suggest closing this one in favour of that.
 - **World Layout window: an error listing bodies (BodyNames) once** [bug] [low priority] (2026-10-25): Seen in the
   editor log 2026-10-25: a NullReferenceException in WorldLayoutWindow.BodyNames, then a GUI layout error in DrawBody,
   probably while the scene changed under the window. Not reproduced; the window works otherwise.
@@ -2684,7 +2907,8 @@ The home planet: the wild, the towns, the space elevator.
   clearing right after another test elsewhere, the ship came down while LayoutFineGround was building and swapping its
   patch round the new camera position, and it slid (1.4 m/s) and rocked on the new collider instead of parking. A
   patch swap should wait while a ship or the astronaut is settling on the ground under it, or keep the new collider
-  exactly on the old where they meet.
+  exactly on the old where they meet. 2026-11-01: LiftOntoNewGround changed (bug-parked-shuttle-one-frame-jump), which
+  may be what made the ship slide and rock on a swap. Not confirmed.
 - **The layout-cell test site sets the ship on a hedge** [bug] (2026-10-26): Seen 2026-10-26 at layout-cell-10470 (a
   coastal town): the ship sat on top of a long dark hedge (the hedge reads as a huge zigzag ridge at eye level).
   TestSites.LayoutCell raycasts the cell's middle and takes whatever it hits; it should skip the lanes' borders, or
@@ -2767,11 +2991,6 @@ The home planet: the wild, the towns, the space elevator.
   layout's hidden cells) with nothing filling them at that distance. Not chased. Renders:
   F:/ClaudeTemp/claude/D--Github-Majeric-Solar-System/4e8b71b1-4b31-4c67-8e5f-4ea2c4eb2969/scratchpad/b_sea2_60.png
   and b_sea2_100.png (top left).
-- **A lane and a town's edge path laid over each other on the same cell edge** [bug] [low priority] (agent,
-  2026-10-29): Found 2026-10-29 (cell 9204, edge to 9437): where a lane runs along a settlement's outline, the edge
-  has both a lane (WorldLanes) and an edge path (WorldStreets), so two ways are built one over the other and
-  TownJunctions solves the node with two arms in the same direction. Keep one: the edge path, with the lane's claim,
-  or drop edge paths that a lane already runs along.
 - **AtmosphereSettings.SetProperties applies only once per asset in play, so a rebuilt atmosphere material gets no
   values** [bug] (2026-10-30): Found 2026-10-29 by the Planet Workshop agent: while playing, SetProperties skips when
   settingsUpToDate is true, so any caller that rebuilds an AtmosphereEffect material (PlanetEffects.Refresh) gets a
@@ -2867,11 +3086,46 @@ The home planet: the wild, the towns, the space elevator.
 - **Woods: shadows are most of their triangle cost** (2026-10-31): Over the dense birch view the woods add 450k
   triangles in view and about 1.5M with shadows (whole frame 7.7M to 9.3M, already over the 3M budget before the
   woods), about 2 ms of a frame in the editor. Try narrower shadow reach for stand-ins (FarShadows 420 m) and near
-  trees (150 m).
+  trees (150 m). 2026-11-01: FarShadows narrowed from 420 m to 200 m and the casting calls bounded to their reach
+  (to-do 34). Not measured.
 - **River water sheet shows over the cut banks at a bridge** [bug] (2026-10-31): After the cut under river decks, at
   Cell 9303 the river's water mesh stands as a thin sheet over the cut ground and across the deck
   (after-river-side.png). The water reaches into banks that used to hide its edge. Also the track's green verges end
   as floating plates over the cut at each end of the deck.
+- **Two train lines ran through each other out of a station** [fixed] [high priority] (2026-10-31): Majeric
+  2026-10-31, snapshot 2026-10-31_22-33-05: two viaducts over the sea crossing with no bridge. Lines 261 and 262 left
+  one station on the same side, and 262 swung round across 261 318 m out, because they parted in the wrong order.
+  RailAlignment.Uncross now tries the orders lines leave a node in. Rebaked: 262 peels off inside 261, is 150 m
+  shorter, and the data shows no crossing. Awaiting Majeric's look.
+- **Ways laid on top of rivers hide the river** [bug] (Majeric, 2026-10-31): A lane or town way can follow the same
+  line as a river, because the plan keeps ways off rivers only at crossings. Worst: cell 6805, edge 4, about 80 m of
+  lane within 1.3 m of the river's middle. The way's seat raises the ground over the channel, so the river disappears
+  under it for that stretch. It's one of the 57 places in bug-ways-laid-along-rivers-overlapping: that bug's fix stops
+  the z-fighting but leaves these ways where they are. Decision for Majeric: leave them; move the ways off the river
+  in the plan, which changes lane routes and town streets and needs a bake from the lanes step on; or drop the river's
+  line so it runs beside them. Awaiting Majeric's decision.
+- **The fine ground's meshes leak every play session** [bug] (Claude's suggestion, 2026-11-01): Found 2026-11-01 by
+  reading the code: LayoutCellGround.MakeMesh marks every mesh DontSave, and OnDestroy only removes the holes, so
+  every piece alive at stop leaks a render and a collider mesh: about 130 meshes a session, 50-120 MB by calculation,
+  a third to a half of the editor's per-session growth. Fix, about 8 lines: destroy the pieces in fine and border in
+  OnDestroy, or drop DontSave as LayoutEdges and LayoutRivers do. See bug-the-editors-managed-heap-grows.
+- **Deep railway cuttings end in walls where their earthworks stop** [bug] (Claude's suggestion, 2026-11-01): Found
+  2026-11-01 checking the station benches. Where a cutting's sides reach MaxSides (30 m), the ground stops at a wall:
+  80 m at cell 16491, 24 m at 11673, 23 m at 8656 and 6957, 14 m at 14141. Not caused by the benches. Rail earthworks,
+  for trains. Not seen in game. 2026-11-01: the embankment bake moved these walls out, it didn't remove them: past the
+  bench's 45 m slope, 78 m high at cell 16491, 30 m at 11673, 19 m at 6957, 7 m at 14141, all 56 m from the line.
+  Beyond the platform strip they stay as they were.
+- **Fine ground swap throws KeyNotFoundException on a cell it hasn't made** [bug] (2026-11-01): Seen 42 times in
+  Editor.log, 2026-11-01, from the URP copy's editor (D:/Github/Heliopause-urp): LayoutCellGround.Swap, line 525,
+  Show(fine[c], true) with a cell that isn't in fine yet. The code is the same here, so it may happen in this project
+  too. A throw there leaves the swap half done. Not looked into.
+- **Partial bakes from the ground up drift: each one moves the rails and lakes a little** [bug] (Claude's suggestion,
+  2026-11-01): Found 2026-11-01 at the shared builder's step 0. Baking from 'clearing the old lanes and edits' twice
+  in a row gives different Corridors, Lakes, Ground Edits, Lanes, Streets, Way Seats, Claims and pack. Rail levels
+  read the lake surface (WorldCorridorsBaker RailLake) and WorldLakes.LowerToRailways lowers the lakes from the rail,
+  and Lakes.bytes keeps the lowering, so each bake starts from the last. From identical files a bake repeats exactly,
+  20 of 20. Not random. Not fixed: a full bake from the lakes step shouldn't drift, but hasn't been checked. For the
+  real-lake re-plan to settle.
 
 ### Fair Weather
 
@@ -2930,21 +3184,49 @@ The editor tools, the test suites, the to-do window, tidying.
   CelestialBodyGenerator.sphereGenerators, MeshBaker.jobsByMesh. Still best measured with
   Resources.FindObjectsOfTypeAll counts of Mesh/Texture before and after cycles. Left open 2026-10-30: the main
   editor, open since 29 October, had 46 GB committed when the system ran out of memory and the URP spike's editor
-  crashed. Restarting the editor clears it until the leak is found.
+  crashed. Restarting the editor clears it until the leak is found. 2026-11-01 (overnight research, nothing run;
+  write-up in the session notes, editor-memory-research.md): two separate problems, and the managed heap is the
+  smallest part. 1) Unity bug UUM-146734: a native audio assert floods the Console, 292 bytes kept per line, 87
+  million lines, and crashed the editor out of memory at 01:59 on 1 November. Fixed in 6000.3.22f1; we're on
+  6000.3.12f1. 2) Native objects outlive play: 0.14-0.19 GB and 300-500 objects a cycle, reload rising 9.3 to 12.7 s
+  through a run. Found: LayoutCellGround never frees its DontSave meshes (about 130 a session, 50-120 MB by
+  calculation), GeometryGraphRenderer's instanced material copies. The rest needs a 4-minute census, awaiting
+  Majeric's OK.
 - **TestSites' FlatClear can pick the sea floor** [bug] (2026-10-08): Placing near Harrowmere Viaduct (its valley is a
   sea inlet) put the ship and astronaut 8 m below sea level: FlatClear's spiral takes the first flat ground hit, even
   under water. Worked round by planning the ruin's visit point on dry rim ground; FlatClear itself should skip ground
   below the sea.
 - **python on PATH has no Pillow** [bug] (2026-10-27): python now resolves to C:\Python315, which lacks PIL: unity.py
   sheet fails. C:\Python313 has it.
-- **Test site moves don't stick: the ship ends up back near the start** [bug] (2026-10-28): Seen 2026-10-28 in an
-  agent's own play session started with unity.py play (the start in the shuttle): unity.py site layout-cell-15184
-  reported True on layout-cell-15184, but Ship.Main and the camera stayed over cell 10191, 6.4 km away, so the fine
-  ground and the lanes never rebuilt there. Earlier the same day site moves worked. Something (the shuttle start or
-  the berth?) puts the ship back.
 - **'Land on Tansyport Pad' is skipped: the old settlements are off** [bug] [low priority] (2026-10-30): 2026-10-30:
   the test can't run: OldSystems.Settlements is false, so SettlementStreamer is never made and no pads are planned. It
   now reports SKIP. Move it to a plan settlement's pad when those have them, or remove it.
+- **Unity's audio assert floods the Console until the editor runs out of memory** [bug] [high priority] (Claude's
+  suggestion, 2026-11-01): Found 2026-11-01 reading the crash at 01:59: 87 million lines of 'Access version should be
+  odd when acquiring lock' from audio::DualThreadManager::ControlUpdate, each kept in memory (292 bytes a line), until
+  'System out of memory'. Unity bug UUM-146734, affects 6000.3.0f1 to 6000.3.19f1, fixed in 6000.3.22f1. We're on
+  6000.3.12f1. Fix: upgrade the editor, which needs Majeric's OK for the download and a Library reimport. Until then,
+  restart the editor when Editor.log grows by gigabytes.
+  https://issuetracker.unity.com/issues/23329/crash-on-assertimplementation-when-audio-dual-thread-lock-version-is-even-on-acquire
+  2026-11-01: the flood began about 08:12:27 UTC, 13 minutes after the last agent work and not in play, so none of our
+  code was running. Windows logged the display turning off at 08:12:15 and 16 audio device changes at 08:12:25-27,
+  then Unity's two USB scans, then the flood. Likely trigger, not proven: the display sleeping removes its audio
+  devices under Unity's audio. A race: six earlier display-offs in two days had no flood. It's separate from the
+  steady growth: objects stayed at 51,224 throughout. Stopgap until the upgrade: keep the display awake while the
+  editor is left running, or close the editor overnight.
+- **csedit.py drops a file's UTF-8 BOM** [bug] (2026-11-01): tools/csedit.py reads with utf-8-sig and writes with
+  plain utf-8, so any file it edits loses its BOM: a stray first line in the diff, harmless to compiling. Found
+  applying the Bake Progress patch to a copy of CellPackBaker.cs. Fix: remember whether the file had one and write it
+  back.
+- **unity.py compile failed while another session was compiling, then passed on retry** [bug] (Claude's suggestion,
+  2026-11-01): Reported 2026-11-01 by the coordinator: the ships session's python tools/unity.py compile failed while
+  the tools session was compiling at the same moment, and passed on retry. Type-checks were clean both times. The
+  failure's message wasn't read, so the cause isn't known. The editor lock (EditorLock, Temp/editor.lock) should have
+  queued them, so this may be a gap in the lock. Things to check in tools/unity.py: whether both really held the lock
+  in turn (a call under 'locked' or with --mine skips the line), and what refresh() read when it failed: wait_compiled
+  reports failure from EditorUtility.scriptCompilationFailed, which covers whatever the editor last compiled, not only
+  this call's code, and confirm_refresh can time out. Next time, keep the printed error, or read the Editor log at
+  that moment.
 
 ### Performance
 
@@ -2982,11 +3264,45 @@ The editor tools, the test suites, the to-do window, tidying.
   measures dips, so it adds to the frames it reports.
 - **pad-tansyport test site can't place (flight.py's default)** [bug] (2026-10-30): Found by the URP spike,
   2026-10-30: SettlementStreamer doesn't exist in this world, so the site fails. See bug-tansyport-pad-test-stale.
+- **Looking straight up costs about 10,000 draw calls and 34 fps** [bug] (2026-10-31): Seen in the far-depth test,
+  2026-10-31, at elevator-base by day, 40 m above the astronaut, looking at the two bodies near the zenith:
+  9,400-10,300 draw calls, 6,400-6,800 SetPass, 22-25M counted triangles, 29 ms a frame, render thread 14 ms, against
+  3,200-3,600 draws and 19-20 ms looking at the ground from the same site. An empty sky should be the cheapest view.
+  Cause not looked at. Suspects: the camera's 40 m rise changing the streamers' reach, or something drawn with no cull
+  when the view points up. Read 2026-11-01, code only, not measured. The view was not an empty sky: the elevator site
+  was near noon, so the test camera looked close to the sun, with the twins, and by orbit sums Fair Weather (17-25
+  degrees off centre, 1,525 km) and probably Constant Companion in a 60 degree view. The jump came within seconds of
+  the camera moving, on top of a slow streaming climb. The far depth test bounds the far camera's shadow casters at
+  about 365 draws and 0.5M triangles a pass, so the far camera alone is unlikely to explain +5,500 draws and +13M
+  triangles: Fair Weather's far pieces perhaps 1,500-2,000 draws, the moon's tiles perhaps 400 draws and 6M triangles,
+  the rest unexplained. Needs one count of visible renderers by owner at the same view.
 
 ## Backlog: retired, won't do
 
 Items Majeric retired (the To-do window's Retire button, or `todo.py retire`), kept for the record.
 
+- **River water with no gaps, and a soft end at the sea** [won't do] (Majeric, 2026-11-01): Restart the game first.
+  Use unity.py site layout-cell-4419, in daylight. Follow the river up from the sea: the water should run unbroken,
+  with no grey stretch of bed and no straight cut across it, and it should fade out into the shore with no hard line
+  across the channel. Also worth a look: any other river where you remember a dry stretch, since the same fault could
+  hide water anywhere. See bug-river-water-gaps-at-mouth. Retired 2026-11-01: won't do. Not dropped: merged into
+  test-river-endings, which stays open awaiting Majeric's look, with this item's text in its notes.
+- **Two rivers joining at the shore, and mouths with nothing in the sea** [won't do] (Majeric, 2026-11-01): Restart
+  the game first. Use unity.py site layout-cell-10110, in daylight. Look at where the two rivers meet by the shore: no
+  dark box of water with straight sides, both rivers thinning away where they join, and no reeds or stones out in the
+  sea. At any other mouth, such as the bay in your 22:22 snapshot, the last stretch should have no stones on bare
+  ground and no reeds past the shoreline. Not part of this test: the stretch of missing water at cell 4330, which is
+  bug-river-water-gaps-at-mouth. See bug-rivers-join-at-mouth. Retired 2026-11-01: won't do. Not dropped: merged into
+  test-river-endings, which stays open awaiting Majeric's look, with this item's text in its notes.
+- **Cell Capture: a picture of a cell from above** [won't do] (Majeric, 2026-10-31): Majeric, 2026-10-31: 'Create an
+  independant camera debugging that can capture a voronoi's cell's content from above.' In play, open Heliopause >
+  Cell Capture, enter a cell number (the Cell Inspector gives them, or try 16925, a town by a river), and press
+  Capture. Your view should jump to straight above the cell with north at the top, wherever you were, while the
+  astronaut stays put. If it's dark there, the clock runs fast until it's day. A few seconds after that the window
+  shows a picture saved in Snapshots/Cells. Look for: the whole cell in frame, its ways and buildings built, daylight.
+  Then press Give the camera back: you should be back on the astronaut, standing where you were. Awaiting Majeric's
+  look. Replaced by test-cell-capture-f9: Majeric, 2026-10-31, the capture takes the player's own cell and works like
+  F8. The window is gone. Retired 2026-11-01: won't do. Replaced by test-cell-capture-f9; taken off the To test list.
 - **Junctions and crossings where ways meet** [won't do] (Claude's suggestion, 2026-10-04): See gn-way-junctions.
   Retired 2026-10-04: won't do. Not a framework gap: Way's Union already merges path junctions; crossings are content
   (gn-way-junctions). The missing piece is a curve-intersection node, now its own 1.0 sub-item.
@@ -3024,6 +3340,9 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- **Shuttle landing fix** [won't do] (2026-10-31): Changed 2026-10-31; try landing the shuttle. awaiting Majeric's
+  look Retired 2026-11-01: won't do. Not dropped: merged into test-shuttle-lands-and-stays, which stays open awaiting
+  Majeric's look, with this item's text in its notes.
 - **Move the fire extinguisher to the engineering station if fire becomes a mechanic** [low priority] (Majeric,
   2026-10-05): Majeric (2026-10-05): if we ever make fires a mechanic, move the extinguisher from the cockpit's
   starboard wall to the engineering station. It's built by FireExtinguisher in
@@ -3062,6 +3381,13 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   hands fix (2026-10-08): seated at a station, the Sitting clip's hands lie flat with straight fingers on the console
   (they were made to rest on the thighs). Natural enough, but a slight curl (a seated variant of Hands Relaxed in
   HandPoses) might read better.
+- **A safety floor under the planets, in case the astronaut ever falls through** [low priority] (Claude's suggestion,
+  2026-11-01): From the look at bug-falling-through-world (closed 2026-11-01; Majeric hasn't seen a fall lately).
+  Nothing catches a fall today: under the ground, the astronaut falls forever. Idea: a floor a little below the
+  planet's lowest ground (below rail bores and undersea tunnels too) that puts the astronaut back at their last safe
+  spot and saves a snapshot automatically, so any future fall leaves evidence. About 30 lines, in or beside
+  PlayerController. Related: LiftOntoNewGround in LayoutCellGround only lifts up to 10 m, with its ray starting 30 m
+  up. Changes player behaviour, so a check needs Majeric's OK; about 1 minute.
 
 ### Multiplayer
 
@@ -3080,6 +3406,15 @@ Playing together: the crew, the shared ship, the shared world.
 
 The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
 
+- **Moonlight and Ember through one second light** [won't do] (Majeric, 2026-10-31): Majeric, 2026-10-31: moons
+  reflect sunlight onto the planet, sometimes at night, and Ember should cast some light. Research done, nothing
+  built: real-number sums and three options in the rendering session's report. Recommended: the existing Ember light
+  points at whichever body lights the camera most, off by day, then a moon glint on the sea. Waiting on Majeric's
+  choice, and whether to allow an eye-adaptation setting, since the true brightness is only about 7/255 on grey
+  ground. Built 2026-10-31 (SecondLight.cs, SecondLightSettings, Heliopause > Night Light, the sea's glint; Ember's
+  own light removed). Compiled, code confirmed loaded, not seen running, nothing committed. Stays on through eclipses
+  until visible-eclipses. Awaiting Majeric's look Retired 2026-11-01: won't do. Not dropped: merged into
+  test-second-light, which stays open awaiting Majeric's look, with this item's text in its notes.
 - **LayeredGasGiantDesign would undo the gas giants' new colours** [low priority] (2026-10-08): Seen 2026-10-08: Tools
   > Apply Layered Gas Giant Design rebuilds every giant's cloud layers from Jupiter's and resets their colours, and it
   doesn't know the new haze absorption or band colour, so running it would bring back the white look. Update it to the
@@ -3111,6 +3446,22 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- **Rivers end cleanly at the sea** [won't do] (Majeric, 2026-10-31): A river's channel stops at the waterline at sea
+  level, widens over its last 30 m (by half its width and half again, 6 m a side at most), and its water and bed thin
+  away there. All 110 river mouths end at sea level; before, the water ran on under the sea, 21 m down at the worst
+  one looked at. Rail stands within 3 m of the last stretch at mouths 159 and 212. Bigger shaped mouths (gravel fans,
+  sandbars, estuaries) were not asked for. Awaiting Majeric's look. Retired 2026-11-01: won't do. Not dropped: merged
+  into test-river-endings, which stays open awaiting Majeric's look, with this item's text in its notes.
+- **Train caption shows the travel time** [won't do] (2026-10-31): Majeric 2026-10-31: provide a travel time estimate
+  for the destination. RailTrain.TimeLeft walks the rest of the run by Drive's rule, curves and braking included, plus
+  any reversals on the way, rounded up to 10 s. Shows only at the cab controls. Awaiting Majeric's look. Retired
+  2026-11-01: won't do. Not dropped: merged into test-train-travel-time, which stays open awaiting Majeric's look,
+  with this item's text in its notes.
+- **Lane and town edge path laid on the same line** [won't do] (Majeric, 2026-10-31): A lane running along a town's
+  edge path was laid at the same height over it, so tan earth and white paving showed through each other in patches
+  (snapshot 2026-10-31 22:50, cells 7617 and 7761). The cell plans now lay no lane where a town way has the same two
+  ends: the town's way stays and the lane's network carries on along it. 152 lanes on Humble Abode. Awaiting Majeric's
+  look. Retired 2026-10-31: won't do. Duplicate of bug-lane-on-town-edge-path, which holds the fix.
 - **A river's spring sits on the railway by the elevator base** [won't do] (2026-10-28): Seen 2026-10-28 at the level
   crossing in cell 10191 by the elevator base: a river starts on the railway line, and its spring's cap of rocks lies
   on the lane's level crossing. A spring should be kept off other claims (railways, lanes), or the river's head walked
@@ -3206,6 +3557,21 @@ The home planet: the wild, the towns, the space elevator.
 - **Woods: sparse ground cover** (2026-10-31): Majeric asked 2026-10-31 whether ground cover is needed; recommended
   yes, sparse: drifts of ferns or bluebells in the shade, not a carpet, instanced. The first woods keep clear floors,
   see also woods-rides-and-floors.
+- **Railways: a flyover where two lines truly cross** (2026-10-31): NodeKind.GradeCrossing says one line is bridged
+  over the other, but nothing lifts either line. Heights are fitted without knowing about crossings. Humble Abode's
+  report shows none today, partly because its 300 m throat rule hides crossings near stations.
+
+### Fair Weather
+
+The ring habitat's garden city.
+
+- **Fair Weather: surface cleared for the new landscaping model** [won't do] (Majeric, 2026-10-31): Majeric,
+  2026-10-31: "Keep the land and lakes for fairweather. Just the surface landscaping." SurfaceClear
+  (Editor/Generation) rewrote the generator's output: buildings, props, trees, plots, crops, painted paths and all
+  ways but the tram's gone (350 routes to 65). Height grid unchanged, canal lamps, falls, stations, 8 roof pads and
+  the river's paved band kept. Don't run Networks or above in the old generator: it brings the old surface back. Five
+  cat rescue hints still name old places. Awaiting Majeric's look Retired 2026-11-01: won't do. Not dropped: merged
+  into test-fw-surface-clear, which stays open awaiting Majeric's look, with this item's text in its notes.
 
 ### Cats
 
@@ -3265,6 +3631,29 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ### Performance
 
+- **Lane trees and signposts drawn instanced** [won't do] (Majeric, 2026-11-01): Majeric, 2026-11-01, research item 4.
+  LayoutEdges' trees and signposts are now kinds in LayoutTiles (AddKit), drawn instanced in lists instead of one
+  pooled object each; colliders stay pooled objects, for the kinds that have any (no tree or signpost graph shows
+  one). Tiles and features now stop at 600 m, cast only within 150 m, and dissolve in as tiles do. Also keeps only a
+  graph's near level. Landscaping's way key in LayoutEdges is untouched. Type-checked, not compiled in the editor, not
+  seen. Awaiting Majeric's look Retired 2026-11-01: won't do. Not dropped: merged into test-instanced-trees, which
+  stays open awaiting Majeric's look, with this item's text in its notes.
+- **Sun shadow cull distances per layer** [won't do] (Majeric, 2026-11-01): Majeric, 2026-11-01, research item 2.
+  Light.layerShadowCullDistances on the sun: Near Detail casts to 40 m, Landscape to 70 m, against 90 m for everything
+  else. Only reaches GameObject renderers on those layers: river rocks, and merged walls and hedges. A merged cell
+  casts or doesn't as one piece, so a cell's shadows can drop out together. Type-checked, not compiled in the editor,
+  not seen. Awaiting Majeric's look Retired 2026-11-01: won't do. Not dropped: merged into test-reach-and-shadows,
+  which stays open awaiting Majeric's look, with this item's text in its notes.
+- **Reach per layer: near detail and landscape drop out by distance** [won't do] (Majeric, 2026-11-01): Majeric,
+  2026-11-01, from perf-60fps-research.md item 1. Two new layers (ReachLayers: Near Detail 20, Landscape 21),
+  spherical layer cull distances on both cameras of the split and on review copies: a river's grass, gravel and rocks
+  to 250 m; a cell's merged lanes, walls and hedges to 600 m. Only renderers with no collider moved, because
+  walkableMask and groundedMask read a collider's layer. The sun's two lights have a saved culling mask of 1847, which
+  would have left these layers unlit, so SunShadowCaster adds them at run time. The ring, elevator, planets, cabin,
+  settlements, railways and river water stay on their old layers. The research's numbers predate edges and rivers
+  being cut to a 300 m reach, so the gain is smaller than it says, mostly from the air. Type-checked, not compiled in
+  the editor, not seen. Awaiting Majeric's look Retired 2026-11-01: won't do. Not dropped: merged into
+  test-reach-and-shadows, which stays open awaiting Majeric's look, with this item's text in its notes.
 - **Prepare for a move to URP** [won't do] [low priority] (Majeric, 2026-10-28): Majeric, 2026-10-28: how do we
   prepare for a URP change? (New shaders and code already follow the 'Ready for URP' rule in CLAUDE.md.) Steps: 1)
   inventory every shader, overlay effect (OnRenderImage) and built-in-only camera hook, with a size for each; 2) move
@@ -3273,33 +3662,56 @@ The editor tools, the test suites, the to-do window, tidying.
   a material and its inputs, so each becomes one URP renderer feature; 4) reference pictures at the standard test
   sites (ground, Fair Weather, cabin, space; day and night) to check a port against; 5) a small URP trial on a branch
   with one simple scene to measure the real gain first. See docs/perf-tricks.md item 17.
-- **Try dropping the built-in pipeline's second depth pass** (2026-10-30): Idea from the URP spike, 2026-10-30
+- **Try dropping the built-in pipeline's second depth pass** [look] (2026-10-30): Idea from the URP spike, 2026-10-30
   (docs/urp-spike.md on branch urp-spike): URP's draw calls fell about 3.5x, likely because it copies depth instead of
   redrawing the scene (unmeasured). Cheap to try on the built-in pipeline, and it may hold much of the gain.
-- **URP port leftovers (on branch urp-spike)** (2026-10-30): From the shader audit, 2026-10-31: delete the unused
-  shaders (Hidden/Test, Unlit/Copy, Unlit/Phase, Unlit/Sun, AsteroidNearLit.cginc); CabinFlood and SunInterior still
-  use OnRenderImage and need passes in CameraSplitFeature; remove BloomEffect, FXAATest and their assets; Majeric to
-  look at asteroid shadows, the stars' sky mask, moons' normals, the ring's ground and crops, window and bounce light;
-  retune lamps; DepthNormals passes if SSAO moves to that source. *2026-10-30:* 2026-10-31, from the look test: clouds
-  draw a grey or white sheet near the ground on URP; find the editor's main-thread cost at Teakside (20-35 ms, not
-  lights or effects); Forward+ draws at most 256 lights per camera, so decide how to handle more town lights; grass
-  under lamps goes yellow-green; the sun fade at night in SunShadowCaster is a spike patch; check whether the built-in
-  has the same night sun leak. *2026-10-30:* 2026-10-31, from the validator: 23 shaders compile with SRP Batcher
-  verdicts (Temp/shader-validate.txt in the worktree; ShaderValidate and PinkScan on the branch). Left: Planet Rings'
-  _Opacity outside the cbuffer; a runtime-material pink scan; magenta path flecks (source unknown); render pass per
-  space; clouds' sheet; shadows from FoldFarSunShadowCaster unseen in play. *2026-10-30:* 2026-10-31: Majeric: Lague's
-  atmospheric scattering isn't working on URP; with the clouds agent. Volumetric clouds and gas giants too. SSAO off.
-  *2026-10-30:* 2026-10-31: clouds, gas giants and the atmosphere fixed on urp-spike (eeacf2e, d0f7fd9, b2f2f64).
-  Left: grain in dense giant haze; stepped terrain edges against clouds at half resolution (bilateral upscale); a pale
-  ring on Humble Abode from orbit; the elevator drawn as a dark bar from orbit; captures show stars by day
-  (SceneCapture's camera copy lacks the star fade); stray _screenCopy in CameraSplitFeature; Game view 28-54 ms on the
-  HUD, the march only 1-4 ms. *2026-10-30:* 2026-10-31, glass fixed on urp-spike (53f9046, UrpMaterials): left: the
-  ship's cockpit windows from the seat (their renderers report absurd bounds); whether Fair Weather's glass was meant
-  to be see-through; _Glossiness to _Smoothness in AnimationSheet and LandscapeBuilder; glass gets no atmosphere haze
-  at long range.
+  2026-10-31, from reading and research, not measured: the near camera's depth pass can't go. Unity builds the sun's
+  cascaded shadows from it (screen-space shadows), so it runs whether we ask or not while shadows are on; keeping
+  cascades without it isn't possible (TierSettings.cascadedShadowMaps false means one shadow map, and the effects
+  would need a depth copy with MSAA off). URP escapes this because it samples cascades directly. Only the far camera's
+  pass can go. Patch prepared: the far camera reads its own depth buffer, MSAA off for it,
+  CameraSplit.FarDepthFromBuffer to compare; AsteroidBeltGlow reads last frame's _FarEyeDepth. Gain unknown until
+  counted. *2026-10-31:* Far camera change applied and compiled (scripts and both shaders clean), not committed, not
+  yet seen working: awaiting Majeric's look Test 2026-10-31 (200 s, elevator-base, day, editor, world still building):
+  looking at the ground no clear change (3,518 draws on against about 3,470 either side off; GPU 9.7 on, 9.1 off,
+  noise). Looking straight up: about 365 draws fewer of 10,090 (3.6%), 0.5M triangles fewer of 24.2M, GPU 13.3 on
+  against 14.4 off, main thread unchanged. The shots missed: narrow view of a blue day sky, no planet shows, so
+  reading the depth correctly is NOT proven. Awaiting Majeric's look at a distant planet from orbit or at night.
+  *2026-11-01:* Retired from the list, but the far camera's change is in the code (commit 91d9f45), and it's still to
+  be seen: test-far-depth-planets is the open check.
+- **URP port leftovers (on branch urp-spike)** [low priority] (2026-10-30): From the shader audit, 2026-10-31: delete
+  the unused shaders (Hidden/Test, Unlit/Copy, Unlit/Phase, Unlit/Sun, AsteroidNearLit.cginc); CabinFlood and
+  SunInterior still use OnRenderImage and need passes in CameraSplitFeature; remove BloomEffect, FXAATest and their
+  assets; Majeric to look at asteroid shadows, the stars' sky mask, moons' normals, the ring's ground and crops,
+  window and bounce light; retune lamps; DepthNormals passes if SSAO moves to that source. *2026-10-30:* 2026-10-31,
+  from the look test: clouds draw a grey or white sheet near the ground on URP; find the editor's main-thread cost at
+  Teakside (20-35 ms, not lights or effects); Forward+ draws at most 256 lights per camera, so decide how to handle
+  more town lights; grass under lamps goes yellow-green; the sun fade at night in SunShadowCaster is a spike patch;
+  check whether the built-in has the same night sun leak. *2026-10-30:* 2026-10-31, from the validator: 23 shaders
+  compile with SRP Batcher verdicts (Temp/shader-validate.txt in the worktree; ShaderValidate and PinkScan on the
+  branch). Left: Planet Rings' _Opacity outside the cbuffer; a runtime-material pink scan; magenta path flecks (source
+  unknown); render pass per space; clouds' sheet; shadows from FoldFarSunShadowCaster unseen in play. *2026-10-30:*
+  2026-10-31: Majeric: Lague's atmospheric scattering isn't working on URP; with the clouds agent. Volumetric clouds
+  and gas giants too. SSAO off. *2026-10-30:* 2026-10-31: clouds, gas giants and the atmosphere fixed on urp-spike
+  (eeacf2e, d0f7fd9, b2f2f64). Left: grain in dense giant haze; stepped terrain edges against clouds at half
+  resolution (bilateral upscale); a pale ring on Humble Abode from orbit; the elevator drawn as a dark bar from orbit;
+  captures show stars by day (SceneCapture's camera copy lacks the star fade); stray _screenCopy in
+  CameraSplitFeature; Game view 28-54 ms on the HUD, the march only 1-4 ms. *2026-10-30:* 2026-10-31, glass fixed on
+  urp-spike (53f9046, UrpMaterials): left: the ship's cockpit windows from the seat (their renderers report absurd
+  bounds); whether Fair Weather's glass was meant to be see-through; _Glossiness to _Smoothness in AnimationSheet and
+  LandscapeBuilder; glass gets no atmosphere haze at long range. Majeric's decision, 2026-10-31: stay on the built-in
+  pipeline for now. The Ready for URP rule stays, and urp-spike stays as a reference. Reasoning: urp-evaluation.md in
+  the side-session notes folder (session local_b377da50-dcab-4f83-911d-ac324523577c).
 
 ## Done
 
+- 2026-11-01: **Fair Weather in the World Layout window (ring grid)** (Majeric, 2026-11-01): Open Heliopause > World
+  Layout and pick Fair Weather in the Body list. Look for: only the ground panel shows; the grid line says a strip
+  round the ring; the height map is a long strip with the canal along the middle and the hills, peaks and lakes where
+  you know them; pointing at it reads degrees round, metres across and the height. Press Rebuild the map only, then
+  Bake heights and map: each should finish in a few seconds. Then pick Humble Abode: it should look exactly as before,
+  with all its panels. Awaiting Majeric's look Majeric checked it 2026-11-01: "Works" Done 2026-11-01: Majeric's check
+  of 2026-11-01 ("Works"); taken off the To test list.
 - 2026-10-31: **Magenta dots among the stars behind the loading screen in a build** (2026-10-31): Seen in a Windows
   build's loading screen; individual stars, not all. Not compared with the editor, and not seen in game. Could be real
   star colours. Done 2026-10-31: Not a bug: Majeric, 2026-10-31: the dots come from an early-game screen capture of a
@@ -4794,6 +5206,48 @@ The editor tools, the test suites, the to-do window, tidying.
 
 The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
 
+- 2026-10-31: **Geometry graph XML interchange with Ada3D** (Majeric, 2026-10-11): Assets > Geometry Nodes > Export as
+  XML… / Import XML… (Assets/Scripts/GeometryNodes/Editor/GeometryGraphXml.cs): the shared XML file Ada3D also reads
+  and writes, in Unity's frame. Built from Ada3D's side (format: Ada3D/GEOMETRY_NODES_UNITY_COMPAT.md, 'The shared
+  file'). Type-checked with tools/typecheck.py; not yet run in the editor: export a graph, import it back, compare.
+  Awaiting Majeric's look. Done 2026-10-31: Verified by Majeric in the To-do window
+- 2026-10-31: **Stylized Autumn: Shahriyar Shahrabi's Blender scene rebuilt 1:1 in Geometry Nodes** (2026-10-04):
+  Assets/GeometryNodes/Stylized Autumn/ (graphs, scene, shader, materials); builder code
+  Assets/Scripts/GeometryNodes/Editor/StylizedAutumn/; menu Tools > Geometry Nodes > Create Stylized Autumn. Blender
+  groups ported node for node; new nodes Subdivision Surface, Extrude Edges, Mesh From Text, Value List, Curve
+  Tangent, Radius, Duplicate Elements, Split to Instances, Color Ramp; lit shader porting Blender's noise groups under
+  a real sun. Still guesses: Value nodes and RGB/Float curves the export missed (run scratchpad values-all.py in
+  Blender). Rock bodies too dark. Awaiting Majeric's look. Packaged and removed from the project for copyright reasons
+  (the Blender scene has no licence; Majeric, 2026-10-04): C:\Users\Jeremy
+  Denton\Desktop\GeometryNodes-Stylized-Scene-Generator-Autumn\Heliopause Stylized Autumn.unitypackage (64 files:
+  graphs, scene, shader, materials, builder code, tests). The new generic nodes and engine fixes stay; their tests
+  moved to Assets/Scripts/GeometryNodes/Editor/GeometryBlenderPortTests.cs. Done 2026-10-31: Verified by Majeric in
+  the To-do window
+- 2026-10-31: **Graph window: double-click a group to open it, Back and a trail of graphs** (Majeric, 2026-10-04):
+  Majeric, 2026-10-04: 'double clicking on a group should open the group. There should be a back button in the top bar
+  that lets me go back to the previous graph that I was just editing. (Need to figure out better navigation between
+  graphs and subgraphs)'. Built in GeometryGraphWindow: double-clicking the title of a Node Group, For Each Region or
+  Repeat opens the graph inside it; the toolbar has a Back button and a trail (each outer graph a button to jump
+  straight back to it, then the group's label in bold); opening a graph from outside (the field, an asset) starts a
+  fresh trail; the trail survives a recompile. Checked by eval: Fence Grouped, into Fence Post, Back to Fence Grouped.
+  Ideas for later: Ctrl+click or a menu to open a group in a second window; a key for Back. Awaiting Majeric's look.
+  Done 2026-10-31: Verified by Majeric in the To-do window
+- 2026-10-31: **Join Geometry grows an input for each one linked** (Majeric, 2026-10-04): Majeric, 2026-10-04: 'Can we
+  make Join Geometry to be exactly one inputs larger than the number of geometries already connected to it? (basically
+  it dynamically resizes)'. Built: Join Geometry's inputs are the linked ones plus one spare (no limit of eight);
+  linking into the spare adds the next, and taking a link out closes the gap (the rest renumber, Geometry 1..n).
+  Graphs built in code may link any Geometry n. Test JoinGeometryGrowsAnInputForEachLinked (ten cubes joined, a gap
+  closed); the whole Geometry Nodes suite passes (327). Awaiting Majeric's look. Done 2026-10-31: Verified by Majeric
+  in the To-do window
+- 2026-10-31: **Geometry Nodes Workshop: a scene and window to make and show graphs** (Majeric, 2026-10-04): Majeric,
+  2026-10-04: 'build me a little editor workshop in Unity ... where I can create and display graphs' ('it's
+  specifically for the Heliopause game'). Built: Tools > Geometry Nodes > Workshop
+  (Assets/Scripts/Game/GeometryNodes/Editor/GeometryNodesWorkshop.cs) opens Assets/Scenes/GeometryNodesWorkshop.unity
+  (made the first time: a real sun, the Building Workshop's floor, a camera, a Workbench renderer at the origin) and
+  its window: pick any graph to show on the bench, New graph... (an asset in Assets/GeometryNodes/Workshop with its
+  Group Input and Output, put on the bench and opened in the graph window), Edit, Rebuild, Frame, and the sun's height
+  and turn. Checked: the scene is made and the Fence example builds on the bench (536 triangles). Awaiting Majeric's
+  look. Done 2026-10-31: Verified by Majeric in the To-do window
 - 2026-10-29: [awaiting your look] **Civic, Homes and Town RenderSheet resave their graphs** (2026-10-22):
   CivicGraphs/HomesGraphs/TownGraphs.RenderSheet call CreateAll(), which rewrites the saved assets just to render a
   sheet; they should load the saved graphs or build with save: false like CityGraphs. World/Kit/Editor/KitSheet
@@ -5483,6 +5937,86 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- 2026-11-01: [awaiting your look] **Parked shuttle jumps about 5 m off its place for one frame, every 2 to 3 s**
+  (2026-11-01): Read from the running game, 2026-11-01, shuttle parked (kinematic) on Cell 10424: for one frame,
+  rigidbody and transform both sit about 5 m from their place against the planet (3.4 m of it in height, the rest
+  sideways, about one physics step of the planet's motion), then back. 18 in 60 s. Not on the origin shift's frames.
+  Could be what Majeric describes: 'it kind of teleports and drops repeatedly'. Cause not found; it might be how it
+  was read. Recorded only while parked, not while landing. 2026-11-01: cause proved, fixed in
+  LayoutCellGround.LiftOntoNewGround: 18 of 18 recorded jumps were within 38 ms of a fine-ground swap (refresh.log
+  runs on unscaled time, 68 s ahead of game time here). Each swap lifted ships by the error in world-aligned bounds,
+  measured against the ground under the craft's middle. Now each collider's own lowest point is held against the
+  ground under it, 10 cm or more sunk before a lift, and held (kinematic) bodies are left alone. Type-checked only,
+  Unity closed: needs an editor compile. Awaiting Majeric's look (test-shuttle-lands-and-stays)
+- 2026-11-01: **Shuttle: the astronaut gets stuck in the iris doorway boarding** (2026-10-06): Majeric (2026-10-06,
+  screenshot): stuck in the doorway at the iris boarding up the stair, leaning. Not reproduced: the new physics test
+  'Walk up the shuttle's stair into its cabin' walks straight in from behind at the start's berth and passes, with or
+  without the threshold deepened to the high step (kept deepened). Asked Majeric how they approached, where it caught,
+  and where the shuttle was. 2026-10-08 (bug-fixer): likely the step-up: walking into a ledge it lifted by the whole
+  0.6 m step whatever the ledge, with the shuttle's transom 2.21 m over its threshold for a 2 m astronaut, so a step
+  at the doorway could put the head into the transom. Now it lifts by the ledge's measured height plus 5 cm, capped by
+  the room overhead, timed by the gravity felt there. The stair test ('Walk up the shuttle's stair into its cabin')
+  passes. Majeric: does boarding up the stair still catch at the iris? 2026-11-01: not the same cause: parked, the
+  stair is out and the floor is continuous on the centre line (threshold to high step, 0.23 m risers, 21 cm headroom
+  over the threshold). Possible cause, unconfirmed: the stair is 0.8 m wide under a 2.2 m door. Beside it the
+  astronaut can't climb (the threshold is 0.69 m up, over the 0.6 m step limit) and stops against the belly with the
+  head in the doorway. Asked Majeric via the coordinator whether they were beside the stair; if so the fix is a wider
+  stair, which changes the model. Done 2026-11-01: Majeric, 2026-11-01: 'Stairs aren't a problem on the shuttle
+  anymore.' Closed with no change; no wider stair.
+- 2026-11-01: [awaiting your look] **Shuttle docked: the astronaut sticks at the iris ring walking into the port's
+  collar** (2026-10-06): 2026-10-06, physics test 'Dock the shuttle through the airlock': capture, latch, the
+  shuttle's cabin breathing station air all pass, but walking out the astronaut stops just inside the iris ring
+  (shuttle space z -5.2, 3.6 m short of the collar), touching COL_Threshold (normal up) and the port's Collar (normal
+  y -0.55: something overhead or a lip); it passed twice earlier the same night and failed the last two runs. Also
+  found and fixed on the way: docked, the boarding stair hung inside the collar and the astronaut stuck on its steps
+  going back (now ShuttleStair: out only while parked on the ground, a live Stair Out input). Next: compare the port's
+  collar floor and lip (1.15 m under its line, made for the jalopy's 1.3 m iris) with the shuttle's sill (1.1 m under
+  the iris centre) and the capsule's clearance; the shuttle's iris is 2.2 m for a 2 m capsule. 2026-10-08: rerun of
+  'Dock the shuttle through the airlock' (docks and latches fine, cabin air right): walking out, the astronaut now
+  wedges in the doorway at shuttle z -4.6, touching COL_Threshold (normal up 0.9) and, overhead, COL_Transom_Top
+  (-0.86) and COL_Roof_Aft (-1.00). The doorway gives 2.21 m from the threshold's top (0.69) to the transom's
+  underside (2.90), the capsule is 2.0 m. Suspect the step-up: PlayerController lifts by the full stepHeight (0.6 m,
+  sqrt(2*10*0.6) up) whatever the ledge's real height, so a 9 cm threshold pops the head into the transom and it
+  wedges there. Next: measure the capsule's bottom and top against the doorway at the stuck moment; if confirmed, lift
+  only the ledge's measured height plus a margin, capped by the headroom (IsStep can ray down onto the ledge's top),
+  then run the stair, ladder and shuttle tests. 2026-10-08 (bug-fixer), part fixed, part not. Measured: the gravity
+  felt at the elevator's top station is 0.53 m/s² (the planet's spin cancels most of its pull), but the step-up was
+  timed for 10 m/s² and lifted by the whole 0.6 m step whatever the ledge: 3.5 m/s up there would fly the astronaut
+  about 11 m. Fixed in PlayerController: it measures the gravity felt on the ground stood on (the bodies' pull less
+  the ground's own acceleration, smoothed), and IsStep measures the ledge's real height and the room overhead (here
+  and over the ledge) and lifts by the ledge plus 5 cm, no more than the room allows. With it the four step tests
+  passed together once (walk-out and ladder, the jalopy's airlock, the shuttle's airlock, the shuttle's stair; and the
+  monorail). Still failing, about 4 runs in 5, two other ways: (1) standing up from the pilot's seat (seat point at y
+  1.91, floor COL_Belly at 0.73), the astronaut falls without any contact through the floor's surface and only touches
+  COL_Belly 24 cm down (centre 1.49 instead of 1.73), then at the doorway drops out under the shuttle; the first step
+  after standing up reports a contact with the planet's Terrain Mesh (8 km below) and the controller then reads
+  'ground' and pushes down at groundPush 0.5 m/s; (2) on the floor, it stops at shuttle z -4.3 against COL_Threshold
+  with a horizontal normal (the threshold's top is 0.69, under the floor) and COL_Engine_Left, 4.5 m short. Both look
+  like the shuttle's colliders being met somewhere other than where its physics pose puts them (the same family as the
+  elevator rider's shove: everything here moves at the station's orbital speed). The airlock test now notes the
+  stand-up's heights and contacts when it ends sunk, the path through the doorway, and checks the head stays under the
+  transom and the feet don't sink (new checks). Next: log the shuttle's collider poses (Physics.SyncTransforms,
+  collider.bounds against rb.position) at the stand-up and at the stuck spot; and stop the spurious Terrain Mesh
+  contact from counting as ground. 2026-11-01: cause found from the code, the walk out (test-shuttle-dock-walk). With
+  the stair folded away docked, the port's tongue stops at shuttle z -5.42 and the threshold at -5.1: a 0.32 m gap
+  under a 0.6 m capsule, exactly where it stuck at z -5.2. The feet sag in and meet the tongue's 13 cm edge. Folding
+  the stair away on 2026-10-06 is what opened the gap, which is why it passed earlier that night. COL_Dock_Sill now
+  fills it while anchored (ShuttleStair). The later failures in this item start from the stand-up sink, a separate
+  bug: bug-shuttle-standup-sink. Awaiting Majeric's look
+- 2026-10-31: **Shuttle graph reorganised into named parts** (2026-10-11): ShuttleGraph builds every part as its own
+  node group (Part helper, as the jalopy's): top level 16 nodes (Hull, Canopy, Cabin Lining, Wings, Engines, Light
+  Strips, Iris Door, Cabin, Legs, Boarding Stair), nested down to Cowl and Intake, Pilot Console > Left Panel, each
+  stair section; largest graph 24 nodes (was one flat graph). Bake identical vertex for vertex per material; 17 moving
+  pieces. Each part now bakes as its own named child (25 to 42 meshes in the model, a few more draw calls). Awaiting
+  Majeric's look. Done 2026-10-31: Verified by Majeric in the To-do window
+- 2026-10-31: **Seats you can aim at: look at a station's seat and press F to sit** (Majeric, 2026-10-05): Majeric
+  (2026-10-05): 'For the stations, Make the seats selectable so that you can enter the station that way. (it avoid the
+  issue of having to get around the chairs, which can be irritating.)' Stations are entered by walking into their
+  trigger zones (ShipStation, an Interactable); aiming at the seat itself should offer it. *2026-10-05:* Done: look at
+  a seat's chair (pilot's or a station's) from up to 3.5 m, nothing solid between, and F sits you there
+  (Interactable.ChairLookedAt; ShipStation.SeatPoint). Tests: 'Sit at a station by looking at its chair' (new) and
+  'Sit at and leave each station' pass. Awaiting Majeric's look. Done 2026-10-31: Verified by Majeric in the To-do
+  window
 - 2026-10-30: [awaiting your look] **Turning on the player's flashlight changes the brightness of the ship's lights**
   (Majeric, 2026-10-30): Majeric, 2026-10-30. Cause: Flashlight is ForcePixel, so it takes one of the 4 per-pixel
   slots each object gets (pixelLightCount 4, quality 5); ShipLights' lamps are Auto unless the ship is piloted, so one
@@ -5773,6 +6307,25 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
 
 Playing together: the crew, the shared ship, the shared world.
 
+- 2026-10-31: **Voice chat between the crew (UniVoice over FishNet)** (Majeric, 2026-10-04): Majeric, 2026-10-04:
+  'Let's add voice' (UniVoice 4.12, which they installed: UniMic for the microphone, Concentus for Opus). Built:
+  CrewVoice (Assets/Scripts/Game/Multiplayer/CrewVoice.cs), one object for the whole run, made with the network
+  manager so it lives through the lobby, menus, pause and loading (Majeric: 'One thing that I've always hated about
+  multiplayer games is that you can't continue to talk when the game level is loading'). Hold B to talk ('Talking to
+  the crew' above the message bar); the microphone records only while connected. A voice plays from the crewmate's
+  head when you share the cabin, otherwise over the suit radio (flat, any distance, 300-3400 Hz band); the Voice
+  volume in Settings sets it. Network test 'Voice: the voice chat joins with the game' passes (the host joins, hears
+  both bots). Not heard by anyone yet: needs two real players (a friend over Steam, or Multiplayer Play Mode's Player
+  2). Next: the talking mark on the loading screen and over crewmates, mute per player in the lobby, a microphone
+  choice and push-to-talk key in Settings, measuring launch hitches (voices break up during long main-thread stalls).
+  Awaiting Majeric's look. 2026-10-04, tested with a meow (Majeric: 'Can you send the cat mew instead of a tone?'):
+  network test 'Voice: a bot's meow reaches the host as it was said' (bash tools/network-tests.sh meow). The crew bot
+  sends Kerzoven's soft meow as 60 ms Opus frames in UniVoice's own message format; all 41 frames arrive, the first
+  within about 200 ms, what the host hears matches the same frames decoded locally sample for sample (1.000), the
+  host's player plays, and muting stops it (0 frames). The codec itself softens the meow's sharpest clicks (peaks 0.84
+  to about 0.32; loudness correlation 0.73 against the original): Temp/voice-sent.wav and Temp/voice-received.wav are
+  saved each run for Majeric to listen to. Once, a run reported 'passed 0' without running the test; the next run was
+  fine. Done 2026-10-31: Verified by Majeric in the To-do window
 - 2026-10-29: [awaiting your look] **CrewVoice logs 'NetworkManager not found' every frame** (2026-10-08): 2026-10-08:
   with no FishNet NetworkManager in the scene, CrewVoice.Update (Assets/Scripts/Game/Multiplayer/CrewVoice.cs:72)
   calls InstanceFinder.NetworkManager, which logs 'NetworkManager not found in any open scenes' with a stack trace
@@ -5920,6 +6473,31 @@ Playing together: the crew, the shared ship, the shared world.
 
 The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
 
+- 2026-10-31: **Planet Workshop: turn any body under the mouse** (Majeric, 2026-10-20): Majeric: "a control that
+  allows me to rotate Humble Abode up and down with the mouse or asdwqe and the mouse wheel zooms in and out. shift
+  moves in and out faster", and then every celestial body selectable bar Fair Weather. Extended the existing Planet
+  Workshop scene rather than building a new one. Drag with either mouse button turns the planet; W A S D turn it from
+  the keyboard (what a drag does, eased in and out), Q and E pull out and push in; the wheel zooms in proportion to
+  altitude; Shift makes turning and zooming five times faster and never moves the sun by itself. The system's bodies
+  are listed down the right of the play view and can be clicked, [ ] still step through them, and the keys are written
+  in the corner (H hides them). The scene opens on LargeSolarSystem / Humble Abode. Fair Weather is not a celestial
+  body so it never appears; the large system's sun is a plain material sphere with no settings, so it has nothing to
+  show in the workshop either. awaiting Majeric's look Second piece (2026-10-21): the point is seeing Humble Abode's
+  decorations, not just turning the globe. The wild, settlements and ruins install themselves at scene load on a
+  CelestialBody called Humble Abode carrying a PlanetRotation, and stream round Camera.main; the workshop's planet had
+  no PlanetRotation, so the workshop showed a bare globe. It now carries one (switched off, so the workshop's own R
+  still does the turning), and the workshop hands the wild Fair Weather's prototype library
+  (Assets/Generated/FairWeather/Prototypes.asset) - without it the wild switches itself off, which is why nothing
+  grew. Zoom is now measured from the land, not the sea, and goes down to 1.7 m, so the view can stand among the
+  trees. Verified: 647 cells, 6,317 instances, 315k triangles at 300 m over woodland; 459 instances at 25 m. Streamers
+  are put away when another body is on the stand. awaiting Majeric's look The workshop is usable for reviewing the
+  surface now (2026-10-21): the planet stands on the celestial bodies' layer, so the sun lights it. Woodland, the
+  space elevator and its pad, the Harrowmere Viaduct and the Cape Stillwater coast all render from 45 to 500 m
+  (workshop-content.png). Two things still rough: settlements and their pads never build there
+  (bug-settlements-do-not-build-in, cause now noted on that item), and the sun shines about 40 per cent too bright
+  (bug-planet-workshop-the-sun-lights). Saving the scene with the layer fix also put Humble Abode itself back on the
+  stand in place of the Humble Abode Tectonic copy, and wrote the new control fields, which had never been saved. Done
+  2026-10-31: Verified by Majeric in the To-do window
 - 2026-10-30: [awaiting your look] **Planet Workshop: switching to another body and back leaves the planet's water and
   sky wrong** (2026-10-21): In play mode, picking another body (Fiery Twin) and then Humble Abode again leaves Humble
   Abode's land drawn as if it were under the sea - dark teal over the hills - and the sky black with stars, no
@@ -6046,6 +6624,269 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-01: [awaiting your look] **Most station cells are levelled to an old height, not their track** (2026-11-01):
+  Measured 2026-11-01. WorldStreets levels a station's cell to routes.StationLevels, the height from routing, but
+  RailAlignment.FitHeights sets the track's height later and nothing updates the stored one. 34 of 42 stations differ
+  by over 1 m, 10 by over 10 m, worst 21 m (cell 12665: stored 72.4, track 93.3); 18 stand above their track and 16
+  below. Cell 8725, from landscaping: stored 241.3, track 226.9. So the cell's ground is a flat bench up to 18.5 m
+  above the rails, leaving the station in a trench, or up to 21 m below them. The bed itself stays clear: no surface
+  rail point has ground over 0.3 m above it. Fix would be to take the level from the track at the station's meeting,
+  except Central Station, where the stored 178.3 is the base's floor. Needs a bake and landscaping's WorldStreets.cs.
+  From landscaping, 2026-11-01. Station cell 12536 has a live case of the lake bug: its bench is at 344.3 m, under a
+  lake at 347.6 m with 37 wet corners; the track is at 349.6 m. Taking the level from the track would clear it: no
+  station cell's lake then stands above its bench (12 cells checked). Watch out: a bench is the whole cell with banks
+  only 4 m wide, so dropping a cell up to 21 m to its track could leave a cliff round it, where today the trench runs
+  along the line. Built 2026-11-01, Majeric's option 1: every station but Central gets a strip along the line at the
+  track's level, 28 m wide and up to 97 m long, in every cell it reaches, and the rest of the cell keeps its natural
+  ground (WorldStreets.PlatformBench). Baked from the streets step. 41 of 41 benches are at the track; ground under a
+  platform over 0.5 m off the track went from 38 stations to 6; no lake over the track, and cell 12536's bench is
+  above its lake. Not clean yet: at 8 stations on viaducts (4507, 12665, 15975, 11324, 3402, 11746, 10089, 6687) the
+  strip is a raised block with sheer sides up to 18 m. Fix proposed: a bank per bench at the railway's 1 in 2, one
+  more bake from the streets step. Stays open until decided. Not seen in game. Embankment built 2026-11-01, Majeric's
+  choice. A bench's flat top now stops at its edge and the ground goes back to natural at the railway's 1 in 2, up to
+  45 m out (WorldStreets.BenchGround, used by LayoutGround, CellPlan.EditedHeight and LayoutPictures). No file format
+  changed. The old inner bank and the fade near a town's edge are gone from all benches, so Terraces, off since
+  Majeric dropped them, would need that back if ever turned on. Baked: slopes past the bench over 1 in 0.5 went from
+  14 stations to 2 (8656 and 6687, both river banks), 7 of the 8 viaduct stations now have an even 1 in 2. 6 platforms
+  remain off the track: 8656, 10089, 6687 and 7459 where rivers pass under a bridge, and 1.6 m clear under a deck at
+  16491 and 15975. Not a town-edge fade, as first guessed. Rail, lakes and ground edits unchanged. Not seen in game.
+  Awaiting Majeric's look.
+- 2026-11-01: [awaiting your look] **Ruins (and likely other Standard-shaded structures) lit at night on Humble
+  Abode** (2026-10-08): Renders of the ruins with the sun 20 degrees or more below the horizon (2026-10-08): the
+  viaduct's piers and the lighthouse tower show pale and lit with cast shadows while the ground and trees are black;
+  the gantry (dark rust) and arcology less so. Looks like the sun's light reaching the night side through the planet
+  (no planet shadow); not checked whether settlements show the same. Renders in the ruins agent's scratch folder.
+  2026-11-01: Majeric saw it on a viaduct's underside. Cause confirmed from the screenshot's colours and the code: the
+  sun's directional light at full strength from below the planet, since shadows end 90 m from the camera and the near
+  ground's back faces don't cast. Fixed: SunShadowCaster dims both sun lights for a near camera on a body's night
+  side, within 3 km of the surface, fading through dusk; other bodies in view stay sunlit. Compiled and loaded, not
+  seen. Awaiting Majeric's look
+- 2026-11-01: [awaiting your look] **Rivers that left a lowered lake start on a dry bed** (Claude's suggestion,
+  2026-11-01): After the lake lowering of 2026-11-01. Rivers 31, 138 and 149 start 14 to 17 m above their lake, which
+  is dry (lake 54) or now 46 to 58 m away (lakes 280, 330); rivers 129 and 146 start about 1.5 m above theirs. From
+  the code: LayoutRivers.MeetLakes still eases an outlet's water up from the lake's surface over its first 25 m, so
+  its ribbon stays under the ground for most of that, leaving a dry bed with the water coming out of it. Not seen in
+  game. Likely fix: no easing when the lake lies well below the river, so it starts at its own level, perhaps with the
+  spring's rocks. Fixed in code 2026-11-01, compiled, no bake needed. A river starting more than 0.5 m above its lake
+  no longer eases up from the lake: it starts at its own level, its water and bed thinning in over the first 6 m, with
+  no grass or stones in the first few metres (LayoutRivers.MeetLakes). It affects rivers 31, 129, 138, 146 and 149;
+  the river leaving lake 341 stands within 0.5 m and flows from it as before. The lakes themselves get no outlet, so
+  nothing shows where the water comes from: a river simply begins. Not seen in game. Test item:
+  test-rivers-leave-lakes. Awaiting Majeric's look.
+- 2026-11-01: [awaiting your look] **Lake water left standing over a railway cutting** (Majeric, 2026-11-01):
+  Snapshots RF4L and QFL3 (2026-11-01, cell 8725): a station under a flat dark sheet of water. It is lake 54, surface
+  240.3 m, and the station's track is 226.9 m, 13.4 m below it. The line was cut down through the lake's hollow; the
+  planner raises a station near a lake, but the line's grade limit pulled this one back down. A check of every rail
+  point against every lake found 8 lakes with track under their surface: lakes 54, 246, 280 and 330 by 13 to 18 m,
+  lakes 1, 267 and 355 by 0.6 to 1.4 m, and lake 341 only just. Nothing is under the sea. Fix prepared:
+  WorldLakes.LowerToRailways lets each such lake down to 1 m under the lowest track, which dries lakes 54, 246 and
+  267. It needs a bake from the ground edits step. Not seen in game. 2026-11-01, why lakes didn't hold their ground:
+  towns and railways are planned from the coarse cell map (WorldRivers.Lake, 186 cells), not the real lakes
+  (WorldLakes). 561 of 595 real lakes have no cell marked lake, so they reserve nothing at that stage; 95 have water
+  in a town's cell and 13 in a station's cell (deeper than 3 m: 48 and 7). The real water is reserved only later, for
+  lanes, claims and plots (ReservedSpots). At cell 8725 all 5 of lake 54's cells read no lake, so WorldClaims.cs line
+  216's Settlement-first order isn't the cause; Town 37 and its station were simply placed on it. FitHeights did find
+  the lake at 0 m and raised the station to 242.3 m, then the grade limit took it back to 226.9 m. Also:
+  routes.StationLevels still says 241.3 m for this station, 14 m above the track; for trains to look at. Fixing the
+  planning would move towns and rail and need a full re-plan: Majeric's decision. Baked 2026-11-01: 9 lakes let down
+  (lake 23 by 0.1 m as well as the 8 found), and a check of every rail point against every lake now finds none over
+  the track. Lakes 54, 246 and 267 are dry. Not seen in game. A lowered level stays until the lakes step is baked
+  again, even if a line later moves away. Rivers leaving these lakes: bug-rivers-leave-lowered-lakes. Awaiting
+  Majeric's look. 2026-11-01, Majeric's decision: the re-plan that teaches towns and rail about the real lakes comes
+  after Majeric's test run. Don't start it before then.
+- 2026-11-01: [awaiting your look] **134 town ways are laid twice** (Claude's suggestion, 2026-10-31): Found
+  2026-10-31 by tools/layer-scan.py: 84 edge paths and 50 streets have the same two ends in two cells' plans but
+  different keys, so each would be built twice. LayoutEdges keys a way by the middle of its ends in the cell's own
+  frame, and that middle lands in a different place from each cell's frame. The scan copies the key rather than
+  watching the game, so not confirmed in play. Same colour and same geometry, so nothing shows; the cost is triangles.
+  Likely fix: key on the two ends, not the middle. Fixed in code 2026-11-01, not yet compiled in the editor or seen in
+  game. Cause confirmed: LayoutEdges keyed a way by its middle in the cell's own flat frame, and that middle comes out
+  in a different place from each plan. Now a way or paved junction is keyed by its ends, either way round, on two
+  grids half a metre apart, and counts as the same if either matches (PlaceKey, Keys, Fresh); the ends agree to 2 mm
+  between plans, so one grid alone would still split a few. No bake needed: the builder works the key out at run time.
+  A scratch copy of the scan with the new key gives Street/Street and Edge path/Edge path 134 to 0, paved junctions 2
+  to 0, and verge overlap 34,510 to 167 m2 (small patches where verges meet). No two different ways or junctions share
+  a key. tools/layer-scan.py copies the old key, so it keeps saying 134 until it copies the new one. Test item:
+  test-town-ways-once. Awaiting Majeric's look.
+- 2026-11-01: [awaiting your look] **River water missing on stretches of wide rivers, and it ends square before the
+  shore** (Majeric, 2026-11-01): Seen in the river ending shots of 2026-11-01, cell 4419, the widest mouth (29.6 m).
+  Two stretches of river have bed but no water, each with straight cut ends: one about 170 m up from the mouth and one
+  over the last 30 m, so the water ends in a hard line short of the sea and doesn't thin away. A second capture over a
+  minute later showed the same gaps, so it isn't streaming. Cause not known. To look at first:
+  LayoutRivers.ShapeWater's near-triangle cut (ClipByNearTriangles) taking those triangles for a lake's. Shots:
+  Temp/river-ends/wide-above.png and wide-sea.png. 2026-11-01: the plan is right and the cause isn't found. The grey
+  stretch matches cell 4330's share of the river (135 to 86 m up from the mouth). The river code gives 21 water points
+  there, levels 15.99 to 12.92, and the refresh log shows the cell built. No crossing, tile, spot, way seat, lake or
+  railway reaches it. Next: look at that cell's water and the ground under it in play (about 2 minutes, needs
+  Majeric's OK). The hard end near the sea may be separate: the fade may just look abrupt on a river this wide. Fixed
+  2026-11-01. Seen in a play session Majeric allowed: cell 4330's water was built at the right height but 78 of its 80
+  triangles faced the ground, so it wasn't drawn. LayoutRivers.Water decided the whole run's facing from its first
+  triangle, which a tight bend had folded over; every triangle now faces up for itself (FaceUp). This can have hidden
+  water in any cell, so more stretches may reappear. The hard line near the sea looks like the bed ending straight
+  across the channel (not confirmed), so a mouth's bed now thins sooner at its sides, ending in a tongue. No bake
+  needed. Neither change seen in game yet. Test item: test-river-water-gaps. Awaiting Majeric's look.
+- 2026-11-01: [awaiting your look] **A bank stands up to 0.9 m over the rails where it meets a viaduct** (2026-11-01):
+  Measured 2026-11-01 from the bake, 9,328 surface rail points at the middle and 2 m each side: none over 1 m above
+  the rails, worst 0.87 m, 9 over the gauge's 0.4 m, all at single points where a bank meets a viaduct on a climbing
+  line. WorldGroundEdits.Nearest carries the earth's height on to the structure's end. The bigger problem, ground 26 m
+  over the line, is gone: the ceiling added on 2026-10-31 cuts it, natural ground stood over the rails at 1,638
+  points, worst 75 m, and Cell 9303's bridge now stands 1.6 m clear. Patch written, not applied, waiting for the seam
+  with landscaping over WorldGroundEdits.cs. Fixed 2026-11-01: Nearest uses the line's own level at a structure's end.
+  Takes effect on compile. Measured after it, from the layout's heights at each point's middle and 2 m each side: 0 of
+  9,328 surface rail points over 0.3 m above the rails, Cell 9303's bridge still clear. Drawn ground and coarse
+  colliders not measured. Awaiting Majeric's look.
+- 2026-11-01: **Falling through the world during the performance work** (Majeric, 2026-10-24): Majeric, 2026-10-24,
+  playing during the performance pass: 'I'm seeing a lot of falling through worlds.' Prime suspect: collider rebakes
+  moved off the main thread (a hole cut, or a tile collider swapped out, before its replacement is assigned). The
+  planet-tile change touched rendering only, but check it too. Fix so a collider is always under the player, with a
+  physics test. *2026-10-24:* perf-stream: not reproduced. The new test at terrain-seam (patch built, hole cut and
+  closed 3 times under a standing astronaut) passes with no frame lacking ground; flying Ambersound to Gullness at 150
+  m/s, 9 rays a frame round the astronaut found ground every frame (565 frames). Patch colliders go in before their
+  holes and stay until the tiles are back. Switches to rule the new code out: World.GroundPatch.Gradual = false,
+  CelestialBodyGenerator.SliceTileWork = false. Need from Majeric: where (planet, place, on foot or in the ship) and
+  what he was doing. 2026-11-01, read-only look (code, logs, snapshots, nothing run): no cause proven. The suspect
+  from 24 October is gone: GroundPatch and the old settlements are off, and the fine ground replaced them. In
+  LayoutCellGround.Swap a new collider goes in before the planet's is cut, and an old one stays until the planet's is
+  back, so no gap by reading. Ruled out: collider tile buffers (two, taken in turn) and ModifyTerrainContacts (changes
+  normals, never drops a contact); the astronaut's prefab already uses speculative collision (mode 3), capsule 0.3 by
+  2 m. None of the 40 snapshots records a fall, and the only later report is the arrival on 27 October, in the comment
+  on LiftOntoNewGround. One route still open: after a move over 1 km the astronaut stands on the planet's collider for
+  1.2 to 5 s (worst round 6.9 s, 67 rounds in Temp/refresh.log). LiftOntoNewGround then lifts them only if the new
+  ground is under 10 m above their feet, and its ray starts 30 m up, so higher ground leaves them under it and the
+  planet's collider is cut away beneath them. Not measured how often ground stands that high. Nothing catches a fall:
+  under the ground is forever. Proposed: a floor below the planet's lowest ground that puts the astronaut back at
+  their last safe place and saves a snapshot, so the next fall leaves evidence. Not audited: the floating origin's
+  shifts, portal holes. Closed 2026-11-01. Majeric: 'I haven't seen the player fall through the world lately. call it
+  closed.' Left as found: nothing catches a fall if one ever happens, and LiftOntoNewGround stops at 10 m.
+- 2026-11-01: [awaiting your look] **Where two rivers meet at the sea: dark box of water, and reeds left in the sea**
+  (Majeric, 2026-11-01): Seen in the river ending shots of 2026-11-01, cell 10110. Two rivers join right at the shore:
+  their water overlaps as a dark box with straight sides reaching the sea, and a patch of reeds and a stone stand out
+  in the water past the end of the river. Related to bug-where-rivers-join-their-water. Shots:
+  Temp/river-ends/gentle-above.png and gentle-sea.png (low sun). Fixed 2026-11-01. Two rivers joined 14 m short of the
+  sea, leaving a stub (line 198) whose wide water lay over both of theirs. A stub under 25 m with rivers flowing into
+  it is now all mouth, its water and bed thinned away, and those rivers open out to where they meet it instead
+  (WorldGroundEdits.ShortMouth). Grass and stones stop as a mouth opens (LayoutRivers.MouthBare), which took the reeds
+  out of the sea and applies at every mouth. Baked: only river lines 39, 197 and 198 changed, and all 49 rail lines
+  match the back-up exactly. Not seen in game. Test item: test-river-join-at-mouth. Awaiting Majeric's look.
+- 2026-10-31: [awaiting your look] **Ways laid along rivers, overlapping the river bed at the same height** (Claude's
+  suggestion, 2026-10-31): Found 2026-10-31 by tools/layer-scan.py: 57 overlaps of 1 square metre or more (1,522 m2)
+  between a river's bed and a lane, town way or verge running along it, all laid 4 cm over the fine ground, so they
+  would fight. Worst: cells 16925 (247 m2, street), 6805 (229 m2, lane), 7295 (139 m2), 8135 (94 m2). Not seen in
+  play. They may lie under the river's water. To look: unity.py site layout-cell-16925. Full list from running the
+  scan: Temp/layer-scan.csv. Fixed 2026-10-31. Of the 57 overlaps, 40 (879 m2) stood on a way's seat above the water,
+  with the bed laid level with the way; 17 (643 m2) had no seat and lay down in the channel, because the seat check
+  read only the way's own cell plan and the river was in the next one. Seats now read the neighbouring plans
+  (WaySeats.Work, 2,738 seats, was 1,617), and the bed thins away round ways, verges and junction patches as they are
+  really laid (LayoutRivers.KeepBedOffWays). tools/layer-scan.py keeps listing these 57: it reads the plans, and the
+  bed is trimmed at build time, so its River rows don't mean a live fight. The ways themselves stay: see
+  bug-ways-on-top-of-rivers. Test item: test-ways-by-rivers. Awaiting Majeric's look.
+- 2026-10-31: **Places kept, not overgrown (Humble Abode)** (2026-10-08): Majeric 2026-10-08: the janitors and drones
+  keep every place; nothing overgrown. Code done 2026-10-08: the wild map's reclaim ring, the dome's grove and the
+  pyramid's jungle replaced by a mown margin (WildMapBaker.TidyMargin 30 m, wild back over WildEdge 40 m); the dome's
+  whole floor cleared in its plan; settlements' edge woods, meadow scatter, mossy and missing paving and
+  cracked-paving tufts gone, gardens neat; ruin nodes lose their trees, bushes, ivy, vines and green decks, moss toned
+  to RuinWriter.Weathering; ruin tests now assert nothing grows (Overgrown == 0). Still to do once the editor is back:
+  Create Ruin Graphs, Plan ruins, Bake wild map, the ruin tests, after renders. Fair Weather checked: nothing
+  overgrown, unchanged. Awaiting Majeric's look. 2026-10-09: rebaked (ruin graphs, ruin plans, wild map) and checked:
+  no trees or thickets within 20-40 m of any ruin or settlement footprint (before: up to 88% trees by the pyramid,
+  13-21% in the dome's ring); the 8 ruin tests pass with nothing overgrown. Before/after sheets of the castle,
+  pyramid, dome and viaduct, after sheets of Tansyport and Thistlecombe (their before renders were lost to the crash).
+  Awaiting Majeric's look. Done 2026-10-31: Verified by Majeric in the To-do window
+- 2026-10-31: **Space Elevator Pad on the elevator's base** (Majeric, 2026-10-08): Majeric (2026-10-08): "I think it
+  would be good to have a pad there so that we can spawn ships and player there if need be. It should be on the
+  elevator's base itself." Built: the settlements' Landing Pad kit on the drum's top on the west side (away from the
+  ramp), its middle 80 m from the ribbon, facing the station; the drum's top ring is only 24 m wide, so the pad's
+  outer side stands on a white apron built out from the drum's rim at the same height (8 m), on three columns. Real
+  pad lights at night. A navigation target like the settlements' pads; test site pad-space-elevator (ship parked,
+  astronaut beside it); physics test 'Land on the Space Elevator Pad and park, the ladder out, and walk into the
+  station' (passes: parks in 4.4 s, ladder foot 0.2 m over the deck, walks into the lower station's west doorway).
+  Awaiting Majeric's look. Done 2026-10-31: Verified by Majeric in the To-do window
+- 2026-10-31: **Humble Abode: older ruins (viaduct, lighthouse, gantry, arcology)** (Majeric, 2026-10-08): Majeric
+  (2026-10-08): "Let's elaborate on ruins on Humble Abode. Rather than just broken walls." Four kinds built, one of
+  each, placed on purpose by Heliopause > Humble Abode > Plan ruins (RuinPlanBaker, RuinPlans.json; in Bake surface
+  before the wild map): Harrowmere Viaduct, Cape Stillwater Light, Larkmoor Gantry, Fernhallow Dome. Each a Geometry
+  Nodes graph (Resources/HumbleAbode/Ruins) on a game node (Nodes/Ruins), streamed in by RuinStreamer, a nav target, a
+  ruin-<name> test site. Awaiting Majeric's look. *2026-10-08:* Three traditional ruins added (Majeric's request):
+  Wrenscar Castle, Greenmantle Pyramid, Snowcairn Temple; the planner now reads the climate and the land use's wood.
+  Awaiting Majeric's look. Done 2026-10-31: Verified by Majeric in the To-do window
+  - **td-ha-ruin-viaduct. Harrowmere Viaduct: a collapsed viaduct over a sea inlet** [look] (2026-10-08): 280 m of
+    stone arches 55 m over a sea inlet (the deepest valley a 120-320 m bridge crosses), two spans fallen with their
+    piers broken, pieces and rubble in the water, bushes and saplings on the deck, ivy on piers. 6.7k triangles, 243
+    boxes; graph 77 ms on a worker, 17 ms main thread over frames (worst 6 ms). Awaiting Majeric's look.
+  - **td-ha-ruin-lighthouse. Cape Stillwater Light: a broken lighthouse on a sea cliff** [look] (2026-10-08): A 28 m
+    limewashed tower with a faded red band on a cliff top 89 m over the sea, its seaward wall fallen to about half
+    height over the spiral stair (walkable steps), the gallery and lamp room's iron frame open to the sky, the
+    keeper's cottage roofless with a tree inside, a broken boundary wall. 3.5k triangles, 200 boxes; 39 ms worker, 10
+    ms main over frames (worst 2 ms). Awaiting Majeric's look.
+  - **td-ha-ruin-gantry. Larkmoor Gantry: a rusted launch tower on an open plain** [look] (2026-10-08): An 80 m rusted
+    lattice tower with a lightning mast on the flattest plain far from everything (level to 1.3 m), a cracked raised
+    pad with a 9 m blast pit and deflector, two service arms over the pit and one fallen across the pad, a crawlerway
+    running 200 m off going green. No grading: the pad is its own hardstand. 5.9k triangles, 24 boxes; 73 ms worker, 3
+    ms main. Awaiting Majeric's look.
+  - **td-ha-ruin-arcology. Fernhallow Dome: an arcology's ribs with a wood inside** [look] (2026-10-08): 20 ribs 220 m
+    across and 62 m high on low hills, some broken off and lying inside, hoops rusted through, a few panes of glass
+    left, a broken wall with four gates, a dry basin and toppled column in the middle; the wild map grows a dense wood
+    inside (grove). 7.1k triangles, 250 boxes; 56 ms worker, 12 ms main over frames (worst 2 ms). Awaiting Majeric's
+    look.
+  - **idea-ruin-dam. Ruins: an overgrown dam** (2026-10-08): A dam across a valley, its spillway cracked, a lake
+    behind it gone to reed beds (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-amphitheatre. Ruins: a sunken amphitheatre** (2026-10-08): Stone tiers cut into a hillside bowl, grass
+    in the joints, a stage platform at the foot (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-turbines. Ruins: toppled wind turbines** (2026-10-08): A line of old turbines along a ridge, some
+    standing bladeless, some fallen with blades in the grass (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-observatory. Ruins: an old observatory** (2026-10-08): A domed observatory on a summit, its dome half
+    open and rusted, the telescope mount inside (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-minehead. Ruins: a mine head** (2026-10-08): A headframe over a shaft, spoil heaps going green, rails
+    and a collapsed winding house (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-terraces. Ruins: farm terraces** (2026-10-08): Stepped terrace walls round a hillside, broken here and
+    there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins)
+  - **td-ha-ruin-castle. Wrenscar Castle: a ruined castle on a crag** [look] (Majeric, 2026-10-08): Majeric
+    (2026-10-08): "Can I get 3 traditional ruins: a castle, a pyramid and a temple high up in the mountains like a
+    Tibetan temple." On the steepest-sided hilltop found (62 m above the sea, falling 43 m on average within 100 m on
+    every side; temperate): a seven-sided curtain wall with merlons and a walkable wall walk, round hollow towers
+    (some fallen to stumps), a breach, a gatehouse with a ramp down the gentlest side, a broken keep with a tree
+    inside, trees in the court, ivy, rubble down the slopes. Ruins/Hill Castle (CastleNode). 4.5k triangles, 270
+    boxes; graph about 50-200 ms on a worker, under 10 ms worst main-thread frame. Walked: up the wall stair onto the
+    wall walk. Awaiting Majeric's look.
+  - **td-ha-ruin-pyramid. Greenmantle Pyramid: a stepped temple pyramid in the jungle** [look] (Majeric, 2026-10-08):
+    The stepped (Mesoamerican) kind, as it stands in the tropical rainforest band (9 degrees from the equator, 20 m
+    above the sea, land 100% wooded): nine mossy limestone tiers 36 m up, 72 m across, a 45-degree stair between
+    balustrades up the +z face, a shrine with three doorways and a broken roof comb on top (47 m in all), vines down
+    the faces, trees on the lower terraces, a corner of the shrine fallen; the wild map plants the jungle outright
+    round it (the plan's new jungle radius). Ruins/Step Pyramid (PyramidNode). 10.8k triangles, 46 boxes. Walked: from
+    the stair's foot to the platform (36 m climb, 14 s). Awaiting Majeric's look.
+  - **td-ha-ruin-temple. Snowcairn Temple: a mountain monastery in the snow** [look] (Majeric, 2026-10-08): On the
+    highest suitable ledge found under a peak (499 m above the sea, 127 m under the peak, polar by height: full snow):
+    three whitewashed halls stepping up the slope with leaning walls, maroon bands, flat roofs and small dark windows
+    (the top hall red, a faded gilt pavilion on it; the middle one roofless; a corner of the lowest's roof fallen in),
+    two stupas (one spire fallen), a switchback stair up from 90 m below to the door, prayer-flag lines (one fallen),
+    snow on roofs, ledges and steps. Ruins/Mountain Temple (TempleNode). 9.5k triangles, about 190 boxes. Awaiting
+    Majeric's look.
+- 2026-10-31: [awaiting your look] **A second pair of lines still crosses 247 m out of a station** (2026-10-31): Lines
+  265 and 267 cross at 12.9 degrees, about 1 m apart in height, at planet position (3829.6, -3646.4, -2835.2), 247 m
+  from their station at (4016.4, -3528.3, -2723.9). No order of parting clears it. The report hides it, since its
+  throat rule ignores anything within 300 m of a shared node. Leaving the other way along the node did clear it in the
+  first 2026-10-31 bake, so that may work as a fallback in Uncross. Fixed 2026-10-31: where no order of parting clears
+  a crossing, RailAlignment.Uncross turns the one line round that does. Line 265 now leaves its station the other way
+  and swings about 190 degrees to go east, 380 m longer (3.42 to 3.80 km). Rebaked: the data shows no crossing
+  anywhere on the planet, including inside the report's 300 m rule. Awaiting Majeric's look.
+- 2026-10-31: [awaiting your look] **A lane and a town's edge path laid over each other on the same cell edge**
+  (agent, 2026-10-29): Found 2026-10-29 (cell 9204, edge to 9437): where a lane runs along a settlement's outline, the
+  edge has both a lane (WorldLanes) and an edge path (WorldStreets), so two ways are built one over the other and
+  TownJunctions solves the node with two arms in the same direction. Keep one: the edge path, with the lane's claim,
+  or drop edge paths that a lane already runs along. Fixed 2026-10-31, with the 22:50 snapshot as the case (cells 7617
+  and 7761: white paving and tan earth showing through each other). Kept the edge path: the cell plans lay no lane
+  between the same two nodes as a town's way, and it no longer counts as an arm at a junction
+  (WorldLanes.GiveWayToTown, CellPackBaker.GiveLanesToTowns). The lane's claim stays. 152 lanes on Humble Abode,
+  checked in the cell plans. Test item: test-town-edge-path. Awaiting Majeric's look. 2026-10-31: tools/layer-scan.py
+  on the bake of 23:05: no lane overlaps an edge path, and 152 lanes are marked as given way to a town.
+- 2026-10-31: [awaiting your look] **Sun shows in glass when it's below the horizon** (2026-10-31): Majeric
+  2026-10-31: a full bright sun disc in the train's window after sunset. Cause from the code, not run:
+  Heliopause/Vertex Glass is a Standard surface shader in the Transparent queue. Unity's transparent objects get no
+  directional shadow maps, and Point Light (Sun) has no shadows at all, so the planet never blocks the sun's specular
+  highlight. Gloss 0.9 makes it a sharp disc at the mirror angle. Fix: scale the sun's light on glass by a
+  sun-above-horizon test. *2026-10-31:* Fixed: _SunHidden from SunShadowCaster dims the sun's lights on Vertex Glass.
+  Compiled, not run. awaiting Majeric's look
 - 2026-10-31: [awaiting your look] **Astronaut thrown off the moving train where the track stops at a river**
   (2026-10-31): Majeric 2026-10-31: 'This river intersected this track... it actually kicked me off the train.'
   Snapshot Snapshots/2026-10-31_19-16-06: the track stops on both banks with no bridge, a dark hole in the ground
@@ -6075,6 +6916,7 @@ The home planet: the wild, the towns, the space elevator.
   hill, junction pad, way seat) now stops at the railway's bed (BedLimit). Rail points with ground over 1 m above the
   line: 41 to 0 of 9105. Rebake about 35 s: ground edits, claims, streets, cell plans, way seats. Board at standstill
   at S 3505-3540 stays aboard; rode through both ways at 22 m/s, the line's top speed, aboard. Awaiting Majeric's look
+  Majeric 2026-10-31: the cause was the train passing through land; confirmed as fixed.
 - 2026-10-31: **An open box about a foot high sometimes stands on the track** (2026-10-31): Majeric, 2026-10-31: a
   weird open box, like bounds, about a foot high, sometimes on the track and intersecting it. Where not yet known:
   needs an F8 snapshot. *2026-10-31:* Found, Majeric picked it: where a viaduct starts on land, its tray deck
@@ -6808,6 +7650,12 @@ The ring habitat's garden city.
 
 The cats left behind, finding them and bringing them aboard.
 
+- 2026-10-31: **Polish the cats' pose and bed placement in the ship** (Majeric, 2026-10-02): Majeric (2026-10-02):
+  tune the cat pose and where the beds sit in the ship's cabin until no cat clips anything and every cat can be seen.
+  *2026-10-30:* Cats now lie 6 cm toward the aisle (CatRescue.AisleShift) and the new CatBedAudit (Tools > Ship >
+  Audit cat beds) measures it: before, 4 of 13 cats hidden from every viewpoint; after, 0 hidden, none clipping, none
+  overlapping, none hanging off. Standing eyes still see only slivers: the shelves are above head height. awaiting
+  Majeric's look Done 2026-10-31: Verified by Majeric in the To-do window
 - 2026-10-06: [awaiting your look] **Half-size jalopy: sleeping cats float 7 cm over the cat shelves** (2026-10-06):
   CatRescue.BedLift (0.13 m) lifts a cat over its Bed_ empty to the shelf's top, measured on the full-size ship (beds
   0.12 m under the shelf's top in the model's numbers). At half size that gap is 0.06 m, so cats lie about 7 cm above
@@ -6906,6 +7754,24 @@ The frontend, the HUD, music and sound.
 
 The editor tools, the test suites, the to-do window, tidying.
 
+- 2026-11-01: [awaiting your look] **Test site moves don't stick: the ship ends up back near the start** (2026-10-28):
+  Seen 2026-10-28 in an agent's own play session started with unity.py play (the start in the shuttle): unity.py site
+  layout-cell-15184 reported True on layout-cell-15184, but Ship.Main and the camera stayed over cell 10191, 6.4 km
+  away, so the fine ground and the lanes never rebuilt there. Earlier the same day site moves worked. Something (the
+  shuttle start or the berth?) puts the ship back. 2026-11-01, by reading the code, not run: this looks gone. On 28
+  October the game started seated in the shuttle, and TestSites.StandUp only knew the crew ship's seats, so the
+  astronaut moved while still switched off in the shuttle and the camera stayed put. StandUp has covered every craft
+  since 30 October (9675170). The ship staying near the start is on purpose: since 26 October a site parks it on the
+  elevator's pad. F7's jump doesn't move a parked ship at all. *2026-11-01:* Fixed, awaiting Majeric's look: nothing
+  changed for this; see the note above. test-cell-jump will show it.
+- 2026-10-31: [awaiting your look] **unity.py compile can say clean without compiling** (2026-10-31): 2026-10-31:
+  compile printed 'eval failed: Main thread operation timed out after 5000ms' and then 'compile clean', but the new
+  code was not in the editor; a second compile loaded it. Likely the same trap as the hologram that wasn't compiled.
+  Check by reflection for a new method until this is fixed. *2026-10-31:* Fixed, awaiting Majeric's look: unity.py's
+  refresh ignored the reply to its refresh, so a timed-out one went on to polls that found nothing compiling and
+  called it clean. It now asks again until the editor confirms the refresh, for up to 5 minutes, then prints that
+  nothing was compiled and fails. compile, gn-examples, play and play-capture all go through it. A normal compile ran
+  clean through the change; the timeout path itself has not been exercised.
 - 2026-10-31: [awaiting your look] **'Ride the train' fails: no train at Central Station in 90 s** (2026-10-30):
   2026-10-30: fails the same on all three tries (alone and with the elevator ride): World.RailNetwork.Instance has no
   Train 90 s after the elevator-base placement. Not investigated: the layout code was being changed by other agents.

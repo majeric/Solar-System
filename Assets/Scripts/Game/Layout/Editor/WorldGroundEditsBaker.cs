@@ -21,9 +21,18 @@ namespace Layout
 				return "Shape the curves and crossings first";
 			}
 			LayoutSettings layout = LayoutSettingsAssets.For(bodyName);
-			WorldGroundEdits edits = WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings, WorldLanesBaker.Load(bodyName), WorldLakesBaker.Load(bodyName));
+			WorldLakes lakes = WorldLakesBaker.Load(bodyName);
+			WorldGroundEdits Worked() => WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings, WorldLanesBaker.Load(bodyName), lakes, layout.shore.SeaLevel);
+			WorldGroundEdits edits = Worked();
+			// (the railways' cuttings let down the lakes they go through, and the rivers then meet the lakes where they stand)
+			int lowered = lakes != null ? lakes.LowerToRailways(edits.Lines, corridors.Corridors) : 0;
+			if (lowered > 0)
+			{
+				System.IO.File.WriteAllBytes(WorldLakesBaker.PathFor(bodyName), lakes.ToBytes());
+				edits = Worked();
+			}
 			System.IO.File.WriteAllBytes(PathFor(bodyName), edits.ToBytes());
-			return $"{bodyName}: {Summary(edits, heights)}; worked out in {timer.ElapsedMilliseconds} ms";
+			return $"{bodyName}: {Summary(edits, heights)}, {lowered} lakes let down to the railways through them; worked out in {timer.ElapsedMilliseconds} ms";
 		}
 
 		/// The edits, for reading

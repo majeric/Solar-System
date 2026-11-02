@@ -3145,6 +3145,7 @@ Transform:
   - {fileID: 8523955296023680640}
   - {fileID: 4888675184702984545}
   - {fileID: 1791408582321917327}
+  - {fileID: 414556066996806679}
   - {fileID: 7795954955951342908}
   - {fileID: 5800648911516007096}
   - {fileID: 4815012838057919817}
@@ -7650,6 +7651,59 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.36, y: 0.12, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &7681998269171768845
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 414556066996806679}
+  - component: {fileID: 6735379038913786968}
+  m_Layer: 9
+  m_Name: COL_Dock_Sill
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &414556066996806679
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7681998269171768845}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.67, z: -5.26}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8358841929663345173}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6735379038913786968
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7681998269171768845}
+  m_Material: {fileID: 13400000, guid: 199fd84693a104ee8aae3e965e835525, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Size: {x: 1.2, y: 0.1, z: 0.32}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &7719297681583316228
 GameObject:
   m_ObjectHideFlags: 0
@@ -8245,6 +8299,7 @@ MonoBehaviour:
   steps:
   - {fileID: 146502905777914983}
   - {fileID: 124546409669471106}
+  dockSill: {fileID: 6735379038913786968}
   seconds: 0.8
 --- !u!114 &1654389789977868399
 MonoBehaviour:
@@ -8258,6 +8313,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b7614ba2b3345a38d92900c22f311cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShipLights
+  nightPitch: 38
+  nightSpotAngle: 105
+  nightRange: 380
+  nightIntensity: 9
+  headlightRangeScale: 3
+  dayShare: 0
+  groundShare: 0.12
+  nearGround: 150
+  blendTime: 2.5
 --- !u!1 &8135658675246573562
 GameObject:
   m_ObjectHideFlags: 0

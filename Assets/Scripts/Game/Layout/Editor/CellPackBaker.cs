@@ -44,10 +44,12 @@ namespace Layout
 			List<CellPlan> plans = new List<CellPlan>(cells.Count);
 			for (int c = 0; c < cells.Count; c++)
 			{
-				int corners = cells.CornerCount(c);
+				BakeProgress.Report(c, cells.Count, "cutting cells");
+				// A ring's wall cell, its corners all the way round, holds nothing a plan could say (other cells have 10 at most)
+				int corners = cells.CornerCount(c) > 32 ? 0 : cells.CornerCount(c);
 				CellPlan plan = new CellPlan
 				{
-					cell = c, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
+					cell = c, surface = cells.Surface, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
 					cover = cover.Covers[c], shore = shore.Kinds[c], band = climate.Bands[c], wetness = climate.Wetness[c], usable = claims.Usable[c],
 					region = regions.Region[c], settlement = settlements.SettlementOf[c], ring = settlements.Ring[c],
 					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Steps[settlements.SettlementOf[c]] : 0, station = claims.WholeCell[c] == ClaimKind.Station,
@@ -55,9 +57,9 @@ namespace Layout
 				plan.nodes = new Vector2[corners];
 				for (int k = 0; k < corners; k++)
 				{
-					plan.corners[k] = CellPlan.ToLocal(plan.seed, cells.Corner(c, k));
+					plan.corners[k] = plan.ToLocal(cells.Corner(c, k));
 					int corner = cells.CellCorners[cells.Start[c] + k];
-					plan.nodes[k] = lanes.Merged.ContainsKey(corner) ? CellPlan.ToLocal(plan.seed, lanes.NodeAt(cells, corner)) : plan.corners[k];
+					plan.nodes[k] = lanes.Merged.ContainsKey(corner) ? plan.ToLocal(lanes.NodeAt(cells, corner)) : plan.corners[k];
 					int n = cells.Neighbour(c, k);
 					plan.neighbours[k] = n;
 					plan.edges[k] = edgeKinds.TryGetValue((Mathf.Min(c, n), Mathf.Max(c, n)), out EdgeKind kind) ? kind : EdgeKind.None;
@@ -70,6 +72,7 @@ namespace Layout
 			List<(LineEdit piece, int line, int first)>[] editPieces = edits.ByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
+				BakeProgress.Report(c, cells.Count, "earthworks");
 				if (editPieces[c] == null)
 				{
 					continue;
@@ -86,7 +89,8 @@ namespace Layout
 					};
 					for (int i = 0; i < n; i++)
 					{
-						piece.points[i] = CellPlan.ToLocal(plan.seed, corridor.points[first + i]);
+						// The edit's own points: a river's stop at the waterline, short of its course (WorldGroundEdits.MeetSea)
+						piece.points[i] = plan.ToLocal(edit.points[i]);
 						piece.widths[i] = corridor.widths[first + i];
 						if (piece.track != null)
 						{
@@ -102,10 +106,10 @@ namespace Layout
 				if (node.kind == NodeKind.Turnout)
 				{
 					CellPlan plan = plans[cells.CellAt(node.centre)];
-					Vector2 centre = CellPlan.ToLocal(plan.seed, node.centre);
+					Vector2 centre = plan.ToLocal(node.centre);
 					plan.turnouts.Add(new CellTurnout
 					{
-						centre = centre, along = (CellPlan.ToLocal(plan.seed, node.centre + node.along * 10) - centre).normalized, level = node.level, side = node.side, radius = node.legRadius,
+						centre = centre, along = (plan.ToLocal(node.centre + node.along * 10) - centre).normalized, level = node.level, side = node.side, radius = node.legRadius,
 					});
 				}
 			}
@@ -121,10 +125,10 @@ namespace Layout
 				foreach (int cell in Reached(cells, portal.centre, portal.centre, portal.radius))
 				{
 					CellPlan plan = plans[cell];
-					Vector2 centre = CellPlan.ToLocal(plan.seed, portal.centre);
+					Vector2 centre = plan.ToLocal(portal.centre);
 					plan.portals.Add(new CellPortal
 					{
-						centre = centre, forward = (CellPlan.ToLocal(plan.seed, portal.centre + portal.forward * 10) - centre).normalized, bed = portal.height, sides = portal.sides,
+						centre = centre, forward = (plan.ToLocal(portal.centre + portal.forward * 10) - centre).normalized, bed = portal.height, sides = portal.sides,
 						radius = portal.radius, own = cell == home,
 					});
 				}
@@ -136,7 +140,7 @@ namespace Layout
 				reached.UnionWith(WorldClaims.CellsReaching(cells, spot));
 				foreach (int cell in reached)
 				{
-					plans[cell].spots.Add(new CellSpot { kind = spot.kind, centre = CellPlan.ToLocal(plans[cell].seed, spot.centre), radius = spot.radius });
+					plans[cell].spots.Add(new CellSpot { kind = spot.kind, centre = plans[cell].ToLocal(spot.centre), radius = spot.radius });
 				}
 			}
 
@@ -150,7 +154,7 @@ namespace Layout
 				}
 				foreach (Vector3 p in outlines[c])
 				{
-					plans[c].outline.Add(CellPlan.ToLocal(plans[c].seed, p));
+					plans[c].outline.Add(plans[c].ToLocal(p));
 				}
 			}
 
@@ -176,6 +180,7 @@ namespace Layout
 
 			// The paths inside the settlements reaching each cell, and each settled cell's plots
 			streets.ByCell(cells, out List<StreetPath>[] cellPaths, out List<Plot>[] cellPlots);
+			GiveLanesToTowns(cells, lanes, streets, plans);
 			// (a lane coming into a town at one of its ways' nodes is solved with the town's ways there, one patch for all)
 			LaneSettings laneSettings = LayoutSettingsAssets.For(bodyName).lanes;
 			Dictionary<(int corner, int other), float> laneTrims = new Dictionary<(int, int), float>();
@@ -183,10 +188,11 @@ namespace Layout
 			List<Bench>[] cellBenches = streets.BenchesByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
+				BakeProgress.Report(c, cells.Count, "town paths");
 				CellPlan plan = plans[c];
 				foreach (StreetPath path in cellPaths[c] ?? new List<StreetPath>())
 				{
-					CellPath way = new CellPath { kind = path.kind, a = CellPlan.ToLocal(plan.seed, path.a), b = CellPlan.ToLocal(plan.seed, path.b), width = path.width };
+					CellPath way = new CellPath { kind = path.kind, a = plan.ToLocal(path.a), b = plan.ToLocal(path.b), width = path.width };
 					(Vector3Int a, Vector3Int b) = (NodeKey(path.a, plans), NodeKey(path.b, plans));
 					if (wayEnds.TryGetValue((a, b), out float[] ends))
 					{
@@ -217,7 +223,7 @@ namespace Layout
 					Vector2[] corners = new Vector2[plot.corners.Length];
 					for (int k = 0; k < corners.Length; k++)
 					{
-						corners[k] = CellPlan.ToLocal(plan.seed, plot.corners[k]);
+						corners[k] = plan.ToLocal(plot.corners[k]);
 					}
 					plan.plots.Add(new CellPlot { ring = plot.ring, corners = corners });
 				}
@@ -226,7 +232,7 @@ namespace Layout
 					Vector2[] corners = new Vector2[bench.corners.Length];
 					for (int k = 0; k < corners.Length; k++)
 					{
-						corners[k] = CellPlan.ToLocal(plan.seed, bench.corners[k]);
+						corners[k] = plan.ToLocal(bench.corners[k]);
 					}
 					plan.benches.Add(new CellBench { level = bench.level, corners = corners });
 				}
@@ -254,7 +260,7 @@ namespace Layout
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)
 			{
-				plans[place.cell].specials.Add(new CellSpecial { kind = place.kind, at = CellPlan.ToLocal(plans[place.cell].seed, cells.Seeds[place.cell]) });
+				plans[place.cell].specials.Add(new CellSpecial { kind = place.kind, at = plans[place.cell].ToLocal(cells.Seeds[place.cell]) });
 			}
 			return plans;
 		}
@@ -306,7 +312,7 @@ namespace Layout
 							float nearest = 40 * 40;
 							foreach (LaneNode node in railNodes[plan.cell] ?? new List<LaneNode>())
 							{
-								float d = (CellPlan.ToLocal(plan.seed, node.centre) - meeting.centre).sqrMagnitude;
+								float d = (plan.ToLocal(node.centre) - meeting.centre).sqrMagnitude;
 								if (d < nearest)
 								{
 									nearest = d;
@@ -448,7 +454,7 @@ namespace Layout
 				}
 			}
 			float half = settings.LaneWidth / 2;
-			float radius = plans.Count > 0 ? plans[0].seed.magnitude : 1;
+			float radius = plans.Count > 0 ? plans[0].surface.Level(plans[0].seed) : 1;
 			Dictionary<(int, int), float> endAt = new Dictionary<(int, int), float>();
 			List<Vector2> directions = new List<Vector2>();
 			List<float> halves = new List<float>();
@@ -471,7 +477,7 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector3 node = lanes.NodeAt(cells, entry.Value[0].corner).normalized * radius;
+				Vector3 node = cells.Surface.At(cells.Surface.Foot(lanes.NodeAt(cells, entry.Value[0].corner)), radius);
 				directions.Clear();
 				halves.Clear();
 				int junctionOwner = int.MaxValue;
@@ -479,7 +485,7 @@ namespace Layout
 				{
 					CellEdge edge = lanes.Edges[e];
 					int other = edge.from == corner ? edge.to : edge.from;
-					directions.Add(CellPlan.ToLocal(node, lanes.NodeAt(cells, other)).normalized);
+					directions.Add(cells.Surface.ToLocal(node, lanes.NodeAt(cells, other)).normalized);
 					halves.Add(half);
 					foreach (int round in new[] { edge.left, edge.right })
 					{
@@ -501,10 +507,10 @@ namespace Layout
 				{
 					Vector3 seed = plans[junctionOwner].seed;
 					Vector2[] patch = new Vector2[outline.Count + 1];
-					patch[0] = CellPlan.ToLocal(seed, node);
+					patch[0] = cells.Surface.ToLocal(seed, node);
 					for (int k = 0; k < outline.Count; k++)
 					{
-						patch[k + 1] = CellPlan.ToLocal(seed, CellPlan.ToWorld(node, outline[k]));
+						patch[k + 1] = cells.Surface.ToLocal(seed, cells.Surface.ToWorld(node, outline[k]));
 					}
 					plans[junctionOwner].junctions.Add(new CellJunction { paved = false, points = patch });
 				}
@@ -520,6 +526,11 @@ namespace Layout
 				{
 					int a = cells.CellCorners[cells.Start[c] + k];
 					int b = cells.CellCorners[cells.Start[c] + (k + 1) % count];
+					if (lanes.UnderWay(a, b))
+					{
+						plan.laneEnds[k] = new Vector2(float.NaN, float.NaN);
+						continue;
+					}
 					float atA = endAt.TryGetValue((a, b), out float ta) ? ta : -half;
 					float atB = endAt.TryGetValue((b, a), out float tb) ? tb : -half;
 					// A short lane between two junctions keeps a little of its own path (close junctions are merged, so only
@@ -662,7 +673,7 @@ namespace Layout
 		/// A town way's end as a node, to the centimetre (the streets layer gives ways that meet the same end point)
 		public static Vector3Int NodeKey(Vector3 point, List<CellPlan> plans)
 		{
-			Vector3 p = point.normalized * (plans.Count > 0 ? plans[0].seed.magnitude : 1) * 100;
+			Vector3 p = (plans.Count > 0 ? plans[0].surface.At(plans[0].surface.Foot(point), plans[0].surface.Level(plans[0].seed)) : point.normalized) * 100;
 			return new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
 		}
 
@@ -672,6 +683,26 @@ namespace Layout
 		/// that has a way there (the builder lays it once, by its place, as it does the ways)
 		/// Every lane's ends, by the node they are at (as NodeKey), each with its corner, the corner at its other end (and
 		/// where it is) and the two cells it parts
+		/// Every lane between the same two nodes as one of a town's ways gives way to it (WorldLanes.GiveWayToTown)
+		private static void GiveLanesToTowns(WorldCells cells, WorldLanes lanes, WorldStreets streets, List<CellPlan> plans)
+		{
+			HashSet<(Vector3Int, Vector3Int)> ways = new HashSet<(Vector3Int, Vector3Int)>();
+			foreach (StreetPath path in streets.Paths)
+			{
+				Vector3Int a = NodeKey(path.a, plans);
+				Vector3Int b = NodeKey(path.b, plans);
+				ways.Add((a, b));
+				ways.Add((b, a));
+			}
+			foreach (CellEdge edge in lanes.Edges)
+			{
+				if (edge.kind == EdgeKind.Lane && ways.Contains((NodeKey(lanes.NodeAt(cells, edge.from), plans), NodeKey(lanes.NodeAt(cells, edge.to), plans))))
+				{
+					lanes.GiveWayToTown(edge);
+				}
+			}
+		}
+
 		private static Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> LaneArms(WorldCells cells, WorldLanes lanes, List<CellPlan> plans)
 		{
 			Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>> arms = new Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>>();
@@ -697,7 +728,7 @@ namespace Layout
 		private static Dictionary<(Vector3Int, Vector3Int), float[]> TownJunctions(List<StreetPath>[] cellPaths, List<CellPlan> plans,
 			Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> laneArms, float laneHalf, Dictionary<(int corner, int other), float> laneTrims)
 		{
-			float radius = plans.Count > 0 ? plans[0].seed.magnitude : 1;
+			float radius = plans.Count > 0 ? plans[0].surface.Level(plans[0].seed) : 1;
 			Dictionary<Vector3Int, List<(StreetPath path, bool atA)>> nodes = new Dictionary<Vector3Int, List<(StreetPath, bool)>>();
 			Dictionary<Vector3Int, HashSet<int>> cellsAt = new Dictionary<Vector3Int, HashSet<int>>();
 			HashSet<(Vector3Int, Vector3Int)> seen = new HashSet<(Vector3Int, Vector3Int)>();
@@ -737,12 +768,12 @@ namespace Layout
 			foreach (KeyValuePair<Vector3Int, List<(StreetPath path, bool atA)>> node in nodes)
 			{
 				List<(StreetPath path, bool atA)> ways = node.Value;
-				Vector3 at = (ways[0].atA ? ways[0].path.a : ways[0].path.b).normalized * radius;
+				Vector3 at = plans[0].surface.At(plans[0].surface.Foot(ways[0].atA ? ways[0].path.a : ways[0].path.b), radius);
 				directions.Clear();
 				halves.Clear();
 				foreach ((StreetPath path, bool atA) in ways)
 				{
-					directions.Add(CellPlan.ToLocal(at, atA ? path.b : path.a).normalized);
+					directions.Add(plans[0].surface.ToLocal(at, atA ? path.b : path.a).normalized);
 					halves.Add(path.width / 2);
 				}
 				// The lanes coming in at this node too, after the ways (Majeric, 2026-10-29: "Intersections must flawlessly
@@ -750,7 +781,7 @@ namespace Layout
 				laneArms.TryGetValue(node.Key, out List<(int corner, int other, Vector3 toward, int left, int right)> arms);
 				foreach ((int _, int _, Vector3 toward, int _, int _) in arms ?? new List<(int, int, Vector3, int, int)>())
 				{
-					directions.Add(CellPlan.ToLocal(at, toward).normalized);
+					directions.Add(plans[0].surface.ToLocal(at, toward).normalized);
 					halves.Add(laneHalf);
 				}
 				float[] lefts = new float[directions.Count];
@@ -796,10 +827,10 @@ namespace Layout
 					{
 						CellPlan plan = plans[c];
 						Vector2[] points = new Vector2[outline.Count + 1];
-						points[0] = CellPlan.ToLocal(plan.seed, at);
+						points[0] = plan.ToLocal(at);
 						for (int k = 0; k < outline.Count; k++)
 						{
-							points[k + 1] = CellPlan.ToLocal(plan.seed, CellPlan.ToWorld(at, outline[k]));
+							points[k + 1] = plan.ToLocal(plans[0].surface.ToWorld(at, outline[k]));
 						}
 						plan.junctions.Add(new CellJunction { paved = true, points = points });
 					}

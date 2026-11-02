@@ -29,11 +29,11 @@ public class CatRescue : MonoBehaviour
 	{
 		// The first cat waits beside the ship, so the first one is easy to find
 		new() { id = "by-the-ship", body = "Fair Weather", byShip = true, hint = "beside the ship" },
-		// Fair Weather: the town round the spawn, a lake, the orchards and the mountain
-		new() { id = "fw-linford-roof", body = "Fair Weather", s = 4600, a = 100, hint = "a rooftop in Linford" },
+		// Fair Weather: the town round the spawn, a lake, the country and the mountain
+		new() { id = "fw-linford-roof", body = "Fair Weather", s = 4600, a = 100, hint = "in Linford" },
 		new() { id = "fw-station-canopy", body = "Fair Weather", s = 4735, a = -60, hint = "Linford's station square" },
 		new() { id = "fw-lake", body = "Fair Weather", s = 2750, a = -150, hint = "a lakeshore near Valemouth" },
-		new() { id = "fw-orchard", body = "Fair Weather", s = 6400, a = 120, hint = "an orchard between the towns" },
+		new() { id = "fw-orchard", body = "Fair Weather", s = 6400, a = 120, hint = "between the towns" },
 		new() { id = "fw-summit", body = "Fair Weather", s = 5300, a = 170, hint = "high on the mountain" },
 		// Humble Abode and its moon
 		new() { id = "ha-meadow", body = "Humble Abode", lat = 20, lon = 40, hint = "a meadow on Humble Abode" },
