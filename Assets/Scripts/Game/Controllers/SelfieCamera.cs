@@ -50,9 +50,19 @@ public class SelfieCamera : MonoBehaviour
 		t.SetPositionAndRotation(eye + forward * distance, Quaternion.LookRotation(-forward, t.up));
 	}
 
-	private void OnPostRender()
+	private void OnEnable()
 	{
-		if (!_moved)
+		CameraEvents.PostRender += PutBack;
+	}
+
+	private void OnDisable()
+	{
+		CameraEvents.PostRender -= PutBack;
+	}
+
+	private void PutBack(Camera drawn)
+	{
+		if (!_moved || drawn.gameObject != gameObject)
 		{
 			return;
 		}

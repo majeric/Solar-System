@@ -50,6 +50,9 @@ public class CameraSplit : MonoBehaviour
 		// depth of its own and the effects would read the far camera's instead
 		_near.GetUniversalAdditionalCameraData().requiresDepthOption = CameraOverrideOption.On;
 		_near.GetUniversalAdditionalCameraData().requiresColorOption = CameraOverrideOption.Off;
+		// Bloom and FXAA (UrpLook), over the whole view: the far camera's picture is in this one by then
+		_near.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+		_near.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.FastApproximateAntialiasing;
 		Transform existing = transform.Find("Far Camera");
 		if (existing)
 		{

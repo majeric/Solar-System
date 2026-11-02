@@ -4,21 +4,25 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
-/// The camera split and the planet effects on the Universal pipeline, for the URP spike. Three passes:
-/// on the far camera, its depth written as eye depth into _FarEyeDepth (what its OnRenderImage did);
+/// The camera split and the full-screen effects on the Universal pipeline. Four passes:
+/// on the far camera, its depth written as eye depth into _FarEyeDepth;
 /// on the near camera, the far camera's picture drawn in first, so the near one draws over it;
-/// and after the near camera's opaques, PlanetEffects' full-screen chain (ImageEffectOpaque's place in the frame).
+/// after the near camera's opaques, PlanetEffects' full-screen chain (ImageEffectOpaque's place in the frame);
+/// and after its transparents, the effects that stand for being inside something (CabinFlood, SunInterior).
+/// Bloom and FXAA are the pipeline's own (UrpLook, CameraSplit).
 public class CameraSplitFeature : ScriptableRendererFeature
 {
 	private FarDepthPass _farDepth;
 	private FarColourPass _farColour;
 	private PlanetEffectsPass _planets;
+	private InsidePass _inside;
 
 	public override void Create()
 	{
 		_farDepth = new FarDepthPass { renderPassEvent = RenderPassEvent.AfterRenderingSkybox + 1 };
 		_farColour = new FarColourPass { renderPassEvent = RenderPassEvent.BeforeRenderingOpaques - 1 };
 		_planets = new PlanetEffectsPass { renderPassEvent = RenderPassEvent.AfterRenderingSkybox + 1 };
+		_inside = new InsidePass { renderPassEvent = RenderPassEvent.AfterRenderingTransparents };
 	}
 
 	public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -45,6 +49,12 @@ public class CameraSplitFeature : ScriptableRendererFeature
 			if (_planets.Post)
 			{
 				renderer.EnqueuePass(_planets);
+			}
+			_inside.Flood = camera.GetComponent<CabinFlood>();
+			_inside.Star = camera.GetComponent<SunInterior>();
+			if (_inside.Flood || _inside.Star)
+			{
+				renderer.EnqueuePass(_inside);
 			}
 		}
 	}
@@ -118,6 +128,59 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				builder.SetRenderFunc((Data d, RasterGraphContext context) =>
 				{
 					Blitter.BlitTexture(context.cmd, d.Far, new Vector4(1, 1, 0, 0), 0, false);
+				});
+			}
+		}
+	}
+
+	private class InsidePass : ScriptableRenderPass
+	{
+		public CabinFlood Flood;
+		public SunInterior Star;
+
+		private class Data
+		{
+			public TextureHandle Colour, Temporary;
+			public Material Flood, Star;
+		}
+
+		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+		{
+			Material flood = Flood ? Flood.Effect() : null;
+			Material star = Star ? Star.Effect() : null;
+			if (!flood && !star)
+			{
+				return;
+			}
+			UniversalResourceData resources = frameData.Get<UniversalResourceData>();
+			TextureDesc desc = resources.activeColorTexture.GetDescriptor(renderGraph);
+			desc.name = "Inside Effects";
+			desc.msaaSamples = MSAASamples.None;
+			desc.depthBufferBits = DepthBits.None;
+			desc.clearBuffer = false;
+			TextureHandle temporary = renderGraph.CreateTexture(desc);
+
+			using (IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass<Data>("Inside Effects", out Data data))
+			{
+				data.Colour = resources.activeColorTexture;
+				data.Temporary = temporary;
+				data.Flood = flood;
+				data.Star = star;
+				builder.UseTexture(data.Colour, AccessFlags.ReadWrite);
+				builder.UseTexture(temporary, AccessFlags.ReadWrite);
+				builder.UseAllGlobalTextures(true);
+				builder.AllowPassCulling(false);
+				builder.SetRenderFunc((Data d, UnsafeGraphContext context) =>
+				{
+					CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
+					foreach (Material material in new[] { d.Flood, d.Star })
+					{
+						if (material)
+						{
+							cmd.Blit(d.Colour, d.Temporary);
+							cmd.Blit(d.Temporary, d.Colour, material);
+						}
+					}
 				});
 			}
 		}
