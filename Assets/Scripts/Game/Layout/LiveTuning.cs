@@ -40,40 +40,25 @@ namespace Layout
 			}
 		}
 
-		/// A solar garden's panels (EnergyPlanter.Panels): the lattice they're seeded on (m, and how far a spot strays, of that),
-		/// the seeding, their sizes, how far they turn and tilt (degrees), the room planting leaves past each head (m), and the
-		/// chances of a bench and then of a second
+		/// A solar garden's panels (EnergyPlanter.Panels): how many, how far apart the spots tried are (m), how far their heads
+		/// tilt (degrees), the room planting leaves past each head (m), and the chances of a bench and then of a second
 		[Serializable]
 		public class SolarPanels
 		{
+			public int fewest = 3;
+			public int most = 6;
 			public float spacing = 18;
-			public float jitter = 0.5f;
-			public int firstPanels = 4;
-			public float seedRadius = 45;
-			public float seedStrength = 0.15f;
-			public float seedDecay = 0.3f;
-			public float cover = 0.3f;
-			public float smallest = 0.6f;
-			public float largest = 1;
-			public float turn = 20;
-			public float leastTilt = 28;
-			public float mostTilt = 42;
+			public float tilt = 36;
 			public float plantingRoom = 1;
 			public float benchChance = 0.7f;
 			public float secondBench = 0.35f;
 
-			/// Keeps a mistyped value from stopping the seeding
+			/// Keeps a mistyped value from stopping the planning
 			public void Keep()
 			{
+				fewest = Mathf.Max(1, fewest);
+				most = Mathf.Max(fewest, most);
 				spacing = Mathf.Max(8, spacing);
-				jitter = Mathf.Clamp01(jitter);
-				firstPanels = Mathf.Max(1, firstPanels);
-				seedRadius = Mathf.Max(1, seedRadius);
-				seedStrength = Mathf.Clamp01(seedStrength);
-				seedDecay = Mathf.Clamp01(seedDecay);
-				cover = Mathf.Clamp01(cover);
-				smallest = Mathf.Clamp(smallest, 0.2f, 1.2f);
-				largest = Mathf.Clamp(largest, smallest, 1.2f);
 				plantingRoom = Mathf.Max(0, plantingRoom);
 				benchChance = Mathf.Clamp01(benchChance);
 				secondBench = Mathf.Clamp01(secondBench);

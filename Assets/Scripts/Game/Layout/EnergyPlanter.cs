@@ -17,10 +17,10 @@ namespace Layout
 		public static readonly Type Runtime = typeof(CodeReloadRegistry);
 #endif
 
-		/// A solar garden's panels, many copies of one flower gathered by Kerr's seeding over a coarse lattice, so they fall in
-		/// loose patches with ground between them. The rules and the cell's edge are in Can Grow; the oldest panels stand
-		/// first, and one that would touch its neighbour's head doesn't stand. Each opens towards the equator, facing the
-		/// way the marker says, turned and tilted a little by its own seed
+		/// A solar garden's panels: three to six at full size, spread across the cell (Majeric, 2026-11-02: "Don't change the
+		/// panel sizes. Just put 3-6 distributed in the space"). Each new one takes the farthest from those standing of a
+		/// dozen seeded spots with room (best candidate sampling, as seeding gathers and these spread), so they're apart
+		/// but not even. Each opens towards the equator, facing the way the marker says
 		[CodeReload(RequireMainThread = false)]
 		public static void Panels(List<CellFeature> features, CellPlan plan, ClaimRules rules, float facing)
 		{
@@ -33,52 +33,46 @@ namespace Layout
 				high = Vector2.Max(high, corner);
 			}
 			List<Vector2> spots = new List<Vector2>();
-			int row = 0;
+			int tried = 0;
 			for (float y = low.y; y <= high.y; y += tuned.spacing)
 			{
-				for (float x = low.x + (row % 2) * tuned.spacing / 2; x <= high.x; x += tuned.spacing)
+				for (float x = low.x; x <= high.x; x += tuned.spacing)
 				{
-					int n = spots.Count;
-					spots.Add(new Vector2(x, y) + new Vector2(WoodStands.Hash(cell, 140, n) - 0.5f, WoodStands.Hash(cell, 141, n) - 0.5f) * (tuned.spacing * tuned.jitter));
-				}
-				row++;
-			}
-			Vector3[] cells = new Vector3[spots.Count];
-			bool[] canGrow = new bool[cells.Length];
-			for (int i = 0; i < cells.Length; i++)
-			{
-				cells[i] = new Vector3(spots[i].x, 0, spots[i].y);
-				canGrow[i] = EnergyGardens.Fits(plan, spots[i], EnergyGardens.PanelRoom, rules);
-			}
-			int[] rounds = KerrSeedingNode.Grow(cells, canGrow, tuned.firstPanels, tuned.seedRadius, tuned.seedStrength, tuned.seedDecay, tuned.cover, 40, cell, out int _, out float _);
-			List<int> order = new List<int>();
-			for (int i = 0; i < rounds.Length; i++)
-			{
-				if (rounds[i] >= 0)
-				{
-					order.Add(i);
+					Vector2 spot = new Vector2(x, y) + new Vector2(WoodStands.Hash(cell, 140, tried) - 0.5f, WoodStands.Hash(cell, 141, tried) - 0.5f) * tuned.spacing;
+					tried++;
+					if (EnergyGardens.Fits(plan, spot, EnergyGardens.PanelRoom, rules))
+					{
+						spots.Add(spot);
+					}
 				}
 			}
-			order.Sort((a, b) => rounds[a] != rounds[b] ? rounds[a].CompareTo(rounds[b]) : a.CompareTo(b));
-			List<(Vector2 at, float radius)> standing = new List<(Vector2, float)>();
-			foreach (int i in order)
+			int count = tuned.fewest + (int)(WoodStands.Hash(cell, 142) * (tuned.most - tuned.fewest + 1));
+			List<Vector2> standing = new List<Vector2>();
+			for (int n = 0; n < count && spots.Count > 0; n++)
 			{
-				float scale = Mathf.Lerp(tuned.smallest, tuned.largest, WoodStands.Hash(cell, 142, i));
-				float radius = scale * EnergyGardens.HeadRadius;
-				bool free = true;
-				foreach ((Vector2 at, float other) in standing)
+				Vector2 best = Vector2.zero;
+				float farthest = -1;
+				for (int t = 0; t < 12; t++)
 				{
-					free &= (at - spots[i]).magnitude >= radius + other;
+					Vector2 spot = spots[(int)(WoodStands.Hash(cell, 143 + n, t) * spots.Count) % spots.Count];
+					float nearest = float.MaxValue;
+					foreach (Vector2 other in standing)
+					{
+						nearest = Mathf.Min(nearest, (other - spot).magnitude);
+					}
+					if (nearest > farthest)
+					{
+						farthest = nearest;
+						best = spot;
+					}
 				}
-				if (!free)
+				if (farthest < EnergyGardens.HeadRadius * 2)
 				{
-					continue;
+					break;
 				}
-				standing.Add((spots[i], radius));
-				float turned = facing + Mathf.PI + (WoodStands.Hash(cell, 143, i) - 0.5f) * 2 * tuned.turn * Mathf.Deg2Rad;
-				float tilt = Mathf.Lerp(tuned.leastTilt, tuned.mostTilt, WoodStands.Hash(cell, 144, i));
-				features.Add(new CellFeature { kind = CellFeatureKind.SolarStem, at = spots[i], facing = turned, scale = scale });
-				features.Add(new CellFeature { kind = CellFeatureKind.SolarHead, at = spots[i], facing = turned, scale = scale, tilt = tilt });
+				standing.Add(best);
+				features.Add(new CellFeature { kind = CellFeatureKind.SolarStem, at = best, facing = facing + Mathf.PI });
+				features.Add(new CellFeature { kind = CellFeatureKind.SolarHead, at = best, facing = facing + Mathf.PI, tilt = tuned.tilt });
 			}
 		}
 
