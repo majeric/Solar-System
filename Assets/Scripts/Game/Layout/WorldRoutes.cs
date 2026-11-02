@@ -151,7 +151,9 @@ namespace Layout
 		public readonly RouteSettings Settings;
 		public readonly Route[] Routes;
 
-		/// Each settlement's station cell, -1 where no line reaches it, and the track's height there
+		/// Each settlement's station cell, -1 where no line reaches it, and the ground's height there as routed: not the track,
+		/// which is fitted later (Corridor.track). The capital's floor is laid at it, the elevator's base standing on that
+		/// ground, and a track level there stood the floor 16 m over the base (Majeric, 2026-11-02)
 		public readonly int[] Stations;
 		public readonly float[] StationLevels;
 
