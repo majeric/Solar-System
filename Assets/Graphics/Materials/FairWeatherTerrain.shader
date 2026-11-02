@@ -137,6 +137,7 @@ Shader "FairWeather/Terrain"
 			float4 color : COLOR;
 			float3 uv0 : TEXCOORD0;
 			float3 uv1 : TEXCOORD1;
+			float4 uv2 : TEXCOORD2;
 			UNITY_VERTEX_INPUT_INSTANCE_ID
 		};
 		ENDHLSL
@@ -155,6 +156,7 @@ Shader "FairWeather/Terrain"
 			#include "Assets/Scripts/Celestial/Shaders/Includes/Math.cginc"
 			#include "Assets/Graphics/Materials/FairWeatherBounce.cginc"
 			#include "Assets/Graphics/Materials/FairWeatherTerrainSurface.hlsl"
+			#include "Assets/Rendering/URP/CropRows.hlsl"
 
 			struct Varyings
 			{
@@ -164,6 +166,7 @@ Shader "FairWeather/Terrain"
 				float4 color : COLOR;
 				float3 ring : TEXCOORD2;
 				float3 kind : TEXCOORD3;
+				float4 crop : TEXCOORD4;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -186,6 +189,11 @@ Shader "FairWeather/Terrain"
 				o.color = v.color;
 				o.ring = v.uv0;
 				o.kind = v.uv1;
+				#ifdef RING_FINE_GROUND
+				o.crop = v.uv2;
+				#else
+				o.crop = 0;
+				#endif
 				return o;
 			}
 
@@ -220,7 +228,7 @@ Shader "FairWeather/Terrain"
 				input.kind = i.kind;
 				input.positionWS = i.positionWS;
 				input.normalWS = i.normalWS;
-				float3 albedo = TerrainAlbedo(input);
+				float3 albedo = CropRows(TerrainAlbedo(input), i.crop);
 				float3 normalWS = normalize(i.normalWS);
 				// The sky's light and the floor's bounce, as the buildings get, but a third as strong (grass is darker to
 				// skylight than white walls, and at full strength it washed out the sunlit fields): ground in shade was near black

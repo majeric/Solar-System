@@ -620,6 +620,9 @@ namespace Layout
 			public List<Vector3> directions;
 			public int featureStart;
 
+			/// Where the points after the features start, two for each crop patch to lie it on the ground
+			public int tiltStart;
+
 			/// The railway's runs: where its points are among the directions (so the ground under them is known), the
 			/// track's height at each, whether the plan leaves the ground alone there (a viaduct or a tunnel), and on such a
 			/// run which of its points stand on piers
@@ -641,6 +644,7 @@ namespace Layout
 		{
 			CellPlan plan = source.Read(cell);
 			EnergyGardens.Gather(plan);
+			FarmPlanner.Gather(plan, source);
 			ISurface surface = plan.surface;
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
@@ -957,10 +961,28 @@ namespace Layout
 					directions.Add(surface.Foot(plan.ToWorld(p)));
 				}
 			}
+			if (plan.farm != null)
+			{
+				int border = 0;
+				foreach ((Vector2 a, Vector2 b, EdgeKind kind) in plan.farm.borders)
+				{
+					Along(a, b, $"Field {kind} {++border}", kind);
+				}
+			}
 			int featureStart = directions.Count;
 			foreach (CellFeature feature in plan.features)
 			{
 				directions.Add(surface.Foot(plan.ToWorld(feature.at)));
+			}
+			int tiltStart = directions.Count;
+			foreach (CellFeature feature in plan.features)
+			{
+				if (feature.kind == CellFeatureKind.CropPatch)
+				{
+					Vector2 along = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
+					directions.Add(surface.Foot(plan.ToWorld(feature.at + along * FarmPlanner.PatchSize / 2)));
+					directions.Add(surface.Foot(plan.ToWorld(feature.at + new Vector2(-along.y, along.x) * FarmPlanner.PatchSize / 2)));
+				}
 			}
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
@@ -1042,7 +1064,7 @@ namespace Layout
 					crossingWays.RemoveAt(i);
 				}
 			}
-			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
+			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, tiltStart = tiltStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
 		}
 
 		private IEnumerator Build(int cell, GameObject holder)
@@ -1077,6 +1099,7 @@ namespace Layout
 			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
 			List<Vector3> directions = prepared.directions;
 			int featureStart = prepared.featureStart;
+			int tilt = prepared.tiltStart;
 			if (directions.Count == 0)
 			{
 				yield break;
@@ -1467,13 +1490,22 @@ namespace Layout
 				Vector3 at = points[featureStart + f];
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
+				Vector3 up = host.Surface.Up(at);
+				if (feature.kind == CellFeatureKind.CropPatch)
+				{
+					forward = points[tilt++] - at;
+					up = Vector3.Cross(forward, points[tilt++] - at).normalized * -1;
+				}
 				string label = $"{FeatureName(feature)} {f + 1}";
 				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
 				// time, its meshes made once into a kind of the tiles; every one after is another of that kind
 				string key = FeatureKey(feature, label, out string graphName, out int variant);
 				if (!featureKits.ContainsKey(key))
 				{
-					featureGraphs.TryGetValue(graphName, out GeometryGraph graph);
+					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
+					{
+						featureGraphs[graphName] = graph = FeatureGraph(graphName);
+					}
 					lastStep = $"cell {cell}, starting {key}'s job";
 					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
 					while (job != null && !job.IsDone)
@@ -1483,14 +1515,18 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost) : -1;
+					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.CropPatch) : -1;
 					yield return null;
 					part.Restart();
 				}
 				lastStep = $"cell {cell}, feature {f + 1} ({feature.kind}, species {feature.species})";
-				Feature(cell, holder.transform, feature, at, forward, label);
+				Feature(cell, holder.transform, feature, at, forward, up, label);
 				Spent(5);
-				yield return null;
+				// (a field's patches come many to the cell, and each is only a matrix)
+				if (feature.kind != CellFeatureKind.CropPatch || f % 8 == 0)
+				{
+					yield return null;
+				}
 				part.Restart();
 			}
 		}
@@ -1790,8 +1826,15 @@ namespace Layout
 				CellFeatureKind.SolarTruss => "Landmarks/Solar Flower Truss",
 				CellFeatureKind.Bench => "Props/Bench",
 				CellFeatureKind.WindTurbine => "City/Wind Turbine",
+				CellFeatureKind.FarmBuilding => FarmPlanner.BuildingGraph(feature.species),
+				CellFeatureKind.CropPatch => FarmPlanner.CropGraph((FieldCrop)feature.species),
 				_ => "Props/Fingerpost",
 			};
+			if (feature.kind == CellFeatureKind.FarmBuilding)
+			{
+				variant = feature.seed;
+				return $"{graphName} {feature.size} {feature.warmth} {feature.wetness} {variant}";
+			}
 			return graphName + variant;
 		}
 
@@ -1808,6 +1851,8 @@ namespace Layout
 				CellFeatureKind.SolarTruss => "Solar Flower Truss",
 				CellFeatureKind.Bench => "Bench",
 				CellFeatureKind.WindTurbine => "Wind Turbine",
+				CellFeatureKind.FarmBuilding => feature.species > 0 ? Heliopause.GeometryNodes.FarmForms.All[feature.species - 1].Name : "Farm Building",
+				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
 				_ => "Signpost",
 			};
 		}
@@ -1827,6 +1872,21 @@ namespace Layout
 			{
 				inputs["Width"] = EnergyGardens.ArrayWidth;
 				inputs["Depth"] = EnergyGardens.ArrayDepth;
+			}
+			if (feature.kind == CellFeatureKind.FarmBuilding)
+			{
+				inputs["Width"] = feature.size.x;
+				inputs["Depth"] = feature.size.z;
+				if (feature.species > 0)
+				{
+					inputs["Storeys"] = (int)feature.size.y;
+					inputs["Warmth"] = feature.warmth;
+					inputs["Wetness"] = feature.wetness;
+				}
+				else
+				{
+					inputs["Height"] = feature.size.y * 2;
+				}
 			}
 			return inputs;
 		}
@@ -1853,14 +1913,14 @@ namespace Layout
 		/// A tree or a signpost standing on the ground, turned to face along the lane: one more of its kind in the tiles,
 		/// drawn instanced, with its colliders, if it has any, as a pooled object. A signpost casts no shadow: its thin
 		/// shadow isn't worth its cost (its kind says so)
-		private void Feature(int cell, Transform holder, CellFeature feature, Vector3 at, Vector3 forward, string label)
+		private void Feature(int cell, Transform holder, CellFeature feature, Vector3 at, Vector3 forward, Vector3 up, string label)
 		{
 			string key = FeatureKey(feature, label, out string _, out int variant);
 			if (!featureKits.TryGetValue(key, out int kit) || kit < 0)
 			{
 				return;
 			}
-			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(host.Surface.Up(at), Vector3.up), host.Surface.Up(at));
+			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
 			// The tree's graph is a metre tall: grown to its species' height, a little more or less for each
 			float scale = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : feature.scale;
 			if (Moves(feature.kind))

@@ -21,6 +21,10 @@ namespace Layout
 		Bench,
 		SolarPetal,
 		SolarTruss,
+
+		/// A farm's building and a patch of crop (FarmPlanner): species is the building's form, or the crop
+		FarmBuilding,
+		CropPatch,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it
@@ -44,6 +48,11 @@ namespace Layout
 
 		/// A panel's size: worked out as the game reads the cell, so not in the file
 		public float scale = 1;
+
+		/// A farm building's block (width, storeys, depth), the place's climate and its grain: the same
+		public Vector3 size;
+		public float warmth, wetness;
+		public byte seed;
 	}
 
 	/// The lane's sides (Majeric, 2026-10-26): "A lane isn't intersecting hedges. It's a path between hedges on either

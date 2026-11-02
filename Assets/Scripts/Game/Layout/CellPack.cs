@@ -229,6 +229,9 @@ namespace Layout
 		/// What the tiles take out of the lanes this cell lays
 		public List<CellWayGap> wayGaps = new List<CellWayGap>();
 
+		/// A farmed cell's parcels, borders and yards: worked out as the game reads the cell, so not in the file
+		public FarmPlan farm;
+
 		/// The shape this plan stands on, which gives its frame. Not in the pack: the reader sets it
 		public ISurface surface = SphereSurface.Instance;
 

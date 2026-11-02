@@ -84,6 +84,9 @@ namespace Layout
 		private Vector3[] nearVertices;
 		private Vector3[] nearNormals;
 		private Vector4[] nearShading;
+
+		/// For the farmed cells' parcels, whose crops the fine ground carries in its colour
+		private CellPack.Reader reader;
 		private int[] nearTriangles;
 
 		/// Each cell's near triangles (by number), and each near triangle's cell, worked out on a worker at the start
@@ -186,6 +189,8 @@ namespace Layout
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
 			surface = cells.Surface = host.Surface;
 			seedRadius = surface.Level(cells.Seeds[0]);
+			string packPath = $"{Folder}/{body.bodyName} Cells Plan.pack";
+			reader = System.IO.File.Exists(packPath) ? new CellPack.Reader(packPath, surface) : null;
 			// The seed index is made on first use: now, before the workers ask
 			cells.CellAt(cells.Seeds[0]);
 		}
@@ -1674,7 +1679,7 @@ namespace Layout
 		private struct RenderVertex
 		{
 			public Vector3 position, normal;
-			public Vector4 tangent, shading;
+			public Vector4 tangent, shading, crop;
 		}
 
 		private static readonly VertexAttributeDescriptor[] RenderLayout =
@@ -1682,6 +1687,7 @@ namespace Layout
 			new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal),
 			new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
 			new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+			new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
 		};
 
 		private static readonly VertexAttributeDescriptor[] ColliderLayout = { new VertexAttributeDescriptor(VertexAttribute.Position) };
@@ -1756,7 +1762,16 @@ namespace Layout
 					}
 				}
 				host.Edit(directions, heights);
-				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals);
+				FarmPlan farm = reader != null ? FarmPlanner.Of(reader, surface, cell) : null;
+				CellPlan farmPlan = null;
+				if (farm != null)
+				{
+					lock (reader)
+					{
+						farmPlan = reader.Read(cell);
+					}
+				}
+				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals, farm, farmPlan);
 			});
 			while (!meshing.IsCompleted)
 			{
@@ -1861,7 +1876,7 @@ namespace Layout
 		/// A fine cell's meshes from its lattice: positions (the near vertices themselves at the corners), normals from
 		/// every small triangle round each point (the neighbours' first ring included), unless a neighbour already made
 		/// them; only the cell's own small triangles go in the mesh
-		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known, List<PadEdit> portals)
+		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known, List<PadEdit> portals, FarmPlan farm, CellPlan farmPlan)
 		{
 			int count = lattice.keys.Count;
 			Vector3[] positions = new Vector3[count];
@@ -1966,6 +1981,10 @@ namespace Layout
 				Vector3 tangent = Vector3.Cross(normal, Vector3.up);
 				tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector3.right;
 				arrays.render[m] = new RenderVertex { position = positions[n], normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = near.ShadingBeside(shading, lattice.shading[order[0]]) };
+				if (farm != null)
+				{
+					arrays.render[m].crop = farm.TintAt(farmPlan.ToLocal(surface.At(directions[n], seedRadius)));
+				}
 				arrays.collider[m] = positions[n];
 				min = Vector3.Min(min, positions[n]);
 				max = Vector3.Max(max, positions[n]);
@@ -2326,6 +2345,7 @@ namespace Layout
 		private void OnDestroy()
 		{
 			live.Remove(this);
+			reader?.Dispose();
 			if (body && holes.Count > 0)
 			{
 				TerrainHoles.RemoveRange(body, holes.Values);

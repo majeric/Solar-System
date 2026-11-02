@@ -130,12 +130,14 @@ Shader "Celestial/Earth"
 		#include "../Includes/PolarIce.cginc"
 		#include "../Includes/FarSunShadow.cginc"
 		#include "../Includes/EarthSurface.hlsl"
+		#include "Assets/Rendering/URP/CropRows.hlsl"
 
 		struct Attributes
 		{
 			float4 positionOS : POSITION;
 			float3 normalOS : NORMAL;
 			float4 uv0 : TEXCOORD0;
+			float4 uv2 : TEXCOORD2;
 			float4 uv3 : TEXCOORD3;
 			UNITY_VERTEX_INPUT_INSTANCE_ID
 		};
@@ -181,6 +183,7 @@ Shader "Celestial/Earth"
 				float3 normal : TEXCOORD3;
 				float4 terrainData : TEXCOORD4;
 				float fresnel : TEXCOORD5;
+				float4 crop : TEXCOORD6;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -193,6 +196,7 @@ Shader "Celestial/Earth"
 				o.vertPos = p.xyz;
 				o.normal = v.normalOS;
 				o.terrainData = v.uv0;
+				o.crop = v.uv2;
 				o.positionWS = TransformObjectToWorld(p.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -216,7 +220,7 @@ Shader "Celestial/Earth"
 				input.terrainData = i.terrainData;
 				input.fresnel = i.fresnel;
 				EarthOutput s = EarthSurface(input);
-				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), s.albedo, s.metallic, s.smoothness, 0, 1, false);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), CropRows(s.albedo, i.crop), s.metallic, s.smoothness, 0, 1, false);
 			}
 			ENDHLSL
 		}
