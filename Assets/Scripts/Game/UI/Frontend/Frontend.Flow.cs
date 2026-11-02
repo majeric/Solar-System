@@ -267,7 +267,7 @@ public partial class Frontend
 		}
 	}
 
-	/// The world runs for a while behind the loading screen (seconds of game time)
+	/// The world runs for a while behind the loading screen (seconds of game time), and the shaders are prepared
 	[HFSMState("Frontend.WarmUp")]
 	public sealed class WarmUpState : State
 	{
@@ -285,8 +285,15 @@ public partial class Frontend
 
 		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
 		{
-			ctx.Get(FrontendKey)._loadProgress = Mathf.Lerp(_from, 1, 1 - Mathf.Clamp01((_until - Time.time) / Mathf.Max(_seconds, 0.01f)));
-			if (Time.time >= _until)
+			Frontend frontend = ctx.Get(FrontendKey);
+			bool prepared = ShaderWarmUp.Step();
+			float ran = 1 - Mathf.Clamp01((_until - Time.time) / Mathf.Max(_seconds, 0.01f));
+			frontend._loadProgress = Mathf.Lerp(_from, 1, Mathf.Min(ran, ShaderWarmUp.Progress));
+			if (!prepared)
+			{
+				frontend._status = "Preparing the shaders";
+			}
+			else if (Time.time >= _until)
 			{
 				ctx.DispatchEvent(new HFSMEvent("WarmedUp"));
 			}
