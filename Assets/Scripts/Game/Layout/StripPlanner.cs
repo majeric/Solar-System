@@ -39,7 +39,8 @@ namespace Layout
 		/// should be exclusive zones in the cells"): the river, its walkway along each bank, and the tram with the bridges
 		/// and stairs that reach down to the land. Claimed first, so nothing later is placed on it; cells stay whole, as on
 		/// the planet, and a land cell's usable ground is what the walkway and bridges leave it. Stations and pads stand
-		/// over the river and the walkways, so those claims already hold their ground
+		/// over the river and the walkways, so those claims already hold their ground. The walkways and the tram's ways are
+		/// claimed as Spine, which keeps ways off too: a way stops short of them rather than running along or across
 		public static WorldClaims SpineClaims(WorldCells cells, WorldShore shore, RingStrip space, Networks networks, ClaimSettings settings)
 		{
 			float walkway = space.PathOuter - space.CanalHalfWidth;
@@ -48,8 +49,8 @@ namespace Layout
 			List<LineClaim> lines = new List<LineClaim>
 			{
 				Round(space, 0, 2 * space.CanalHalfWidth, ClaimKind.River),
-				Round(space, -walkwayMiddle, walkway, ClaimKind.TownPath),
-				Round(space, walkwayMiddle, walkway, ClaimKind.TownPath),
+				Round(space, -walkwayMiddle, walkway, ClaimKind.Spine),
+				Round(space, walkwayMiddle, walkway, ClaimKind.Spine),
 			};
 			foreach (Networks.Route route in networks.routes)
 			{
@@ -106,7 +107,7 @@ namespace Layout
 				points[i] = space.ToLocal(space.Wrap(route.points[i].x), route.points[i].y, 0);
 				widths[i] = route.width;
 			}
-			return new LineClaim { kind = ClaimKind.MainLine, points = points, widths = widths, margin = margin };
+			return new LineClaim { kind = ClaimKind.Spine, points = points, widths = widths, margin = margin };
 		}
 
 		/// A land cell's share clear of the walkways and of the tram's ways, sampled on the chart

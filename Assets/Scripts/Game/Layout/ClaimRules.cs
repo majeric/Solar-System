@@ -66,7 +66,8 @@ namespace Layout
 		/// The rows as built: paths, crossings and railways keep everything off; water keeps off what can't stand in it
 		/// (bank plants and stones welcome); banks and margins keep off buildings and borders; hedges, walls and fences keep
 		/// off trees and buildings (grass at their foot is fine); plots keep off plants, trees and rocks. A lake keeps
-		/// everything off its water and shore but shore plants, ways too: no other claim keeps a way off, as they cross
+		/// everything off its water and shore but shore plants, ways too: otherwise only what a way can't pass keeps it off,
+		/// as ways cross the rest
 		public static ClaimRule[] DefaultRows()
 		{
 			return new[]
@@ -95,6 +96,7 @@ namespace Layout
 				Row(ClaimKind.LandingPad, All | Occupant.Way),
 				Row(ClaimKind.RailPortal, All | Occupant.Way),
 				Row(ClaimKind.JoinTile, All),
+				Row(ClaimKind.Spine, All | Occupant.Way, Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
 			};
 		}
 

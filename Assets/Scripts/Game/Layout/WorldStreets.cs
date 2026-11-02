@@ -155,7 +155,10 @@ namespace Layout
 					if (!gone && (!inside || c < cells.Neighbour(c, k)) && !OverRailBridge(nodeA, nodeB, width, claims, spotCandidates[c] ?? none) &&
 					    !KeptOff(nodeA, nodeB, width, claims, rules, spotCandidates[c] ?? none))
 					{
-						paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = nodeA, b = nodeB, width = width });
+						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(nodeA, nodeB, width / 2 + ClaimRules.TownVerge, rules, lineCandidates[c] ?? none))
+						{
+							paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = pieceA, b = pieceB, width = width });
+						}
 					}
 					block = Clip(block, a, Inward(a, b, outline), width / 2);
 					if (!gone && (nodeA != cells.Corners[from] || nodeB != cells.Corners[to]))

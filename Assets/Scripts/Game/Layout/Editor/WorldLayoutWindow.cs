@@ -1401,7 +1401,7 @@ namespace Layout
 		}
 
 		/// The kinds whose claims have a margin beyond their core, and what it is called
-		private static bool HasMargin(ClaimKind kind) => kind is ClaimKind.River or ClaimKind.MainLine or ClaimKind.BranchLine or ClaimKind.LaneCrossing or ClaimKind.TownPath;
+		private static bool HasMargin(ClaimKind kind) => kind is ClaimKind.River or ClaimKind.MainLine or ClaimKind.BranchLine or ClaimKind.LaneCrossing or ClaimKind.TownPath or ClaimKind.Spine;
 
 		private static string MarginName(ClaimKind kind) => kind switch
 		{
