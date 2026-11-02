@@ -35,7 +35,8 @@ namespace Layout
 			public bool shadows = true;
 		}
 
-		private struct Placed
+		/// A class, so that what moves (SolarFlowers) can keep hold of its own
+		public class Placed
 		{
 			public int cell;
 			public Matrix4x4 local;
@@ -138,12 +139,15 @@ namespace Layout
 		/// A kind's collider template, or null
 		public GameObject Colliders(int kind) => kind < kits.Count ? kits[kind].colliders : null;
 
-		public void Add(int cell, int kind, Matrix4x4 local)
+		public Placed Add(int cell, int kind, Matrix4x4 local)
 		{
-			if (kind < placed.Count)
+			if (kind >= placed.Count)
 			{
-				placed[kind].Add(new Placed { cell = cell, local = local, born = Time.time });
+				return null;
 			}
+			Placed tile = new Placed { cell = cell, local = local, born = Time.time };
+			placed[kind].Add(tile);
+			return tile;
 		}
 
 		public void Remove(int cell)

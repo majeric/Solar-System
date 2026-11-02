@@ -65,6 +65,9 @@ namespace Heliopause.GeometryNodes.Editor
 			Directory.CreateDirectory(Folder);
 			_head = Save("Sunflower Head", SunflowerHead);
 			Save("Solar Flower Stem", SolarFlowerStem);
+			Save("Solar Flower Hub", SolarFlowerHub);
+			Save("Solar Flower Petal", SolarFlowerPetal);
+			Save("Solar Flower Truss", SolarFlowerTruss);
 			_dome = Save("Greenhouse Dome", GreenhouseDome);
 			_silo = Save("Seed Silo", SeedSilo);
 			_racks = Save("Seed Racks", SeedRacks);
@@ -374,43 +377,75 @@ namespace Heliopause.GeometryNodes.Editor
 		/// joining the petal tips and stays from the boom out to every third petal
 		private static void SunflowerHead(GraphBuilder b)
 		{
-			const float scale = 0.011f, inner = 70 * scale, outer = FlowerRadius, cup = 70 * scale;
-			const int petals = 16;
-			float Cup(float r) => cup * Mathf.Pow(Mathf.InverseLerp(inner, outer, r), 2);
-			float Half(float t) => Mathf.Lerp(8 * scale, outer * (2 * Mathf.PI / petals) * 0.42f, Mathf.Sin(Mathf.Min(1, t * 1.35f) * Mathf.PI / 2))
-			                       * (t > 0.8f ? Mathf.Cos((t - 0.8f) / 0.2f * Mathf.PI / 2 * 0.85f) : 1);
+			GraphBuilder.NodeRef round = b.Node("Point/Instance on Points").From(b.Node("Mesh/Points").Set("Count", FlowerPetals), "Points", "Points").From(FlowerPetal(b, 0), "Geometry", "Instance")
+				.From(Vec(b, 0f, M(b, "Multiply", V.Of(b.Node("Input/Index"), "Index"), 360f / FlowerPetals), 0f), "Vector", "Rotation").Label("Sixteen petals");
+			b.Output(Join(b, b.Node("Point/Realize Instances").From(round, "Instances", "Geometry"), FlowerHub(b), FlowerTruss(b)));
+		}
+
+		private const float FlowerScale = 0.011f, FlowerInner = 70 * FlowerScale;
+		private const int FlowerPetals = 16;
+
+		private static float FlowerCup(float r) => 70 * FlowerScale * Mathf.Pow(Mathf.InverseLerp(FlowerInner, FlowerRadius, r), 2);
+
+		private static float FlowerHalf(float t) => Mathf.Lerp(8 * FlowerScale, FlowerRadius * (2 * Mathf.PI / FlowerPetals) * 0.42f, Mathf.Sin(Mathf.Min(1, t * 1.35f) * Mathf.PI / 2))
+		                                            * (t > 0.8f ? Mathf.Cos((t - 0.8f) / 0.2f * Mathf.PI / 2 * 0.85f) : 1);
+
+		/// One petal along +X, a white back with a blue panel on its face and a white spine; hinge: how far along X its root is
+		/// taken back, so that it turns about its root
+		private static GraphBuilder.NodeRef FlowerPetal(GraphBuilder b, float hinge)
+		{
 			List<Vector4> back = new List<Vector4>();
 			List<Vector4> face = new List<Vector4>();
 			List<Vector3> spine = new List<Vector3>();
 			foreach (float t in new[] { 0, 0.15f, 0.3f, 0.5f, 0.7f, 0.8f, 0.9f, 1 })
 			{
-				float r = Mathf.Lerp(inner, outer, t);
-				back.Add(new Vector4(r, Cup(r), 0, Half(t)));
-				face.Add(new Vector4(r, Cup(r) + 0.025f, 0, Half(t) * 0.9f));
-				spine.Add(new Vector3(r, Cup(r) + 0.05f, 0));
+				float r = Mathf.Lerp(FlowerInner, FlowerRadius, t);
+				back.Add(new Vector4(r - hinge, FlowerCup(r), 0, FlowerHalf(t)));
+				face.Add(new Vector4(r - hinge, FlowerCup(r) + 0.025f, 0, FlowerHalf(t) * 0.9f));
+				spine.Add(new Vector3(r - hinge, FlowerCup(r) + 0.05f, 0));
 			}
-
-			GraphBuilder.NodeRef petal = Join(b,
+			return Join(b,
 				Sweep(b, Points(b, back), Quad(b, 2, 0.03f), White).Label("Petal back"),
 				Sweep(b, Points(b, face), Quad(b, 2, 0.02f), Panel).Label("Panel"),
 				Sweep(b, Points(b, spine), 0.035f, 4, White).Label("Spine"));
-			GraphBuilder.NodeRef round = b.Node("Point/Instance on Points").From(b.Node("Mesh/Points").Set("Count", petals), "Points", "Points").From(petal, "Geometry", "Instance")
-				.From(Vec(b, 0f, M(b, "Multiply", V.Of(b.Node("Input/Index"), "Index"), 360f / petals), 0f), "Vector", "Rotation").Label("Sixteen petals");
-			GraphBuilder.NodeRef hub = Join(b, Prim(b, Cyl(b, 16, inner * 0.7f, 0.18f), Vector3.zero, White), Prim(b, Cyl(b, 8, 0.15f, 1.2f), new Vector3(0, -0.6f, 0), White)).Label("Hub and boom");
+		}
 
-			// The truss round the tips and the stays out to every third petal (at Unity's turn about y, +x goes to -z)
-			float ringR = outer * 0.93f;
-			GraphBuilder.NodeRef truss = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, Cup(ringR) - 0.016f, 0))
+		/// The hub's drum and a short boom behind it
+		private static GraphBuilder.NodeRef FlowerHub(GraphBuilder b)
+		{
+			return Join(b, Prim(b, Cyl(b, 16, FlowerInner * 0.7f, 0.18f), Vector3.zero, White), Prim(b, Cyl(b, 8, 0.15f, 1.2f), new Vector3(0, -0.6f, 0), White)).Label("Hub and boom");
+		}
+
+		/// The ring round the petals' tips, and the stays out to every third petal (at Unity's turn about y, +x goes to -z)
+		private static GraphBuilder.NodeRef FlowerTruss(GraphBuilder b)
+		{
+			float ringR = FlowerRadius * 0.93f;
+			GraphBuilder.NodeRef truss = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, FlowerCup(ringR) - 0.016f, 0))
 				.From(Sweep(b, b.Node("Curve/Curve Circle").Set("Resolution", 48).Set("Radius", ringR), 0.03f, 4, White), "Geometry", "Geometry").Label("Ring truss");
-			float mid = Mathf.Lerp(inner, outer, 0.55f);
+			float mid = Mathf.Lerp(FlowerInner, FlowerRadius, 0.55f);
 			List<(Vector3, Vector3)> stays = new List<(Vector3, Vector3)>();
-			for (int p = 0; p < petals; p += 3)
+			for (int p = 0; p < FlowerPetals; p += 3)
 			{
-				float a = p * 2 * Mathf.PI / petals;
-				stays.Add((new Vector3(0, -1.2f, 0), new Vector3(Mathf.Cos(a) * mid, Cup(mid) - 0.03f, -Mathf.Sin(a) * mid)));
+				float a = p * 2 * Mathf.PI / FlowerPetals;
+				stays.Add((new Vector3(0, -1.2f, 0), new Vector3(Mathf.Cos(a) * mid, FlowerCup(mid) - 0.03f, -Mathf.Sin(a) * mid)));
 			}
+			return Join(b, truss, Bars(b, White, 0.025f, 4, stays.ToArray()).Label("Stays"));
+		}
 
-			b.Output(Join(b, b.Node("Point/Realize Instances").From(round, "Instances", "Geometry"), hub, truss, Bars(b, White, 0.025f, 4, stays.ToArray()).Label("Stays")));
+		/// The moving parts of a head, each its own graph for a solar garden (SolarFlowers), which draws them as instances
+		private static void SolarFlowerPetal(GraphBuilder b)
+		{
+			b.Output(FlowerPetal(b, FlowerInner));
+		}
+
+		private static void SolarFlowerHub(GraphBuilder b)
+		{
+			b.Output(FlowerHub(b));
+		}
+
+		private static void SolarFlowerTruss(GraphBuilder b)
+		{
+			b.Output(FlowerTruss(b));
 		}
 
 		// ---- the landing pad

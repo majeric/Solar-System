@@ -102,6 +102,7 @@ namespace Layout
 
 		/// The join tiles, drawn instanced (LayoutTiles)
 		private LayoutTiles tiles;
+		private readonly SolarFlowers flowers = new SolarFlowers();
 		private const float BridgeHump = 0.05f, MostHump = 1.5f, LaneBridgeDepth = 0.5f, PierFrom = 20;
 
 		/// A level crossing's panels along the lane (m), and how far their tops stand over the ballast (RailGraphs)
@@ -254,7 +255,7 @@ namespace Layout
 				featureGraphs["Trees/" + species] = FeatureGraph("Trees/" + species);
 			}
 			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
-			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Stem", "Landmarks/Sunflower Head", "Props/Bench" })
+			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Stem", "Landmarks/Solar Flower Hub", "Landmarks/Solar Flower Petal", "Landmarks/Solar Flower Truss", "Props/Bench" })
 			{
 				featureGraphs[energy] = FeatureGraph(energy);
 			}
@@ -420,6 +421,7 @@ namespace Layout
 			Camera cam = Camera.main;
 			if (tiles != null && cam)
 			{
+				flowers.Follow(group);
 				tiles.Draw(group.localToWorldMatrix, cam.transform.position);
 			}
 		}
@@ -515,6 +517,7 @@ namespace Layout
 				Destroy(holder);
 			}
 			tiles?.Remove(c);
+			flowers.Remove(c);
 			built.Remove(c);
 			mergedOf.Remove(c);
 			boreMeshes.Remove(c);
@@ -1782,7 +1785,9 @@ namespace Layout
 				CellFeatureKind.Tree => "Trees/" + LaneSides.Species[feature.species],
 				CellFeatureKind.SolarArray => "City/Roof Solar Array",
 				CellFeatureKind.SolarStem => "Landmarks/Solar Flower Stem",
-				CellFeatureKind.SolarHead => "Landmarks/Sunflower Head",
+				CellFeatureKind.SolarHead => "Landmarks/Solar Flower Hub",
+				CellFeatureKind.SolarPetal => "Landmarks/Solar Flower Petal",
+				CellFeatureKind.SolarTruss => "Landmarks/Solar Flower Truss",
 				CellFeatureKind.Bench => "Props/Bench",
 				CellFeatureKind.WindTurbine => "City/Wind Turbine",
 				_ => "Props/Fingerpost",
@@ -1798,18 +1803,23 @@ namespace Layout
 				CellFeatureKind.Tree => LaneSides.Species[feature.species],
 				CellFeatureKind.SolarArray => "Solar Array",
 				CellFeatureKind.SolarStem => "Solar Flower Stem",
-				CellFeatureKind.SolarHead => "Solar Flower Head",
+				CellFeatureKind.SolarHead => "Solar Flower Hub",
+				CellFeatureKind.SolarPetal => "Solar Flower Petal",
+				CellFeatureKind.SolarTruss => "Solar Flower Truss",
 				CellFeatureKind.Bench => "Bench",
 				CellFeatureKind.WindTurbine => "Wind Turbine",
 				_ => "Signpost",
 			};
 		}
 
+		/// Whether a feature is part of a sunflower's head, which SolarFlowers sets each frame
+		private static bool Moves(CellFeatureKind kind) => kind == CellFeatureKind.SolarHead || kind == CellFeatureKind.SolarPetal || kind == CellFeatureKind.SolarTruss;
+
 		/// A feature graph's inputs: a ground array is a roof array's graph over a wider patch
 		private static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)
 		{
 			Dictionary<string, object> inputs = new Dictionary<string, object>();
-			if (feature.kind != CellFeatureKind.SolarStem && feature.kind != CellFeatureKind.SolarHead)
+			if (feature.kind != CellFeatureKind.SolarStem && !Moves(feature.kind))
 			{
 				inputs["Seed"] = variant + 1;
 			}
@@ -1853,10 +1863,10 @@ namespace Layout
 			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(host.Surface.Up(at), Vector3.up), host.Surface.Up(at));
 			// The tree's graph is a metre tall: grown to its species' height, a little more or less for each
 			float scale = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : feature.scale;
-			if (feature.kind == CellFeatureKind.SolarHead)
+			if (Moves(feature.kind))
 			{
-				at += host.Surface.Up(at) * (EnergyGardens.HeadHeight * scale);
-				turned *= Quaternion.Euler(-feature.tilt, 0, 0);
+				flowers.Add(tiles, cell, kit, feature, at, host.Surface.Up(at), turned);
+				return;
 			}
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
 			GameObject solid = tiles.Colliders(kit);

@@ -20,7 +20,7 @@ namespace Layout
 		/// A solar garden's panels: three to six at full size, spread across the cell (Majeric, 2026-11-02: "Don't change the
 		/// panel sizes. Just put 3-6 distributed in the space"). Each new one takes the farthest from those standing of a
 		/// dozen seeded spots with room (best candidate sampling, as seeding gathers and these spread), so they're apart
-		/// but not even. Each opens towards the equator, facing the way the marker says
+		/// but not even. The marker's facing only turns them on their masts: the sun sets where they look (SolarFlowers)
 		[CodeReload(RequireMainThread = false)]
 		public static void Panels(List<CellFeature> features, CellPlan plan, ClaimRules rules, float facing)
 		{
@@ -71,8 +71,10 @@ namespace Layout
 					break;
 				}
 				standing.Add(best);
-				features.Add(new CellFeature { kind = CellFeatureKind.SolarStem, at = best, facing = facing + Mathf.PI });
-				features.Add(new CellFeature { kind = CellFeatureKind.SolarHead, at = best, facing = facing + Mathf.PI, tilt = tuned.tilt });
+				foreach (CellFeatureKind part in new[] { CellFeatureKind.SolarStem, CellFeatureKind.SolarHead, CellFeatureKind.SolarPetal, CellFeatureKind.SolarTruss })
+				{
+					features.Add(new CellFeature { kind = part, at = best, facing = facing + Mathf.PI });
+				}
 			}
 		}
 

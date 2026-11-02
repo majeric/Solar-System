@@ -27,8 +27,8 @@ namespace Layout
 		/// How much ground a part keeps clear of planting and needs clear of the cell's edge (m)
 		private const float ArrayRoom = 14, TurbineRoom = 8;
 
-		/// A sunflower panel at full size: its head's radius, how high its head stands, and the room it needs (m)
-		public const float HeadRadius = 7.92f, HeadHeight = 9.65f, PanelRoom = 9;
+		/// A sunflower panel at full size: its head's radius and the room it needs (m)
+		public const float HeadRadius = 7.92f, PanelRoom = 9;
 
 		/// A garden's benches (m): the room one keeps, past a head's edge, and from the other bench
 		private const float BenchRoom = 4, BenchFromHead = 3, BenchesApart = 25;

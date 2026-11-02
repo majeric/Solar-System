@@ -40,15 +40,14 @@ namespace Layout
 			}
 		}
 
-		/// A solar garden's panels (EnergyPlanter.Panels): how many, how far apart the spots tried are (m), how far their heads
-		/// tilt (degrees), the room planting leaves past each head (m), and the chances of a bench and then of a second
+		/// A solar garden's panels (EnergyPlanter.Panels): how many, how far apart the spots tried are (m), the room planting
+		/// leaves past each head (m), and the chances of a bench and then of a second
 		[Serializable]
 		public class SolarPanels
 		{
 			public int fewest = 3;
 			public int most = 6;
 			public float spacing = 18;
-			public float tilt = 36;
 			public float plantingRoom = 1;
 			public float benchChance = 0.7f;
 			public float secondBench = 0.35f;
