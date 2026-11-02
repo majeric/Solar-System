@@ -64,11 +64,39 @@ namespace Layout
 			}
 		}
 
+		/// Woods that run across cells (WoodSeeding): the seeding, how many first trees a hectare of wood starts with, and how far
+		/// into an accepting cell a wood may come, at the least and the most (m). rounds times seedRadius is how far seed can
+		/// travel, so raising either makes each cell read more of its neighbours
+		[Serializable]
+		public class SeededWoods
+		{
+			public float firstPerHectare = 3;
+			public int rounds = 8;
+			public float seedRadius = 12;
+			public float seedStrength = 0.35f;
+			public float seedDecay = 0.2f;
+			public float bandLeast = 30;
+			public float bandMost = 80;
+
+			/// Keeps a mistyped value from stopping the planning
+			public void Keep()
+			{
+				firstPerHectare = Mathf.Max(0, firstPerHectare);
+				rounds = Mathf.Clamp(rounds, 1, 16);
+				seedRadius = Mathf.Clamp(seedRadius, 4, 24);
+				seedStrength = Mathf.Clamp01(seedStrength);
+				seedDecay = Mathf.Clamp01(seedDecay);
+				bandLeast = Mathf.Max(0, bandLeast);
+				bandMost = Mathf.Max(bandLeast, bandMost);
+			}
+		}
+
 		[Serializable]
 		private class Settings
 		{
 			public EnergyPlanting energyGardens = new EnergyPlanting();
 			public SolarPanels solarPanels = new SolarPanels();
+			public SeededWoods seededWoods = new SeededWoods();
 		}
 
 		/// How often the file's date is looked at (s)
@@ -79,6 +107,9 @@ namespace Layout
 
 		/// A solar garden's panels as they stand, replaced whole in the same way
 		public static SolarPanels Panels { get; private set; } = new SolarPanels();
+
+		/// Woods across cells as they stand, replaced whole in the same way
+		public static SeededWoods Woods { get; private set; } = new SeededWoods();
 
 		/// The settings file, beside Assets
 		public static string SettingsPath => Path.Combine(Path.GetDirectoryName(Application.dataPath), "LiveTuning", "settings.json");
@@ -157,6 +188,13 @@ namespace Layout
 			}
 			settings.energyGardens.Keep();
 			settings.solarPanels.Keep();
+			settings.seededWoods.Keep();
+			if (JsonUtility.ToJson(settings.seededWoods) != JsonUtility.ToJson(Woods))
+			{
+				Woods = settings.seededWoods;
+				LayoutWoods.ReplanSeeded();
+				Debug.Log("Live tuning: woods across cells changed, being planned again");
+			}
 			if (JsonUtility.ToJson(settings.energyGardens) != JsonUtility.ToJson(Planting) || JsonUtility.ToJson(settings.solarPanels) != JsonUtility.ToJson(Panels))
 			{
 				Planting = settings.energyGardens;
@@ -170,6 +208,7 @@ namespace Layout
 		{
 			Planting = new EnergyPlanting();
 			Panels = new SolarPanels();
+			Woods = new SeededWoods();
 		}
 	}
 }

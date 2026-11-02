@@ -16,6 +16,9 @@ namespace Layout
 
 		/// Whether a walker is stopped by it (a tree; a coppice stool or a shrub is pushed through)
 		public bool solid;
+
+		/// The ground under it (m from the planet's centre), where the planner read it; 0: from the cell's lattice
+		public float metres;
 	}
 
 	/// The ground a wooded cell is planned on: a lattice of points over it, read from the planet's heights
@@ -73,6 +76,30 @@ namespace Layout
 			return Metres[index[x + y * width]];
 		}
 
+		/// The height at a point, blended from the lattice points round it that the cell holds
+		public float Between(Vector2 p)
+		{
+			float across = (p.x - origin.x) / Step, up = (p.y - origin.y) / Step;
+			int x = Mathf.FloorToInt(across), y = Mathf.FloorToInt(up);
+			across -= x;
+			up -= y;
+			float sum = 0, weight = 0;
+			for (int dy = 0; dy <= 1; dy++)
+			{
+				for (int dx = 0; dx <= 1; dx++)
+				{
+					int ix = x + dx, iy = y + dy;
+					if (ix >= 0 && iy >= 0 && ix < width && iy < height && index[ix + iy * width] >= 0)
+					{
+						float share = (dx == 0 ? 1 - across : across) * (dy == 0 ? 1 - up : up);
+						sum += share * Metres[index[ix + iy * width]];
+						weight += share;
+					}
+				}
+			}
+			return weight > 0 ? sum / weight : At(p);
+		}
+
 		/// The ground's slope at a point (rise over run), from the points either side
 		public float Slope(Vector2 p)
 		{
@@ -117,13 +144,14 @@ namespace Layout
 	{
 		/// The steepest ground a tree stands on (rise over run: 45 degrees), read under the tree: the woods are on hills,
 		/// and the cells' own figures are whole-cell ones
-		private const float SteepestTree = 1;
+		public const float SteepestTree = 1;
 
 		/// Kept off the cell's lanes and hedges (m), so a crown stands clear of the hedge line 6 m in
-		private const float EdgeMargin = 9;
+		public const float EdgeMargin = 9;
 
 		/// How wide the tended band at a stand's edge is (m), where trees stand shorter, and how short at the very edge
-		private const float EdgeBand = 12, EdgeTree = 0.6f;
+		private const float EdgeBand = 12;
+		public const float EdgeTree = 0.6f;
 
 		/// The share of cells with a hero, among recipes that have one
 		private const float HeroChance = 0.14f;
@@ -132,7 +160,7 @@ namespace Layout
 		private const float DeepLeast = 0.3f, DeepMost = 0.5f;
 
 		/// Height above the sea the trees keep (m); a shoreline's stand comes nearly to the water
-		private const float DrySea = 1.5f, ShoreSea = 0.2f;
+		public const float DrySea = 1.5f, ShoreSea = 0.2f;
 
 		private const float GladeRadius = 19, RingRadius = 20, CrownOfTree = 3;
 
@@ -271,6 +299,32 @@ namespace Layout
 			for (int k = 0; k < 4; k++)
 			{
 				if (!rules.Allows(plan, p + Angle(45 + 90 * k) * CrownOfTree, Occupant.Tree))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		/// The same where a wood runs across cells, and the one check for it: the cell's own answer, then each crown point past
+		/// its edge asked of the cell that holds it, claims and Energy garden parts alike. around: the planted cells beside this
+		/// one. A point in none of those is in a cell that refuses, and no plant reaches into that
+		public static bool ClearAcross(CellPlan plan, Vector2 p, ClaimRules rules, List<CellPlan> around)
+		{
+			if (!Clear(plan, p, rules))
+			{
+				return false;
+			}
+			for (int k = 0; k < 4; k++)
+			{
+				Vector2 crown = p + Angle(45 + 90 * k) * CrownOfTree;
+				if (WorldStreets.Inside(plan.corners, crown))
+				{
+					continue;
+				}
+				Vector3 point = plan.ToWorld(crown);
+				CellPlan holder = around.Find(other => WorldStreets.Inside(other.corners, other.ToLocal(point)));
+				if (holder == null || !rules.Allows(holder, holder.ToLocal(point), Occupant.Tree) || !EnergyGardens.ClearOfParts(holder, holder.ToLocal(point)))
 				{
 					return false;
 				}

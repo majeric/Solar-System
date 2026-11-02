@@ -122,6 +122,7 @@ namespace Layout
 		private WorldCover cover;
 		private WorldLandUse landUse;
 		private ClaimRules rules;
+		private WoodSeeding seeding;
 		private CellPack.Reader reader;
 		private InstancePrototypes library;
 		private float seedLevel, seaLevel, treeEnd;
@@ -131,6 +132,8 @@ namespace Layout
 		private readonly Dictionary<int, Built> built = new Dictionary<int, Built>();
 		private readonly HashSet<int> planning = new HashSet<int>();
 		private readonly HashSet<int> replan = new HashSet<int>();
+		private readonly Dictionary<int, WoodField> fields = new Dictionary<int, WoodField>();
+		private readonly HashSet<int> fieldsMaking = new HashSet<int>();
 		private readonly List<int> waiting = new List<int>();
 		private readonly List<IEnumerator> running = new List<IEnumerator>();
 		private readonly Dictionary<(Material, string), Material> materials = new Dictionary<(Material, string), Material>();
@@ -155,6 +158,10 @@ namespace Layout
 		public double SlowestStepMs { get; private set; }
 		public double SlowestWorkerMs { get; private set; }
 		public double ListMs { get; private set; }
+
+		/// Woods across cells on this body, and the cells' points as they're known, for a report
+		public WoodSeeding Seeding => seeding;
+		public IReadOnlyDictionary<int, WoodField> Fields => fields;
 
 		public string Report => $"Woods: {CellsBuilt} cells, {Plants} plants; last frame {DrawCalls} draws, {DrawnInstances} instances, {DrawnTriangles} triangles; " +
 		                        $"slowest step {SlowestStepMs:F1} ms, worker {SlowestWorkerMs:F1} ms, lists {ListMs:F2} ms; waiting {waiting.Count}";
@@ -196,6 +203,7 @@ namespace Layout
 			// (asked once here so its lookup is made before the workers read it)
 			rules.Excludes(ClaimKind.Lane, false, Occupant.Tree);
 			reader = new CellPack.Reader(packPath, host.Surface);
+			seeding = new WoodSeeding(cells, cover, landUse, rules);
 			seedLevel = host.Surface.Level(cells.Seeds[0]);
 			treeEnd = host.WoodReach - TreeEndShort;
 			live.Add(this);
@@ -461,7 +469,7 @@ namespace Layout
 				waiting.RemoveAt(0);
 				if (!built.ContainsKey(cell) && planning.Add(cell))
 				{
-					running.Add(Build(cell));
+					running.Add(Planner(cell));
 				}
 			}
 			for (int r = running.Count - 1; r >= 0 && FrameBudget.Has(FrameBudget.Builder.Woods); r--)
@@ -527,8 +535,28 @@ namespace Layout
 			{
 				return false;
 			}
-			running.Add(Build(cell));
+			running.Add(Planner(cell));
 			return true;
+		}
+
+		private IEnumerator Planner(int cell) => seeding.Plants(cell) ? BuildSeeded(cell) : Build(cell);
+
+		/// Works out every wood across cells again from nothing, with each cell's ground asked afresh (LiveTuning). backwards:
+		/// the cells near each one taken the other way round, which must change nothing
+		public static void ReplanSeeded(bool backwards = false)
+		{
+			foreach (LayoutWoods woods in live)
+			{
+				woods.seeding.Backwards = backwards;
+				woods.fields.Clear();
+				foreach (int cell in woods.built.Keys)
+				{
+					if (woods.seeding.Plants(cell))
+					{
+						woods.replan.Add(cell);
+					}
+				}
+			}
 		}
 
 		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
@@ -552,7 +580,7 @@ namespace Layout
 			{
 				int c = open.Dequeue();
 				float distance = Vector3.Distance(cells.Seeds[c], at);
-				if (WoodRecipes.Holds(landUse.Uses[c], cover.Covers[c]) && !built.ContainsKey(c) && !planning.Contains(c))
+				if ((WoodRecipes.Holds(landUse.Uses[c], cover.Covers[c]) || seeding.Plants(c)) && !built.ContainsKey(c) && !planning.Contains(c))
 				{
 					found.Add((distance, c));
 				}
@@ -669,11 +697,16 @@ namespace Layout
 			{
 				yield return FrameBudget.Wait;
 			}
+			Finish(cell, planningTask);
+		}
+
+		private void Finish(int cell, Task<Built> planningTask)
+		{
 			planning.Remove(cell);
 			if (planningTask.IsFaulted)
 			{
 				Debug.LogWarning($"Layout woods: cell {cell} couldn't be planned: {planningTask.Exception?.GetBaseException()}");
-				yield break;
+				return;
 			}
 			if (planningTask.Result != null)
 			{
@@ -685,6 +718,104 @@ namespace Layout
 				Plants += planningTask.Result.plants.Length;
 				listsStale = true;
 			}
+		}
+
+		/// A cell of a wood across cells: the ground of every planted cell that can reach it, then the seeding on a worker
+		private IEnumerator BuildSeeded(int cell)
+		{
+			Dictionary<int, WoodField> near = new Dictionary<int, WoodField>();
+			foreach (int other in seeding.Near(cell))
+			{
+				IEnumerator making = MakeField(other);
+				while (making.MoveNext())
+				{
+					yield return making.Current;
+				}
+				if (!fields.TryGetValue(other, out WoodField field))
+				{
+					planning.Remove(cell);
+					yield break;
+				}
+				near[other] = field;
+			}
+			Task<Built> planningTask = Task.Run(() =>
+			{
+				System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+				List<WoodPlant> plants = seeding.Plan(cell, near);
+				Built result = Place(near[cell].plan, near[cell].ground, plants);
+				SlowestWorkerMs = System.Math.Max(SlowestWorkerMs, clock.Elapsed.TotalMilliseconds);
+				return result;
+			});
+			while (!planningTask.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			Finish(cell, planningTask);
+		}
+
+		/// One planted cell's points, once, however many cells want them
+		private IEnumerator MakeField(int cell)
+		{
+			while (!fields.ContainsKey(cell) && !fieldsMaking.Add(cell))
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (fields.ContainsKey(cell))
+			{
+				yield break;
+			}
+			Task<WoodField> reading = Task.Run(() => seeding.Read(cell, reader));
+			while (!reading.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (reading.IsFaulted)
+			{
+				Debug.LogWarning($"Layout woods: cell {cell} couldn't be read: {reading.Exception?.GetBaseException()}");
+				fieldsMaking.Remove(cell);
+				yield break;
+			}
+			WoodField field = reading.Result;
+			float[] heights = null;
+			bool answered = false;
+			host.AskHeights(field.directions, got =>
+			{
+				heights = got;
+				answered = true;
+			});
+			while (!answered)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (heights == null)
+			{
+				fieldsMaking.Remove(cell);
+				yield break;
+			}
+			float scale = host.Scale;
+			float sea = seaLevel;
+			Task settling = Task.Run(() =>
+			{
+				host.Edit(field.directions, heights);
+				float[] metres = new float[heights.Length];
+				for (int i = 0; i < metres.Length; i++)
+				{
+					metres[i] = heights[i] * scale;
+				}
+				field.ground.Metres = metres;
+				seeding.Settle(field, sea);
+			});
+			while (!settling.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			fieldsMaking.Remove(cell);
+			if (settling.IsFaulted)
+			{
+				Debug.LogWarning($"Layout woods: cell {cell}'s ground couldn't be worked out: {settling.Exception?.GetBaseException()}");
+				yield break;
+			}
+			fields[cell] = field;
 		}
 
 		/// Each plant's matrix in the planet's frame: standing straight up from the planet's centre, sunk a little, more on a slope
@@ -700,7 +831,7 @@ namespace Layout
 					continue;
 				}
 				Model model = models[m];
-				float height = ground.At(plant.at);
+				float height = plant.metres > 0 ? plant.metres : ground.At(plant.at);
 				if (float.IsNaN(height))
 				{
 					continue;

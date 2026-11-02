@@ -167,6 +167,45 @@ namespace Heliopause.GeometryNodes
 			return planted;
 		}
 
+		/// Grow with a fixed reach, for woods that run across cells (WoodSeeding): a fixed count of rounds and no cover counted, and
+		/// every draw from a point's own id, so nothing can pass from further off than rounds times the seed radius. firstChance:
+		/// each point's chance of being a first tree. Give the points in order of id and two runs over different sets agree to
+		/// the last bit wherever the reach is covered. Returns each point's round (0 for the first trees), or -1 for none
+		public static int[] GrowLocal(Vector3[] cells, int[] ids, float[] firstChance, float seedRadius, float seedStrength, float decay, int rounds, int seed)
+		{
+			int n = cells.Length;
+			int[] planted = new int[n];
+			for (int i = 0; i < n; i++)
+			{
+				planted[i] = GeoRandom.Value(ids[i], seed, 1) < firstChance[i] ? 0 : -1;
+			}
+			List<(int, float)>[] near = Neighbours(cells, Mathf.Max(1e-3f, seedRadius));
+			float[] seeds = new float[n];
+			float keep = Mathf.Clamp01(1 - decay);
+			for (int round = 1; round <= rounds; round++)
+			{
+				for (int i = 0; i < n; i++)
+				{
+					seeds[i] *= keep;
+					if (planted[i] < 0 && GeoRandom.Value(ids[i], seed, 1000 + round) < seeds[i])
+					{
+						planted[i] = round;
+					}
+				}
+				for (int i = 0; i < n; i++)
+				{
+					if (planted[i] >= 0)
+					{
+						foreach ((int j, float weight) in near[i])
+						{
+							seeds[j] += seedStrength * weight;
+						}
+					}
+				}
+			}
+			return planted;
+		}
+
 		/// Kerr's seeding on square grids, for maps too big for Grow's neighbour lists (a whole planet's cube-sphere faces,
 		/// millions of cells): faces of size by size cells of cellSize metres, numbered face by face, row by row; a cell's
 		/// neighbours are fixed offsets within the seed radius, on its own face only (seed doesn't cross a face's edge).
