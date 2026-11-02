@@ -1,6 +1,6 @@
 """Proves a change left a body's baked layout alone, by checksum. Read only: it looks at the baked files and changes none of them.
 
-    python tools/layout-checksums.py save before                  # the list, as Temp/layout-checksums/before.json
+    python tools/layout-checksums.py save before                  # the list, as Snapshots/layout-checksums/before.json (Temp would not survive the editor closing)
     python tools/layout-checksums.py compare before after         # two saved lists; exit 1 if any file differs
     python tools/layout-checksums.py compare before               # a saved list against the files as they are now
     python tools/layout-checksums.py save before --body "Fair Weather"
@@ -19,7 +19,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAYOUT = os.path.join(ROOT, "Assets", "Generated", "Layout")
-SAVED = os.path.join(ROOT, "Temp", "layout-checksums")
+SAVED = os.path.join(ROOT, "Snapshots", "layout-checksums")
 DATA = (".bytes", ".pack", ".json")
 
 
