@@ -41,7 +41,8 @@ namespace Layout
 		}
 
 		/// A solar garden's panels (EnergyPlanter.Panels): the lattice they're seeded on (m, and how far a spot strays, of that),
-		/// the seeding, their sizes, how far they turn and tilt (degrees), and the room planting leaves past each head (m)
+		/// the seeding, their sizes, how far they turn and tilt (degrees), the room planting leaves past each head (m), and the
+		/// chances of a bench and then of a second
 		[Serializable]
 		public class SolarPanels
 		{
@@ -58,6 +59,8 @@ namespace Layout
 			public float leastTilt = 28;
 			public float mostTilt = 42;
 			public float plantingRoom = 1;
+			public float benchChance = 0.7f;
+			public float secondBench = 0.35f;
 
 			/// Keeps a mistyped value from stopping the seeding
 			public void Keep()
@@ -72,6 +75,8 @@ namespace Layout
 				smallest = Mathf.Clamp(smallest, 0.2f, 1.2f);
 				largest = Mathf.Clamp(largest, smallest, 1.2f);
 				plantingRoom = Mathf.Max(0, plantingRoom);
+				benchChance = Mathf.Clamp01(benchChance);
+				secondBench = Mathf.Clamp01(secondBench);
 			}
 		}
 

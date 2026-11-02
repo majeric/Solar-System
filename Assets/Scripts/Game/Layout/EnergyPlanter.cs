@@ -82,6 +82,44 @@ namespace Layout
 			}
 		}
 
+		/// By chance a bench or two near the cell's edge, looking in over the panels (Majeric, 2026-11-02): tried at seeded
+		/// spots along the edges, and left out if none has room. A garden with no panels gets none
+		[CodeReload(RequireMainThread = false)]
+		public static void Benches(List<CellFeature> features, CellPlan plan, ClaimRules rules)
+		{
+			LiveTuning.SolarPanels tuned = LiveTuning.Panels;
+			int cell = plan.cell;
+			Vector2 centre = Vector2.zero;
+			int panels = 0;
+			foreach (CellFeature feature in features)
+			{
+				if (feature.kind == CellFeatureKind.SolarStem)
+				{
+					centre += feature.at;
+					panels++;
+				}
+			}
+			if (panels == 0 || WoodStands.Hash(cell, 150) >= tuned.benchChance)
+			{
+				return;
+			}
+			centre /= panels;
+			int count = WoodStands.Hash(cell, 151) < tuned.secondBench ? 2 : 1;
+			int sides = plan.corners.Length;
+			for (int t = 0; t < 60 && count > 0; t++)
+			{
+				int k = (int)(WoodStands.Hash(cell, 152, t) * sides) % sides;
+				Vector2 edge = Vector2.Lerp(plan.corners[k], plan.corners[(k + 1) % sides], Mathf.Lerp(0.2f, 0.8f, WoodStands.Hash(cell, 153, t)));
+				Vector2 at = edge + (centre - edge).normalized * Mathf.Lerp(6, 11, WoodStands.Hash(cell, 154, t));
+				if (EnergyGardens.BenchFits(features, plan, at, rules))
+				{
+					Vector2 look = centre - at;
+					features.Add(new CellFeature { kind = CellFeatureKind.Bench, at = at, facing = Mathf.Atan2(look.y, look.x) });
+					count--;
+				}
+			}
+		}
+
 		/// Kerr's seeding alone, over the whole cell: every rule is in Can Grow, so it grows round them, and what it grows
 		/// stands as it fell, jittered in its lattice square, its species by seed
 		[CodeReload(RequireMainThread = false)]

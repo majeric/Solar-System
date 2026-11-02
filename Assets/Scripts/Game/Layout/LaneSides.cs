@@ -18,6 +18,7 @@ namespace Layout
 		/// One panel of a solar garden, a sunflower: its stem, and its head on top, so that the head can tilt on its own
 		SolarStem,
 		SolarHead,
+		Bench,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it

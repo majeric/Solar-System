@@ -30,6 +30,9 @@ namespace Layout
 		/// A sunflower panel at full size: its head's radius, how high its head stands, and the room it needs (m)
 		public const float HeadRadius = 7.92f, HeadHeight = 9.65f, PanelRoom = 9;
 
+		/// A garden's benches (m): the room one keeps, past a head's edge, and from the other bench
+		private const float BenchRoom = 4, BenchFromHead = 3, BenchesApart = 25;
+
 		/// The width and depth of a site's ground array (m), and how far apart its arrays and its turbines stand
 		public const float ArrayWidth = 24, ArrayDepth = 14;
 		private const float ArraysApart = 18, TurbinesApart = 70;
@@ -162,7 +165,26 @@ namespace Layout
 				float facing = plan.features[marker].facing;
 				plan.features.RemoveAt(marker);
 				EnergyPlanter.Panels(plan.features, plan, Rules, facing);
+				EnergyPlanter.Benches(plan.features, plan, Rules);
 			}
+		}
+
+		/// Whether a bench has room at a spot, clear of the claims, the panels' heads and the other bench
+		public static bool BenchFits(List<CellFeature> features, CellPlan plan, Vector2 at, ClaimRules rules)
+		{
+			if (!Fits(plan, at, BenchRoom, rules))
+			{
+				return false;
+			}
+			foreach (CellFeature feature in features)
+			{
+				float apart = feature.kind == CellFeatureKind.SolarStem ? feature.scale * HeadRadius + BenchFromHead : feature.kind == CellFeatureKind.Bench ? BenchesApart : 0;
+				if ((feature.at - at).sqrMagnitude < apart * apart)
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/// The planet's claim rules, for the panels (gardens are on the planet only)
@@ -208,7 +230,7 @@ namespace Layout
 			foreach (CellFeature feature in plan.features)
 			{
 				float room = feature.kind == CellFeatureKind.SolarStem ? feature.scale * HeadRadius + LiveTuning.Panels.plantingRoom :
-					feature.kind == CellFeatureKind.SolarArray ? ArrayRoom : feature.kind == CellFeatureKind.WindTurbine ? TurbineRoom : 0;
+					feature.kind == CellFeatureKind.SolarArray ? ArrayRoom : feature.kind == CellFeatureKind.WindTurbine ? TurbineRoom : feature.kind == CellFeatureKind.Bench ? BenchRoom : 0;
 				if (room > 0 && (feature.at - point).sqrMagnitude < room * room)
 				{
 					return false;

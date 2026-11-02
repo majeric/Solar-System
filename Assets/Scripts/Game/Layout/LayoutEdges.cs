@@ -254,7 +254,7 @@ namespace Layout
 				featureGraphs["Trees/" + species] = FeatureGraph("Trees/" + species);
 			}
 			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
-			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Stem", "Landmarks/Sunflower Head" })
+			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Stem", "Landmarks/Sunflower Head", "Props/Bench" })
 			{
 				featureGraphs[energy] = FeatureGraph(energy);
 			}
@@ -1783,6 +1783,7 @@ namespace Layout
 				CellFeatureKind.SolarArray => "City/Roof Solar Array",
 				CellFeatureKind.SolarStem => "Landmarks/Solar Flower Stem",
 				CellFeatureKind.SolarHead => "Landmarks/Sunflower Head",
+				CellFeatureKind.Bench => "Props/Bench",
 				CellFeatureKind.WindTurbine => "City/Wind Turbine",
 				_ => "Props/Fingerpost",
 			};
@@ -1798,6 +1799,7 @@ namespace Layout
 				CellFeatureKind.SolarArray => "Solar Array",
 				CellFeatureKind.SolarStem => "Solar Flower Stem",
 				CellFeatureKind.SolarHead => "Solar Flower Head",
+				CellFeatureKind.Bench => "Bench",
 				CellFeatureKind.WindTurbine => "Wind Turbine",
 				_ => "Signpost",
 			};
