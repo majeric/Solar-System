@@ -198,10 +198,11 @@ subcategory in the todo list associated with it's area."): each area has one par
   mixed, scaled and turned — tree variants on the same trunk, buildings from blocks mixed and matched — rather than a
   one-off mesh each. Batched drawing costs by the number of distinct parts in view, not of objects, so variety stays
   cheap. Keep the parts as instances drawn in batches per area (as `WildScatter` does), not a GameObject per part.
-- **Ready for URP** (Majeric, 2026-10-28): we may move to the Universal Render Pipeline, so don't make the port
-  bigger. New shaders are plain vertex/fragment shaders, not surface shaders, with their maths in shared `.hlsl`
-  includes that don't depend on the pipeline. New code avoids built-in-only hooks: `OnRenderImage`, `OnPreRender` /
-  `OnPostRender`, camera command buffers, `GrabPass`.
+- **The game is on URP** (Majeric, 2026-11-01: "DO the URP conversion"). Forward+, gamma, Render Graph, on 6000.3. New shaders are plain
+  vertex/fragment shaders with `UniversalForward`, `ShadowCaster` and `DepthOnly` passes, lit through `UrpLit`, their properties inside
+  `UnityPerMaterial`, with their maths in shared `.hlsl` includes. Surface shaders and `ForwardBase` passes draw pink. These never run:
+  `OnRenderImage`, `OnPreRender` / `OnPostRender`, `Camera.onPreCull`, camera command buffers, `GrabPass`. Use `CameraEvents` and a pass in
+  `CameraSplitFeature`, and draw only in a pass's render function, never while recording. See the `shader-pitfalls` and `real-lighting` skills.
 - **Code style follows Rider** (Majeric, 2026-10-04: clear the yellow): Rider's inspections are the standard, and code
   should leave no warnings in its Problems view. Tabs, Allman braces, and **braces on every `if`, `else`, `for`,
   `foreach` and `while` body**, even one line. **Explicit types, not `var`**, in new and edited code. `///` comments
