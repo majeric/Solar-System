@@ -52,11 +52,12 @@ namespace GeometryNodes.Editor
 		/// A graph built with its defaults (or the inputs given): every mesh of its first level of detail
 		public static Result Check(GeometryGraph graph, Dictionary<string, object> inputs = null) => Check(graph.Build(inputs ?? new Dictionary<string, object>()));
 
-		/// Everything an output builds, each piece checked on its own (Pieces) and the counts added up
-		public static Result Check(GeometryOutput output)
+		/// Everything an output builds, each piece checked on its own (Pieces) and the counts added up; leave out (by part, object or
+		/// placement name) whatever skip says, such as plants
+		public static Result Check(GeometryOutput output, System.Func<string, bool> skip = null)
 		{
 			Result sum = new Result();
-			foreach ((string _, Mesh[] meshes) in Pieces(output))
+			foreach ((string _, Mesh[] meshes) in Pieces(output, skip))
 			{
 				Result r = Check(meshes);
 				sum.Triangles += r.Triangles;
@@ -74,18 +75,21 @@ namespace GeometryNodes.Editor
 
 		/// What an output builds, as the pieces that stand apart, each its level-0 meshes: the loose meshes and the node groups'
 		/// parts together (""), each named object ("object Villa 3"), and each instanced shape once however many copies it has
-		/// ("instance Farmland/Barns/Barn", its meshes of every material)
-		public static IEnumerable<(string Name, Mesh[] Meshes)> Pieces(GeometryOutput output)
+		/// ("instance Farmland/Barns/Barn", its meshes of every material). Parts, objects and placements whose names skip picks are left out
+		public static IEnumerable<(string Name, Mesh[] Meshes)> Pieces(GeometryOutput output, System.Func<string, bool> skip = null)
 		{
-			yield return ("", output.Meshes.Concat(output.Parts.SelectMany(p => p.Meshes)).Where(p => p.Level == 0 && p.Mesh != null).Select(p => p.Mesh).ToArray());
-			foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in output.Objects)
+			skip ??= _ => false;
+			yield return ("", output.Meshes.Concat(output.Parts.Where(p => !skip(p.Name)).SelectMany(p => p.Meshes)).Where(p => p.Level == 0 && p.Mesh != null)
+				.Select(p => p.Mesh).ToArray());
+			foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in output.Objects.Where(o => !skip(o.Name)))
 			{
 				yield return ("object " + name, meshes.Where(p => p.Level == 0 && p.Mesh != null).Select(p => p.Mesh).ToArray());
 			}
 
 			// A copy is its entries (one a material) under one placement and number; copies made of the same meshes are one shape
 			HashSet<string> seen = new HashSet<string>();
-			foreach (IGrouping<(string, int), GeometryOutput.Instance> copy in output.Instances.Where(i => i.Mesh != null).GroupBy(i => (i.Placement ?? i.Mesh.name, i.Copy)))
+			foreach (IGrouping<(string, int), GeometryOutput.Instance> copy in output.Instances.Where(i => i.Mesh != null && !skip(i.Placement ?? i.Mesh.name))
+				.GroupBy(i => (i.Placement ?? i.Mesh.name, i.Copy)))
 			{
 				Mesh[] meshes = copy.Select(i => i.Mesh).Distinct().OrderBy(m => m.GetInstanceID()).ToArray();
 				if (seen.Add(string.Join(",", meshes.Select(m => m.GetInstanceID()))))
