@@ -52,15 +52,6 @@ namespace Heliopause.GeometryNodes
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Njalla", Node = "World/Njalla", Width = 5, Depth = 5, Storeys = 1 },
 		};
 
-		/// The province of each of the layout's regions on Humble Abode, by number, ranked from their land and farm cells as the
-		/// provinces' characters are (Regions.bytes, Climate.bytes, 2026-11-02): Wintermarch the coldest, Carrowmoor the higher of
-		/// the two temperate regions, Saltmere the low wet coast, Dryfield the great warm dry interior, Appleforth the lower
-		/// temperate one, Thwaite the wettest and hilliest. Holds for the regions as baked: growing them again means reading it again
-		public static readonly string[] RegionProvinces = { "Wintermarch", "Carrowmoor", "Saltmere", "Dryfield", "Appleforth", "Thwaite" };
-
-		/// A layout region's province, or null for the ice caps and the open sea (WorldRegions.International, OpenSea)
-		public static string ProvinceOfRegion(int region) => region >= 0 && region < RegionProvinces.Length ? RegionProvinces[region] : null;
-
 		/// What suits Fair Weather's brief among the forms: white walls, curves and planted roofs, no timber, thatch or tar. Not
 		/// tuned for the ring yet
 		private static readonly string[] OnTheRing = { "Masseria", "Trullo Store", "Vault Byre", "Turf Byre", "Kura" };
