@@ -1,0 +1,176 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Canal Row
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 78.333336}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Canal Row
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: a716724ca211fc34b96851d8897fa82f, type: 2}
+    debugView: 0
+  - id: 4
+    type: World/Town Plinth
+    position: {x: 290, y: 200}
+    label: Plinth
+    settings: []
+    defaults:
+    - port: Drop
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 34}
+    label: On its plinth
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 4
+    toPort: Depth
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 3
+    max: 60
+    hasRange: 1
+    live: 0
+    tooltip: The block across, along x (m)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 11
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 3
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: The block from back to front, along z; the front is +z (m)
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: Storeys
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 99
+    hasRange: 1
+    live: 0
+    tooltip: Grain within one building, never what it is
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 6
+  notes: 
+  formatVersion: 1

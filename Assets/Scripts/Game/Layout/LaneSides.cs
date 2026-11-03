@@ -25,6 +25,9 @@ namespace Layout
 		/// A farm's building and a patch of crop (FarmPlanner): species is the building's form, or the crop
 		FarmBuilding,
 		CropPatch,
+
+		/// A settlement's building on its plot (TownPlanner): species is its number in TownForms.All
+		TownBuilding,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it

@@ -645,6 +645,7 @@ namespace Layout
 			CellPlan plan = source.Read(cell);
 			EnergyGardens.Gather(plan);
 			FarmPlanner.Gather(plan, source);
+			TownPlanner.Gather(plan);
 			ISurface surface = plan.surface;
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
@@ -1828,8 +1829,14 @@ namespace Layout
 				CellFeatureKind.WindTurbine => "City/Wind Turbine",
 				CellFeatureKind.FarmBuilding => FarmPlanner.BuildingGraph(feature.species),
 				CellFeatureKind.CropPatch => FarmPlanner.CropGraph((FieldCrop)feature.species),
+				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Graph,
 				_ => "Props/Fingerpost",
 			};
+			if (feature.kind == CellFeatureKind.TownBuilding)
+			{
+				variant = feature.seed;
+				return $"{graphName} {feature.size} {variant}";
+			}
 			if (feature.kind == CellFeatureKind.FarmBuilding)
 			{
 				variant = feature.seed;
@@ -1853,6 +1860,7 @@ namespace Layout
 				CellFeatureKind.WindTurbine => "Wind Turbine",
 				CellFeatureKind.FarmBuilding => feature.species > 0 ? Heliopause.GeometryNodes.FarmForms.All[feature.species - 1].Name : "Farm Building",
 				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
+				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
 				_ => "Signpost",
 			};
 		}
@@ -1872,6 +1880,12 @@ namespace Layout
 			{
 				inputs["Width"] = EnergyGardens.ArrayWidth;
 				inputs["Depth"] = EnergyGardens.ArrayDepth;
+			}
+			if (feature.kind == CellFeatureKind.TownBuilding)
+			{
+				inputs["Width"] = feature.size.x;
+				inputs["Depth"] = feature.size.z;
+				inputs["Storeys"] = (int)feature.size.y;
 			}
 			if (feature.kind == CellFeatureKind.FarmBuilding)
 			{
@@ -1928,6 +1942,12 @@ namespace Layout
 				flowers.Add(tiles, cell, kit, feature, at, host.Surface.Up(at), turned);
 				return;
 			}
+			if (feature.kind == CellFeatureKind.CropPatch)
+			{
+				// (stretched to end at its parcel's edge; there are too many to dissolve in one by one)
+				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, new Vector3(1, 1, feature.size.z / FarmPlanner.RowLength))).born = float.NegativeInfinity;
+				return;
+			}
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
 			GameObject solid = tiles.Colliders(kit);
 			if (solid)
@@ -1942,12 +1962,6 @@ namespace Layout
 		}
 
 
-			if (feature.kind == CellFeatureKind.CropPatch)
-			{
-				// (stretched to end at its parcel's edge; there are too many to dissolve in one by one)
-				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, new Vector3(1, 1, feature.size.z / FarmPlanner.RowLength))).born = float.NegativeInfinity;
-				return;
-			}
 
 		/// How many plan points the stretch of viaduct round a point has (the plan leaving the ground alone)
 		private static int Stretch(float[] editHeight, int at)

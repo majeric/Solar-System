@@ -143,11 +143,17 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static string Tile(string dir, GeometryGraph graph, FarmForm form, float warmth, float wetness, string note)
 		{
-			string file = Path.Combine(dir, $"{form.Province}-{form.Name.Replace(' ', '-')}-{note}.png");
-			GeometryOutput output = graph.Build(new Dictionary<string, object>
+			return Tile(dir, graph, $"{form.Province}-{form.Name.Replace(' ', '-')}-{note}", form.Width, form.Depth, new Dictionary<string, object>
 			{
 				["Width"] = form.Width, ["Depth"] = form.Depth, ["Storeys"] = form.Storeys, ["Seed"] = 1, ["Warmth"] = warmth, ["Wetness"] = wetness,
 			});
+		}
+
+		/// One building at one block, on a plot of grass in daylight; the file is named for what it shows
+		public static string Tile(string dir, GeometryGraph graph, string name, float width, float depth, Dictionary<string, object> inputs)
+		{
+			string file = Path.Combine(dir, name + ".png");
+			GeometryOutput output = graph.Build(inputs);
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
 			GameObject root = new GameObject("Bench");
 			SceneManager.MoveGameObjectToScene(root, scene);
@@ -159,8 +165,8 @@ namespace Heliopause.GeometryNodes.Editor
 			light.color = new Color(1f, 0.97f, 0.9f);
 			light.shadows = LightShadows.Soft;
 			sun.transform.rotation = Sun;
-			Ground(root, form.Width + 30, form.Depth + 30);
-			GameObject building = new GameObject($"{form.Name} ({note})");
+			Ground(root, width + 30, depth + 30);
+			GameObject building = new GameObject(name);
 			building.transform.SetParent(root.transform, false);
 			output.Build(building.transform, null, colliders: false);
 			int triangles = 0;
@@ -189,7 +195,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Action restore = GeometryNodesExamples.SetApart(scene, GeometryNodesExamples.RenderOffset);
 			try
 			{
-				float reach = Mathf.Max(form.Width, form.Depth, bounds.max.y * 1.6f);
+				float reach = Mathf.Max(width, depth, bounds.max.y * 1.6f);
 				float distance = reach * 1.45f + 5;
 				Vector3 look = new Vector3(0, Mathf.Max(1.2f, bounds.max.y * 0.42f), 0);
 				Vector3 eye = look + Quaternion.Euler(0, -32, 0) * new Vector3(0, distance * 0.3f, distance);
