@@ -10,65 +10,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Root Rows
+  m_Name: Root Row
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 66}
+    position: {x: 0, y: 23}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 1720, y: 77}
+    position: {x: 1050, y: 34}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
-    type: Mesh/Grid
-    position: {x: 0, y: 176}
-    label: Where the rows lie
-    settings: []
-    defaults:
-    - port: Size X
-      kind: 0
-      x: 21.6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Size Y
-      kind: 0
-      x: 12
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Vertices X
-      kind: 1
-      x: 10
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Vertices Y
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
     type: Mesh/Cube
-    position: {x: 0, y: 330}
+    position: {x: 0, y: 133}
     label: A length of row
     settings: []
     defaults:
@@ -81,30 +42,16 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 5
-    type: Point/Realize Instances
-    position: {x: 760, y: 77}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 6
-    type: Point/Instance on Points
+  - id: 4
+    type: Mesh/Set Color
     position: {x: 380, y: 0}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  - id: 7
-    type: Mesh/Set Color
-    position: {x: 1050, y: 43}
-    label: Root rows
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 8
+  - id: 5
     type: Mesh/Set Material
-    position: {x: 1430, y: 55}
+    position: {x: 760, y: 12}
     label: 
     settings: []
     defaults:
@@ -120,29 +67,17 @@ MonoBehaviour:
   links:
   - fromNode: 3
     fromPort: Mesh
-    toNode: 6
-    toPort: Points
-  - fromNode: 4
-    fromPort: Mesh
-    toNode: 6
-    toPort: Instance
-  - fromNode: 6
-    fromPort: Instances
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 7
+    toNode: 4
     toPort: Geometry
   - fromNode: 1
     fromPort: Colour
-    toNode: 7
+    toNode: 4
     toPort: Color
-  - fromNode: 7
+  - fromNode: 4
     fromPort: Geometry
-    toNode: 8
+    toNode: 5
     toPort: Geometry
-  - fromNode: 8
+  - fromNode: 5
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -182,6 +117,6 @@ MonoBehaviour:
     tooltip: Makes a different one
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 9
+  nextId: 6
   notes: 
   formatVersion: 1

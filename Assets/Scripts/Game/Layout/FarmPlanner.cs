@@ -53,26 +53,38 @@ namespace Layout
 			return false;
 		}
 
-		/// What the fine ground carries at a point (LayoutCellGround, CropRows.hlsl): how a parcel's crop changes the ground's
-		/// colour, as a share more or less of each channel, and its place across the rows. Zero off the fields. Ground vertices
-		/// hold it, so it reads as far as the fine ground does, with no draw of its own
+		/// What the fine ground carries at a point (LayoutCellGround, CropRows.hlsl): the crop of the nearest parcel, how far in from
+		/// the field's edge the point lies (m), whether it has rows, and its place across them. Ground vertices hold it, so it reads
+		/// as far as the fine ground does with no draw of its own, and the distance keeps a field's edge straight between them
 		public Vector4 TintAt(Vector2 p)
 		{
-			if (InYard(p))
+			FieldParcel nearest = null;
+			float inside = float.NegativeInfinity;
+			foreach (FieldParcel parcel in parcels)
+			{
+				float from = WorldStreets.FromEdge(parcel.corners, p);
+				from = WorldStreets.Inside(parcel.corners, p) ? from : -from;
+				if (from > inside)
+				{
+					inside = from;
+					nearest = parcel;
+				}
+			}
+			if (nearest == null)
 			{
 				return Vector4.zero;
 			}
-			foreach (FieldParcel parcel in parcels)
+			foreach (FarmYard yard in yards)
 			{
-				if (WorldStreets.Inside(parcel.corners, p))
-				{
-					Vector3 tint = FarmPlanner.Tint(parcel.crop);
-					Vector2 across = new Vector2(-parcel.along.y, parcel.along.x);
-					return new Vector4(tint.x, tint.y, tint.z, parcel.crop == FieldCrop.Ley ? 0 : Vector2.Dot(p, across) / FarmPlanner.RowSpacing);
-				}
+				inside = Mathf.Min(inside, (p - yard.centre).magnitude - yard.radius);
 			}
-			return Vector4.zero;
+			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
+			bool rows = nearest.crop != FieldCrop.Ley;
+			return new Vector4((int)nearest.crop, Mathf.Clamp(inside, -EdgeReach, EdgeReach), rows ? 1 : 0, rows ? Vector2.Dot(p, across) / FarmPlanner.RowSpacing : 0);
 		}
+
+		/// As far as the distance to a field's edge is kept (m): only near it does it matter
+		private const float EdgeReach = 4;
 	}
 
 	/// Farmed cells (Majeric, 2026-11-02): a cell contains a farm or two and doesn't fill with one, fields grade out from the
@@ -89,8 +101,8 @@ namespace Layout
 		/// The share of cells holding a farmstead (Majeric, 2026-11-02: about 60%), and of those holding a second
 		private const float FarmShare = 0.6f, SecondFarm = 0.125f;
 
-		/// A crop's patch side and the rows across it (m): the ground's stripes and the patches' rows are the same rows
-		public const float PatchSize = 24, RowSpacing = 2.4f;
+		/// A length of row or a patch of ley, and how far apart rows stand (m): the ground's stripes and the standing rows are the same rows
+		public const float RowLength = 12, RowSpacing = 2.4f;
 
 		/// How far parcels keep from the cell's edges (m): the verge inside its hedge
 		private const float Verge = 7;
@@ -99,8 +111,9 @@ namespace Layout
 		private const int NearParcels = 8, FarParcels = 4;
 		private const float ParcelArea = 1500;
 
-		/// The most patches of crop a cell draws
-		private const int MostPatches = 48;
+		/// The most lengths of crop a cell draws, and how far short of its parcel's edge a row ends (m), its stalks inside the hedge
+		private const int MostPieces = 900;
+		private const float RowEnd = 1.5f;
 
 		/// Ground that falls less than this (rise over run) has no contour to follow, so rows take the parcel's long side
 		private const float LeastFall = 0.03f;
@@ -121,22 +134,8 @@ namespace Layout
 
 		private static bool Trial(ISurface surface, int cell) => surface == SphereSurface.Instance ? PlanetTrial.Contains(cell) : RingTrial.Contains(cell);
 
-		/// A crop's change to the ground's colour, as a share more or less of each channel
-		public static Vector3 Tint(FieldCrop crop)
-		{
-			switch (crop)
-			{
-				case FieldCrop.Grain:
-					return new Vector3(1.0f, 0.45f, 0);
-				case FieldCrop.Roots:
-					return new Vector3(-0.25f, -0.35f, -0.45f);
-				default:
-					return new Vector3(-0.15f, 0.25f, -0.2f);
-			}
-		}
-
 		/// A crop's graph, under Assets/GeometryNodes
-		public static string CropGraph(FieldCrop crop) => "World/Crops/" + (crop == FieldCrop.Grain ? "Grain Patch" : crop == FieldCrop.Roots ? "Root Rows" : "Grass Ley");
+		public static string CropGraph(FieldCrop crop) => "World/Crops/" + (crop == FieldCrop.Grain ? "Grain Row" : crop == FieldCrop.Roots ? "Root Row" : "Grass Ley");
 
 		/// A building's graph, under Assets/GeometryNodes: its form's, or a plain block
 		public static string BuildingGraph(int species) => species > 0 ? $"World/{FarmForms.All[species - 1].Province}/Farm/{FarmForms.All[species - 1].Name}" : "World/Crops/Farm Block";
@@ -195,7 +194,7 @@ namespace Layout
 			Parcels(plan, farm, rules, heights, reader);
 			if (features)
 			{
-				Patches(plan, farm, rules);
+				Crops(plan, farm, rules);
 			}
 			return farm;
 		}
@@ -558,33 +557,86 @@ namespace Layout
 			}
 		}
 
-		/// The patches of crop standing on the parcels, on a grid that keeps them on the ground's rows, well inside their parcels
-		private static void Patches(CellPlan plan, FarmPlan farm, ClaimRules rules)
+		/// What stands on the parcels: rows on the ground's own stripes, cut into lengths that each lie on the ground and running right
+		/// to the parcel's edge, and ley's scattered grass, which has no edge to keep. Clear of yards and claims
+		private static void Crops(CellPlan plan, FarmPlan farm, ClaimRules rules)
 		{
-			int patches = 0;
+			int pieces = 0;
+			void Add(FieldParcel parcel, Vector2 at, float length)
+			{
+				plan.features.Add(new CellFeature
+				{
+					kind = CellFeatureKind.CropPatch, at = at, facing = Mathf.Atan2(parcel.along.y, parcel.along.x), species = (byte)parcel.crop, size = new Vector3(1, 1, length),
+				});
+				pieces++;
+			}
+			bool Clear(Vector2 p) => !farm.InYard(p) && rules.Allows(plan, p, Occupant.Plant);
 			foreach (FieldParcel parcel in farm.parcels)
 			{
 				Vector2 across = new Vector2(-parcel.along.y, parcel.along.x);
-				Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
+				float low = float.PositiveInfinity, high = float.NegativeInfinity;
+				float back = float.PositiveInfinity, front = float.NegativeInfinity;
 				foreach (Vector2 corner in parcel.corners)
 				{
-					Vector2 p = new Vector2(Vector2.Dot(corner, across), Vector2.Dot(corner, parcel.along));
-					low = Vector2.Min(low, p);
-					high = Vector2.Max(high, p);
+					low = Mathf.Min(low, Vector2.Dot(corner, across));
+					high = Mathf.Max(high, Vector2.Dot(corner, across));
+					back = Mathf.Min(back, Vector2.Dot(corner, parcel.along));
+					front = Mathf.Max(front, Vector2.Dot(corner, parcel.along));
 				}
-				for (int i = Mathf.CeilToInt(low.x / PatchSize); i * PatchSize <= high.x; i++)
+				if (parcel.crop == FieldCrop.Ley)
 				{
-					for (int j = Mathf.CeilToInt(low.y / PatchSize); j * PatchSize <= high.y; j++)
+					for (float x = low; x <= high; x += RowLength)
 					{
-						Vector2 at = across * (i * PatchSize) + parcel.along * (j * PatchSize);
-						if (patches < MostPatches && WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= PatchSize / 2 && !farm.InYard(at) && rules.Allows(plan, at, Occupant.Plant))
+						for (float s = back; s <= front && pieces < MostPieces; s += RowLength)
 						{
-							plan.features.Add(new CellFeature { kind = CellFeatureKind.CropPatch, at = at, facing = Mathf.Atan2(parcel.along.y, parcel.along.x), species = (byte)parcel.crop });
-							patches++;
+							Vector2 at = across * x + parcel.along * s;
+							if (WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= RowLength / 2 && Clear(at))
+							{
+								Add(parcel, at, RowLength);
+							}
+						}
+					}
+					continue;
+				}
+				for (int i = Mathf.FloorToInt(low / RowSpacing); (i + 0.5f) * RowSpacing <= high; i++)
+				{
+					Vector2 line = across * ((i + 0.5f) * RowSpacing);
+					if (!Span(parcel.corners, line, parcel.along, out float start, out float end))
+					{
+						continue;
+					}
+					end -= RowEnd;
+					for (float s = start + RowEnd; s < end - 1 && pieces < MostPieces; s += RowLength)
+					{
+						float length = Mathf.Min(RowLength, end - s);
+						Vector2 from = line + parcel.along * s, to = from + parcel.along * length;
+						if (Clear(from) && Clear((from + to) / 2) && Clear(to))
+						{
+							Add(parcel, (from + to) / 2, length);
 						}
 					}
 				}
 			}
+		}
+
+		/// Where a line through a convex outline goes in and out, in metres along it from its point
+		private static bool Span(Vector2[] polygon, Vector2 point, Vector2 along, out float start, out float end)
+		{
+			start = float.PositiveInfinity;
+			end = float.NegativeInfinity;
+			Vector2 normal = new Vector2(-along.y, along.x);
+			for (int k = 0; k < polygon.Length; k++)
+			{
+				Vector2 a = polygon[k], b = polygon[(k + 1) % polygon.Length];
+				float da = Vector2.Dot(a - point, normal), db = Vector2.Dot(b - point, normal);
+				if (da >= 0 != db >= 0)
+				{
+					float at = Vector2.Dot(Vector2.Lerp(a, b, da / (da - db)) - point, along);
+					start = Mathf.Min(start, at);
+					end = Mathf.Max(end, at);
+				}
+			}
+			return end > start;
 		}
 
 		/// The part of a convex outline on the side of a line that normal points to

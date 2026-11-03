@@ -35,7 +35,7 @@ MonoBehaviour:
     defaults:
     - port: Size X
       kind: 0
-      x: 24
+      x: 12
       y: 0
       z: 0
       w: 1
@@ -43,7 +43,7 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Size Y
       kind: 0
-      x: 24
+      x: 12
       y: 0
       z: 0
       w: 1

@@ -980,8 +980,8 @@ namespace Layout
 				if (feature.kind == CellFeatureKind.CropPatch)
 				{
 					Vector2 along = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
-					directions.Add(surface.Foot(plan.ToWorld(feature.at + along * FarmPlanner.PatchSize / 2)));
-					directions.Add(surface.Foot(plan.ToWorld(feature.at + new Vector2(-along.y, along.x) * FarmPlanner.PatchSize / 2)));
+					directions.Add(surface.Foot(plan.ToWorld(feature.at + along * feature.size.z / 2)));
+					directions.Add(surface.Foot(plan.ToWorld(feature.at + new Vector2(-along.y, along.x) * FarmPlanner.RowLength / 2)));
 				}
 			}
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
@@ -1523,7 +1523,7 @@ namespace Layout
 				Feature(cell, holder.transform, feature, at, forward, up, label);
 				Spent(5);
 				// (a field's patches come many to the cell, and each is only a matrix)
-				if (feature.kind != CellFeatureKind.CropPatch || f % 8 == 0)
+				if (feature.kind != CellFeatureKind.CropPatch || f % 32 == 0)
 				{
 					yield return null;
 				}
@@ -1942,6 +1942,12 @@ namespace Layout
 		}
 
 
+			if (feature.kind == CellFeatureKind.CropPatch)
+			{
+				// (stretched to end at its parcel's edge; there are too many to dissolve in one by one)
+				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, new Vector3(1, 1, feature.size.z / FarmPlanner.RowLength))).born = float.NegativeInfinity;
+				return;
+			}
 
 		/// How many plan points the stretch of viaduct round a point has (the plan leaving the ground alone)
 		private static int Stretch(float[] editHeight, int at)

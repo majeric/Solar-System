@@ -6,13 +6,14 @@ using static Heliopause.GeometryNodes.Editor.CityGraphs;
 
 namespace Heliopause.GeometryNodes.Editor
 {
-	/// What stands in a farmed cell's parcels (Majeric, 2026-11-02: grain, roots and grass ley as new small graphs), each a patch 24 m
-	/// square with its rows 2.4 m apart along z, as FarmPlanner lays them on the ground's own rows, and the plain block a farm
-	/// building stands as until its place has a form. Saved to Assets/GeometryNodes/World/Crops
+	/// What stands in a farmed cell's parcels (Majeric, 2026-11-02: grain, roots and grass ley as new small graphs): a length of row
+	/// 12 m along z, half sunk so that a tilt of the ground doesn't lift it off, which FarmPlanner stretches to end at its parcel's
+	/// edge, and a 12 m patch of grass; and the plain block a farm building stands as where its place has no form. Saved to
+	/// Assets/GeometryNodes/World/Crops
 	public static class FieldGraphs
 	{
 		private const int Dappled = 1;
-		private const float Patch = 24, Row = 2.4f;
+		private const float Length = 12;
 
 		[MenuItem("Tools/Geometry Nodes/Create Field Graphs")]
 		private static void Menu() => Debug.Log($"Made {CreateAll().Count} field graphs in {CropGraphs.Folder}");
@@ -26,8 +27,8 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
 			{
-				["Grain Patch"] = Make(CropGraphs.Folder, "Grain Patch", GrainPatch, save),
-				["Root Rows"] = Make(CropGraphs.Folder, "Root Rows", RootRows, save),
+				["Grain Row"] = Make(CropGraphs.Folder, "Grain Row", GrainRow, save),
+				["Root Row"] = Make(CropGraphs.Folder, "Root Row", RootRow, save),
 				["Grass Ley"] = Make(CropGraphs.Folder, "Grass Ley", GrassLey, save),
 				["Farm Block"] = Make(CropGraphs.Folder, "Farm Block", FarmBlock, save),
 			};
@@ -38,20 +39,20 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		/// Rows of standing grain: long flat-topped beds, a metre clear of the ground, the gaps between them the ground's furrows
-		private static void GrainPatch(GraphBuilder b)
+		/// A row of standing grain: a long flat-topped bed a metre tall, the gaps between rows the ground's furrows
+		private static void GrainRow(GraphBuilder b)
 		{
-			Colour(b, new Color(0.80f, 0.66f, 0.28f), "the ripe grain");
+			Colour(b, new Color(0.72f, 0.57f, 0.25f), "the ripe grain");
 			Seed(b);
-			b.Output(Slot(b, Paint(b, Rows(b, 1.9f, 2f), "Colour").Label("Grain rows"), Dappled));
+			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.9f, 2f, Length)).Label("A length of row"), "Colour"), Dappled));
 		}
 
-		/// Rows of root crops: low ridges of leaf
-		private static void RootRows(GraphBuilder b)
+		/// A row of root crops: a low ridge of leaf
+		private static void RootRow(GraphBuilder b)
 		{
 			Colour(b, new Color(0.26f, 0.42f, 0.20f), "the leaves");
 			Seed(b);
-			b.Output(Slot(b, Paint(b, Rows(b, 1.5f, 0.9f), "Colour").Label("Root rows"), Dappled));
+			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.5f, 0.9f, Length)).Label("A length of row"), "Colour"), Dappled));
 		}
 
 		/// Grass cut for hay: low tufts scattered over the patch, with no rows
@@ -59,19 +60,11 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Colour(b, new Color(0.42f, 0.60f, 0.26f), "the grass");
 			Seed(b);
-			GraphBuilder.NodeRef square = b.Node("Mesh/Grid").Set("Size X", Patch).Set("Size Y", Patch).Set("Vertices X", 2).Set("Vertices Y", 2).Label("The patch");
+			GraphBuilder.NodeRef square = b.Node("Mesh/Grid").Set("Size X", Length).Set("Size Y", Length).Set("Vertices X", 2).Set("Vertices Y", 2).Label("The patch");
 			GraphBuilder.NodeRef spots = b.Node("Point/Distribute Points on Faces").Setting("Mode", "Poisson Disk").From(square, "Mesh", "Mesh").Set("Distance Min", 3.5f).Set("Density Max", 0.1f).FromInput("Seed", "Seed");
 			GraphBuilder.NodeRef tuft = Box(b, new Vector3(1.6f, 0.7f, 1.6f)).Label("A tuft");
 			GraphBuilder.NodeRef tufts = b.Node("Point/Realize Instances").From(b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(tuft, "Mesh", "Instance"), "Instances", "Geometry");
 			b.Output(Slot(b, Paint(b, tufts, "Colour").Label("Grass tufts"), Dappled));
-		}
-
-		/// The patch's rows as blocks half sunk, so that a tilt of the ground doesn't lift them off it. Ten rows, each two blocks long
-		private static GraphBuilder.NodeRef Rows(GraphBuilder b, float width, float height)
-		{
-			GraphBuilder.NodeRef spots = b.Node("Mesh/Grid").Set("Size X", Patch - Row).Set("Size Y", Patch / 2).Set("Vertices X", Mathf.RoundToInt(Patch / Row)).Set("Vertices Y", 2).Label("Where the rows lie");
-			GraphBuilder.NodeRef block = Box(b, new Vector3(width, height, Patch / 2)).Label("A length of row");
-			return b.Node("Point/Realize Instances").From(b.Node("Point/Instance on Points").From(spots, "Mesh", "Points").From(block, "Mesh", "Instance"), "Instances", "Geometry");
 		}
 
 		/// A plain white block of a building's size, standing where a form will
