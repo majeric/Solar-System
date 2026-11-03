@@ -176,6 +176,27 @@ namespace Heliopause.GeometryNodes
 				}
 
 				block.Add(b0);
+				// A pier that starts or ends within a few centimetres of a corner would carry a sliver edge: drop the near repeats
+				List<Vector2> clean = new List<Vector2>(block.Count);
+				foreach (Vector2 point in block)
+				{
+					if (clean.Count == 0 || (point - clean[clean.Count - 1]).sqrMagnitude > 4e-4f)
+					{
+						clean.Add(point);
+					}
+				}
+
+				if (clean.Count > 1 && (clean[0] - clean[clean.Count - 1]).sqrMagnitude <= 4e-4f)
+				{
+					clean.RemoveAt(clean.Count - 1);
+				}
+
+				if (clean.Count < 3)
+				{
+					continue;
+				}
+
+				block = clean;
 				if (BuildingOps.SignedArea(block) < 0)
 				{
 					block.Reverse();
