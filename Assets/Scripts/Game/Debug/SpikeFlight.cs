@@ -10,6 +10,8 @@ using UnityEngine;
 /// and render counters written a row a frame. Standalone: run the player with
 ///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeCell n] [-spikeOut folder]
 ///   [-spikeHeight 150] [-spikePitch 15] (where the camera holds before the fly-over: 20 and 15 for a farm yard)
+///   [-spikeSunWait 120] [-spikeFill 200] (the most it waits for the sun, which never rises at some cells in some seasons,
+///   and for the world to settle round the camera, which the loading screen now mostly does: seconds)
 /// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
 /// In the editor: SpikeFlight.Run("label", night, bare) in play mode.
 /// -spikeBare switches off what the URP spike doesn't port (clouds, aurora, gas giants, bloom and the other effects),
@@ -26,6 +28,8 @@ public class SpikeFlight : MonoBehaviour
 	private int _cell = -1;
 	/// Where the hold is: metres up, degrees down
 	private float _holdHeight = 150, _holdPitch = 15;
+	/// The most it waits for the sun and for the world to fill in (s)
+	private float _sunWait = 120, _fillWait = 200;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -39,7 +43,8 @@ public class SpikeFlight : MonoBehaviour
 	{
 		string[] args = System.Environment.GetCommandLineArgs();
 		int at = System.Array.IndexOf(args, "-spikeFlight");
-		if (at < 0 || at + 1 >= args.Length)
+		// (once: the menu and the game scene each load it)
+		if (at < 0 || at + 1 >= args.Length || FindFirstObjectByType<SpikeFlight>())
 		{
 			return;
 		}
@@ -74,6 +79,16 @@ public class SpikeFlight : MonoBehaviour
 		if (i >= 0)
 		{
 			run._holdPitch = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeSunWait");
+		if (i >= 0)
+		{
+			run._sunWait = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeFill");
+		if (i >= 0)
+		{
+			run._fillWait = float.Parse(args[i + 1]);
 		}
 		i = System.Array.IndexOf(args, "-spikeOut");
 		if (i >= 0)
@@ -177,7 +192,7 @@ public class SpikeFlight : MonoBehaviour
 		Time.timeScale = 20;
 		float want = _night ? -0.7f : 0.75f;
 		float last = SunHere();
-		float deadline = Time.realtimeSinceStartup + 120;
+		float deadline = Time.realtimeSinceStartup + _sunWait;
 		while (Time.realtimeSinceStartup < deadline)
 		{
 			yield return null;
@@ -196,7 +211,7 @@ public class SpikeFlight : MonoBehaviour
 		Say("filling");
 		float t0 = Time.realtimeSinceStartup;
 		yield return new WaitForSecondsRealtime(2);
-		while (Time.realtimeSinceStartup - t0 < 200 && !Settled())
+		while (Time.realtimeSinceStartup - t0 < _fillWait && !Settled())
 		{
 			yield return new WaitForSecondsRealtime(0.5f);
 		}
