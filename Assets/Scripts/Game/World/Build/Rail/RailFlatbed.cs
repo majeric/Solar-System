@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FairWeather;
 using UnityEngine;
 
@@ -7,7 +8,9 @@ namespace World
 	/// 'car' that it's a single player that I can spawn for debugging purposes to follow a track"). F10 puts it on the
 	/// nearest track with the astronaut seated, facing the way they look; F10 again takes it away. W speeds up, S slows down
 	/// and backs, Space stops; it follows its line, turnouts and all, and stops at the line's ends. F stands up on the deck,
-	/// and sits down again. Its head and tail lamps come on at dusk. On in the editor and with the debug tools on, as F7 is.
+	/// and sits down again. Coming to a junction, A and D (or the arrow keys) set the switch left or right while it's more
+	/// than Lock ahead, and the HUD shows the ways and the one set; left alone it keeps to its line. Its head and tail lamps
+	/// come on at dusk. On in the editor and with the debug tools on, as F7 is.
 	///
 	/// It rides as a train's car does (RailTrain): a kinematic rigidbody the astronaut takes as ground, moved each physics
 	/// step to its place on the line, on two bogies, carried by the planet's end-of-step pose
@@ -31,11 +34,21 @@ namespace World
 		/// brightness; and how long the lamps take to come on at dusk (s)
 		private const float HeadRange = 60, HeadAngle = 50, HeadIntensity = 2, TailRange = 4, TailIntensity = 1, DuskSeconds = 2.5f;
 
+		/// How far ahead a junction is shown (m), and how near it the switch can no longer be changed: the front bogie two
+		/// samples short of the meeting, where the line beyond starts to bend the rails it stands on
+		private const float Sight = 1000, Lock = Bogie + 2 * RailLine.Spacing + 1;
+
 		private static readonly Color HeadColour = new Color(1, 0.93f, 0.78f), TailColour = new Color(1, 0.08f, 0.04f);
 
 		private static RailFlatbed _flatbed;
 		private static string _message;
 		private static float _messageUntil;
+
+		/// The coming junction for the HUD while riding: its title (null when none), the ways (the one set marked), and
+		/// whether the switch can still be changed
+		public static string JunctionTitle { get; private set; }
+		public static readonly List<(string text, bool warn)> JunctionRows = new List<(string text, bool warn)>();
+		public static bool JunctionOpen { get; private set; }
 
 		private RailNetwork _network;
 		private CelestialBody _body;
@@ -54,12 +67,28 @@ namespace World
 		/// The way the deck faces along the line: 1 ahead, -1 back; W drives it that way
 		private int _facing = 1;
 
+		/// A meeting on the line with a way to choose: its stretch start, the ways on left to right with how far each lies
+		/// to the left and the line it runs on along, and the one the line takes (null where it ends)
+		private sealed class Junction
+		{
+			public int K;
+			public List<LayoutRailway.End> Ways;
+			public float[] Aside;
+			public string[] Names;
+			public LayoutRailway.End Taken;
+		}
+
+		/// The line's junctions met going ahead along it, nearest the start first, and going back, nearest the end first
+		private readonly List<Junction> _ahead = new List<Junction>(), _back = new List<Junction>();
+
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
 			_flatbed = null;
 			_message = null;
 			_messageUntil = 0;
+			JunctionTitle = null;
+			JunctionRows.Clear();
 		}
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -156,6 +185,7 @@ namespace World
 			Vector3 ahead = line.PointAt(s + 1, network.Radius, out Vector3 _) - line.PointAt(s - 1, network.Radius, out Vector3 _);
 			flatbed._facing = Vector3.Dot(look, ahead) >= 0 ? 1 : -1;
 			flatbed.Build();
+			flatbed.Survey();
 			flatbed.Place(true);
 			flatbed._seat.Sit();
 			return flatbed;
@@ -289,6 +319,120 @@ namespace World
 			Place(!_placed);
 		}
 
+		/// Finds the junctions along the line, each way: where more than one way goes on, or one where the line ends or
+		/// turns back
+		private void Survey()
+		{
+			_ahead.Clear();
+			_back.Clear();
+			LayoutRailway.Network routes = _network.Routes;
+			if (routes == null || _line.Way == null)
+			{
+				return;
+			}
+
+			int n = _line.Way.Count;
+			for (int k = 1; k <= n; k++)
+			{
+				Survey(routes, _ahead, k, 1);
+			}
+
+			for (int k = n - 1; k >= 0; k--)
+			{
+				Survey(routes, _back, k, -1);
+			}
+		}
+
+		private void Survey(LayoutRailway.Network routes, List<Junction> junctions, int k, int direction)
+		{
+			List<LayoutRailway.End> ways = routes.Choices(_line, k, direction, out LayoutRailway.End taken, out float[] aside);
+			if (ways.Count == 0 || ways.Count == 1 && ways[0] == taken)
+			{
+				return;
+			}
+
+			string[] names = new string[ways.Count];
+			for (int i = 0; i < ways.Count; i++)
+			{
+				names[i] = routes.LineOf(ways[i], _network.Lines);
+			}
+
+			junctions.Add(new Junction { K = k, Ways = ways, Aside = aside, Names = names, Taken = taken });
+		}
+
+		/// The way it's going along the line: moving, the way it moves; stopped, the way it faces
+		private int Heading => Mathf.Abs(_speed) > 0.01f ? _speed * _facing > 0 ? 1 : -1 : _facing;
+
+		/// The next junction past the front bogie going `heading`, within Sight, and how far it is
+		private Junction Coming(int heading, out float distance)
+		{
+			foreach (Junction junction in heading > 0 ? _ahead : _back)
+			{
+				distance = (_line.WayStart[junction.K] - _s) * heading;
+				if (distance > Bogie)
+				{
+					return distance <= Sight ? junction : null;
+				}
+			}
+
+			distance = 0;
+			return null;
+		}
+
+		/// A and D (or the arrow keys) set the coming junction's switch, a way to the left or right of the one set; the
+		/// line is rebuilt to go that way, with the flatbed where it was
+		private void Update()
+		{
+			JunctionTitle = null;
+			JunctionRows.Clear();
+			if (RailSeat.Occupied != _seat || _line == null)
+			{
+				return;
+			}
+
+			int heading = Heading;
+			Junction junction = Coming(heading, out float distance);
+			if (junction == null)
+			{
+				return;
+			}
+
+			// (Where the line ends there are no rails past the meeting to bend, so it can be set until the bogie reaches it)
+			JunctionOpen = distance > (junction.Taken == null ? Bogie : Lock);
+			int step = Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) ? -1 : Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) ? 1 : 0;
+			if (JunctionOpen && step != 0 && Time.timeScale > 0)
+			{
+				int set = junction.Ways.IndexOf(junction.Taken);
+				int to = set < 0 ? step < 0 ? 0 : junction.Ways.Count - 1 : set + step;
+				if (to >= 0 && to < junction.Ways.Count)
+				{
+					_line = _network.Routes.Switched(_line, junction.K, heading, junction.Ways[to], _network.Lines, _s, out _s);
+					Survey();
+					junction = Coming(heading, out distance);
+					if (junction == null)
+					{
+						return;
+					}
+				}
+			}
+
+			JunctionTitle = JunctionOpen ? $"Junction in {distance:F0} m" : "Junction: switch set";
+			if (!junction.Ways.Contains(junction.Taken))
+			{
+				JunctionRows.Add((junction.Taken == null ? "> Stop: end of the line" : "> Back out, as the line does", false));
+			}
+
+			for (int i = 0; i < junction.Ways.Count; i++)
+			{
+				float aside = junction.Aside[i];
+				string way = aside > StraightAside ? "Left" : aside < -StraightAside ? "Right" : "Straight";
+				JunctionRows.Add(($"{(junction.Ways[i] == junction.Taken ? "> " : "   ")}{way}: {junction.Names[i]}", false));
+			}
+		}
+
+		/// How far to one side 60 m out a way may lie and still be called straight (m)
+		private const float StraightAside = 3;
+
 		private void LateUpdate()
 		{
 			if (_lamps != null)
@@ -354,6 +498,8 @@ namespace World
 			if (_flatbed == this)
 			{
 				_flatbed = null;
+				JunctionTitle = null;
+				JunctionRows.Clear();
 			}
 
 			Destroy(_headLens);

@@ -39,6 +39,9 @@ namespace World
 		/// Past a station a platform's stop is looked for this far either way along a journey (samples)
 		private const int PlatformSearch = 16;
 
+		/// How far out from a meeting the ways through it are told left from right (m)
+		private const float AsideReach = 60;
+
 		/// One way out of a meeting along a stretch
 		public sealed class End
 		{
@@ -102,6 +105,102 @@ namespace World
 			private List<End> Ways(Meeting meeting, Vector3 back)
 			{
 				return meeting.Ends.FindAll(leave => !Racks.Contains(leave.Corridor) && Vector3.Dot(back, leave.Tangent) <= -0.9f);
+			}
+
+			/// The ways a train running `direction` along a line can take through the meeting at its stretch start `k`
+			/// (WayStart[k]; 1..n ahead, 0..n-1 back), left to right as it sees them, with how far each lies to its left
+			/// AsideReach out (m), and the one the line takes (null where the line ends): for choosing at a junction
+			public List<End> Choices(RailLine line, int k, int direction, out End taken, out float[] aside)
+			{
+				End arrived = direction > 0 ? Other(line.Way[k - 1]) : line.Way[k];
+				taken = direction > 0 ? k < line.Way.Count ? line.Way[k] : null : k > 0 ? Other(line.Way[k - 1]) : null;
+				Vector3 left = Vector3.Cross(-arrived.Tangent, arrived.Meeting.At.normalized);
+				List<End> ways = Ways(arrived.Meeting, arrived.Tangent);
+				ways.Sort((a, b) => Aside(b, left).CompareTo(Aside(a, left)));
+				aside = new float[ways.Count];
+				for (int i = 0; i < ways.Count; i++)
+				{
+					aside[i] = Aside(ways[i], left);
+				}
+
+				return ways;
+			}
+
+			/// How far a way lies to the left AsideReach out from its meeting
+			private float Aside(End end, Vector3 left)
+			{
+				Vector3[] p = Corridors.Corridors[end.Corridor].points;
+				int m = Mathf.Min(p.Length - 1, Mathf.RoundToInt(AsideReach / Corridors.Settings.Spacing));
+				return Vector3.Dot(left, (end.Last ? p[p.Length - 1 - m] : p[m]) - end.Meeting.At);
+			}
+
+			/// The line run through a meeting by `chosen` instead of the way it took (`k` and `direction` as for Choices): the
+			/// same stretches as far as the meeting, then on along the line `chosen` belongs to. Sampled in step with the line
+			/// it replaces, so what stands on it stays put; `along` is where `s` is on the new line
+			public RailLine Switched(RailLine line, int k, int direction, End chosen, List<RailLine> lines, float s, out float along)
+			{
+				List<End> on = Onward(chosen, lines, out string name);
+				List<End> way = new List<End>();
+				int here;
+				if (direction > 0)
+				{
+					way.AddRange(line.Way.GetRange(0, k));
+					here = k;
+					way.AddRange(on);
+				}
+				else
+				{
+					for (int i = on.Count - 1; i >= 0; i--)
+					{
+						way.Add(Other(on[i]));
+					}
+
+					here = way.Count;
+					way.AddRange(line.Way.GetRange(k, line.Way.Count - k));
+				}
+
+				// Its first sample put where the old line's fall at the meeting
+				float first = Mathf.Repeat(Line(name, way, this).WayStart[here] - line.WayStart[k], RailLine.Spacing);
+				RailLine switched = Line(name, way, this, first);
+				along = switched.WayStart[here] + s - line.WayStart[k];
+				return switched;
+			}
+
+			/// The stretches on from `end` along the line it belongs to, the way it leaves, with that line's name
+			private List<End> Onward(End end, List<RailLine> lines, out string name)
+			{
+				foreach (RailLine line in lines)
+				{
+					int j = line.Way == null ? -1 : line.Way.FindIndex(e => e.Corridor == end.Corridor);
+					if (j < 0)
+					{
+						continue;
+					}
+
+					name = line.Name;
+					if (line.Way[j] == end)
+					{
+						return line.Way.GetRange(j, line.Way.Count - j);
+					}
+
+					List<End> back = new List<End>();
+					for (int i = j; i >= 0; i--)
+					{
+						back.Add(Other(line.Way[i]));
+					}
+
+					return back;
+				}
+
+				name = "Branch";
+				return new List<End> { end };
+			}
+
+			/// The name of the line a way out of a meeting runs on along
+			public string LineOf(End end, List<RailLine> lines)
+			{
+				Onward(end, lines, out string name);
+				return name;
 			}
 
 			/// Where a train's search starts: the meeting it stands at, else the next that way along its line, with which of the
@@ -599,14 +698,15 @@ namespace World
 		}
 
 		/// A line along stretches, each left by the given end, resampled every RailLine.Spacing metres, with the stops at
-		/// the stations it passes
-		private static RailLine Line(string name, List<End> way, Network network)
+		/// the stations it passes. Its first sample is `first` metres along the first stretch (a line switched from another
+		/// keeps that one's samples), where it starts
+		private static RailLine Line(string name, List<End> way, Network network, float first = 0)
 		{
 			List<Vector3> up = new List<Vector3>();
 			List<float> levels = new List<float>();
 			List<char> kinds = new List<char>();
 			List<(string Name, float S)> stations = new List<(string, float)>();
-			float along = 0, carried = 0;
+			float along = 0, carried = first;
 			float[] starts = new float[way.Count + 1];
 			int stretch = 0;
 			if (way[0].Meeting.Station != null)
@@ -649,12 +749,17 @@ namespace World
 			}
 
 			starts[stretch] = along;
+			for (int k = 0; k < starts.Length; k++)
+			{
+				starts[k] -= first;
+			}
+
 			RailLine line = new RailLine { Name = name, Level = levels.ToArray(), Kind = kinds.ToArray(), Ground = new float[levels.Count], Way = way, WayStart = starts };
 			line.Up.AddRange(up);
 			foreach ((string station, float s) in stations)
 			{
 				// A terminus's train stands inside the line's end, its whole length on the rails
-				float at = Mathf.Clamp(s, TrainReach, line.Length - TrainReach);
+				float at = Mathf.Clamp(s - first, TrainReach, line.Length - TrainReach);
 				int sample = Mathf.RoundToInt(at / RailLine.Spacing);
 				line.Stops.Add(new RailStop { Name = station, Sample = sample, S = sample * RailLine.Spacing, Forecourt = Vector3.zero });
 			}

@@ -387,6 +387,19 @@ public class Hud : MonoBehaviour
 			}
 			DrawMessage(_canvas.Size);
 
+			// The debug flatbed's coming junction (RailFlatbed): the ways on, the one set marked, in the right context slot
+			if (World.RailFlatbed.JunctionTitle != null)
+			{
+				Vector2 size = _canvas.Size;
+				Rect ways = DrawPanel(new Vector2(HudLayout.Right(size) - HudLayout.PanelWidth, HudLayout.SlotTopY(size)), World.RailFlatbed.JunctionTitle, World.RailFlatbed.JunctionRows, true);
+				if (World.RailFlatbed.JunctionOpen)
+				{
+					Vector2 keys = new Vector2(ways.xMin, ways.yMin - HudLayout.RowHeight);
+					float left = _canvas.KeyCap(keys, "A", "left", text) + 16;
+					_canvas.KeyCap(keys + new Vector2(left, 0), "D", "right", text);
+				}
+			}
+
 #if FISHNET
 			// Talking to the crew (CrewVoice): above the message bar while the talk key is held
 			if (CrewVoice.Talking)
