@@ -267,12 +267,29 @@ public partial class Frontend
 		}
 	}
 
-	/// The world runs for a while behind the loading screen (seconds of game time), and the shaders are prepared
+	/// The world runs for a while behind the loading screen (seconds of game time), and the shaders are prepared. Then, before
+	/// the game is shown, the land round the player is built (Majeric, 2026-11-03: hold the loading screen until the cells
+	/// round the player are built): the streamers on the body they start on all settle, given far more of each frame than in
+	/// play, but the screen waits SettleLimit at most. A save's place is reached after its own warm-up (Restoring), so the
+	/// warm-up before it doesn't wait
 	[HFSMState("Frontend.WarmUp")]
 	public sealed class WarmUpState : State
 	{
+		/// The builders' share of a frame while the loading screen is up (ms), and the most it waits for the land (real seconds)
+		private const double SettleBudget = 30;
+		private const float SettleLimit = 45;
+
+		/// Frames everything must stay settled, so that one streamer handing cells to the next isn't missed between frames
+		private const int SettledFrames = 10;
+
+		/// How much of the bar the warm-up fills before the land, when it waits for the land
+		private const float WarmUpShare = 0.6f;
+
 		[HFSMParam("seconds")] private float _seconds = 1;
-		private float _from, _until;
+		private float _from, _until, _settleFrom;
+		private bool _settle, _settling;
+		private int _settledFor;
+		private double _budget;
 
 		public override void OnEnter(IStateContext ctx)
 		{
@@ -281,23 +298,147 @@ public partial class Frontend
 			frontend._status = "Letting the world run";
 			_from = frontend._loadProgress;
 			_until = Time.time + _seconds;
+			_settle = !ctx.Get(PendingSaveKey);
+			_settling = false;
+			_settledFor = 0;
 		}
 
 		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
 		{
 			Frontend frontend = ctx.Get(FrontendKey);
+			float middle = _settle ? Mathf.Lerp(_from, 1, WarmUpShare) : 1;
+			if (_settling)
+			{
+				Settle(ctx, frontend, middle);
+				return;
+			}
 			bool prepared = ShaderWarmUp.Step();
 			float ran = 1 - Mathf.Clamp01((_until - Time.time) / Mathf.Max(_seconds, 0.01f));
-			frontend._loadProgress = Mathf.Lerp(_from, 1, Mathf.Min(ran, ShaderWarmUp.Progress));
+			frontend._loadProgress = Mathf.Lerp(_from, middle, Mathf.Min(ran, ShaderWarmUp.Progress));
 			if (!prepared)
 			{
 				frontend._status = "Preparing the shaders";
 			}
 			else if (Time.time >= _until)
 			{
+				if (!_settle)
+				{
+					ctx.DispatchEvent(new HFSMEvent("WarmedUp"));
+					return;
+				}
+				_settling = true;
+				_settleFrom = Time.realtimeSinceStartup;
+				_budget = Layout.FrameBudget.Milliseconds;
+				Layout.FrameBudget.Milliseconds = System.Math.Max(_budget, SettleBudget);
+			}
+		}
+
+		private void Settle(IStateContext ctx, Frontend frontend, float middle)
+		{
+			int settled = LandSettled(out int of, out string building);
+			_settledFor = settled == of ? _settledFor + 1 : 0;
+			float waited = Time.realtimeSinceStartup - _settleFrom;
+			frontend._loadProgress = Mathf.Lerp(middle, 1, Mathf.Max(of == 0 ? 1 : (float)settled / of, waited / SettleLimit));
+			frontend._status = building ?? "Laying out the land";
+			if (_settledFor >= SettledFrames)
+			{
+				Debug.Log($"Loading: the land round the player was built in {waited:F1} s");
+				ctx.DispatchEvent(new HFSMEvent("WarmedUp"));
+			}
+			else if (waited >= SettleLimit)
+			{
+				Debug.LogWarning($"Loading: gave up waiting for the land after {waited:F0} s, {settled} of {of} settled; still: {building}");
 				ctx.DispatchEvent(new HFSMEvent("WarmedUp"));
 			}
 		}
+
+		public override void OnExit(IStateContext ctx)
+		{
+			if (_settling)
+			{
+				_settling = false;
+				Layout.FrameBudget.Milliseconds = _budget;
+			}
+			base.OnExit(ctx);
+		}
+	}
+
+	/// How near the camera the woods must be planted before the game is shown (m): beyond, trees appear later as in play
+	private const float WoodsSettleReach = 300;
+
+	/// How many of the streamers on the body the camera is at have built everything round it, of how many there are, and
+	/// what the first still building is doing, for the loading screen. Streamers are parented to their body
+	private static int LandSettled(out int of, out string building)
+	{
+		of = 0;
+		building = null;
+		Camera cam = Camera.main;
+		CelestialBody body = cam ? NearestSurface(cam.transform.position) : null;
+		if (!body)
+		{
+			return 0;
+		}
+		int settled = 0;
+		Layout.LayoutCellGround ground = Layout.LayoutCellGround.For(body);
+		if (ground)
+		{
+			Tally(ground.Settled, "Shaping the ground", ref of, ref settled, ref building);
+		}
+		foreach (Layout.LayoutEdges edges in Object.FindObjectsByType<Layout.LayoutEdges>(FindObjectsSortMode.None))
+		{
+			if (edges.GetComponentInParent<CelestialBody>() == body)
+			{
+				Tally(edges.Settled, "Laying the lanes, walls and buildings", ref of, ref settled, ref building);
+			}
+		}
+		foreach (Layout.LayoutRivers rivers in Object.FindObjectsByType<Layout.LayoutRivers>(FindObjectsSortMode.None))
+		{
+			if (rivers.GetComponentInParent<CelestialBody>() == body)
+			{
+				Tally(rivers.Settled, "Filling the rivers", ref of, ref settled, ref building);
+			}
+		}
+		Layout.LayoutWoods woods = Layout.LayoutWoods.For(body);
+		if (woods)
+		{
+			Tally(woods.SettledWithin(WoodsSettleReach), "Planting the woods", ref of, ref settled, ref building);
+		}
+		return settled;
+	}
+
+	private static void Tally(bool done, string doing, ref int of, ref int settled, ref string building)
+	{
+		of++;
+		if (done)
+		{
+			settled++;
+		}
+		else
+		{
+			building ??= doing;
+		}
+	}
+
+	/// The body whose surface (or ring's floor) is nearest a point
+	private static CelestialBody NearestSurface(Vector3 point)
+	{
+		CelestialBody nearest = null;
+		float best = float.MaxValue;
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
+		{
+			if (!body)
+			{
+				continue;
+			}
+			float surface = body.TryGetComponent(out SpinHabitat ring) ? ring.floorRadius : body.radius;
+			float off = Mathf.Abs(Vector3.Distance(body.transform.position, point) - surface);
+			if (off < best)
+			{
+				best = off;
+				nearest = body;
+			}
+		}
+		return nearest;
 	}
 
 	[HFSMState("Frontend.Applying")]

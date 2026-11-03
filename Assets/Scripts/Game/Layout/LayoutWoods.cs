@@ -515,6 +515,30 @@ namespace Layout
 			}
 		}
 
+		/// Whether every wooded cell within reach (m) of where the woods last looked round the camera is planned and placed:
+		/// what the loading screen waits for (Frontend), as the woods reach much further than can be seen from the ground.
+		/// False until they have looked
+		public bool SettledWithin(float reach)
+		{
+			if (cells == null || gathered.x == float.MaxValue)
+			{
+				return false;
+			}
+			return !AnyWithin(waiting, reach) && !AnyWithin(planning, reach) && !AnyWithin(replan, reach);
+		}
+
+		private bool AnyWithin(IEnumerable<int> list, float reach)
+		{
+			foreach (int cell in list)
+			{
+				if ((cells.Seeds[cell] - gathered).sqrMagnitude < reach * reach)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		/// Plans a built cell over again, its old plants standing until the new ones are ready (LiveTuning)
 		public static void Replan(string bodyName, int cell)
 		{
