@@ -10,7 +10,8 @@ cover the points below. Short beats vague: list facts with file paths.
 
 ## Every brief says
 
-1. **The goal in Majeric's words**, quoted, plus what "done" looks like (renders, a passing check, a report).
+1. **The goal in Majeric's words**, quoted, plus what "done" looks like (renders, a passing check, a report). Name
+   the area's visual target and live goals from `docs/visual-targets.md`, and tell it to start from that target.
 2. **What's known:** the files involved with paths and what they do, findings so far, earlier dead ends.
 3. **Ownership:** the files it may edit, and the files other agents own right now (name the agents). Two agents in
    one file is how work gets lost.

@@ -1,0 +1,301 @@
+# Visual targets and goals
+
+Majeric (2026-11-02): "My expectation is that everything that we do is an evolution towards a visual target. I created
+that help shape these goals. I expect everything to be recorded and tracked and only until I explicitly abandon an
+approach or goal do we set it aside."
+
+**How to use this file.** Before briefing or building in an area, read its entry. Start from its target, reuse what
+the target already has, and name the target in the brief. A goal stays **live** until Majeric sets it aside; no agent
+drops or replaces one on its own judgement. When Majeric gives a new target, goal or decision, add it here: their words,
+the date, the status. When they set one aside, move it to "Set aside by Majeric" with the date and why. Anything that
+looks forgotten goes under "Possibly dropped" for Majeric to answer, not decided by an agent.
+
+First gathered 2026-11-03 from CLAUDE.md, the coordinator's memory, `docs/world-plan.md`, `docs/shared-builder-plan.md`,
+`docs/todo.json`, `docs/city-generation.html`, `docs/world-builder.html`, `docs/landscape-elements.md`, the journal and
+the skills. Ids in backticks are to-do items (`python tools/todo.py show <id>`).
+
+## Everywhere
+
+**Target:** the Landscape scene, `Assets/GeometryNodes/Landscape/Landscape.unity`, and its graphs in
+`Assets/GeometryNodes/Landscape/Graphs/` (Farmland, Barn, Greenhouse, Orchard, Village, Dome, Villa, Town, City,
+District, Crescent, Needle, Terraced Tower, Skywalk, Forest, Meadow, Waters, Beach, Ruins, Stewardship and more).
+Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visual-targets/landscape-village.webp`.
+
+- **Evolve toward the targets.** Quoted above (2026-11-02). Live.
+- **Use every Landscape element.** "Every element we made should be used in those locations" (2026-10-08,
+  `docs/landscape-elements.md`). Restated 2026-10-22: every landscape-scene structure and tree is reused. Live.
+- **Solarpunk house style, ring and planet.** "Don't forget our solarpunk aesthetic for the buildings" (2026-10-22):
+  white curved terraces, planting on roofs, blue glass, cyan only for transit. Live.
+- **Quaternius's middle ground.** Low poly, flat colours, stylised but not toy-like; packs "too realistic or too
+  cartoony" rejected (2026-09-29). Art from code or CC0 only. Live.
+- **Dappled organic texturing.** Grass, paths, crops and terrain use Humble Abode's dappled noise (2026-09-27). Live.
+- **Looked after, not wild; pristine, not cluttered.** "Let go of the wild concept" and "Items would have been tidied
+  away by robots. It would be clean pristine environments but empty" (2026-10-22). Live.
+- **Heroes in some cells.** "They all don't have to have hero items. Only some" (2026-10-31). Live.
+- **The Voronoi cells are part of the look.** "There's something about Voronoi and low-poly together... you see it all
+  subdivided where humans exist" (2026-10-25, `world-plan.md` "Agreed so far" 5). How it shows is still open. Live.
+- **Precision from the start.** "The only tool you really have in your toolbox is ensuring the precision from the start
+  in math and code" (2026-10-27, `world-plan.md` "The ground and what lies on it"). Live.
+- **Diversity over polish.** "Stop fixing what is broken, and really innovate" (2026-10-22). Live.
+- **Procedural over static models.** "I want procedurally generated content. I want to remove more static models"
+  (2026-10-22, `ha-building-brief`). Live.
+- **Modular models.** Tree variants on one trunk, buildings from mixed blocks (2026-10-28). Live as a CLAUDE.md rule,
+  though its item `76b` was closed.
+- **60 fps.** "My target is 60fps" (2026-10-26, `perf-60fps`). Live.
+
+## Humble Abode landscape
+
+**Target:** the Landscape scene. Settings: `Assets/Celestial Body/Solar System/Humble Abode/Humble Abode Layout.asset`.
+
+- **Lived in.** "I want to look across the landscape and see that it's lived in" (2026-10-22). Live.
+- **Spartan, copses not filled cells.** "I wanted copses of trees and not entire Voronoi cells filled with trees"
+  (2026-10-25). A cell's type is what it contains, not what fills it; only settlements fill cells. Live.
+- **Keep the planet's shape.** "I think I want to stick to the original" (2026-10-25). Live.
+- **Ground by region.** Meadow colour by latitude and distance from the sea (2026-10-21, `ground-by-region`). Live.
+- **Regional contrast.** "I should be able to fly over and say: that's X region, I've seen that before" (2026-10-07,
+  `td-ha-wild-regional-themes`). Live.
+- **Hedges and stone walls.** "I do like the hedges and stone walls etc. that would look cool" (2026-10-22). Live.
+- **Fade in, big to small.** "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26,
+  `67`, `74`). Live.
+- **Ruins.** "I am loving seeing the ancient ruins" (2026-10-25); castle, pyramid and mountain temple (2026-10-08,
+  `td-ha-ruin-castle`); ruins by climate (2026-10-31). Live.
+- **Weather.** Rain and snow without full simulation (2026-10-21, `weather-rain-and-snow`). Live, idle.
+
+**Detail:** `docs/world-plan.md` (Handover first), the `humble-abode-decoration` skill, `docs/journal/ground.html`.
+
+## Farms
+
+**Target:** the Landscape scene's Farmland, Barn, Greenhouse and Orchard graphs; `docs/visual-targets/landscape-farm.webp`:
+single crop plants in rows following the contours on brown earth, a glass greenhouse, a barn. Buildings sized to the
+astronaut.
+
+- **Adopt the Landscape farms.** "The farms are terrible. Look at the 'Landscape' scene and adopt the visual target"
+  (2026-11-02). Live.
+- **A farm or two in a cell.** "A cell should contain a farm or two, not that the cell should be a farm" (2026-10-25,
+  `cells-contain-not-fill`). Live.
+- **Fields grow out of settlements.** "Fields should be an extension of settlements but take up more room" (2026-10-22,
+  `regions-farmland`): gardens, then fields, then pasture and coppice, then wild. Live.
+- **Provincial farm buildings.** Farming cells next, "tailor the farming building for provincial variants" (2026-11-02,
+  `91`). Live.
+- **Terraces are walls; none in cold climates; a garden for every village** (2026-10-31, `docs/journal/cells/ANSWERS.md`).
+  Live.
+- **Solar gardens.** Tended and pristine, a cell holding an array; "Just use the seeding" (2026-11-01,
+  `test-energy-garden`). Live.
+
+**Detail:** `world-plan.md` (land use), `docs/journal/cells/farmed-land.html`.
+
+## Villages
+
+**Target:** the Landscape scene's Village, Dome and Villa graphs; `docs/visual-targets/landscape-village.webp`: earthen
+cob homes with wind towers, roof gardens and pergolas around paths and a hero tree.
+
+- **Cob homes and variants.** "use this style of building in villages, along with variants of it" (2026-11-02). Live.
+- **Sized to the player.** "make sure that building proportions are aligned with the player's size" (2026-11-02). Live.
+- **One or two cells, a hero by setting** (mill, chapel, well), a garden for every village (`world-plan.md`
+  "Settlements"; 2026-10-31). Live.
+- **Places that read as lived in.** "We need something that genuinely looks like it's a place that's lived in"
+  (2026-10-22, `ha-places-read`, `docs/city-generation.html`). Live.
+
+## Towns and cities
+
+**Target:** Majeric's city picture of 2026-10-01 (`land-city-target`): white-and-blue curved terraced towers with
+planting, a needle and a ribbed glass dome as heroes, a fountain plaza, a cyan tram ring, skywalks, roof solar,
+vines, wind turbines. **The picture itself is lost** (`Temp/city-reference.webp` no longer exists). Nearest kept:
+`docs/journal/img/ai/concept_target.jpg` and the Landscape scene's City, District, Town, Needle and Terraced Tower graphs.
+
+- **Diversity.** "I am seeing a lot of repetition of the same cities... I would like to see more diversity"
+  (2026-10-22). Live.
+- **Regional architecture modified by climate.** "I hope to see the diversity of buildings" (2026-11-02). Live.
+- **Solarpunk, not modern.** "modern, not solar punk" and "Can you remove those modern buildings please" (2026-11-02,
+  `test-town-forms`). Live; the forms were redrawn and await their look.
+- **Layered cities.** A downtown of "ridiculously tall" towers, then inner city, suburbs, outskirts, farms
+  (`world-plan.md` "Settlements"). Towns built in layers over time. Live.
+- **The elevator base.** "I love the shape of the elevator base... I would like it to house a train station, and
+  incorporate the elevator room" (2026-10-25, `elevator-base-station`). Live, idle.
+- **Six provinces.** "Start with 6 and see how we like it" (2026-10-22, `provinces`). Live.
+
+**Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
+
+## Woods
+
+**Target:** the Landscape scene's Forest graph and the Kerr Forest example; `Assets/Scripts/Game/Layout/WoodRecipes.cs`.
+
+- **Kerr's seeding.** "Kerr's seeding model is totally the way to go with forests etc. it looks really good"
+  (2026-10-01). Live.
+- **Managed woods.** Tended edges, thinned stands, clear understorey, rides (2026-10-22). Live.
+- **Woods cross cells.** "Woods shouldn't be limited by cells. But it should be more organic" (2026-11-02,
+  `woods-across-cells`). Live.
+- **No salt and pepper; grouped rocks** (2026-10-07, `td-ha-wild-edges`). **Vibrant, not bleached** (2026-10-07). Live.
+- **Bamboo in tropical woods; far woods painted past 3 km; 30-50% trees deep in a wood** (2026-10-31). Live.
+- **Woods that read from the air.** The levels of detail "look awful from the air" (2026-09-29, `27`). Live, idle.
+
+## Water and shores
+
+**Target:** `Assets/GeometryNodes/Landscape/Water.mat`; `docs/water-strategy.html`; the planets' ocean effect.
+
+- **Keep the reflection and depth.** "I like the light reflection. I like the depth shading. However, the way the water
+  travels and the way the surface looks is awkward" (2026-10-07, `water-strategy`). Live.
+- **Irregular waves** (2026-10-07). **River beds dappled browns and greys** (2026-10-26, `66`). Live.
+- **Rivers have a source.** Rocks or a pool; they don't just start (2026-10-28, `82`). Live.
+- **Rivers join lakes and the sea; bridges square to the river** (2026-10-30). Live.
+- **Under lakes and rivers like the ocean** (2026-11-01, `underwater-lakes-rivers`). **Water colour by climate**,
+  option 1 (2026-11-01). Live.
+- **Shore cells are opportunities** for unique models (2026-10-25). **Harbour boats moored, lighthouses lit**
+  (2026-10-31). Live.
+
+## Fair Weather ring
+
+**Target:** `docs/journal/img/ai/concept_target.jpg` (the ChatGPT concept), `docs/fair-weather/reference-solarpunk-buildings.webp`
+(stacked white discs, blue glass, foliage crowns, ribbed domes), `docs/fair-weather/reference-white-structures.jpg`.
+
+- **Brief.** "a hard-SF megastructure containing a soft, optimistic solarpunk civilization" (2026-09-27). Live.
+- **Keep the river and train.** "The only thing I care about preserving on fair weather is the river down the middle
+  with the train. Anything else can change" (2026-10-22). Live.
+- **Monorail over the canal.** "the monorail should be above the river... for the entire loop" (2026-09-27,
+  `docs/journal/monorail.html`). Live.
+- **Same builder, same streamers.** "One of my goals from the beginning... they were to run under the same builder",
+  "and the same streamers" (2026-11-01, `docs/shared-builder-plan.md`). Live.
+- **Surface only.** "Keep the land and lakes for fairweather. Just the surface landscaping" (2026-10-31). Live.
+- **Layout.** 8 regions, one per tram stop; settlements of 16, 6 and 2 cells; no new tram halts; the river, its walk and
+  the tram are exclusive zones (2026-10-31 to 11-01). Live.
+- **Varied land.** "Cities should be separated by forests and lakes and maybe even a mountain or two" (2026-09-27). Live.
+- **No roads**, paths only; keep the lamp posts' layout (2026-09-27). Live.
+
+**Detail:** `docs/shared-builder-plan.md`, `docs/fair-weather/procedural-plan.md`, the `fair-weather-generator` skill.
+
+## Buildings and architecture
+
+**Target:** `docs/journal/img/ai/solarpunk_reference.jpg` ("This is the visual language I want from buildings. Clean,
+solarpunk, integrated foliage. Curved shapes", `docs/journal/buildings.html`), the Fair Weather reference pair above,
+and the Landscape scene's building graphs.
+
+- **White, curved, planted, blue glass, cyan only for transit; no pitched roofs** (2026-09-27). Live.
+- **Grounded.** "I've seen quite a bit of floating buildings" (2026-10-02, `gn-foundations-grounded`). Live.
+- **Whiter buildings** (2026-09-29, `1c`). Live.
+- **What a building is made of** is an open question (CLAUDE.md). Its "see the roof below" points at nothing.
+
+## Trains and stations
+
+**Target:** the monorail (`docs/journal/monorail.html`); the walk-in train graph (Tools > Geometry Nodes > Create
+Walk-in Train).
+
+- **Viaducts, trestles and tunnels.** Majeric likes them (2026-10-25, `world-plan.md` "How routing should work"). Live.
+- **Glass tunnels under the sea.** Asked 2026-10-22 and again 2026-10-30 (`rail-undersea-glass-tunnels`). Live, not built.
+- **Real junctions.** "it splits at right angles and obviously trains can't make those kinds of turns" (2026-10-30). Live.
+- **Holes where track meets land; an articulated train** (2026-10-25, `rail-holes-and-articulated-train`). Live.
+- **The train doesn't pass through things; no unusually tall trestles** (2026-10-24, 10-30). Live.
+- **Trains are the player's.** Started and stopped by the player, no timetable (2026-10-22). Live.
+
+## Ship and shuttle
+
+**Target:** `Assets/Graphics/Models/Ship/Ship.fbx` and `Assets/Prefabs/Space Ship.prefab` (Lague's ship, built on);
+`Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of Majeric's that isn't in the repo
+(`docs/journal/shuttle.html`).
+
+- **Cramped for four.** "The ship should feel cramped with 4 players"; iris door, tucked gangplank, a cats' shelf in
+  place of the big pipe (2026-09-28, `design-ship-stations`). Live.
+- **Floodlights.** "I feel like we've lost the lights" (2026-10-07); at night "forward and down so I can see the
+  ground" (2026-10-30). Live.
+- **Fix what looks wrong.** The shuttle's stairs "look awful" (2026-10-06, `shuttle-airstair`); "the canopy on the
+  shuttle needs to be fixed" (2026-10-30, `bug-shuttle-canopy`). Live.
+
+**Detail:** the `ship-model` skill, `docs/journal/ship.html`, `docs/journal/shuttle.html`.
+
+## Lighting and night
+
+- **Only real light.** "the authentic lighting is what makes the simulation interesting". Live.
+- **Night in three tiers.** Real lamps near, emissive further out, a city-lights map seen from orbit (2026-10-22,
+  `docs/world-builder.html`). Live.
+- **Moons and Ember light the night.** "moons reflect sunlight onto the planet, sometimes at night, and Ember should
+  cast some light" (2026-10-31, `test-second-light`). Live.
+- **Stars in daytime** aren't necessarily a bug (2026-10-30). Open.
+
+**Detail:** the `real-lighting` skill.
+
+## HUD and UI
+
+**Target:** `docs/hud-ux.html` and the HUD as it stands. "The HUD is fucking amazing" (2026-10-07).
+
+- **Clutter, not the look, was the problem.** Show by context, each number once (the `hud-ui` skill). Live.
+- **Cyan on a dark translucent panel, amber for attention.** Live.
+- **A holographic frontend** (2026-10-03, `45`). Live.
+
+## Planets, sky and space
+
+- **A caricature, not a model.** Exaggerated scale and colour welcome. Jupiter is stacked scattering-haze cloud layers
+  over a murky core, "what I envisioned" (2026-09-25). Live.
+- **The belt shows the solar plane.** "the belt is cool; the band gives a sense of the solar plane" (2026-09-29). Live.
+- **Gas giants not washed out** (2026-10-07). Careful: the Layered Gas Giant Design tool brings the white back
+  (`layered-gas-giant-design-stale`).
+- **Planets feel too close** without longer travel (2026-10-03, `solar-system-spacing`). Live, idle.
+- **Flares on the sun and Ember** (2026-10-07, `stars-solar-flares`). Live, idle.
+
+**Detail:** the journal's sun, galaxy, clouds, aurora and gas-giant articles; the `solar-system-facts` skill.
+
+## Characters and cats
+
+**Target:** `Assets/Graphics/Models/Spacesuit (Humanoid).prefab` (Quaternius); `docs/journal/cats.html`.
+
+- **Cats with the grass's dappling.** "I want that same thing for the cats" (2026-09-29, `design-animals`). Live.
+- **Petting cats** "is a necessary game mechanic" (2026-09-29). Live.
+- **No animals or robots in the fields, for now** (2026-10-31). Live.
+
+## Set aside by Majeric
+
+| What | When | Majeric's words or reason |
+|---|---|---|
+| The "rewilded, the people left" premise for Humble Abode | 2026-10-22 | "Let go of the wild concept" |
+| TownGrammar towns, the old land use, wild scatter and streamers | 2026-10-22, 10-26 | Clean slate: "I don't want to see them again" |
+| Settlement terraces in the layout bake | 2026-10-26 | "can we revert the terracing for now?... Leave the river and train track shaping" |
+| A hero item in every cell | 2026-10-31 | "They all don't have to have hero items. Only some" |
+| Modern town buildings | 2026-11-02 | "Can you remove those modern buildings please" |
+| Separate builders for the ring | 2026-11-01 | Same builder and streamers as Humble Abode |
+| A new, tectonic planet shape | 2026-10-25 | "I think I want to stick to the original" |
+| Painting paths into the ground | 2026-10-27 | "Painting is avoiding the problem" |
+| Traces of people and "more life" on the ring | 2026-10-03 | Retired in the To-do window (`1f`) |
+| The astronaut from Geometry Nodes rigid parts | 2026-10-03 | Retired (`geonodes-astronaut`) |
+| A gas envelope or painted textures for Jupiter | 2026-09-25 | Layers are "what I envisioned" |
+| AI-generated models (the Meshy astronaut) | 2026-09-26 | Static art from CC0 packs |
+| OpenGameArt packs too realistic or cartoony | 2026-09-29 | "too realistic or too cartoony" |
+| The built-in render pipeline | 2026-11-01 | "DO the URP conversion" |
+
+## Possibly dropped, to confirm with Majeric
+
+Found while gathering this file. None of these has a recorded decision; each needs Majeric's answer.
+
+1. **Porting the Landscape scene.** On 2026-10-01 and 10-08 the plan was to build Humble Abode and Fair Weather from the
+   scene's graphs ("Every element we made should be used"). On 2026-10-22 the scene's layout became "reference only",
+   and `world-plan.md` never mentions it. The new builders are C#. On 2026-11-02 it is the target again. Which of its
+   graphs should be used as they are? Items `land-city-target`, `land-complete`, `land-city-transit`, `gn-way-network`
+   and `td-fw-generator` are still open from that time.
+2. **The city picture.** Majeric's reference for cities (`Temp/city-reference.webp`, 2026-10-01) is gone. Its skywalks,
+   tram ring, fountain plaza and turbines aren't in any current plan. Can Majeric share it again?
+3. **Fair Weather's buildings.** The white terraced towers, needle and domes of the brief had a builder that was removed
+   (the generator's Buildings nodes, `FairWeatherTown`). Nothing now says what builds the ring's buildings. The ring's
+   skywalks, footbridges and cyan railings went the same way.
+4. **The city-generation plan.** Quarters, a reason to exist for each place, a brief per lot, a high street, frayed edges
+   (`docs/city-generation.html`; items `ha-high-street`, `ha-frayed-edge`, `ha-armatures`, `ha-town-age`, `ha-quarters`,
+   `ha-roll-call`). It was written for the old settlement code and not carried into `world-plan.md`.
+5. **Named provinces with their own architecture and path plans.** Dryfield, Saltmere, Thwaite, Carrowmoor, Appleforth
+   and Wintermarch, with radial or quayside plans (`docs/world-builder.html`). `world-plan.md` has unnamed provinces
+   ("Names to come"), though 2026-11-02's regional architecture brings the idea back.
+6. **Sky trams, cycle lanes and canals inside settlements** (`docs/world-builder.html`, `land-city-target`).
+   `world-plan.md` plans only streets and paths.
+7. **Night lights from orbit.** The city-lights map and far glow (2026-10-22) aren't in any current plan.
+8. **Each cell its own tint.** The patchwork Majeric described for the Voronoi look (2026-10-25) has no builder.
+9. **Double track and signalling.** Majeric raised meeting trains (2026-10-25, `rail-signalling-double-track`);
+   `world-plan.md` says double track isn't modelled.
+10. **The custodians premise and a lived-in world.** The game's premise (2026-10-06): the civilisation left in a hurry
+    and the players are custodians who slept in. Humble Abode's setting (2026-10-22): lived in, not abandoned. Do both
+    stand, and how do they meet? Items `6`, `regions-farmland` and `design-premise` still describe people who left.
+11. **Terraces beyond settlements.** Settlement terraces were turned off, but flat sites for big things
+    (`sites-flat-terraces`), field terraces as walls (2026-10-31) and ruin terraces (`idea-ruin-terraces`) are still
+    described. Are any wanted?
+12. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
+    (`36d`, "a rough sketch of the original... but that's cool") was to be refined part by part. Which is the target?
+13. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
+    `rail-halt-graph-for-villages`, `the-dry-belts-ground-colour`, `world-builder-countryside-rough-edges`,
+    `province-forms-a-box-colliders`, `join-tiles-thin-dark-streak`, `ship-cabin-cat-shelves-above`, and `76b` (its
+    rule lives on in CLAUDE.md).
+14. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
+    open though its note says the work is done; `tectonic-planet-shape` awaits a look after the shape was kept.
