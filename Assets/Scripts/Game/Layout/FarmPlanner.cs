@@ -26,9 +26,14 @@ namespace Layout
 		public Vector2 centre;
 		public float radius;
 
-		/// The yard's level (m), and where its way meets the lane
+		/// The yard's level (m), where its way meets the lane, and that edge and how far along it
 		public float level;
 		public Vector2 gate;
+		public int edge;
+		public float share;
+
+		/// Where its track starts, at the yard's edge
+		public Vector2 TrackStart => centre + (gate - centre).normalized * (radius - 2);
 	}
 
 	/// What a farmed cell holds beyond its features, worked out as the game reads the cell. Not in the file
@@ -40,6 +45,17 @@ namespace Layout
 		public readonly List<(Vector2 a, Vector2 b, EdgeKind kind)> borders = new List<(Vector2, Vector2, EdgeKind)>();
 
 		public readonly List<FarmYard> yards = new List<FarmYard>();
+
+		/// How far a point is from the nearest track's edge (m); infinite with no track
+		public float FromTrack(Vector2 p)
+		{
+			float nearest = float.PositiveInfinity;
+			foreach (FarmYard yard in yards)
+			{
+				nearest = Mathf.Min(nearest, ClaimRules.Distance(p, yard.TrackStart, yard.gate, out float _) - FarmPlanner.TrackWidth / 2);
+			}
+			return nearest;
+		}
 
 		public bool InYard(Vector2 p)
 		{
@@ -78,6 +94,7 @@ namespace Layout
 			{
 				inside = Mathf.Min(inside, (p - yard.centre).magnitude - yard.radius);
 			}
+			inside = Mathf.Min(inside, FromTrack(p) - TrackVerge);
 			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
 			bool rows = nearest.crop != FieldCrop.Ley;
 			return new Vector4((int)nearest.crop, Mathf.Clamp(inside, -EdgeReach, EdgeReach), rows ? 1 : 0, rows ? Vector2.Dot(p, across) / FarmPlanner.RowSpacing : 0);
@@ -85,6 +102,9 @@ namespace Layout
 
 		/// As far as the distance to a field's edge is kept (m): only near it does it matter
 		private const float EdgeReach = 4;
+
+		/// The grass kept either side of a track (m)
+		public const float TrackVerge = 1;
 	}
 
 	/// Farmed cells (Majeric, 2026-11-02): a cell contains a farm or two and doesn't fill with one, fields grade out from the
@@ -111,8 +131,12 @@ namespace Layout
 		private const int NearParcels = 8, FarParcels = 4;
 		private const float ParcelArea = 1500;
 
+		/// A yard's track's width, and how wide a gate its border leaves (m)
+		public const float TrackWidth = 3;
+		private const float GateGap = 6;
+
 		/// The most lengths of crop a cell draws, and how far short of its parcel's edge a row ends (m), its stalks inside the hedge
-		private const int MostPieces = 900;
+		private const int MostPieces = 1600;
 		private const float RowEnd = 1.5f;
 
 		/// Ground that falls less than this (rise over run) has no contour to follow, so rows take the parcel's long side
@@ -292,7 +316,7 @@ namespace Layout
 							if (cost < lowest)
 							{
 								lowest = cost;
-								best = new FarmYard { centre = centre, radius = room, level = level, gate = gatePoint };
+								best = new FarmYard { centre = centre, radius = room, level = level, gate = gatePoint, edge = gate, share = share };
 								bestIn = inward;
 								bestAlong = along;
 							}
@@ -307,8 +331,33 @@ namespace Layout
 				if (features)
 				{
 					Steading(plan, best.centre, room, bestIn, bestAlong, house, working, n);
+					Gateway(plan, best);
 				}
 			}
+		}
+
+		/// A gate in the cell's own border where a yard's track reaches the lane
+		private static void Gateway(CellPlan plan, FarmYard yard)
+		{
+			EdgeSide side = plan.sides?[yard.edge];
+			if (side == null)
+			{
+				return;
+			}
+			float half = GateGap / 2 / (plan.corners[(yard.edge + 1) % plan.corners.Length] - plan.corners[yard.edge]).magnitude;
+			List<Vector2> runs = new List<Vector2>();
+			foreach (Vector2 run in side.runs)
+			{
+				if (run.x < yard.share - half)
+				{
+					runs.Add(new Vector2(run.x, Mathf.Min(run.y, yard.share - half)));
+				}
+				if (run.y > yard.share + half)
+				{
+					runs.Add(new Vector2(Mathf.Max(run.x, yard.share + half), run.y));
+				}
+			}
+			side.runs = runs;
 		}
 
 		/// How badly a spot sits: how far the ground falls across it, half as much again if the hill is in front of the house and
@@ -523,7 +572,7 @@ namespace Layout
 			{
 				float at = length * s / steps;
 				Vector2 p = Vector2.Lerp(start, end, s / (float)steps);
-				bool clear = s < steps && !farm.InYard(p) && Mathf.Abs(at - gateAt) > GateWidth / 2 && rules.Allows(plan, p, Occupant.Border);
+				bool clear = s < steps && !farm.InYard(p) && farm.FromTrack(p) > FarmPlan.TrackVerge && Mathf.Abs(at - gateAt) > GateWidth / 2 && rules.Allows(plan, p, Occupant.Border);
 				if (clear && runStart < 0)
 				{
 					runStart = at;
@@ -570,7 +619,7 @@ namespace Layout
 				});
 				pieces++;
 			}
-			bool Clear(Vector2 p) => !farm.InYard(p) && rules.Allows(plan, p, Occupant.Plant);
+			bool Clear(Vector2 p) => !farm.InYard(p) && farm.FromTrack(p) > FarmPlan.TrackVerge + 1 && rules.Allows(plan, p, Occupant.Plant);
 			foreach (FieldParcel parcel in farm.parcels)
 			{
 				Vector2 across = new Vector2(-parcel.along.y, parcel.along.x);

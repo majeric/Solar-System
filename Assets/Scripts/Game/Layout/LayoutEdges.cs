@@ -969,6 +969,14 @@ namespace Layout
 				{
 					Along(a, b, $"Field {kind} {++border}", kind);
 				}
+				int track = 0;
+				foreach (FarmYard yard in plan.farm.yards)
+				{
+					Vector2 start = yard.TrackStart, end = yard.gate;
+					float length = (end - start).magnitude - lane / 2;
+					Vector3 from = plan.ToWorld(start), to = plan.ToWorld(start + (end - start).normalized * length);
+					WayStretch(from, to, length, 0, length, false, new[] { FarmPlanner.TrackWidth / 2, 0, -FarmPlanner.TrackWidth / 2 }, $"Farm Track {++track}");
+				}
 			}
 			int featureStart = directions.Count;
 			foreach (CellFeature feature in plan.features)
