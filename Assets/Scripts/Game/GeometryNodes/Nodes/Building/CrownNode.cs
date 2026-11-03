@@ -152,11 +152,14 @@ namespace Heliopause.GeometryNodes
 		public static float Terrace(PrismWriter w, Plants plants, List<Vector2> poly, float z, Color tint, Color railing, float spacing)
 		{
 			w.Prism(BuildingOps.Inset(poly, 0.3f), z, z + 0.3f, tint, RoofGardenNode.Garden);
-			var outer = BuildingOps.Inset(poly, -0.1f);
+			// A millimetre in from the slab rim's edge beneath, so the railing is a closed solid of its own standing on the rim
+			// rather than sharing the rim's edges
+			var outer = BuildingOps.Inset(poly, -0.099f);
 			var inner = BuildingOps.Inset(poly, -0.05f);
 			w.Walls(outer, z, z + FloorsNode.RailingHeight, true, railing);
 			w.Walls(inner, z, z + FloorsNode.RailingHeight, false, railing);
 			w.Ring(outer, inner, z + FloorsNode.RailingHeight, true, railing);
+			w.Ring(outer, inner, z, false, railing);
 			plants.AlongOutline(BuildingOps.Inset(poly, 1.6f), z + 0.3f, spacing, 0.7f);
 			return z + FloorsNode.RailingHeight;
 		}

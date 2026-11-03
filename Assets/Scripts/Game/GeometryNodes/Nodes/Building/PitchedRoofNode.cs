@@ -60,6 +60,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Top", top);
 		}
