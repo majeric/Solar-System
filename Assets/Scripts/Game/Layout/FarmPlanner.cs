@@ -331,13 +331,13 @@ namespace Layout
 
 		/// A farmstead or two, each on the best of the spots along its lanes that has room: the flattest, near its lane, the hill at
 		/// its back so the house looks down to the lane, as farms stand on their platforms. The house stands at the back of an
-		/// empty yard facing the lane, a working building on each side
+		/// empty yard facing the lane, the working buildings down its sides (Steading), the yard as deep as they need
 		private static void Farmsteads(CellPlan plan, FarmPlan farm, ClaimRules rules, WorldHeights heights, bool features)
 		{
 			// (the first cells always hold one, so that there's a farm to look at; the rest of the world goes by the share)
 			int wanted = Hash(plan.cell, 1) < SecondFarm ? 2 : 1;
-			Forms(plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working);
-			float room = 12 + house.size.z * 0.6f;
+			Forms(plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn);
+			float room = Mathf.Max(12 + house.size.z * 0.6f, YardNeeds(house, working, barn) / YardSide);
 			List<int> gates = Gates(plan);
 			int count = plan.corners.Length;
 			for (int n = 0; n < wanted; n++)
@@ -382,7 +382,7 @@ namespace Layout
 				farm.yards.Add(best);
 				if (features)
 				{
-					Steading(plan, best.centre, best.half, bestIn, bestAlong, house, working, n);
+					Steading(plan, best.centre, best.half, bestIn, bestAlong, house, working, barn, n);
 					Gateway(plan, best);
 				}
 			}
@@ -535,18 +535,49 @@ namespace Layout
 			return true;
 		}
 
-		/// The buildings of one farmstead round its yard
-		private static void Steading(CellPlan plan, Vector2 centre, float half, Vector2 inward, Vector2 along, (int species, Vector3 size) house, List<(int species, Vector3 size)> working, int number)
+		/// The buildings of one farmstead round its yard: the house at the back, the province's own working buildings down each
+		/// side, and the barn every province shares (Majeric, 2026-11-03) on a free side or in front of the shorter of the two
+		private static void Steading(CellPlan plan, Vector2 centre, float half, Vector2 inward, Vector2 along, (int species, Vector3 size) house, List<(int species, Vector3 size)> working, (int species, Vector3 size)? barn, int number)
 		{
 			float back = half - house.size.z / 2 - 1;
 			Building(plan, house, centre + inward * back, -inward, number);
+			float top = back - house.size.z / 2 - 1;
 			for (int k = 0; k < working.Count && k < 2; k++)
 			{
-				float side = k == 0 ? -1 : 1;
-				float out1 = half - working[k].size.z / 2 - 1;
-				float down = back - house.size.z / 2 - 1 - working[k].size.x / 2;
-				Building(plan, working[k], centre + along * (side * out1) + inward * down, along * -side, number + k + 1);
+				Beside(plan, centre, half, inward, along, top, working[k], k, number + k + 1);
 			}
+			if (barn.HasValue)
+			{
+				int side = BarnSide(working);
+				Beside(plan, centre, half, inward, along, side < working.Count ? top - working[side].size.x - 1 : top, barn.Value, side, number + 3);
+			}
+		}
+
+		/// A working building down one side of the yard (0 or 1), its end nearest the house at top (m in from the yard's middle)
+		private static void Beside(CellPlan plan, Vector2 centre, float half, Vector2 inward, Vector2 along, float top, (int species, Vector3 size) form, int k, int number)
+		{
+			float side = k == 0 ? -1 : 1;
+			float out1 = half - form.size.z / 2 - 1;
+			Building(plan, form, centre + along * (side * out1) + inward * (top - form.size.x / 2), along * -side, number);
+		}
+
+		/// The side the shared barn takes: a free one, or the one whose own building is shorter
+		private static int BarnSide(List<(int species, Vector3 size)> working) => working.Count < 2 ? working.Count : working[0].size.x <= working[1].size.x ? 0 : 1;
+
+		/// Half the side of the yard its buildings need: the house, then each side's buildings end to end with a metre between and
+		/// a metre to the yard's edge (m)
+		private static float YardNeeds((int species, Vector3 size) house, List<(int species, Vector3 size)> working, (int species, Vector3 size)? barn)
+		{
+			float[] sides = new float[2];
+			for (int k = 0; k < working.Count && k < 2; k++)
+			{
+				sides[k] = working[k].size.x + 1;
+			}
+			if (barn.HasValue)
+			{
+				sides[BarnSide(working)] += barn.Value.size.x + 1;
+			}
+			return (house.size.z + 2 + Mathf.Max(sides[0], sides[1])) / 2;
 		}
 
 		private static void Building(CellPlan plan, (int species, Vector3 size) form, Vector2 at, Vector2 facing, int number)
@@ -579,10 +610,12 @@ namespace Layout
 		/// Warmth and wetness in three steps, so a province's buildings make few kits
 		private static float Bucket(float value) => value < 0.34f ? 0.2f : value < 0.67f ? 0.5f : 0.8f;
 
-		/// A cell's farmhouse and working buildings: a province's own, or plain blocks of about their size
-		private static void Forms(CellPlan plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working)
+		/// A cell's farmhouse, its province's own working buildings and the barn every province shares (the first of the shared
+		/// forms: the greenhouse stands in the fields instead); or plain blocks of about their size
+		private static void Forms(CellPlan plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn)
 		{
 			working = new List<(int, Vector3)>();
+			barn = null;
 			bool planet = plan.surface == SphereSurface.Instance;
 			string province = planet ? Provinces.Of(plan.region, plan.seed.normalized) : null;
 			List<FarmForm> houses = planet ? FarmForms.Of(province, FarmRole.Farmhouse) : FarmForms.OnRing(FarmRole.Farmhouse);
@@ -596,7 +629,14 @@ namespace Layout
 			house = Form(houses[0]);
 			foreach (FarmForm form in planet ? FarmForms.Of(province, FarmRole.Working) : FarmForms.OnRing(FarmRole.Working))
 			{
-				working.Add(Form(form));
+				if (form.Province != FarmForms.Anywhere)
+				{
+					working.Add(Form(form));
+				}
+				else if (!barn.HasValue)
+				{
+					barn = Form(form);
+				}
 			}
 		}
 
