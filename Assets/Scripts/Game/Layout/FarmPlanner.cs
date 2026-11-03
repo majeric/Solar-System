@@ -202,7 +202,7 @@ namespace Layout
 		};
 
 		/// A crop's plant's graph, under Assets/GeometryNodes
-		public static string CropGraph(FieldCrop crop) => crop == FieldCrop.Greenhouse ? "Landscape/Graphs/Greenhouse" :
+		public static string CropGraph(FieldCrop crop) => crop == FieldCrop.Greenhouse ? "World/Crops/Field Greenhouse" :
 			Plants.TryGetValue(crop, out (string graph, float, float, float) plant) ? plant.graph : "Landscape/Graphs/Bush";
 
 		/// The colour a Landscape kit's plant takes (Bush and Tuft have a Colour input), as LandscapeGraphs.Farmland gives it

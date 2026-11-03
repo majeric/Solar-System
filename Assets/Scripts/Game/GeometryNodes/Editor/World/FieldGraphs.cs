@@ -6,12 +6,13 @@ using static Heliopause.GeometryNodes.Editor.CityGraphs;
 
 namespace Heliopause.GeometryNodes.Editor
 {
-	/// A 12 m patch of grass, and the plain block a farm building stands as where its place has no form. The fields' crops are the
-	/// Landscape scene's own graphs (FarmPlanner). Saved to Assets/GeometryNodes/World/Crops
+	/// The greenhouse that stands in a field, the Landscape scene's own kit with one box to walk into, and the plain block a farm
+	/// building stands as where its place has no form. The fields' crops are the Landscape scene's own graphs (FarmPlanner). Saved
+	/// to Assets/GeometryNodes/World/Crops
 	public static class FieldGraphs
 	{
-		private const int Dappled = 1;
-		private const float Length = 12;
+		/// The Landscape scene's greenhouse kit (LandscapeGraphs), used as it is
+		private const string LandscapeGreenhouse = "Assets/GeometryNodes/Landscape/Graphs/Greenhouse.asset";
 
 		[MenuItem("Tools/Geometry Nodes/Create Field Graphs")]
 		private static void Menu() => Debug.Log($"Made {CreateAll().Count} field graphs in {CropGraphs.Folder}");
@@ -25,7 +26,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
 			{
-				["Grass Ley"] = Make(CropGraphs.Folder, "Grass Ley", GrassLey, save),
+				["Field Greenhouse"] = Make(CropGraphs.Folder, "Field Greenhouse", FieldGreenhouse, save),
 				["Farm Block"] = Make(CropGraphs.Folder, "Farm Block", FarmBlock, save),
 			};
 			if (save)
@@ -35,16 +36,14 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		/// Grass cut for hay: low tufts scattered over the patch, with no rows
-		private static void GrassLey(GraphBuilder b)
+		/// The Landscape scene's greenhouse in its glass colour, with one box collider round it, as the farm forms have, so a walker
+		/// can't pass through it. Unit size, as the kit is: FarmPlanner scales it
+		private static void FieldGreenhouse(GraphBuilder b)
 		{
-			Colour(b, new Color(0.42f, 0.60f, 0.26f), "the grass");
-			Seed(b);
-			GraphBuilder.NodeRef square = b.Node("Mesh/Grid").Set("Size X", Length).Set("Size Y", Length).Set("Vertices X", 2).Set("Vertices Y", 2).Label("The patch");
-			GraphBuilder.NodeRef spots = b.Node("Point/Distribute Points on Faces").Setting("Mode", "Poisson Disk").From(square, "Mesh", "Mesh").Set("Distance Min", 3.5f).Set("Density Max", 0.1f).FromInput("Seed", "Seed");
-			GraphBuilder.NodeRef tuft = Box(b, new Vector3(1.6f, 0.7f, 1.6f)).Label("A tuft");
-			GraphBuilder.NodeRef tufts = b.Node("Point/Realize Instances").From(b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(tuft, "Mesh", "Instance"), "Instances", "Geometry");
-			b.Output(Slot(b, Paint(b, tufts, "Colour").Label("Grass tufts"), Dappled));
+			Colour(b, new Color(0.45f, 0.66f, 0.92f), "the glass");
+			GeometryGraph kit = AssetDatabase.LoadAssetAtPath<GeometryGraph>(LandscapeGreenhouse);
+			GraphBuilder.NodeRef house = b.Node("Group/Node Group").Set("Graph", kit).FromInput("Colour", "Colour").Label("Greenhouse");
+			b.Output(b.Node("Geometry/Box Collider").From(house, "Geometry", "Geometry").Set("Name", "Greenhouse").Label("Collider"));
 		}
 
 		/// A plain white block of a building's size, standing where a form will

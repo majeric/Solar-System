@@ -1555,7 +1555,7 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.CropPatch,
+					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && (feature.kind != CellFeatureKind.CropPatch || feature.species == (byte)FieldCrop.Greenhouse),
 						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : null) : -1;
 					yield return null;
 					part.Restart();
@@ -2022,9 +2022,9 @@ namespace Layout
 				flowers.Add(tiles, cell, kit, feature, at, host.Surface.Up(at), turned);
 				return;
 			}
-			if (feature.kind == CellFeatureKind.CropPatch)
+			if (feature.kind == CellFeatureKind.CropPatch && !tiles.Colliders(kit))
 			{
-				// (there are too many to dissolve in one by one)
+				// (there are too many to dissolve in one by one; a greenhouse, with its collider, is placed as a building is)
 				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * feature.scale)).born = float.NegativeInfinity;
 				return;
 			}
