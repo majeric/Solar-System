@@ -9,6 +9,7 @@ using UnityEngine;
 /// tools/perf-flight/flight.py's fly-over (a pad, 150 m up, 60 m/s, heading 0, 15 degrees down) with the frame's times
 /// and render counters written a row a frame. Standalone: run the player with
 ///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeCell n] [-spikeOut folder]
+///   [-spikeHeight 150] [-spikePitch 15] (where the camera holds before the fly-over: 20 and 15 for a farm yard)
 /// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
 /// In the editor: SpikeFlight.Run("label", night, bare) in play mode.
 /// -spikeBare switches off what the URP spike doesn't port (clouds, aurora, gas giants, bloom and the other effects),
@@ -23,6 +24,8 @@ public class SpikeFlight : MonoBehaviour
 	private int _lamps;
 	/// A layout cell to hold the camera over instead of a site (-1: the site)
 	private int _cell = -1;
+	/// Where the hold is: metres up, degrees down
+	private float _holdHeight = 150, _holdPitch = 15;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -61,6 +64,16 @@ public class SpikeFlight : MonoBehaviour
 		if (i >= 0)
 		{
 			run._lamps = int.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeHeight");
+		if (i >= 0)
+		{
+			run._holdHeight = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikePitch");
+		if (i >= 0)
+		{
+			run._holdPitch = float.Parse(args[i + 1]);
 		}
 		i = System.Array.IndexOf(args, "-spikeOut");
 		if (i >= 0)
@@ -201,7 +214,7 @@ public class SpikeFlight : MonoBehaviour
 		yield return new WaitForSecondsRealtime(2);
 		Shot("pad-25m");
 		yield return new WaitForSecondsRealtime(1);
-		Above(150, 0, 15);
+		Above(_holdHeight, 0, _holdPitch);
 		yield return new WaitForSecondsRealtime(3);
 
 		_phase = "hold";
