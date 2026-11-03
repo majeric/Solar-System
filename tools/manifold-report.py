@@ -7,7 +7,8 @@ the editor stays free. Read-only apart from the report; stops, and says so, if p
     python tools/manifold-report.py --name barn "Assets/GeometryNodes/Landscape/Graphs/Barn.asset"
     python tools/manifold-report.py                  # every building graph (about 30 s), to Temp/manifold-report-all.tsv
 
-The report is Temp/manifold-report-<name>.tsv: a row a graph (mesh "all") and a row a mesh it makes (by material, or by named part),
+The report is Temp/manifold-report-<name>.tsv: a row a graph (mesh "all", everything it builds) and a row a mesh it makes (by material,
+by named part, each named object as "object <name>", each instanced shape once as "instance <placement>"),
 with triangles, shells, open, non-manifold and flipped edges, zero-area faces, stray vertices, inside-out shells, manifold (yes, no,
 or empty: the graph needs inputs, a plot or a footprint, to build anything), seconds and any error. It prints the totals.
 """
@@ -53,10 +54,14 @@ step = () => {
 			var output = graph.Build(new System.Collections.Generic.Dictionary<string, object>());
 			var lists = new System.Collections.Generic.List<(string, System.Collections.Generic.List<GeometryNodes.GeometryOutput.MeshPart>)> { ("", output.Meshes) };
 			foreach (var p in output.Parts) { lists.Add((p.Name, p.Meshes)); }
+			var pieces = System.Linq.Enumerable.ToList(GeometryNodes.Editor.ManifoldCheck.Pieces(output));
 			foreach (var (name, list) in lists) { foreach (var m in list) { if (m.Mesh != null && !UnityEditor.AssetDatabase.Contains(m.Mesh)) { made.Add(m.Mesh); } } }
+			foreach (var o in output.Objects) { foreach (var m in o.Meshes) { if (m.Mesh != null && !UnityEditor.AssetDatabase.Contains(m.Mesh)) { made.Add(m.Mesh); } } }
+			foreach (var inst in output.Instances) { foreach (var m in new[] { inst.Mesh, inst.Middle, inst.Far }) { if (m != null && !UnityEditor.AssetDatabase.Contains(m) && !made.Contains(m)) { made.Add(m); } } }
 			double s = (System.DateTime.Now - t0).TotalSeconds;
 			sb.Append(Row(path, "all", GeometryNodes.Editor.ManifoldCheck.Check(output), s, null));
 			foreach (var (name, list) in lists) { foreach (var m in list) { if (m.Level == 0) { sb.Append(Row(path, (name == "" ? "" : name + " ") + "material " + m.Material, GeometryNodes.Editor.ManifoldCheck.Check(new[] { m.Mesh }), 0, null)); } } }
+			foreach (var (name, meshes) in pieces) { if (name != "") { sb.Append(Row(path, name, GeometryNodes.Editor.ManifoldCheck.Check(meshes), 0, null)); } }
 		} catch (System.Exception e) { sb.Append(Row(path, "all", default, (System.DateTime.Now - t0).TotalSeconds, e.GetType().Name + ": " + e.Message.Replace("\t", " ").Replace("\n", " "))); }
 		foreach (var m in made) { UnityEngine.Object.DestroyImmediate(m); }
 		System.IO.File.AppendAllText(report, sb.ToString());
