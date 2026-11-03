@@ -46,11 +46,12 @@ public class GameAssetsBuildStep : IPreprocessBuildWithReport, IPostprocessBuild
 		Debug.Log($"Game assets: {bytes / 1048576} MB of world layout copied to {target}");
 	}
 
-	/// The files the game reads: not the maps (pictures for the window) nor the heights (the bakers' own input)
+	/// The files the game reads: not the maps (pictures for the window). The heights were left out as the bakers' own
+	/// input until the game read them too (StripHost, FarmPlanner): without them a build loaded neither world
 	private static bool Shipped(string file)
 	{
 		string extension = Path.GetExtension(file);
-		return (extension == ".bytes" || extension == ".pack" || extension == ".json") && !file.EndsWith(" Heights.bytes");
+		return extension == ".bytes" || extension == ".pack" || extension == ".json";
 	}
 
 	/// Every graph but the examples (the game asks for kit pieces by name, so following references can't find them)
