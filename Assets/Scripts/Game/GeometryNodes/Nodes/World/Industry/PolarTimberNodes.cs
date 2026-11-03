@@ -56,14 +56,15 @@ namespace Heliopause.GeometryNodes
 			float deckY = yC - 1.0f;
 			p.Solid(new Vector3(ex - 0.8f, deckY, radius - 0.05f), new Vector3(ex + 0.8f, deckY + 2.1f, radius + 1.0f), IndustryPiece.Cream);
 			p.WallQuad(new Vector3(ex, 0, radius + 1.0f), Vector3.forward, 0.95f, 1.8f, 0.02f, IndustryPiece.Opening, deckY);
-			p.Box(new Vector3(ex - 0.8f, deckY + 2.1f, radius - 0.05f), new Vector3(ex + 0.8f, deckY + 2.24f, radius + 1.1f), IndustryPiece.Turf);
+			p.Box(new Vector3(ex - 0.8f, deckY + 2.098f, radius - 0.05f), new Vector3(ex + 0.8f, deckY + 2.24f, radius + 1.1f), IndustryPiece.Turf);
 			p.Solid(new Vector3(ex - 1.0f, deckY - 0.1f, radius + 1.0f), new Vector3(ex + 1.0f, deckY, radius + 2.4f), IndustryPiece.Timber);
 			int steps = Mathf.CeilToInt(deckY / 0.24f);
 			float rise = deckY / steps;
-			for (int s = 0; s < steps; s++)
+			for (int s = 0; s < steps - 1; s++)
 			{
+				// A hair apart, so each step is its own closed block and the last, at ground level, is left out
 				float z0 = radius + 2.4f + s * 0.28f;
-				p.Box(new Vector3(ex - 0.55f, 0, z0), new Vector3(ex + 0.55f, deckY - (s + 1) * rise, z0 + 0.28f), IndustryPiece.Timber);
+				p.Box(new Vector3(ex - 0.55f, 0, z0), new Vector3(ex + 0.55f, deckY - (s + 1) * rise, z0 + 0.278f), IndustryPiece.Timber);
 			}
 
 			p.CollideOriented(new Vector3(ex, deckY / 2, radius + 2.4f + steps * 0.14f), new Vector3(1.1f, 0.2f, Mathf.Sqrt(steps * 0.28f * steps * 0.28f + deckY * deckY)),
@@ -302,8 +303,8 @@ namespace Heliopause.GeometryNodes
 			{
 				float ly = y + 0.18f + k * step - 0.025f;
 				p.WallQuad(new Vector3(floorCentre.x, 0, z1), Vector3.forward, length, 0.05f, 0.012f, IndustryPiece.DarkTimber, ly);
-				p.WallQuad(new Vector3(x0, 0, floorCentre.z), Vector3.left, depth, 0.05f, 0.012f, IndustryPiece.DarkTimber, ly);
-				p.WallQuad(new Vector3(x1, 0, floorCentre.z), Vector3.right, depth, 0.05f, 0.012f, IndustryPiece.DarkTimber, ly);
+				p.WallQuad(new Vector3(x0, 0, floorCentre.z), Vector3.left, depth - 0.04f, 0.05f, 0.012f, IndustryPiece.DarkTimber, ly);
+				p.WallQuad(new Vector3(x1, 0, floorCentre.z), Vector3.right, depth - 0.04f, 0.05f, 0.012f, IndustryPiece.DarkTimber, ly);
 			}
 		}
 	}

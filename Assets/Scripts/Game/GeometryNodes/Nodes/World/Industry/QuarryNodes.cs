@@ -37,36 +37,28 @@ namespace Heliopause.GeometryNodes
 
 			for (int k = 1; k <= benches; k++)
 			{
-				float top = k * bh, lower = (k - 1) * bh;
+				float top = k * bh;
+				float lower = (k - 1) * bh;
 				float zf = backZ + (benches - k + 1) * td;
-				float zIn = k == benches ? backZ : backZ + (benches - k) * td;
 				Color face = Color.Lerp(IndustryPiece.StoneLight, IndustryPiece.Cream, p.H(k));
-				p.Quad(new Vector3(x0, lower, zf), new Vector3(x1, lower, zf), new Vector3(x1, top, zf), new Vector3(x0, top, zf), Vector3.forward, face);
+
+				// Each bench is a closed solid from the hill to its face: the pale face, the flat tread and the turf
+				// embankments either side sloping to the ground. The backs are a few millimetres apart so no two share an edge
+				Bench(p, x0, x1, backZ + 0.003f * k, zf, top, top * 1.4f, face);
 				for (int s = 1; s <= 2; s++)
 				{
 					float y = lower + bh * (s / 3f) + (p.H(10 + k * 3 + s) - 0.5f) * 0.3f;
 					p.Box(new Vector3(x0, y, zf), new Vector3(x1, y + 0.16f, zf + 0.06f), IndustryPiece.StoneDark);
 				}
 
-				p.Quad(new Vector3(x0, top, zIn), new Vector3(x1, top, zIn), new Vector3(x1, top, zf), new Vector3(x0, top, zf), Vector3.up, IndustryPiece.StoneLight);
 				p.Collide(new Vector3(x0, 0, backZ), new Vector3(x1, top, zf));
-
-				// The embankments either side, sloping to the ground
-				float run = top * 1.4f;
-				foreach (float sx in new[] { -1f, 1f })
-				{
-					float xe = sx > 0 ? x1 : x0;
-					Vector3 a = new Vector3(xe, top, backZ), b = new Vector3(xe, top, zf), c = new Vector3(xe + sx * run, 0, zf), d = new Vector3(xe + sx * run, 0, backZ);
-					p.Quad(a, b, c, d, new Vector3(sx * 0.6f, 1, 0), IndustryPiece.Turf);
-					p.Poly(new[] { b, c, new Vector3(xe, 0, zf) }, Vector3.forward, IndustryPiece.Turf);
-				}
 			}
 
 			// The uncut hill above the top bench, turf over a short cut
 			float hillTop = height + bh * 0.7f;
 			p.Box(new Vector3(x0, 0, backZ - 9), new Vector3(x1, hillTop, backZ), IndustryPiece.Turf);
-			p.Quad(new Vector3(x0, height, backZ + 0.01f), new Vector3(x1, height, backZ + 0.01f), new Vector3(x1, hillTop, backZ + 0.01f), new Vector3(x0, hillTop, backZ + 0.01f), Vector3.forward, IndustryPiece.StoneLight);
-			p.Box(new Vector3(x0, height, backZ + 0.01f), new Vector3(x1, height + 0.16f, backZ + 0.07f), IndustryPiece.StoneDark);
+			p.SheetQuad(new Vector3(x0, height, backZ + 0.01f), new Vector3(x1, height, backZ + 0.01f), new Vector3(x1, hillTop, backZ + 0.01f), new Vector3(x0, hillTop, backZ + 0.01f), Vector3.forward, 0.006f, IndustryPiece.StoneLight);
+			p.Box(new Vector3(x0, height, backZ + 0.012f), new Vector3(x1, height + 0.16f, backZ + 0.07f), IndustryPiece.StoneDark);
 			for (int k = 0; k < 4; k++)
 			{
 				p.Blob(new Vector3(Mathf.Lerp(x0 + 2, x1 - 2, p.H(60 + k)), hillTop + 0.2f, backZ - 1.5f - 6 * p.H(70 + k)), new Vector3(1.4f, 0.9f, 1.4f), IndustryPiece.Shrub, 200 + k);
@@ -95,7 +87,7 @@ namespace Heliopause.GeometryNodes
 			p.Solid(new Vector3(sx0, 0, sz0), new Vector3(sx1, 3.0f, sz0 + 0.3f), IndustryPiece.White);
 			p.Solid(new Vector3(sx0, 0, sz0), new Vector3(sx0 + 0.3f, 2.6f, sz1), IndustryPiece.White);
 			p.Solid(new Vector3(sx1 - 0.3f, 0, sz0), new Vector3(sx1, 2.6f, sz1), IndustryPiece.White);
-			p.Box(new Vector3(sx0 + 0.3f, 2.6f, sz0), new Vector3(sx0 + 0.3f + 0.01f, 3.0f, sz1), IndustryPiece.White);
+			p.Box(new Vector3(sx0 + 0.3f, 2.598f, sz0), new Vector3(sx0 + 0.3f + 0.01f, 3.0f, sz1), IndustryPiece.White);
 			foreach (float x in new[] { sx0 + 0.1f, (sx0 + sx1) / 2, sx1 - 0.15f })
 			{
 				p.Box(new Vector3(x - 0.12f, 0, sz1 - 0.2f), new Vector3(x + 0.12f, 2.6f, sz1 + 0.04f), IndustryPiece.DarkTimber);
@@ -110,9 +102,29 @@ namespace Heliopause.GeometryNodes
 				p.Box(new Vector3(bx, 0, sz0 + 0.9f), new Vector3(bx + 1.0f, 0.8f, sz0 + 1.9f), Color.Lerp(IndustryPiece.StoneLight, IndustryPiece.Cream, p.H(90 + k)));
 			}
 
-			p.Box(new Vector3(sx0 + 5.2f, 0.8f, sz0 + 0.9f), new Vector3(sx0 + 6.2f, 1.6f, sz0 + 1.9f), IndustryPiece.StoneLight);
+			p.Box(new Vector3(sx0 + 5.202f, 0.798f, sz0 + 0.902f), new Vector3(sx0 + 6.198f, 1.6f, sz0 + 1.898f), IndustryPiece.StoneLight);
 			p.Collide(new Vector3(sx0 + 5.2f, 0, sz0 + 0.9f), new Vector3(sx0 + 7.5f, 1.6f, sz0 + 1.9f));
 			return p.Finish();
+		}
+
+		/// A bench as a closed solid between the hill (zb) and its face (zf): a front rectangle in the face colour, a tread
+		/// on top, and a turf embankment either side that slopes down to the ground over run
+		private static void Bench(IndustryPiece p, float x0, float x1, float zb, float zf, float top, float run, Color face)
+		{
+			Color bank = IndustryPiece.Turf, tread = IndustryPiece.StoneLight;
+			Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+			p.Quad(V(x0, 0, zf), V(x1, 0, zf), V(x1, top, zf), V(x0, top, zf), Vector3.forward, face);
+			p.Poly(new[] { V(x0, top, zf), V(x0 - run, 0, zf), V(x0, 0, zf) }, Vector3.forward, bank);
+			p.Poly(new[] { V(x1, top, zf), V(x1, 0, zf), V(x1 + run, 0, zf) }, Vector3.forward, bank);
+			p.Quad(V(x0, 0, zb), V(x1, 0, zb), V(x1, top, zb), V(x0, top, zb), Vector3.back, face);
+			p.Poly(new[] { V(x0, top, zb), V(x0 - run, 0, zb), V(x0, 0, zb) }, Vector3.back, bank);
+			p.Poly(new[] { V(x1, top, zb), V(x1, 0, zb), V(x1 + run, 0, zb) }, Vector3.back, bank);
+			p.Quad(V(x0, top, zb), V(x1, top, zb), V(x1, top, zf), V(x0, top, zf), Vector3.up, tread);
+			p.Quad(V(x0 - run, 0, zb), V(x0, top, zb), V(x0, top, zf), V(x0 - run, 0, zf), new Vector3(-0.6f, 1, 0), bank);
+			p.Quad(V(x1, top, zb), V(x1 + run, 0, zb), V(x1 + run, 0, zf), V(x1, top, zf), new Vector3(0.6f, 1, 0), bank);
+			p.Quad(V(x0 - run, 0, zb), V(x0, 0, zb), V(x0, 0, zf), V(x0 - run, 0, zf), Vector3.down, bank);
+			p.Quad(V(x0, 0, zb), V(x1, 0, zb), V(x1, 0, zf), V(x0, 0, zf), Vector3.down, face);
+			p.Quad(V(x1, 0, zb), V(x1 + run, 0, zb), V(x1 + run, 0, zf), V(x1, 0, zf), Vector3.down, bank);
 		}
 	}
 
@@ -145,7 +157,7 @@ namespace Heliopause.GeometryNodes
 			const float half = 4f, wall = 4.4f, rise = 2.2f;
 
 			// The kiln hall
-			p.Solid(new Vector3(hx0, 0, zk - half), new Vector3(hx1, wall, zk + half), IndustryPiece.White);
+			p.Solid(new Vector3(hx0, 0, zk - half), new Vector3(hx1, wall, zk + half), IndustryPiece.White, false);
 			p.Collide(new Vector3(hx0, wall, zk - half * 0.8f), new Vector3(hx1, wall + rise * 0.8f, zk + half * 0.8f));
 			const int steps = 8;
 			Vector3[] arch = new Vector3[steps + 1];
@@ -188,10 +200,9 @@ namespace Heliopause.GeometryNodes
 			p.Box(new Vector3(cx, 1.2f, zk - 1f), new Vector3(hx0, 3.2f, zk + 1f), IndustryPiece.Brick);
 			float r0 = 1.5f, r1 = 0.85f;
 			float Radius(float y) => Mathf.Lerp(r0, r1, y / chimney);
-			p.Cyl(new Vector3(cx, 1.2f, zk), r0, 15 - 1.2f, 8, IndustryPiece.Brick, Radius(15));
-			p.Cyl(new Vector3(cx, 15, zk), Radius(15), 0.5f, 8, IndustryPiece.Cream, Radius(15.5f));
-			p.Cyl(new Vector3(cx, 15.5f, zk), Radius(15.5f), chimney - 15.5f - 0.7f, 8, IndustryPiece.Brick, Radius(chimney - 0.7f));
-			p.Cyl(new Vector3(cx, chimney - 0.7f, zk), Radius(chimney) + 0.15f, 0.7f, 8, IndustryPiece.StoneLight);
+			float corbel = Radius(chimney) + 0.15f;
+			p.Lathe(new Vector3(cx, 0, zk), 8, (1.2f, r0, IndustryPiece.Brick), (15, Radius(15), IndustryPiece.Brick), (15.5f, Radius(15.5f), IndustryPiece.Cream),
+				(chimney - 0.7f, Radius(chimney - 0.7f), IndustryPiece.Brick), (chimney - 0.7f, corbel, IndustryPiece.StoneLight), (chimney, corbel, IndustryPiece.StoneLight));
 			p.Collide(new Vector3(cx - 1.5f, 0, zk - 1.5f), new Vector3(cx + 1.5f, chimney, zk + 1.5f));
 
 			// The paved yard, with stacks of fired brick

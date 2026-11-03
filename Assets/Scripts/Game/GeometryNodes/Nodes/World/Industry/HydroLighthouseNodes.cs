@@ -31,21 +31,24 @@ namespace Heliopause.GeometryNodes
 			const float cw = 3.2f, bank = 0.8f, bankHeight = 1.6f, high = 1.3f, low = 0.62f;
 
 			// The leat: a stone bed, banks, the upper pool and the lower reach
-			p.Solid(new Vector3(x0, 0, -cw), new Vector3(x1, 0.5f, cw), IndustryPiece.StoneDark);
+			p.Box(new Vector3(x0, 0, -cw - 0.05f), new Vector3(x1, 0.5f, cw + 0.05f), IndustryPiece.StoneDark);
+			p.Collide(new Vector3(x0, 0, -cw), new Vector3(x1, 0.5f, cw));
 			p.Solid(new Vector3(x0, 0, -cw - bank), new Vector3(x1, bankHeight, -cw), IndustryPiece.Stone);
 			p.Solid(new Vector3(x0, 0, cw), new Vector3(x1, bankHeight, cw + bank), IndustryPiece.Stone);
-			p.Box(new Vector3(x0, bankHeight, -cw - bank), new Vector3(x1, bankHeight + 0.12f, -cw - bank + 0.3f), IndustryPiece.StoneLight);
-			p.Box(new Vector3(x0, bankHeight, cw + bank - 0.3f), new Vector3(x1, bankHeight + 0.12f, cw + bank), IndustryPiece.StoneLight);
-			p.Quad(new Vector3(x0, high, cw), new Vector3(x0, high, -cw), new Vector3(-0.5f, high, -cw), new Vector3(-0.5f, high, cw), Vector3.up, IndustryPiece.Water);
-			p.Quad(new Vector3(1.9f, low, cw), new Vector3(1.9f, low, -cw), new Vector3(x1, low, -cw), new Vector3(x1, low, cw), Vector3.up, IndustryPiece.Water);
+			p.Box(new Vector3(x0, bankHeight - 0.002f, -cw - bank), new Vector3(x1, bankHeight + 0.12f, -cw - bank + 0.3f), IndustryPiece.StoneLight);
+			p.Box(new Vector3(x0, bankHeight - 0.002f, cw + bank - 0.3f), new Vector3(x1, bankHeight + 0.12f, cw + bank), IndustryPiece.StoneLight);
+			p.SheetQuad(new Vector3(x0, high, cw), new Vector3(x0, high, -cw), new Vector3(-0.502f, high, -cw), new Vector3(-0.502f, high, cw), Vector3.up, high - 0.502f, IndustryPiece.Water);
+			p.SheetQuad(new Vector3(1.9f, low, cw), new Vector3(1.9f, low, -cw), new Vector3(x1, low, -cw), new Vector3(x1, low, cw), Vector3.up, low - 0.502f, IndustryPiece.Water);
 
 			// The weir: a concrete wall with a sloping apron; the overflow is a slim sheet of water on it
 			p.Solid(new Vector3(-0.5f, 0, -cw), new Vector3(0.5f, high, cw), IndustryPiece.Concrete);
-			Vector3 crestA = new Vector3(0.5f, high, cw), crestB = new Vector3(0.5f, high, -cw);
+			// The apron is a wedge starting a hair inside the weir (so it shares no edge with it), down into the bed
+			float crestX = 0.49f, crestY = high + (high - (low - 0.05f)) / 1.4f * 0.01f;
+			Vector3 crestA = new Vector3(crestX, crestY, cw), crestB = new Vector3(crestX, crestY, -cw);
 			Vector3 footA = new Vector3(1.9f, low - 0.05f, cw), footB = new Vector3(1.9f, low - 0.05f, -cw);
-			p.Quad(crestA, footA, footB, crestB, new Vector3(0.45f, 1, 0), IndustryPiece.Concrete);
+			p.Sheet(new[] { crestA, footA, footB, crestB }, new Vector3(0.45f, 1, 0), 0.5f, IndustryPiece.Concrete);
 			Vector3 lift = new Vector3(0.03f, 0.04f, 0);
-			p.Quad(crestA + lift, footA + lift, footB + lift, crestB + lift, new Vector3(0.45f, 1, 0), IndustryPiece.Water);
+			p.Sheet(new[] { crestA + lift, footA + lift, footB + lift, crestB + lift }, new Vector3(0.45f, 1, 0), 0.03f, IndustryPiece.Water);
 			p.Box(new Vector3(1.55f, low - 0.05f, -cw), new Vector3(2.1f, low + 0.18f, cw), IndustryPiece.White);
 
 			// The footbridge over the weir
@@ -157,7 +160,7 @@ namespace Heliopause.GeometryNodes
 			// The lantern room, its lens, the lamp and the dome
 			float lr = rt * 0.72f, lanternBase = height + 0.3f, lanternHeight = 2.4f;
 			p.Cyl(new Vector3(0, lanternBase, 0), rt * 0.8f, 0.3f, 12, IndustryPiece.Cream);
-			p.Cyl(new Vector3(0, lanternBase + 0.3f, 0), lr, lanternHeight, 12, IndustryPiece.Lantern, -1, false);
+			p.Cyl(new Vector3(0, lanternBase + 0.3f, 0), lr, lanternHeight, 12, IndustryPiece.Lantern);
 			for (int k = 0; k < 6; k++)
 			{
 				float a = Mathf.PI * 2 * k / 6;
@@ -185,9 +188,9 @@ namespace Heliopause.GeometryNodes
 			}
 
 			float pz = cz + 3.8f;
-			p.Box(new Vector3(-0.7f, 0, rb + 0.8f), new Vector3(0.7f, 0.06f, pz), IndustryPiece.Concrete);
+			p.Box(new Vector3(-0.7f, 0, rb + 0.8f), new Vector3(0.7f, 0.06f, pz - 0.7f), IndustryPiece.Concrete);
 			p.Box(new Vector3(-0.7f, 0, pz - 1.4f), new Vector3(cx - 2.2f + 0.7f, 0.06f, pz), IndustryPiece.Concrete);
-			p.Box(new Vector3(cx - 2.9f, 0, cz + 2.5f), new Vector3(cx - 1.5f, 0.06f, pz), IndustryPiece.Concrete);
+			p.Box(new Vector3(cx - 2.9f, 0, cz + 2.5f), new Vector3(cx - 1.5f, 0.06f, pz - 0.7f), IndustryPiece.Concrete);
 			return p.Finish();
 		}
 	}

@@ -35,6 +35,9 @@ namespace Heliopause.GeometryNodes
 		/// Cyan: only for transit, lights and railings
 		public static readonly Color Cyan = new(0.30f, 0.80f, 0.90f);
 
+		/// How thick a roof slab is, so it is a closed solid rather than a sheet
+		private const float RoofThickness = 0.08f;
+
 		public readonly PrismWriter W = new();
 		public readonly int Seed;
 		private readonly List<IColliderData> _colliders = new();
@@ -92,38 +95,40 @@ namespace Heliopause.GeometryNodes
 			Poly(new[] { a, b, c, d }, facing, colour);
 		}
 
-		/// A box of any orientation (a plank, a strut, a slat); the bottom is left out unless asked for
-		public void Oriented(Vector3 centre, Vector3 size, Quaternion rot, Color colour, bool bottom = false)
+		/// A closed box of any orientation (a plank, a strut, a slat); the top can be left off where something else closes it
+		/// (a vault), and given its own colour (a tread)
+		public void Oriented(Vector3 centre, Vector3 size, Quaternion rot, Color colour, bool top = true, Color? topColour = null)
 		{
 			Vector3 h = size / 2;
 			Vector3 Corner(float sx, float sy, float sz) => centre + rot * new Vector3(sx * h.x, sy * h.y, sz * h.z);
 			Vector3 a = Corner(-1, -1, -1), b = Corner(1, -1, -1), c = Corner(1, -1, 1), d = Corner(-1, -1, 1);
 			Vector3 e = Corner(-1, 1, -1), f = Corner(1, 1, -1), g = Corner(1, 1, 1), i = Corner(-1, 1, 1);
-			Poly(new[] { e, f, g, i }, rot * Vector3.up, colour);
+			if (top)
+			{
+				Poly(new[] { e, f, g, i }, rot * Vector3.up, topColour ?? colour);
+			}
+
 			Poly(new[] { d, c, g, i }, rot * Vector3.forward, colour);
 			Poly(new[] { a, b, f, e }, rot * Vector3.back, colour);
 			Poly(new[] { a, d, i, e }, rot * Vector3.left, colour);
 			Poly(new[] { b, c, g, f }, rot * Vector3.right, colour);
-			if (bottom)
-			{
-				Poly(new[] { a, b, c, d }, rot * Vector3.down, colour);
-			}
+			Poly(new[] { a, b, c, d }, rot * Vector3.down, colour);
 		}
 
-		public void Box(Vector3 min, Vector3 max, Color colour, bool bottom = false)
+		public void Box(Vector3 min, Vector3 max, Color colour, bool top = true, Color? topColour = null)
 		{
-			Oriented((min + max) / 2, max - min, Quaternion.identity, colour, bottom);
+			Oriented((min + max) / 2, max - min, Quaternion.identity, colour, top, topColour);
 		}
 
-		public void BoxAt(Vector3 centre, Vector3 size, Color colour, bool bottom = false)
+		public void BoxAt(Vector3 centre, Vector3 size, Color colour)
 		{
-			Oriented(centre, size, Quaternion.identity, colour, bottom);
+			Oriented(centre, size, Quaternion.identity, colour);
 		}
 
 		/// A box that also blocks: the visible solid with its box collider
-		public void Solid(Vector3 min, Vector3 max, Color colour, bool bottom = false)
+		public void Solid(Vector3 min, Vector3 max, Color colour, bool top = true)
 		{
-			Box(min, max, colour, bottom);
+			Box(min, max, colour, top);
 			Collide(min, max);
 		}
 
@@ -143,28 +148,110 @@ namespace Heliopause.GeometryNodes
 			_lights.Add(new PointLightData(P(at), colour, range, intensity, false, group));
 		}
 
-		/// An upright cylinder, or a cone frustum when rTop differs
-		public void Cyl(Vector3 baseCentre, float radius, float height, int sides, Color colour, float rTop = -1, bool cap = true)
+		/// A closed prism: a convex loop pushed along an offset. The loop is the front, facing away from the offset;
+		/// the back and the sides take their own colours or the front's
+		public void Extrude(IList<Vector3> loop, Vector3 offset, Color front, Color? back = null, Color? sides = null)
+		{
+			if (offset.sqrMagnitude < 1e-10f)
+			{
+				Poly(loop, Vector3.up, front);
+				return;
+			}
+
+			int n = loop.Count;
+			Color backColour = back ?? front, sideColour = sides ?? backColour;
+			Vector3 centre = Vector3.zero;
+			Vector3[] moved = new Vector3[n];
+			for (int i = 0; i < n; i++)
+			{
+				centre += loop[i] / n;
+				moved[i] = loop[i] + offset;
+			}
+
+			Poly(loop, -offset, front);
+			Poly(moved, offset, backColour);
+			Vector3 axis = offset.normalized;
+			for (int i = 0; i < n; i++)
+			{
+				int j = (i + 1) % n;
+				Vector3 away = (loop[i] + loop[j]) / 2 - centre;
+				away -= axis * Vector3.Dot(away, axis);
+				Poly(new[] { loop[i], loop[j], moved[j], moved[i] }, away, sideColour);
+			}
+		}
+
+		/// A thin closed slab for what was a single face (glass, a panel, a water surface): the face stays where it was,
+		/// facing out, and the slab goes behind it
+		public void Sheet(IList<Vector3> loop, Vector3 facing, float thickness, Color colour)
+		{
+			Extrude(loop, -facing.normalized * thickness, colour);
+		}
+
+		public void SheetQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, float thickness, Color colour)
+		{
+			Sheet(new[] { a, b, c, d }, facing, thickness, colour);
+		}
+
+		/// A closed solid of revolution about the vertical through a base centre: rings of (height, radius, colour of the
+		/// band below the ring). Two rings at one height make a flat ledge; a radius of nothing makes a point. Capped at both
+		/// ends (the bottom with the first ring's colour) unless an end comes to a point
+		public void Lathe(Vector3 baseCentre, int sides, params (float Y, float R, Color Colour)[] rings)
+		{
+			Vector3 Ring(int ring, int k)
+			{
+				float a = Mathf.PI * 2 * k / sides;
+				return baseCentre + new Vector3(Mathf.Cos(a) * rings[ring].R, rings[ring].Y, Mathf.Sin(a) * rings[ring].R);
+			}
+
+			for (int r = 0; r + 1 < rings.Length; r++)
+			{
+				float dy = rings[r + 1].Y - rings[r].Y, dr = rings[r + 1].R - rings[r].R;
+				if (Mathf.Abs(dy) < 1e-5f && Mathf.Abs(dr) < 1e-5f)
+				{
+					continue;
+				}
+
+				for (int k = 0; k < sides; k++)
+				{
+					float a0 = Mathf.PI * 2 * k / sides, a1 = Mathf.PI * 2 * (k + 1) / sides;
+					Vector3 radial = (new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1))).normalized;
+					Poly(new[] { Ring(r, k), Ring(r, (k + 1) % sides), Ring(r + 1, (k + 1) % sides), Ring(r + 1, k) }, radial * dy - Vector3.up * dr, rings[r + 1].Colour);
+				}
+			}
+
+			if (rings[0].R > 0.001f)
+			{
+				Vector3[] bottom = new Vector3[sides];
+				for (int k = 0; k < sides; k++)
+				{
+					bottom[k] = Ring(0, k);
+				}
+
+				Poly(bottom, Vector3.down, rings[0].Colour);
+			}
+
+			int last = rings.Length - 1;
+			if (rings[last].R > 0.001f)
+			{
+				Vector3[] top = new Vector3[sides];
+				for (int k = 0; k < sides; k++)
+				{
+					top[k] = Ring(last, k);
+				}
+
+				Poly(top, Vector3.up, rings[last].Colour);
+			}
+		}
+
+		/// A closed upright cylinder, or a cone frustum when rTop differs
+		public void Cyl(Vector3 baseCentre, float radius, float height, int sides, Color colour, float rTop = -1)
 		{
 			if (rTop < 0)
 			{
 				rTop = radius;
 			}
 
-			Vector3 up = Vector3.up * height;
-			List<Vector3> top = new List<Vector3>(sides);
-			for (int k = 0; k < sides; k++)
-			{
-				float a0 = Mathf.PI * 2 * k / sides, a1 = Mathf.PI * 2 * (k + 1) / sides;
-				Vector3 d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
-				Poly(new[] { baseCentre + d0 * radius, baseCentre + d1 * radius, baseCentre + up + d1 * rTop, baseCentre + up + d0 * rTop }, (d0 + d1).normalized, colour);
-				top.Add(baseCentre + up + d0 * rTop);
-			}
-
-			if (cap && rTop > 0.001f)
-			{
-				Poly(top, Vector3.up, colour);
-			}
+			Lathe(baseCentre, sides, (0, radius, colour), (height, rTop, colour));
 		}
 
 		/// A pipe or rod between two points
@@ -190,10 +277,10 @@ namespace Heliopause.GeometryNodes
 				return;
 			}
 
-			Oriented((from + to) / 2, new Vector3(thickness, thickness, d.magnitude), Quaternion.LookRotation(d.normalized), colour, true);
+			Oriented((from + to) / 2, new Vector3(thickness, thickness, d.magnitude), Quaternion.LookRotation(d.normalized), colour);
 		}
 
-		/// A box on a wall: origin the middle of its base on the wall, outward away from it; five faces
+		/// A closed box on a wall: origin the middle of its base on the wall, outward away from it
 		public void WallBox(Vector3 origin, Vector3 outward, float width, float height, float depth, Color colour, float lift = 0)
 		{
 			Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
@@ -206,14 +293,15 @@ namespace Heliopause.GeometryNodes
 			Quad(p00, p10, p10 + d, p00 + d, Vector3.down, colour);
 			Quad(p00, p01, p01 + d, p00 + d, -right, colour);
 			Quad(p10, p11, p11 + d, p10 + d, right, colour);
+			Quad(p00, p10, p11, p01, -outward, colour);
 		}
 
-		/// A flat quad on a wall (glass, a dark door), standing off the surface by depth
+		/// A flat panel on a wall (glass, a dark door), standing off the surface by depth: a slab from the wall out to there
 		public void WallQuad(Vector3 origin, Vector3 outward, float width, float height, float depth, Color colour, float lift = 0)
 		{
 			Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
 			Vector3 o = origin + Vector3.up * lift + outward * depth;
-			Quad(o - right * width / 2, o + right * width / 2, o + right * width / 2 + Vector3.up * height, o - right * width / 2 + Vector3.up * height, outward, colour);
+			Extrude(new[] { o - right * width / 2, o + right * width / 2, o + right * width / 2 + Vector3.up * height, o - right * width / 2 + Vector3.up * height }, -outward.normalized * depth, colour);
 		}
 
 		/// A rough ball of foliage: an icosahedron nudged by the seed
@@ -255,7 +343,7 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// A grid of solar panels on a plane: from the corner, nu panels along u and nv along v, each inset
+		/// A grid of solar panels on a plane: from the corner, nu panels along u and nv along v, each inset and a slim closed slab
 		public void SolarArray(Vector3 corner, Vector3 u, Vector3 v, int nu, int nv, Vector3 normal)
 		{
 			Vector3 lift = normal.normalized * 0.04f;
@@ -264,12 +352,13 @@ namespace Heliopause.GeometryNodes
 				for (int j = 0; j < nv; j++)
 				{
 					float a0 = (i + 0.06f) / nu, a1 = (i + 0.94f) / nu, b0 = (j + 0.06f) / nv, b1 = (j + 0.94f) / nv;
-					Quad(corner + u * a0 + v * b0 + lift, corner + u * a1 + v * b0 + lift, corner + u * a1 + v * b1 + lift, corner + u * a0 + v * b1 + lift, normal, Solar);
+					SheetQuad(corner + u * a0 + v * b0 + lift, corner + u * a1 + v * b0 + lift, corner + u * a1 + v * b1 + lift, corner + u * a0 + v * b1 + lift, normal, 0.03f, Solar);
 				}
 			}
 		}
 
-		/// A pitched roof, ridge along x, with an overhang; the front (+z) slope carries solar panels when asked
+		/// A pitched roof, ridge along x, with an overhang, as one closed slab (a fascia round the eaves, the ends closed); the
+		/// front (+z) slope carries solar panels when asked, and each end is filled under the roof, up to its underside
 		public void Gable(float x0, float x1, float z0, float z1, float y, float rise, float over, Color slopes, bool solarFront)
 		{
 			float zc = (z0 + z1) / 2;
@@ -278,14 +367,26 @@ namespace Heliopause.GeometryNodes
 			float ax = x0 - over, bx = x1 + over;
 			Vector3 nFront = new Vector3(0, zc - z0, rise).normalized;
 			Vector3 nBack = new Vector3(0, nFront.y, -nFront.z);
-			Vector3[] front = { new(ax, ey, ez1), new(bx, ey, ez1), new(bx, y + rise, zc), new(ax, y + rise, zc) };
-			Vector3[] back = { new(bx, ey, ez0), new(ax, ey, ez0), new(ax, y + rise, zc), new(bx, y + rise, zc) };
-			Poly(front, nFront, slopes);
-			Poly(back, nBack, slopes);
-			Poly(front, -nFront, DarkTimber);
-			Poly(back, -nBack, DarkTimber);
-			Poly(new[] { new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x0, y + rise, zc) }, Vector3.left, White);
-			Poly(new[] { new Vector3(x1, y, z0), new Vector3(x1, y, z1), new Vector3(x1, y + rise, zc) }, Vector3.right, White);
+			Vector3 down = Vector3.down * RoofThickness;
+			Vector3 frontA = new(ax, ey, ez1), frontB = new(bx, ey, ez1), ridgeB = new(bx, y + rise, zc), ridgeA = new(ax, y + rise, zc);
+			Vector3 backA = new(ax, ey, ez0), backB = new(bx, ey, ez0);
+			Poly(new[] { frontA, frontB, ridgeB, ridgeA }, nFront, slopes);
+			Poly(new[] { backB, backA, ridgeA, ridgeB }, nBack, slopes);
+			Poly(new[] { frontA + down, frontB + down, ridgeB + down, ridgeA + down }, -nFront, DarkTimber);
+			Poly(new[] { backB + down, backA + down, ridgeA + down, ridgeB + down }, -nBack, DarkTimber);
+			Poly(new[] { frontA, frontB, frontB + down, frontA + down }, Vector3.forward, DarkTimber);
+			Poly(new[] { backB, backA, backA + down, backB + down }, Vector3.back, DarkTimber);
+			Poly(new[] { frontA, ridgeA, ridgeA + down, frontA + down }, Vector3.left, DarkTimber);
+			Poly(new[] { ridgeA, backA, backA + down, ridgeA + down }, Vector3.left, DarkTimber);
+			Poly(new[] { frontB, ridgeB, ridgeB + down, frontB + down }, Vector3.right, DarkTimber);
+			Poly(new[] { ridgeB, backB, backB + down, ridgeB + down }, Vector3.right, DarkTimber);
+
+			// The gable ends under the roof: a slim wedge in white at each end of the building, sunk a hair into the wall
+			// below and stopping at the roof's underside
+			const float sink = 0.003f, fill = 0.06f;
+			float apex = y + rise - RoofThickness;
+			Extrude(new[] { new Vector3(x0, y - sink, z0), new Vector3(x0, y - sink, z1), new Vector3(x0, apex, zc) }, Vector3.right * fill, White);
+			Extrude(new[] { new Vector3(x1, y - sink, z1), new Vector3(x1, y - sink, z0), new Vector3(x1, apex, zc) }, Vector3.left * fill, White);
 			if (solarFront)
 			{
 				Vector3 lowL = new Vector3(Mathf.Lerp(ax, bx, 0.06f), Mathf.Lerp(ey, y + rise, 0.2f), Mathf.Lerp(ez1, zc, 0.2f));
@@ -295,16 +396,15 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// A one-way roof from yFront (at z1) up to yBack (at z0), with an overhang and optional solar panels
+		/// A one-way roof from yFront (at z1) up to yBack (at z0), with an overhang and optional solar panels: a closed slab
+		/// with its turf or tile on top and dark timber below and round the edge
 		public void Shed(float x0, float x1, float z0, float z1, float yFront, float yBack, float over, Color roof, bool solar)
 		{
 			float pitch = (yBack - yFront) / (z1 - z0);
 			Vector3 n = new Vector3(0, 1, pitch).normalized;
 			float ez0 = z0 - over, ez1 = z1 + over, ax = x0 - over, bx = x1 + over;
 			float yf = yFront - pitch * over, yb = yBack + pitch * over;
-			Vector3[] face = { new(ax, yf, ez1), new(bx, yf, ez1), new(bx, yb, ez0), new(ax, yb, ez0) };
-			Poly(face, n, roof);
-			Poly(face, -n, DarkTimber);
+			Extrude(new Vector3[] { new(ax, yf, ez1), new(bx, yf, ez1), new(bx, yb, ez0), new(ax, yb, ez0) }, Vector3.down * RoofThickness, roof, DarkTimber);
 			if (solar)
 			{
 				Vector3 corner = new Vector3(ax + 0.35f, Mathf.Lerp(yf, yb, 0.12f), Mathf.Lerp(ez1, ez0, 0.12f));
@@ -314,17 +414,23 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// The walls of a one-way roofed room: front, back and the two sloping sides (the roof goes on separately)
+		/// The walls of a one-way roofed room as a closed solid (the roof goes on separately): front, back, the two sloping
+		/// sides, a floor and a top, which stops a little under the roof's plane so it hides inside the roof slab
 		public void MonoWalls(float x0, float x1, float z0, float z1, float yFront, float yBack, Color colour)
 		{
+			yFront -= RoofThickness / 2;
+			yBack -= RoofThickness / 2;
 			Quad(new Vector3(x0, 0, z1), new Vector3(x1, 0, z1), new Vector3(x1, yFront, z1), new Vector3(x0, yFront, z1), Vector3.forward, colour);
 			Quad(new Vector3(x1, 0, z0), new Vector3(x0, 0, z0), new Vector3(x0, yBack, z0), new Vector3(x1, yBack, z0), Vector3.back, colour);
 			Quad(new Vector3(x0, 0, z0), new Vector3(x0, 0, z1), new Vector3(x0, yFront, z1), new Vector3(x0, yBack, z0), Vector3.left, colour);
 			Quad(new Vector3(x1, 0, z1), new Vector3(x1, 0, z0), new Vector3(x1, yBack, z0), new Vector3(x1, yFront, z1), Vector3.right, colour);
+			Quad(new Vector3(x0, 0, z0), new Vector3(x1, 0, z0), new Vector3(x1, 0, z1), new Vector3(x0, 0, z1), Vector3.down, colour);
+			Quad(new Vector3(x0, yFront, z1), new Vector3(x1, yFront, z1), new Vector3(x1, yBack, z0), new Vector3(x0, yBack, z0), Vector3.up, colour);
 		}
 
-		/// A straight length of dry-stone wall between two ground points: battered sides, a flat top
-		public void WallRun(Vector3 a, Vector3 b, float thickness, float height, Color colour, bool endA, bool endB)
+		/// A straight length of dry-stone wall between two ground points, closed: battered sides, a flat top, a floor and both ends
+		/// (an end inside the next run is hidden by it)
+		public void WallRun(Vector3 a, Vector3 b, float thickness, float height, Color colour)
 		{
 			Vector3 d = b - a;
 			float length = d.magnitude;
@@ -343,16 +449,9 @@ namespace Heliopause.GeometryNodes
 			Quad(a0, b0, bt0, at0, side, colour);
 			Quad(b1, a1, at1, bt1, -side, colour);
 			Quad(at0, bt0, bt1, at1, Vector3.up, colour);
-			if (endA)
-			{
-				Quad(a1, a0, at0, at1, -dir, colour);
-			}
-
-			if (endB)
-			{
-				Quad(b0, b1, bt1, bt0, dir, colour);
-			}
-
+			Quad(a0, a1, b1, b0, Vector3.down, colour);
+			Quad(a1, a0, at0, at1, -dir, colour);
+			Quad(b0, b1, bt1, bt0, dir, colour);
 			CollideOriented((a + b) / 2 + Vector3.up * height / 2, new Vector3(thickness, height, length), Quaternion.LookRotation(dir));
 		}
 
@@ -366,7 +465,7 @@ namespace Heliopause.GeometryNodes
 				Vector3 p0 = centre + new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * radius;
 				Vector3 p1 = centre + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * radius;
 				float h = height + (H(salt + i) - 0.5f) * 0.16f;
-				WallRun(p0, p1, thickness, h, Color.Lerp(tone, toneB, H(salt + 100 + i)), i == 0, i == n - 1);
+				WallRun(p0, p1, thickness, h, Color.Lerp(tone, toneB, H(salt + 100 + i)));
 			}
 		}
 

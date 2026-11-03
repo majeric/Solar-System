@@ -35,7 +35,7 @@ namespace Heliopause.GeometryNodes
 			foreach (float a in new[] { a0, a1 })
 			{
 				Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-				p.WallRun(dir * inner, dir * (radius - 0.3f), 0.5f, 1.0f, IndustryPiece.Stone, true, false);
+				p.WallRun(dir * inner, dir * (radius - 0.3f), 0.5f, 1.0f, IndustryPiece.Stone);
 			}
 
 			// The gate: stone posts at the gap and a timber leaf, hung open by the seed
@@ -129,11 +129,11 @@ namespace Heliopause.GeometryNodes
 					float state = p.H(40 + r * cols + c);
 					if (state < 0.5f)
 					{
-						p.Quad(new Vector3(x0, 0.26f, z1), new Vector3(x1, 0.26f, z1), new Vector3(x1, 0.26f, z0), new Vector3(x0, 0.26f, z0), Vector3.up, IndustryPiece.PanWater);
+						p.SheetQuad(new Vector3(x0, 0.26f, z1), new Vector3(x1, 0.26f, z1), new Vector3(x1, 0.26f, z0), new Vector3(x0, 0.26f, z0), Vector3.up, 0.14f, IndustryPiece.PanWater);
 					}
 					else
 					{
-						p.Quad(new Vector3(x0, 0.2f, z1), new Vector3(x1, 0.2f, z1), new Vector3(x1, 0.2f, z0), new Vector3(x0, 0.2f, z0), Vector3.up, state < 0.8f ? IndustryPiece.Salt : IndustryPiece.StoneLight);
+						p.SheetQuad(new Vector3(x0, 0.2f, z1), new Vector3(x1, 0.2f, z1), new Vector3(x1, 0.2f, z0), new Vector3(x0, 0.2f, z0), Vector3.up, 0.08f, state < 0.8f ? IndustryPiece.Salt : IndustryPiece.StoneLight);
 						if (state >= 0.8f)
 						{
 							for (int k = 1; k <= 2; k++)
