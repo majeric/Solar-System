@@ -342,7 +342,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef rim = b.Node("Building/Prism").Setting("Style", "Bullnose").From(disc, "Curve", "Outline").From(y, "Value", "Bottom").FromInput("Rim", "Height")
 				.FromInput("Proud", "Proud").FromInput("Tint", "Wall Color").Label("Rim");
 			GraphBuilder.NodeRef glass = b.Node("Building/Prism").From(disc, "Curve", "Outline").From(M(b, "Add", y, "Rim"), "Value", "Bottom")
-				.From(M(b, "Subtract", FloorHeight, "Rim"), "Value", "Height").Set("Inset", 0.6f).Set("Wall Color", Glass).Set("Cap Top", false).Set("Cap Bottom", false)
+				.From(M(b, "Subtract", FloorHeight, "Rim"), "Value", "Height").Set("Inset", 0.6f).Set("Wall Color", Glass)
 				.Label("Glass, set deep");
 			GraphBuilder.NodeRef planted = b.Node("Utility/Compare").Setting("Operation", "Equal").From(M(b, "Modulo", "Iteration", 3f), "Value", "A").Set("B", 2f).Label("Every third disc");
 			GraphBuilder.NodeRef spots = b.Node("Building/Plant Rim").From(disc, "Curve", "Outline").From(M(b, "Add", M(b, "Multiply", "Proud", -1f), 0.7f), "Value", "Inset")
