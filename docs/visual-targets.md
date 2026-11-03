@@ -118,6 +118,12 @@ vines, wind turbines. **The picture itself is lost** (`Temp/city-reference.webp`
 - **The elevator base.** "I love the shape of the elevator base... I would like it to house a train station, and
   incorporate the elevator room" (2026-10-25, `elevator-base-station`). Live, idle.
 - **Six provinces.** "Start with 6 and see how we like it" (2026-10-22, `provinces`). Live.
+- **Provinces keep their names and path plans** alongside their architecture: Dryfield, Saltmere, Thwaite, Carrowmoor,
+  Appleforth and Wintermarch, with radial or quayside plans (`docs/world-builder.html`). Confirmed 2026-11-03. Live.
+- **The city-generation plan.** Quarters, a reason to exist for each place, a brief per lot, a high street, frayed
+  edges (`docs/city-generation.html`; items `ha-high-street`, `ha-frayed-edge`, `ha-armatures`, `ha-town-age`,
+  `ha-quarters`, `ha-roll-call`). Confirmed 2026-11-03. Live; it belongs in `world-plan.md`, which doesn't carry it yet.
+- **Cycle lanes and canals inside settlements** (`docs/world-builder.html`). Confirmed 2026-11-03. Live.
 
 **Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
 
@@ -211,7 +217,7 @@ Walk-in Train).
 
 - **Only real light.** "the authentic lighting is what makes the simulation interesting". Live.
 - **Night in three tiers.** Real lamps near, emissive further out, a city-lights map seen from orbit (2026-10-22,
-  `docs/world-builder.html`). Live.
+  `docs/world-builder.html`). The city lights from orbit confirmed 2026-11-03. Live.
 - **Moons and Ember light the night.** "moons reflect sunlight onto the planet, sometimes at night, and Ember should
   cast some light" (2026-10-31, `test-second-light`). Live.
 - **Stars in daytime** aren't necessarily a bug (2026-10-30). Open.
@@ -251,6 +257,7 @@ Walk-in Train).
 | What | When | Majeric's words or reason |
 |---|---|---|
 | Fair Weather's white terraced towers, needle and domes, its skywalks and cyan railings | 2026-11-03 | "Set them aside" |
+| Sky trams inside settlements | 2026-11-03 | Not picked when cycle lanes and canals were kept |
 | The "rewilded, the people left" premise for Humble Abode | 2026-10-22 | "Let go of the wild concept" |
 | TownGrammar towns, the old land use, wild scatter and streamers | 2026-10-22, 10-26 | Clean slate: "I don't want to see them again" |
 | Settlement terraces in the layout bake | 2026-10-26 | "can we revert the terracing for now?... Leave the river and train track shaping" |
@@ -273,29 +280,20 @@ Found while gathering this file. None of these has a recorded decision; each nee
 1. **The city picture.** The reference for cities (`Temp/city-reference.webp`, 2026-10-01, `land-city-target`) is
    gone. Its skywalks, tram ring, fountain plaza and turbines aren't in any current plan. On 2026-11-03 Majeric didn't
    recognise it; the coordinator is describing it to them. Open.
-2. **The city-generation plan.** Quarters, a reason to exist for each place, a brief per lot, a high street, frayed edges
-   (`docs/city-generation.html`; items `ha-high-street`, `ha-frayed-edge`, `ha-armatures`, `ha-town-age`, `ha-quarters`,
-   `ha-roll-call`). It was written for the old settlement code and not carried into `world-plan.md`.
-3. **Named provinces with their own architecture and path plans.** Dryfield, Saltmere, Thwaite, Carrowmoor, Appleforth
-   and Wintermarch, with radial or quayside plans (`docs/world-builder.html`). `world-plan.md` has unnamed provinces
-   ("Names to come"), though 2026-11-02's regional architecture brings the idea back.
-4. **Sky trams, cycle lanes and canals inside settlements** (`docs/world-builder.html`, `land-city-target`).
-   `world-plan.md` plans only streets and paths.
-5. **Night lights from orbit.** The city-lights map and far glow (2026-10-22) aren't in any current plan.
-6. **Each cell its own tint.** The patchwork Majeric described for the Voronoi look (2026-10-25) has no builder.
-7. **Double track and signalling.** Majeric raised meeting trains (2026-10-25, `rail-signalling-double-track`);
+2. **Each cell its own tint.** The patchwork Majeric described for the Voronoi look (2026-10-25) has no builder.
+3. **Double track and signalling.** Majeric raised meeting trains (2026-10-25, `rail-signalling-double-track`);
    `world-plan.md` says double track isn't modelled.
-8. **The custodians premise and a lived-in world.** The game's premise (2026-10-06): the civilisation left in a hurry
+4. **The custodians premise and a lived-in world.** The game's premise (2026-10-06): the civilisation left in a hurry
     and the players are custodians who slept in. Humble Abode's setting (2026-10-22): lived in, not abandoned. Do both
     stand, and how do they meet? Items `6`, `regions-farmland` and `design-premise` still describe people who left.
-9. **Terraces beyond settlements.** Settlement terraces were turned off, but flat sites for big things
+5. **Terraces beyond settlements.** Settlement terraces were turned off, but flat sites for big things
     (`sites-flat-terraces`), field terraces as walls (2026-10-31) and ruin terraces (`idea-ruin-terraces`) are still
     described. Are any wanted?
-10. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
+6. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
     (`36d`, "a rough sketch of the original... but that's cool") was to be refined part by part. Which is the target?
-11. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
+7. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
     `rail-halt-graph-for-villages`, `the-dry-belts-ground-colour`, `world-builder-countryside-rough-edges`,
     `province-forms-a-box-colliders`, `join-tiles-thin-dark-streak`, `ship-cabin-cat-shelves-above`, and `76b` (its
     rule lives on in CLAUDE.md).
-12. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
+8. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
     open though its note says the work is done; `tectonic-planet-shape` awaits a look after the shape was kept.
