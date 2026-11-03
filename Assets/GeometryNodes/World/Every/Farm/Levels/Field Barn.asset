@@ -309,7 +309,7 @@ MonoBehaviour:
     defaultValue:
       port: Width
       kind: 0
-      x: 12
+      x: 20
       y: 0
       z: 0
       w: 1
@@ -326,7 +326,7 @@ MonoBehaviour:
     defaultValue:
       port: Depth
       kind: 0
-      x: 7.2
+      x: 12
       y: 0
       z: 0
       w: 1

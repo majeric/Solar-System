@@ -74,11 +74,12 @@ namespace Heliopause.GeometryNodes.Editor
 			return builder.Graph;
 		}
 
-		/// A Landscape graph made at unit size (its width 1), grown to the form's Width, its walls in the earth (material 2), with the
-		/// farm forms' inputs so it's placed as they are
+		/// The Homes Barn's shape (HomesGraphs' VaultedShed, the barn the target picture shows) at the form's Width by Depth, with the farm
+		/// forms' inputs so it's placed as they are: a stone low wall 2.5 m high, a timber barrel vault rising 4 m over it, its ends to the
+		/// front (+z) and back, in the picture's colours, and a dark door slot in the front end. Built on y = 0, not on a plot, so it needs no ground under it
 		private static GeometryGraph Wrapped(FarmForm form, bool save)
 		{
-			GeometryGraph source = AssetDatabase.LoadAssetAtPath<GeometryGraph>(form.Source);
+			const float Wall = 2.5f, Rise = 4.0f, Slot = Wall + Rise * 0.55f;
 			void Build(GraphBuilder b)
 			{
 				foreach ((string name, ValueKind kind, string tip) in Inputs)
@@ -87,13 +88,21 @@ namespace Heliopause.GeometryNodes.Editor
 					b.Parameter(name, kind, Default(form, name), name == "Seed" ? 0 : share ? 0 : 1, name == "Seed" ? 99 : share ? 1 : 60, true, tip);
 				}
 
-				GraphBuilder.NodeRef made = b.Node("Group/Node Group").Set("Graph", source).Set("Colour", new Color(0.84f, 0.68f, 0.46f)).Label(form.Name);
-				GraphBuilder.NodeRef slot = b.Node("Mesh/Set Material").Set("Material Index", 2).From(made, "Geometry", "Geometry");
-				// The unit barn is this wide along x: its vault overhangs its walls
-				GraphBuilder.NodeRef grow = b.Node("Utility/Math").Setting("Operation", "Divide").FromInput("Width", "A").Set("B", 1.04f).Label("Unit to metres");
-				GraphBuilder.NodeRef size = b.Node("Utility/Combine XYZ").From(grow, "Value", "X").From(grow, "Value", "Y").From(grow, "Value", "Z");
-				GraphBuilder.NodeRef grown = b.Node("Geometry/Transform").From(slot, "Geometry", "Geometry").From(size, "Vector", "Scale").Label("To the form's width");
-				b.Output(b.Node("Geometry/Box Collider").From(grown, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
+				GraphBuilder.NodeRef footprint = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Corner Radius", 0.01f).Set("Resolution", 8)
+					.FromInput("Width", "Width").FromInput("Depth", "Depth").Label("Footprint");
+				GraphBuilder.NodeRef low = b.Node("Building/Prism").From(footprint, "Curve", "Outline").Set("Bottom", -0.3f).Set("Height", Wall + 0.3f - 0.002f)
+					.Set("Wall Color", HomesGraphs.Stone).Set("Top Color", HomesGraphs.Stone).Set("Bottom Color", HomesGraphs.Stone).Label("Low wall");
+				GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").FromInput("Width", "Width").FromInput("Depth", "Length").Set("Rise", Rise).Set("Bottom", Wall)
+					.Set("Shell Color", HomesGraphs.Wood).Set("End Color", HomesGraphs.Wood).Label("Barrel vault");
+				GraphBuilder.NodeRef slotSize = b.Node("Utility/Combine XYZ").From(b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Width", "A").Set("B", 0.35f), "Value", "X")
+					.Set("Y", Slot).Set("Z", 0.2f);
+				GraphBuilder.NodeRef slotAt = b.Node("Utility/Combine XYZ").Set("Y", Slot / 2)
+					.From(b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Depth", "A").Set("B", 0.5f), "Value", "Z");
+				GraphBuilder.NodeRef slot = b.Node("Geometry/Transform").From(b.Node("Mesh/Set Color").From(b.Node("Mesh/Cube").From(slotSize, "Vector", "Size"), "Mesh", "Geometry")
+					.Set("Color", HomesGraphs.Dark), "Geometry", "Geometry").From(slotAt, "Vector", "Translation").Label("Door slot");
+				GraphBuilder.NodeRef barn = b.Node("Geometry/Join Geometry").From(low, "Mesh", "Geometry 1").From(vault, "Mesh", "Geometry 2").From(slot, "Geometry", "Geometry 3")
+					.Label(form.Name);
+				b.Output(b.Node("Geometry/Box Collider").From(barn, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
 			}
 
 			if (save)

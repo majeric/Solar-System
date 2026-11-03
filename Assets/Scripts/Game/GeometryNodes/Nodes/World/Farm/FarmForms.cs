@@ -15,7 +15,7 @@ namespace Heliopause.GeometryNodes
 	{
 		public string Province, Name, Node;
 
-		/// A graph it wraps instead of a node of its own (the Landscape's), scaled to Width
+		/// The graph whose shape it takes instead of a node of its own (the Homes Barn's, for the Field Barn), made at the form's size
 		public string Source;
 		public FarmRole Role;
 		public float Width, Depth;
@@ -54,9 +54,9 @@ namespace Heliopause.GeometryNodes
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Turf Byre", Node = "World/Turf Byre", Width = 11, Depth = 11, Storeys = 1 },
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Njalla", Node = "World/Njalla", Width = 5, Depth = 5, Storeys = 1 },
 
-			// Every province's (Majeric, 2026-11-03): the Landscape scene's Farmland barn, at farm size. Its greenhouse stands among the
-			// fields as a crop (FarmPlanner), not in the farmstead
-			new() { Province = Anywhere, Role = FarmRole.Working, Name = "Field Barn", Source = "Assets/GeometryNodes/Landscape/Graphs/Barn.asset", Width = 12, Depth = 7.2f, Storeys = 1 },
+			// Every province's (Majeric, 2026-11-03): the barn of the target picture (docs/visual-targets/landscape-farm.webp), the Homes
+			// Barn the Landscape scene's Farmland places, at its own size. Its greenhouse stands among the fields as a crop (FarmPlanner)
+			new() { Province = Anywhere, Role = FarmRole.Working, Name = "Field Barn", Source = "Assets/GeometryNodes/Buildings/Homes/Barn.asset", Width = 20, Depth = 12, Storeys = 1 },
 		};
 
 		/// The province of the buildings every province has

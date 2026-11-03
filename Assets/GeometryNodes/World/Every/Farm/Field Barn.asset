@@ -15,90 +15,240 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 134}
+    position: {x: 0, y: 363}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 1720, y: 33}
+    position: {x: 2680, y: 111}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 10}
-    label: Field Barn
-    settings: []
+    type: Building/Footprint
+    position: {x: 1250, y: 11}
+    label: Footprint
+    settings:
+    - name: Shape
+      value: Rounded Rect
     defaults:
-    - port: Graph
-      kind: 7
-      x: 0
+    - port: Corner Radius
+      kind: 0
+      x: 0.01
       y: 0
       z: 0
       w: 1
       s: 
-      obj: {fileID: 11400000, guid: a513e2abe245bb94a8b4dc1c6d37496a, type: 2}
-    - port: Colour
-      kind: 4
-      x: 0.84
-      y: 0.68
-      z: 0.46
+      obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 4
-    type: Mesh/Set Material
-    position: {x: 670, y: 11}
-    label: 
+    type: Building/Prism
+    position: {x: 1630, y: 0}
+    label: Low wall
     settings: []
     defaults:
-    - port: Material Index
-      kind: 1
-      x: 2
+    - port: Bottom
+      kind: 0
+      x: -0.3
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Utility/Math
-    position: {x: 290, y: 144}
-    label: Unit to metres
-    settings:
-    - name: Operation
-      value: Divide
-    defaults:
-    - port: B
+    - port: Height
       kind: 0
-      x: 1.04
+      x: 2.7979999
       y: 0
       z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Wall Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Top Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bottom Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Building/Barrel Vault
+    position: {x: 1630, y: 310}
+    label: Barrel vault
+    settings: []
+    defaults:
+    - port: Rise
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bottom
+      kind: 0
+      x: 2.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Shell Color
+      kind: 4
+      x: 0.56
+      y: 0.41
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End Color
+      kind: 4
+      x: 0.56
+      y: 0.41
+      z: 0.28
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 6
     type: Utility/Combine XYZ
-    position: {x: 670, y: 143}
+    position: {x: 580, y: 773}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 4.7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 290, y: 750}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Combine XYZ
+    position: {x: 1250, y: 629}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 2.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 870, y: 606}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Transform
+    position: {x: 1630, y: 618}
+    label: Door slot
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Mesh/Set Color
+    position: {x: 1250, y: 761}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.2
+      y: 0.21
+      z: 0.23
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Mesh/Cube
+    position: {x: 870, y: 795}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  - id: 7
-    type: Geometry/Transform
-    position: {x: 960, y: 0}
-    label: To the form's width
+  - id: 13
+    type: Geometry/Join Geometry
+    position: {x: 2010, y: 78}
+    label: Field Barn
     settings: []
     defaults: []
     debugView: 0
-  - id: 8
+  - id: 14
     type: Geometry/Box Collider
-    position: {x: 1340, y: 0}
+    position: {x: 2300, y: 78}
     label: Collider
     settings: []
     defaults:
@@ -112,39 +262,75 @@ MonoBehaviour:
       obj: {fileID: 0}
     debugView: 0
   links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
   - fromNode: 3
-    fromPort: Geometry
+    fromPort: Curve
     toNode: 4
-    toPort: Geometry
+    toPort: Outline
   - fromNode: 1
     fromPort: Width
     toNode: 5
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 5
+    toPort: Length
+  - fromNode: 1
+    fromPort: Width
+    toNode: 7
     toPort: A
-  - fromNode: 5
+  - fromNode: 7
     fromPort: Value
     toNode: 6
     toPort: X
-  - fromNode: 5
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 9
+    toPort: A
+  - fromNode: 9
     fromPort: Value
-    toNode: 6
-    toPort: Y
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
+    toNode: 8
     toPort: Z
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry
   - fromNode: 6
     fromPort: Vector
-    toNode: 7
-    toPort: Scale
-  - fromNode: 7
+    toNode: 12
+    toPort: Size
+  - fromNode: 12
+    fromPort: Mesh
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
     fromPort: Geometry
-    toNode: 8
+    toNode: 10
     toPort: Geometry
   - fromNode: 8
+    fromPort: Vector
+    toNode: 10
+    toPort: Translation
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry 1
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry 3
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 14
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -154,7 +340,7 @@ MonoBehaviour:
     defaultValue:
       port: Width
       kind: 0
-      x: 12
+      x: 20
       y: 0
       z: 0
       w: 1
@@ -171,7 +357,7 @@ MonoBehaviour:
     defaultValue:
       port: Depth
       kind: 0
-      x: 7.2
+      x: 12
       y: 0
       z: 0
       w: 1
@@ -252,6 +438,6 @@ MonoBehaviour:
     tooltip: 'The place''s wetness, 0 to 1: steeper roofs and deeper eaves when wet'
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 9
+  nextId: 15
   notes: 
   formatVersion: 1
