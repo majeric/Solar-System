@@ -63,6 +63,7 @@ namespace Heliopause.GeometryNodes
 		/// A skin from ring to ring, each band its own shade so thatch and stone courses read; the last ring is closed
 		public static void Loft(PrismWriter w, IList<Vector3[]> rings, Color colour, int seed, float grain = 0.08f, bool cap = true)
 		{
+			FormMesh.Begin(w);
 			for (int r = 0; r + 1 < rings.Count; r++)
 			{
 				Vector3[] low = rings[r], high = rings[r + 1];
@@ -80,14 +81,16 @@ namespace Heliopause.GeometryNodes
 						normal = -normal;
 					}
 
-					w.Polygon(new[] { low[i], low[j], high[j], high[i] }, normal, band);
+					FormMesh.Poly(w, new[] { low[i], low[j], high[j], high[i] }, normal, band);
 				}
 			}
 
 			if (cap)
 			{
-				w.Polygon(rings[rings.Count - 1], Vector3.up, colour);
+				FormMesh.Poly(w, rings[rings.Count - 1], Vector3.up, colour);
 			}
+
+			FormMesh.End(w);
 		}
 
 		private static Vector3 Middle(Vector3[] ring)
@@ -104,6 +107,7 @@ namespace Heliopause.GeometryNodes
 		/// A roof of stacked rings over a rounded plan: pairs of (height over the eave, share of the half sizes) from eave to top
 		public static void RingRoof(PrismWriter w, Vector3 eave, float hx, float hz, float square, int count, (float Up, float Out)[] shape, Color colour, int seed, float ridge = 0)
 		{
+			FormMesh.Begin(w);
 			List<Vector3[]> rings = new List<Vector3[]>();
 			foreach ((float up, float share) in shape)
 			{
@@ -112,7 +116,8 @@ namespace Heliopause.GeometryNodes
 			}
 
 			Loft(w, rings, colour, seed);
-			w.Polygon(Ring(eave, hx, hz, square, count), Vector3.down, Tone(colour, 0.55f));
+			FormMesh.Poly(w, Ring(eave, hx, hz, square, count), Vector3.down, Tone(colour, 0.55f));
+			FormMesh.End(w);
 		}
 
 		/// A conical roof of corbelled courses, a pinnacle on top
@@ -150,7 +155,7 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < count; k++)
 			{
 				float y = y0 + k * step;
-				Box(w, x0 - 0.2f, x1 + 0.2f, y, y + step - 0.02f, z - 0.1f, z + 0.1f, Tone(colour, 0.9f + 0.2f * Hash(seed, k)), s > 0 ? BoxSides.Front | BoxSides.Top : BoxSides.Back | BoxSides.Top);
+				Box(w, x0 - 0.2f, x1 + 0.2f, y, y + step - 0.02f, z - 0.1f, z + 0.1f, Tone(colour, 0.9f + 0.2f * Hash(seed, k)), BoxSides.All);
 			}
 		}
 
@@ -163,7 +168,7 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < count; k++)
 			{
 				float y = y0 + k * step + step / 2;
-				Box(w, x - 0.1f, x + 0.1f, y, y + step - 0.02f, z0 - 0.2f, z1 + 0.2f, Tone(colour, 0.9f + 0.2f * Hash(seed, 50 + k)), s > 0 ? BoxSides.Right | BoxSides.Top : BoxSides.Left | BoxSides.Top);
+				Box(w, x - 0.1f, x + 0.1f, y, y + step - 0.02f, z0 - 0.2f, z1 + 0.2f, Tone(colour, 0.9f + 0.2f * Hash(seed, 50 + k)), BoxSides.All);
 			}
 		}
 
@@ -202,7 +207,7 @@ namespace Heliopause.GeometryNodes
 			{
 				Vector3 a = V(x + side, 0, z + lean), b = V(x + side, height, z);
 				Vector3 thick = V(0.04f, 0, 0);
-				w.Polygon(new[] { a - thick, a + thick, b + thick, b - thick }, new Vector3(0, lean, height), colour);
+				FormMesh.Poly(w, new[] { a - thick, a + thick, b + thick, b - thick }, new Vector3(0, lean, height), colour);
 			}
 
 			int rungs = Mathf.FloorToInt(height / 0.35f);

@@ -113,11 +113,11 @@ namespace Heliopause.GeometryNodes
 		{
 			Vector3 a = V(-rx, y0, zc + rz), b = V(rx, y0, zc + rz), c = V(rx, y0, zc - rz), d = V(-rx, y0, zc - rz);
 			Vector3 e = V(-ux, y1, zc + uz), f = V(ux, y1, zc + uz), g = V(ux, y1, zc - uz), h = V(-ux, y1, zc - uz);
-			w.Polygon(new[] { a, b, f, e }, new Vector3(0, 1, Slope), Roof);
-			w.Polygon(new[] { c, d, h, g }, new Vector3(0, 1, -Slope), Roof);
-			w.Polygon(new[] { b, c, g, f }, new Vector3(Slope, 1, 0), Roof);
-			w.Polygon(new[] { d, a, e, h }, new Vector3(-Slope, 1, 0), Roof);
-			w.Polygon(new[] { d, c, b, a }, Vector3.down, LightWood);
+			FormMesh.Poly(w, new[] { a, b, f, e }, new Vector3(0, 1, Slope), Roof);
+			FormMesh.Poly(w, new[] { c, d, h, g }, new Vector3(0, 1, -Slope), Roof);
+			FormMesh.Poly(w, new[] { b, c, g, f }, new Vector3(Slope, 1, 0), Roof);
+			FormMesh.Poly(w, new[] { d, a, e, h }, new Vector3(-Slope, 1, 0), Roof);
+			FormMesh.Poly(w, new[] { d, c, b, a }, Vector3.down, LightWood);
 		}
 
 		private static void Details(PrismWriter d, FormSpec f, float zc, float dx, float dz, float cx, float cz, float px, float pz, float v,

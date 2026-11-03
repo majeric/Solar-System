@@ -33,8 +33,8 @@ namespace Heliopause.GeometryNodes
 			Box(parts.Walls, -wx, wx, StoneFloor, eave, split, wz, wood, BoxSides.Walls);
 			Box(parts.Walls, -wx, wx, 0, 1.3f, -wz, split, Stone, BoxSides.Walls);
 			Box(parts.Walls, -wx, wx, 1.3f, eave, -wz, split, DarkWood, BoxSides.Walls);
-			parts.Walls.Polygon(new[] { V(-wx, eave, wz), V(wx, eave, wz), V(0, eave + wx * slope, wz) }, Vector3.forward, wood);
-			parts.Walls.Polygon(new[] { V(wx, eave, -wz), V(-wx, eave, -wz), V(0, eave + wx * slope, -wz) }, Vector3.back, DarkWood);
+			FormMesh.Poly(parts.Walls, new[] { V(-wx, eave, wz), V(wx, eave, wz), V(0, eave + wx * slope, wz) }, Vector3.forward, wood);
+			FormMesh.Poly(parts.Walls, new[] { V(wx, eave, -wz), V(-wx, eave, -wz), V(0, eave + wx * slope, -wz) }, Vector3.back, DarkWood);
 
 			Shingles(parts.Roof, f, hx, hz, eave - over * slope * 0.2f, ridge, slope);
 
@@ -48,7 +48,7 @@ namespace Heliopause.GeometryNodes
 
 			// The ramp to the barn floor at the rear
 			List<Vector3> ramp = new List<Vector3> { V(-1.6f, 0, -hz + 0.1f), V(1.6f, 0, -hz + 0.1f), V(1.6f, 1.3f, -wz), V(-1.6f, 1.3f, -wz) };
-			d.Polygon(ramp, new Vector3(0, 1, 0.4f), Earth);
+			FormMesh.Poly(d, ramp, new Vector3(0, 1, 0.4f), Earth);
 			QuadZ(d, -1.5f, 1.5f, 1.3f, 3.6f, -wz - 0.02f, -1, Tar);
 
 			// Windows, door and flower boxes on the white front, and the long balcony across the timber storey
@@ -92,16 +92,16 @@ namespace Heliopause.GeometryNodes
 				{
 					float z0 = Mathf.Lerp(-hz, hz, k / (float)strips), z1 = Mathf.Lerp(-hz, hz, (k + 1) / (float)strips);
 					Color shingle = Tone(new Color(0.46f, 0.42f, 0.38f), 0.92f + 0.16f * f.Rnd(30 + k + side));
-					r.Polygon(new[] { V(side * hx, atEave + Thick, z1), V(side * hx, atEave + Thick, z0), V(0, ridge + Thick, z0), V(0, ridge + Thick, z1) }, new Vector3(side * slope, 1, 0), shingle);
+					FormMesh.Poly(r, new[] { V(side * hx, atEave + Thick, z1), V(side * hx, atEave + Thick, z0), V(0, ridge + Thick, z0), V(0, ridge + Thick, z1) }, new Vector3(side * slope, 1, 0), shingle);
 				}
 
-				r.Polygon(new[] { V(side * hx, atEave, hz), V(side * hx, atEave, -hz), V(0, ridge, -hz), V(0, ridge, hz) }, new Vector3(side * slope, -1, 0), DarkWood);
+				FormMesh.Poly(r, new[] { V(side * hx, atEave, hz), V(side * hx, atEave, -hz), V(0, ridge, -hz), V(0, ridge, hz) }, new Vector3(side * slope, -1, 0), DarkWood);
 				foreach (int end in new[] { -1, 1 })
 				{
-					r.Polygon(new[] { V(side * hx, atEave, end * hz), V(0, ridge, end * hz), V(0, ridge + Thick, end * hz), V(side * hx, atEave + Thick, end * hz) }, new Vector3(0, 0, end), Wood);
+					FormMesh.Poly(r, new[] { V(side * hx, atEave, end * hz), V(0, ridge, end * hz), V(0, ridge + Thick, end * hz), V(side * hx, atEave + Thick, end * hz) }, new Vector3(0, 0, end), Wood);
 				}
 
-				r.Polygon(new[] { V(side * hx, atEave, -hz), V(side * hx, atEave, hz), V(side * hx, atEave + Thick, hz), V(side * hx, atEave + Thick, -hz) }, new Vector3(side, 0, 0), Wood);
+				FormMesh.Poly(r, new[] { V(side * hx, atEave, -hz), V(side * hx, atEave, hz), V(side * hx, atEave + Thick, hz), V(side * hx, atEave + Thick, -hz) }, new Vector3(side, 0, 0), Wood);
 
 				// Rows of stones along the slope, and a panel on the sunny side
 				foreach (float share in new[] { 0.3f, 0.65f })
@@ -154,8 +154,8 @@ namespace Heliopause.GeometryNodes
 			LogsZ(parts.Walls, -wz, wz, Legs, top, wx, 1, f.Seed + 2, logs);
 			LogsZ(parts.Walls, -wz, wz, Legs, top, -wx, -1, f.Seed + 3, logs);
 			float rise = (wz + over) * climate.Pitch(0.5f);
-			parts.Walls.Polygon(new[] { V(wx, top, -wz), V(wx, top, wz), V(wx, top + wz * rise / (wz + over), 0) }, Vector3.right, logs);
-			parts.Walls.Polygon(new[] { V(-wx, top, wz), V(-wx, top, -wz), V(-wx, top + wz * rise / (wz + over), 0) }, Vector3.left, logs);
+			FormMesh.Poly(parts.Walls, new[] { V(wx, top, -wz), V(wx, top, wz), V(wx, top + wz * rise / (wz + over), 0) }, Vector3.right, logs);
+			FormMesh.Poly(parts.Walls, new[] { V(-wx, top, wz), V(-wx, top, -wz), V(-wx, top + wz * rise / (wz + over), 0) }, Vector3.left, logs);
 			RoofX(parts.Roof, 0, 0, hx, hz, top, top + rise, hx, new Color(0.40f, 0.39f, 0.37f), DarkWood);
 			for (int k = 1; k < 4; k++)
 			{
@@ -163,7 +163,7 @@ namespace Heliopause.GeometryNodes
 				float x = hx;
 				foreach (int side in new[] { -1, 1 })
 				{
-					parts.Roof.Polygon(new[] { V(-x, top + rise * t + 0.05f, side * hz * (1 - t)), V(x, top + rise * t + 0.05f, side * hz * (1 - t)), V(x, top + rise * t + 0.05f, side * hz * (1 - t) - side * 0.12f), V(-x, top + rise * t + 0.05f, side * hz * (1 - t) - side * 0.12f) }, Vector3.up, DarkStone);
+					FormMesh.Poly(parts.Roof, new[] { V(-x, top + rise * t + 0.05f, side * hz * (1 - t)), V(x, top + rise * t + 0.05f, side * hz * (1 - t)), V(x, top + rise * t + 0.05f, side * hz * (1 - t) - side * 0.12f), V(-x, top + rise * t + 0.05f, side * hz * (1 - t) - side * 0.12f) }, Vector3.up, DarkStone);
 				}
 			}
 
@@ -211,7 +211,7 @@ namespace Heliopause.GeometryNodes
 				highest = Mathf.Max(highest, wall + rise);
 				Color gable = paint[(g + f.Seed) % paint.Length];
 				Box(parts.Walls, x - room, x + room, 0, wall, hz - 0.3f, hz, gable, BoxSides.Front);
-				parts.Walls.Polygon(new[] { V(x - room, wall, hz), V(x + room, wall, hz), V(x, wall + rise, hz) }, Vector3.forward, gable);
+				FormMesh.Poly(parts.Walls, new[] { V(x - room, wall, hz), V(x + room, wall, hz), V(x, wall + rise, hz) }, Vector3.forward, gable);
 				for (int k = -2; k <= 2; k++)
 				{
 					QuadZ(parts.Details, x + k * room * 0.36f - 0.03f, x + k * room * 0.36f + 0.03f, 0, wall + rise * (1 - Mathf.Abs(k) * 0.36f) - 0.1f, hz + 0.02f, 1, Tone(gable, 0.85f));
@@ -241,11 +241,11 @@ namespace Heliopause.GeometryNodes
 			Color turf = Tone(Turf, 1.05f);
 			foreach (int end in new[] { -1, 1 })
 			{
-				w.Polygon(new[] { V(end * (hx + bank), 0, hz), V(end * (hx + bank), 0, -hz - bank), V(end * hx, wall, -hz), V(end * hx, wall, hz) }, new Vector3(end * wall, bank, 0), turf);
-				w.Polygon(new[] { V(end * hx, 0, hz), V(end * (hx + bank), 0, hz), V(end * hx, wall, hz) }, Vector3.forward, Tone(DarkStone, 0.95f + 0.1f * Hash(seed, end)));
+				FormMesh.Poly(w, new[] { V(end * (hx + bank), 0, hz), V(end * (hx + bank), 0, -hz - bank), V(end * hx, wall, -hz), V(end * hx, wall, hz) }, new Vector3(end * wall, bank, 0), turf);
+				FormMesh.Poly(w, new[] { V(end * hx, 0, hz), V(end * (hx + bank), 0, hz), V(end * hx, wall, hz) }, Vector3.forward, Tone(DarkStone, 0.95f + 0.1f * Hash(seed, end)));
 			}
 
-			w.Polygon(new[] { V(hx + bank, 0, -hz - bank), V(-hx - bank, 0, -hz - bank), V(-hx, wall, -hz), V(hx, wall, -hz) }, new Vector3(0, bank, -wall), turf);
+			FormMesh.Poly(w, new[] { V(hx + bank, 0, -hz - bank), V(-hx - bank, 0, -hz - bank), V(-hx, wall, -hz), V(hx, wall, -hz) }, new Vector3(0, bank, -wall), turf);
 		}
 	}
 
@@ -314,8 +314,8 @@ namespace Heliopause.GeometryNodes
 			LogsZ(parts.Walls, -hz, hz, y, y + Room, -hx, -1, f.Seed + 3, logs);
 			float rise = hx * climate.Pitch(0.72f);
 			float eave = y + Room;
-			parts.Walls.Polygon(new[] { V(-hx, eave, hz), V(hx, eave, hz), V(0, eave + rise, hz) }, Vector3.forward, logs);
-			parts.Walls.Polygon(new[] { V(hx, eave, -hz), V(-hx, eave, -hz), V(0, eave + rise, -hz) }, Vector3.back, logs);
+			FormMesh.Poly(parts.Walls, new[] { V(-hx, eave, hz), V(hx, eave, hz), V(0, eave + rise, hz) }, Vector3.forward, logs);
+			FormMesh.Poly(parts.Walls, new[] { V(hx, eave, -hz), V(-hx, eave, -hz), V(0, eave + rise, -hz) }, Vector3.back, logs);
 			RoofZ(parts.Roof, 0, 0, hx + over, hz + over, eave - over * 0.3f, eave + rise + 0.1f, Turf, DarkWood);
 			QuadZ(parts.Details, -0.42f, 0.42f, y + 0.1f, y + 1.3f, hz + 0.12f, 1, Tar);
 			Ladder(parts.Details, 0.1f, hz + 0.2f, y, Mathf.Max(0.1f, f.Depth / 2 - hz - 0.25f), DarkWood);

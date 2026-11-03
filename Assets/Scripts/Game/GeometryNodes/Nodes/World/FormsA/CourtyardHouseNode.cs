@@ -34,8 +34,7 @@ namespace Heliopause.GeometryNodes
 			int seed = ctx.Int("Seed");
 			PrismWriter w = new PrismWriter();
 			float top = Build(w, width, depth, storeys, seed);
-			w.CloseHoles();
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Top", top);
 		}
 
@@ -77,7 +76,7 @@ namespace Heliopause.GeometryNodes
 			{
 				(float x0, float x1, float z0, float z1, bool longAlongX) r = wings[k];
 				bool vaulted = k == 0 || (k == 2 && FormKit.Hash(seed, 3) < 0.7f) || (k == 3 && FormKit.Hash(seed, 4) < 0.35f);
-				w.Polygon(new[] { new Vector3(r.x0, h, r.z0), new Vector3(r.x1, h, r.z0), new Vector3(r.x1, h, r.z1), new Vector3(r.x0, h, r.z1) }, Vector3.up, deck);
+				FormMesh.Poly(w, new[] { new Vector3(r.x0, h, r.z0), new Vector3(r.x1, h, r.z0), new Vector3(r.x1, h, r.z1), new Vector3(r.x0, h, r.z1) }, Vector3.up, deck);
 				if (vaulted)
 				{
 					top = Mathf.Max(top, VaultRow(w, r.x0, r.x1, r.z0, r.z1, r.longAlongX, h, wall));
@@ -129,7 +128,7 @@ namespace Heliopause.GeometryNodes
 					Vector3 a1 = World(centre - half * Mathf.Cos(t0), y + rise * Mathf.Sin(t0), run1);
 					Vector3 c1 = World(centre - half * Mathf.Cos(t1), y + rise * Mathf.Sin(t1), run1);
 					Vector3 c0 = World(centre - half * Mathf.Cos(t1), y + rise * Mathf.Sin(t1), run0);
-					w.Polygon(new[] { a0, a1, c1, c0 }, World(-rise * Mathf.Cos(mid), half * Mathf.Sin(mid), 0), colour);
+					FormMesh.Poly(w, new[] { a0, a1, c1, c0 }, World(-rise * Mathf.Cos(mid), half * Mathf.Sin(mid), 0), colour);
 				}
 
 				for (int end = 0; end < 2; end++)
@@ -142,7 +141,7 @@ namespace Heliopause.GeometryNodes
 						face.Add(World(centre - half * Mathf.Cos(t), y + rise * Mathf.Sin(t), run));
 					}
 
-					w.Polygon(face, World(0, 0, end == 0 ? -1 : 1), colour);
+					FormMesh.Poly(w, face, World(0, 0, end == 0 ? -1 : 1), colour);
 				}
 			}
 
@@ -170,8 +169,8 @@ namespace Heliopause.GeometryNodes
 			// The panel tilts down towards the back (south-facing front)
 			Vector3 a = centre + new Vector3(-sx / 2, post + 0.45f, -sz / 2), b = centre + new Vector3(sx / 2, post + 0.45f, -sz / 2);
 			Vector3 c = centre + new Vector3(sx / 2, post - 0.05f, sz / 2), d = centre + new Vector3(-sx / 2, post - 0.05f, sz / 2);
-			w.Polygon(new[] { a, b, c, d }, Vector3.up, FormKit.Solar);
-			w.Polygon(new[] { a, b, c, d }, Vector3.down, FormKit.SolarFrame);
+			FormMesh.Poly(w, new[] { a, b, c, d }, Vector3.up, FormKit.Solar);
+			FormMesh.Poly(w, new[] { a, b, c, d }, Vector3.down, FormKit.SolarFrame);
 			return y + post + 0.45f;
 		}
 
@@ -251,7 +250,7 @@ namespace Heliopause.GeometryNodes
 			float pool = Mathf.Clamp(room * 0.4f, 0.8f, 1.3f);
 			Vector3 poolAt = new Vector3(-treeSide * Mathf.Min(chx * 0.4f, 2.4f), 0, 0);
 			FormKit.BoxAt(w, poolAt + Vector3.up * 0.15f, new Vector3(pool * 2, 0.22f, pool * 2), FormKit.StoneGrey);
-			w.Polygon(new[]
+			FormMesh.Poly(w, new[]
 			{
 				poolAt + new Vector3(-pool * 0.85f, 0.27f, -pool * 0.85f), poolAt + new Vector3(pool * 0.85f, 0.27f, -pool * 0.85f),
 				poolAt + new Vector3(pool * 0.85f, 0.27f, pool * 0.85f), poolAt + new Vector3(-pool * 0.85f, 0.27f, pool * 0.85f),

@@ -46,7 +46,7 @@ namespace Heliopause.GeometryNodes
 			Box(wall, -gw / 2, 0f, -0.3f, hs, zf, zBay, left, BoxSides.Front | BoxSides.Left);
 			Box(wall, 0f, gw / 2, -0.3f, hs, zf, zBay, right, BoxSides.Front | BoxSides.Right);
 			Box(wall, -gw / 2 - 0.04f, gw / 2 + 0.04f, -0.3f, 0.6f, zf, zBay + 0.04f, Plinth, BoxSides.Standing);
-			wall.Polygon(new[] { V(-gw / 2, hs, zBay), V(gw / 2, hs, zBay), V(0, yCross, zBay) }, Vector3.forward, Cream);
+			FormMesh.Poly(wall, new[] { V(-gw / 2, hs, zBay), V(gw / 2, hs, zBay), V(0, yCross, zBay) }, Vector3.forward, Cream);
 
 			PrismWriter roof = parts.Roof;
 			float hx = wx + 0.3f;
@@ -56,8 +56,13 @@ namespace Heliopause.GeometryNodes
 			// The cross gable: slopes from the bay's eaves to the valley where they meet the main roof
 			float zRoofFront = zBay + 0.2f;
 			float zValley = zf - gw / 2;
-			roof.Polygon(new[] { V(-gw / 2, hs, zRoofFront), V(0, yCross, zRoofFront), V(0, yCross, zValley), V(-gw / 2, hs, zf) }, new Vector3(-Pitch, 1, 0), Roof);
-			roof.Polygon(new[] { V(0, yCross, zRoofFront), V(gw / 2, hs, zRoofFront), V(gw / 2, hs, zf), V(0, yCross, zValley) }, new Vector3(Pitch, 1, 0), Roof);
+			// Each slope is a sheet closed on its own: joined, the two would be capped as one bent hole that cuts across their ridge
+			FormMesh.Begin(roof);
+			FormMesh.Poly(roof, new[] { V(-gw / 2, hs, zRoofFront), V(0, yCross, zRoofFront), V(0, yCross, zValley), V(-gw / 2, hs, zf) }, new Vector3(-Pitch, 1, 0), Roof);
+			FormMesh.End(roof);
+			FormMesh.Begin(roof);
+			FormMesh.Poly(roof, new[] { V(0, yCross, zRoofFront), V(gw / 2, hs, zRoofFront), V(gw / 2, hs, zf), V(0, yCross, zValley) }, new Vector3(Pitch, 1, 0), Roof);
+			FormMesh.End(roof);
 			Box(roof, -0.08f, 0.08f, yCross, yCross + 0.1f, zValley, zRoofFront, DarkWood, BoxSides.Standing);
 			foreach (int side in new[] { -1, 1 })
 			{
@@ -166,7 +171,7 @@ namespace Heliopause.GeometryNodes
 				pts[i] = V(cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r, z);
 			}
 
-			d.Polygon(pts, Vector3.forward, c);
+			FormMesh.Poly(d, pts, Vector3.forward, c);
 		}
 	}
 }

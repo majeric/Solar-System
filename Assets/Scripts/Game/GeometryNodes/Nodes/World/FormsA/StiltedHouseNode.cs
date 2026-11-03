@@ -42,8 +42,7 @@ namespace Heliopause.GeometryNodes
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 2);
 			PrismWriter w = new PrismWriter();
 			Build(w, width, depth, storeys, ctx.Int("Seed"));
-			w.CloseHoles();
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Eave", EaveFor(storeys));
 		}
 
@@ -77,7 +76,7 @@ namespace Heliopause.GeometryNodes
 
 			// The deck
 			FormKit.Box(w, new Vector3(-xr, fl - 0.2f, -zr), new Vector3(xr, fl - 0.04f, zr), FormKit.DarkTimber, true);
-			w.Polygon(new[] { new Vector3(-xr, fl - 0.04f, -zr), new Vector3(xr, fl - 0.04f, -zr), new Vector3(xr, fl - 0.04f, zr), new Vector3(-xr, fl - 0.04f, zr) }, Vector3.up, Deck);
+			FormMesh.Poly(w, new[] { new Vector3(-xr, fl - 0.04f, -zr), new Vector3(xr, fl - 0.04f, -zr), new Vector3(xr, fl - 0.04f, zr), new Vector3(-xr, fl - 0.04f, zr) }, Vector3.up, Deck);
 
 			Room(w, xr * 0.86f, -zr + 0.2f, zv, fl, Under, storeys, seed);
 			Veranda(w, xr, zr, zv, fl, Under);
@@ -101,7 +100,7 @@ namespace Heliopause.GeometryNodes
 					pts.Add(new Vector3(x, under(x, z) - 0.02f, z));
 				}
 
-				w.Polygon(pts, outward, FormKit.Hash(seed, 1) < 0.5f ? Weave : new Color(0.80f, 0.70f, 0.46f));
+				FormMesh.Poly(w, pts, outward, FormKit.Hash(seed, 1) < 0.5f ? Weave : new Color(0.80f, 0.70f, 0.46f));
 			}
 
 			for (int end = 0; end < 2; end++)
@@ -115,7 +114,7 @@ namespace Heliopause.GeometryNodes
 					pts.Add(new Vector3(x, under(x, z) - 0.02f, z));
 				}
 
-				w.Polygon(pts, outward, Weave);
+				FormMesh.Poly(w, pts, outward, Weave);
 				// A louvred gable window high up: a timber frame round a dark opening
 				float zc = (zBack + zFront) / 2;
 				float winY = fl + WallHeight * storeys - 0.25f;
@@ -187,7 +186,7 @@ namespace Heliopause.GeometryNodes
 
 			foreach (float x in new[] { -0.66f, 0.66f })
 			{
-				w.Polygon(new[]
+				FormMesh.Poly(w, new[]
 				{
 					new Vector3(x, fl, zr), new Vector3(x, fl, zr - 0.05f), new Vector3(x, 0, zr + 1.0f), new Vector3(x, 0, zr + 1.1f),
 				}, x < 0 ? Vector3.left : Vector3.right, FormKit.DarkTimber);

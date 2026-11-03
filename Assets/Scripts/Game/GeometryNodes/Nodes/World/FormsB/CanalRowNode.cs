@@ -203,7 +203,7 @@ namespace Heliopause.GeometryNodes
 
 				Vector3 a2 = back[k], b2 = back[(k + 1) % back.Count];
 				Vector3 edge = b - a;
-				walls.Polygon(new[] { a, b, b2, a2 }, new Vector3(edge.y, -edge.x, 0), Stone);
+				FormMesh.Poly(walls, new[] { a, b, b2, a2 }, new Vector3(edge.y, -edge.x, 0), Stone);
 			}
 
 			// Side walls, only above a neighbour's wall head (or the whole height at the row's ends); the back wall
@@ -220,15 +220,15 @@ namespace Heliopause.GeometryNodes
 				QuadX(walls, zBack, zSlab, rightFrom, h.Height, h.X1, 1, tint);
 			}
 
-			walls.Polygon(new[] { V(h.X0, -0.4f, zBack), V(h.X1, -0.4f, zBack), V(h.X1, h.Height, zBack), V(xm, h.Height + h.Rise, zBack), V(h.X0, h.Height, zBack) }, Vector3.back, tint);
+			FormMesh.Poly(walls, new[] { V(h.X0, -0.4f, zBack), V(h.X1, -0.4f, zBack), V(h.X1, h.Height, zBack), V(xm, h.Height + h.Rise, zBack), V(h.X0, h.Height, zBack) }, Vector3.back, tint);
 
 			// The roof: two slopes behind the gable, ridge running front to back
 			PrismWriter roof = parts.Roof;
 			Vector3 e0 = V(h.X0, h.Height, zBack), e1 = V(h.X0, h.Height, zSlab);
 			Vector3 r0 = V(xm, h.Height + h.Rise, zBack), r1 = V(xm, h.Height + h.Rise, zSlab);
 			Vector3 q0 = V(h.X1, h.Height, zBack), q1 = V(h.X1, h.Height, zSlab);
-			roof.Polygon(new[] { e0, e1, r1, r0 }, new Vector3(-h.Rise, w / 2, 0), Roof);
-			roof.Polygon(new[] { q1, q0, r0, r1 }, new Vector3(h.Rise, w / 2, 0), Roof);
+			FormMesh.Poly(roof, new[] { e0, e1, r1, r0 }, new Vector3(-h.Rise, w / 2, 0), Roof);
+			FormMesh.Poly(roof, new[] { q1, q0, r0, r1 }, new Vector3(h.Rise, w / 2, 0), Roof);
 			// Solar on the slope that faces the sun, which alternates down the row
 			bool sunLeft = index % 2 == 0;
 			float s0 = 0.2f, s1 = 0.85f;

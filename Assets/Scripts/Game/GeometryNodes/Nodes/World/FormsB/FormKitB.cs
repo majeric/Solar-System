@@ -41,15 +41,15 @@ namespace Heliopause.GeometryNodes
 
 		/// A flat quad on a plane of constant z, facing s (+1 front, -1 back)
 		public static void QuadZ(PrismWriter w, float x0, float x1, float y0, float y1, float z, int s, Color c) =>
-			w.Polygon(new[] { V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z) }, new Vector3(0, 0, s), c);
+			FormMesh.Poly(w, new[] { V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z) }, new Vector3(0, 0, s), c);
 
 		/// A flat quad on a plane of constant x, facing s
 		public static void QuadX(PrismWriter w, float z0, float z1, float y0, float y1, float x, int s, Color c) =>
-			w.Polygon(new[] { V(x, y0, z0), V(x, y0, z1), V(x, y1, z1), V(x, y1, z0) }, new Vector3(s, 0, 0), c);
+			FormMesh.Poly(w, new[] { V(x, y0, z0), V(x, y0, z1), V(x, y1, z1), V(x, y1, z0) }, new Vector3(s, 0, 0), c);
 
 		/// A flat quad on a plane of constant y, facing s (+1 up)
 		public static void QuadY(PrismWriter w, float x0, float x1, float z0, float z1, float y, int s, Color c) =>
-			w.Polygon(new[] { V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1) }, new Vector3(0, s, 0), c);
+			FormMesh.Poly(w, new[] { V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1) }, new Vector3(0, s, 0), c);
 
 		/// A flat outline that may be concave (a stepped gable), ear-clipped, facing the way given
 		public static void Fill(PrismWriter w, List<Vector3> points, Vector3 facing, Color c)
@@ -64,7 +64,7 @@ namespace Heliopause.GeometryNodes
 					face.Add(temp.Positions[temp.Corner(f, i)]);
 				}
 
-				w.Polygon(face, facing, c);
+				FormMesh.Poly(w, face, facing, c);
 			}
 		}
 
@@ -75,6 +75,8 @@ namespace Heliopause.GeometryNodes
 			{
 				return;
 			}
+
+			FormMesh.Begin(w);
 			if ((sides & BoxSides.Front) != 0)
 			{
 				QuadZ(w, min.x, max.x, min.y, max.y, max.z, 1, c);
@@ -99,6 +101,8 @@ namespace Heliopause.GeometryNodes
 			{
 				QuadY(w, min.x, max.x, min.z, max.z, min.y, -1, c);
 			}
+
+			FormMesh.End(w);
 		}
 
 		public static void Box(PrismWriter w, float x0, float x1, float y0, float y1, float z0, float z1, Color c, BoxSides sides = BoxSides.Standing, Color? top = null) =>
@@ -132,7 +136,7 @@ namespace Heliopause.GeometryNodes
 				pts.Add(V(cx + Mathf.Cos(a) * r, y0 + spring + Mathf.Sin(a) * r, z));
 			}
 
-			w.Polygon(pts, new Vector3(0, 0, s), c);
+			FormMesh.Poly(w, pts, new Vector3(0, 0, s), c);
 		}
 
 		/// A roof over an eave rectangle (half sizes hx, hz about cx, cz, at height yEave) rising to a ridge along x of
@@ -140,37 +144,43 @@ namespace Heliopause.GeometryNodes
 		/// ends are written in end colour when they are vertical, and a flat soffit closes the underside.
 		public static void RoofX(PrismWriter w, float cx, float cz, float hx, float hz, float yEave, float yRidge, float rl, Color slope, Color end, bool soffit = true)
 		{
+			FormMesh.Begin(w);
 			rl = Mathf.Clamp(rl, 0, hx);
 			float rise = yRidge - yEave;
 			Vector3 a = V(cx - hx, yEave, cz + hz), b = V(cx + hx, yEave, cz + hz), c = V(cx + hx, yEave, cz - hz), d = V(cx - hx, yEave, cz - hz);
 			Vector3 rf0 = V(cx - rl, yRidge, cz), rf1 = V(cx + rl, yRidge, cz);
-			w.Polygon(new[] { a, b, rf1, rf0 }, new Vector3(0, hz, rise), slope);
-			w.Polygon(new[] { c, d, rf0, rf1 }, new Vector3(0, hz, -rise), slope);
+			FormMesh.Poly(w, new[] { a, b, rf1, rf0 }, new Vector3(0, hz, rise), slope);
+			FormMesh.Poly(w, new[] { c, d, rf0, rf1 }, new Vector3(0, hz, -rise), slope);
 			bool hip = hx > rl + 1e-3f;
 			Color endC = hip ? slope : end;
 			float lean = hip ? (hx - rl) / Mathf.Max(0.01f, rise) : 0;
-			w.Polygon(new[] { d, a, rf0 }, new Vector3(-1, lean, 0), endC);
-			w.Polygon(new[] { b, c, rf1 }, new Vector3(1, lean, 0), endC);
+			FormMesh.Poly(w, new[] { d, a, rf0 }, new Vector3(-1, lean, 0), endC);
+			FormMesh.Poly(w, new[] { b, c, rf1 }, new Vector3(1, lean, 0), endC);
 			if (soffit)
 			{
-				w.Polygon(new[] { d, c, b, a }, Vector3.down, end);
+				FormMesh.Poly(w, new[] { d, c, b, a }, Vector3.down, end);
 			}
+
+			FormMesh.End(w);
 		}
 
 		/// A roof whose ridge runs along z (a gable facing front): the same with x and z swapped
 		public static void RoofZ(PrismWriter w, float cx, float cz, float hx, float hz, float yEave, float yRidge, Color slope, Color end, bool soffit = true)
 		{
+			FormMesh.Begin(w);
 			float rise = yRidge - yEave;
 			Vector3 a = V(cx - hx, yEave, cz + hz), b = V(cx + hx, yEave, cz + hz), c = V(cx + hx, yEave, cz - hz), d = V(cx - hx, yEave, cz - hz);
 			Vector3 f = V(cx, yRidge, cz + hz), r = V(cx, yRidge, cz - hz);
-			w.Polygon(new[] { d, a, f, r }, new Vector3(-rise, hx, 0), slope);
-			w.Polygon(new[] { b, c, r, f }, new Vector3(rise, hx, 0), slope);
-			w.Polygon(new[] { a, b, f }, Vector3.forward, end);
-			w.Polygon(new[] { c, d, r }, Vector3.back, end);
+			FormMesh.Poly(w, new[] { d, a, f, r }, new Vector3(-rise, hx, 0), slope);
+			FormMesh.Poly(w, new[] { b, c, r, f }, new Vector3(rise, hx, 0), slope);
+			FormMesh.Poly(w, new[] { a, b, f }, Vector3.forward, end);
+			FormMesh.Poly(w, new[] { c, d, r }, Vector3.back, end);
 			if (soffit)
 			{
-				w.Polygon(new[] { d, c, b, a }, Vector3.down, end);
+				FormMesh.Poly(w, new[] { d, c, b, a }, Vector3.down, end);
 			}
+
+			FormMesh.End(w);
 		}
 
 		/// A solar panel laid on a roof slope given by four of its corners, lifted 4 cm along its normal
@@ -183,7 +193,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			Vector3 lift = n * 0.04f;
-			w.Polygon(new[] { p0 + lift, p1 + lift, p2 + lift, p3 + lift }, n, c);
+			FormMesh.Poly(w, new[] { p0 + lift, p1 + lift, p2 + lift, p3 + lift }, n, c);
 		}
 
 		/// A chimney stack with a cap
@@ -197,6 +207,7 @@ namespace Heliopause.GeometryNodes
 		/// them is not a row of identical lumps.
 		public static void Shrub(PrismWriter w, Vector3 at, float radius, float height, Color c, int seed)
 		{
+			FormMesh.Begin(w);
 			const int n = 6;
 			Vector3[] low = new Vector3[n];
 			Vector3[] mid = new Vector3[n];
@@ -215,10 +226,12 @@ namespace Heliopause.GeometryNodes
 				int j = (i + 1) % n;
 				Color shade = Tone(c, 0.88f + 0.12f * ((i + seed) % 3) / 2f);
 				Vector3 mouth = (low[i] + low[j] + mid[i] + mid[j]) / 4 - at;
-				w.Polygon(new[] { low[i], low[j], mid[j], mid[i] }, new Vector3(mouth.x, 0.2f, mouth.z), shade);
+				FormMesh.Poly(w, new[] { low[i], low[j], mid[j], mid[i] }, new Vector3(mouth.x, 0.2f, mouth.z), shade);
 				Vector3 crown = (mid[i] + mid[j] + apex) / 3 - at;
-				w.Polygon(new[] { mid[i], mid[j], apex }, new Vector3(crown.x, 1, crown.z), Tone(c, 1.08f));
+				FormMesh.Poly(w, new[] { mid[i], mid[j], apex }, new Vector3(crown.x, 1, crown.z), Tone(c, 1.08f));
 			}
+
+			FormMesh.End(w);
 		}
 
 		/// A colour scaled lighter or darker, opaque

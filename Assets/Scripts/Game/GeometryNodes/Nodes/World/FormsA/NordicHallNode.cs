@@ -48,8 +48,7 @@ namespace Heliopause.GeometryNodes
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 2);
 			PrismWriter w = new PrismWriter();
 			Build(w, width, depth, storeys, ctx.Int("Seed"));
-			w.CloseHoles();
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Eave", EaveFor(storeys));
 		}
 
@@ -96,9 +95,9 @@ namespace Heliopause.GeometryNodes
 			Vector3 a = new Vector3(px - pw - 0.15f, ph, zFront), b = new Vector3(px - pw - 0.15f, ph, depth / 2);
 			Vector3 c = new Vector3(px + pw + 0.15f, ph, depth / 2), d = new Vector3(px + pw + 0.15f, ph, zFront);
 			Vector3 r0 = new Vector3(px, ridge, zFront), r1 = new Vector3(px, ridge, depth / 2);
-			w.Polygon(new[] { a, b, r1, r0 }, new Vector3(-1, 1, 0), Turf);
-			w.Polygon(new[] { d, c, r1, r0 }, new Vector3(1, 1, 0), Turf);
-			w.Polygon(new[] { new Vector3(px - pw, ph, front), new Vector3(px + pw, ph, front), new Vector3(px, ridge, front) }, Vector3.forward, Cladding);
+			FormMesh.Poly(w, new[] { a, b, r1, r0 }, new Vector3(-1, 1, 0), Turf);
+			FormMesh.Poly(w, new[] { d, c, r1, r0 }, new Vector3(1, 1, 0), Turf);
+			FormMesh.Poly(w, new[] { new Vector3(px - pw, ph, front), new Vector3(px + pw, ph, front), new Vector3(px, ridge, front) }, Vector3.forward, Cladding);
 
 			// A steel flue through the roof near the ridge, on the porch's far side
 			float halfSpan = (depth - FrontReserve) / 2 + RoofOverhang;

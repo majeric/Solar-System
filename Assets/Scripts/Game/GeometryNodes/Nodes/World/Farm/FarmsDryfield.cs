@@ -206,7 +206,7 @@ namespace Heliopause.GeometryNodes
 				Vector3 p = V(x + Mathf.Cos(a0) * half, spring + Mathf.Sin(a0) * rise, 0), q = V(x + Mathf.Cos(a1) * half, spring + Mathf.Sin(a1) * rise, 0);
 				Vector3 normal = new Vector3((p.x + q.x) / 2 - x, ((p.y + q.y) / 2 - spring) * half / rise, 0);
 				Color shade = Tone(FormKit.Sand, 0.96f + 0.08f * Hash(seed, k));
-				w.Polygon(new[] { p + Vector3.forward * front, p + Vector3.forward * back, q + Vector3.forward * back, q + Vector3.forward * front }, normal, shade);
+				FormMesh.Poly(w, new[] { p + Vector3.forward * front, p + Vector3.forward * back, q + Vector3.forward * back, q + Vector3.forward * front }, normal, shade);
 			}
 
 			foreach (float end in new[] { back, front })
@@ -218,7 +218,7 @@ namespace Heliopause.GeometryNodes
 					face.Add(V(x + Mathf.Cos(a) * half, spring + Mathf.Sin(a) * rise, end));
 				}
 
-				w.Polygon(face, new Vector3(0, 0, end), Lime);
+				FormMesh.Poly(w, face, new Vector3(0, 0, end), Lime);
 			}
 		}
 

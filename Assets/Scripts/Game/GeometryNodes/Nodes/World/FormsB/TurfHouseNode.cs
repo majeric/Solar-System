@@ -48,8 +48,8 @@ namespace Heliopause.GeometryNodes
 
 			// The gable ends, up to the underside of the roof: timber above a stone floor, stone if there is only one
 			Color gableColour = storeys > 1 ? timber : Stone;
-			wall.Polygon(new[] { V(ux, hu, -ez), V(ux, hu, ez), V(ux, ridgeBottom, 0) }, Vector3.right, gableColour);
-			wall.Polygon(new[] { V(-ux, hu, ez), V(-ux, hu, -ez), V(-ux, ridgeBottom, 0) }, Vector3.left, gableColour);
+			FormMesh.Poly(wall, new[] { V(ux, hu, -ez), V(ux, hu, ez), V(ux, ridgeBottom, 0) }, Vector3.right, gableColour);
+			FormMesh.Poly(wall, new[] { V(-ux, hu, ez), V(-ux, hu, -ez), V(-ux, ridgeBottom, 0) }, Vector3.left, gableColour);
 
 			Roof(parts.Roof, f, hx, hz, eaveBottom, ridgeBottom, ridgeTop, ux);
 			Details(parts.Details, f, storeys, ux, uz, sz, hz, hu, ridgeBottom, timber);
@@ -70,15 +70,15 @@ namespace Heliopause.GeometryNodes
 					float x1 = Mathf.Lerp(-hx, hx, (i + 1) / (float)strips);
 					float shade = 0.9f + 0.2f * f.Rnd(100 + i * 2 + side);
 					Color turf = new Color(0.28f * shade, 0.46f * (0.95f + 0.1f * f.Rnd(200 + i)), 0.20f * shade);
-					roof.Polygon(new[] { V(x0, eaveTop, sz * hz), V(x1, eaveTop, sz * hz), V(x1, ridgeTop, 0), V(x0, ridgeTop, 0) }, new Vector3(0, 1, sz * Slope), turf);
+					FormMesh.Poly(roof, new[] { V(x0, eaveTop, sz * hz), V(x1, eaveTop, sz * hz), V(x1, ridgeTop, 0), V(x0, ridgeTop, 0) }, new Vector3(0, 1, sz * Slope), turf);
 				}
 
 				// Underside, the fascia at the eave and the bargeboards at both ends
-				roof.Polygon(new[] { V(-hx, eaveBottom, sz * hz), V(hx, eaveBottom, sz * hz), V(hx, ridgeBottom, 0), V(-hx, ridgeBottom, 0) }, new Vector3(0, -1, -sz * Slope), DarkWood);
+				FormMesh.Poly(roof, new[] { V(-hx, eaveBottom, sz * hz), V(hx, eaveBottom, sz * hz), V(hx, ridgeBottom, 0), V(-hx, ridgeBottom, 0) }, new Vector3(0, -1, -sz * Slope), DarkWood);
 				QuadZ(roof, -hx, hx, eaveBottom, eaveTop, sz * hz, (int)sz, Wood);
 				foreach (int end in new[] { -1, 1 })
 				{
-					roof.Polygon(new[] { V(end * hx, ridgeBottom, 0), V(end * hx, ridgeTop, 0), V(end * hx, eaveTop, sz * hz), V(end * hx, eaveBottom, sz * hz) }, new Vector3(end, 0, 0), Wood);
+					FormMesh.Poly(roof, new[] { V(end * hx, ridgeBottom, 0), V(end * hx, ridgeTop, 0), V(end * hx, eaveTop, sz * hz), V(end * hx, eaveBottom, sz * hz) }, new Vector3(end, 0, 0), Wood);
 				}
 			}
 

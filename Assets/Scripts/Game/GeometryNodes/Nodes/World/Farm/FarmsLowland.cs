@@ -244,7 +244,7 @@ namespace Heliopause.GeometryNodes
 			foreach (int end in new[] { -1, 1 })
 			{
 				float z = end * (wz - 0.4f);
-				parts.Walls.Polygon(new[] { V(-wx, Wall - 0.5f, z), V(wx, Wall - 0.5f, z), V(0, Wall - 0.5f + wx * slope, z) }, new Vector3(0, 0, end), DarkWood);
+				FormMesh.Poly(parts.Walls, new[] { V(-wx, Wall - 0.5f, z), V(wx, Wall - 0.5f, z), V(0, Wall - 0.5f + wx * slope, z) }, new Vector3(0, 0, end), DarkWood);
 				Gable(parts.Details, f, wx, slope, z, end);
 			}
 
@@ -257,7 +257,7 @@ namespace Heliopause.GeometryNodes
 				{
 					float a = k / (float)strips, b = (k + 1) / (float)strips;
 					Color thatch = Tone(OldThatch, 0.94f + 0.14f * f.Rnd(40 + k + side));
-					parts.Roof.Polygon(new[] { Vector3.Lerp(eaveOut, ridge, a), Vector3.Lerp(eaveBack, ridgeBack, a), Vector3.Lerp(eaveBack, ridgeBack, b), Vector3.Lerp(eaveOut, ridge, b) }, new Vector3(side * slope, 1, 0), thatch);
+					FormMesh.Poly(parts.Roof, new[] { Vector3.Lerp(eaveOut, ridge, a), Vector3.Lerp(eaveBack, ridgeBack, a), Vector3.Lerp(eaveBack, ridgeBack, b), Vector3.Lerp(eaveOut, ridge, b) }, new Vector3(side * slope, 1, 0), thatch);
 				}
 
 				foreach (int end in new[] { -1, 1 })
@@ -265,10 +265,10 @@ namespace Heliopause.GeometryNodes
 					float z = end * hz;
 					Vector3 inner = V(side * (hx - Thick), Wall - 0.5f, z);
 					Vector3 top = V(0, Wall - 0.5f + rise - Thick * slope, z);
-					parts.Roof.Polygon(new[] { V(side * hx, Wall - 0.5f, z), V(0, Wall - 0.5f + rise, z), top, inner }, new Vector3(0, 0, end), Tone(OldThatch, 0.7f));
+					FormMesh.Poly(parts.Roof, new[] { V(side * hx, Wall - 0.5f, z), V(0, Wall - 0.5f + rise, z), top, inner }, new Vector3(0, 0, end), Tone(OldThatch, 0.7f));
 				}
 
-				parts.Roof.Polygon(new[] { V(side * hx, Wall - 0.5f, hz), V(side * hx, Wall - 0.5f, -hz), V(side * (hx - Thick), Wall - 0.5f, -hz), V(side * (hx - Thick), Wall - 0.5f, hz) }, Vector3.down, Tone(OldThatch, 0.55f));
+				FormMesh.Poly(parts.Roof, new[] { V(side * hx, Wall - 0.5f, hz), V(side * hx, Wall - 0.5f, -hz), V(side * (hx - Thick), Wall - 0.5f, -hz), V(side * (hx - Thick), Wall - 0.5f, hz) }, Vector3.down, Tone(OldThatch, 0.55f));
 			}
 
 			float crest = Wall - 0.5f + rise;

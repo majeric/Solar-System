@@ -27,19 +27,22 @@ namespace Heliopause.GeometryNodes
 		/// A box between two corners; the bottom is left out unless asked for (forms stand on the ground)
 		public static void Box(PrismWriter w, Vector3 min, Vector3 max, Color colour, bool bottom = false)
 		{
+			FormMesh.Begin(w);
 			Vector3 a = new Vector3(min.x, min.y, min.z), b = new Vector3(max.x, min.y, min.z);
 			Vector3 c = new Vector3(max.x, min.y, max.z), d = new Vector3(min.x, min.y, max.z);
 			Vector3 e = new Vector3(min.x, max.y, min.z), f = new Vector3(max.x, max.y, min.z);
 			Vector3 g = new Vector3(max.x, max.y, max.z), h = new Vector3(min.x, max.y, max.z);
-			w.Polygon(new[] { e, f, g, h }, Vector3.up, colour);
-			w.Polygon(new[] { d, c, g, h }, Vector3.forward, colour);
-			w.Polygon(new[] { a, b, f, e }, Vector3.back, colour);
-			w.Polygon(new[] { a, d, h, e }, Vector3.left, colour);
-			w.Polygon(new[] { b, c, g, f }, Vector3.right, colour);
+			FormMesh.Poly(w, new[] { e, f, g, h }, Vector3.up, colour);
+			FormMesh.Poly(w, new[] { d, c, g, h }, Vector3.forward, colour);
+			FormMesh.Poly(w, new[] { a, b, f, e }, Vector3.back, colour);
+			FormMesh.Poly(w, new[] { a, d, h, e }, Vector3.left, colour);
+			FormMesh.Poly(w, new[] { b, c, g, f }, Vector3.right, colour);
 			if (bottom)
 			{
-				w.Polygon(new[] { a, b, c, d }, Vector3.down, colour);
+				FormMesh.Poly(w, new[] { a, b, c, d }, Vector3.down, colour);
 			}
+
+			FormMesh.End(w);
 		}
 
 		public static void BoxAt(PrismWriter w, Vector3 centre, Vector3 size, Color colour, bool bottom = false)
@@ -52,16 +55,18 @@ namespace Heliopause.GeometryNodes
 		/// the wall). Windows, doors, pilasters and vanes are these.
 		public static void WallBox(PrismWriter w, Vector3 origin, Vector3 outward, float width, float height, float depth, Color colour, float lift = 0)
 		{
+			FormMesh.Begin(w);
 			Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
 			Vector3 o = origin + Vector3.up * lift;
 			Vector3 p00 = o - right * width / 2, p10 = o + right * width / 2;
 			Vector3 p01 = p00 + Vector3.up * height, p11 = p10 + Vector3.up * height;
 			Vector3 d = outward * depth;
-			w.Polygon(new[] { p00 + d, p10 + d, p11 + d, p01 + d }, outward, colour);
-			w.Polygon(new[] { p01, p11, p11 + d, p01 + d }, Vector3.up, colour);
-			w.Polygon(new[] { p00, p10, p10 + d, p00 + d }, Vector3.down, colour);
-			w.Polygon(new[] { p00, p01, p01 + d, p00 + d }, -right, colour);
-			w.Polygon(new[] { p10, p11, p11 + d, p10 + d }, right, colour);
+			FormMesh.Poly(w, new[] { p00 + d, p10 + d, p11 + d, p01 + d }, outward, colour);
+			FormMesh.Poly(w, new[] { p01, p11, p11 + d, p01 + d }, Vector3.up, colour);
+			FormMesh.Poly(w, new[] { p00, p10, p10 + d, p00 + d }, Vector3.down, colour);
+			FormMesh.Poly(w, new[] { p00, p01, p01 + d, p00 + d }, -right, colour);
+			FormMesh.Poly(w, new[] { p10, p11, p11 + d, p10 + d }, right, colour);
+			FormMesh.End(w);
 		}
 
 		/// A flat quad on a wall (glass, a dark opening), standing off the surface by depth
@@ -69,7 +74,7 @@ namespace Heliopause.GeometryNodes
 		{
 			Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
 			Vector3 o = origin + Vector3.up * lift + outward * depth;
-			w.Polygon(new[] { o - right * width / 2, o + right * width / 2, o + right * width / 2 + Vector3.up * height, o - right * width / 2 + Vector3.up * height }, outward, colour);
+			FormMesh.Poly(w, new[] { o - right * width / 2, o + right * width / 2, o + right * width / 2 + Vector3.up * height, o - right * width / 2 + Vector3.up * height }, outward, colour);
 		}
 
 		/// A window: a frame box standing off the wall with a dark or glazed pane on its face
@@ -87,6 +92,7 @@ namespace Heliopause.GeometryNodes
 				rTop = radius;
 			}
 
+			FormMesh.Begin(w);
 			Vector3 up = Vector3.up * height;
 			List<Vector3> top = new List<Vector3>(sides);
 			for (int k = 0; k < sides; k++)
@@ -94,19 +100,22 @@ namespace Heliopause.GeometryNodes
 				float a0 = Mathf.PI * 2 * k / sides, a1 = Mathf.PI * 2 * (k + 1) / sides;
 				Vector3 d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
 				Vector3 mid = (d0 + d1).normalized;
-				w.Polygon(new[] { baseCentre + d0 * radius, baseCentre + d1 * radius, baseCentre + up + d1 * rTop, baseCentre + up + d0 * rTop }, mid, colour);
+				FormMesh.Poly(w, new[] { baseCentre + d0 * radius, baseCentre + d1 * radius, baseCentre + up + d1 * rTop, baseCentre + up + d0 * rTop }, mid, colour);
 				top.Add(baseCentre + up + d0 * rTop);
 			}
 
 			if (cap && rTop > 0.001f)
 			{
-				w.Polygon(top, Vector3.up, colour);
+				FormMesh.Poly(w, top, Vector3.up, colour);
 			}
+
+			FormMesh.End(w);
 		}
 
 		/// A rough ball of foliage or a bush: an icosahedron with its points nudged by a seeded jitter
 		public static void Blob(PrismWriter w, Vector3 centre, Vector3 radii, Color colour, int seed)
 		{
+			FormMesh.Begin(w);
 			float t = (1 + Mathf.Sqrt(5)) / 2;
 			Vector3[] v =
 			{
@@ -127,8 +136,10 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < f.Length; i += 3)
 			{
 				Vector3 c = (v[f[i]] + v[f[i + 1]] + v[f[i + 2]]) / 3;
-				w.Polygon(new[] { v[f[i]], v[f[i + 1]], v[f[i + 2]] }, c - centre, colour);
+				FormMesh.Poly(w, new[] { v[f[i]], v[f[i + 1]], v[f[i + 2]] }, c - centre, colour);
 			}
+
+			FormMesh.End(w);
 		}
 
 		/// A hash in 0..1 from a seed and a counter, the same everywhere
@@ -154,7 +165,7 @@ namespace Heliopause.GeometryNodes
 				pts.Add(o + right * Mathf.Cos(a) * width / 2 + Vector3.up * (springing + Mathf.Sin(a) * rise));
 			}
 
-			w.Polygon(pts, outward, colour);
+			FormMesh.Poly(w, pts, outward, colour);
 		}
 	}
 }

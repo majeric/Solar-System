@@ -34,8 +34,7 @@ namespace Heliopause.GeometryNodes
 			PrismWriter w = new PrismWriter();
 			PointCloud lamps = new PointCloud();
 			Build(w, lamps, width, depth, storeys, ctx.Int("Seed"));
-			w.CloseHoles();
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Lamps", new Geometry { Points = lamps });
 		}
 
@@ -75,11 +74,11 @@ namespace Heliopause.GeometryNodes
 					Vector3 mid = (d0 + d1).normalized;
 					Vector3 b0 = centre + d0 * r + Vector3.up * Plinth, b1 = centre + d1 * r + Vector3.up * Plinth;
 					Vector3 up = Vector3.up * DrumHeight;
-					w.Polygon(new[] { b0, b1, b1 + up, b0 + up }, mid, FormKit.Lime);
+					FormMesh.Poly(w, new[] { b0, b1, b1 + up, b0 + up }, mid, FormKit.Lime);
 					Vector3 m = (b0 + b1) / 2 + up / 2;
 					Vector3 s0 = m + (b0 - m) * 0.82f + mid * 0.04f, s1 = m + (b1 - m) * 0.82f + mid * 0.04f;
 					Vector3 s2 = m + (b1 + up - m) * 0.88f + mid * 0.04f, s3 = m + (b0 + up - m) * 0.88f + mid * 0.04f;
-					w.Polygon(new[] { s0, s1, s2, s3 }, mid, FormKit.Glass);
+					FormMesh.Poly(w, new[] { s0, s1, s2, s3 }, mid, FormKit.Glass);
 				}
 			}
 
@@ -90,7 +89,7 @@ namespace Heliopause.GeometryNodes
 				floor.Add(centre + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (r - 0.05f) + Vector3.up * (ph + 0.02f));
 			}
 
-			w.Polygon(floor, Vector3.up, Soil);
+			FormMesh.Poly(w, floor, Vector3.up, Soil);
 
 			// The dome: a frame triangle with a pane set in it, for every cell above the equator
 			int frequency = r < 4.5f ? 2 : 3;
@@ -106,10 +105,10 @@ namespace Heliopause.GeometryNodes
 				pa.y = Mathf.Max(pa.y, ph);
 				pb.y = Mathf.Max(pb.y, ph);
 				pc.y = Mathf.Max(pc.y, ph);
-				w.Polygon(new[] { pa, pb, pc }, mid, FormKit.Lime);
+				FormMesh.Poly(w, new[] { pa, pb, pc }, mid, FormKit.Lime);
 				Vector3 m = (pa + pb + pc) / 3;
 				Vector3 lift = mid.normalized * 0.05f;
-				w.Polygon(new[] { m + (pa - m) * 0.82f + lift, m + (pb - m) * 0.82f + lift, m + (pc - m) * 0.82f + lift }, mid, FormKit.Glass);
+				FormMesh.Poly(w, new[] { m + (pa - m) * 0.82f + lift, m + (pb - m) * 0.82f + lift, m + (pc - m) * 0.82f + lift }, mid, FormKit.Glass);
 			}
 
 			// The entry: a white box on the front with a glass door and a solar roof
@@ -117,12 +116,12 @@ namespace Heliopause.GeometryNodes
 			FormKit.Box(w, front + new Vector3(-1.1f, 0, 0), front + new Vector3(1.1f, 2.7f, 1.35f), FormKit.Lime);
 			FormKit.WallBox(w, front + new Vector3(0, 0, 1.35f), Vector3.forward, 1.2f, 2.1f, 0.08f, FormKit.DarkTimber);
 			FormKit.WallQuad(w, front + new Vector3(0, 0, 1.35f), Vector3.forward, 0.95f, 1.95f, 0.092f, FormKit.Glass);
-			w.Polygon(new[]
+			FormMesh.Poly(w, new[]
 			{
 				front + new Vector3(-1.2f, 3.0f, 0), front + new Vector3(1.2f, 3.0f, 0),
 				front + new Vector3(1.2f, 2.75f, 1.45f), front + new Vector3(-1.2f, 2.75f, 1.45f),
 			}, Vector3.up, FormKit.Solar);
-			w.Polygon(new[]
+			FormMesh.Poly(w, new[]
 			{
 				front + new Vector3(-1.2f, 3.0f, 0), front + new Vector3(1.2f, 3.0f, 0),
 				front + new Vector3(1.2f, 2.75f, 1.45f), front + new Vector3(-1.2f, 2.75f, 1.45f),

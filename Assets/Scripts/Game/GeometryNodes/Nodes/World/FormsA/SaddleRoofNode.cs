@@ -60,8 +60,7 @@ namespace Heliopause.GeometryNodes
 			float curl = ctx.Float("Curl") > 0 ? ctx.Float("Curl") : AutoCurl(length);
 			PrismWriter w = new PrismWriter();
 			Build(w, length, span, eave, rise, curl, Mathf.Clamp01(ctx.Float("Solar")), ctx.Color("Color"));
-			w.CloseHoles();
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Top", eave + rise + curl);
 		}
 
@@ -91,14 +90,14 @@ namespace Heliopause.GeometryNodes
 					bool ridgeBand = j == Shares.Length - 2 || j == Shares.Length - 1;
 					bool panel = solar > 0.01f && j == zs.Count - 1 - 2 && Mathf.Abs(mid) < solar * length * 0.42f;
 					Color c = ridgeBand ? RidgeTimber : panel ? FormKit.Solar : thatch;
-					w.Polygon(new[] { P(x0, zs[j], 0), P(x1, zs[j], 0), P(x1, zs[j + 1], 0), P(x0, zs[j + 1], 0) }, Vector3.up, c);
-					w.Polygon(new[] { P(x0, zs[j], Thickness), P(x1, zs[j], Thickness), P(x1, zs[j + 1], Thickness), P(x0, zs[j + 1], Thickness) }, Vector3.down, Underside);
+					FormMesh.Poly(w, new[] { P(x0, zs[j], 0), P(x1, zs[j], 0), P(x1, zs[j + 1], 0), P(x0, zs[j + 1], 0) }, Vector3.up, c);
+					FormMesh.Poly(w, new[] { P(x0, zs[j], Thickness), P(x1, zs[j], Thickness), P(x1, zs[j + 1], Thickness), P(x0, zs[j + 1], Thickness) }, Vector3.down, Underside);
 				}
 
 				// Eave fascia on both sides
 				foreach (int j in new[] { 0, zs.Count - 1 })
 				{
-					w.Polygon(new[] { P(x0, zs[j], 0), P(x1, zs[j], 0), P(x1, zs[j], Thickness), P(x0, zs[j], Thickness) }, new Vector3(0, 0, j == 0 ? -1 : 1), Underside);
+					FormMesh.Poly(w, new[] { P(x0, zs[j], 0), P(x1, zs[j], 0), P(x1, zs[j], Thickness), P(x0, zs[j], Thickness) }, new Vector3(0, 0, j == 0 ? -1 : 1), Underside);
 				}
 			}
 
@@ -107,7 +106,7 @@ namespace Heliopause.GeometryNodes
 			{
 				for (int j = 0; j < zs.Count - 1; j++)
 				{
-					w.Polygon(new[] { P(x, zs[j], 0), P(x, zs[j + 1], 0), P(x, zs[j + 1], Thickness), P(x, zs[j], Thickness) }, new Vector3(Mathf.Sign(x), 0, 0), Underside);
+					FormMesh.Poly(w, new[] { P(x, zs[j], 0), P(x, zs[j + 1], 0), P(x, zs[j + 1], Thickness), P(x, zs[j], Thickness) }, new Vector3(Mathf.Sign(x), 0, 0), Underside);
 				}
 			}
 		}
