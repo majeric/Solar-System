@@ -14,7 +14,9 @@ namespace Layout
 	/// The lanes' trees and signposts are drawn the same way: each is a kind added when it is first wanted (AddKit).
 	/// Each camera draws them as it is about to cull (CameraEvents.PreCull), a cell at a time: a cell out of its view or
 	/// reach is passed over whole, the cells in view are merged into a call per kind, and the cells near enough to cast
-	/// go in calls of at most CastSpan, each with its own bounds, so the view and each shadow cascade take or leave each one
+	/// go in calls of at most CastSpan, each with its own bounds, so the view and each shadow cascade take or leave each one.
+	/// A kind whose graph has levels (a farm building's, LodGraphs) draws in each cell the levels its distances reach,
+	/// and the shaders dissolve each tile from one level into the next over the band (_LevelFade)
 	public class LayoutTiles
 	{
 		private const int BatchSize = 1023;
@@ -34,18 +36,40 @@ namespace Layout
 		/// More than a thing stands from its root (m), for a cell's bounds
 		private const float Margin = 40;
 
+		/// Half the band over which one level dissolves into the next (m), in the shaders' dither (_LevelFade)
+		private const float LevelBand = 10;
+
+		/// A kit is drawn in passes: its near, middle and far levels (a graph's Level of Detail node, as LodGraphs makes them),
+		/// then what has no levels, drawn at every distance
+		private const int Passes = 4, Whole = 3;
+
 		private static readonly int AppearId = Shader.PropertyToID("_Appear");
+		private static readonly int LevelFadeId = Shader.PropertyToID("_LevelFade");
 
 		/// Those asked to draw this frame, which each camera then draws
 		private static readonly List<LayoutTiles> Live = new List<LayoutTiles>();
 
 		private class Kit
 		{
-			/// Each mesh with its material, or null for the default (the lanes' trees, the tiles, the town kit)
-			public readonly List<(Mesh mesh, Material material)> meshes = new List<(Mesh, Material)>();
-			public readonly List<(Mesh mesh, Matrix4x4 local)> copies = new List<(Mesh, Matrix4x4)>();
+			/// Each pass's meshes with their materials, or null for the default (the lanes' trees, the tiles, the town kit)
+			public readonly List<(Mesh mesh, Material material)>[] meshes =
+			{
+				new List<(Mesh, Material)>(), new List<(Mesh, Material)>(), new List<(Mesh, Material)>(), new List<(Mesh, Material)>(),
+			};
+
+			/// Each shared part's mesh for each pass (null where it has none), and its place in the tile
+			public readonly List<(Mesh[] passes, Matrix4x4 local)> copies = new List<(Mesh[], Matrix4x4)>();
+
 			public GameObject colliders;
 			public bool shadows = true;
+
+			/// Where its levels change (Has false for a kit without), and for each pass whether it draws anything, from how
+			/// far to how far (m), and the shaders' fade for it (a block only for the levels)
+			public LodDistances lod;
+			public readonly bool[] drawn = new bool[Passes];
+			public readonly float[] starts = new float[Passes], ends = new float[Passes];
+			public readonly Vector4[] fadeAt = new Vector4[Passes];
+			public readonly MaterialPropertyBlock[] fades = new MaterialPropertyBlock[Passes];
 
 			/// Its tiles, a group to each cell
 			public readonly List<Group> groups = new List<Group>();
@@ -85,7 +109,7 @@ namespace Layout
 		private bool listed;
 		private int calls, drawn;
 
-		/// Last frame's instanced draws and tiles drawn, for the main camera
+		/// Last frame's instanced draws and tiles drawn, for the main camera (a tile in two levels at once counts twice)
 		public int DrawCalls { get; private set; }
 		public int Drawn { get; private set; }
 
@@ -136,11 +160,21 @@ namespace Layout
 			}
 			foreach (GeometryOutput.Instance copy in output.Instances)
 			{
-				if (copy.Mesh)
+				if (!copy.HasMesh)
 				{
-					kit.copies.Add((copy.Mesh, copy.Transform));
+					continue;
+				}
+				if (copy.Lod.Has)
+				{
+					kit.lod = copy.Lod;
+					kit.copies.Add((new[] { copy.Mesh, copy.Middle, copy.Far, null }, copy.Transform));
+				}
+				else
+				{
+					kit.copies.Add((new[] { null, null, null, copy.Mesh }, copy.Transform));
 				}
 			}
+			Ready(kit);
 			if (output.Colliders.Count > 0)
 			{
 				kit.colliders = new GameObject(name + " Colliders") { layer = layer };
@@ -154,17 +188,72 @@ namespace Layout
 			}
 		}
 
-		/// The near level only: the further levels of a graph that has them would draw on top of it
+		/// Each part into its level's pass, or the pass drawn at every distance
 		private static void AddMeshes(Kit kit, List<GeometryOutput.MeshPart> parts, Material[] slots)
 		{
 			foreach (GeometryOutput.MeshPart part in parts)
 			{
-				if (part.Level == 0)
+				if (part.Lod.Has)
 				{
-					kit.meshes.Add((part.Mesh, slots != null && part.Material >= 0 && part.Material < slots.Length ? slots[part.Material] : null));
+					kit.lod = part.Lod;
+				}
+				kit.meshes[part.Lod.Has ? part.Level : Whole].Add((part.Mesh, slots != null && part.Material >= 0 && part.Material < slots.Length ? slots[part.Material] : null));
+			}
+		}
+
+		/// Which passes a kit draws, where, and their fades
+		private static void Ready(Kit kit)
+		{
+			for (int pass = 0; pass < Passes; pass++)
+			{
+				bool any = kit.meshes[pass].Count > 0;
+				foreach ((Mesh[] passes, Matrix4x4 _) in kit.copies)
+				{
+					any |= passes[pass] != null;
+				}
+				kit.drawn[pass] = any && Range(kit, pass, out kit.starts[pass], out kit.ends[pass]);
+				if (kit.drawn[pass] && pass != Whole)
+				{
+					float start = kit.starts[pass], end = kit.ends[pass];
+					bool fadesIn = start > 0, fadesOut = !float.IsPositiveInfinity(end);
+					kit.fadeAt[pass] = new Vector4(fadesIn ? start - LevelBand : 0, fadesIn ? start + LevelBand : 0, fadesOut ? end - LevelBand : 0, fadesOut ? end + LevelBand : 0);
+					kit.fades[pass] = new MaterialPropertyBlock();
+					kit.fades[pass].SetVector(LevelFadeId, kit.fadeAt[pass]);
 				}
 			}
 		}
+
+		/// From how far to how far a pass is drawn (m); false for a level the kit hasn't. A distance of 0 is never, as LodGraphs has it
+		private static bool Range(Kit kit, int pass, out float start, out float end)
+		{
+			start = 0;
+			end = float.PositiveInfinity;
+			if (pass == Whole)
+			{
+				return true;
+			}
+			if (!kit.lod.Has)
+			{
+				return false;
+			}
+			float middle = kit.lod.middle, far = kit.lod.far, cull = kit.lod.cull;
+			switch (pass)
+			{
+				case 0:
+					end = First(middle, far, cull);
+					return true;
+				case 1:
+					start = middle;
+					end = First(far, cull, 0);
+					return middle > 0;
+				default:
+					start = far;
+					end = First(cull, 0, 0);
+					return far > 0;
+			}
+		}
+
+		private static float First(float a, float b, float c) => a > 0 ? a : b > 0 ? b : c > 0 ? c : float.PositiveInfinity;
 
 		/// A kind's collider template, or null
 		public GameObject Colliders(int kind) => kind < kits.Count ? kits[kind].colliders : null;
@@ -292,52 +381,63 @@ namespace Layout
 			};
 			foreach (Kit kit in kits)
 			{
-				if (kit.meshes.Count == 0 && kit.copies.Count == 0)
+				for (int pass = 0; pass < Passes; pass++)
 				{
-					continue;
-				}
-				int casts = 0, others = 0;
-				Bounds castBounds = default, plainBounds = default;
-				foreach (Group group in kit.groups)
-				{
-					if (hidden.Contains(group.cell))
+					if (kit.drawn[pass])
 					{
-						continue;
-					}
-					Vector3 centre = bodyToWorld.MultiplyPoint3x4(group.centre);
-					float near = Vector3.Distance(centre, eye) - group.radius;
-					if (near > DrawReach)
-					{
-						continue;
-					}
-					Bounds bounds = new Bounds(centre, Vector3.one * (2 * group.radius));
-					if (kit.shadows && near < CastReach)
-					{
-						// (out of view too: its shadow may fall in it)
-						if (casts > 0 && Span(castBounds, bounds) > CastSpan)
-						{
-							Flush(kit, solid, casting, casts);
-							casts = 0;
-						}
-						castBounds = casts == 0 ? bounds : Union(castBounds, bounds);
-						solid.worldBounds = castBounds;
-						casts = Gather(kit, group, eye, solid, casting, casts);
-					}
-					else if (InView(centre, group.radius))
-					{
-						plainBounds = others == 0 ? bounds : Union(plainBounds, bounds);
-						unshadowed.worldBounds = plainBounds;
-						others = Gather(kit, group, eye, unshadowed, plain, others);
+						solid.matProps = unshadowed.matProps = kit.fades[pass];
+						DrawPass(kit, pass, eye, solid, unshadowed);
 					}
 				}
-				Flush(kit, solid, casting, casts);
-				Flush(kit, unshadowed, plain, others);
 			}
 			if (cam == Camera.main)
 			{
 				DrawCalls = calls;
 				Drawn = drawn;
 			}
+		}
+
+		/// A kit's level, or what it has without levels, in the cells whose distances reach it: a cell straddling a change
+		/// draws both levels there, and the shaders give each tile one or the other by its own distance
+		private void DrawPass(Kit kit, int pass, Vector3 eye, RenderParams solid, RenderParams unshadowed)
+		{
+			float from = kit.starts[pass] - LevelBand, to = kit.ends[pass] + LevelBand;
+			int casts = 0, others = 0;
+			Bounds castBounds = default, plainBounds = default;
+			foreach (Group group in kit.groups)
+			{
+				if (hidden.Contains(group.cell))
+				{
+					continue;
+				}
+				Vector3 centre = bodyToWorld.MultiplyPoint3x4(group.centre);
+				float distance = Vector3.Distance(centre, eye), near = distance - group.radius;
+				if (near > DrawReach || near > to || distance + group.radius < from)
+				{
+					continue;
+				}
+				Bounds bounds = new Bounds(centre, Vector3.one * (2 * group.radius));
+				if (kit.shadows && near < CastReach)
+				{
+					// (out of view too: its shadow may fall in it)
+					if (casts > 0 && Span(castBounds, bounds) > CastSpan)
+					{
+						Flush(kit, pass, solid, casting, casts);
+						casts = 0;
+					}
+					castBounds = casts == 0 ? bounds : Union(castBounds, bounds);
+					solid.worldBounds = castBounds;
+					casts = Gather(kit, pass, group, eye, solid, casting, casts);
+				}
+				else if (InView(centre, group.radius))
+				{
+					plainBounds = others == 0 ? bounds : Union(plainBounds, bounds);
+					unshadowed.worldBounds = plainBounds;
+					others = Gather(kit, pass, group, eye, unshadowed, plain, others);
+				}
+			}
+			Flush(kit, pass, solid, casting, casts);
+			Flush(kit, pass, unshadowed, plain, others);
 		}
 
 		private bool InView(Vector3 centre, float radius)
@@ -366,7 +466,7 @@ namespace Layout
 
 		/// A cell's tiles added to the call being filled (worlds, count of them so far), drawing it whenever it is full; a tile
 		/// still dissolving in is drawn on its own. Returns the new count
-		private int Gather(Kit kit, Group group, Vector3 eye, RenderParams rp, Matrix4x4[] worlds, int count)
+		private int Gather(Kit kit, int pass, Group group, Vector3 eye, RenderParams rp, Matrix4x4[] worlds, int count)
 		{
 			const float drawSq = DrawReach * DrawReach;
 			foreach (Placed tile in group.tiles)
@@ -380,35 +480,40 @@ namespace Layout
 				float appear = (Time.time - tile.born) / AppearSeconds;
 				if (appear < 1)
 				{
-					Fading(kit, world, rp, appear);
+					Fading(kit, pass, world, rp, appear);
 					continue;
 				}
 				worlds[count++] = world;
 				if (count == BatchSize)
 				{
-					Flush(kit, rp, worlds, count);
+					Flush(kit, pass, rp, worlds, count);
 					count = 0;
 				}
 			}
 			return count;
 		}
 
-		/// One batch of a kind's tiles: its meshes all at once, then each shared part's copies
-		private void Flush(Kit kit, RenderParams rp, Matrix4x4[] worlds, int count)
+		/// One batch of a kind's tiles in one pass: its meshes all at once, then each shared part's copies
+		private void Flush(Kit kit, int pass, RenderParams rp, Matrix4x4[] worlds, int count)
 		{
 			if (count == 0)
 			{
 				return;
 			}
-			foreach ((Mesh mesh, Material material) in kit.meshes)
+			foreach ((Mesh mesh, Material material) in kit.meshes[pass])
 			{
 				Graphics.RenderMeshInstanced(With(rp, material), mesh, 0, worlds, count);
 				calls++;
 			}
 			int filled = 0;
 			Mesh current = null;
-			foreach ((Mesh mesh, Matrix4x4 local) in kit.copies)
+			foreach ((Mesh[] passes, Matrix4x4 local) in kit.copies)
 			{
+				Mesh mesh = passes[pass];
+				if (mesh == null)
+				{
+					continue;
+				}
 				if (mesh != current || filled + count > BatchSize)
 				{
 					if (filled > 0)
@@ -442,20 +547,25 @@ namespace Layout
 		}
 
 		/// A tile still dissolving in, on its own: a property block would take its whole batch with it
-		private void Fading(Kit kit, Matrix4x4 world, RenderParams rp, float appear)
+		private void Fading(Kit kit, int pass, Matrix4x4 world, RenderParams rp, float appear)
 		{
 			block.SetFloat(AppearId, appear);
+			block.SetVector(LevelFadeId, kit.fadeAt[pass]);
 			rp.matProps = block;
-			foreach ((Mesh mesh, Material material) in kit.meshes)
+			foreach ((Mesh mesh, Material material) in kit.meshes[pass])
 			{
 				one[0] = world;
 				Graphics.RenderMeshInstanced(With(rp, material), mesh, 0, one, 1);
 				calls++;
 			}
-			foreach ((Mesh mesh, Matrix4x4 local) in kit.copies)
+			foreach ((Mesh[] passes, Matrix4x4 local) in kit.copies)
 			{
+				if (passes[pass] == null)
+				{
+					continue;
+				}
 				one[0] = world * local;
-				Graphics.RenderMeshInstanced(rp, mesh, 0, one, 1);
+				Graphics.RenderMeshInstanced(rp, passes[pass], 0, one, 1);
 				calls++;
 			}
 		}

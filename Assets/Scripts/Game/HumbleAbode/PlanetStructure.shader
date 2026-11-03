@@ -9,6 +9,7 @@ Shader "HumbleAbode/Structure"
 		_WindowLight ("Window light", Color) = (1.0, 0.78, 0.45, 1)
 		_WindowStrength ("Window light strength", Range(0, 4)) = 1.4
 		[HideInInspector] _Appear ("Appear", Range(0, 1)) = 1
+		[HideInInspector] _LevelFade ("Level fade", Vector) = (0, 0, 0, 0)
 		[HideInInspector] _PlanetCentre ("Planet centre", Vector) = (0, 0, 0, 0)
 		[HideInInspector] _ToSun ("Direction to the sun", Vector) = (0, 0, 0, 0)
 	}
@@ -25,7 +26,7 @@ Shader "HumbleAbode/Structure"
 
 		CBUFFER_START(UnityPerMaterial)
 			float _Glossiness, _GlassGlossiness, _WindowStrength, _Appear;
-			float4 _WindowLight, _PlanetCentre, _ToSun;
+			float4 _WindowLight, _PlanetCentre, _ToSun, _LevelFade;
 		CBUFFER_END
 		ENDHLSL
 
@@ -47,6 +48,7 @@ Shader "HumbleAbode/Structure"
 				float3 normalWS : TEXCOORD1;
 				float4 color : COLOR;
 				float2 uv : TEXCOORD2;
+				float2 level : TEXCOORD3;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -58,6 +60,8 @@ Shader "HumbleAbode/Structure"
 				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.level = LevelKeep(_LevelFade);
+				o.positionCS = LevelVertex(o.level, o.positionCS);
 				o.color = v.color;
 				o.uv = v.uv0;
 				return o;
@@ -77,6 +81,7 @@ Shader "HumbleAbode/Structure"
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
 				AppearClip(_Appear, i.positionCS);
+				LevelClip(i.level, i.positionCS);
 				float glass = 1 - i.color.a;
 				float3 light = i.uv.y < 0.25 ? _WindowLight.rgb : i.uv.y < 0.5 ? float3(1.0, 0.62, 0.30)
 					: i.uv.y < 0.75 ? float3(1.0, 0.96, 0.88) : float3(0.62, 0.80, 1.0);
@@ -102,7 +107,7 @@ Shader "HumbleAbode/Structure"
 			float4 vert(Attributes v) : SV_POSITION
 			{
 				UNITY_SETUP_INSTANCE_ID(v);
-				return ShadowClipPosition(v.positionOS.xyz, v.normalOS);
+				return LevelCast(LevelKeep(_LevelFade), ShadowClipPosition(v.positionOS.xyz, v.normalOS));
 			}
 
 			half4 frag() : SV_Target
@@ -123,16 +128,26 @@ Shader "HumbleAbode/Structure"
 			#pragma vertex vert
 			#pragma fragment frag
 
-			float4 vert(Attributes v) : SV_POSITION
+			struct DepthVaryings
 			{
+				float4 positionCS : SV_POSITION;
+				float2 level : TEXCOORD0;
+			};
+
+			DepthVaryings vert(Attributes v)
+			{
+				DepthVaryings o;
 				UNITY_SETUP_INSTANCE_ID(v);
-				return TransformObjectToHClip(v.positionOS.xyz);
+				o.level = LevelKeep(_LevelFade);
+				o.positionCS = LevelVertex(o.level, TransformObjectToHClip(v.positionOS.xyz));
+				return o;
 			}
 
-			half frag(float4 p : SV_POSITION) : SV_Target
+			half frag(DepthVaryings i) : SV_Target
 			{
-				AppearClip(_Appear, p);
-				return p.z;
+				AppearClip(_Appear, i.positionCS);
+				LevelClip(i.level, i.positionCS);
+				return i.positionCS.z;
 			}
 			ENDHLSL
 		}

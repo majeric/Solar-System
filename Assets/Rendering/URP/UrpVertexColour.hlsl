@@ -22,4 +22,49 @@ void AppearClip(float appear, float4 positionCS)
 	}
 }
 
+// Levels of detail drawn instanced (LayoutTiles), each level a draw with its own _LevelFade, off while that is all zero:
+// the level fades in from .x to .y metres from the camera and out from .z to .w, an instance as one, by its origin.
+// Returns how much to keep, and 1 on the fading-in side, which takes the dither's complement, so that two neighbouring
+// levels share their band's pixels rather than both drawing or neither
+float2 LevelKeep(float4 fade)
+{
+	if (fade.y <= 0 && fade.w <= 0)
+	{
+		return float2(1, 0);
+	}
+	float d = distance(UNITY_MATRIX_M._m03_m13_m23, _WorldSpaceCameraPos);
+	if (fade.y > 0 && d < fade.y)
+	{
+		return float2(smoothstep(fade.x, fade.y, d), 1);
+	}
+	if (fade.w > 0 && d > fade.z)
+	{
+		return float2(1 - smoothstep(fade.z, fade.w, d), 0);
+	}
+	return float2(1, 0);
+}
+
+// A vertex of an instance whose level is wholly gone here, put outside the view so that its triangles draw nothing
+float4 LevelVertex(float2 level, float4 positionCS)
+{
+	return level.x <= 0.0001 ? float4(2, 2, 2, 1) : positionCS;
+}
+
+// A shadow is cast by one level or the other, changing at the middle of the band, as a dither in the shadow map would
+// leave holes in it
+float4 LevelCast(float2 level, float4 positionCS)
+{
+	return level.x < 0.5 ? float4(2, 2, 2, 1) : positionCS;
+}
+
+void LevelClip(float2 level, float4 positionCS)
+{
+	if (level.x < 0.999)
+	{
+		float2 pixel = floor(positionCS.xy);
+		float dither = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+		clip(level.x - lerp(dither, 1 - dither, level.y) - 0.0001);
+	}
+}
+
 #endif

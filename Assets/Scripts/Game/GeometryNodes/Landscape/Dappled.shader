@@ -14,6 +14,7 @@ Shader "GeometryNodes/Dappled"
 		_Glossiness ("Smoothness", Range(0, 1)) = 0.1
 		_GlassGlossiness ("Glass smoothness", Range(0, 1)) = 0.55
 		[HideInInspector] _Appear ("Appear", Range(0, 1)) = 1
+		[HideInInspector] _LevelFade ("Level fade", Vector) = (0, 0, 0, 0)
 		[Toggle] _EdgeFade ("Ragged edge from uv2.x", Float) = 0
 	}
 
@@ -31,6 +32,7 @@ Shader "GeometryNodes/Dappled"
 		CBUFFER_START(UnityPerMaterial)
 			float _NoiseScale, _NoiseScale2, _Dapple, _DotSize, _DotShade, _DotHue, _DotCover;
 			float _Glossiness, _GlassGlossiness, _Appear, _EdgeFade;
+			float4 _LevelFade;
 		CBUFFER_END
 
 		#define DAPPLE_PROPERTIES_DECLARED
@@ -57,6 +59,7 @@ Shader "GeometryNodes/Dappled"
 				float3 dapplePos : TEXCOORD2;
 				float3 dappleNormal : TEXCOORD3;
 				float cover : TEXCOORD4;
+				float2 level : TEXCOORD5;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -68,6 +71,8 @@ Shader "GeometryNodes/Dappled"
 				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.level = LevelKeep(_LevelFade);
+				o.positionCS = LevelVertex(o.level, o.positionCS);
 				o.color = v.color;
 				float scale = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
 				o.dapplePos = v.positionOS.xyz * scale;
@@ -80,6 +85,7 @@ Shader "GeometryNodes/Dappled"
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
 				AppearClip(_Appear, i.positionCS);
+				LevelClip(i.level, i.positionCS);
 				float3 n = normalize(i.dappleNormal);
 				if (_EdgeFade > 0.5 && i.cover < 0.999)
 				{
@@ -109,7 +115,7 @@ Shader "GeometryNodes/Dappled"
 			float4 vert(Attributes v) : SV_POSITION
 			{
 				UNITY_SETUP_INSTANCE_ID(v);
-				return ShadowClipPosition(v.positionOS.xyz, v.normalOS);
+				return LevelCast(LevelKeep(_LevelFade), ShadowClipPosition(v.positionOS.xyz, v.normalOS));
 			}
 
 			half4 frag() : SV_Target
@@ -130,16 +136,26 @@ Shader "GeometryNodes/Dappled"
 			#pragma vertex vert
 			#pragma fragment frag
 
-			float4 vert(Attributes v) : SV_POSITION
+			struct DepthVaryings
 			{
+				float4 positionCS : SV_POSITION;
+				float2 level : TEXCOORD0;
+			};
+
+			DepthVaryings vert(Attributes v)
+			{
+				DepthVaryings o;
 				UNITY_SETUP_INSTANCE_ID(v);
-				return TransformObjectToHClip(v.positionOS.xyz);
+				o.level = LevelKeep(_LevelFade);
+				o.positionCS = LevelVertex(o.level, TransformObjectToHClip(v.positionOS.xyz));
+				return o;
 			}
 
-			half frag(float4 p : SV_POSITION) : SV_Target
+			half frag(DepthVaryings i) : SV_Target
 			{
-				AppearClip(_Appear, p);
-				return p.z;
+				AppearClip(_Appear, i.positionCS);
+				LevelClip(i.level, i.positionCS);
+				return i.positionCS.z;
 			}
 			ENDHLSL
 		}
