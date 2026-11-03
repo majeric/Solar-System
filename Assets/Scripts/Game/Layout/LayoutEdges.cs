@@ -477,7 +477,7 @@ namespace Layout
 			if (tiles != null && cam)
 			{
 				flowers.Follow(group);
-				tiles.Draw(group.localToWorldMatrix, cam.transform.position);
+				tiles.Draw(group.localToWorldMatrix);
 			}
 		}
 

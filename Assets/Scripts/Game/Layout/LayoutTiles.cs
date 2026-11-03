@@ -303,9 +303,8 @@ namespace Layout
 			}
 		}
 
-		/// Readies this frame's tiles where the body stands now; each camera then draws them from where it is (DrawFor), so
-		/// camera, the main camera's place, is no longer needed
-		public void Draw(Matrix4x4 bodyToWorld, Vector3 camera)
+		/// Readies this frame's tiles where the body stands now; each camera then draws them from where it is (DrawFor)
+		public void Draw(Matrix4x4 bodyToWorld)
 		{
 			this.bodyToWorld = bodyToWorld;
 			drawnFrame = Time.frameCount;
