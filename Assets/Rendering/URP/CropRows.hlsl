@@ -1,7 +1,9 @@
 // A farmed cell's fields in the ground (FarmPlan.TintAt): x is the crop (FieldCrop, the Landscape scene's LandscapeMap.Crop), y how
 // far in from its parcel's edge the point lies (m, less than nothing outside it), and w the place across its rows. As the Landscape
 // scene's ground draws a field (LandscapeTerrainSurface.hlsl): each row a strip of crop, where the plants stand, then a strip of soil,
-// in the crop's own colours, the ground's own dapple carried over. Ground vertices carry it, so a field reads as far as the fine
+// in the crop's own colours. The ground's dapple goes on over them, its own noise at its own scales, so a field is the same ground
+// texture in the crop's colours and reads as crops with no plants on it (Majeric, 2026-11-03: "the rows of crops just change the
+// dappling colour"). Ground vertices carry it, so a field reads as far as the fine
 // ground goes with no draw of its own, and the distance keeps its edge straight between them. Rows that fall under a pixel fade to
 // their mean rather than shimmer. A mesh without the channel must pass zero: don't read the channel on one, as it may not read as
 // zero (RING_FINE_GROUND, FINE_GROUND_CROPS)
@@ -22,19 +24,29 @@ static const float3 CropLeaf[9] =
 };
 static const float CropRowStrength[9] = { 0.8, 1, 0.5, 1, 0, 1, 1, 1, 1 };
 
-float3 CropRows(float3 albedo, float4 crop)
+// The ground's dapple (EarthSurface's) on a colour: between a darker and a lighter shade of it by the coarse noise, pulled back to it
+// in the blotches, and shaded by them, as the ground's own palette is
+float3 CropDapple(float3 colour, float4 noise, float4 noise2)
+{
+	float3 dappled = lerp(colour * 0.84, colour * 1.14, saturate(0.5 + (noise.b - 0.5) * 2 + (noise2.r - 0.5) * 0.5));
+	dappled = lerp(dappled, colour, noise.a * 0.6);
+	return dappled * (1 + (0.54 - noise.a) * 0.35);
+}
+
+// noise and noise2: the ground's dapple noise at its coarse and fine scales, as its own colour samples them
+float3 CropRows(float3 albedo, float4 crop, float4 noise, float4 noise2)
 {
 	float edge = max(fwidth(crop.y), 0.05);
 	float field = smoothstep(0.2 - edge, 0.2 + edge, crop.y);
 	int kind = (int)clamp(crop.x + 0.5, 0, 8);
-	float3 soil = CropSoil[kind], leaf = CropLeaf[kind];
+	float3 middle = (CropSoil[kind] + CropLeaf[kind]) / 2;
+	// As the Landscape's fields: the soil and the crop each drawn a little towards their middle by the noise
+	float3 soil = lerp(CropSoil[kind], middle, noise2.g * 0.4), leaf = lerp(CropLeaf[kind], middle, noise.a * 0.3);
 	float phase = frac(crop.w);
 	float row = smoothstep(0.0, 0.08, phase) * (1 - smoothstep(0.42, 0.5, phase));
 	row = lerp(row, 0.5, saturate(fwidth(crop.w) * 2.5));
-	float3 colour = lerp((soil + leaf) / 2, lerp(soil, leaf, row), CropRowStrength[kind]);
-	// The ground's own dapple, as a share of a mean grass, so a field isn't flat
-	float dapple = clamp(dot(albedo, float3(0.333, 0.333, 0.333)) / 0.36, 0.75, 1.25);
-	return lerp(albedo, colour * dapple, field);
+	float3 colour = lerp(middle, lerp(soil, leaf, row), CropRowStrength[kind]);
+	return lerp(albedo, CropDapple(colour, noise, noise2), field);
 }
 
 #endif

@@ -16,6 +16,10 @@ struct EarthOutput
 	float3 albedo;
 	float smoothness;
 	float metallic;
+
+	// The dapple's noise at its two scales, for the fields drawn over the ground (CropRows) to dapple as it does
+	float4 noise;
+	float4 noise2;
 };
 
 // How much rain a latitude gets, 0 dry .. 1 wet. Air rises and rains at the equator and again at the polar
@@ -166,6 +170,8 @@ EarthOutput EarthSurface(EarthInput IN)
 
 	EarthOutput o;
 	o.albedo = compositeCol;
+	o.noise = texNoise;
+	o.noise2 = texNoise2;
 	float glossiness = dot(o.albedo, 1) / 3 * _Glossiness;
 	glossiness = max(glossiness, snowWeight * lerp(_SnowSpecular, 0.35, ice));
 	o.smoothness = glossiness;

@@ -228,7 +228,7 @@ Shader "FairWeather/Terrain"
 				input.kind = i.kind;
 				input.positionWS = i.positionWS;
 				input.normalWS = i.normalWS;
-				float3 albedo = CropRows(TerrainAlbedo(input), i.crop);
+				float3 albedo = CropRows(TerrainAlbedo(input), i.crop, RingNoise(i.ring.xy, _NoiseRepeats), RingNoise(i.ring.xy, _NoiseRepeats2));
 				float3 normalWS = normalize(i.normalWS);
 				// The sky's light and the floor's bounce, as the buildings get, but a third as strong (grass is darker to
 				// skylight than white walls, and at full strength it washed out the sunlit fields): ground in shade was near black

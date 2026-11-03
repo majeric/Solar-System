@@ -102,6 +102,24 @@ namespace Layout
 
 		private static Material[] plantMaterials;
 
+		/// What the paths draw in: their vertex colours dappled, as the ground is (Majeric, 2026-11-03: "It's the unified ground texture
+		/// language"); the default if it's missing
+		private static Material PathMaterial
+		{
+			get
+			{
+				if (!pathMaterial)
+				{
+					pathMaterial = GameAssets.Load<Material>(PathMaterialPath);
+				}
+				return pathMaterial ? pathMaterial : GeometryOutput.DefaultMaterial;
+			}
+		}
+
+		private static Material pathMaterial;
+
+		public const string PathMaterialPath = "Assets/Graphics/Materials/Dappled Path.mat";
+
 		/// The town building being laid, as parts of the kit, and the box a building is walked into
 		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
 		private GameObject townSolid;
@@ -1800,7 +1818,7 @@ namespace Layout
 			go.transform.SetParent(holder, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-			renderer.sharedMaterial = GeometryOutput.DefaultMaterial;
+			renderer.sharedMaterial = PathMaterial;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			HumbleAbode.Appear.On(go);
 		}
@@ -1852,7 +1870,7 @@ namespace Layout
 			go.transform.SetParent(holder, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-			renderer.sharedMaterial = GeometryOutput.DefaultMaterial;
+			renderer.sharedMaterial = PathMaterial;
 			// A strip lying on the ground casts no shadow worth drawing again for each of the sun's cascades
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			HumbleAbode.Appear.On(go);

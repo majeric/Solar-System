@@ -220,7 +220,7 @@ Shader "Celestial/Earth"
 				input.terrainData = i.terrainData;
 				input.fresnel = i.fresnel;
 				EarthOutput s = EarthSurface(input);
-				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), CropRows(s.albedo, i.crop), s.metallic, s.smoothness, 0, 1, false);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), CropRows(s.albedo, i.crop, s.noise, s.noise2), s.metallic, s.smoothness, 0, 1, false);
 			}
 			ENDHLSL
 		}
