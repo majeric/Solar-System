@@ -351,7 +351,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// An arched outline in XY at depth z, centred on x = 0, standing from y = 0: jambs and a round head,
 		/// anticlockwise seen from +z so its fill faces +z
-		private static string Arch(float halfWidth, float height, float z, int steps = 6)
+		internal static string Arch(float halfWidth, float height, float z, int steps = 6)
 		{
 			float spring = height - halfWidth;
 			List<Vector3> points = new List<Vector3> { new(-halfWidth, 0, z), new(halfWidth, 0, z) };
@@ -364,7 +364,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return string.Join("; ", points.Select(p => F(p.x) + "," + F(p.y) + "," + F(p.z)));
 		}
 
-		private static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+		internal static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
 		// ---- the props, each a graph of its own built at the origin, standing on y = 0
 
@@ -493,7 +493,7 @@ namespace Heliopause.GeometryNodes.Editor
 		// ---- building blocks
 
 		/// A value for a port: a constant, a graph input's name, or a node's output
-		private readonly struct V
+		internal readonly struct V
 		{
 			public readonly float Constant;
 			public readonly string Input;
@@ -528,7 +528,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// Declares a part graph's inputs: (name, default), the kind from the default (null: Geometry)
-		private static void Inputs(GraphBuilder b, params (string name, object value)[] inputs)
+		internal static void Inputs(GraphBuilder b, params (string name, object value)[] inputs)
 		{
 			foreach ((string name, object value) in inputs)
 			{
@@ -537,56 +537,56 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 		}
 
-		private static GraphBuilder.NodeRef Group(GraphBuilder b, GeometryGraph graph) => b.Node("Group/Node Group").Set("Graph", graph).Label(graph.name);
+		internal static GraphBuilder.NodeRef Group(GraphBuilder b, GeometryGraph graph) => b.Node("Group/Node Group").Set("Graph", graph).Label(graph.name);
 
-		private static GraphBuilder.NodeRef Text(GraphBuilder b, string points, bool cyclic = false) =>
+		internal static GraphBuilder.NodeRef Text(GraphBuilder b, string points, bool cyclic = false) =>
 			b.Node("Curve/Curve From Points").Setting("Cyclic", cyclic).Set("Points", points);
 
 		/// Earthen stucco: painted with a colour input's name or a colour, on the stucco material slot
 		private static GraphBuilder.NodeRef Stucco(GraphBuilder b, GraphBuilder.NodeRef mesh, string port, object colour) =>
 			b.Node("Mesh/Set Material").From(Paint(b, mesh, port, colour), "Geometry", "Geometry").Set("Material Index", StuccoSlot);
 
-		private static GraphBuilder.NodeRef Paint(GraphBuilder b, GraphBuilder.NodeRef mesh, string port, object colour)
+		internal static GraphBuilder.NodeRef Paint(GraphBuilder b, GraphBuilder.NodeRef mesh, string port, object colour)
 		{
 			GraphBuilder.NodeRef paint = b.Node("Mesh/Set Color").From(mesh, port, "Geometry");
 			return colour is Color c ? paint.Set("Color", c) : paint.FromInput((string)colour, "Color");
 		}
 
-		private static GraphBuilder.NodeRef M(GraphBuilder b, string op, V a, V c) =>
+		internal static GraphBuilder.NodeRef M(GraphBuilder b, string op, V a, V c) =>
 			c.To(a.To(b.Node("Utility/Math").Setting("Operation", op), "A"), "B");
 
-		private static GraphBuilder.NodeRef Vec(GraphBuilder b, V x, V y, V z) =>
+		internal static GraphBuilder.NodeRef Vec(GraphBuilder b, V x, V y, V z) =>
 			z.To(y.To(x.To(b.Node("Utility/Combine XYZ"), "X"), "Y"), "Z");
 
 		/// A random number from the plot's seed; salt picks which (wired from an Integer node, as Random Value
 		/// ignores an ID that isn't connected)
-		private static GraphBuilder.NodeRef Rnd(GraphBuilder b, int salt, float min, float max, string type = "Float") =>
+		internal static GraphBuilder.NodeRef Rnd(GraphBuilder b, int salt, float min, float max, string type = "Float") =>
 			b.Node("Input/Random Value").Setting("Type", type).Set("Min", min).Set("Max", max)
 				.From(b.Node("Input/Integer").Set("Value", salt), "Value", "ID").FromInput("Seed", "Seed");
 
-		private static GraphBuilder.NodeRef Chance(GraphBuilder b, int salt, float probability) =>
+		internal static GraphBuilder.NodeRef Chance(GraphBuilder b, int salt, float probability) =>
 			b.Node("Input/Random Value").Setting("Type", "Bool").Set("Probability", probability)
 				.From(b.Node("Input/Integer").Set("Value", salt), "Value", "ID").FromInput("Seed", "Seed");
 
 		/// Kept on a chance from the seed (salt picks which), else nothing
-		private static GraphBuilder.NodeRef Maybe(GraphBuilder b, GraphBuilder.NodeRef part, int salt, float probability) =>
+		internal static GraphBuilder.NodeRef Maybe(GraphBuilder b, GraphBuilder.NodeRef part, int salt, float probability) =>
 			b.Node("Utility/Switch").Setting("Type", "Geometry").From(Chance(b, salt, probability), "Value", "Switch").From(part, "Geometry", "True");
 
 		/// A Node Group's geometry moved to a place
-		private static GraphBuilder.NodeRef Place(GraphBuilder b, GraphBuilder.NodeRef group, GraphBuilder.NodeRef at) =>
+		internal static GraphBuilder.NodeRef Place(GraphBuilder b, GraphBuilder.NodeRef group, GraphBuilder.NodeRef at) =>
 			b.Node("Geometry/Transform").From(group, "Geometry", "Geometry").From(at, "Vector", "Translation").Label(group.Data.label);
 
-		private static GraphBuilder.NodeRef Cyl(GraphBuilder b, int sides, float radius, float depth) =>
+		internal static GraphBuilder.NodeRef Cyl(GraphBuilder b, int sides, float radius, float depth) =>
 			b.Node("Mesh/Cylinder").Set("Vertices", sides).Set("Radius", radius).Set("Depth", depth);
 
-		private static GraphBuilder.NodeRef Cone(GraphBuilder b, int sides, float radius, float depth) =>
+		internal static GraphBuilder.NodeRef Cone(GraphBuilder b, int sides, float radius, float depth) =>
 			b.Node("Mesh/Cone").Set("Vertices", sides).Set("Radius Bottom", radius).Set("Radius Top", 0f).Set("Depth", depth);
 
-		private static GraphBuilder.NodeRef Ico(GraphBuilder b, float radius, int subdivisions) =>
+		internal static GraphBuilder.NodeRef Ico(GraphBuilder b, float radius, int subdivisions) =>
 			b.Node("Mesh/Ico Sphere").Set("Radius", radius).Set("Subdivisions", subdivisions);
 
 		/// A mesh moved (to a Vector3 or a Combine XYZ), scaled and turned (a Vector3 or a Combine XYZ), painted
-		private static GraphBuilder.NodeRef Prim(GraphBuilder b, GraphBuilder.NodeRef mesh, object at, Color colour, Vector3? scale = null, object rotation = null)
+		internal static GraphBuilder.NodeRef Prim(GraphBuilder b, GraphBuilder.NodeRef mesh, object at, Color colour, Vector3? scale = null, object rotation = null)
 		{
 			GraphBuilder.NodeRef moved = b.Node("Geometry/Transform").Set("Scale", scale ?? Vector3.one).From(mesh, "Mesh", "Geometry");
 			if (at is GraphBuilder.NodeRef n)
@@ -609,7 +609,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// A box of a size (a Vector3 or a Combine XYZ) centred at a place, turned
-		private static GraphBuilder.NodeRef Box(GraphBuilder b, object size, object at, Color colour, object rotation = null)
+		internal static GraphBuilder.NodeRef Box(GraphBuilder b, object size, object at, Color colour, object rotation = null)
 		{
 			GraphBuilder.NodeRef cube = b.Node("Mesh/Cube");
 			if (size is GraphBuilder.NodeRef n)
@@ -624,10 +624,10 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// A leafy blob (an icosphere squashed by scale)
-		private static GraphBuilder.NodeRef Blob(GraphBuilder b, object at, Vector3 scale, Color colour) => Prim(b, Ico(b, 0.5f, 1), at, colour, scale);
+		internal static GraphBuilder.NodeRef Blob(GraphBuilder b, object at, Vector3 scale, Color colour) => Prim(b, Ico(b, 0.5f, 1), at, colour, scale);
 
 		/// Joins any number of parts, in eights (Join Geometry has eight inputs)
-		private static GraphBuilder.NodeRef Join(GraphBuilder b, params GraphBuilder.NodeRef[] parts)
+		internal static GraphBuilder.NodeRef Join(GraphBuilder b, params GraphBuilder.NodeRef[] parts)
 		{
 			if (parts.Length > 8)
 			{

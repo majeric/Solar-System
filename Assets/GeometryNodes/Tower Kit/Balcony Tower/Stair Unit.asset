@@ -1,0 +1,306 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Stair Unit
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 329.42856}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1830, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Geometry/Transform
+    position: {x: 1160, y: 312}
+    label: Turn
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 870, y: 333}
+    label: Stair Turn
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 82759e30855934845a8c834e5068fca3, type: 2}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 422}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 3.92
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 580, y: 600}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Combine XYZ
+    position: {x: 870, y: 445}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 1.55
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 290, y: 778}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: A
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 580, y: 778}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 90
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Combine XYZ
+    position: {x: 870, y: 577}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Group/Node Group
+    position: {x: 1160, y: 0}
+    label: Landing
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 30e11d5044c2e8645a130c584646a9f6, type: 2}
+    debugView: 0
+  - id: 12
+    type: Group/Node Group
+    position: {x: 1160, y: 156}
+    label: Flights
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f1830953688c4c149a8ad4121db4a45a, type: 2}
+    debugView: 0
+  - id: 13
+    type: Geometry/Join Geometry
+    position: {x: 1540, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 3
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Hand
+    toNode: 5
+    toPort: A
+  - fromNode: 1
+    fromPort: Out
+    toNode: 6
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 7
+    toPort: X
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: Z
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 3
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Hand
+    toNode: 8
+    toPort: B
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: A
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: Y
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 3
+    toPort: Rotation
+  - fromNode: 1
+    fromPort: Out
+    toNode: 11
+    toPort: Out
+  - fromNode: 1
+    fromPort: Hand
+    toNode: 11
+    toPort: Hand
+  - fromNode: 1
+    fromPort: Out
+    toNode: 12
+    toPort: Out
+  - fromNode: 1
+    fromPort: Hand
+    toNode: 12
+    toPort: Hand
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry 1
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry 2
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry 3
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Out
+    kind: 0
+    defaultValue:
+      port: Out
+      kind: 0
+      x: 5.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Hand
+    kind: 0
+    defaultValue:
+      port: Hand
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 14
+  notes: 
+  formatVersion: 1

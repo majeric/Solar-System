@@ -1,0 +1,494 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Storey
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 448.75555}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2970, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Input/Random Value
+    position: {x: 290, y: 498.40002}
+    label: Offset, side, near depth
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: 0.4
+      y: 120
+      z: 0.9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 1.6
+      y: 240
+      z: 1.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Utility/Separate XYZ
+    position: {x: 670, y: 554.4}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 1050, y: 389}
+    label: 
+    settings:
+    - name: Operation
+      value: To Radians
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 1340, y: 211}
+    label: 
+    settings:
+    - name: Operation
+      value: Sine
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 1630, y: 211}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 1340, y: 567}
+    label: 
+    settings:
+    - name: Operation
+      value: Cosine
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 1630, y: 567}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 1340, y: 745}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Utility/Math
+    position: {x: 1630, y: 745}
+    label: Balcony radius
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Group/Node Group
+    position: {x: 1920, y: 178}
+    label: Balcony
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 30f1df7029fa6a343b408ce0460e6dae, type: 2}
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 1630, y: 389}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Group/Node Group
+    position: {x: 1630, y: 1055}
+    label: Door
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 4a30e6cd25b4a384a84c991d0ee99288, type: 2}
+    debugView: 0
+  - id: 15
+    type: Utility/Math
+    position: {x: 1340, y: 923}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 1630, y: 923}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Geometry/Transform
+    position: {x: 1920, y: 422}
+    label: Door
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 18
+    type: Utility/Math
+    position: {x: 1920, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 3.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Geometry/Transform
+    position: {x: 2590, y: 12}
+    label: Up to its level
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Geometry/Join Geometry
+    position: {x: 2300, y: 155}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Utility/Combine XYZ
+    position: {x: 2300, y: 23}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Level
+    toNode: 3
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Value
+    toNode: 4
+    toPort: Vector
+  - fromNode: 4
+    fromPort: Y
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 4
+    fromPort: X
+    toNode: 7
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: B
+  - fromNode: 5
+    fromPort: Value
+    toNode: 8
+    toPort: A
+  - fromNode: 4
+    fromPort: X
+    toNode: 9
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: B
+  - fromNode: 4
+    fromPort: X
+    toNode: 10
+    toPort: A
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 10
+    toPort: B
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 4
+    fromPort: Z
+    toNode: 11
+    toPort: B
+  - fromNode: 7
+    fromPort: Value
+    toNode: 12
+    toPort: Centre X
+  - fromNode: 9
+    fromPort: Value
+    toNode: 12
+    toPort: Centre Z
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: Radius
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 12
+    toPort: Core Radius
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 13
+    toPort: A
+  - fromNode: 1
+    fromPort: Level
+    toNode: 13
+    toPort: B
+  - fromNode: 13
+    fromPort: Value
+    toNode: 12
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Clay
+    toNode: 12
+    toPort: Clay
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 15
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 16
+    toPort: Z
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 17
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Level
+    toNode: 18
+    toPort: A
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry 1
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry 2
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Value
+    toNode: 21
+    toPort: Y
+  - fromNode: 21
+    fromPort: Vector
+    toNode: 19
+    toPort: Translation
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Level
+    kind: 1
+    defaultValue:
+      port: Level
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Core Radius
+    kind: 0
+    defaultValue:
+      port: Core Radius
+      kind: 0
+      x: 3.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Clay
+    kind: 2
+    defaultValue:
+      port: Clay
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 22
+  notes: 
+  formatVersion: 1

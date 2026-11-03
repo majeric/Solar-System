@@ -1,0 +1,494 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Core
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 486.7143}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2500, y: 44}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 290, y: 467}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 3.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1540, y: 11}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 1250, y: 32}
+    label: Core
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 7c2c61021eb21884597fcc8c683e6430, type: 2}
+    debugView: 0
+  - id: 6
+    type: Utility/Combine XYZ
+    position: {x: 1250, y: 144}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Curve/Curve Line
+    position: {x: 870, y: 704}
+    label: Wall
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Utility/Combine XYZ
+    position: {x: 580, y: 704}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Combine XYZ
+    position: {x: 580, y: 836}
+    label: 
+    settings: []
+    defaults:
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Point/Rows on Revolve
+    position: {x: 1250, y: 550}
+    label: A row a floor
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: From
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: To
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Stagger
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Point/Instance on Points
+    position: {x: 1540, y: 165}
+    label: Windows
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Group/Node Group
+    position: {x: 1250, y: 990}
+    label: Window
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: a9235ccaa7e7b13418e39094037e3215, type: 2}
+    debugView: 0
+  - id: 13
+    type: Point/Rows on Revolve
+    position: {x: 1250, y: 770}
+    label: Round the foot
+    settings: []
+    defaults:
+    - port: Rows
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Count
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: From
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: To
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Stagger
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Point/Instance on Points
+    position: {x: 1540, y: 561}
+    label: Shrubs
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Group/Node Group
+    position: {x: 1250, y: 1214}
+    label: Shrub
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 97152823ce3106d4298cd99a32c536e4, type: 2}
+    debugView: 0
+  - id: 16
+    type: Group/Node Group
+    position: {x: 1250, y: 1102}
+    label: Door
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 4a30e6cd25b4a384a84c991d0ee99288, type: 2}
+    debugView: 0
+  - id: 17
+    type: Utility/Math
+    position: {x: 870, y: 395}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Utility/Combine XYZ
+    position: {x: 1250, y: 418}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Geometry/Transform
+    position: {x: 1540, y: 407}
+    label: Door
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Point/Realize Instances
+    position: {x: 2210, y: 44}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Geometry/Join Geometry
+    position: {x: 1920, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Floors
+    toNode: 3
+    toPort: A
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 6
+    toPort: X
+  - fromNode: 3
+    fromPort: Value
+    toNode: 6
+    toPort: Y
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 6
+    toPort: Z
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 4
+    toPort: Scale
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 8
+    toPort: X
+  - fromNode: 8
+    fromPort: Vector
+    toNode: 7
+    toPort: Start
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 9
+    toPort: X
+  - fromNode: 3
+    fromPort: Value
+    toNode: 9
+    toPort: Y
+  - fromNode: 9
+    fromPort: Vector
+    toNode: 7
+    toPort: End
+  - fromNode: 7
+    fromPort: Curve
+    toNode: 10
+    toPort: Profile
+  - fromNode: 1
+    fromPort: Floors
+    toNode: 10
+    toPort: Rows
+  - fromNode: 10
+    fromPort: Points
+    toNode: 11
+    toPort: Points
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 11
+    toPort: Instance
+  - fromNode: 7
+    fromPort: Curve
+    toNode: 13
+    toPort: Profile
+  - fromNode: 13
+    fromPort: Points
+    toNode: 14
+    toPort: Points
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 14
+    toPort: Instance
+  - fromNode: 1
+    fromPort: Core Radius
+    toNode: 17
+    toPort: A
+  - fromNode: 17
+    fromPort: Value
+    toNode: 18
+    toPort: Z
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Vector
+    toNode: 19
+    toPort: Translation
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry 1
+  - fromNode: 11
+    fromPort: Instances
+    toNode: 21
+    toPort: Geometry 2
+  - fromNode: 14
+    fromPort: Instances
+    toNode: 21
+    toPort: Geometry 3
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry 4
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Core Radius
+    kind: 0
+    defaultValue:
+      port: Core Radius
+      kind: 0
+      x: 3.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Floors
+    kind: 1
+    defaultValue:
+      port: Floors
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 22
+  notes: 
+  formatVersion: 1
