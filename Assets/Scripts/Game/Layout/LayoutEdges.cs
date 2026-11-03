@@ -298,6 +298,27 @@ namespace Layout
 			{
 				featureGraphs[energy] = FeatureGraph(energy);
 			}
+			// The farm buildings', the crops' and the town and village kits' graphs, their levels ones where they have them, loaded and
+			// readied (GeometryGraph.Prepare: their names, the graphs inside them, their nodes' owners) while the game loads: met first
+			// mid-stream, each was a frame of a third of a second or more as the first cells built
+			System.Diagnostics.Stopwatch kinds = System.Diagnostics.Stopwatch.StartNew();
+			for (int species = 0; species <= Heliopause.GeometryNodes.FarmForms.All.Length; species++)
+			{
+				Preload(FarmPlanner.BuildingGraph(species), FarmBuildingGraph(species));
+			}
+			foreach (FieldCrop crop in System.Enum.GetValues(typeof(FieldCrop)))
+			{
+				Preload(FarmPlanner.CropGraph(crop), FeatureGraph(FarmPlanner.CropGraph(crop)));
+			}
+			for (int part = 0; part < Heliopause.GeometryNodes.TownKit.Parts.Length; part++)
+			{
+				Preload(PartGraph(part, false), PartGraphWithLevels(part, false));
+			}
+			for (int part = 0; part < Heliopause.GeometryNodes.VillageKit.Names.Count; part++)
+			{
+				Preload(PartGraph(part, true), PartGraphWithLevels(part, true));
+			}
+			Debug.Log($"Layout edges: the farm, crop and kit graphs loaded and readied in {kinds.ElapsedMilliseconds} ms");
 			// The walls' and hedges' graphs warmed with a short stretch each, so the first one met in play isn't slow
 			foreach (GeometryGraph graph in new[] { wall, garden, hedge, track, viaductDeck, laneBridge, levelCrossing, bore })
 			{
@@ -321,6 +342,16 @@ namespace Layout
 				Report = $"The boundary graphs aren't saved in {GraphFolder} (BoundaryGraphs.CreateAll)";
 				Debug.LogWarning("Layout edges: " + Report);
 				enabled = false;
+			}
+		}
+
+		/// A kind's graph kept under the name it's looked up by, readied for its jobs
+		private void Preload(string name, GeometryGraph graph)
+		{
+			featureGraphs[name] = graph;
+			if (graph)
+			{
+				GeometryGraph.Prepare(graph);
 			}
 		}
 
@@ -1559,8 +1590,11 @@ namespace Layout
 							continue;
 						}
 						lastStep = $"cell {cell}, starting {kitGraph}'s job";
-						featureGraphs[kitGraph] = PartGraphWithLevels(piece.Part, village);
-						GraphJob partJob = featureGraphs[kitGraph] ? GraphJob.Start(featureGraphs[kitGraph], new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+						if (!featureGraphs.TryGetValue(kitGraph, out GeometryGraph partGraph))
+						{
+							featureGraphs[kitGraph] = partGraph = PartGraphWithLevels(piece.Part, village);
+						}
+						GraphJob partJob = partGraph ? GraphJob.Start(partGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
 						while (partJob != null && !partJob.IsDone)
 						{
 							yield return FrameBudget.Wait;
