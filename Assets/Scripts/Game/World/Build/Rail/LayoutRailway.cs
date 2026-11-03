@@ -14,8 +14,10 @@ namespace World
 	{
 		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
-		/// A stretch steeper than this is one of the routes' rack lines: a train doesn't run on it, so no line takes it
-		private const float RackGrade = 0.12f;
+		/// A stretch steeper than this is one no train climbs, so no line takes it: a rack's limit (RailAlignment.MostRackGrade).
+		/// At 12% the rack stretches were left out, and three stations reached only by one had no platform and no train, the
+		/// track stopping dead on a hillside (Majeric, 2026-11-02: "if we end a train track, it should end at a station")
+		private const float RackGrade = 0.45f;
 
 		/// A station stands this near its meeting (m): stations are nodes, moved a little off rivers
 		private const float StationReach = 60;
