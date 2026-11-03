@@ -624,8 +624,6 @@ namespace Layout
 			public List<Vector3> directions;
 			public int featureStart;
 
-			/// Where the points after the features start, two for each crop patch to lie it on the ground
-			public int tiltStart;
 
 			/// The railway's runs: where its points are among the directions (so the ground under them is known), the
 			/// track's height at each, whether the plan leaves the ground alone there (a viaduct or a tunnel), and on such a
@@ -987,7 +985,6 @@ namespace Layout
 			{
 				directions.Add(surface.Foot(plan.ToWorld(feature.at)));
 			}
-			int tiltStart = directions.Count;
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
 			// or in a tunnel (told apart once the ground is known). Its points go after the features' among the directions
@@ -1068,7 +1065,7 @@ namespace Layout
 					crossingWays.RemoveAt(i);
 				}
 			}
-			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, tiltStart = tiltStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
+			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
 		}
 
 		private IEnumerator Build(int cell, GameObject holder)
@@ -1103,7 +1100,6 @@ namespace Layout
 			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
 			List<Vector3> directions = prepared.directions;
 			int featureStart = prepared.featureStart;
-			int tilt = prepared.tiltStart;
 			if (directions.Count == 0)
 			{
 				yield break;
