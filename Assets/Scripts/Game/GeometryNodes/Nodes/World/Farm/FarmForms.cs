@@ -62,9 +62,9 @@ namespace Heliopause.GeometryNodes
 		/// The province of the buildings every province has
 		public const string Anywhere = "Every";
 
-		/// What suits Fair Weather's brief among the forms: white walls, curves and planted roofs, no timber, thatch or tar. Not
-		/// tuned for the ring yet
-		private static readonly string[] OnTheRing = { "Masseria", "Trullo Store", "Vault Byre", "Turf Byre", "Kura" };
+		/// What suits Fair Weather's brief among the forms: white walls, curves and planted roofs, no timber, thatch or tar, and the
+		/// shared Field Barn (its planted vault suits the ring too). Not tuned for the ring yet
+		private static readonly string[] OnTheRing = { "Masseria", "Trullo Store", "Vault Byre", "Turf Byre", "Kura", "Field Barn" };
 
 		/// The climate the ring's farms are built for, always: mild, kept watered, warm enough for a vine
 		public const float RingWarmth = 0.65f, RingWetness = 0.4f;
