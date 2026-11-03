@@ -48,6 +48,7 @@ namespace Heliopause.GeometryNodes
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 2);
 			PrismWriter w = new PrismWriter();
 			Build(w, width, depth, storeys, ctx.Int("Seed"));
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Eave", EaveFor(storeys));
 		}

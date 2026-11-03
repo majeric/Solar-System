@@ -34,6 +34,7 @@ namespace Heliopause.GeometryNodes
 			PrismWriter w = new PrismWriter();
 			PointCloud lamps = new PointCloud();
 			Build(w, lamps, width, depth, storeys, ctx.Int("Seed"));
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Lamps", new Geometry { Points = lamps });
 		}

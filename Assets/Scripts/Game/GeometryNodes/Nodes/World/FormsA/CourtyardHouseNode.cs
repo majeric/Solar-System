@@ -34,6 +34,7 @@ namespace Heliopause.GeometryNodes
 			int seed = ctx.Int("Seed");
 			PrismWriter w = new PrismWriter();
 			float top = Build(w, width, depth, storeys, seed);
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Top", top);
 		}

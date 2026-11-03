@@ -60,6 +60,7 @@ namespace Heliopause.GeometryNodes
 			float curl = ctx.Float("Curl") > 0 ? ctx.Float("Curl") : AutoCurl(length);
 			PrismWriter w = new PrismWriter();
 			Build(w, length, span, eave, rise, curl, Mathf.Clamp01(ctx.Float("Solar")), ctx.Color("Color"));
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Top", eave + rise + curl);
 		}

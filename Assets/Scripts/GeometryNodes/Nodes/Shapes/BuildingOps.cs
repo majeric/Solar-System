@@ -337,6 +337,172 @@ namespace GeometryNodes
 			Prism(band, y + thickness - bevel, y + thickness, colour, colour);
 		}
 
+		/// Caps every hole so the mesh is closed: each loop of edges with a face on one side only gets a face (or a fan of them) on its
+		/// other side, in the colour of the face beside it. A window laid on a wall becomes a sheet with a back, a box left without
+		/// its hidden sides is closed, an open sweep gets its ends. Points within Weld of each other are one. An edge two or more faces
+		/// already share is left as it is
+		public void CloseHoles(float weld = 0.001f)
+		{
+			var m = Mesh;
+			var ids = new int[m.Positions.Count];
+			var keys = new Dictionary<Vector3Int, int>();
+			for (var i = 0; i < ids.Length; i++)
+			{
+				var p = m.Positions[i];
+				var key = new Vector3Int(Mathf.RoundToInt(p.x / weld), Mathf.RoundToInt(p.y / weld), Mathf.RoundToInt(p.z / weld));
+				if (!keys.TryGetValue(key, out var id))
+				{
+					id = keys.Count;
+					keys[key] = id;
+				}
+				ids[i] = id;
+			}
+
+			// Each directed edge's faces, and so the edges with no partner running the other way
+			var edges = new Dictionary<(int, int), List<int>>();
+			var at = new Dictionary<int, Vector3>();
+			var faces = m.FaceCount;
+			for (var f = 0; f < faces; f++)
+			{
+				var n = m.FaceSize[f];
+				for (var k = 0; k < n; k++)
+				{
+					int ca = m.Corner(f, k), cb = m.Corner(f, (k + 1) % n);
+					int a = ids[ca], b = ids[cb];
+					if (a == b)
+					{
+						continue;
+					}
+					at[a] = m.Positions[ca];
+					at[b] = m.Positions[cb];
+					if (!edges.TryGetValue((a, b), out var list))
+					{
+						edges[(a, b)] = list = new List<int>();
+					}
+					list.Add(f);
+				}
+			}
+
+			// Only an edge with one face in all is open: two faces wound the same way, or three or more, are left as they are, as a cap
+			// there would only add to them
+			var open = new Dictionary<int, List<(int to, int face)>>();
+			foreach (var pair in edges)
+			{
+				edges.TryGetValue((pair.Key.Item2, pair.Key.Item1), out var back);
+				if (pair.Value.Count + (back?.Count ?? 0) != 1)
+				{
+					continue;
+				}
+				for (var k = 0; k < pair.Value.Count; k++)
+				{
+					if (!open.TryGetValue(pair.Key.Item1, out var from))
+					{
+						open[pair.Key.Item1] = from = new List<(int, int)>();
+					}
+					from.Add((pair.Key.Item2, pair.Value[k]));
+				}
+			}
+
+			// Walk each hole along its open edges and cap it, turned to face away from the faces round it
+			foreach (var start in new List<int>(open.Keys))
+			{
+				while (open.TryGetValue(start, out var first) && first.Count > 0)
+				{
+					var loop = new List<int> { start };
+					var colour = _colours[first[0].face];
+					var here = start;
+					var closed = false;
+					for (var guard = 0; guard < 4096; guard++)
+					{
+						if (!open.TryGetValue(here, out var next) || next.Count == 0)
+						{
+							break;
+						}
+						var to = next[next.Count - 1].to;
+						next.RemoveAt(next.Count - 1);
+						if (to == start)
+						{
+							closed = true;
+							break;
+						}
+						loop.Add(to);
+						here = to;
+					}
+					if (!closed || loop.Count < 3)
+					{
+						continue;
+					}
+
+					var points = new List<Vector3>(loop.Count);
+					for (var k = loop.Count - 1; k >= 0; k--)
+					{
+						points.Add(at[loop[k]]);
+					}
+					Cap(points, colour);
+				}
+			}
+		}
+
+		/// How far a cap over a flat hole stands back from it (m): a sheet capped with no depth would share its edges front and back
+		private const float CapDepth = 0.01f;
+
+		/// A cap over a hole's outline (wound as the cap faces): ear-clipped in its plane, or a fan where that finds nothing. Over a
+		/// flat hole the cap stands CapDepth back, joined to the hole's edge by a band, so what it closes is a thin solid
+		private void Cap(List<Vector3> points, Color colour)
+		{
+			var facing = Vector3.zero;
+			for (var i = 0; i < points.Count; i++)
+			{
+				facing += Vector3.Cross(points[i], points[(i + 1) % points.Count]);
+			}
+			if (facing.sqrMagnitude > 1e-12f && Flat(points, facing.normalized))
+			{
+				var back = facing.normalized * CapDepth;
+				var moved = new List<Vector3>(points.Count);
+				for (var i = 0; i < points.Count; i++)
+				{
+					var p = points[i];
+					var q = points[(i + 1) % points.Count];
+					Face(new[] { Mesh.AddPoint(p), Mesh.AddPoint(q), Mesh.AddPoint(q + back), Mesh.AddPoint(p + back) }, Vector3.Cross(q - p, facing), colour, false);
+					moved.Add(p + back);
+				}
+				points = moved;
+			}
+			var temp = new MeshData();
+			FillCurveNode.Fill(temp, points);
+			if (temp.FaceCount == 0)
+			{
+				for (var i = 1; i + 1 < points.Count; i++)
+				{
+					Face(new[] { Mesh.AddPoint(points[0]), Mesh.AddPoint(points[i]), Mesh.AddPoint(points[i + 1]) }, facing, colour, false);
+				}
+				return;
+			}
+			for (var f = 0; f < temp.FaceCount; f++)
+			{
+				var corners = new int[temp.FaceSize[f]];
+				for (var i = 0; i < corners.Length; i++)
+				{
+					corners[i] = Mesh.AddPoint(temp.Positions[temp.Corner(f, i)]);
+				}
+				Face(corners, facing, colour, false);
+			}
+		}
+
+		/// Whether an outline lies in one plane, to a millimetre
+		private static bool Flat(List<Vector3> points, Vector3 normal)
+		{
+			var d = Vector3.Dot(points[0], normal);
+			foreach (var p in points)
+			{
+				if (Mathf.Abs(Vector3.Dot(p, normal) - d) > 0.001f)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		/// The mesh with its colours and the mark as a face attribute (for a selection output)
 		public MeshData Finish(string markName)
 		{

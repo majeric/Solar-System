@@ -85,6 +85,7 @@ namespace Heliopause.GeometryNodes
 			float hx = ctx.Float("Width") / 2 - Inset, hz = ctx.Float("Depth") / 2 - Inset;
 			PrismWriter w = new PrismWriter();
 			Box(w, -hx, hx, -ctx.Float("Drop"), Top, -hz, hz, DarkStone, BoxSides.Walls);
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 		}
 	}

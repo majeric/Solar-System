@@ -71,6 +71,7 @@ namespace Heliopause.GeometryNodes
 				"Details" => parts.Details,
 				_ => parts.Walls,
 			};
+			pick.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = pick.Finish(null) });
 			ctx.Set("Height", height);
 		}

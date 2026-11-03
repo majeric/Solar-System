@@ -106,9 +106,24 @@ namespace Heliopause.GeometryNodes
 			return Numbers[name];
 		}
 
-		/// A section swept a metre along x, centred, facing +z out
-		private static void Straight(PrismWriter w, IList<(float Out, float Y)> section, IList<Color> colours)
+		/// A section closed into an outline: from its top back to its rearmost line, down to its foot and out to where it began
+		private static (List<(float Out, float Y)> Section, List<Color> Colours) Solid(IList<(float Out, float Y)> section, IList<Color> colours)
 		{
+			float back = float.PositiveInfinity;
+			foreach ((float o, float _) in section)
+			{
+				back = Mathf.Min(back, o);
+			}
+			back -= 0.05f;
+			List<(float, float)> closed = new List<(float, float)>(section) { (back, section[section.Count - 1].Y), (back, section[0].Y), section[0] };
+			List<Color> painted = new List<Color>(colours) { White, White, White };
+			return (closed, painted);
+		}
+
+		/// A section swept a metre along x, centred, facing +z out, closed into a solid
+		private static void Straight(PrismWriter w, IList<(float Out, float Y)> open, IList<Color> openColours)
+		{
+			(List<(float Out, float Y)> section, List<Color> colours) = Solid(open, openColours);
 			for (int k = 0; k + 1 < section.Count; k++)
 			{
 				(float o0, float y0) = section[k];
@@ -117,9 +132,10 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// A section swept a quarter turn from facing +z to facing +x, about the origin, the wall's line CornerRadius out
-		private static void Corner(PrismWriter w, IList<(float Out, float Y)> section, IList<Color> colours)
+		/// A section swept a quarter turn from facing +z to facing +x, about the origin, the wall's line CornerRadius out, closed
+		private static void Corner(PrismWriter w, IList<(float Out, float Y)> open, IList<Color> openColours)
 		{
+			(List<(float Out, float Y)> section, List<Color> colours) = Solid(open, openColours);
 			for (int a = 0; a < Arcs; a++)
 			{
 				float a0 = a * Mathf.PI / 2 / Arcs, a1 = (a + 1) * Mathf.PI / 2 / Arcs;
@@ -240,6 +256,7 @@ namespace Heliopause.GeometryNodes
 		{
 			PrismWriter w = new PrismWriter();
 			TownKit.Parts[TownKit.Of(ctx.String("Part"))].Draw(w);
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 		}
 	}
