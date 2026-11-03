@@ -57,6 +57,7 @@ namespace Heliopause.GeometryNodes
 				w.Prism(hedge, z + 0.25f, z + 1.2f, Hedge, Hedge);
 			}
 
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Plants", plants.Geometry());
 			ctx.Set("Top", top == float.MinValue ? 0 : top);

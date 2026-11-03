@@ -242,8 +242,9 @@ namespace Heliopause.GeometryNodes
 			Vector2 t = new Vector2(-normal.y, normal.x);
 			Vector2 foot = at + normal * 0.12f;
 			Box(w, foot, t, normal, width / 2, 0.025f, y0, y0 + height, glass);
-			Box(w, foot - t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height, frame);
-			Box(w, foot + t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height, frame);
+			// The posts run on into the lintel, so the two are solids that overlap rather than meet edge to edge
+			Box(w, foot - t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height + 0.1f, frame);
+			Box(w, foot + t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height + 0.1f, frame);
 			Box(w, foot + normal * 0.05f, t, normal, width / 2 + 0.2f, 0.1f, y0 + height, y0 + height + 0.2f, frame);
 			Box(w, foot + normal * 0.6f, t, normal, width / 2 + 0.5f, 0.65f, y0 + height + 0.27f, y0 + height + 0.43f, frame);
 		}

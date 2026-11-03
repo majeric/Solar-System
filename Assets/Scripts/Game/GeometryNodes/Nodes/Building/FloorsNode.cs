@@ -116,6 +116,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			string tag = "_glass_" + (Data?.id ?? 0);
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(tag) });
 			ctx.Set("Glass", MeshOps.AttributeField(tag, ValueKind.Bool));
 			ctx.Set("Top", top);
