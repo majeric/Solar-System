@@ -104,6 +104,8 @@ cob homes with wind towers, roof gardens and pergolas around paths and a hero tr
 - **Sized to the player.** "make sure that building proportions are aligned with the player's size" (2026-11-02). Live.
 - **The cob texture is kept** by giving each part its own material in batching (2026-11-03). Live.
 - **Village 64 is the first village** (2026-11-03). Live.
+- **Draw on the city reference's building families** (`docs/visual-targets/city/`, earth and hillside homes, pods,
+  canopies and the rest), not one style (2026-11-03). Live.
 - **One or two cells, a hero by setting** (mill, chapel, well), a garden for every village (`world-plan.md`
   "Settlements"; 2026-10-31). Live.
 - **Places that read as lived in.** "We need something that genuinely looks like it's a place that's lived in"
@@ -111,23 +113,32 @@ cob homes with wind towers, roof gardens and pergolas around paths and a hero tr
 
 ## Towns and cities
 
-**Target:** Majeric's reference set "Research Solarpunk Cities" (2026-11-03),
-https://chatgpt.com/share/6ae95fb9-a8c4-83e8-ab8f-903cabf8adb1, replacing the lost city picture of 2026-10-01
-(`land-city-target`). The pictures are to be saved in `docs/visual-targets/city/`; they aren't there yet. It shows
-solarpunk as several building families sharing one visual language, not one samey tower:
+**Target:** Majeric's reference set "Research Solarpunk Cities" (2026-11-03,
+https://chatgpt.com/share/6ae95fb9-a8c4-83e8-ab8f-903cabf8adb1), replacing the lost city picture of 2026-10-01
+(`land-city-target`). Its source pictures are saved in `docs/visual-targets/city/`; the set's own low-poly outputs
+expired. **Towns, villages and cities draw on these families, not on one style.**
 
-- organic and tapered towers; twisting towers with rotating, planted floors;
-- rounded tower habitats: stacked circular floors, wraparound balconies, external stairs;
-- vertical forests; arcologies joined by skybridges and planted platforms;
-- canal cities of rounded terraced buildings; biomorphic coastal shells, lattices and domes;
-- Art Nouveau, retrofuturist and modular industrial forms.
+| Family | Pictures |
+|---|---|
+| Round stacked towers, skybridges, solar trees | 01, 06, 08 |
+| White curved and terraced forms | 02, 05, 10, 11, 12 |
+| Street life: cafes and planting | 03, 04 |
+| Water cities and canals | 02, 09, 10 |
+| Earth and hillside homes | 07, 14 |
+| Domes and biomes | 15 |
+| Pods, hexes, stacked boxes and tubes | 16, 18, 19, 20 |
+| Canopies | 13, 17 |
 
-Its last grid, "Low-Poly Futuristic Green Architecture Grid", has one low-poly building per family: stacked round
-towers with stairs, white sweeping towers, vertical-forest towers, canal arcades, a white shell building, stacked disc
-towers, planted blocks, supertree canopies, an Art Nouveau tower, a yellow pod house, an orange round tower with
-balconies, a modular house. The shared parts to build in code: cylindrical cores, stacked platforms, curved facade
-segments, skybridges, modular balconies and points where planting attaches. Also the Landscape scene's City, District,
-Town, Needle and Terraced Tower graphs.
+01 tower city with skybridges and solar trees; 02 white curved towers on canals; 03 green street with cafes; 04 tropical
+street under a solar roof; 05 white wave terraces; 06 glass petal towers and a dome; 07 solar homes in a mountain
+valley; 08 skywalks and green roofs across a valley; 09 water city round a tree island; 10 tropical white towers on a
+lagoon; 11 tapered white ribbed tower; 12 twisting terraced tower; 13 columns crowned with trees; 14 hillside earth
+homes; 15 Eden-style domes; 16 white pod houses; 17 mushroom canopy pavilion; 18 hexagon houses; 19 stacked box
+housing; 20 round tube facade.
+
+The parts to build them from in code: cylindrical cores, stacked platforms, curved facade segments, skybridges, modular
+balconies and points where planting attaches. Also the Landscape scene's City, District, Town, Needle and Terraced
+Tower graphs.
 
 - **Diversity.** "I am seeing a lot of repetition of the same cities... I would like to see more diversity"
   (2026-10-22). Live.
