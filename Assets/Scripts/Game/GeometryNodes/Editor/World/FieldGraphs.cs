@@ -39,12 +39,12 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		/// A row of standing grain: a long flat-topped bed a metre tall, the gaps between rows the ground's furrows
+		/// A row of standing grain: a long flat-topped bed 0.7 m tall, the gaps between rows the ground's furrows
 		private static void GrainRow(GraphBuilder b)
 		{
 			Colour(b, new Color(0.72f, 0.57f, 0.25f), "the ripe grain");
 			Seed(b);
-			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.9f, 2f, Length)).Label("A length of row"), "Colour"), Dappled));
+			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.4f, 1.4f, Length)).Label("A length of row"), "Colour"), Dappled));
 		}
 
 		/// A row of root crops: a low ridge of leaf
@@ -52,7 +52,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Colour(b, new Color(0.26f, 0.42f, 0.20f), "the leaves");
 			Seed(b);
-			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.5f, 0.9f, Length)).Label("A length of row"), "Colour"), Dappled));
+			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.1f, 0.8f, Length)).Label("A length of row"), "Colour"), Dappled));
 		}
 
 		/// Grass cut for hay: low tufts scattered over the patch, with no rows

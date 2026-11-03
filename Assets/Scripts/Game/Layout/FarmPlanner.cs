@@ -20,11 +20,26 @@ namespace Layout
 		public FieldCrop crop;
 	}
 
-	/// A farmstead's yard: clear ground, swept and empty, levelled into the slope (LayoutGround), and the way out to its lane
+	/// A farmstead's yard: clear ground, swept and empty, levelled into the slope (LayoutGround), and the way out to its lane. It's
+	/// square to its buildings and hedged, a farmyard rather than a hole in the fields; radius is the room its platform takes
 	public class FarmYard
 	{
 		public Vector2 centre;
 		public float radius;
+
+		/// Along its lane and in from it, and half its side (m)
+		public Vector2 along, inward;
+		public float half;
+
+		/// Half the side of the square its hedge runs round (m), a little out from the yard
+		public float Hedged => half + FarmPlanner.HedgeOut;
+
+		/// How far out of the hedged square a point is (m), less than nothing inside it
+		public float Outside(Vector2 p)
+		{
+			Vector2 d = p - centre;
+			return Mathf.Max(Mathf.Abs(Vector2.Dot(d, along)), Mathf.Abs(Vector2.Dot(d, inward))) - Hedged;
+		}
 
 		/// The yard's level (m), where its way meets the lane, and that edge and how far along it
 		public float level;
@@ -32,8 +47,8 @@ namespace Layout
 		public int edge;
 		public float share;
 
-		/// Where its track starts, at the yard's edge
-		public Vector2 TrackStart => centre + (gate - centre).normalized * (radius - 2);
+		/// Where its track starts, at the yard's front, facing the lane
+		public Vector2 TrackStart => centre - inward * (half - 1);
 	}
 
 	/// What a farmed cell holds beyond its features, worked out as the game reads the cell. Not in the file
@@ -61,7 +76,7 @@ namespace Layout
 		{
 			foreach (FarmYard yard in yards)
 			{
-				if ((p - yard.centre).sqrMagnitude < yard.radius * yard.radius)
+				if (yard.Outside(p) < 0)
 				{
 					return true;
 				}
@@ -92,7 +107,7 @@ namespace Layout
 			}
 			foreach (FarmYard yard in yards)
 			{
-				inside = Mathf.Min(inside, (p - yard.centre).magnitude - yard.radius);
+				inside = Mathf.Min(inside, yard.Outside(p));
 			}
 			inside = Mathf.Min(inside, FromTrack(p) - TrackVerge);
 			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
@@ -133,6 +148,14 @@ namespace Layout
 
 		/// A yard's track's width, and how wide a gate its border leaves (m)
 		public const float TrackWidth = 3;
+
+		/// A yard's side for the room its platform takes, and how far out from the yard its hedge runs (m)
+		private const float YardSide = 0.75f;
+		public const float HedgeOut = 1.5f;
+
+		/// How far into its neighbour a length of row reaches at a join, so a slanted end leaves no gap (m), and the steepest slant
+		/// a row's end takes to follow its edge (along the row for across it)
+		private const float JoinOverlap = 1, SteepestEnd = 1.2f;
 		private const float GateGap = 6;
 
 		/// The most lengths of crop a cell draws, and how far short of its parcel's edge a row ends (m), its stalks inside the hedge
@@ -213,9 +236,10 @@ namespace Layout
 			Farmsteads(plan, farm, rules, heights, features);
 			foreach (FarmYard yard in farm.yards)
 			{
-				plan.spots.Add(new CellSpot { kind = ClaimKind.LandingPad, centre = yard.centre, radius = yard.radius, level = yard.level });
+				plan.spots.Add(new CellSpot { kind = ClaimKind.LandingPad, centre = yard.centre, radius = yard.half, level = yard.level });
 			}
 			Parcels(plan, farm, rules, heights, reader);
+			YardHedges(plan, farm, rules);
 			if (features)
 			{
 				Crops(plan, farm, rules);
@@ -316,7 +340,10 @@ namespace Layout
 							if (cost < lowest)
 							{
 								lowest = cost;
-								best = new FarmYard { centre = centre, radius = room, level = level, gate = gatePoint, edge = gate, share = share };
+								best = new FarmYard
+								{
+									centre = centre, radius = room, level = level, gate = gatePoint, edge = gate, share = share, along = along, inward = inward, half = room * YardSide,
+								};
 								bestIn = inward;
 								bestAlong = along;
 							}
@@ -330,8 +357,46 @@ namespace Layout
 				farm.yards.Add(best);
 				if (features)
 				{
-					Steading(plan, best.centre, room, bestIn, bestAlong, house, working, n);
+					Steading(plan, best.centre, best.half, bestIn, bestAlong, house, working, n);
 					Gateway(plan, best);
+				}
+			}
+		}
+
+		/// A hedge round each yard, a little out from it, with the gate its track leaves by: the fields meet the farmyard along it
+		private static void YardHedges(CellPlan plan, FarmPlan farm, ClaimRules rules)
+		{
+			EdgeKind kind = BorderKind(plan);
+			foreach (FarmYard yard in farm.yards)
+			{
+				float side = yard.Hedged;
+				Vector2[] corners =
+				{
+					yard.centre + (yard.along + yard.inward) * side, yard.centre + (-yard.along + yard.inward) * side, yard.centre + (-yard.along - yard.inward) * side,
+					yard.centre + (yard.along - yard.inward) * side,
+				};
+				for (int k = 0; k < 4; k++)
+				{
+					Vector2 a = corners[k], b = corners[(k + 1) % 4];
+					float length = (b - a).magnitude, runStart = -1;
+					int steps = Mathf.CeilToInt(length / 2);
+					for (int s = 0; s <= steps; s++)
+					{
+						Vector2 p = Vector2.Lerp(a, b, s / (float)steps);
+						bool clear = s < steps && farm.FromTrack(p) > FarmPlan.TrackVerge && WorldStreets.Inside(plan.corners, p) && rules.Allows(plan, p, Occupant.Border);
+						if (clear && runStart < 0)
+						{
+							runStart = s / (float)steps;
+						}
+						else if (!clear && runStart >= 0)
+						{
+							if ((s / (float)steps - runStart) * length >= ShortestBorder)
+							{
+								farm.borders.Add((Vector2.Lerp(a, b, runStart), p, kind));
+							}
+							runStart = -1;
+						}
+					}
 				}
 			}
 		}
@@ -394,14 +459,14 @@ namespace Layout
 		}
 
 		/// The buildings of one farmstead round its yard
-		private static void Steading(CellPlan plan, Vector2 centre, float room, Vector2 inward, Vector2 along, (int species, Vector3 size) house, List<(int species, Vector3 size)> working, int number)
+		private static void Steading(CellPlan plan, Vector2 centre, float half, Vector2 inward, Vector2 along, (int species, Vector3 size) house, List<(int species, Vector3 size)> working, int number)
 		{
-			float back = room - house.size.z / 2 - 1;
+			float back = half - house.size.z / 2 - 1;
 			Building(plan, house, centre + inward * back, -inward, number);
 			for (int k = 0; k < working.Count && k < 2; k++)
 			{
 				float side = k == 0 ? -1 : 1;
-				float out1 = room - working[k].size.z / 2 - 2;
+				float out1 = half - working[k].size.z / 2 - 1;
 				float down = back - house.size.z / 2 - 1 - working[k].size.x / 2;
 				Building(plan, working[k], centre + along * (side * out1) + inward * down, along * -side, number + k + 1);
 			}
@@ -606,16 +671,17 @@ namespace Layout
 			}
 		}
 
-		/// What stands on the parcels: rows on the ground's own stripes, cut into lengths that each lie on the ground and running right
-		/// to the parcel's edge, and ley's scattered grass, which has no edge to keep. Clear of yards and claims
+		/// What stands on the parcels: rows on the ground's own stripes, each run cut to its field's edge, the yards and the tracks, in
+		/// lengths that each lie on the ground, the first and last slanted to follow the edge they end at; and ley's scattered grass,
+		/// which has no edge to keep. Clear of claims
 		private static void Crops(CellPlan plan, FarmPlan farm, ClaimRules rules)
 		{
 			int pieces = 0;
-			void Add(FieldParcel parcel, Vector2 at, float length)
+			void Add(FieldParcel parcel, Vector2 at, float length, float slant)
 			{
 				plan.features.Add(new CellFeature
 				{
-					kind = CellFeatureKind.CropPatch, at = at, facing = Mathf.Atan2(parcel.along.y, parcel.along.x), species = (byte)parcel.crop, size = new Vector3(1, 1, length),
+					kind = CellFeatureKind.CropPatch, at = at, facing = Mathf.Atan2(parcel.along.y, parcel.along.x), species = (byte)parcel.crop, size = new Vector3(slant, 1, length),
 				});
 				pieces++;
 			}
@@ -639,9 +705,10 @@ namespace Layout
 						for (float s = back; s <= front && pieces < MostPieces; s += RowLength)
 						{
 							Vector2 at = across * x + parcel.along * s;
-							if (WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= RowLength / 2 && Clear(at))
+							if (WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= RowLength / 2 && Clear(at) && farm.FromTrack(at) > RowLength / 2 &&
+							    !NearYard(farm, at, RowLength / 2))
 							{
-								Add(parcel, at, RowLength);
+								Add(parcel, at, RowLength, 0);
 							}
 						}
 					}
@@ -649,23 +716,123 @@ namespace Layout
 				}
 				for (int i = Mathf.FloorToInt(low / RowSpacing); (i + 0.5f) * RowSpacing <= high; i++)
 				{
-					Vector2 line = across * ((i + 0.5f) * RowSpacing);
-					if (!Span(parcel.corners, line, parcel.along, out float start, out float end))
+					float x = (i + 0.5f) * RowSpacing;
+					foreach ((float start, float end) in Runs(farm, parcel, across, x))
 					{
-						continue;
-					}
-					end -= RowEnd;
-					for (float s = start + RowEnd; s < end - 1 && pieces < MostPieces; s += RowLength)
-					{
-						float length = Mathf.Min(RowLength, end - s);
-						Vector2 from = line + parcel.along * s, to = from + parcel.along * length;
-						if (Clear(from) && Clear((from + to) / 2) && Clear(to))
+						// How the run's ends slant: where they lie on the rows either side, for the edge they end at
+						float startSlant = Slant(farm, parcel, across, x, start, true), endSlant = Slant(farm, parcel, across, x, end, false);
+						int count = Mathf.Max(1, Mathf.CeilToInt((end - start) / RowLength));
+						float step = (end - start) / count;
+						for (int k = 0; k < count && pieces < MostPieces; k++)
 						{
-							Add(parcel, (from + to) / 2, length);
+							float from = start + k * step - (k > 0 ? JoinOverlap : 0), to = start + (k + 1) * step + (k < count - 1 ? JoinOverlap : 0);
+							Vector2 middle = across * x + parcel.along * ((from + to) / 2);
+							if (!rules.Allows(plan, middle, Occupant.Plant))
+							{
+								continue;
+							}
+							float slant = count == 1 ? (startSlant + endSlant) / 2 : k == 0 ? startSlant : k == count - 1 ? endSlant : 0;
+							Add(parcel, middle, to - from, slant);
 						}
 					}
 				}
 			}
+		}
+
+		/// Whether a point is within a distance of a yard's hedge or inside it
+		private static bool NearYard(FarmPlan farm, Vector2 p, float distance)
+		{
+			foreach (FarmYard yard in farm.yards)
+			{
+				if (yard.Outside(p) < distance)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// The runs of a row across its parcel at x across it (m along it): its span in the parcel short of the edge, less each yard
+		/// and track it crosses and the room round them
+		private static List<(float start, float end)> Runs(FarmPlan farm, FieldParcel parcel, Vector2 across, float x)
+		{
+			List<(float, float)> runs = new List<(float, float)>();
+			Vector2 line = across * x;
+			if (!Span(parcel.corners, line, parcel.along, out float start, out float end) || end - start < 2 * RowEnd + 1)
+			{
+				return runs;
+			}
+			runs.Add((start + RowEnd, end - RowEnd));
+			foreach (FarmYard yard in farm.yards)
+			{
+				Cut(runs, line, parcel.along, yard.centre, yard.along, yard.Hedged + RowEnd, yard.inward, yard.Hedged + RowEnd);
+				Vector2 way = yard.gate - yard.TrackStart;
+				Vector2 middle = (yard.gate + yard.TrackStart) / 2;
+				Cut(runs, line, parcel.along, middle, way.normalized, way.magnitude / 2 + RowEnd, new Vector2(-way.normalized.y, way.normalized.x), TrackWidth / 2 + FarmPlan.TrackVerge + RowEnd);
+			}
+			runs.RemoveAll(run => run.Item2 - run.Item1 < 1);
+			return runs;
+		}
+
+		/// Takes out of the runs along a line what lies inside a rectangle (its centre, two axes and half its side along each)
+		private static void Cut(List<(float start, float end)> runs, Vector2 point, Vector2 along, Vector2 centre, Vector2 u, float hu, Vector2 v, float hv)
+		{
+			float enter = float.NegativeInfinity, leave = float.PositiveInfinity;
+			foreach ((Vector2 axis, float half) in new[] { (u, hu), (v, hv) })
+			{
+				float at = Vector2.Dot(point - centre, axis), rate = Vector2.Dot(along, axis);
+				if (Mathf.Abs(rate) < 1e-6f)
+				{
+					if (Mathf.Abs(at) > half)
+					{
+						return;
+					}
+					continue;
+				}
+				float a = (-half - at) / rate, b = (half - at) / rate;
+				enter = Mathf.Max(enter, Mathf.Min(a, b));
+				leave = Mathf.Min(leave, Mathf.Max(a, b));
+			}
+			if (enter >= leave)
+			{
+				return;
+			}
+			for (int i = runs.Count - 1; i >= 0; i--)
+			{
+				(float start, float end) = runs[i];
+				if (end <= enter || start >= leave)
+				{
+					continue;
+				}
+				runs.RemoveAt(i);
+				if (start < enter)
+				{
+					runs.Add((start, enter));
+				}
+				if (end > leave)
+				{
+					runs.Add((leave, end));
+				}
+			}
+		}
+
+		/// How a run's end slants, in the piece's own frame (along the row for each metre across it, rightward): the matching end of
+		/// the runs on the rows a little to each side, for the edge it ends at, at most SteepestEnd
+		private static float Slant(FarmPlan farm, FieldParcel parcel, Vector2 across, float x, float at, bool start)
+		{
+			const float Aside = 0.5f;
+			float End(float side)
+			{
+				float best = float.NaN;
+				foreach ((float s, float e) in Runs(farm, parcel, across, x + side))
+				{
+					float here = start ? s : e;
+					best = float.IsNaN(best) || Mathf.Abs(here - at) < Mathf.Abs(best - at) ? here : best;
+				}
+				return float.IsNaN(best) ? at : best;
+			}
+			// (the piece's right is against across: LayoutEdges turns it to face along, up out of the ground)
+			return Mathf.Clamp(-(End(Aside) - End(-Aside)) / (2 * Aside), -SteepestEnd, SteepestEnd);
 		}
 
 		/// Where a line through a convex outline goes in and out, in metres along it from its point

@@ -35,8 +35,8 @@ MonoBehaviour:
     defaults:
     - port: Size
       kind: 3
-      x: 1.5
-      y: 0.9
+      x: 1.1
+      y: 0.8
       z: 12
       w: 1
       s: 

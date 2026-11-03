@@ -7,8 +7,9 @@
 #define HELIOPAUSE_CROP_ROWS_INCLUDED
 
 // How each crop changes the ground, as a share more or less of each channel, in FieldCrop's order: grain, roots, ley. Grain matches
-// its standing rows (FieldGraphs), a muted straw; roots are bare earth under their green rows
-static const float3 CropTints[3] = { float3(0.84, 0.37, 0.22), float3(0.10, -0.29, -0.31), float3(-0.15, 0.25, -0.20) };
+// its standing rows (FieldGraphs), a dull stubble between them, so it reads as calmly at eye level as from above; roots are bare earth
+// under their green rows
+static const float3 CropTints[3] = { float3(0.35, 0.10, -0.05), float3(0.10, -0.29, -0.31), float3(-0.15, 0.25, -0.20) };
 
 float3 CropRows(float3 albedo, float4 crop)
 {

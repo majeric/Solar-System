@@ -2017,7 +2017,9 @@ namespace Layout
 			if (feature.kind == CellFeatureKind.CropPatch)
 			{
 				// (stretched to end at its parcel's edge; there are too many to dissolve in one by one)
-				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, new Vector3(1, 1, feature.size.z / FarmPlanner.RowLength))).born = float.NegativeInfinity;
+				Matrix4x4 slant = Matrix4x4.identity;
+				slant.m20 = feature.size.x;
+				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one) * slant * Matrix4x4.Scale(new Vector3(1, 1, feature.size.z / FarmPlanner.RowLength))).born = float.NegativeInfinity;
 				return;
 			}
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
