@@ -104,6 +104,7 @@ namespace Heliopause.GeometryNodes
 				index++;
 			}
 
+			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Plants", plants.Geometry());
 			ctx.Set("Top", top == float.MinValue ? 0 : top);

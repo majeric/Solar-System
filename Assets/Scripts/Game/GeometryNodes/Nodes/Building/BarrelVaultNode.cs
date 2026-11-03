@@ -46,12 +46,12 @@ namespace Heliopause.GeometryNodes
 			var rib = ctx.Color("Rib Color");
 			var w = new PrismWriter();
 			Vector3 P(float x, float y, float z) => new(x, y, z);
-			// The shell is a thin solid, so every edge is shared by two faces: a hair thick, its inside a surface of its own
-			// (it reads through glass). With closed ends the inside is a sealed cavity, the end walls solid
+			// Closed ends make the vault one solid (outer surface, two end walls, a base). Open ends make a thin shell, a hair thick, its
+			// inside a surface of its own
 			var thick = Mathf.Min(0.04f, 0.4f * Mathf.Min(hx, Mathf.Min(rise, hz)));
 			var hxi = hx - thick;
 			var risei = rise - thick;
-			var hzi = ends ? hz - thick : hz;
+			var hzi = hz;
 			var across = Mathf.Max(2, Mathf.RoundToInt(2 * hz / Mathf.Max(0.5f, ctx.Float("Rib Spacing"))));
 			for (var k = 0; k < segments; k++)
 			{
@@ -69,16 +69,14 @@ namespace Heliopause.GeometryNodes
 				// The ellipse's normal there
 				var outward = new Vector3(-Mathf.Cos(mid) * rise, Mathf.Sin(mid) * hx, 0).normalized;
 				w.Polygon(new[] { P(x0, a0, -hz), P(x1, a1, -hz), P(x1, a1, hz), P(x0, a0, hz) }, outward, shell);
-				w.Polygon(new[] { P(i0, b0, -hzi), P(i1, b1, -hzi), P(i1, b1, hzi), P(i0, b0, hzi) }, -outward, shell);
 				if (ends)
 				{
 					w.Polygon(new[] { P(x0, a0, hz), P(x1, a1, hz), P(0, y0, hz) }, Vector3.forward, end);
 					w.Polygon(new[] { P(x0, a0, -hz), P(x1, a1, -hz), P(0, y0, -hz) }, Vector3.back, end);
-					w.Polygon(new[] { P(i0, b0, hzi), P(i1, b1, hzi), P(0, y0, hzi) }, Vector3.back, end);
-					w.Polygon(new[] { P(i0, b0, -hzi), P(i1, b1, -hzi), P(0, y0, -hzi) }, Vector3.forward, end);
 				}
 				else
 				{
+					w.Polygon(new[] { P(i0, b0, -hzi), P(i1, b1, -hzi), P(i1, b1, hzi), P(i0, b0, hzi) }, -outward, shell);
 					w.Polygon(new[] { P(x0, a0, hz), P(x1, a1, hz), P(i1, b1, hz), P(i0, b0, hz) }, Vector3.forward, shell);
 					w.Polygon(new[] { P(x0, a0, -hz), P(x1, a1, -hz), P(i1, b1, -hz), P(i0, b0, -hz) }, Vector3.back, shell);
 				}
@@ -99,11 +97,10 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			// The ground under the vault: the base of the solid, and of the cavity above it when the ends are closed
+			// The ground under the vault: the base of the solid
 			if (ends)
 			{
 				w.Polygon(new[] { P(-hx, y0, -hz), P(0, y0, -hz), P(hx, y0, -hz), P(hx, y0, hz), P(0, y0, hz), P(-hx, y0, hz) }, Vector3.down, end);
-				w.Polygon(new[] { P(-hxi, y0, -hzi), P(0, y0, -hzi), P(hxi, y0, -hzi), P(hxi, y0, hzi), P(0, y0, hzi), P(-hxi, y0, hzi) }, Vector3.up, end);
 			}
 			else
 			{

@@ -102,7 +102,7 @@ namespace Heliopause.GeometryNodes
 				{
 					fin.Reverse();
 				}
-				w.Prism(fin, y0, y0 + floors[u] * floorHeight + ctx.Float("Fin Above"), finColour, finColour);
+				w.Prism(fin, y0, y0 + floors[u] * floorHeight + ctx.Float("Fin Above"), finColour, finColour, finColour);
 			}
 
 			var outline = new CurveData();

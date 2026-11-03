@@ -75,7 +75,8 @@ namespace Heliopause.GeometryNodes
 				List<Vector2> wall = BuildingOps.Inset(poly, 0.05f);
 				List<Vector2> inner = BuildingOps.Inset(poly, inset);
 				// The railing stands on the deck's top, in from the rim's rounded edge (PrismWriter.Rim's soft step)
-				List<Vector2> deck = BuildingOps.Inset(poly, -proud + Mathf.Min(proud, 0.2f));
+				// (a millimetre in, so the railing is a closed solid of its own and shares no edge with the rim beneath)
+				List<Vector2> deck = BuildingOps.Inset(poly, -proud + Mathf.Min(proud, 0.2f) + 0.001f);
 				List<Vector2> deckInner = BuildingOps.Inset(deck, RailingThickness);
 				for (int f = 0; f < floors; f++)
 				{
@@ -97,6 +98,7 @@ namespace Heliopause.GeometryNodes
 						w.Walls(deck, y + slab, y + slab + RailingHeight, true, railing, true);
 						w.Walls(deckInner, y + slab, y + slab + RailingHeight, false, railing, true);
 						w.Ring(deck, deckInner, y + slab + RailingHeight, true, railing, true);
+						w.Ring(deck, deckInner, y + slab, false, railing, true);
 					}
 
 					w.Prism(inner, y + slab + spandrel, y + h, glass, null, null, true);
@@ -128,10 +130,15 @@ namespace Heliopause.GeometryNodes
 		/// to the glass, its sides the windows' reveals
 		private static void Windows(PrismWriter w, List<Vector2> wall, List<Vector2> inner, float sill, float headFoot, float top, float window, float pier, Color white)
 		{
+			// Solids that overlap the glass band and the spandrel by a few centimetres rather than meet them edge to edge: the head a
+			// closed ring wall, each pier a closed block
+			List<Vector2> behind = BuildingOps.Inset(inner, 0.03f);
 			if (top > headFoot + 1e-3f)
 			{
 				w.Walls(wall, headFoot, top, true, white);
-				w.Ring(wall, inner, headFoot, false, white);
+				w.Walls(behind, headFoot, top, false, white);
+				w.Ring(wall, behind, headFoot, false, white);
+				w.Ring(wall, behind, top, true, white);
 			}
 
 			int n = wall.Count;
@@ -151,32 +158,31 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < bays; i++)
 			{
 				float s0 = i * bay;
-				List<Vector2> outer = new List<Vector2>();
-				Along(wall, inner, lengths, s0, out Vector2 o0, out Vector2 b0, out int k0);
-				Along(wall, inner, lengths, s0 + pierLength, out Vector2 o1, out Vector2 b1, out int k1);
-				outer.Add(o0);
+				List<Vector2> block = new List<Vector2>();
+				Along(wall, behind, lengths, s0, out Vector2 o0, out Vector2 b0, out int k0);
+				Along(wall, behind, lengths, s0 + pierLength, out Vector2 o1, out Vector2 b1, out int k1);
+				block.Add(o0);
 				// The outline's corners inside the pier (the pier never runs past the outline's start: s0 + pier < total)
 				for (int k = k0 + 1; k <= k1; k++)
 				{
-					outer.Add(wall[k % n]);
+					block.Add(wall[k % n]);
 				}
 
-				outer.Add(o1);
-				for (int j = 0; j + 1 < outer.Count; j++)
+				block.Add(o1);
+				block.Add(b1);
+				for (int k = k1; k > k0; k--)
 				{
-					Vector2 edge = outer[j + 1] - outer[j];
-					if (edge.sqrMagnitude < 1e-8f)
-					{
-						continue;
-					}
-					w.Polygon(new[] { P(outer[j], sill), P(outer[j + 1], sill), P(outer[j + 1], headFoot), P(outer[j], headFoot) }, new Vector3(edge.y, 0, -edge.x), white);
+					block.Add(behind[k % n]);
 				}
 
-				// The reveals, facing the windows either side
-				Vector2 t0 = (outer[1] - outer[0]).normalized;
-				Vector2 t1 = (outer[outer.Count - 1] - outer[outer.Count - 2]).normalized;
-				w.Polygon(new[] { P(o0, sill), P(b0, sill), P(b0, headFoot), P(o0, headFoot) }, -new Vector3(t0.x, 0, t0.y), white);
-				w.Polygon(new[] { P(o1, sill), P(b1, sill), P(b1, headFoot), P(o1, headFoot) }, new Vector3(t1.x, 0, t1.y), white);
+				block.Add(b0);
+				if (BuildingOps.SignedArea(block) < 0)
+				{
+					block.Reverse();
+				}
+
+				// From a little into the spandrel to a little into the head
+				w.Prism(block, sill - 0.05f, headFoot + 0.05f, white, white, white);
 			}
 		}
 
