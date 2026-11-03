@@ -68,9 +68,10 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **The middle range: large things at their near detail, small things gone.** "medium distance should just show large
   objects at the same complexity as their near models.. and simply the medium distance for small and low ground objects
   should be absent or modifiers to the ground texture"; "We can use dappling texturing to suggest paths etc." (2026-11-03,
-  `ground-painting-lod`). Things 2.5 m or taller keep their near model out to their far level; lower ones (fences,
+  `ground-painting-lod`). Things 3 m or taller, as placed, keep their near model out to their far level; lower ones (fences,
   crops, signposts) stop at 120 m, and the ground's own dappled texture (field rows, lanes laid flat) carries on past
-  them. Hedges and walls stay, since boundaries are what read as looked after from afar. Live. This is the middle range
+  them. Hedges and walls stay, since boundaries are what read as looked after from afar, and lanes keep their flat strips at
+  every distance rather than being painted into the ground (Majeric, 2026-11-03: "Keep the strips"). Live. This is the middle range
   only: near paths are still built, as "Painting is avoiding the problem" (2026-10-27) holds.
 - **Ruins.** "I am loving seeing the ancient ruins" (2026-10-25); castle, pyramid and mountain temple (2026-10-08,
   `td-ha-ruin-castle`); ruins by climate (2026-10-31). Live.
