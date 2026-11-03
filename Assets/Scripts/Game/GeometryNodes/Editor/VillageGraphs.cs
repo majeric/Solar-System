@@ -201,7 +201,10 @@ namespace Heliopause.GeometryNodes.Editor
 			// The lavender's spots set on the plot and each on the ground, then grown there
 			GraphBuilder.NodeRef lavenderSpots = b.Node("Building/Settle on Ground").From(OnPlot(b, frame, Lifted(SetBack(sides))), "Geometry", "Geometry").Label("Lavender spots on the ground");
 			GraphBuilder.NodeRef lavender = Group(b, _lavender).From(lavenderSpots, "Geometry", "Points").FromInput("Seed", "Seed");
-			b.Output(Join(b, standing, gardenOnGround, fixedOnGround, lavender));
+			// With no plot given (a width of nothing) there is no house: the sizes below would be negative and turn it inside out
+			GraphBuilder.NodeRef planned = plotW.To(b.Node("Utility/Compare").Setting("Operation", "Greater Than"), "A").Set("B", 0.5f);
+			GraphBuilder.NodeRef everything = Join(b, standing, gardenOnGround, fixedOnGround, lavender);
+			b.Output(b.Node("Utility/Switch").Setting("Type", "Geometry").From(planned, "Result", "Switch").From(everything, "Geometry", "True").Label("Only on a plot"), "Output");
 		}
 
 		/// How far forward the footprint's front reaches at x, as a share of its half depth: the superellipse
@@ -222,7 +225,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void CobShell(GraphBuilder b)
 		{
 			Inputs(b, ("Footprint", null), ("Height", 3.2f), ("Batter", Batter), ("Color", Cob));
-			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform").From(Text(b, WallProfile), "Curve", "Geometry").From(Vec(b, "Batter", "Height", 1f), "Vector", "Scale")
+			// Closed by a chord from the top back to the foot, so the wall is a solid and the mesh a closed shell
+			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform").From(Text(b, WallProfile + "; 0,0,0"), "Curve", "Geometry").From(Vec(b, "Batter", "Height", 1f), "Vector", "Scale")
 				.Label("Wall profile");
 			GraphBuilder.NodeRef walls = b.Node("Building/Inset Sweep").FromInput("Footprint", "Footprint").From(profile, "Geometry", "Profile");
 			b.Output(Stucco(b, walls, "Mesh", "Color"));
@@ -232,10 +236,17 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void PlantedRoof(GraphBuilder b)
 		{
 			Inputs(b, ("Footprint", null), ("Height", 3.2f), ("Batter", Batter), ("Seed", 0), ("Color", Cob));
+			// The soil's outline is the open profile's last ring. The rim itself is a closed triangular section (0.3 m wide and
+			// deep, 0.5 mm above the wall's top so its rings never lie on the shell's), the soil a slab 8 cm thick against it
 			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform").From(Text(b, "0,0,0; 0.3,0,0; 0.3,-0.2,0"), "Curve", "Geometry")
 				.From(Vec(b, "Batter", "Height", 0f), "Vector", "Translation").Label("Rim profile, at the wall's top");
-			GraphBuilder.NodeRef rim = b.Node("Building/Inset Sweep").FromInput("Footprint", "Footprint").From(profile, "Geometry", "Profile");
-			GraphBuilder.NodeRef soil = Paint(b, b.Node("Curve/Fill Curve").From(rim, "Inner", "Curve"), "Mesh", Moss);
+			GraphBuilder.NodeRef outline = b.Node("Building/Inset Sweep").FromInput("Footprint", "Footprint").From(profile, "Geometry", "Profile").Label("Soil outline");
+			GraphBuilder.NodeRef rimProfile = b.Node("Geometry/Transform").From(Text(b, "0,0,0; 0.3,0,0; 0.3,-0.3,0; 0,0,0"), "Curve", "Geometry")
+				.From(Vec(b, "Batter", M(b, "Add", "Height", 0.0005f), 0f), "Vector", "Translation").Label("Closed rim section");
+			GraphBuilder.NodeRef rim = b.Node("Building/Inset Sweep").FromInput("Footprint", "Footprint").From(rimProfile, "Geometry", "Profile").Label("Rim");
+			GraphBuilder.NodeRef soil = Paint(b, b.Node("Curve/Fill Curve").From(outline, "Inner", "Curve"), "Mesh", Moss);
+			GraphBuilder.NodeRef soilBed = Slab(b, b.Node("Geometry/Transform").From(soil, "Geometry", "Geometry").Set("Translation", new Vector3(0, -0.08f, 0)), "Geometry", 0.08f, Moss)
+				.Label("Soil slab");
 			GraphBuilder.NodeRef spots = b.Node("Point/Distribute Points on Faces").Setting("Mode", "Poisson Disk").Set("Distance Min", 1.3f).Set("Density Max", 6f)
 				.From(soil, "Geometry", "Mesh").FromInput("Seed", "Seed");
 			GraphBuilder.NodeRef size = b.Node("Input/Random Value").Setting("Type", "Vector").Set("Min Vector", new Vector3(0.7f, 0.5f, 0.7f)).Set("Max Vector", new Vector3(1.1f, 0.8f, 1.1f))
@@ -246,7 +257,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(Prim(b, Ico(b, 0.45f, 1), new Vector3(0, 0.15f, 0), colour), "Geometry", "Instance").From(size, "Value", "Scale")
 				.From(b.Node("Input/Vector"), "Value", "Rotation");
 			GraphBuilder.NodeRef bushes = b.Node("Point/Realize Instances").From(Join(b, Bushes("Selection", Vine), Bushes("Inverted", VineLight)), "Geometry", "Geometry").Label("Roof planting");
-			b.Output(Join(b, Stucco(b, rim, "Mesh", "Color"), soil, bushes));
+			b.Output(Join(b, Stucco(b, rim, "Mesh", "Color"), soilBed, bushes));
 		}
 
 		/// An earthship's glazing: a glass slope Run out from the wall's foot rising to Height at the origin, framed
@@ -292,8 +303,9 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Inputs(b, ("Color", Cob));
 			GraphBuilder.NodeRef block = Stucco(b, Box(b, new Vector3(1.9f, 3.75f, 1.2f), new Vector3(0, 1.275f, -0.6f), Cob), "Geometry", "Color");
-			GraphBuilder.NodeRef frame = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.68f, 2.58f, 0.01f), true), "Curve", "Curve"), "Mesh", DarkTimber).Label("Door frame");
-			GraphBuilder.NodeRef door = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.55f, 2.45f, 0.025f), true), "Curve", "Curve"), "Mesh", DoorWood).Label("Arched door");
+			// Slabs, not bare fills: the frame 1 cm thick on the block's face, the door 1.5 cm on the frame, so each is a closed shell
+			GraphBuilder.NodeRef frame = Slab(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.68f, 2.58f, 0f), true), "Curve", "Curve"), "Mesh", 0.01f, DarkTimber).Label("Door frame");
+			GraphBuilder.NodeRef door = Slab(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.55f, 2.45f, 0.01f), true), "Curve", "Curve"), "Mesh", 0.015f, DoorWood).Label("Arched door");
 			GraphBuilder.NodeRef step = Box(b, new Vector3(1.5f, 0.52f, 0.56f), new Vector3(0, -0.14f, 0.28f), FieldStone);
 			b.Output(Join(b, block, frame, door, step));
 		}
@@ -304,15 +316,18 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Inputs(b, ("Radius", 1.15f), ("Height", 5f), ("Color", Cob), ("Segments", 18), ("Rows", 3), ("Holes", 6));
 			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform").From(Text(b, Beehive()), "Curve", "Geometry").From(Vec(b, "Radius", "Height", 1f), "Vector", "Scale").Label("Beehive profile");
-			GraphBuilder.NodeRef body = Stucco(b, b.Node("Mesh/Revolve").Setting("Axis", "Y").FromInput("Segments", "Segments").From(profile, "Geometry", "Profile"), "Mesh", "Color");
+			// The body's profile closed along the axis and across the foot, so the tower has a floor
+			GraphBuilder.NodeRef solidProfile = b.Node("Geometry/Transform").From(Text(b, Beehive() + "; 0,0,0", true), "Curve", "Geometry").From(Vec(b, "Radius", "Height", 1f), "Vector", "Scale")
+				.Label("Closed beehive profile");
+			GraphBuilder.NodeRef body = Stucco(b, b.Node("Mesh/Revolve").Setting("Axis", "Y").FromInput("Segments", "Segments").From(solidProfile, "Geometry", "Profile"), "Mesh", "Color");
 			GraphBuilder.NodeRef spots = b.Node("Point/Rows on Revolve").From(profile, "Geometry", "Profile").FromInput("Rows", "Rows").FromInput("Holes", "Count").Set("From", 0.15f).Set("To", 0.82f).Set("Offset", 0.03f);
 			// Each hole a recess, not a flat patch: a hexagonal cob lip, bevelled, standing 8 cm proud round a dark
 			// hexagon set back at the wall's face, its inner walls in shade (a triangle turned six times: 36 triangles a
 			// hole, so 18 holes keep the house inside its 4000-triangle budget)
 			GraphBuilder.NodeRef lip = Stucco(b, b.Node("Mesh/Revolve").Setting("Axis", "Z").Set("Segments", 6)
 				.From(Text(b, "0.15,0,-0.06; 0.26,0,-0.06; 0.15,0,0.05", true), "Curve", "Profile"), "Mesh", "Color");
-			GraphBuilder.NodeRef back = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, 0, -0.02f))
-				.From(Paint(b, b.Node("Curve/Fill Curve").From(b.Node("Curve/Curve Circle").Setting("Plane", "XY").Set("Resolution", 6).Set("Radius", 0.155f), "Curve", "Curve"), "Mesh", Hole), "Geometry", "Geometry");
+			// The dark hexagon is the base of a hexagonal pyramid pointing into the wall, so it is a closed shell
+			GraphBuilder.NodeRef back = Prim(b, Cone(b, 6, 0.155f, 0.03f), new Vector3(0, 0, -0.035f), Hole, null, new Vector3(-90, 0, 0)).Label("Hole's dark back");
 			GraphBuilder.NodeRef hole = Join(b, lip, back).Label("Recessed hole");
 			GraphBuilder.NodeRef holes = b.Node("Point/Realize Instances").From(b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(hole, "Geometry", "Instance"), "Instances", "Geometry")
 				.Label("Holes");
@@ -541,6 +556,14 @@ namespace Heliopause.GeometryNodes.Editor
 
 		internal static GraphBuilder.NodeRef Text(GraphBuilder b, string points, bool cyclic = false) =>
 			b.Node("Curve/Curve From Points").Setting("Cyclic", cyclic).Set("Points", points);
+
+		/// A flat fill made solid: pushed a thickness along its normal, its flipped copy closing it behind, painted
+		internal static GraphBuilder.NodeRef Slab(GraphBuilder b, GraphBuilder.NodeRef fill, string port, float thickness, Color colour)
+		{
+			GraphBuilder.NodeRef front = b.Node("Mesh/Extrude Faces").From(fill, port, "Mesh").Set("Offset Scale", thickness);
+			GraphBuilder.NodeRef behind = b.Node("Mesh/Flip Faces").From(fill, port, "Mesh");
+			return Paint(b, Join(b, front, behind), "Geometry", colour);
+		}
 
 		/// Earthen stucco: painted with a colour input's name or a colour, on the stucco material slot
 		private static GraphBuilder.NodeRef Stucco(GraphBuilder b, GraphBuilder.NodeRef mesh, string port, object colour) =>
