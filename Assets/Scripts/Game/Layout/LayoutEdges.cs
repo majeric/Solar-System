@@ -102,6 +102,11 @@ namespace Layout
 
 		private static Material[] plantMaterials;
 
+		/// A fence's: small, so drawn only near (LayoutTiles' middle range)
+		private static Material[] FenceMaterials => fenceMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial) };
+
+		private static Material[] fenceMaterials;
+
 		/// What the paths draw in: their vertex colours dappled, as the ground is (Majeric, 2026-11-03: "It's the unified ground texture
 		/// language"); the default if it's missing
 		private static Material PathMaterial
@@ -1343,7 +1348,8 @@ namespace Layout
 				else
 				{
 					lastStep = $"cell {cell}, {what}, {n} points";
-					IEnumerator run = Run(holder.transform, kind == EdgeKind.Wall ? wall : kind == EdgeKind.Hedge ? hedge : garden, kind, points, from, n, what);
+					IEnumerator run = Run(holder.transform, kind == EdgeKind.Wall ? wall : kind == EdgeKind.Hedge ? hedge : garden, kind, points, from, n, what,
+						materials: kind == EdgeKind.Fence ? FenceMaterials : null);
 					while (run.MoveNext())
 					{
 						Spent(kind == EdgeKind.Hedge ? 4 : 3);
@@ -1617,7 +1623,7 @@ namespace Layout
 							yield return FrameBudget.Wait;
 						}
 						part.Restart();
-						featureKits[kitGraph] = partJob != null && partJob.Result != null && partJob.Failure == null ? tiles.AddKit(kitGraph, GeometryOutput.From(partJob.Result), true, BuildingMaterials) : -1;
+						featureKits[kitGraph] = partJob != null && partJob.Result != null && partJob.Failure == null ? tiles.AddKit(kitGraph, GeometryOutput.From(partJob.Result), true, BuildingMaterials, true) : -1;
 						yield return null;
 						part.Restart();
 					}
@@ -1646,7 +1652,8 @@ namespace Layout
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
 					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
-						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null) : -1;
+						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
+						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss) : -1;
 					yield return null;
 					part.Restart();
 				}

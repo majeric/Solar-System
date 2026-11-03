@@ -92,6 +92,10 @@ cascades to 90 m. Materials are created once and cached; nothing makes one per d
 | 2026-11-02 | Same, built-in pipeline, editor (Debug code) | Built-in | Frame 18.9 ms; 422 draws, 3.4M triangles |
 | 2026-11-02 | Fair Weather's pad, held view | URP, split | 13.4 ms; 394 draws, 1.88M triangles; main thread 11.2, GPU 8.2 ms |
 | 2026-11-03 | Farm cell yards, editor (coordinator's figure; not re-measured here) | URP | 17 to 22 ms |
+| 2026-11-03 | Farm cell 3849, 20 m over the yard, editor, after phase 1 (E3 before) | URP | Frame 21.5 to 18.3 ms; main 18.6 to 15.6, GPU 13.5 to 15.4 ms; draws 483 to 259; 4.28M to 2.61M triangles. The sun differed (dusk before, deep night after), so GPU isn't comparable |
+| 2026-11-03 | Same, 150 m up, editor, after phase 1 | URP | Frame 20.2 to 20.1 ms; main 17.5 to 17.5, GPU 10.5 to 14.1 ms; draws 394 to 1,635 (SetPass 72 to 314); 3.74M to 3.30M triangles. `LayoutTiles.Draw` 3.3 to 1.9 ms |
+| 2026-11-03 | Player build, 20 m over the yard of cell 3849, by day (sun 0.55), after phase 1 | URP | Frame 8.9 ms (95th 9.0); main 6.1, GPU 8.6 ms; 265 draws, 75 SetPass, 2.71M triangles. Flying: 10.7 ms, 211 draws, 1.57M |
+| 2026-11-03 | Player build, 150 m over cell 3849, by day (sun 0.58), after phase 1 (E4 rerun before, by night) | URP | Frame 11.2 to 10.9 ms (95th 11.6); main 6.7, GPU 10.3 ms; draws 287 to 252, SetPass 65 to 66; 3.42M to 2.10M triangles. Flying: 10.7 ms, 207 draws, 1.50M |
 | 2026-10-28 | Editor, dips only (`docs/perf-findings-2026-10-28.md`) | Built-in | Draws 950, 2,370 and 9,373 at 100, 250 and 450 fine cells; CPU main over GPU in 98% of dips; 19 of 38 worst frames had a 30 to 120 ms `GC.Collect` (incremental GC was off then, on now) |
 | 2026-10-24 | `docs/world-performance.md` | Built-in | Shadows 25 to 33% of triangles; planet tiles cut triangles 61% at eye level with frame time unchanged |
 
@@ -100,6 +104,13 @@ triangles at a farm yard after the manifold change (farm cell 3849 has about 6,0
 about 1.3M triangles if all are in view, an estimate); any frame in a player build of the current world; the editor's own
 share on URP. The built-in-era docs (`perf-tricks.md`, `world-performance.md`) predate URP and the current builders, so
 their numbers don't transfer.
+
+**Phase 1 in a player (2026-11-03):** the built game meets the 16.7 ms target at both farm-cell views, by day with the sun's
+shadows: 8.9 ms over the yard and 10.9 ms at 150 m. It is GPU-bound (GPU within 0.3 ms of the frame), with the main thread
+at 6 to 7 ms. The editor's jump to 1,635 draws at 150 m doesn't happen in the player (252). It is probably the editor's
+own views (the scene view's camera draws the tiles too), though that isn't checked. The shadow-caster counter reads zero on URP in both, so the shadows' share is still unmeasured.
+Next: the middle range (to-do `ground-painting-lod`), then phase 2's far proxies. Pictures and logs are in the session
+notes folder, `render-experiments/p1yard` and `p1high`.
 
 **Inference from these numbers:** at the Humble Abode flight the frame was within budget, and the main thread and GPU
 were close. So neither draw submission nor triangles is clearly the limit there. The farm yards at 17 to 22 ms are the

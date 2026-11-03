@@ -65,6 +65,13 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **Hedges and stone walls.** "I do like the hedges and stone walls etc. that would look cool" (2026-10-22). Live.
 - **Fade in, big to small.** "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26,
   `67`, `74`). Live.
+- **The middle range: large things at their near detail, small things gone.** "medium distance should just show large
+  objects at the same complexity as their near models.. and simply the medium distance for small and low ground objects
+  should be absent or modifiers to the ground texture"; "We can use dappling texturing to suggest paths etc." (2026-11-03,
+  `ground-painting-lod`). Things 2.5 m or taller keep their near model out to their far level; lower ones (fences,
+  crops, signposts) stop at 120 m, and the ground's own dappled texture (field rows, lanes laid flat) carries on past
+  them. Hedges and walls stay, since boundaries are what read as looked after from afar. Live. This is the middle range
+  only: near paths are still built, as "Painting is avoiding the problem" (2026-10-27) holds.
 - **Ruins.** "I am loving seeing the ancient ruins" (2026-10-25); castle, pyramid and mountain temple (2026-10-08,
   `td-ha-ruin-castle`); ruins by climate (2026-10-31). Live.
 - **Weather.** Rain and snow without full simulation (2026-10-21, `weather-rain-and-snow`). Live, idle.

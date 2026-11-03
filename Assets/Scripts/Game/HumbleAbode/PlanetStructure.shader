@@ -10,6 +10,7 @@ Shader "HumbleAbode/Structure"
 		_WindowStrength ("Window light strength", Range(0, 4)) = 1.4
 		[HideInInspector] _Appear ("Appear", Range(0, 1)) = 1
 		[HideInInspector] _LevelFade ("Level fade", Vector) = (0, 0, 0, 0)
+		[HideInInspector] _NearTo ("Drawn to (m, 0 everywhere)", Float) = 0
 		[HideInInspector] _PlanetCentre ("Planet centre", Vector) = (0, 0, 0, 0)
 		[HideInInspector] _ToSun ("Direction to the sun", Vector) = (0, 0, 0, 0)
 	}
@@ -25,7 +26,7 @@ Shader "HumbleAbode/Structure"
 		#include "Assets/Rendering/URP/UrpVertexColour.hlsl"
 
 		CBUFFER_START(UnityPerMaterial)
-			float _Glossiness, _GlassGlossiness, _WindowStrength, _Appear;
+			float _Glossiness, _GlassGlossiness, _WindowStrength, _Appear, _NearTo;
 			float4 _WindowLight, _PlanetCentre, _ToSun, _LevelFade;
 		CBUFFER_END
 		ENDHLSL
@@ -82,6 +83,7 @@ Shader "HumbleAbode/Structure"
 				UNITY_SETUP_INSTANCE_ID(i);
 				AppearClip(InstanceAppear(_Appear), i.positionCS);
 				LevelClip(i.level, i.positionCS);
+				NearClip(_NearTo, i.positionWS, i.positionCS);
 				float glass = 1 - i.color.a;
 				float3 light = i.uv.y < 0.25 ? _WindowLight.rgb : i.uv.y < 0.5 ? float3(1.0, 0.62, 0.30)
 					: i.uv.y < 0.75 ? float3(1.0, 0.96, 0.88) : float3(0.62, 0.80, 1.0);
@@ -132,6 +134,7 @@ Shader "HumbleAbode/Structure"
 			{
 				float4 positionCS : SV_POSITION;
 				float2 level : TEXCOORD0;
+				float3 positionWS : TEXCOORD1;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -141,7 +144,8 @@ Shader "HumbleAbode/Structure"
 				UNITY_SETUP_INSTANCE_ID(v);
 				UNITY_TRANSFER_INSTANCE_ID(v, o);
 				o.level = LevelKeep(_LevelFade);
-				o.positionCS = LevelVertex(o.level, TransformObjectToHClip(v.positionOS.xyz));
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.positionCS = LevelVertex(o.level, TransformWorldToHClip(o.positionWS));
 				return o;
 			}
 
@@ -150,6 +154,7 @@ Shader "HumbleAbode/Structure"
 				UNITY_SETUP_INSTANCE_ID(i);
 				AppearClip(InstanceAppear(_Appear), i.positionCS);
 				LevelClip(i.level, i.positionCS);
+				NearClip(_NearTo, i.positionWS, i.positionCS);
 				return i.positionCS.z;
 			}
 			ENDHLSL

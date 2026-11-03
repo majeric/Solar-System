@@ -86,4 +86,14 @@ void LevelClip(float2 level, float4 positionCS)
 	}
 }
 
+// A material drawn only near the camera (nearTo, m; 0 for everywhere), as the small things merged into a cell's mesh are (a
+// fence: LayoutTiles.NearOnly): each pixel dissolves out by its own distance over the levels' band either side of it, in their dither
+void NearClip(float nearTo, float3 positionWS, float4 positionCS)
+{
+	if (nearTo > 0)
+	{
+		LevelClip(float2(1 - smoothstep(nearTo - 10, nearTo + 10, distance(positionWS, _WorldSpaceCameraPos)), 0), positionCS);
+	}
+}
+
 #endif

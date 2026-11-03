@@ -16,7 +16,14 @@ namespace Layout
 	/// reach is passed over whole, the cells in view are merged into a call per kind, and the cells near enough to cast
 	/// go in calls of at most CastSpan, each with its own bounds, so the view and each shadow cascade take or leave each one.
 	/// A kind whose graph has levels (a farm building's, LodGraphs) draws in each cell the levels its distances reach,
-	/// and the shaders dissolve each tile from one level into the next over the band (_LevelFade)
+	/// and the shaders dissolve each tile from one level into the next over the band (_LevelFade).
+	/// The middle range (Majeric, 2026-11-03: "medium distance should just show large objects at the same complexity as their
+	/// near models.. and simply the medium distance for small and low ground objects should be absent or modifiers to the ground
+	/// texture"): a kind standing LargeHeight or more (at its first tile's scale: a tree's graph is a unit tall) draws its near
+	/// level on to where its far one takes over, and never its middle one; a lower one is drawn only to SmallReach, or to where its
+	/// near level ends if that is sooner, and not beyond. The join tiles are the lanes' own pieces, and a building's parts are drawn
+	/// as their building is, so both count as large. Past a small one the ground carries on as its own texture: the fields' rows in
+	/// its colours (CropRows), the lanes laid flat on it
 	public class LayoutTiles
 	{
 		private const int BatchSize = 1023;
@@ -43,8 +50,17 @@ namespace Layout
 		/// then what has no levels, drawn at every distance
 		private const int Passes = 4, Whole = 3;
 
+		/// How tall a kind must stand from its root (m) to be drawn through the middle range: a tree or a single-storey shed (4 m)
+		/// is, a fingerpost (2.5 m), a bench, a crop or a roof's solar array isn't
+		public const float LargeHeight = 3;
+
+		/// How far a small kind is drawn (m), and a material that is only near (NearOnly)
+		public const float SmallReach = 120;
+
 		private static readonly int ToAppearId = Shader.PropertyToID("_ToAppear");
 		private static readonly int LevelFadeId = Shader.PropertyToID("_LevelFade");
+		private static readonly int NearToId = Shader.PropertyToID("_NearTo");
+		private static readonly Dictionary<Material, Material> NearOnlyCopies = new Dictionary<Material, Material>();
 
 		/// Those asked to draw this frame, which each camera then draws
 		private static readonly List<LayoutTiles> Live = new List<LayoutTiles>();
@@ -62,6 +78,11 @@ namespace Layout
 
 			public GameObject colliders;
 			public bool shadows = true;
+
+			/// Whether it is drawn through the middle range: it stands LargeHeight or more, or is part of something that does
+			/// (whole). How tall its meshes stand from its root (m), and whether its first tile has sized it
+			public bool large, whole, sized;
+			public float height;
 
 			/// Where its levels change (Has false for a kit without), and for each pass whether it draws anything, from how
 			/// far to how far (m), and the shaders' fade for it (a block only for the levels)
@@ -123,7 +144,8 @@ namespace Layout
 			this.holder = holder;
 			for (int k = 0; k < graphs.Length; k++)
 			{
-				kits.Add(new Kit());
+				// (a lane's own pieces: drawn as far as the lane)
+				kits.Add(new Kit { large = true, whole = true });
 				if (!graphs[k])
 				{
 					// (a tile with no graph draws nothing, and nothing else says so)
@@ -141,10 +163,11 @@ namespace Layout
 		}
 
 		/// A new kind from a graph's output, for things first wanted while the game runs; returns its number. Slots gives a material to
-		/// each of the output's material indices (the Landscape's earth for a village's walls, say); without it, all draw in the default
-		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null)
+		/// each of the output's material indices (the Landscape's earth for a village's walls, say); without it, all draw in the default.
+		/// partOfLarger: a piece of something else (a building's part, a solar flower's head), drawn through the middle range as that is
+		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null, bool partOfLarger = false)
 		{
-			Kit kit = new Kit { shadows = shadows };
+			Kit kit = new Kit { shadows = shadows, large = partOfLarger, whole = partOfLarger };
 			Fill(kit, name, output, slots);
 			kits.Add(kit);
 			return kits.Count - 1;
@@ -177,6 +200,7 @@ namespace Layout
 					kit.copies.Add((new[] { null, null, null, copy.Mesh }, copy.Transform));
 				}
 			}
+			kit.height = Height(kit);
 			Ready(kit);
 			if (output.Colliders.Count > 0)
 			{
@@ -204,7 +228,35 @@ namespace Layout
 			}
 		}
 
-		/// Which passes a kit draws, where, and their fades
+		/// How far its near level (and what has no levels) stands above its root (m), the tile's up being y
+		private static float Height(Kit kit)
+		{
+			float top = 0;
+			foreach (int pass in new[] { 0, Whole })
+			{
+				foreach ((Mesh mesh, Material _) in kit.meshes[pass])
+				{
+					top = Mathf.Max(top, mesh.bounds.max.y);
+				}
+			}
+			foreach ((Mesh[] passes, Matrix4x4 local) in kit.copies)
+			{
+				Mesh mesh = passes[0] ? passes[0] : passes[Whole];
+				if (!mesh)
+				{
+					continue;
+				}
+				Bounds bounds = mesh.bounds;
+				for (int corner = 0; corner < 8; corner++)
+				{
+					Vector3 at = bounds.center + Vector3.Scale(bounds.extents, new Vector3((corner & 1) * 2 - 1, (corner & 2) - 1, (corner & 4) / 2f - 1));
+					top = Mathf.Max(top, local.MultiplyPoint3x4(at).y);
+				}
+			}
+			return top;
+		}
+
+		/// Which passes a kit draws, where, and their fades (a block only where it fades in or out)
 		private static void Ready(Kit kit)
 		{
 			for (int pass = 0; pass < Passes; pass++)
@@ -215,10 +267,12 @@ namespace Layout
 					any |= passes[pass] != null;
 				}
 				kit.drawn[pass] = any && Range(kit, pass, out kit.starts[pass], out kit.ends[pass]);
-				if (kit.drawn[pass] && pass != Whole)
+				float start = kit.starts[pass], end = kit.ends[pass];
+				bool fadesIn = start > 0, fadesOut = !float.IsPositiveInfinity(end);
+				kit.fadeAt[pass] = Vector4.zero;
+				kit.fades[pass] = null;
+				if (kit.drawn[pass] && (fadesIn || fadesOut))
 				{
-					float start = kit.starts[pass], end = kit.ends[pass];
-					bool fadesIn = start > 0, fadesOut = !float.IsPositiveInfinity(end);
 					kit.fadeAt[pass] = new Vector4(fadesIn ? start - LevelBand : 0, fadesIn ? start + LevelBand : 0, fadesOut ? end - LevelBand : 0, fadesOut ? end + LevelBand : 0);
 					kit.fades[pass] = new MaterialPropertyBlock();
 					kit.fades[pass].SetVector(LevelFadeId, kit.fadeAt[pass]);
@@ -226,13 +280,18 @@ namespace Layout
 			}
 		}
 
-		/// From how far to how far a pass is drawn (m); false for a level the kit hasn't. A distance of 0 is never, as LodGraphs has it
+		/// From how far to how far a pass is drawn (m); false for a level the kit hasn't, and for the middle level, which the
+		/// middle range doesn't draw. A distance of 0 is never, as LodGraphs has it
 		private static bool Range(Kit kit, int pass, out float start, out float end)
 		{
 			start = 0;
 			end = float.PositiveInfinity;
 			if (pass == Whole)
 			{
+				if (!kit.large)
+				{
+					end = SmallReach;
+				}
 				return true;
 			}
 			if (!kit.lod.Has)
@@ -243,17 +302,28 @@ namespace Layout
 			switch (pass)
 			{
 				case 0:
-					end = First(middle, far, cull);
+					end = kit.large ? First(far, cull, 0) : Mathf.Min(First(middle, far, cull), SmallReach);
 					return true;
 				case 1:
-					start = middle;
-					end = First(far, cull, 0);
-					return middle > 0;
+					return false;
 				default:
 					start = far;
 					end = First(cull, 0, 0);
-					return far > 0;
+					return kit.large && far > 0;
 			}
+		}
+
+		/// A copy of a material drawn only to SmallReach, each pixel dissolving out by its own distance, for the small things merged
+		/// into a cell's meshes, which have no instance of their own to fade (a fence: LayoutEdges)
+		public static Material NearOnly(Material source)
+		{
+			if (!NearOnlyCopies.TryGetValue(source, out Material copy) || !copy)
+			{
+				copy = new Material(source) { name = source.name + " (near only)" };
+				copy.SetFloat(NearToId, SmallReach);
+				NearOnlyCopies[source] = copy;
+			}
+			return copy;
 		}
 
 		private static float First(float a, float b, float c) => a > 0 ? a : b > 0 ? b : c > 0 ? c : float.PositiveInfinity;
@@ -268,6 +338,17 @@ namespace Layout
 				return null;
 			}
 			Kit kit = kits[kind];
+			if (!kit.sized)
+			{
+				// (its first tile's scale up: a kind's tiles are all of a size, give or take a tree's)
+				kit.sized = true;
+				bool large = kit.whole || kit.height * local.GetColumn(1).magnitude >= LargeHeight;
+				if (large != kit.large)
+				{
+					kit.large = large;
+					Ready(kit);
+				}
+			}
 			if (!kit.byCell.TryGetValue(cell, out Group group))
 			{
 				group = new Group { cell = cell };
