@@ -330,6 +330,14 @@ namespace Layout
 			return GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
 		}
 
+		/// A farm building's graph with its far levels (FarmForm.LevelsPath), for the tiles to draw the level its distance wants; its
+		/// plain graph, or the plain block, where it has none
+		private static GeometryGraph FarmBuildingGraph(int species)
+		{
+			GeometryGraph levels = species > 0 ? GameAssets.Load<GeometryGraph>(Heliopause.GeometryNodes.FarmForms.All[species - 1].LevelsPath) : null;
+			return levels ? levels : FeatureGraph(FarmPlanner.BuildingGraph(species));
+		}
+
 		/// A material of the rail kit, as the graphs are got
 		private static Material RailMaterial(string materialName)
 		{
@@ -1567,7 +1575,7 @@ namespace Layout
 				{
 					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
 					{
-						featureGraphs[graphName] = graph = FeatureGraph(graphName);
+						featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species) : FeatureGraph(graphName);
 					}
 					lastStep = $"cell {cell}, starting {key}'s job";
 					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
