@@ -1,0 +1,19 @@
+{
+    "name": "Heliopause.MeshAnalysis.Editor",
+    "rootNamespace": "Heliopause.MeshAnalysis.Editor",
+    "references": [
+        "Heliopause.MeshAnalysis",
+        "GeometryNodes"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

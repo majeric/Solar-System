@@ -1,0 +1,22 @@
+{
+    "name": "Heliopause.MeshAnalysis.Tests",
+    "rootNamespace": "Heliopause.MeshAnalysis.Tests",
+    "references": [
+        "Heliopause.MeshAnalysis",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

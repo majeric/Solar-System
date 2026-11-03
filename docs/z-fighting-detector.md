@@ -1,0 +1,146 @@
+# Z-Fighting Detector
+
+Majeric (2026-11-03): an editor tool that analyses meshes and finds the triangles that may Z-fight, "so a developer can
+select a procedurally generated model, run an analysis, and immediately see exactly where potentially Z-fighting
+geometry exists and which triangles are responsible."
+
+Open it from **Tools > Mesh Analysis > Z-Fighting Detector**. It never changes a mesh.
+
+## Use
+
+1. Pick what to analyse:
+   - **Selection:** the selected objects and everything under them.
+   - **Active scene:** every drawn mesh in it.
+   - **Mesh asset:** a single mesh, on its own.
+   - **Graph:** a Geometry Nodes graph, built with its defaults: its loose meshes, parts, named objects and every
+     instanced copy where it was placed, all at the nearest level of detail.
+2. Set the tolerances if the defaults don't suit:
+
+   | Setting | Default | What it means |
+   |---|---|---|
+   | Distance | 1 cm | Surfaces closer than this over an overlap are reported |
+   | Angle | 1° | Planes within this angle of each other count as parallel |
+   | Minimum area | 1 cm² | Smaller overlaps are left out |
+   | Across meshes | on | Compare different renderers' triangles, not only each mesh's own |
+   | Crossings | on | Look for triangles crossing at a shallow angle |
+   | Shallow below | 5° | Crossings shallower than this are a risk |
+   | Steep crossings too | off | Also list ordinary crossings |
+   | Same point within | 0.1 mm | Corners this close count as one point |
+   | Coplanar within | 0.1 mm | A gap smaller than this counts as no gap |
+3. Press **Analyse**. A bar shows progress, and **Cancel** stops the run. The editor stays usable meanwhile, because the
+   comparing runs on worker threads.
+4. Read the list. Each row is a group: one kind of conflict between the same two meshes, with its count, total area,
+   mean gap, largest angle and centre. Click a column to sort by it. Open a group to see its triangle pairs.
+   - Click a row to highlight it in the Scene View, and double-click to frame it there.
+   - The panel under the list names the two objects, meshes, submeshes and triangle indices. Its buttons are
+     **Frame** and **Select objects**.
+   - In the Scene View, conflicts are filled and outlined in red, lifted slightly towards the camera so the overlay
+     doesn't fight itself. The selected one is yellow. Click a conflict's dot to select it.
+   - Geometry from a mesh asset or a graph is drawn at the world origin.
+5. **Export CSV** or **Export JSON** writes every pair with its numbers.
+
+### What it reports
+
+| Kind | Evidence | Meaning |
+|---|---|---|
+| Duplicate | Confirmed overlap | The same triangle twice, whatever the corner order or winding |
+| CoplanarOverlap | Confirmed overlap | Two triangles in one plane, overlapping |
+| NearlyCoplanar | Potential artefact | Overlapping, almost parallel, closer than the distance tolerance |
+| BackToBack | Potential artefact | Overlapping in one plane but facing apart: back-face culling shows only one, unless both sides are drawn |
+| ShallowIntersection | Potential artefact | Crossing at a shallow angle, so the two surfaces stay close along a band |
+| Intersection | Ordinary | A steep crossing, an ordinary join. Listed only when asked for |
+
+"Confirmed overlap" means the geometry really overlaps, and the two surfaces fight wherever both are drawn. "Potential
+artefact" means they may fight depending on camera distance and depth precision.
+
+Triangles that only share an edge or a corner are never reported. They have no overlapping area, and crossings that
+share a corner are skipped. Faces of objects with negative scale are compared by the side Unity actually draws.
+
+### From code
+
+```csharp
+MeshTriangleExtractor.Extraction e = MeshTriangleExtractor.FromGraph(graph);   // or FromGameObjects, FromScene, FromMesh
+ZFightingReport report = TriangleOverlapAnalyzer.Analyze(e.Set, new ZFightingSettings { DistanceTolerance = 0.005 });
+string csv = ZFightingReportExporter.ToCsv(report, e.Set);
+```
+
+`Analyze` takes an optional `ZFightingProgress` and `CancellationToken`, and it is safe to call off the main thread.
+
+## Folder structure
+
+```
+Assets/Scripts/MeshAnalysis/
+  Core/    Heliopause.MeshAnalysis (editor only, no engine references): Double3, TriangleSet,
+           TriangleSpatialIndex, TriangleOverlapAnalyzer, ZFightingConflict (and the group and report), ZFightingSettings,
+           ZFightingReportExporter
+  Editor/  Heliopause.MeshAnalysis.Editor: ZFightingDetectorWindow, MeshTriangleExtractor, ZFightingSceneVisualizer
+  Tests/   Heliopause.MeshAnalysis.Tests: NUnit edit-mode tests of the core
+```
+
+The core is plain C#, so it can be tested without a scene and runs on worker threads. Everything that touches Unity is in
+`Editor/`. To use the tool in another project, copy the folder. Its only dependency outside the folder is the
+`GeometryNodes` assembly, for graph input. Remove `FromGraph` to drop that.
+
+## Tests
+
+The tests are in `Tests/TriangleOverlapAnalyzerTests.cs` and cover:
+- duplicates, partial coplanar overlaps (checking the area) and nearly coplanar pairs, inside and outside the tolerance;
+- triangles sharing an edge or a corner, separated triangles, the across-meshes switch, back-to-back pairs and mirrored
+  sources;
+- shallow against steep crossings, degenerate triangles, a 3,200-triangle grid with one added duplicate (checking that
+  comparisons stay local), and the CSV and JSON escaping.
+
+Run them in the Test Runner (Window > General > Test Runner, EditMode, `Heliopause.MeshAnalysis.Tests`). Under the
+project's testing rule, they're run only with Majeric's OK. A run should take about a minute, most of it Unity starting
+the Test Runner. The tests themselves take well under a second.
+
+## How it works, and what it costs
+
+1. **Extraction (main thread):** read each mesh's vertices and triangle submeshes, and move every corner to world space in
+   doubles. Linear in vertices and triangles.
+2. **Preparation:** each triangle's unit normal, plane, area and bounds. Degenerate triangles (area under a billionth of
+   their longest edge squared) are skipped. O(N).
+3. **Spatial index:** a bounding volume hierarchy over the triangles' boxes, split at the median along the longest axis,
+   with four triangles per leaf. O(N log² N) to build with the sorts used, O(N) memory. A BVH rather than a spatial
+   hash, because procedural models mix very large triangles with very small ones.
+4. **Candidate pairs:** each triangle's box, grown by the distance tolerance, is looked up in the BVH. Only later
+   triangles are kept, so each pair is seen once. About O(N log N + K) for K candidate pairs, never O(N²) unless every
+   triangle really overlaps every other.
+5. **Pair test:** for planes within the angle tolerance, project both triangles into the first one's plane, clip the
+   second by the first (Sutherland-Hodgman), and measure the overlap's area and the mean gap across it. For steeper pairs,
+   find where each triangle crosses the other's plane and whether those spans meet. Constant time per pair.
+6. **Grouping:** by the two sources and the kind. O(conflicts).
+
+Steps 2 to 5 run in parallel across cores. Memory is about 220 bytes per triangle while it runs (corners, normals, bounds,
+the index), so a million triangles take about 220 MB.
+
+## Limits
+
+- It finds geometry that may fight, not fighting seen through a particular camera. Whether a near-coplanar pair
+  flickers depends on distance, the near and far planes and depth precision (see below).
+- The gap is the mean over the overlap's corners. A pair tilted within the angle tolerance can be closer at one end than
+  that.
+- Back-to-back pairs are listed as potential, since they only fight on double-sided materials. Material settings aren't
+  read.
+- Only meshes with Read/Write enabled can be read. Others are named in a warning.
+- A skinned mesh is analysed in its current pose.
+- At most 100,000 conflicts are kept per run, and the rest are counted.
+- The Scene View draws at most 3,000 conflicts at once, the selected group first.
+- Graphs are built with their default inputs only.
+- Extraction runs on the main thread. A huge scene stalls the editor for as long as reading its meshes takes, before
+  the progress bar appears.
+
+## A depth-buffer mode, later
+
+Majeric's spec asks for room for a GPU mode that finds real depth conflicts under a camera: its position, projection,
+near and far planes and depth precision. It belongs beside the geometric analysis, not inside it, because coplanar
+geometry and depth-buffer fighting are related but different problems.
+
+The plan:
+- **Producer:** render the scene's depth twice with tiny opposite polygon offsets, or render each renderer's depth into
+  a buffer that keeps the two nearest depths per pixel.
+- **Flagging:** mark pixels whose two nearest fragments are within the depth buffer's resolution at that depth.
+- **Results:** map flagged pixels back to renderers (an ID buffer) and report them per renderer pair, with screen
+  positions.
+- **Placement:** it would produce its own result type, read the same `TriangleSource` names, and get its own tab in the
+  window. The geometric core stays as it is.

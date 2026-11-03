@@ -214,6 +214,10 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
 ## Checking and rendering
 
 - **Majeric wants fast iteration here: no screenshots or visual checks.** The EditMode unit tests (`tools/geonodes-tests.sh`) were deleted on 2026-10-31 (`e8272c1`; `461d43a` has them). Under the testing rule in `CLAUDE.md`, no test is made or run without Majeric's express permission, an estimate and a 5-minute cap. Check with `python tools/typecheck.py` and the harness below.
+- **Z-fighting:** Tools > Mesh Analysis > Z-Fighting Detector takes a graph (built with its defaults), a mesh, the
+  selection or the scene, and lists duplicate, coplanar, nearly coplanar and shallow-crossing triangle pairs, shown red in
+  the Scene View. From code: `MeshTriangleExtractor.FromGraph(graph)`, then `TriangleOverlapAnalyzer.Analyze(e.Set,
+  new ZFightingSettings())`. See `docs/z-fighting-detector.md`.
 - **Numbers without the editor:** `python tools/geonodes-harness.py <file.cs>` compiles the runtime code and runs a
   C# file against it outside Unity (seconds, fine while someone plays). Helpers in `tools/geonodes-harness/Harness.cs`:
   `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by menu path; `Volume`, `Area`, `OpenEdges`, `Box`,
