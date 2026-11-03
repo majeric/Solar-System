@@ -442,7 +442,7 @@ namespace Layout
 		{
 			working = new List<(int, Vector3)>();
 			bool planet = plan.surface == SphereSurface.Instance;
-			string province = planet ? FarmForms.ProvinceOfRegion(plan.region) : null;
+			string province = planet ? Provinces.Of(plan.region, plan.seed.normalized) : null;
 			List<FarmForm> houses = planet ? FarmForms.Of(province, FarmRole.Farmhouse) : FarmForms.OnRing(FarmRole.Farmhouse);
 			if (houses.Count == 0)
 			{
