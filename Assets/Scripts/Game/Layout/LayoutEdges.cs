@@ -85,6 +85,10 @@ namespace Layout
 		/// A bore is swept this many of the plan's points at a time (about 80 m), a mesh or two with few lamps on each
 		private const int BoreRunPoints = 8;
 
+		/// The town building being laid, as parts of the kit, and the box a building is walked into
+		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
+		private GameObject townSolid;
+
 		/// The object the last Run made
 		private GameObject lastRun;
 		private GeometryGraph viaductDeck;
@@ -1506,6 +1510,36 @@ namespace Layout
 					up = Vector3.Cross(forward, points[tilt++] - at).normalized * -1;
 				}
 				string label = $"{FeatureName(feature)} {f + 1}";
+				// A town building is a few dozen parts of the kit, each part's graph made once, like a tree's
+				if (feature.kind == CellFeatureKind.TownBuilding && Heliopause.GeometryNodes.TownForms.All[feature.species].Composed)
+				{
+					townPieces.Clear();
+					float townHeight = Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
+					foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
+					{
+						string kitGraph = Heliopause.GeometryNodes.TownKit.Parts[piece.Part].Graph;
+						if (featureKits.ContainsKey(kitGraph))
+						{
+							continue;
+						}
+						lastStep = $"cell {cell}, starting {kitGraph}'s job";
+						featureGraphs[kitGraph] = FeatureGraph(kitGraph);
+						GraphJob partJob = featureGraphs[kitGraph] ? GraphJob.Start(featureGraphs[kitGraph], new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+						while (partJob != null && !partJob.IsDone)
+						{
+							yield return FrameBudget.Wait;
+						}
+						part.Restart();
+						featureKits[kitGraph] = partJob != null && partJob.Result != null && partJob.Failure == null ? tiles.AddKit(kitGraph, GeometryOutput.From(partJob.Result), true) : -1;
+						yield return null;
+						part.Restart();
+					}
+					TownBuilding(cell, holder.transform, label, feature, townHeight, at, forward, up);
+					Spent(5);
+					yield return null;
+					part.Restart();
+					continue;
+				}
 				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
 				// time, its meshes made once into a kind of the tiles; every one after is another of that kind
 				string key = FeatureKey(feature, label, out string graphName, out int variant);
@@ -1930,6 +1964,36 @@ namespace Layout
 				output.Build(template.transform, null, colliders: true, layer: layer);
 			}
 			templates[key] = template;
+		}
+
+		/// A town building's parts, each one more of its kind in the tiles, with no dissolve (there are too many), and one box to walk
+		/// into. The pieces are those just composed
+		private void TownBuilding(int cell, Transform holder, string label, CellFeature feature, float height, Vector3 at, Vector3 forward, Vector3 up)
+		{
+			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
+			Matrix4x4 root = Matrix4x4.TRS(at, turned, Vector3.one);
+			foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
+			{
+				if (featureKits.TryGetValue(Heliopause.GeometryNodes.TownKit.Parts[piece.Part].Graph, out int kit) && kit >= 0)
+				{
+					tiles.Add(cell, kit, root * piece.Local).born = float.NegativeInfinity;
+				}
+			}
+			if (!townSolid)
+			{
+				MakeTemplate("Town Building Box", null, gameObject.layer);
+				townSolid = new GameObject("Town Building Box") { layer = gameObject.layer };
+				townSolid.transform.SetParent(templateHolder, false);
+				BoxCollider box = townSolid.AddComponent<BoxCollider>();
+				box.center = Vector3.up * 0.5f;
+				box.size = Vector3.one;
+			}
+			pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
+			GameObject go = pool.Get(townSolid, holder);
+			go.name = label;
+			go.transform.localPosition = at;
+			go.transform.localRotation = turned;
+			go.transform.localScale = new Vector3(feature.size.x, height, feature.size.z);
 		}
 
 		/// A tree or a signpost standing on the ground, turned to face along the lane: one more of its kind in the tiles,

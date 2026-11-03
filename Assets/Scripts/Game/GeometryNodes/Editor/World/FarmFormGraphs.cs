@@ -152,8 +152,14 @@ namespace Heliopause.GeometryNodes.Editor
 		/// One building at one block, on a plot of grass in daylight; the file is named for what it shows
 		public static string Tile(string dir, GeometryGraph graph, string name, float width, float depth, Dictionary<string, object> inputs)
 		{
-			string file = Path.Combine(dir, name + ".png");
 			GeometryOutput output = graph.Build(inputs);
+			return Tile(dir, name, width, depth, root => output.Build(root, null, colliders: false));
+		}
+
+		/// The same for a building made by make, under the transform it's given
+		public static string Tile(string dir, string name, float width, float depth, Action<Transform> make)
+		{
+			string file = Path.Combine(dir, name + ".png");
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
 			GameObject root = new GameObject("Bench");
 			SceneManager.MoveGameObjectToScene(root, scene);
@@ -168,7 +174,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Ground(root, width + 30, depth + 30);
 			GameObject building = new GameObject(name);
 			building.transform.SetParent(root.transform, false);
-			output.Build(building.transform, null, colliders: false);
+			make(building.transform);
 			int triangles = 0;
 			Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
 			bool first = true;
@@ -180,7 +186,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 
 				triangles += mf.sharedMesh.triangles.Length / 3;
-				Bounds mb = mf.sharedMesh.bounds;
+				Bounds mb = mf.GetComponent<MeshRenderer>().bounds;
 				if (first)
 				{
 					bounds = mb;
