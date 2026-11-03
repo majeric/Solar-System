@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using FairWeather;
 using HumbleAbode;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -22,6 +23,7 @@ namespace Layout
 		public static LayoutWoods For(CelestialBody body) => live.Find(woods => woods.body == body);
 
 		private static readonly List<LayoutWoods> live = new List<LayoutWoods>();
+		private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("LayoutWoods.Draw");
 
 		/// How far round the camera woods are built (m), how far past that they're dropped, how many cells are planned at
 		/// once, and how far the camera moves before the set of cells is worked out again (m)
@@ -904,6 +906,14 @@ namespace Layout
 		}
 
 		private void LateUpdate()
+		{
+			using (DrawMarker.Auto())
+			{
+				DrawWoods();
+			}
+		}
+
+		private void DrawWoods()
 		{
 			Camera cam = Camera.main;
 			DrawCalls = DrawnInstances = 0;

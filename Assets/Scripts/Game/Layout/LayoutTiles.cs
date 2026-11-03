@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GeometryNodes;
+using Unity.Profiling;
 using Heliopause.GeometryNodes;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ namespace Layout
 	public class LayoutTiles
 	{
 		private const int BatchSize = 1023;
+		private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("LayoutTiles.Draw");
 		private const float AppearSeconds = 1.5f;
 
 		/// Past this from the camera (m) nothing is drawn, as a cell's lanes and walls aren't (ReachLayers)
@@ -181,6 +183,14 @@ namespace Layout
 
 		/// Draws every tile shown near the camera, this frame
 		public void Draw(Matrix4x4 bodyToWorld, Vector3 camera)
+		{
+			using (DrawMarker.Auto())
+			{
+				DrawTiles(bodyToWorld, camera);
+			}
+		}
+
+		private void DrawTiles(Matrix4x4 bodyToWorld, Vector3 camera)
 		{
 			DrawCalls = Drawn = 0;
 			Material material = GeometryOutput.DefaultMaterial;
