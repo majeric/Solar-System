@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using GeometryNodes;
 using static Heliopause.GeometryNodes.FormKitB;
@@ -38,10 +39,10 @@ namespace Heliopause.GeometryNodes
 
 		private static readonly (float Out, float Y)[] WallSection = { (0.14f, 0f), (0.14f, 0.3f), (0f, 0.3f), (0f, Storey) };
 		private static readonly Color[] WallColours = { Lime, Lime, White };
-		private static readonly (float Out, float Y)[] RimSection = { (0f, 0f), (0.18f, 0f), (0.3f, 0.1f), (0.3f, 0.3f), (0.18f, RimHeight), (-0.7f, RimHeight) };
+		private static readonly (float Out, float Y)[] RimSection = { (0f, 0f), (0.18f, 0f), (0.3f, 0.1f), (0.3f, 0.3f), (0.18f, RimHeight), (-0.75f, RimHeight) };
 		private static readonly Color[] RimColours = { White, White, White, White, White };
-		private static readonly (float Out, float Y)[] RailSection = { (0f, 0f), (0f, HumanScale.Rail), (-0.05f, HumanScale.Rail), (-0.05f, 0f) };
-		private static readonly Color[] RailColours = { RailGlass, RailGlass, RailGlass };
+		private static readonly (float Out, float Y)[] RailSection = { (0f, 0f), (0f, HumanScale.Rail), (-0.05f, HumanScale.Rail), (-0.05f, 0f), (0f, 0f) };
+		private static readonly Color[] RailColours = { RailGlass, RailGlass, RailGlass, RailGlass };
 
 		/// One part: what it's called, whose it is (empty: every province's) and how it's drawn
 		public sealed class Part
@@ -63,8 +64,8 @@ namespace Heliopause.GeometryNodes
 			P("Wash Corner", "", w => Corner(w, Band(HumanScale.Sill), BandColours(Wash))),
 			P("Wall Straight", "", w => Straight(w, WallSection, WallColours)),
 			P("Wall Corner", "", w => Corner(w, WallSection, WallColours)),
-			P("Rim Straight", "", w => Straight(w, RimSection, RimColours)),
-			P("Rim Corner", "", w => Corner(w, RimSection, RimColours)),
+			P("Rim Straight", "", w => Straight(w, RimSection, RimColours, true)),
+			P("Rim Corner", "", w => Corner(w, RimSection, RimColours, true)),
 			P("Rail Straight", "", w => Straight(w, RailSection, RailColours)),
 			P("Rail Corner", "", w => Corner(w, RailSection, RailColours)),
 			P("Roof Tray", "", w => w.Polygon(FarmKit.Ring(Vector3.zero, 0.5f, 0.5f, 2.6f, 16), Vector3.up, Garden)),
@@ -107,9 +108,22 @@ namespace Heliopause.GeometryNodes
 			return Numbers[name];
 		}
 
-		/// A section closed into an outline: from its top back to its rearmost line, down to its foot and out to where it began
-		private static (List<(float Out, float Y)> Section, List<Color> Colours) Solid(IList<(float Out, float Y)> section, IList<Color> colours)
+		/// A section closed into an outline: from its top back to its rearmost line, down to its foot and out to where it began. One that
+		/// ends back where it began (a rail) is closed already; one that ends on its rearmost line (endsAtBack: a rim) goes straight down
+		/// from there, since a step back along its top would add a point in line with the others
+		private static (List<(float Out, float Y)> Section, List<Color> Colours) Solid(IList<(float Out, float Y)> section, IList<Color> colours, bool endsAtBack)
 		{
+			(float lastOut, float lastY) = section[section.Count - 1];
+			if (lastOut == section[0].Out && lastY == section[0].Y)
+			{
+				return (new List<(float, float)>(section), new List<Color>(colours));
+			}
+
+			if (endsAtBack)
+			{
+				return (new List<(float, float)>(section) { (lastOut, section[0].Y), section[0] }, new List<Color>(colours) { White, White });
+			}
+
 			float back = float.PositiveInfinity;
 			foreach ((float o, float _) in section)
 			{
@@ -122,9 +136,9 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// A section swept a metre along x, centred, facing +z out, closed into a solid
-		private static void Straight(PrismWriter w, IList<(float Out, float Y)> open, IList<Color> openColours)
+		private static void Straight(PrismWriter w, IList<(float Out, float Y)> open, IList<Color> openColours, bool endsAtBack = false)
 		{
-			(List<(float Out, float Y)> section, List<Color> colours) = Solid(open, openColours);
+			(List<(float Out, float Y)> section, List<Color> colours) = Solid(open, openColours, endsAtBack);
 			for (int k = 0; k + 1 < section.Count; k++)
 			{
 				(float o0, float y0) = section[k];
@@ -134,9 +148,9 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// A section swept a quarter turn from facing +z to facing +x, about the origin, the wall's line CornerRadius out, closed
-		private static void Corner(PrismWriter w, IList<(float Out, float Y)> open, IList<Color> openColours)
+		private static void Corner(PrismWriter w, IList<(float Out, float Y)> open, IList<Color> openColours, bool endsAtBack = false)
 		{
-			(List<(float Out, float Y)> section, List<Color> colours) = Solid(open, openColours);
+			(List<(float Out, float Y)> section, List<Color> colours) = Solid(open, openColours, endsAtBack);
 			for (int a = 0; a < Arcs; a++)
 			{
 				float a0 = a * Mathf.PI / 2 / Arcs, a1 = (a + 1) * Mathf.PI / 2 / Arcs;
@@ -170,7 +184,14 @@ namespace Heliopause.GeometryNodes
 				rings.Add(FarmKit.Ring(at + Vector3.up * (Mathf.Sin(a) * radius * 0.8f), radius * Mathf.Cos(a), radius * Mathf.Cos(a), 1, 10));
 			}
 
-			FarmKit.Loft(w, rings, colour, 1, 0.02f);
+			// The top is fanned from its second point: the ring is a diamond with three points on each side, and a fan from the first
+			// would run a triangle along a side
+			FarmKit.Loft(w, rings, colour, 1, 0.02f, false);
+			Vector3[] top = rings[Bands];
+			for (int k = 2; k < top.Length; k++)
+			{
+				w.Polygon(new[] { top[1], top[k], top[(k + 1) % top.Length] }, Vector3.up, colour);
+			}
 		}
 
 		private static void CourtTree(PrismWriter w)
@@ -237,14 +258,27 @@ namespace Heliopause.GeometryNodes
 		public const float StiltDeck = 0.9f;
 		public static float StairReach => HumanScale.Steps(StiltDeck) * HumanScale.Tread;
 
-		/// Steps down from a stilt house's deck, the top one against the deck's edge at the origin
+		/// Steps down from a stilt house's deck, the top one against the deck's edge at the origin: one solid, its sides the stepped
+		/// outline, so no step shares a face with the next
 		private static void DeckStair(PrismWriter w)
 		{
 			int steps = HumanScale.Steps(StiltDeck);
+			float tread = HumanScale.Tread;
+			float Height(int k) => k >= steps ? 0 : StiltDeck * (steps - k) / steps;
+			List<Vector3> outline = new List<Vector3> { V(0, 0, 0) };
 			for (int k = 0; k < steps; k++)
 			{
-				Box(w, -0.7f, 0.7f, 0, StiltDeck * (steps - k) / steps, k * HumanScale.Tread, (k + 1) * HumanScale.Tread, White);
+				outline.Add(V(0, Height(k), k * tread));
+				outline.Add(V(0, Height(k), (k + 1) * tread));
+				QuadY(w, -0.7f, 0.7f, k * tread, (k + 1) * tread, Height(k), 1, White);
+				QuadZ(w, -0.7f, 0.7f, Height(k + 1), Height(k), (k + 1) * tread, 1, White);
 			}
+
+			outline.Add(V(0, 0, steps * tread));
+			QuadZ(w, -0.7f, 0.7f, 0, StiltDeck, 0, -1, White);
+			QuadY(w, -0.7f, 0.7f, 0, steps * tread, 0, -1, White);
+			Fill(w, outline.Select(p => V(0.7f, p.y, p.z)).ToList(), Vector3.right, White);
+			Fill(w, outline.Select(p => V(-0.7f, p.y, p.z)).ToList(), Vector3.left, White);
 		}
 	}
 
