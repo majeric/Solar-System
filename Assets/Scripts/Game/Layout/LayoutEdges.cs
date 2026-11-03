@@ -330,6 +330,14 @@ namespace Layout
 			return GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
 		}
 
+		/// A kit part's graph with its far levels (TownKit's and VillageKit's LevelsPath), as a farm building's (FarmBuildingGraph); its
+		/// plain graph where it has none
+		private static GeometryGraph PartGraphWithLevels(int part, bool village)
+		{
+			GeometryGraph levels = GameAssets.Load<GeometryGraph>(village ? Heliopause.GeometryNodes.VillageKit.LevelsPath(part) : Heliopause.GeometryNodes.TownKit.Parts[part].LevelsPath);
+			return levels ? levels : FeatureGraph(PartGraph(part, village));
+		}
+
 		/// A farm building's graph with its far levels (FarmForm.LevelsPath), for the tiles to draw the level its distance wants; its
 		/// plain graph, or the plain block, where it has none
 		private static GeometryGraph FarmBuildingGraph(int species)
@@ -1551,7 +1559,7 @@ namespace Layout
 							continue;
 						}
 						lastStep = $"cell {cell}, starting {kitGraph}'s job";
-						featureGraphs[kitGraph] = FeatureGraph(kitGraph);
+						featureGraphs[kitGraph] = PartGraphWithLevels(piece.Part, village);
 						GraphJob partJob = featureGraphs[kitGraph] ? GraphJob.Start(featureGraphs[kitGraph], new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
 						while (partJob != null && !partJob.IsDone)
 						{
