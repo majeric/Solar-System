@@ -111,10 +111,23 @@ cob homes with wind towers, roof gardens and pergolas around paths and a hero tr
 
 ## Towns and cities
 
-**Target:** Majeric's city picture of 2026-10-01 (`land-city-target`): white-and-blue curved terraced towers with
-planting, a needle and a ribbed glass dome as heroes, a fountain plaza, a cyan tram ring, skywalks, roof solar,
-vines, wind turbines. **The picture itself is lost** (`Temp/city-reference.webp` no longer exists). Nearest kept:
-`docs/journal/img/ai/concept_target.jpg` and the Landscape scene's City, District, Town, Needle and Terraced Tower graphs.
+**Target:** Majeric's reference set "Research Solarpunk Cities" (2026-11-03),
+https://chatgpt.com/share/6ae95fb9-a8c4-83e8-ab8f-903cabf8adb1, replacing the lost city picture of 2026-10-01
+(`land-city-target`). The pictures are to be saved in `docs/visual-targets/city/`; they aren't there yet. It shows
+solarpunk as several building families sharing one visual language, not one samey tower:
+
+- organic and tapered towers; twisting towers with rotating, planted floors;
+- rounded tower habitats: stacked circular floors, wraparound balconies, external stairs;
+- vertical forests; arcologies joined by skybridges and planted platforms;
+- canal cities of rounded terraced buildings; biomorphic coastal shells, lattices and domes;
+- Art Nouveau, retrofuturist and modular industrial forms.
+
+Its last grid, "Low-Poly Futuristic Green Architecture Grid", has one low-poly building per family: stacked round
+towers with stairs, white sweeping towers, vertical-forest towers, canal arcades, a white shell building, stacked disc
+towers, planted blocks, supertree canopies, an Art Nouveau tower, a yellow pod house, an orange round tower with
+balconies, a modular house. The shared parts to build in code: cylindrical cores, stacked platforms, curved facade
+segments, skybridges, modular balconies and points where planting attaches. Also the Landscape scene's City, District,
+Town, Needle and Terraced Tower graphs.
 
 - **Diversity.** "I am seeing a lot of repetition of the same cities... I would like to see more diversity"
   (2026-10-22). Live.
@@ -287,8 +300,4 @@ The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of 
 
 ## Possibly dropped, to confirm with Majeric
 
-Found while gathering this file. None of these has a recorded decision; each needs Majeric's answer.
-
-1. **The city picture.** The reference for cities (`Temp/city-reference.webp`, 2026-10-01, `land-city-target`) is
-   gone. Its skywalks, tram ring, fountain plaza and turbines aren't in any current plan. On 2026-11-03 Majeric didn't
-   recognise it; the coordinator is describing it to them. Open.
+None open. Items found on 2026-11-03 were all answered by Majeric the same day and moved into the areas above.
