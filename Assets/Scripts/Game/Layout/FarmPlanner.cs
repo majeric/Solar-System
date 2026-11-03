@@ -17,6 +17,9 @@ namespace Layout
 		Sunflowers,
 		Kale,
 		Tomatoes,
+
+		/// Not a parcel's crop: a glasshouse standing among a field's rows, as in the Landscape scene, planted as its crops are
+		Greenhouse,
 	}
 
 	/// One field of a cell, in the cell's frame: an outline, the way its rows run, and what it grows
@@ -67,6 +70,9 @@ namespace Layout
 		public readonly List<(Vector2 a, Vector2 b, EdgeKind kind)> borders = new List<(Vector2, Vector2, EdgeKind)>();
 
 		public readonly List<FarmYard> yards = new List<FarmYard>();
+
+		/// Each greenhouse in the fields: its middle, the way it runs, and half its length and width (m)
+		public readonly List<(Vector2 centre, Vector2 along, float halfLength, float halfWidth)> greenhouses = new List<(Vector2, Vector2, float, float)>();
 
 		/// How far a point is from the nearest track's edge (m); infinite with no track
 		public float FromTrack(Vector2 p)
@@ -196,10 +202,11 @@ namespace Layout
 		};
 
 		/// A crop's plant's graph, under Assets/GeometryNodes
-		public static string CropGraph(FieldCrop crop) => Plants.TryGetValue(crop, out (string graph, float, float, float) plant) ? plant.graph : "Landscape/Graphs/Bush";
+		public static string CropGraph(FieldCrop crop) => crop == FieldCrop.Greenhouse ? "Landscape/Graphs/Greenhouse" :
+			Plants.TryGetValue(crop, out (string graph, float, float, float) plant) ? plant.graph : "Landscape/Graphs/Bush";
 
 		/// The colour a Landscape kit's plant takes (Bush and Tuft have a Colour input), as LandscapeGraphs.Farmland gives it
-		public static Color PlantColour(FieldCrop crop) => crop == FieldCrop.Wheat ? new Color(0.86f, 0.72f, 0.32f) : crop == FieldCrop.Lavender ? new Color(0.56f, 0.44f, 0.74f) : new Color(0.32f, 0.56f, 0.30f);
+		public static Color PlantColour(FieldCrop crop) => crop == FieldCrop.Greenhouse ? GlassColour : crop == FieldCrop.Wheat ? new Color(0.86f, 0.72f, 0.32f) : crop == FieldCrop.Lavender ? new Color(0.56f, 0.44f, 0.74f) : new Color(0.32f, 0.56f, 0.30f);
 
 		/// A building's graph, under Assets/GeometryNodes: its form's, or a plain block
 		public static string BuildingGraph(int species) => species > 0 ? $"World/{FarmForms.All[species - 1].Province}/Farm/{FarmForms.All[species - 1].Name}" : "World/Crops/Farm Block";
@@ -257,6 +264,7 @@ namespace Layout
 			}
 			Parcels(plan, farm, rules, heights, reader);
 			YardHedges(plan, farm, rules);
+			Greenhouse(plan, farm, rules, features);
 			if (features)
 			{
 				Crops(plan, farm, rules);
@@ -377,6 +385,58 @@ namespace Layout
 					Steading(plan, best.centre, best.half, bestIn, bestAlong, house, working, n);
 					Gateway(plan, best);
 				}
+			}
+		}
+
+		/// The Landscape scene's greenhouse kit (unit size: a 1.2 m vault on a 1 by 0.5 m base) at this size, its glass's colour, and
+		/// the room it keeps from the yard and the track (m)
+		private const float GlassScale = 20, GlassRoom = 12;
+		private static readonly Color GlassColour = new Color(0.45f, 0.66f, 0.92f);
+
+		/// A greenhouse in the field nearest each farm's first yard, as in the Landscape scene: as near the yard as it fits wholly
+		/// inside a cropped parcel, running with the rows. The rows are then cut round it (Runs)
+		private static void Greenhouse(CellPlan plan, FarmPlan farm, ClaimRules rules, bool features)
+		{
+			if (farm.yards.Count == 0)
+			{
+				return;
+			}
+			FarmYard yard = farm.yards[0];
+			float halfLength = 0.6f * GlassScale + 1, halfWidth = 0.25f * GlassScale + 1;
+			float diagonal = Mathf.Sqrt(halfLength * halfLength + halfWidth * halfWidth);
+			FieldParcel best = null;
+			Vector2 bestAt = Vector2.zero;
+			float nearest = float.PositiveInfinity;
+			foreach (FieldParcel parcel in farm.parcels)
+			{
+				if (parcel.crop == FieldCrop.Fallow || parcel.crop == FieldCrop.Ploughed)
+				{
+					continue;
+				}
+				Vector2 middle = Centre(new List<Vector2>(parcel.corners));
+				for (int k = 0; k <= 10; k++)
+				{
+					Vector2 at = Vector2.Lerp(yard.centre, middle, k / 10f);
+					float distance = (at - yard.centre).magnitude;
+					if (distance < nearest && WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= diagonal && yard.Outside(at) > diagonal + GlassRoom - yard.Hedged &&
+					    farm.FromTrack(at) > diagonal + 2 && rules.Allows(plan, at, Occupant.Building))
+					{
+						nearest = distance;
+						best = parcel;
+						bestAt = at;
+					}
+				}
+			}
+			if (best == null)
+			{
+				return;
+			}
+			farm.greenhouses.Add((bestAt, best.along, halfLength, halfWidth));
+			if (features)
+			{
+				// (the kit's vault runs along its x: turned so that x runs with the rows)
+				Vector2 across = new Vector2(-best.along.y, best.along.x);
+				plan.features.Add(new CellFeature { kind = CellFeatureKind.CropPatch, at = bestAt, facing = Mathf.Atan2(across.y, across.x), species = (byte)FieldCrop.Greenhouse, scale = GlassScale });
 			}
 		}
 
@@ -749,6 +809,10 @@ namespace Layout
 				Vector2 way = yard.gate - yard.TrackStart;
 				Vector2 middle = (yard.gate + yard.TrackStart) / 2;
 				Cut(runs, line, parcel.along, middle, way.normalized, way.magnitude / 2 + RowEnd, new Vector2(-way.normalized.y, way.normalized.x), TrackWidth / 2 + FarmPlan.TrackVerge + RowEnd);
+			}
+			foreach ((Vector2 centre, Vector2 along, float halfLength, float halfWidth) in farm.greenhouses)
+			{
+				Cut(runs, line, parcel.along, centre, along, halfLength + RowEnd, new Vector2(-along.y, along.x), halfWidth + RowEnd);
 			}
 			runs.RemoveAll(run => run.Item2 - run.Item1 < 1);
 			return runs;

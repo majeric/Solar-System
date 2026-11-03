@@ -6,10 +6,8 @@ using static Heliopause.GeometryNodes.Editor.CityGraphs;
 
 namespace Heliopause.GeometryNodes.Editor
 {
-	/// What stands in a farmed cell's parcels (Majeric, 2026-11-02: grain, roots and grass ley as new small graphs): a length of row
-	/// 12 m along z, half sunk so that a tilt of the ground doesn't lift it off, which FarmPlanner stretches to end at its parcel's
-	/// edge, and a 12 m patch of grass; and the plain block a farm building stands as where its place has no form. Saved to
-	/// Assets/GeometryNodes/World/Crops
+	/// A 12 m patch of grass, and the plain block a farm building stands as where its place has no form. The fields' crops are the
+	/// Landscape scene's own graphs (FarmPlanner). Saved to Assets/GeometryNodes/World/Crops
 	public static class FieldGraphs
 	{
 		private const int Dappled = 1;
@@ -27,8 +25,6 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
 			{
-				["Grain Row"] = Make(CropGraphs.Folder, "Grain Row", GrainRow, save),
-				["Root Row"] = Make(CropGraphs.Folder, "Root Row", RootRow, save),
 				["Grass Ley"] = Make(CropGraphs.Folder, "Grass Ley", GrassLey, save),
 				["Farm Block"] = Make(CropGraphs.Folder, "Farm Block", FarmBlock, save),
 			};
@@ -37,22 +33,6 @@ namespace Heliopause.GeometryNodes.Editor
 				AssetDatabase.SaveAssets();
 			}
 			return all;
-		}
-
-		/// A row of standing grain: a long flat-topped bed 0.7 m tall, the gaps between rows the ground's furrows
-		private static void GrainRow(GraphBuilder b)
-		{
-			Colour(b, new Color(0.72f, 0.57f, 0.25f), "the ripe grain");
-			Seed(b);
-			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.4f, 1.4f, Length)).Label("A length of row"), "Colour"), Dappled));
-		}
-
-		/// A row of root crops: a low ridge of leaf
-		private static void RootRow(GraphBuilder b)
-		{
-			Colour(b, new Color(0.26f, 0.42f, 0.20f), "the leaves");
-			Seed(b);
-			b.Output(Slot(b, Paint(b, Box(b, new Vector3(1.1f, 0.8f, Length)).Label("A length of row"), "Colour"), Dappled));
 		}
 
 		/// Grass cut for hay: low tufts scattered over the patch, with no rows
