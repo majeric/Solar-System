@@ -68,7 +68,8 @@ namespace Heliopause.GeometryNodes
 				var back = new List<int>();
 				for (var k = 0; k <= n; k++)
 				{
-					var x = x0 + unitWidth * k / n;
+					// A millimetre in from each join, so neighbouring houses do not share party-wall faces (the fin covers the gap)
+					var x = x0 + 0.001f + (unitWidth - 0.002f) * k / n;
 					var c = Centre(x);
 					var normal = Normal(x);
 					front.Add(plan.AddPoint(Vec(c + normal * depth / 2, y0)));
