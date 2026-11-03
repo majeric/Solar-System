@@ -87,6 +87,33 @@ namespace Layout
 
 		/// For the farmed cells' parcels, whose crops the fine ground carries in its colour
 		private CellPack.Reader reader;
+
+		/// Celestial/Earth reads the crops only with this on: the planet's tiles and coarse mesh share the material and don't
+		/// have the channel, so the fine ground has a copy of its own. The ring's fine material has its own keyword already
+		private const string CropsKeyword = "FINE_GROUND_CROPS";
+		private static readonly int CellHidingId = Shader.PropertyToID("_CellHiding");
+		private Material fineMaterial, fineSource;
+
+		private Material FineMaterial
+		{
+			get
+			{
+				Material source = near.Material;
+				if (!source.shader.keywordSpace.FindKeyword(CropsKeyword).isValid)
+				{
+					return source;
+				}
+				if (fineSource != source)
+				{
+					Destroy(fineMaterial);
+					fineSource = source;
+					fineMaterial = new Material(source) { name = source.name + " (Fine Ground)", hideFlags = HideFlags.DontSave };
+					fineMaterial.EnableKeyword(CropsKeyword);
+					fineMaterial.SetFloat(CellHidingId, 0);
+				}
+				return fineMaterial;
+			}
+		}
 		private int[] nearTriangles;
 
 		/// Each cell's near triangles (by number), and each near triangle's cell, worked out on a worker at the start
@@ -2204,7 +2231,7 @@ namespace Layout
 			piece.render.SetActive(false);
 			piece.render.transform.SetParent(holder, false);
 			piece.render.AddComponent<MeshFilter>().sharedMesh = piece.renderMesh;
-			piece.render.AddComponent<MeshRenderer>().sharedMaterial = near.Material;
+			piece.render.AddComponent<MeshRenderer>().sharedMaterial = FineMaterial;
 			if (!piece.colliderMesh)
 			{
 				return;
@@ -2346,6 +2373,7 @@ namespace Layout
 		{
 			live.Remove(this);
 			reader?.Dispose();
+			Destroy(fineMaterial);
 			if (body && holes.Count > 0)
 			{
 				TerrainHoles.RemoveRange(body, holes.Values);

@@ -170,6 +170,7 @@ Shader "Celestial/Earth"
 			HLSLPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
+			#pragma multi_compile_local_vertex __ FINE_GROUND_CROPS
 			#define _ENVIRONMENTREFLECTIONS_OFF
 			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
 			#include "Assets/Rendering/URP/UrpLit.hlsl"
@@ -196,7 +197,13 @@ Shader "Celestial/Earth"
 				o.vertPos = p.xyz;
 				o.normal = v.normalOS;
 				o.terrainData = v.uv0;
+				// Only the fine ground has this channel. Read on the tiles and the coarse mesh, which have none, it came out
+				// as something other than zero, and the distant ground went lime and magenta
+				#ifdef FINE_GROUND_CROPS
 				o.crop = v.uv2;
+				#else
+				o.crop = 0;
+				#endif
 				o.positionWS = TransformObjectToWorld(p.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
