@@ -15,19 +15,21 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 233}
+    position: {x: 0, y: 190}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 1430, y: 77}
+    position: {x: 1430, y: 34}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Mesh/Cube
-    position: {x: 0, y: 77}
+    position: {x: 0, y: 34}
     label: 
     settings: []
     defaults:
@@ -35,13 +37,14 @@ MonoBehaviour:
       kind: 3
       x: 1
       y: 0.1
-      z: 0.5
+      z: 0.499
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 4
     type: Geometry/Transform
-    position: {x: 380, y: 44}
+    position: {x: 380, y: 1}
     label: 
     settings: []
     defaults:
@@ -69,9 +72,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Mesh/Set Color
-    position: {x: 760, y: 43}
+    position: {x: 760, y: 0}
     label: 
     settings: []
     defaults:
@@ -83,9 +87,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Mesh/Cylinder
-    position: {x: 0, y: 321}
+    position: {x: 0, y: 278}
     label: 
     settings: []
     defaults:
@@ -113,9 +118,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 7
     type: Geometry/Transform
-    position: {x: 380, y: 200}
+    position: {x: 380, y: 157}
     label: 
     settings: []
     defaults:
@@ -143,18 +149,21 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 8
     type: Mesh/Set Color
-    position: {x: 760, y: 199}
+    position: {x: 760, y: 156}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 9
     type: Geometry/Join Geometry
-    position: {x: 1140, y: 0}
+    position: {x: 1140, y: 12}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   links:
   - fromNode: 3
     fromPort: Mesh
@@ -209,3 +218,4 @@ MonoBehaviour:
   outputs: []
   nextId: 10
   notes: 
+  formatVersion: 1

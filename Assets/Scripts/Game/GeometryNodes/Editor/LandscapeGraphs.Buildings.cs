@@ -50,6 +50,12 @@ namespace Heliopause.GeometryNodes.Editor
 			return b.Node("Building/Plot Frame").FromInput("Region", "Plot").FromInput("Paths", "Face Towards").Label("The plot, facing its path");
 		}
 
+		/// The frame's Width or Depth, or none metres when the graph is built without a plot (its default build is then a
+		/// real building rather than one of negative size); its "Output" out. Where a plot is given, it is the frame's
+		private static GraphBuilder.NodeRef PlotSize(GraphBuilder b, GraphBuilder.NodeRef frame, string port, float none) =>
+			b.Node("Utility/Switch").From(b.Node("Utility/Compare").Setting("Operation", "Greater Than").Set("B", 0f).From(frame, port, "A"), "Result", "Switch")
+				.From(frame, port, "True").Set("False", none).Label($"{port} ({none:0} m without a plot)");
+
 		/// Geometry built at the origin, set on the plot
 		private static GraphBuilder.NodeRef Set(GraphBuilder b, GraphBuilder.NodeRef frame, GraphBuilder.NodeRef local, string port) =>
 			b.Node("Geometry/Transform").From(local, port, "Geometry").From(frame, "Centre", "Translation").From(frame, "Rotation", "Rotation");
@@ -86,8 +92,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Villa(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef frame = Frame(b);
-			GraphBuilder.NodeRef w = Maths(b, "Subtract", frame, "Width", 4f);
-			GraphBuilder.NodeRef d = Maths(b, "Subtract", frame, "Depth", 3f);
+			GraphBuilder.NodeRef w = Maths(b, "Subtract", PlotSize(b, frame, "Width", 18), "Output", 4f);
+			GraphBuilder.NodeRef d = Maths(b, "Subtract", PlotSize(b, frame, "Depth", 14), "Output", 3f);
 			GraphBuilder.NodeRef lower = Set(b, frame, b.Node("Building/Footprint").Setting("Shape", "Superellipse").Set("Resolution", 24).From(w, "Value", "Width")
 				.From(d, "Value", "Depth").From(Rnd(b, 1, 2.3f, 3.6f), "Value", "Exponent"), "Curve").Label("Ground floor footprint");
 			GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").Set("Margin", 0.4f).From(lower, "Geometry", "Footprint");
@@ -180,8 +186,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void TerracedTower(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef frame = Frame(b);
-			GraphBuilder.NodeRef w = Maths(b, "Subtract", frame, "Width", 3f);
-			GraphBuilder.NodeRef d = Maths(b, "Subtract", frame, "Depth", 3f);
+			GraphBuilder.NodeRef w = Maths(b, "Subtract", PlotSize(b, frame, "Width", 30), "Output", 3f);
+			GraphBuilder.NodeRef d = Maths(b, "Subtract", PlotSize(b, frame, "Depth", 28), "Output", 3f);
 			GraphBuilder.NodeRef footprint = Set(b, frame, b.Node("Building/Footprint").Setting("Shape", "Superellipse").Set("Resolution", 32).From(w, "Value", "Width")
 				.From(d, "Value", "Depth"), "Curve");
 			GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").Set("Margin", 0.6f).From(footprint, "Geometry", "Footprint");

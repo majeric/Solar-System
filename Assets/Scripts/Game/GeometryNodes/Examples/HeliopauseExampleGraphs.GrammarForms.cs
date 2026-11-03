@@ -125,7 +125,8 @@ namespace Heliopause.GeometryNodes
 			}
 
 			GraphBuilder.NodeRef profile = b.Node("Curve/Curve Circle").Setting("Plane", "XY").Set("Radius", 0.1f).Set("Resolution", 5);
-			GraphBuilder.NodeRef struts = b.Node("Curve/Curve to Mesh").From(group, "Geometry", "Curve").From(profile, "Curve", "Profile Curve");
+			// Capped, so each meridian's ends are closed rather than open tubes
+			GraphBuilder.NodeRef struts = b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(group, "Geometry", "Curve").From(profile, "Curve", "Profile Curve");
 			dome.From(b.Node("Mesh/Set Color").Set("Color", FloorsNode.White).From(struts, "Mesh", "Geometry"), "Geometry", "Geometry 6");
 			GraphBuilder.NodeRef door = b.Node("Building/Doors").Set("Width", 2.4f).Set("Height", 2.8f).Set("Offset", 0.5f)
 				.From(b.Node("Building/Footprint").Setting("Shape", "Circle").Set("Width", 2 * r).Set("Resolution", 28), "Curve", "Footprint");

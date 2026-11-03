@@ -1,6 +1,527 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-1092910949913082890
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Terraced Tower
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 354.75}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3460, y: 99}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Building/Plot Frame
+    position: {x: 290, y: 373.25}
+    label: The plot, facing its path
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 4
+    type: Utility/Switch
+    position: {x: 870, y: 327.75}
+    label: Width (30 m without a plot)
+    settings: []
+    defaults:
+    - port: False
+      kind: 0
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Compare
+    position: {x: 580, y: 327.75}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 1160, y: 316.75}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Switch
+    position: {x: 870, y: 505.75}
+    label: Depth (28 m without a plot)
+    settings: []
+    defaults:
+    - port: False
+      kind: 0
+      x: 28
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Compare
+    position: {x: 580, y: 505.75}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 1160, y: 494.75}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Building/Footprint
+    position: {x: 1450, y: 524.5}
+    label: 
+    settings:
+    - name: Shape
+      value: Superellipse
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Geometry/Transform
+    position: {x: 1740, y: 591.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Building/Foundation
+    position: {x: 2120, y: 753}
+    label: 
+    settings: []
+    defaults:
+    - port: Margin
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Group/Repeat
+    position: {x: 2500, y: 0}
+    label: Stack the tiers
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 7100761462982697789}
+    debugView: 0
+  - id: 14
+    type: Input/Random Value
+    position: {x: 2120, y: 21}
+    label: 
+    settings:
+    - name: Type
+      value: Int
+    defaults:
+    - port: Min
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: ID
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Input/Random Value
+    position: {x: 2120, y: 265}
+    label: 
+    settings:
+    - name: Type
+      value: Int
+    defaults:
+    - port: Min
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: ID
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Input/Random Value
+    position: {x: 2120, y: 509}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: -8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: ID
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Building/Doors
+    position: {x: 2500, y: 286}
+    label: 
+    settings: []
+    defaults:
+    - port: Stoop
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Width
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Geometry/Join Geometry
+    position: {x: 2880, y: 66}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 19
+    type: Building/Settle on Ground
+    position: {x: 3170, y: 32}
+    label: Down to the ground
+    settings:
+    - name: Mode
+      value: Reach Down
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Plot
+  - fromNode: 1
+    fromPort: Paths
+    toNode: 3
+    toPort: Face Towards
+  - fromNode: 3
+    fromPort: Width
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Result
+    toNode: 4
+    toPort: Switch
+  - fromNode: 3
+    fromPort: Width
+    toNode: 4
+    toPort: True
+  - fromNode: 4
+    fromPort: Output
+    toNode: 6
+    toPort: A
+  - fromNode: 3
+    fromPort: Depth
+    toNode: 8
+    toPort: A
+  - fromNode: 8
+    fromPort: Result
+    toNode: 7
+    toPort: Switch
+  - fromNode: 3
+    fromPort: Depth
+    toNode: 7
+    toPort: True
+  - fromNode: 7
+    fromPort: Output
+    toNode: 9
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 10
+    toPort: Width
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: Depth
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 11
+    toPort: Translation
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 11
+    toPort: Rotation
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 12
+    toPort: Footprint
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 14
+    toPort: Seed
+  - fromNode: 14
+    fromPort: Value
+    toNode: 13
+    toPort: Iterations
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 15
+    toPort: Seed
+  - fromNode: 15
+    fromPort: Value
+    toNode: 13
+    toPort: Floors
+  - fromNode: 6
+    fromPort: Value
+    toNode: 13
+    toPort: Width
+  - fromNode: 9
+    fromPort: Value
+    toNode: 13
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 16
+    toPort: Seed
+  - fromNode: 16
+    fromPort: Value
+    toNode: 13
+    toPort: Turn
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 13
+    toPort: Centre
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 13
+    toPort: Rotation
+  - fromNode: 12
+    fromPort: Base Height
+    toNode: 13
+    toPort: Base
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 17
+    toPort: Footprint
+  - fromNode: 12
+    fromPort: Base Height
+    toNode: 17
+    toPort: Base Height
+  - fromNode: 1
+    fromPort: Paths
+    toNode: 17
+    toPort: Face Towards
+  - fromNode: 12
+    fromPort: Mesh
+    toNode: 18
+    toPort: Geometry 1
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry 2
+  - fromNode: 17
+    fromPort: Mesh
+    toNode: 18
+    toPort: Geometry 3
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Paths
+    kind: 6
+    defaultValue:
+      port: Paths
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 20
+  notes: 
+  formatVersion: 1
+--- !u!114 &7100761462982697789
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11,7 +532,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
   m_Name: Tower Tier
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
@@ -19,12 +540,14 @@ MonoBehaviour:
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 2680, y: 154}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Building/Footprint
     position: {x: 580, y: 220}
@@ -41,6 +564,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 4
     type: Utility/Math
     position: {x: 290, y: 485}
@@ -57,6 +581,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Utility/Combine XYZ
     position: {x: 580, y: 508}
@@ -71,6 +596,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Utility/Math
     position: {x: 290, y: 841}
@@ -79,6 +605,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 7
     type: Utility/Math
     position: {x: 290, y: 663}
@@ -95,30 +622,35 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 8
     type: Geometry/Transform
     position: {x: 870, y: 287}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 9
     type: Utility/Combine XYZ
     position: {x: 580, y: 640}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 10
     type: Utility/Combine XYZ
     position: {x: 580, y: 772}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 11
     type: Geometry/Transform
     position: {x: 1250, y: 287}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 12
     type: Utility/Math
     position: {x: 870, y: 109}
@@ -143,6 +675,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 13
     type: Utility/Math
     position: {x: 1250, y: 109}
@@ -151,12 +684,14 @@ MonoBehaviour:
     - name: Operation
       value: Multiply Add
     defaults: []
+    debugView: 0
   - id: 14
     type: Building/Floors
     position: {x: 1630, y: 0}
     label: The tier's floors
     settings: []
     defaults: []
+    debugView: 0
   - id: 15
     type: Building/Roof Garden
     position: {x: 2010, y: 98}
@@ -165,12 +700,14 @@ MonoBehaviour:
     - name: Style
       value: Terrace
     defaults: []
+    debugView: 0
   - id: 16
     type: Geometry/Join Geometry
-    position: {x: 2390, y: 77}
+    position: {x: 2390, y: 121}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Width
@@ -449,420 +986,4 @@ MonoBehaviour:
   outputs: []
   nextId: 17
   notes: 
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Terraced Tower
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 349.80554}
-    label: 
-    settings: []
-    defaults: []
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2880, y: 99}
-    label: 
-    settings: []
-    defaults: []
-  - id: 3
-    type: Building/Plot Frame
-    position: {x: 290, y: 358.41666}
-    label: The plot, facing its path
-    settings: []
-    defaults: []
-  - id: 4
-    type: Utility/Math
-    position: {x: 580, y: 316.75}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 5
-    type: Utility/Math
-    position: {x: 580, y: 494.75}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 6
-    type: Building/Footprint
-    position: {x: 870, y: 524.5}
-    label: 
-    settings:
-    - name: Shape
-      value: Superellipse
-    defaults:
-    - port: Resolution
-      kind: 1
-      x: 32
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 7
-    type: Geometry/Transform
-    position: {x: 1160, y: 591.5}
-    label: 
-    settings: []
-    defaults: []
-  - id: 8
-    type: Building/Foundation
-    position: {x: 1540, y: 753}
-    label: 
-    settings: []
-    defaults:
-    - port: Margin
-      kind: 0
-      x: 0.6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 9
-    type: Group/Repeat
-    position: {x: 1920, y: 0}
-    label: Stack the tiers
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -1092910949913082890}
-  - id: 10
-    type: Input/Random Value
-    position: {x: 1540, y: 21}
-    label: 
-    settings:
-    - name: Type
-      value: Int
-    defaults:
-    - port: Min
-      kind: 0
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: ID
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 11
-    type: Input/Random Value
-    position: {x: 1540, y: 265}
-    label: 
-    settings:
-    - name: Type
-      value: Int
-    defaults:
-    - port: Min
-      kind: 0
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: ID
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 12
-    type: Input/Random Value
-    position: {x: 1540, y: 509}
-    label: 
-    settings:
-    - name: Type
-      value: Float
-    defaults:
-    - port: Min
-      kind: 0
-      x: -8
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 8
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: ID
-      kind: 1
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 13
-    type: Building/Doors
-    position: {x: 1920, y: 286}
-    label: 
-    settings: []
-    defaults:
-    - port: Stoop
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Width
-      kind: 0
-      x: 2.4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 14
-    type: Geometry/Join Geometry
-    position: {x: 2300, y: 22}
-    label: 
-    settings: []
-    defaults: []
-  - id: 15
-    type: Building/Settle on Ground
-    position: {x: 2590, y: 32}
-    label: Down to the ground
-    settings:
-    - name: Mode
-      value: Reach Down
-    defaults: []
-  links:
-  - fromNode: 1
-    fromPort: Region
-    toNode: 3
-    toPort: Plot
-  - fromNode: 1
-    fromPort: Paths
-    toNode: 3
-    toPort: Face Towards
-  - fromNode: 3
-    fromPort: Width
-    toNode: 4
-    toPort: A
-  - fromNode: 3
-    fromPort: Depth
-    toNode: 5
-    toPort: A
-  - fromNode: 4
-    fromPort: Value
-    toNode: 6
-    toPort: Width
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
-    toPort: Depth
-  - fromNode: 6
-    fromPort: Curve
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 3
-    fromPort: Centre
-    toNode: 7
-    toPort: Translation
-  - fromNode: 3
-    fromPort: Rotation
-    toNode: 7
-    toPort: Rotation
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 8
-    toPort: Footprint
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 10
-    toPort: Seed
-  - fromNode: 10
-    fromPort: Value
-    toNode: 9
-    toPort: Iterations
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 11
-    toPort: Seed
-  - fromNode: 11
-    fromPort: Value
-    toNode: 9
-    toPort: Floors
-  - fromNode: 4
-    fromPort: Value
-    toNode: 9
-    toPort: Width
-  - fromNode: 5
-    fromPort: Value
-    toNode: 9
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 12
-    toPort: Seed
-  - fromNode: 12
-    fromPort: Value
-    toNode: 9
-    toPort: Turn
-  - fromNode: 3
-    fromPort: Centre
-    toNode: 9
-    toPort: Centre
-  - fromNode: 3
-    fromPort: Rotation
-    toNode: 9
-    toPort: Rotation
-  - fromNode: 8
-    fromPort: Base Height
-    toNode: 9
-    toPort: Base
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 13
-    toPort: Footprint
-  - fromNode: 8
-    fromPort: Base Height
-    toNode: 13
-    toPort: Base Height
-  - fromNode: 1
-    fromPort: Paths
-    toNode: 13
-    toPort: Face Towards
-  - fromNode: 8
-    fromPort: Mesh
-    toNode: 14
-    toPort: Geometry 1
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry 2
-  - fromNode: 13
-    fromPort: Mesh
-    toNode: 14
-    toPort: Geometry 3
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Region
-    kind: 6
-    defaultValue:
-      port: Region
-      kind: 6
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 
-    bodyInterface: {fileID: 0}
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 
-    bodyInterface: {fileID: 0}
-  - name: Paths
-    kind: 6
-    defaultValue:
-      port: Paths
-      kind: 6
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 16
-  notes: 
+  formatVersion: 1

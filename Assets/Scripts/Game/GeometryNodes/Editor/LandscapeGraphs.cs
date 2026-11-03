@@ -101,8 +101,10 @@ namespace Heliopause.GeometryNodes.Editor
 				Prim(b, b.Node("Mesh/Cube").Set("Size", new Vector3(1, 0.5f, 0.6f)), new Vector3(0, 0.25f, 0), c),
 				Prim(b, Cyl(b, 10, 0.34f, 1.04f), new Vector3(0, 0.5f, 0), Grass, new Vector3(0.55f, 1, 1), new Vector3(0, 0, 90)),
 				Prim(b, b.Node("Mesh/Cube").Set("Size", new Vector3(0.2f, 0.3f, 0.02f)), new Vector3(0.2f, 0.15f, 0.305f), Wood)));
+			// The base a hair (0.5 mm a side) narrower than the vault, so the vault's widest edge doesn't sit exactly on the
+			// base's top edge (an edge four faces shared)
 			Kits["Greenhouse"] = Kit("Greenhouse", (b, c) => Join(b,
-				Prim(b, b.Node("Mesh/Cube").Set("Size", new Vector3(1, 0.1f, 0.5f)), new Vector3(0, 0.05f, 0), FloorsNode.White),
+				Prim(b, b.Node("Mesh/Cube").Set("Size", new Vector3(1, 0.1f, 0.499f)), new Vector3(0, 0.05f, 0), FloorsNode.White),
 				Prim(b, Cyl(b, 12, 0.25f, 1), new Vector3(0, 0.1f, 0), c, new Vector3(1.2f, 1, 1), new Vector3(0, 0, 90))));
 
 			Kits["Log"] = Kit("Log", (b, c) => Prim(b, Cyl(b, 7, 0.15f, 1.6f), new Vector3(0, 0.13f, 0), c, Vector3.one, new Vector3(0, 0, 90)));
