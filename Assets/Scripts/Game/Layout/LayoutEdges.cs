@@ -988,15 +988,6 @@ namespace Layout
 				directions.Add(surface.Foot(plan.ToWorld(feature.at)));
 			}
 			int tiltStart = directions.Count;
-			foreach (CellFeature feature in plan.features)
-			{
-				if (feature.kind == CellFeatureKind.CropPatch)
-				{
-					Vector2 along = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
-					directions.Add(surface.Foot(plan.ToWorld(feature.at + along * feature.size.z / 2)));
-					directions.Add(surface.Foot(plan.ToWorld(feature.at + new Vector2(-along.y, along.x) * FarmPlanner.RowLength / 2)));
-				}
-			}
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
 			// or in a tunnel (told apart once the ground is known). Its points go after the features' among the directions
@@ -1504,11 +1495,6 @@ namespace Layout
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
 				Vector3 up = host.Surface.Up(at);
-				if (feature.kind == CellFeatureKind.CropPatch)
-				{
-					forward = points[tilt++] - at;
-					up = Vector3.Cross(forward, points[tilt++] - at).normalized * -1;
-				}
 				string label = $"{FeatureName(feature)} {f + 1}";
 				// A town building is a few dozen parts of the kit, each part's graph made once, like a tree's
 				if (feature.kind == CellFeatureKind.TownBuilding && Heliopause.GeometryNodes.TownForms.All[feature.species].Composed)
@@ -1566,7 +1552,7 @@ namespace Layout
 				Feature(cell, holder.transform, feature, at, forward, up, label);
 				Spent(5);
 				// (a field's patches come many to the cell, and each is only a matrix)
-				if (feature.kind != CellFeatureKind.CropPatch || f % 32 == 0)
+				if (feature.kind != CellFeatureKind.CropPatch || f % 256 == 0)
 				{
 					yield return null;
 				}
@@ -1884,6 +1870,11 @@ namespace Layout
 				variant = feature.seed;
 				return $"{graphName} {feature.size} {feature.warmth} {feature.wetness} {variant}";
 			}
+			if (feature.kind == CellFeatureKind.CropPatch)
+			{
+				variant = feature.seed;
+				return $"{graphName} {(FieldCrop)feature.species} {variant}";
+			}
 			return graphName + variant;
 		}
 
@@ -1928,6 +1919,10 @@ namespace Layout
 				inputs["Width"] = feature.size.x;
 				inputs["Depth"] = feature.size.z;
 				inputs["Storeys"] = (int)feature.size.y;
+			}
+			if (feature.kind == CellFeatureKind.CropPatch)
+			{
+				inputs["Colour"] = FarmPlanner.PlantColour((FieldCrop)feature.species);
 			}
 			if (feature.kind == CellFeatureKind.FarmBuilding)
 			{
@@ -2016,10 +2011,8 @@ namespace Layout
 			}
 			if (feature.kind == CellFeatureKind.CropPatch)
 			{
-				// (stretched to end at its parcel's edge; there are too many to dissolve in one by one)
-				Matrix4x4 slant = Matrix4x4.identity;
-				slant.m20 = feature.size.x;
-				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one) * slant * Matrix4x4.Scale(new Vector3(1, 1, feature.size.z / FarmPlanner.RowLength))).born = float.NegativeInfinity;
+				// (there are too many to dissolve in one by one)
+				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * feature.scale)).born = float.NegativeInfinity;
 				return;
 			}
 			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));

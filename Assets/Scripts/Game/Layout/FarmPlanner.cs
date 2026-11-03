@@ -4,12 +4,19 @@ using UnityEngine;
 
 namespace Layout
 {
-	/// What a parcel grows. Each has a graph (FarmPlanner.CropGraph) and a colour in the ground
+	/// What a parcel grows: the Landscape scene's crops, in its order (LandscapeMap.Crop), so its plants and its ground's colours
+	/// (CropRows.hlsl) are the same. Ploughed soil and fallow grass grow nothing
 	public enum FieldCrop : byte
 	{
-		Grain,
-		Roots,
-		Ley,
+		Ploughed,
+		Greens,
+		Wheat,
+		Lavender,
+		Fallow,
+		Pumpkins,
+		Sunflowers,
+		Kale,
+		Tomatoes,
 	}
 
 	/// One field of a cell, in the cell's frame: an outline, the way its rows run, and what it grows
@@ -111,8 +118,7 @@ namespace Layout
 			}
 			inside = Mathf.Min(inside, FromTrack(p) - TrackVerge);
 			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
-			bool rows = nearest.crop != FieldCrop.Ley;
-			return new Vector4((int)nearest.crop, Mathf.Clamp(inside, -EdgeReach, EdgeReach), rows ? 1 : 0, rows ? Vector2.Dot(p, across) / FarmPlanner.RowSpacing : 0);
+			return new Vector4((int)nearest.crop, Mathf.Clamp(inside, -EdgeReach, EdgeReach), 1, Vector2.Dot(p, across) / FarmPlanner.RowSpacing);
 		}
 
 		/// As far as the distance to a field's edge is kept (m): only near it does it matter
@@ -136,8 +142,9 @@ namespace Layout
 		/// The share of cells holding a farmstead (Majeric, 2026-11-02: about 60%), and of those holding a second
 		private const float FarmShare = 0.6f, SecondFarm = 0.125f;
 
-		/// A length of row or a patch of ley, and how far apart rows stand (m): the ground's stripes and the standing rows are the same rows
-		public const float RowLength = 12, RowSpacing = 2.4f;
+		/// How far apart rows stand (m), as the Landscape scene's: the plants stand on the first half of each, its crop strip, and
+		/// the ground draws the same rows
+		public const float RowSpacing = 2.8f;
 
 		/// How far parcels keep from the cell's edges (m): the verge inside its hedge
 		private const float Verge = 7;
@@ -153,13 +160,10 @@ namespace Layout
 		private const float YardSide = 0.75f;
 		public const float HedgeOut = 1.5f;
 
-		/// How far into its neighbour a length of row reaches at a join, so a slanted end leaves no gap (m), and the steepest slant
-		/// a row's end takes to follow its edge (along the row for across it)
-		private const float JoinOverlap = 1, SteepestEnd = 1.2f;
 		private const float GateGap = 6;
 
-		/// The most lengths of crop a cell draws, and how far short of its parcel's edge a row ends (m), its stalks inside the hedge
-		private const int MostPieces = 1600;
+		/// The most crop plants a cell draws, and how far short of its parcel's edge a row ends (m), inside the hedge
+		private const int MostPlants = 14000;
 		private const float RowEnd = 1.5f;
 
 		/// Ground that falls less than this (rise over run) has no contour to follow, so rows take the parcel's long side
@@ -181,8 +185,21 @@ namespace Layout
 
 		private static bool Trial(ISurface surface, int cell) => surface == SphereSurface.Instance ? PlanetTrial.Contains(cell) : RingTrial.Contains(cell);
 
-		/// A crop's graph, under Assets/GeometryNodes
-		public static string CropGraph(FieldCrop crop) => "World/Crops/" + (crop == FieldCrop.Grain ? "Grain Row" : crop == FieldCrop.Roots ? "Root Row" : "Grass Ley");
+		/// A crop's plant, its size (m, at least and at most) and how far apart it stands along a row: the Landscape scene's own
+		/// (LandscapeGraphs.Farmland), its graphs reused. Ploughed and fallow ground has none
+		private static readonly Dictionary<FieldCrop, (string graph, float low, float high, float apart)> Plants = new Dictionary<FieldCrop, (string, float, float, float)>
+		{
+			[FieldCrop.Greens] = ("Landscape/Graphs/Bush", 0.35f, 0.5f, 0.9f), [FieldCrop.Wheat] = ("Landscape/Graphs/Tuft", 0.8f, 1.1f, 0.45f),
+			[FieldCrop.Lavender] = ("Landscape/Graphs/Bush", 0.5f, 0.7f, 0.9f), [FieldCrop.Pumpkins] = ("Wild/Pumpkin", 0.5f, 0.75f, 1.6f),
+			[FieldCrop.Sunflowers] = ("Wild/Sunflower", 1.6f, 2.2f, 0.9f), [FieldCrop.Kale] = ("Wild/Kale", 0.4f, 0.6f, 1.1f),
+			[FieldCrop.Tomatoes] = ("Wild/Tomato", 0.9f, 1.2f, 0.9f),
+		};
+
+		/// A crop's plant's graph, under Assets/GeometryNodes
+		public static string CropGraph(FieldCrop crop) => Plants.TryGetValue(crop, out (string graph, float, float, float) plant) ? plant.graph : "Landscape/Graphs/Bush";
+
+		/// The colour a Landscape kit's plant takes (Bush and Tuft have a Colour input), as LandscapeGraphs.Farmland gives it
+		public static Color PlantColour(FieldCrop crop) => crop == FieldCrop.Wheat ? new Color(0.86f, 0.72f, 0.32f) : crop == FieldCrop.Lavender ? new Color(0.56f, 0.44f, 0.74f) : new Color(0.32f, 0.56f, 0.30f);
 
 		/// A building's graph, under Assets/GeometryNodes: its form's, or a plain block
 		public static string BuildingGraph(int species) => species > 0 ? $"World/{FarmForms.All[species - 1].Province}/Farm/{FarmForms.All[species - 1].Name}" : "World/Crops/Farm Block";
@@ -653,103 +670,66 @@ namespace Layout
 			}
 		}
 
-		/// What a parcel grows, by the climate: grain where it ripens, roots in the wet and the cold, ley everywhere
+		/// The crops each climate grows, the Landscape scene's: greens and kale where it's cold, wheat and sunflowers where it's warm
+		private static readonly Dictionary<HumbleAbode.ClimateBand, FieldCrop[]> Grown = new Dictionary<HumbleAbode.ClimateBand, FieldCrop[]>
+		{
+			[HumbleAbode.ClimateBand.Polar] = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Fallow },
+			[HumbleAbode.ClimateBand.Boreal] = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Ploughed, FieldCrop.Fallow },
+			[HumbleAbode.ClimateBand.Temperate] = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Wheat, FieldCrop.Pumpkins, FieldCrop.Lavender, FieldCrop.Ploughed },
+			[HumbleAbode.ClimateBand.Warm] = new[] { FieldCrop.Tomatoes, FieldCrop.Sunflowers, FieldCrop.Wheat, FieldCrop.Lavender, FieldCrop.Greens },
+			[HumbleAbode.ClimateBand.Tropical] = new[] { FieldCrop.Pumpkins, FieldCrop.Tomatoes, FieldCrop.Greens, FieldCrop.Kale },
+		};
+
+		/// What a parcel grows, by the climate, neighbouring parcels unlike where the climate allows
 		private static FieldCrop Crop(CellPlan plan, int parcel)
 		{
-			float chance = Hash(plan.cell, 20, parcel);
-			switch (plan.band)
-			{
-				case HumbleAbode.ClimateBand.Polar:
-				case HumbleAbode.ClimateBand.Boreal:
-					return chance < 0.35f ? FieldCrop.Roots : FieldCrop.Ley;
-				case HumbleAbode.ClimateBand.Tropical:
-					return chance < 0.6f ? FieldCrop.Roots : FieldCrop.Ley;
-				case HumbleAbode.ClimateBand.Warm:
-					return chance < 0.65f ? FieldCrop.Grain : FieldCrop.Ley;
-				default:
-					return chance < 0.5f ? FieldCrop.Grain : chance < 0.75f ? FieldCrop.Roots : FieldCrop.Ley;
-			}
+			FieldCrop[] grown = Grown.TryGetValue(plan.band, out FieldCrop[] crops) ? crops : Grown[HumbleAbode.ClimateBand.Temperate];
+			return grown[(int)(Hash(plan.cell, 20, parcel) * grown.Length + parcel) % grown.Length];
 		}
 
-		/// What stands on the parcels: rows on the ground's own stripes, each run cut to its field's edge, the yards and the tracks, in
-		/// lengths that each lie on the ground, the first and last slanted to follow the edge they end at; and ley's scattered grass,
-		/// which has no edge to keep. Clear of claims
+		/// The crop's plants, one by one, as the Landscape scene plants them: a line down the middle of each row's crop strip, a
+		/// plant every so far along it and a little out of line, each its own size and turn, cut to the field's edge, the yards and
+		/// the tracks. Clear of claims
 		private static void Crops(CellPlan plan, FarmPlan farm, ClaimRules rules)
 		{
-			int pieces = 0;
-			void Add(FieldParcel parcel, Vector2 at, float length, float slant)
-			{
-				plan.features.Add(new CellFeature
-				{
-					kind = CellFeatureKind.CropPatch, at = at, facing = Mathf.Atan2(parcel.along.y, parcel.along.x), species = (byte)parcel.crop, size = new Vector3(slant, 1, length),
-				});
-				pieces++;
-			}
-			bool Clear(Vector2 p) => !farm.InYard(p) && farm.FromTrack(p) > FarmPlan.TrackVerge + 1 && rules.Allows(plan, p, Occupant.Plant);
+			int plants = 0;
 			foreach (FieldParcel parcel in farm.parcels)
 			{
+				if (!Plants.TryGetValue(parcel.crop, out (string graph, float low, float high, float apart) plant))
+				{
+					continue;
+				}
 				Vector2 across = new Vector2(-parcel.along.y, parcel.along.x);
 				float low = float.PositiveInfinity, high = float.NegativeInfinity;
-				float back = float.PositiveInfinity, front = float.NegativeInfinity;
 				foreach (Vector2 corner in parcel.corners)
 				{
 					low = Mathf.Min(low, Vector2.Dot(corner, across));
 					high = Mathf.Max(high, Vector2.Dot(corner, across));
-					back = Mathf.Min(back, Vector2.Dot(corner, parcel.along));
-					front = Mathf.Max(front, Vector2.Dot(corner, parcel.along));
 				}
-				if (parcel.crop == FieldCrop.Ley)
+				for (int i = Mathf.FloorToInt(low / RowSpacing); i * RowSpacing <= high; i++)
 				{
-					for (float x = low; x <= high; x += RowLength)
-					{
-						for (float s = back; s <= front && pieces < MostPieces; s += RowLength)
-						{
-							Vector2 at = across * x + parcel.along * s;
-							if (WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= RowLength / 2 && Clear(at) && farm.FromTrack(at) > RowLength / 2 &&
-							    !NearYard(farm, at, RowLength / 2))
-							{
-								Add(parcel, at, RowLength, 0);
-							}
-						}
-					}
-					continue;
-				}
-				for (int i = Mathf.FloorToInt(low / RowSpacing); (i + 0.5f) * RowSpacing <= high; i++)
-				{
-					float x = (i + 0.5f) * RowSpacing;
+					// (the crop strip is the first half of the row: its middle a quarter of the way across)
+					float x = (i + 0.25f) * RowSpacing;
 					foreach ((float start, float end) in Runs(farm, parcel, across, x))
 					{
-						// How the run's ends slant: where they lie on the rows either side, for the edge they end at
-						float startSlant = Slant(farm, parcel, across, x, start, true), endSlant = Slant(farm, parcel, across, x, end, false);
-						int count = Mathf.Max(1, Mathf.CeilToInt((end - start) / RowLength));
-						float step = (end - start) / count;
-						for (int k = 0; k < count && pieces < MostPieces; k++)
+						for (float s = start; s <= end && plants < MostPlants; s += plant.apart)
 						{
-							float from = start + k * step - (k > 0 ? JoinOverlap : 0), to = start + (k + 1) * step + (k < count - 1 ? JoinOverlap : 0);
-							Vector2 middle = across * x + parcel.along * ((from + to) / 2);
-							if (!rules.Allows(plan, middle, Occupant.Plant))
+							int number = plants;
+							Vector2 at = across * (x + (Hash(plan.cell, 30, number) - 0.5f) * 0.3f) + parcel.along * (s + (Hash(plan.cell, 31, number) - 0.5f) * plant.apart * 0.3f);
+							if (!rules.Allows(plan, at, Occupant.Plant))
 							{
 								continue;
 							}
-							float slant = count == 1 ? (startSlant + endSlant) / 2 : k == 0 ? startSlant : k == count - 1 ? endSlant : 0;
-							Add(parcel, middle, to - from, slant);
+							plan.features.Add(new CellFeature
+							{
+								kind = CellFeatureKind.CropPatch, at = at, facing = Hash(plan.cell, 32, number) * Mathf.PI * 2, species = (byte)parcel.crop,
+								scale = Mathf.Lerp(plant.low, plant.high, Hash(plan.cell, 33, number)), seed = (byte)(Hash(plan.cell, 34, number) < 0.5f ? 0 : 1),
+							});
+							plants++;
 						}
 					}
 				}
 			}
-		}
-
-		/// Whether a point is within a distance of a yard's hedge or inside it
-		private static bool NearYard(FarmPlan farm, Vector2 p, float distance)
-		{
-			foreach (FarmYard yard in farm.yards)
-			{
-				if (yard.Outside(p) < distance)
-				{
-					return true;
-				}
-			}
-			return false;
 		}
 
 		/// The runs of a row across its parcel at x across it (m along it): its span in the parcel short of the edge, less each yard
@@ -814,25 +794,6 @@ namespace Layout
 					runs.Add((leave, end));
 				}
 			}
-		}
-
-		/// How a run's end slants, in the piece's own frame (along the row for each metre across it, rightward): the matching end of
-		/// the runs on the rows a little to each side, for the edge it ends at, at most SteepestEnd
-		private static float Slant(FarmPlan farm, FieldParcel parcel, Vector2 across, float x, float at, bool start)
-		{
-			const float Aside = 0.5f;
-			float End(float side)
-			{
-				float best = float.NaN;
-				foreach ((float s, float e) in Runs(farm, parcel, across, x + side))
-				{
-					float here = start ? s : e;
-					best = float.IsNaN(best) || Mathf.Abs(here - at) < Mathf.Abs(best - at) ? here : best;
-				}
-				return float.IsNaN(best) ? at : best;
-			}
-			// (the piece's right is against across: LayoutEdges turns it to face along, up out of the ground)
-			return Mathf.Clamp(-(End(Aside) - End(-Aside)) / (2 * Aside), -SteepestEnd, SteepestEnd);
 		}
 
 		/// Where a line through a convex outline goes in and out, in metres along it from its point
