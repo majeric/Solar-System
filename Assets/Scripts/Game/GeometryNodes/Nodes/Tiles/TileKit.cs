@@ -124,6 +124,10 @@ namespace Heliopause.GeometryNodes
 
 		public const float CornerRadius = 4;
 
+		/// The material index a lane's own surface is given, wherever a graph draws one (a tile's plate or strip, a level crossing's
+		/// panels): the world draws it in the paths' material (Layout.LayoutEdges.PathMaterial), as it lays its lanes
+		public const int PathSlot = 6;
+
 		/// A lane's rolled earth, as Layout.LayoutEdges lays the lanes a tile meets
 		public static readonly Color LaneEarth = new Color(0.62f, 0.55f, 0.42f);
 

@@ -95,7 +95,7 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(Join(b, Part(b, "Way", StripWay), Part(b, "Verges", StripVerges)), "Geometry");
 		}
 
-		private static GraphBuilder.NodeRef StripWay(GraphBuilder b) => Slot(b, Paint(b, Sweep(b, Line(b), SocketSection(b)), TileKit.LaneEarth), Plain).Label("Way");
+		private static GraphBuilder.NodeRef StripWay(GraphBuilder b) => Slot(b, Paint(b, Sweep(b, Line(b), SocketSection(b)), TileKit.LaneEarth), TileKit.PathSlot).Label("Way");
 
 		private static GraphBuilder.NodeRef StripVerges(GraphBuilder b) => Slot(b, Paint(b, SweepPort(b, Line(b), SocketSection(b), "Verges"), Grass), Dappled).Label("Planted verges");
 
@@ -175,7 +175,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef JunctionDeck(GraphBuilder b, TileDefinition tile)
 		{
 			GraphBuilder.NodeRef plate = JunctionPlate(b, tile);
-			GraphBuilder.NodeRef deck = Slot(b, Paint(b, Port(b, plate, "Deck", "Deck"), TileKit.LaneEarth), Plain);
+			GraphBuilder.NodeRef deck = Slot(b, Paint(b, Port(b, plate, "Deck", "Deck"), TileKit.LaneEarth), TileKit.PathSlot);
 			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Port(b, plate, "Verges", "Verges"), Grass), Dappled);
 			return Join(b, deck, verges);
 		}

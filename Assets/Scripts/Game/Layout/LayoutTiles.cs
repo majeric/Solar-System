@@ -115,8 +115,9 @@ namespace Layout
 		public int DrawCalls { get; private set; }
 		public int Drawn { get; private set; }
 
-		/// graphs: TileKit.All's world graphs, in its order. holder: where the collider templates wait, inactive
-		public LayoutTiles(GeometryGraph[] graphs, Transform holder, int layer)
+		/// graphs: TileKit.All's world graphs, in its order. holder: where the collider templates wait, inactive. slots: a material for
+		/// each of their material indices, as AddKit's
+		public LayoutTiles(GeometryGraph[] graphs, Transform holder, int layer, Material[] slots = null)
 		{
 			this.layer = layer;
 			this.holder = holder;
@@ -135,7 +136,7 @@ namespace Layout
 					Debug.LogWarning($"Layout tiles: {graphs[k].name} failed: {string.Join("; ", result.Errors)}");
 					continue;
 				}
-				Fill(kits[k], graphs[k].name, GeometryOutput.From(result, realiseInstances: false));
+				Fill(kits[k], graphs[k].name, GeometryOutput.From(result, realiseInstances: false), slots);
 			}
 		}
 

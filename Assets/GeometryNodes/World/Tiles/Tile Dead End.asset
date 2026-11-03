@@ -1,194 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-6400114331633614723
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Plate
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1630, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Tile/Dead End Plate
-    position: {x: 0, y: 100}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 0
-      x: 20
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Socket
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 290, y: 1}
-    label: Deck
-    settings: []
-    defaults:
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 670, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.62
-      y: 0.55
-      z: 0.42
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1050, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Geometry/Transform
-    position: {x: 290, y: 157}
-    label: Verges
-    settings: []
-    defaults:
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Mesh/Set Color
-    position: {x: 670, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.46
-      y: 0.64
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Mesh/Set Material
-    position: {x: 1050, y: 144}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Geometry/Join Geometry
-    position: {x: 1340, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Deck
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 3
-    fromPort: Verges
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry 1
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry 2
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 11
-  notes: 
-  formatVersion: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -260,7 +71,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -6400114331633614723}
+      obj: {fileID: 4038042000374742392}
     debugView: 0
   - id: 5
     type: Group/Node Group
@@ -275,7 +86,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 863795662307609041}
+      obj: {fileID: 3909272382037188722}
     debugView: 0
   - id: 6
     type: Geometry/Join Geometry
@@ -306,7 +117,7 @@ MonoBehaviour:
   nextId: 7
   notes: 
   formatVersion: 1
---- !u!114 &863795662307609041
+--- !u!114 &3909272382037188722
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -540,5 +351,194 @@ MonoBehaviour:
   inputs: []
   outputs: []
   nextId: 14
+  notes: 
+  formatVersion: 1
+--- !u!114 &4038042000374742392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Plate
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1630, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Tile/Dead End Plate
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Socket
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 290, y: 1}
+    label: Deck
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 670, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.62
+      y: 0.55
+      z: 0.42
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1050, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Transform
+    position: {x: 290, y: 157}
+    label: Verges
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Mesh/Set Color
+    position: {x: 670, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.46
+      y: 0.64
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Mesh/Set Material
+    position: {x: 1050, y: 144}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Deck
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Verges
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 11
   notes: 
   formatVersion: 1

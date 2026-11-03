@@ -1,161 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Tile T Junction 40 World
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 960, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 21}
-    label: Plate
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 596957295533203589}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 133}
-    label: Kerbs
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 6487703656444686180}
-    debugView: 0
-  - id: 5
-    type: Tile/Junction Plate
-    position: {x: 0, y: 289}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 0
-      x: 40
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Socket
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Sides
-      kind: 1
-      x: 84
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Corner Radius
-      kind: 0
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Group/Node Group
-    position: {x: 0, y: 443}
-    label: Planter
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}
-    debugView: 0
-  - id: 7
-    type: Point/Instance on Points
-    position: {x: 290, y: 245}
-    label: Planters
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 8
-    type: Geometry/Join Geometry
-    position: {x: 670, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 5
-    fromPort: Spots
-    toNode: 7
-    toPort: Points
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Instance
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 2
-  - fromNode: 7
-    fromPort: Instances
-    toNode: 8
-    toPort: Geometry 3
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 9
-  notes: 
-  formatVersion: 1
---- !u!114 &596957295533203589
+--- !u!114 &-1392142600961399422
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -259,7 +104,7 @@ MonoBehaviour:
     defaults:
     - port: Material Index
       kind: 1
-      x: 0
+      x: 6
       y: 0
       z: 0
       w: 1
@@ -360,7 +205,162 @@ MonoBehaviour:
   nextId: 11
   notes: 
   formatVersion: 1
---- !u!114 &6487703656444686180
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tile T Junction 40 World
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 960, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 21}
+    label: Plate
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -1392142600961399422}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 133}
+    label: Kerbs
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 1822188721634712713}
+    debugView: 0
+  - id: 5
+    type: Tile/Junction Plate
+    position: {x: 0, y: 289}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 0
+      x: 40
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Socket
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 84
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Corner Radius
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 0, y: 443}
+    label: Planter
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}
+    debugView: 0
+  - id: 7
+    type: Point/Instance on Points
+    position: {x: 290, y: 245}
+    label: Planters
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 5
+    fromPort: Spots
+    toNode: 7
+    toPort: Points
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Instance
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 2
+  - fromNode: 7
+    fromPort: Instances
+    toNode: 8
+    toPort: Geometry 3
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 9
+  notes: 
+  formatVersion: 1
+--- !u!114 &1822188721634712713
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -120,6 +120,23 @@ namespace Layout
 
 		public const string PathMaterialPath = "Assets/Graphics/Materials/Dappled Path.mat";
 
+		/// The materials for a graph that draws part of a path (a tile's plate, a level crossing's panels): the path's at its slot
+		/// (TileKit.PathSlot), so every piece of a path takes its look from PathMaterial; the default for the rest
+		private static Material[] PathSlots
+		{
+			get
+			{
+				if (pathSlots == null)
+				{
+					pathSlots = new Material[Heliopause.GeometryNodes.TileKit.PathSlot + 1];
+					pathSlots[Heliopause.GeometryNodes.TileKit.PathSlot] = PathMaterial;
+				}
+				return pathSlots;
+			}
+		}
+
+		private static Material[] pathSlots;
+
 		/// The town building being laid, as parts of the kit, and the box a building is walked into
 		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
 		private GameObject townSolid;
@@ -281,7 +298,7 @@ namespace Layout
 			{
 				tileGraphs[k] = FeatureGraph($"World/Tiles/{Heliopause.GeometryNodes.TileKit.All[k].Name}{Heliopause.GeometryNodes.TileKit.WorldSuffix}");
 			}
-			tiles = new LayoutTiles(tileGraphs, tileColliders.transform, gameObject.layer);
+			tiles = new LayoutTiles(tileGraphs, tileColliders.transform, gameObject.layer, PathSlots);
 			Material lamp = RailMaterial("Rail Lamp");
 			Material cyan = RailMaterial("Rail Cyan Strip");
 			Material lining = RailMaterial("Rail Bore Lining");
@@ -1503,7 +1520,7 @@ namespace Layout
 				float verge = prepared.crossingWays[w].verge;
 				IEnumerator run = bridge
 					? Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width - 2 * verge, Mathf.Max(verge, LaneBridgeEdge))
-					: Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width);
+					: Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width, materials: PathSlots);
 				while (run.MoveNext())
 				{
 					Spent(3);

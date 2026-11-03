@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-6061970958497392418
+--- !u!114 &-7358455967175499837
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -104,7 +104,7 @@ MonoBehaviour:
     defaults:
     - port: Material Index
       kind: 1
-      x: 0
+      x: 6
       y: 0
       z: 0
       w: 1
@@ -205,7 +205,7 @@ MonoBehaviour:
   nextId: 11
   notes: 
   formatVersion: 1
---- !u!114 &-3032145344777586137
+--- !u!114 &-6861103889421274437
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -544,7 +544,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -6061970958497392418}
+      obj: {fileID: -7358455967175499837}
     debugView: 0
   - id: 5
     type: Group/Node Group
@@ -559,7 +559,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -3032145344777586137}
+      obj: {fileID: -6861103889421274437}
     debugView: 0
   - id: 6
     type: Geometry/Join Geometry
