@@ -562,6 +562,13 @@ namespace Layout
 		/// grows from a little under the water to ShoreGrass above it
 		private const float ShoreBed = 0.6f, ShoreGrass = 2f;
 
+		/// The bank's spots apart (m), and how far a shore's spot may move from its ground point (m)
+		private const float BankStep = 1.25f, ShoreStep = 1.5f;
+
+		/// Kerr's seeding for reeds and bank grass: weak seed that fades fast, to under half the ground, so it grows in
+		/// clumps with open bank between them, as the energy gardens' planting does
+		private const float ClumpSeed = 0.25f, ClumpDecay = 0.45f, ClumpCover = 0.35f;
+
 		/// A riverbed's points across, from bank to bank, and how far past the water's edge it reaches up the banks (m):
 		/// over its outermost stretch either side it thins out into the grass, ragged (the shader's edge fade), so the
 		/// bank isn't a hard line (Majeric, 2026-10-26: "the land to river transition is a bit severe")
@@ -1079,8 +1086,9 @@ namespace Layout
 			return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3);
 		}
 
-		/// River grass along both banks, grown by Kerr's seeding over spots every metre and a quarter: a few plants to
-		/// start, each seeding those near it, so it gathers in clumps. The band it may grow in starts up the bank, reaches
+		/// River grass along both banks, grown by Kerr's seeding over spots every metre and a quarter, each moved up to a step
+		/// by chance so no rows show (Majeric, 2026-11-03: "distributed uniformly in rows. It should be using the seeding
+		/// model"): a few plants to start, each seeding those near it, weakly, so it gathers in clumps with open bank between them. The band it may grow in starts up the bank, reaches
 		/// further out on the inside of a bend and starts higher on the outside, where the bank is cut steep; reeds by
 		/// the water, tussocks further up
 		private static void Grass(List<Station> run, System.Random random, List<Thing> things, int cell, CellPlan plan, ClaimRules rules)
@@ -1108,9 +1116,10 @@ namespace Layout
 				bool outside = s.bend * side < -Bend;
 				float from = s.channelHalf + s.banks * (outside ? 1f : 0.4f);
 				float to = s.channelHalf + s.banks + (inside ? 4 : 1.5f);
-				for (float offset = from; offset <= to; offset += 1.25f)
+				for (float offset = from; offset <= to; offset += BankStep)
 				{
 					Vector3 spot = s.at + s.across * (side * offset);
+					spot += Vector3.ProjectOnPlane(new Vector3(Range(random, -1, 1), Range(random, -1, 1), Range(random, -1, 1)), spot.normalized) * BankStep;
 					spots.Add(spot);
 					canGrow.Add(rules.Allows(plan, spot, Occupant.BankPlant));
 					fromWater.Add(offset - s.waterHalf);
@@ -1121,7 +1130,7 @@ namespace Layout
 				return;
 			}
 			int starts = Mathf.Max(1, Mathf.RoundToInt(length / 20));
-			int[] planted = Heliopause.GeometryNodes.KerrSeedingNode.Grow(spots.ToArray(), canGrow.ToArray(), starts, 3f, 0.35f, 0.2f, 0.55f, 80, seed, out int _, out float _);
+			int[] planted = Heliopause.GeometryNodes.KerrSeedingNode.Grow(spots.ToArray(), canGrow.ToArray(), starts, 3f, ClumpSeed, ClumpDecay, ClumpCover, 80, seed, out int _, out float _);
 			for (int i = 0; i < planted.Length; i++)
 			{
 				if (planted[i] < 0)
@@ -1129,11 +1138,9 @@ namespace Layout
 					continue;
 				}
 				bool reeds = fromWater[i] < 1.2f;
-				Vector3 up = spots[i].normalized;
-				Vector3 jitter = Vector3.ProjectOnPlane(new Vector3(Range(random, -1, 1), Range(random, -1, 1), Range(random, -1, 1)), up) * 0.5f;
 				things.Add(new Thing
 				{
-					kind = reeds ? Reeds : Tussock, variant = random.Next(Variants), at = spots[i] + jitter, turn = Range(random, 0, Mathf.PI * 2),
+					kind = reeds ? Reeds : Tussock, variant = random.Next(Variants), at = spots[i], turn = Range(random, 0, Mathf.PI * 2),
 					scale = reeds ? Range(random, 1.1f, 1.8f) : Range(random, 0.8f, 1.4f),
 				});
 			}
@@ -1980,14 +1987,19 @@ namespace Layout
 				return;
 			}
 			System.Random random = new System.Random(cell * 41 + 9);
+			// The ground's own points lie in rows: each moved up to a step by chance first, so the clumps don't show them
+			for (int i = 0; i < spots.Count; i++)
+			{
+				spots[i] += Vector3.ProjectOnPlane(new Vector3(Range(random, -1, 1), Range(random, -1, 1), Range(random, -1, 1)), spots[i].normalized) * (ShoreStep * scale);
+			}
 			// Only where no claim covering the spot keeps bank plants off (ClaimRules: a lane, crossing or path by the shore)
 			bool[] canGrow = new bool[spots.Count];
 			for (int i = 0; i < canGrow.Length; i++)
 			{
 				canGrow[i] = prepared.Allows(rules, spots[i], Occupant.BankPlant);
 			}
-			int starts = Mathf.Max(1, spots.Count / 40);
-			int[] planted = Heliopause.GeometryNodes.KerrSeedingNode.Grow(spots.ToArray(), canGrow, starts, 3f * scale, 0.35f, 0.2f, 0.5f, 80, cell + 7, out int _, out float _);
+			int starts = Mathf.Max(1, spots.Count / 60);
+			int[] planted = Heliopause.GeometryNodes.KerrSeedingNode.Grow(spots.ToArray(), canGrow, starts, 3f * scale, ClumpSeed, ClumpDecay, ClumpCover, 80, cell + 7, out int _, out float _);
 			for (int i = 0; i < spots.Count; i++)
 			{
 				if (planted[i] >= 0)
