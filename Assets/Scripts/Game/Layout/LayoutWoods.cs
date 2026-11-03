@@ -108,7 +108,7 @@ namespace Layout
 			public readonly List<Run> farShadowRuns = new List<Run>();
 		}
 
-		/// One cell's plants in a list: from start to the next run's start, within min and max in the planet's frame
+		/// One cell's plants in a list: from start to the next run's start, their roots within min and max in the planet's frame
 		private struct Run
 		{
 			public int cell;
@@ -916,7 +916,7 @@ namespace Layout
 				model.farRuns.Clear();
 				model.farShadowRuns.Clear();
 			}
-			float coneCos = Mathf.Cos(Mathf.Min(89, halfView + ConeMargin) * Mathf.Deg2Rad);
+			float cone = Mathf.Min(89, halfView + ConeMargin);
 			float horizon = host.HorizonFrom(camera) + 600;
 			float end = Mathf.Min(treeEnd, horizon);
 			listing.Clear();
@@ -928,7 +928,11 @@ namespace Layout
 				{
 					continue;
 				}
-				if (distance > ConeFrom && Vector3.Dot(toCell / distance, look) < coneCos)
+				// Out only when the whole cell is: its centre's bearing less the angle its plants spread round it. By the centre
+				// alone, a wood flown up to at its edge vanished whole a few metres short, as its centre swung out of the cone
+				// (Majeric, 2026-11-03)
+				float spread = Mathf.Asin(Mathf.Min(1, (cell.radius + CasterHeight) / Mathf.Max(distance, 1))) * Mathf.Rad2Deg;
+				if (distance > ConeFrom && Vector3.Angle(toCell, look) > cone + spread)
 				{
 					continue;
 				}
@@ -971,20 +975,19 @@ namespace Layout
 			ListMs = clock.Elapsed.TotalMilliseconds;
 		}
 
-		/// A plant added to a list, in its cell's run
+		/// A plant added to a list, in its cell's run, whose box is round the plants' roots
 		private static void Listed(List<Matrix4x4> list, List<Run> runs, int cell, Placed plant)
 		{
-			Vector3 low = plant.position - Vector3.one * CasterHeight, high = plant.position + Vector3.one * CasterHeight;
 			int last = runs.Count - 1;
 			if (last < 0 || runs[last].cell != cell)
 			{
-				runs.Add(new Run { cell = cell, start = list.Count, min = low, max = high });
+				runs.Add(new Run { cell = cell, start = list.Count, min = plant.position, max = plant.position });
 			}
 			else
 			{
 				Run run = runs[last];
-				run.min = Vector3.Min(run.min, low);
-				run.max = Vector3.Max(run.max, high);
+				run.min = Vector3.Min(run.min, plant.position);
+				run.max = Vector3.Max(run.max, plant.position);
 				runs[last] = run;
 			}
 			list.Add(plant.matrix);
@@ -1061,7 +1064,8 @@ namespace Layout
 					next++;
 				}
 				int end = End(runs, next - 1, matrices.Count);
-				Bounds bounds = ToWorld(bodyToWorld, min, max);
+				// (the span is the roots'; the bounds reach as far again as the tallest tree)
+				Bounds bounds = ToWorld(bodyToWorld, min - Vector3.one * CasterHeight, max + Vector3.one * CasterHeight);
 				foreach (Part part in parts)
 				{
 					RenderParams rp = new RenderParams(part.material)
