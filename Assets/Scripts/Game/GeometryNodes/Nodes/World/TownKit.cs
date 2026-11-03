@@ -52,6 +52,10 @@ namespace Heliopause.GeometryNodes
 
 			public string Graph => $"{Folder}/{Name}";
 			public string Path => $"Assets/GeometryNodes/{Graph}.asset";
+
+			/// The part with its levels of detail (LodGraphs), for drawing far off
+			public string LevelsGraph => $"{Folder}/Levels/{Name}";
+			public string LevelsPath => $"Assets/GeometryNodes/{LevelsGraph}.asset";
 		}
 
 		private static Part P(string name, string province, Action<PrismWriter> draw) => new Part { Name = name, Province = province, Draw = draw };

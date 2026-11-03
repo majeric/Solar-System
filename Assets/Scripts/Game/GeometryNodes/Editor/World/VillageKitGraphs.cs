@@ -32,10 +32,12 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + VillageKit.Folder);
+			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + VillageKit.Folder + "/Levels");
 			for (int i = 0; i < VillageKit.Names.Count; i++)
 			{
 				string name = VillageKit.Names[i];
-				GeometryNodesExamples.CreateGraphAt(VillageKit.Path(i), b => Build(b, name));
+				GeometryGraph made = GeometryNodesExamples.CreateGraphAt(VillageKit.Path(i), b => Build(b, name));
+				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, made));
 			}
 
 			AssetDatabase.SaveAssets();

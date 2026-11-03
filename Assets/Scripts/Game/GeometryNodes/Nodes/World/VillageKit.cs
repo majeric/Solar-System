@@ -55,6 +55,11 @@ namespace Heliopause.GeometryNodes
 		public static string Graph(int part) => $"{Folder}/{Names[part]}";
 
 		public static string Path(int part) => $"Assets/GeometryNodes/{Graph(part)}.asset";
+
+		/// A part with its levels of detail (LodGraphs), for drawing far off
+		public static string LevelsGraph(int part) => $"{Folder}/Levels/{Names[part]}";
+
+		public static string LevelsPath(int part) => $"Assets/GeometryNodes/{LevelsGraph(part)}.asset";
 	}
 
 	/// A province's way with the earth house: which earth it builds in, how much glass it faces the sun with, whether its wind tower

@@ -27,9 +27,11 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
 			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + TownKit.Folder);
+			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + TownKit.Folder + "/Levels");
 			foreach (TownKit.Part part in TownKit.Parts)
 			{
-				all[part.Name] = GeometryNodesExamples.CreateGraphAt(part.Path, b => b.Output(b.Node("World/Town Part").Set("Part", part.Name).Label(part.Name), "Mesh"));
+				GeometryGraph made = all[part.Name] = GeometryNodesExamples.CreateGraphAt(part.Path, b => b.Output(b.Node("World/Town Part").Set("Part", part.Name).Label(part.Name), "Mesh"));
+				GeometryNodesExamples.CreateGraphAt(part.LevelsPath, b => LodGraphs.BuildBuildingWithLevels(b, made));
 			}
 
 			foreach (TownForm form in TownForms.All.Where(f => !f.Composed))
