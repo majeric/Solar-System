@@ -26,6 +26,9 @@ namespace GeometryNodes.Editor
 
 		private const float Weld = 1e-4f;
 
+		/// A shell enclosing less than this share of its bounds' diagonal cubed is flat, and can't be inside out
+		private const double FlatShare = 1e-6;
+
 		/// One mesh, or several taken as one (a graph's output split by material)
 		public static Result Check(IEnumerable<Mesh> meshes)
 		{
@@ -163,18 +166,30 @@ namespace GeometryNodes.Editor
 				}
 			}
 
-			// Each shell's volume, from the origin: negative is turned inside out
-			Dictionary<int, double> volumes = new Dictionary<int, double>();
+			// Each shell's volume, negative if it's turned inside out: summed in doubles from one of its own corners, so a small shell far from
+			// the origin doesn't come out negative from rounding. A shell whose volume is under a millionth of the cube of its bounds'
+			// diagonal is flat (a plate, a strip) and has no inside to turn out
+			Dictionary<int, (Vector3 Origin, double Volume, Bounds Bounds)> shells = new Dictionary<int, (Vector3, double, Bounds)>();
 			for (int t = 0; t < triangles.Count; t += 3)
 			{
-				int a = welded[triangles[t]];
+				int a = welded[triangles[t]], b = welded[triangles[t + 1]], c = welded[triangles[t + 2]];
 				int shell = Root(a);
-				volumes.TryGetValue(shell, out double v);
-				volumes[shell] = v + Vector3.Dot(points[a], Vector3.Cross(points[welded[triangles[t + 1]]], points[welded[triangles[t + 2]]])) / 6.0;
+				if (!shells.TryGetValue(shell, out (Vector3 Origin, double Volume, Bounds Bounds) s))
+				{
+					s = (points[a], 0, new Bounds(points[a], Vector3.zero));
+				}
+
+				double ax = points[a].x - s.Origin.x, ay = points[a].y - s.Origin.y, az = points[a].z - s.Origin.z;
+				double bx = points[b].x - s.Origin.x, by = points[b].y - s.Origin.y, bz = points[b].z - s.Origin.z;
+				double cx = points[c].x - s.Origin.x, cy = points[c].y - s.Origin.y, cz = points[c].z - s.Origin.z;
+				s.Volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6.0;
+				s.Bounds.Encapsulate(points[b]);
+				s.Bounds.Encapsulate(points[c]);
+				shells[shell] = s;
 			}
 
-			result.Shells = volumes.Count;
-			result.InsideOut = volumes.Values.Count(v => v < -1e-9);
+			result.Shells = shells.Count;
+			result.InsideOut = shells.Values.Count(s => s.Volume < -FlatShare * System.Math.Pow(s.Bounds.size.magnitude, 3));
 			return result;
 		}
 
