@@ -61,11 +61,12 @@ namespace Heliopause.GeometryNodes
 			// The stair up the outside of the tower from the court
 			PrismWriter d = parts.Details;
 			float stairZ = tz + side + 0.75f;
-			int steps = Mathf.RoundToInt((RangeHeight + 0.2f) / 0.26f);
+			int steps = HumanScale.Steps(RangeHeight + 0.2f);
+			float rise = (RangeHeight + 0.2f) / steps;
 			for (int k = 0; k < steps; k++)
 			{
-				float x = tx + side - 0.3f - k * 0.3f;
-				Box(d, x - 0.3f, x, 0, (k + 1) * 0.26f, tz + side + 0.2f, stairZ + 0.5f, Lime);
+				float x = tx + side - 0.3f - k * HumanScale.Tread;
+				Box(d, x - HumanScale.Tread, x, 0, (k + 1) * rise, tz + side + 0.2f, stairZ + 0.5f, Lime);
 			}
 
 			// Openings: a loggia of arches on the back range, deep small windows on the tower, the gate's dark arch

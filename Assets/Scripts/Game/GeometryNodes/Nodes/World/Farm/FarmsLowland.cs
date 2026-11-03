@@ -91,7 +91,7 @@ namespace Heliopause.GeometryNodes
 			float over = climate.Eaves(0.45f);
 			float hx = f.Width / 2 - over, hz = f.Depth / 2 - over;
 			float poles = 5 + f.Storeys * 1.7f;
-			float shed = 2.2f;
+			float shed = HumanScale.Headroom + 0.3f;
 			float peg = Mathf.Lerp(shed + 2.2f, poles - 1.2f, f.Rnd(3));
 			foreach ((float x, float z) in new[] { (-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz) })
 			{
@@ -133,7 +133,7 @@ namespace Heliopause.GeometryNodes
 		protected override float DefaultDepth => 11;
 		protected override int DefaultStoreys => 1;
 
-		private const float Step = 0.5f;
+		private const float Step = 0.36f;
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
@@ -143,9 +143,9 @@ namespace Heliopause.GeometryNodes
 			Box(parts.Walls, -hx + 0.9f, hx - 0.9f, Step, 2 * Step, -hz + 0.9f, hz - 0.9f, Tone(Earth, 1.1f));
 			float wx = hx - over - 0.7f, wz = hz - over - 0.7f;
 			float floor = 2 * Step;
-			Box(parts.Walls, -wx, wx, floor, floor + 1.7f, -wz, wz, Lime, BoxSides.Walls);
+			Box(parts.Walls, -wx, wx, floor, floor + HumanScale.Headroom + 0.1f, -wz, wz, Lime, BoxSides.Walls);
 
-			float eave = floor + 0.95f;
+			float eave = floor + HumanScale.Headroom;
 			float rise = Mathf.Max(hx, hz) * climate.Pitch(0.86f);
 			RingRoof(parts.Roof, V(0, eave, 0), hx, hz, 2.6f, 16, new[]
 			{
@@ -161,11 +161,16 @@ namespace Heliopause.GeometryNodes
 				Post(d, x, hz - over * 0.5f - 0.6f, floor, eave + 0.2f, 0.18f, new Color(0.62f, 0.56f, 0.36f));
 			}
 
-			DoorZ(d, 0, wz, 0.9f, 1.6f, DarkWood);
-			QuadZ(d, -wx * 0.7f, -wx * 0.25f, floor + 0.7f, floor + 1.4f, wz + 0.02f, 1, DarkWood);
-			QuadZ(d, wx * 0.25f, wx * 0.7f, floor + 0.7f, floor + 1.4f, wz + 0.02f, 1, DarkWood);
-			Box(d, -0.9f, 0.9f, 0, Step, hz - 0.45f, hz, Tone(Earth, 1.1f));
-			Box(d, -0.9f, 0.9f, Step, 2 * Step, hz - 0.9f, hz - 0.45f, Tone(Earth, 1.15f));
+			DoorZ(d, 0, wz, 0.9f, 1.6f, DarkWood, floor);
+			QuadZ(d, -wx * 0.7f, -wx * 0.25f, floor + HumanScale.Sill, floor + HumanScale.Headroom - 0.2f, wz + 0.02f, 1, DarkWood);
+			QuadZ(d, wx * 0.25f, wx * 0.7f, floor + HumanScale.Sill, floor + HumanScale.Headroom - 0.2f, wz + 0.02f, 1, DarkWood);
+			// Steps up the terraces to the door at a comfortable rise, inside the block
+			int steps = HumanScale.Steps(floor);
+			for (int k = 0; k < steps; k++)
+			{
+				float z1 = hz - k * (0.9f / steps);
+				Box(d, -0.9f, 0.9f, 0, floor * (k + 1) / steps, z1 - 0.9f / steps, z1, Tone(Earth, 1.1f));
+			}
 			foreach (int side in new[] { -1, 1 })
 			{
 				Shrub(d, V(side * (hx - 0.5f), Step, hz - 1.2f), 0.5f, 0.9f, Green, side + 3);
@@ -223,7 +228,7 @@ namespace Heliopause.GeometryNodes
 		protected override float DefaultDepth => 18;
 		protected override int DefaultStoreys => 3;
 
-		private const float Wall = 2.1f, Thick = 0.65f;
+		private const float Wall = HumanScale.Headroom + 0.5f, Thick = 0.65f;
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
@@ -406,8 +411,8 @@ namespace Heliopause.GeometryNodes
 			RoofX(parts.Roof, 0, 0, hx, hz, wall + 0.45f, wall + 0.45f + rise, hx, Tar, White);
 			Box(parts.Roof, -hx, hx, wall + 0.45f + rise - 0.05f, wall + 0.45f + rise + 0.2f, -0.2f, 0.2f, White, BoxSides.Standing);
 
-			Box(parts.Details, -0.85f, 0.85f, 0, 2.1f, wz, wz + 0.22f, White);
-			QuadZ(parts.Details, -0.65f, 0.65f, 0, 1.95f, wz + 0.24f, 1, Tar);
+			Box(parts.Details, -0.85f, 0.85f, 0, HumanScale.Door + 0.2f, wz, wz + 0.22f, White);
+			QuadZ(parts.Details, -0.65f, 0.65f, 0, HumanScale.Door, wz + 0.24f, 1, Tar);
 			if (f.Storeys > 1)
 			{
 				WindowZ(parts.Details, 0, Storey + 1.3f, wz, 1, 0.8f, 0.8f, White, Tar);

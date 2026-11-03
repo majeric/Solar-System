@@ -213,11 +213,14 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// A plank door flush on a wall facing front
-		public static void DoorZ(PrismWriter w, float x, float z, float width, float height, Color colour)
+		/// A plank door flush on a wall facing front, standing on a floor this high; never smaller than a person needs, whatever the
+		/// form asks (HumanScale), as a tradition's low door would leave the astronaut outside
+		public static void DoorZ(PrismWriter w, float x, float z, float width, float height, Color colour, float floor = 0)
 		{
-			QuadZ(w, x - width / 2 - 0.08f, x + width / 2 + 0.08f, 0, height + 0.08f, z + 0.02f, 1, White);
-			QuadZ(w, x - width / 2, x + width / 2, 0, height, z + 0.04f, 1, colour);
+			width = Mathf.Max(width, HumanScale.DoorWidth);
+			height = Mathf.Max(height, HumanScale.Door);
+			QuadZ(w, x - width / 2 - 0.08f, x + width / 2 + 0.08f, floor, floor + height + 0.08f, z + 0.02f, 1, White);
+			QuadZ(w, x - width / 2, x + width / 2, floor, floor + height, z + 0.04f, 1, colour);
 		}
 	}
 

@@ -167,8 +167,15 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			QuadZ(parts.Details, -0.5f, 0.5f, Legs + 0.1f, Legs + 1.85f, wz + 0.12f, 1, Tar);
+			QuadZ(parts.Details, -0.5f, 0.5f, Legs + 0.1f, Legs + 0.1f + HumanScale.Door, wz + 0.12f, 1, Tar);
+			// A landing at the door, and steps down from it along the wall, so the stair stays inside the block
+			int steps = HumanScale.Steps(Legs) - 1;
 			Box(parts.Details, -0.7f, 0.7f, 0, Legs, wz + 0.15f, wz + 0.7f, Stone);
+			for (int k = 0; k < steps; k++)
+			{
+				float x0 = 0.7f + k * HumanScale.Tread;
+				Box(parts.Details, x0, x0 + HumanScale.Tread, 0, Legs * (steps - k) / (steps + 1), wz + 0.15f, wz + 0.7f, Stone);
+			}
 			return top + rise;
 		}
 	}

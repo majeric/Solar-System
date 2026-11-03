@@ -13,7 +13,7 @@ namespace Heliopause.GeometryNodes
 	/// style is what already reads as solarpunk: white bullnose slabs proud of glass set in, planted trays, soft corners, pale rails
 	public static class TownKit
 	{
-		public const float Storey = 3.4f, RimHeight = 0.4f, CornerRadius = 1.6f;
+		public const float Storey = HumanScale.Storey, RimHeight = 0.4f, CornerRadius = 1.6f;
 
 		/// Where the parts are kept, under Assets/GeometryNodes
 		public const string Folder = "World/Town Kit";
@@ -27,7 +27,8 @@ namespace Heliopause.GeometryNodes
 		private static readonly Color RailGlass = new(0.66f, 0.82f, 0.88f, 0);
 		private static readonly Color Timber = new(0.80f, 0.68f, 0.50f);
 
-		/// A wall's section as (out from the wall's line, height) from the foot up, each stretch in its own colour
+		/// A wall's section as (out from the wall's line, height) from the foot up, each stretch in its own colour. The floor is the slab's
+		/// top, so the white under the glass is the sill (HumanScale): the eye stands in the glass, not under it
 		private static (float Out, float Y)[] Band(float spandrel) => new[]
 		{
 			(0f, 0f), (0.18f, 0f), (0.3f, 0.1f), (0.3f, 0.3f), (0.18f, 0.4f), (0f, 0.4f), (0f, 0.4f + spandrel), (-0.2f, 0.4f + spandrel), (-0.2f, Storey),
@@ -39,7 +40,7 @@ namespace Heliopause.GeometryNodes
 		private static readonly Color[] WallColours = { Lime, Lime, White };
 		private static readonly (float Out, float Y)[] RimSection = { (0f, 0f), (0.18f, 0f), (0.3f, 0.1f), (0.3f, 0.3f), (0.18f, RimHeight), (-0.7f, RimHeight) };
 		private static readonly Color[] RimColours = { White, White, White, White, White };
-		private static readonly (float Out, float Y)[] RailSection = { (0f, 0f), (0f, 0.95f), (-0.05f, 0.95f), (-0.05f, 0f) };
+		private static readonly (float Out, float Y)[] RailSection = { (0f, 0f), (0f, HumanScale.Rail), (-0.05f, HumanScale.Rail), (-0.05f, 0f) };
 		private static readonly Color[] RailColours = { RailGlass, RailGlass, RailGlass };
 
 		/// One part: what it's called, whose it is (empty: every province's) and how it's drawn
@@ -56,10 +57,10 @@ namespace Heliopause.GeometryNodes
 
 		public static readonly Part[] Parts =
 		{
-			P("Band Straight", "", w => Straight(w, Band(1.25f), BandColours(White))),
-			P("Band Corner", "", w => Corner(w, Band(1.25f), BandColours(White))),
-			P("Wash Straight", "", w => Straight(w, Band(1.25f), BandColours(Wash))),
-			P("Wash Corner", "", w => Corner(w, Band(1.25f), BandColours(Wash))),
+			P("Band Straight", "", w => Straight(w, Band(HumanScale.Sill), BandColours(White))),
+			P("Band Corner", "", w => Corner(w, Band(HumanScale.Sill), BandColours(White))),
+			P("Wash Straight", "", w => Straight(w, Band(HumanScale.Sill), BandColours(Wash))),
+			P("Wash Corner", "", w => Corner(w, Band(HumanScale.Sill), BandColours(Wash))),
 			P("Wall Straight", "", w => Straight(w, WallSection, WallColours)),
 			P("Wall Corner", "", w => Corner(w, WallSection, WallColours)),
 			P("Rim Straight", "", w => Straight(w, RimSection, RimColours)),
@@ -72,8 +73,8 @@ namespace Heliopause.GeometryNodes
 			P("Slit Window", "", w => ArchZ(w, 0, 0, 0.7f, 2.2f, 0, 1, Glass, 4)),
 			P("Arch Door", "", w =>
 			{
-				ArchZ(w, 0, 0, 1.9f, 2.8f, 0, 1, White, 4);
-				ArchZ(w, 0, 0, 1.4f, 2.55f, 0.03f, 1, Wood, 4);
+				ArchZ(w, 0, 0, HumanScale.DoorWidth + 0.5f, HumanScale.Door + 0.45f, 0, 1, White, 4);
+				ArchZ(w, 0, 0, HumanScale.DoorWidth + 0.25f, HumanScale.Door + 0.2f, 0.03f, 1, Wood, 4);
 			}),
 			P("Foot Bed", "", FootBed),
 			P("Dome", "", w => Dome(w, Vector3.zero, 1, White)),
@@ -232,12 +233,17 @@ namespace Heliopause.GeometryNodes
 			FarmKit.Loft(w, rings, Garden, 1, 0.08f);
 		}
 
-		/// Five steps from a metre up, a metre and a half out
+		/// How high a stilt house's deck stands (m), and how far its stair reaches out from it at a comfortable rise
+		public const float StiltDeck = 0.9f;
+		public static float StairReach => HumanScale.Steps(StiltDeck) * HumanScale.Tread;
+
+		/// Steps down from a stilt house's deck, the top one against the deck's edge at the origin
 		private static void DeckStair(PrismWriter w)
 		{
-			for (int k = 0; k < 5; k++)
+			int steps = HumanScale.Steps(StiltDeck);
+			for (int k = 0; k < steps; k++)
 			{
-				Box(w, -0.7f, 0.7f, 0, (5 - k) / 5f, k * 0.3f, (k + 1) * 0.3f, White);
+				Box(w, -0.7f, 0.7f, 0, StiltDeck * (steps - k) / steps, k * HumanScale.Tread, (k + 1) * HumanScale.Tread, White);
 			}
 		}
 	}

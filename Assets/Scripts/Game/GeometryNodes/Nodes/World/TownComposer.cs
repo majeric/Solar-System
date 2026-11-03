@@ -187,7 +187,7 @@ namespace Heliopause.GeometryNodes
 				Plants(into, new Vector3(x, top, -hz * 0.4f), new Vector3(x, top, hz * 0.4f), 1.8f, seed + side);
 				for (int k = -1; k <= 1; k += 2)
 				{
-					into.Add(new TownPiece(Slit, new Vector3(side * hx, 1, k * hz * 0.3f), side * 90, Vector3.one));
+					into.Add(new TownPiece(Slit, new Vector3(side * hx, HumanScale.Sill, k * hz * 0.3f), side * 90, Vector3.one));
 				}
 			}
 
@@ -215,7 +215,7 @@ namespace Heliopause.GeometryNodes
 			{
 				if (Mathf.Abs(x - door) > clear)
 				{
-					into.Add(new TownPiece(Slit, new Vector3(x, 1, hz + 0.03f), 0, Vector3.one));
+					into.Add(new TownPiece(Slit, new Vector3(x, HumanScale.Sill, hz + 0.03f), 0, Vector3.one));
 					into.Add(new TownPiece(Bed, new Vector3(x, 0, hz + 0.02f), 0, Vector3.one * 1.1f));
 				}
 			}
@@ -304,9 +304,9 @@ namespace Heliopause.GeometryNodes
 		/// A round pavilion and a boat bay's planted vault on a soft oval deck on piers, with a stair down
 		private static float StiltHouse(float width, float depth, int storeys, int seed, List<TownPiece> into)
 		{
-			const float Deck = 1.3f;
+			const float Deck = TownKit.StiltDeck;
 			int flip = seed % 2 == 0 ? 1 : -1;
-			float hx = width / 2 - 0.35f, hz = depth / 2 - 0.35f;
+			float hx = width / 2 - 0.35f, hz = depth / 2 - 0.35f - TownKit.StairReach;
 			float round = Mathf.Min(hx, hz) * 0.9f;
 			for (int k = 0; k < 10; k++)
 			{
@@ -328,7 +328,7 @@ namespace Heliopause.GeometryNodes
 				into.Add(new TownPiece(Pier, new Vector3(flip * hx * 0.62f + x * hx * 0.24f, Deck, z * hz * 0.48f), 0, new Vector3(1, 2.3f, 1)));
 			}
 
-			into.Add(new TownPiece(Stair, new Vector3(flip * hx * -0.5f, 0, hz * 0.68f), 0, new Vector3(1, Deck, 0.9f)));
+			into.Add(new TownPiece(Stair, new Vector3(flip * hx * -0.5f, 0, hz), 0, Vector3.one));
 			Plants(into, new Vector3(px - phx * 0.8f, Deck, hz * 0.62f), new Vector3(px + phx * 0.8f, Deck, hz * 0.62f), 1.7f, seed + 3);
 			return top + 1.3f;
 		}
