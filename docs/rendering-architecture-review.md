@@ -200,6 +200,42 @@ Each runs in the editor at a standard site, standing still, and is under 5 minut
 
 E1, E2 and E5 need no code. E3 adds markers only.
 
+## 6a. Results of the experiments (2026-11-03)
+
+Majeric approved one run of each. All ran in the editor at 1982x1239 on Debug code, each under 5 minutes. Numbers are
+means over 600 frames with the profiler off, unless marked. Notes and pictures are in the session notes folder,
+`render-experiments`.
+
+| Run | Where | Sun | Frame | Main | GPU | Draws | SetPass | Triangles |
+|---|---|---|---|---|---|---|---|---|
+| E1 | Space Elevator Pad (the site for cell 3849 refused: no flat ground) | Day | 18.6 ms | 15.9 | 11.3 | 402 | 98 | 2.0M |
+| E2, shadows on | Same | Day | 27.7 ms | 24.0 | 12.8 | 392 | 93 | 1.94M |
+| E2, shadows off | Same | Day | 29.4 ms | 25.3 | 11.35 | 333 | 88 | 1.58M |
+| E3 (E1 again, with markers) | Farm cell 3849, camera 20 m up | Dusk (-0.26): no sun | 21.5 ms | 18.6 | 13.5 | 483 | 80 | 4.28M |
+| E3 | Farm cell 3849, 150 m up | Dusk | 20.2 ms | 17.5 | 10.5 | 394 | 72 | 3.74M |
+
+- **E2: shadows cost GPU, not CPU.** Turning the sun's shadows off cut triangles by 19%, draws by 15% and GPU time by
+  1.5 ms, and left the main thread where it was. E2's main thread ran 8 ms higher than E1's at the same place, so
+  compare only within a run.
+- **E3: the per-frame tile walk is a measured 3.3 ms of main thread** (`LayoutTiles.Draw`, profiler on), the largest
+  single game item after physics (3.2 ms). `LayoutWoods.Draw` and `Appear.Update` didn't reach the top list. URP's own
+  submission (`RenderLoop.ScheduleDraw`) was about 1.8 ms, and the editor's repaint and GUI about 10 ms.
+- **E3: a farm cell puts 4.3M triangles in view**, over the 3M budget, with GPU at 13.5 ms even with no sun shadows.
+- **E5 (draws per pass) failed twice.** The Frame Debugger returned no events when driven by script, with or without
+  its window open. Draws per pass are still unknown.
+- **E4 (player build) built, but the world didn't load.** The build leaves out the layout's heights files, which the
+  runtime now reads (`GameAssetsBuildStep.Shipped`; to-do `bug-build-missing-heights`). No player numbers until
+  that's fixed.
+- **Daylight at cell 3849 wasn't reached** in either run there. The sun read -0.26 and -0.13 after a simulated day. Either
+  the cell is at a latitude where the sun is low at this season, or the step that runs the clock is wrong. Not settled.
+
+**What this does to the recommendations:**
+- Recommendation 2 (one draw path per cell) now has a measured target: the 3.3 ms walk over every tile each frame.
+  Building each cell's instance lists once, when the cell changes, should remove most of it.
+- Recommendation 1 (levels on tiles) is supported: 4.3M triangles at a farm cell, with no levels in use.
+- Shadows are a GPU cost of about 1.5 ms at the pad by day. Per-cell bounds would cut the casters sent to each
+  cascade, but that saving is unmeasured, since E5 failed.
+
 ## 7. Phased plan
 
 | Phase | Work | Success criteria |
