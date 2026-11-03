@@ -31,7 +31,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef slab = Paint(b, Move(b, Box(b, Vector3.one), new Vector3(PlatformEdge + PlatformWidth / 2, PlatformTop - 0.6f, 0), new Vector3(PlatformWidth, 1.2f, 2 * PlatformHalf)), Concrete)
 				.Label("Platform");
 			GraphBuilder.NodeRef solid = b.Node("Geometry/Box Collider").Set("Name", "Platform").From(slab, "Geometry", "Geometry");
-			GraphBuilder.NodeRef edge = BoxAt(b, new Vector3(0.4f, 0.03f, 2 * PlatformHalf), new Vector3(PlatformEdge + 0.2f, PlatformTop + 0.015f, 0), Accent).Label("Cyan edge");
+			GraphBuilder.NodeRef edge = BoxAt(b, new Vector3(0.4f, 0.03f, 2 * PlatformHalf), new Vector3(PlatformEdge + 0.2f, PlatformTop + 0.015f + Apart, 0), Accent).Label("Cyan edge");
 			return Slot(b, Join(b, solid, edge), Plain);
 		}
 
@@ -197,7 +197,9 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef trim = b.Node("Curve/Trim Curve").Setting("Mode", "Length").From(curve, Out(curve), "Curve").FromInput(DemoStops[to], "End");
 			if (from >= 0)
 			{
-				trim.FromInput(DemoStops[from], "Start");
+				// (Apart past the last stretch's end, whose track's end it would otherwise share edges with)
+				F start = Math(b, "Add", DemoStops[from], Apart);
+				trim.From(start.Node, start.Port, "Start");
 			}
 			return trim.Label($"To {DemoStops[to]}");
 		}

@@ -67,9 +67,9 @@ namespace Heliopause.GeometryNodes.Editor
 					outline.Reverse();
 				}
 				GraphBuilder.NodeRef face = b.Node("Curve/Fill Curve").From(Path(b, outline).Setting("Cyclic", true), "Curve", "Curve");
-				GraphBuilder.NodeRef plate = b.Node("Mesh/Extrude Faces").Set("Offset", Vector3.up).Set("Offset Scale", HillThickness).From(face, "Mesh", "Mesh");
-				GraphBuilder.NodeRef stood = Move(b, plate, new Vector3(0, 0, HillThickness), null, new Vector3(-90, 0, 0));
-				return Paint(b, Move(b, stood, new Vector3(side * HillFlat, 0, 0), null, new Vector3(0, side * HillTurn, 0)), Concrete).Label(side < 0 ? "Left wing" : "Right wing");
+				GraphBuilder.NodeRef stood = Move(b, Thick(b, face, HillThickness), new Vector3(0, 0, HillThickness), null, new Vector3(-90, 0, 0));
+				// (Apart from the headwall's end, which it would otherwise share an edge with)
+				return Paint(b, Move(b, stood, new Vector3(side * (HillFlat + Apart), 0, 0), null, new Vector3(0, side * HillTurn, 0)), Concrete).Label(side < 0 ? "Left wing" : "Right wing");
 			}
 			return Slot(b, Join(b, Wing(-1), Wing(1)), Plain);
 		}
@@ -223,12 +223,13 @@ namespace Heliopause.GeometryNodes.Editor
 		private static List<Vector3> TubeArc(float radius, int steps) =>
 			Arc(0, TubeCentre, radius, FloorAngle, 180 - FloorAngle, steps).Select(p => new Vector3(p.x, p.y, 0)).ToList();
 
-		/// The glass, swept as one open section and given again with its faces turned, so it shows from inside and out
+		/// The glass, 2 cm thick, so it shows from inside and out: it was one sheet given again with its faces turned, whose
+		/// every edge had four faces
 		private static GraphBuilder.NodeRef TubeGlass(GraphBuilder b)
 		{
-			GraphBuilder.NodeRef outside = Paint(b, Sweep(b, Line(b), Path(b, TubeArc(TubeRadius, 16))), SeaGlass).Label("Glass");
-			GraphBuilder.NodeRef inside = b.Node("Mesh/Flip Faces").From(outside, "Geometry", "Mesh").Label("Glass, turned");
-			return Slot(b, Join(b, outside, inside), GlassSlot);
+			List<Vector2> arc = TubeArc(TubeRadius, 16).Select(p => new Vector2(p.x, p.y)).ToList();
+			GraphBuilder.NodeRef glass = Paint(b, Sweep(b, Line(b), Bands(b, arc, new Vector2(0, TubeCentre), -0.01f, 0.01f)), SeaGlass).Label("Glass");
+			return Slot(b, glass, GlassSlot);
 		}
 
 		/// The ribs round the glass, one every Rib Spacing

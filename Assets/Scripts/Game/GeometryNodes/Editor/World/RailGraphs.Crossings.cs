@@ -45,16 +45,17 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GraphBuilder.NodeRef LaneBridgeParapets(GraphBuilder b)
 		{
-			GraphBuilder.NodeRef left = Place(b, Rect(b, -0.25f, 0f, -0.5f, 0.95f), Vec(b, BesideDeck(b, -1), 0f, 0f)).Label("Left parapet");
-			GraphBuilder.NodeRef right = Place(b, Rect(b, 0f, 0.25f, -0.5f, 0.95f), Vec(b, BesideDeck(b, 1), 0f, 0f)).Label("Right parapet");
+			// (Apart from the deck's side, which they'd otherwise share edges with)
+			GraphBuilder.NodeRef left = Place(b, Rect(b, -0.25f - Apart, -Apart, -0.5f, 0.95f), Vec(b, BesideDeck(b, -1), 0f, 0f)).Label("Left parapet");
+			GraphBuilder.NodeRef right = Place(b, Rect(b, Apart, 0.25f + Apart, -0.5f, 0.95f), Vec(b, BesideDeck(b, 1), 0f, 0f)).Label("Right parapet");
 			return Slot(b, Paint(b, Sweep(b, Line(b), Join(b, left, right)), Concrete), Plain).Label("Parapets");
 		}
 
 		private static GraphBuilder.NodeRef LaneBridgeEdges(GraphBuilder b)
 		{
 			F verge = Math(b, "Add", "Verge", 0f);
-			GraphBuilder.NodeRef beds = Join(b, Place(b, Rect(b, 0f, 1f, 0f, 0.03f), Vec(b, BesideDeck(b, -1), 0f, 0f), null, Vec(b, verge, 1f, 1f)),
-				Place(b, Rect(b, -1f, 0f, 0f, 0.03f), Vec(b, BesideDeck(b, 1), 0f, 0f), null, Vec(b, verge, 1f, 1f)));
+			GraphBuilder.NodeRef beds = Join(b, Place(b, Rect(b, 0f, 1f, Apart, 0.03f), Vec(b, BesideDeck(b, -1), 0f, 0f), null, Vec(b, verge, 1f, 1f)),
+				Place(b, Rect(b, -1f, 0f, Apart, 0.03f), Vec(b, BesideDeck(b, 1), 0f, 0f), null, Vec(b, verge, 1f, 1f)));
 			return Slot(b, Paint(b, Sweep(b, Line(b), beds), Grass), Dappled).Label("Planted deck edges");
 		}
 

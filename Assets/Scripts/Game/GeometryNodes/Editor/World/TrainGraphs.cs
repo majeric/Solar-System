@@ -94,13 +94,17 @@ namespace Heliopause.GeometryNodes.Editor
 		private static Bx Sd(int s, float xa, float xb, float y0, float y1, float z0, float z1, Color colour, string name = null, float tilt = 0f, Shape kind = Shape.Box) =>
 			new(s * xa, s * xb, y0, y1, z0, z1, colour, name, tilt, kind);
 
+		/// How much a drawn box grows each way (m): boxes laid edge to edge (sill to pier to header) shared edges with four
+		/// faces, which isn't a solid; grown a hair they overlap instead (Majeric, 2026-11-03: manifold models)
+		private const float Grow = 0.001f;
+
 		private static GraphBuilder.NodeRef Solid(GraphBuilder p, Bx s)
 		{
 			GraphBuilder.NodeRef shape = s.Kind switch
 			{
 				Shape.Pole => Cyl(p, 6, (s.X1 - s.X0) / 2f, s.Y1 - s.Y0),
 				Shape.Blob => Ico(p, 1f, 1),
-				_ => Box(p, s.Size),
+				_ => Box(p, s.Size + 2 * Grow * Vector3.one),
 			};
 			Vector3? scale = s.Kind == Shape.Blob ? s.Size / 2f : null;
 			Vector3? turn = Mathf.Abs(s.Tilt) > 0.001f ? new Vector3(s.Tilt, 0, 0) : null;
@@ -588,7 +592,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The dash across the front, and the pillars either side of the windscreen
 		private static List<Bx> CabFrontFrame() => new()
 		{
-			new Bx(-OuterX, OuterX, SlabBottom, 1.90f, CabFront - 0.2f, CabFront, White, "Cab Front"),
+			// (2 mm past the floor and the cab's sides, whose front corners it otherwise shared, grown or not)
+			new Bx(-OuterX, OuterX, SlabBottom, 1.90f, CabFront - 0.2f, CabFront + 2 * Grow, White, "Cab Front"),
 			new Bx(1.20f, 1.40f, 2.65f - 0.78f, 2.65f + 0.78f, 10.33f, 10.47f, White, "Windscreen Pillar", -15f),
 			new Bx(-1.40f, -1.20f, 2.65f - 0.78f, 2.65f + 0.78f, 10.33f, 10.47f, White, "Windscreen Pillar", -15f),
 		};
@@ -788,8 +793,9 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				Sd(s, x0, x1, 0.95f, 3.07f, z0, z0 + 0.09f, White),
 				Sd(s, x0, x1, 0.95f, 3.07f, z1 - 0.09f, z1, White),
-				Sd(s, x0, x1, 2.87f, 3.07f, z0, z1, White),
-				Sd(s, x0, x1, 0.95f, 1.15f, z0, z1, White),
+				// The rails between the stiles: run past them, they shared the stiles' corners
+				Sd(s, x0, x1, 2.87f, 3.07f, z0 + 0.09f, z1 - 0.09f, White),
+				Sd(s, x0, x1, 0.95f, 1.15f, z0 + 0.09f, z1 - 0.09f, White),
 			};
 			List<Bx> glass = new List<Bx> { Sd(s, 1.49f, 1.51f, 1.15f, 2.87f, z0 + 0.09f, z1 - 0.09f, LeafGlass) };
 			return Part(b, name, p =>

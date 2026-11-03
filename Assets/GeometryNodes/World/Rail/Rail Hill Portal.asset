@@ -1,1045 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-7718877447903556817
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Transit Light
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2190, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Curve/Curve From Points
-    position: {x: 380, y: 22}
-    label: 
-    settings: []
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -4.25,-0.05,-0.06; -4.25,1.9,-0.06; -4.1434,2.8457,-0.06; -3.8291,3.744,-0.06;
-        -3.3228,4.5498,-0.06; -2.6498,5.2228,-0.06; -1.844,5.7291,-0.06; -0.9457,6.0434,-0.06;
-        0,6.15,-0.06; 0.9457,6.0434,-0.06; 1.844,5.7291,-0.06; 2.6498,5.2228,-0.06;
-        3.3228,4.5498,-0.06; 3.8291,3.744,-0.06; 4.1434,2.8457,-0.06; 4.25,1.9,-0.06;
-        4.25,-0.05,-0.06
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Curve/Curve From Points
-    position: {x: 380, y: 134}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -0.07,-0.07,0; 0.07,-0.07,0; 0.07,0.07,0; -0.07,0.07,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Curve/Curve to Mesh
-    position: {x: 760, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Fill Caps
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Color
-    position: {x: 1140, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.3
-      y: 0.8
-      z: 0.9
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Set Material
-    position: {x: 1520, y: 12}
-    label: Cyan strip
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Mesh/Cube
-    position: {x: 0, y: 279}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1.2
-      y: 0.16
-      z: 0.5
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Geometry/Transform
-    position: {x: 380, y: 246}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 6.7
-      z: -0.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Mesh/Set Color
-    position: {x: 760, y: 189}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.97
-      y: 0.97
-      z: 0.96
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Mesh/Set Material
-    position: {x: 1140, y: 201}
-    label: Lamp fitting
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Geometry/Point Light
-    position: {x: 1520, y: 144}
-    label: Portal lamp
-    settings: []
-    defaults:
-    - port: Position
-      kind: 3
-      x: 0
-      y: 6.5
-      z: -1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Color
-      kind: 4
-      x: 0.8
-      y: 0.92
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Range
-      kind: 0
-      x: 20
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Intensity
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Geometry/Join Geometry
-    position: {x: 1900, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Curve
-    toNode: 5
-    toPort: Curve
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 5
-    toPort: Profile Curve
-  - fromNode: 5
-    fromPort: Mesh
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Mesh
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 13
-    toPort: Geometry 1
-  - fromNode: 12
-    fromPort: Geometry
-    toNode: 13
-    toPort: Geometry 2
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 14
-  notes: 
-  formatVersion: 1
---- !u!114 &-7394916744116343034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Solid Top
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1720, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 0, y: 99}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 380, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 6.65
-      z: 1.8
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 6.7999997
-      y: 2.6999998
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Geometry/Box Collider
-    position: {x: 760, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Lintel
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Geometry/Delete Geometry
-    position: {x: 1140, y: 10}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Cube
-    position: {x: 0, y: 187}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Geometry/Transform
-    position: {x: 380, y: 154}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 8.15
-      z: 4.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 16
-      y: 0.5
-      z: 7
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Geometry/Box Collider
-    position: {x: 760, y: 154}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Roof
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Geometry/Delete Geometry
-    position: {x: 1140, y: 144}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Geometry/Join Geometry
-    position: {x: 1430, y: 11}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Mesh
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 1
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 2
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 12
-  notes: 
-  formatVersion: 1
---- !u!114 &-7207536349448669641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Headwall
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2010, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Curve/Fill Curve
-    position: {x: 290, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 4
-    type: Curve/Curve From Points
-    position: {x: 0, y: 111}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -7.5,0,-6; -3.3,0,-6; -3.3,0,-0.05; -3.3,0,1.9; -3.2173,0,2.6343; -2.9732,0,3.3318;
-        -2.58,0,3.9575; -2.0575,0,4.48; -1.4318,0,4.8732; -0.7343,0,5.1173; 0,0,5.2;
-        0.7343,0,5.1173; 1.4318,0,4.8732; 2.0575,0,4.48; 2.58,0,3.9575; 2.9732,0,3.3318;
-        3.2173,0,2.6343; 3.3,0,1.9; 3.3,0,-0.05; 3.3,0,-6; 7.5,0,-6; 7.5,0,8; -7.5,0,8
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Extrude Faces
-    position: {x: 580, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Offset
-      kind: 3
-      x: 0
-      y: 1
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Offset Scale
-      kind: 0
-      x: 3.6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Geometry/Transform
-    position: {x: 960, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 0
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: -90
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Set Color
-    position: {x: 1340, y: 11}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Mesh/Set Material
-    position: {x: 1720, y: 23}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 3
-    toPort: Curve
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 5
-    toPort: Mesh
-  - fromNode: 5
-    fromPort: Mesh
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 9
-  notes: 
-  formatVersion: 1
---- !u!114 &-5953643955300520559
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Wings
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2680, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Curve/Fill Curve
-    position: {x: 290, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 4
-    type: Curve/Curve From Points
-    position: {x: 0, y: 111}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 0,0,-6; -8.2,0,-6; -8.2,0,3.9; 0,0,8
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Extrude Faces
-    position: {x: 580, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Offset
-      kind: 3
-      x: 0
-      y: 1
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Offset Scale
-      kind: 0
-      x: 3.6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Geometry/Transform
-    position: {x: 960, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 0
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: -90
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Geometry/Transform
-    position: {x: 1340, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -7.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: -14
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Mesh/Set Color
-    position: {x: 1720, y: 11}
-    label: Left wing
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Curve/Fill Curve
-    position: {x: 290, y: 223}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Curve/Curve From Points
-    position: {x: 0, y: 223}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 0,0,8; 8.2,0,3.9; 8.2,0,-6; 0,0,-6
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Mesh/Extrude Faces
-    position: {x: 580, y: 178}
-    label: 
-    settings: []
-    defaults:
-    - port: Offset
-      kind: 3
-      x: 0
-      y: 1
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Offset Scale
-      kind: 0
-      x: 3.6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Geometry/Transform
-    position: {x: 960, y: 168}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 0
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: -90
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Geometry/Transform
-    position: {x: 1340, y: 168}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 7.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 14
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Mesh/Set Color
-    position: {x: 1720, y: 167}
-    label: Right wing
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 15
-    type: Geometry/Join Geometry
-    position: {x: 2100, y: 23}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 16
-    type: Mesh/Set Material
-    position: {x: 2390, y: 23}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 3
-    toPort: Curve
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 5
-    toPort: Mesh
-  - fromNode: 5
-    fromPort: Mesh
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 10
-    fromPort: Curve
-    toNode: 9
-    toPort: Curve
-  - fromNode: 9
-    fromPort: Mesh
-    toNode: 11
-    toPort: Mesh
-  - fromNode: 11
-    fromPort: Mesh
-    toNode: 12
-    toPort: Geometry
-  - fromNode: 12
-    fromPort: Geometry
-    toNode: 13
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 1
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 2
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &-3951907085619586116
+--- !u!114 &-8977674832991995641
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1459,7 +420,7 @@ MonoBehaviour:
   nextId: 20
   notes: 
   formatVersion: 1
---- !u!114 &-1812668863215351184
+--- !u!114 &-8765947233167497255
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1469,105 +430,91 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Roof Garden
+  m_Name: Turf
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 223}
+    position: {x: 0, y: 34}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 870, y: 33}
+    position: {x: 1430, y: 34}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 21}
-    label: Turf
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 3977911448752382945}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 133}
-    label: Front Shrubs
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 7736890355286790250}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 290, y: 267}
-    label: Back Shrubs
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 646971077782832907}
-    debugView: 0
-  - id: 6
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 0}
+    type: Mesh/Cube
+    position: {x: 0, y: 100}
     label: 
     settings: []
-    defaults: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
     debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 4
-    toPort: Seed
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 5
-    toPort: Seed
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 1}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 8.15
+      z: 4.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 16
+      y: 0.5
+      z: 7
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 760, y: 0}
+    label: Turf roof
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.46
+      y: 0.64
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1140, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
       kind: 1
       x: 1
       y: 0
@@ -1575,17 +522,30 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: Makes a different one
-    bodyInterface: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
   outputs: []
   nextId: 7
   notes: 
   formatVersion: 1
---- !u!114 &11400000
+--- !u!114 &-8745150932911028171
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1595,214 +555,191 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Rail Hill Portal
+  m_Name: Headwall
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 211}
+    position: {x: 0, y: 45}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 870, y: 88}
+    position: {x: 2300, y: 45}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 76}
-    label: Headwall
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -7207536349448669641}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 322}
-    label: Wings
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -5953643955300520559}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 290, y: 434}
-    label: Arch
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 7350520558531065476}
-    debugView: 0
-  - id: 6
-    type: Group/Node Group
-    position: {x: 290, y: 546}
-    label: Coping
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 3881139419367202038}
-    debugView: 0
-  - id: 7
-    type: Group/Node Group
-    position: {x: 290, y: 188}
-    label: Roof Garden
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -1812668863215351184}
-    debugView: 0
-  - id: 8
-    type: Group/Node Group
-    position: {x: 290, y: 658}
-    label: Transit Light
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -7718877447903556817}
-    debugView: 0
-  - id: 9
-    type: Group/Node Group
-    position: {x: 290, y: 770}
-    label: Solid Sides
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -3951907085619586116}
-    debugView: 0
-  - id: 10
-    type: Group/Node Group
-    position: {x: 290, y: 882}
-    label: Solid Top
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -7394916744116343034}
-    debugView: 0
-  - id: 11
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 0}
+    type: Curve/Fill Curve
+    position: {x: 290, y: 117}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 7
-    toPort: Seed
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 4
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 5
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 6
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 7
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 8
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 1
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 0, y: 111}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -7.5,0,-6; -3.3,0,-6; -3.3,0,-0.05; -3.3,0,1.9; -3.2173,0,2.6343; -2.9732,0,3.3318;
+        -2.58,0,3.9575; -2.0575,0,4.48; -1.4318,0,4.8732; -0.7343,0,5.1173; 0,0,5.2;
+        0.7343,0,5.1173; 1.4318,0,4.8732; 2.0575,0,4.48; 2.58,0,3.9575; 2.9732,0,3.3318;
+        3.2173,0,2.6343; 3.3,0,1.9; 3.3,0,-0.05; 3.3,0,-6; 7.5,0,-6; 7.5,0,8; -7.5,0,8
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Extrude Faces
+    position: {x: 580, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 3
+      x: 0
+      y: 1
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset Scale
+      kind: 0
+      x: 3.6
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
-    min: 0
-    max: 100
-    hasRange: 1
-    live: 0
-    tooltip: Makes a different one
-    bodyInterface: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Flip Faces
+    position: {x: 580, y: 178}
+    label: Its bottom
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 23}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 1250, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: -90
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Mesh/Set Color
+    position: {x: 1630, y: 11}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Material
+    position: {x: 2010, y: 23}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 5
+    toPort: Mesh
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 6
+    toPort: Mesh
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 2
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
   outputs: []
-  nextId: 12
+  nextId: 11
   notes: 
   formatVersion: 1
---- !u!114 &646971077782832907
+--- !u!114 &-8666637640722883911
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2101,7 +1038,7 @@ MonoBehaviour:
   nextId: 14
   notes: 
   formatVersion: 1
---- !u!114 &3881139419367202038
+--- !u!114 &-8097267297159409009
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2111,7 +1048,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Coping
+  m_Name: Transit Light
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -2123,14 +1060,14 @@ MonoBehaviour:
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 1250, y: 34}
+    position: {x: 2190, y: 34}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Curve/Curve From Points
-    position: {x: 0, y: 100}
+    position: {x: 380, y: 22}
     label: 
     settings: []
     defaults:
@@ -2140,12 +1077,16 @@ MonoBehaviour:
       y: 0
       z: 0
       w: 1
-      s: -15.4564,3.95,-1.9838; -7.5,8.05,0; 7.5,8.05,0; 15.4564,3.95,-1.9838
+      s: -4.25,-0.05,-0.06; -4.25,1.9,-0.06; -4.1434,2.8457,-0.06; -3.8291,3.744,-0.06;
+        -3.3228,4.5498,-0.06; -2.6498,5.2228,-0.06; -1.844,5.7291,-0.06; -0.9457,6.0434,-0.06;
+        0,6.15,-0.06; 0.9457,6.0434,-0.06; 1.844,5.7291,-0.06; 2.6498,5.2228,-0.06;
+        3.3228,4.5498,-0.06; 3.8291,3.744,-0.06; 4.1434,2.8457,-0.06; 4.25,1.9,-0.06;
+        4.25,-0.05,-0.06
       obj: {fileID: 0}
     debugView: 0
   - id: 4
     type: Curve/Curve From Points
-    position: {x: 0, y: 212}
+    position: {x: 380, y: 134}
     label: 
     settings:
     - name: Cyclic
@@ -2157,12 +1098,12 @@ MonoBehaviour:
       y: 0
       z: 0
       w: 1
-      s: -0.35,-0.2,0; 0.35,-0.2,0; 0.4,0.05,0; 0.25,0.22,0; -0.25,0.22,0; -0.4,0.05,0
+      s: -0.07,-0.07,0; 0.07,-0.07,0; 0.07,0.07,0; -0.07,0.07,0
       obj: {fileID: 0}
     debugView: 0
   - id: 5
     type: Curve/Curve to Mesh
-    position: {x: 290, y: 12}
+    position: {x: 760, y: 12}
     label: 
     settings: []
     defaults:
@@ -2177,7 +1118,83 @@ MonoBehaviour:
     debugView: 0
   - id: 6
     type: Mesh/Set Color
-    position: {x: 580, y: 0}
+    position: {x: 1140, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.3
+      y: 0.8
+      z: 0.9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Set Material
+    position: {x: 1520, y: 12}
+    label: Cyan strip
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Mesh/Cube
+    position: {x: 0, y: 279}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.2
+      y: 0.16
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Transform
+    position: {x: 380, y: 246}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 6.7
+      z: -0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Color
+    position: {x: 760, y: 189}
     label: 
     settings: []
     defaults:
@@ -2190,10 +1207,10 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 7
+  - id: 11
     type: Mesh/Set Material
-    position: {x: 960, y: 12}
-    label: Coping
+    position: {x: 1140, y: 201}
+    label: Lamp fitting
     settings: []
     defaults:
     - port: Material Index
@@ -2204,6 +1221,52 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Geometry/Point Light
+    position: {x: 1520, y: 144}
+    label: Portal lamp
+    settings: []
+    defaults:
+    - port: Position
+      kind: 3
+      x: 0
+      y: 6.5
+      z: -1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Color
+      kind: 4
+      x: 0.8
+      y: 0.92
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Range
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Intensity
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Geometry/Join Geometry
+    position: {x: 1900, y: 12}
+    label: 
+    settings: []
+    defaults: []
     debugView: 0
   links:
   - fromNode: 3
@@ -2222,141 +1285,40 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 7
     toPort: Geometry
+  - fromNode: 8
+    fromPort: Mesh
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry
   - fromNode: 7
     fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 8
-  notes: 
-  formatVersion: 1
---- !u!114 &3977911448752382945
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Turf
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1430, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 0, y: 100}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 380, y: 1}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 8.15
-      z: 4.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 16
-      y: 0.5
-      z: 7
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 760, y: 0}
-    label: Turf roof
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.46
-      y: 0.64
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1140, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
+    toNode: 13
+    toPort: Geometry 1
+  - fromNode: 12
     fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 6
+    toNode: 13
+    toPort: Geometry 2
+  - fromNode: 13
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
   inputs: []
   outputs: []
-  nextId: 7
+  nextId: 14
   notes: 
   formatVersion: 1
---- !u!114 &7350520558531065476
+--- !u!114 &-8039632769937565327
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2489,7 +1451,582 @@ MonoBehaviour:
   nextId: 8
   notes: 
   formatVersion: 1
---- !u!114 &7736890355286790250
+--- !u!114 &-5808399433374366289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Roof Garden
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 223}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 21}
+    label: Turf
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8765947233167497255}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 133}
+    label: Front Shrubs
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 3178438433940590335}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 267}
+    label: Back Shrubs
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8666637640722883911}
+    debugView: 0
+  - id: 6
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 7
+  notes: 
+  formatVersion: 1
+--- !u!114 &-891562460989060252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Solid Top
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 99}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 6.65
+      z: 1.8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 6.7999997
+      y: 2.6999998
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Geometry/Box Collider
+    position: {x: 760, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Lintel
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Geometry/Delete Geometry
+    position: {x: 1140, y: 10}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Cube
+    position: {x: 0, y: 187}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 380, y: 154}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 8.15
+      z: 4.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 16
+      y: 0.5
+      z: 7
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Box Collider
+    position: {x: 760, y: 154}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Roof
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Delete Geometry
+    position: {x: 1140, y: 144}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 11}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 12
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Rail Hill Portal
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 211}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 88}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 76}
+    label: Headwall
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8745150932911028171}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 322}
+    label: Wings
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 3531959091763515989}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 434}
+    label: Arch
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8039632769937565327}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 546}
+    label: Coping
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 8098772366829794716}
+    debugView: 0
+  - id: 7
+    type: Group/Node Group
+    position: {x: 290, y: 188}
+    label: Roof Garden
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -5808399433374366289}
+    debugView: 0
+  - id: 8
+    type: Group/Node Group
+    position: {x: 290, y: 658}
+    label: Transit Light
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8097267297159409009}
+    debugView: 0
+  - id: 9
+    type: Group/Node Group
+    position: {x: 290, y: 770}
+    label: Solid Sides
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8977674832991995641}
+    debugView: 0
+  - id: 10
+    type: Group/Node Group
+    position: {x: 290, y: 882}
+    label: Solid Top
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -891562460989060252}
+    debugView: 0
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 7
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 5
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 6
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 7
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 8
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 12
+  notes: 
+  formatVersion: 1
+--- !u!114 &3178438433940590335
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2786,5 +2323,546 @@ MonoBehaviour:
     bodyInterface: {fileID: 0}
   outputs: []
   nextId: 14
+  notes: 
+  formatVersion: 1
+--- !u!114 &3531959091763515989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Wings
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2970, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Fill Curve
+    position: {x: 290, y: 117}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 0, y: 111}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,0,-6; -8.2,0,-6; -8.2,0,3.9; 0,0,8
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Extrude Faces
+    position: {x: 580, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 3
+      x: 0
+      y: 1
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset Scale
+      kind: 0
+      x: 3.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Flip Faces
+    position: {x: 580, y: 178}
+    label: Its bottom
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 23}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 1250, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: -90
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Transform
+    position: {x: 1630, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -7.501
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: -14
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Color
+    position: {x: 2010, y: 11}
+    label: Left wing
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Curve/Fill Curve
+    position: {x: 290, y: 405}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Curve/Curve From Points
+    position: {x: 0, y: 393}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,0,8; 8.2,0,3.9; 8.2,0,-6; 0,0,-6
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Mesh/Extrude Faces
+    position: {x: 580, y: 288}
+    label: 
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 3
+      x: 0
+      y: 1
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset Scale
+      kind: 0
+      x: 3.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Mesh/Flip Faces
+    position: {x: 580, y: 466}
+    label: Its bottom
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 179}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Geometry/Transform
+    position: {x: 1250, y: 168}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: -90
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Geometry/Transform
+    position: {x: 1630, y: 168}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 7.501
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 14
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Mesh/Set Color
+    position: {x: 2010, y: 167}
+    label: Right wing
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Geometry/Join Geometry
+    position: {x: 2390, y: 23}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Mesh/Set Material
+    position: {x: 2680, y: 23}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 5
+    toPort: Mesh
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 6
+    toPort: Mesh
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 2
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Curve
+    toNode: 11
+    toPort: Curve
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 13
+    toPort: Mesh
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 14
+    toPort: Mesh
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry 1
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry 2
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 21
+  notes: 
+  formatVersion: 1
+--- !u!114 &8098772366829794716
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Coping
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1250, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -15.4564,3.95,-1.9838; -7.5,8.05,0; 7.5,8.05,0; 15.4564,3.95,-1.9838
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 0, y: 212}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.35,-0.2,0; 0.35,-0.2,0; 0.4,0.05,0; 0.25,0.22,0; -0.25,0.22,0; -0.4,0.05,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Curve/Curve to Mesh
+    position: {x: 290, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Color
+    position: {x: 580, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Set Material
+    position: {x: 960, y: 12}
+    label: Coping
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 5
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 5
+    toPort: Profile Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 8
   notes: 
   formatVersion: 1

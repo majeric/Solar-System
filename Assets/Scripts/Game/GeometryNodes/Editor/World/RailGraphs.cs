@@ -143,6 +143,37 @@ namespace Heliopause.GeometryNodes.Editor
 			return b.Node("Geometry/Delete Geometry").Setting("Domain", "Point").Set("Selection", true).From(collider, "Geometry", "Geometry").Label("Collider only");
 		}
 
+		/// Pieces of a kit that meet face to face stand this far apart (m), so each is a closed shell of its own: touching,
+		/// they shared edges with four faces, which isn't a solid (Majeric, 2026-11-03: manifold models)
+		private const float Apart = 0.001f;
+
+		/// A thin wall along a path in a section, as narrow closed strips, one a segment, Apart from each other: a single
+		/// swept band would be capped by a fan across its curve, which stood a sheet over the line at each end. The strips
+		/// run from inner to outer off the path, away from centre
+		private static GraphBuilder.NodeRef Bands(GraphBuilder b, IReadOnlyList<Vector2> path, Vector2 centre, float inner, float outer)
+		{
+			List<GraphBuilder.NodeRef> strips = new List<GraphBuilder.NodeRef>();
+			for (int i = 0; i + 1 < path.Count; i++)
+			{
+				Vector2 along = (path[i + 1] - path[i]).normalized;
+				Vector2 a = path[i] + along * Apart, c = path[i + 1] - along * Apart;
+				Vector2 normal = new Vector2(-along.y, along.x);
+				normal = Vector2.Dot(normal, (a + c) / 2 - centre) < 0 ? -normal : normal;
+				Vector2[] quad = { a + normal * inner, c + normal * inner, c + normal * outer, a + normal * outer };
+				float area = 0;
+				for (int k = 0; k < 4; k++)
+				{
+					area += quad[k].x * quad[(k + 1) % 4].y - quad[(k + 1) % 4].x * quad[k].y;
+				}
+				if (area < 0)
+				{
+					System.Array.Reverse(quad);
+				}
+				strips.Add(Poly(b, quad.SelectMany(q => new[] { q.x, q.y }).ToArray()));
+			}
+			return Join(b, strips.ToArray());
+		}
+
 		/// A wall with an opening cut in from its bottom edge: x across, u up; filled flat, thickened back from the
 		/// face (which looks towards -z at z = 0), lying in the portal's frame
 		private static GraphBuilder.NodeRef WallWithOpening(GraphBuilder b, List<Vector2> opening, float bottom, float halfWidth, float top, float thickness, Color colour)
@@ -157,8 +188,15 @@ namespace Heliopause.GeometryNodes.Editor
 			outline.Add(new Vector3(halfWidth, 0, top));
 			outline.Add(new Vector3(-halfWidth, 0, top));
 			GraphBuilder.NodeRef face = b.Node("Curve/Fill Curve").From(Path(b, outline).Setting("Cyclic", true), "Curve", "Curve");
+			return Paint(b, Move(b, Thick(b, face, thickness), new Vector3(0, 0, thickness), null, new Vector3(-90, 0, 0)), colour);
+		}
+
+		/// A filled face thickened up into a closed slab: extruded, with the face it started from kept, turned, as its
+		/// bottom (extruding takes it away, and left the wall open underneath)
+		private static GraphBuilder.NodeRef Thick(GraphBuilder b, GraphBuilder.NodeRef face, float thickness)
+		{
 			GraphBuilder.NodeRef slab = b.Node("Mesh/Extrude Faces").Set("Offset", Vector3.up).Set("Offset Scale", thickness).From(face, "Mesh", "Mesh");
-			return Paint(b, Move(b, slab, new Vector3(0, 0, thickness), null, new Vector3(-90, 0, 0)), colour);
+			return Join(b, slab, b.Node("Mesh/Flip Faces").From(face, "Mesh", "Mesh").Label("Its bottom"));
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
@@ -281,7 +319,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
-			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f, 0.55f), Rect(b, 2.8f, 3f, -0.05f, 0.55f))), Concrete), Plain)
+			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), Concrete), Plain)
 				.Label("Deck with parapets");
 			GraphBuilder.NodeRef planting = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f, 0.12f))), Grass), Dappled)
 				.Label("Planted deck edges");
@@ -387,11 +425,11 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Solid Right", p => BoreSolid(p, new Vector3(4.3f, 2.8f, 0), 2f, 6f, "Bore Wall")), Part(b, "Lighting", BoreLighting)), "Geometry");
 		}
 
-		/// The lining, one open section whose faces look inwards, and the dado along its foot
+		/// The lining, a wall 0.2 m thick whose inside is the horseshoe, and the dado along its foot
 		private static GraphBuilder.NodeRef BoreLining(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
-			GraphBuilder.NodeRef shell = Paint(b, Sweep(b, line, Path(b, Horseshoe(BoreHalfWidth, BoreSpring, 10).Select(p => new Vector3(p.x, p.y, 0)).Reverse())), Lining).Label("Lining");
+			GraphBuilder.NodeRef shell = Paint(b, Sweep(b, line, Bands(b, Horseshoe(BoreHalfWidth, BoreSpring, 10), new Vector2(0, BoreSpring), 0, 0.2f)), Lining).Label("Lining");
 			GraphBuilder.NodeRef dado = Paint(b, Sweep(b, line, Join(b, Rect(b, -3.28f, -3.1f, -0.05f, 1.0f), Rect(b, 3.1f, 3.28f, -0.05f, 1.0f))), Dado).Label("Dado");
 			return Slot(b, Join(b, shell, dado), Plain);
 		}
