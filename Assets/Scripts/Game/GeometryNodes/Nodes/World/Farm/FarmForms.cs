@@ -123,6 +123,9 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new TurfByreNode());
 			m.Add(() => new NjallaNode());
 			m.Add(() => new TownPlinthNode());
+			m.Add(() => new GardenCourtNode());
+			m.Add(() => new GardenRowNode());
+			m.Add(() => new GardenStiltHouseNode());
 		}
 	}
 }

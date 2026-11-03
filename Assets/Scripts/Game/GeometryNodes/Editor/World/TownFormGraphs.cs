@@ -11,6 +11,8 @@ namespace Heliopause.GeometryNodes.Editor
 	/// collider. Saved to Assets/GeometryNodes/World/&lt;Province&gt;/Town. The forms themselves are ProvinceFormsA's and B's
 	public static class TownFormGraphs
 	{
+		private static readonly string[] Inputs = { "Width", "Depth", "Storeys", "Seed" };
+
 		/// How far a plinth reaches down (m): past the fall across the largest block on the trial towns' slopes
 		private const float Drop = 3;
 
@@ -23,7 +25,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
 			foreach (TownForm form in TownForms.All)
 			{
-				GeometryGraph source = AssetDatabase.LoadAssetAtPath<GeometryGraph>(form.Source);
+				GeometryGraph source = form.Node != null ? null : AssetDatabase.LoadAssetAtPath<GeometryGraph>(form.Source);
 				CityGraphs.EnsureFolder(Path.GetDirectoryName(form.Path)?.Replace('\\', '/'));
 				all[form.Name] = GeometryNodesExamples.CreateGraphAt(form.Path, b => Form(b, form, source));
 			}
@@ -39,15 +41,59 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Parameter("Depth", ValueKind.Float, depth, 3, 40, true, "The block from back to front, along z; the front is +z (m)");
 			b.Parameter("Storeys", ValueKind.Int, storeys, 1, 6, true, "Storeys");
 			b.Parameter("Seed", ValueKind.Int, 1, 0, 99, true, "Grain within one building, never what it is");
-			GraphBuilder.NodeRef building = b.Node("Group/Node Group").Set("Graph", source).Label(form.Name);
-			foreach (string input in new[] { "Width", "Depth", "Storeys", "Seed" })
-			{
-				building.FromInput(input, input);
-			}
-
+			GraphBuilder.NodeRef building = form.Node != null ? Drawn(b, form) : Group(b, source, form.Name);
 			GraphBuilder.NodeRef plinth = b.Node("World/Town Plinth").FromInput("Width", "Width").FromInput("Depth", "Depth").Set("Drop", Drop).Label("Plinth");
 			GraphBuilder.NodeRef all = b.Node("Geometry/Join Geometry").From(building, "Geometry", "Geometry 1").From(plinth, "Mesh", "Geometry 2").Label("On its plinth");
 			b.Output(form.AddCollider ? b.Node("Geometry/Box Collider").From(all, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider") : all);
+		}
+
+		private static GraphBuilder.NodeRef Group(GraphBuilder b, GeometryGraph graph, string label)
+		{
+			GraphBuilder.NodeRef group = b.Node("Group/Node Group").Set("Graph", graph).Label(label);
+			foreach (string input in Inputs)
+			{
+				group.FromInput(input, input);
+			}
+
+			return group;
+		}
+
+		/// A form drawn by its own node: Walls, Roof and Details, each a named group, joined
+		private static GraphBuilder.NodeRef Drawn(GraphBuilder b, TownForm form)
+		{
+			GraphBuilder.NodeRef all = b.Node("Geometry/Join Geometry").Label(form.Name);
+			int slot = 1;
+			foreach (string part in new[] { "Walls", "Roof", "Details" })
+			{
+				GraphBuilder inner = GraphBuilder.New(part);
+				inner.Graph.hideFlags = HideFlags.DontSave;
+				GraphBuilder.NodeRef draw = inner.Node(form.Node).Setting("Part", part).Label(part);
+				foreach (string input in Inputs)
+				{
+					bool metres = input == "Width" || input == "Depth";
+					inner.Parameter(input, metres ? ValueKind.Float : ValueKind.Int, metres ? 12f : 1);
+					draw.FromInput(input, input);
+				}
+
+				inner.Output(draw, "Mesh");
+				all.From(Group(b, inner.Graph, part), "Geometry", $"Geometry {slot++}");
+			}
+
+			return all;
+		}
+
+		/// Tiles of the buildings the house style was drawn from, at their own defaults
+		public static string ShootSources(string dir, params string[] paths)
+		{
+			Directory.CreateDirectory(dir);
+			List<string> said = new List<string>();
+			foreach (string path in paths)
+			{
+				GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+				said.Add(graph ? FarmFormGraphs.Tile(dir, graph, "Existing-" + Path.GetFileNameWithoutExtension(path).Replace(' ', '-'), 24, 24, new Dictionary<string, object>()) : "no graph at " + path);
+			}
+
+			return string.Join("\n", said);
 		}
 
 		/// Tiles into dir, each listed form at each of its sizes; returns lines naming each tile and its triangles

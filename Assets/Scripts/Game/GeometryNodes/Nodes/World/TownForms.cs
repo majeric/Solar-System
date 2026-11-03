@@ -16,6 +16,9 @@ namespace Heliopause.GeometryNodes
 		/// Whether the form's graph has no collider of its own
 		public bool AddCollider;
 
+		/// The node that draws it in the house style, or none where it stands an older province form
+		public string Node;
+
 		/// The province form it stands, for the graph that wraps it
 		public string Source => $"{TownForms.Root}/{Province}/{Name}.asset";
 
@@ -34,9 +37,9 @@ namespace Heliopause.GeometryNodes
 
 		public static readonly TownForm[] All =
 		{
-			new() { Province = "Dryfield", Name = "Courtyard House", AddCollider = true, Sizes = new[] { (8f, 8f, 1), (10f, 10f, 1), (12f, 12f, 1), (14f, 12f, 2), (16f, 14f, 2), (20f, 14f, 2) } },
-			new() { Province = "Saltmere", Name = "Canal Row", Sizes = new[] { (6f, 8f, 3), (8f, 9f, 3), (10f, 11f, 3), (14f, 11f, 3), (18f, 12f, 4), (24f, 14f, 4) } },
-			new() { Province = "Saltmere", Name = "Stilt House", Sizes = new[] { (12f, 11f, 1), (16f, 12f, 2), (18f, 14f, 2) } },
+			new() { Province = "Dryfield", Name = "Courtyard House", AddCollider = true, Node = "World/Garden Court", Sizes = new[] { (8f, 8f, 1), (10f, 10f, 1), (12f, 12f, 1), (14f, 12f, 2), (16f, 14f, 2), (20f, 14f, 2) } },
+			new() { Province = "Saltmere", Name = "Canal Row", AddCollider = true, Node = "World/Garden Row", Sizes = new[] { (6f, 8f, 3), (8f, 9f, 3), (10f, 11f, 3), (14f, 11f, 3), (18f, 12f, 4), (24f, 14f, 4) } },
+			new() { Province = "Saltmere", Name = "Stilt House", AddCollider = true, Node = "World/Garden Stilt House", Sizes = new[] { (12f, 11f, 1), (16f, 12f, 2), (18f, 14f, 2) } },
 			new() { Province = "Thwaite", Name = "Stilted Saddle House", AddCollider = true, Sizes = new[] { (9f, 7f, 1), (12f, 9f, 1), (18f, 12f, 2) } },
 			new() { Province = "Carrowmoor", Name = "Turf House", Sizes = new[] { (9f, 8f, 2), (14f, 11f, 2), (20f, 14f, 3) } },
 			new() { Province = "Carrowmoor", Name = "Hill House", Sizes = new[] { (4.5f, 8f, 3), (5.5f, 10f, 4), (8f, 14f, 5) } },
