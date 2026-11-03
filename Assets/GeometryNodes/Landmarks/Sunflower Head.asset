@@ -19,15 +19,39 @@ MonoBehaviour:
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 2390, y: 77}
+    position: {x: 2300, y: 77}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
+    type: Point/Instance on Points
+    position: {x: 1340, y: 0}
+    label: Sixteen petals
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 4
+    type: Mesh/Points
+    position: {x: 960, y: 66}
+    label: 
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
     type: Curve/Curve From Points
-    position: {x: 0, y: 871}
+    position: {x: 0, y: 353}
     label: 
     settings: []
     defaults:
@@ -40,9 +64,10 @@ MonoBehaviour:
       s: 0.77,0,0,0.088; 1.8425,0.0173,0,0.469; 2.915,0.0693,0,0.8118; 4.345,0.1925,0,1.1509;
         5.775,0.3773,0,1.3017; 6.49,0.4928,0,1.3063; 7.205,0.6237,0,1.0258; 7.92,0.77,0,0.3049
       obj: {fileID: 0}
-  - id: 4
+    debugView: 0
+  - id: 6
     type: Curve/Quadrilateral
-    position: {x: 0, y: 983}
+    position: {x: 0, y: 465}
     label: 
     settings: []
     defaults:
@@ -62,9 +87,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 5
+    debugView: 0
+  - id: 7
     type: Mesh/Set Color
-    position: {x: 580, y: 849}
+    position: {x: 580, y: 331}
     label: Petal back
     settings: []
     defaults:
@@ -76,9 +102,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 6
+    debugView: 0
+  - id: 8
     type: Curve/Curve to Mesh
-    position: {x: 290, y: 861}
+    position: {x: 290, y: 343}
     label: 
     settings: []
     defaults:
@@ -90,9 +117,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 7
+    debugView: 0
+  - id: 9
     type: Curve/Curve From Points
-    position: {x: 0, y: 1161}
+    position: {x: 0, y: 643}
     label: 
     settings: []
     defaults:
@@ -105,9 +133,10 @@ MonoBehaviour:
       s: 0.77,0.025,0,0.0792; 1.8425,0.0423,0,0.4221; 2.915,0.0943,0,0.7306; 4.345,0.2175,0,1.0358;
         5.775,0.4023,0,1.1716; 6.49,0.5178,0,1.1756; 7.205,0.6487,0,0.9233; 7.92,0.795,0,0.2744
       obj: {fileID: 0}
-  - id: 8
+    debugView: 0
+  - id: 10
     type: Curve/Quadrilateral
-    position: {x: 0, y: 1273}
+    position: {x: 0, y: 755}
     label: 
     settings: []
     defaults:
@@ -127,9 +156,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 9
+    debugView: 0
+  - id: 11
     type: Mesh/Set Color
-    position: {x: 580, y: 1005}
+    position: {x: 580, y: 487}
     label: Panel
     settings: []
     defaults:
@@ -141,9 +171,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 10
+    debugView: 0
+  - id: 12
     type: Curve/Curve to Mesh
-    position: {x: 290, y: 1017}
+    position: {x: 290, y: 499}
     label: 
     settings: []
     defaults:
@@ -155,9 +186,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 11
+    debugView: 0
+  - id: 13
     type: Curve/Curve From Points
-    position: {x: 0, y: 1451}
+    position: {x: 0, y: 973}
     label: 
     settings: []
     defaults:
@@ -170,9 +202,10 @@ MonoBehaviour:
       s: 0.77,0.05,0; 1.8425,0.0673,0; 2.915,0.1193,0; 4.345,0.2425,0; 5.775,0.4273,0;
         6.49,0.5428,0; 7.205,0.6737,0; 7.92,0.82,0
       obj: {fileID: 0}
-  - id: 12
+    debugView: 0
+  - id: 14
     type: Curve/Curve Circle
-    position: {x: 0, y: 1563}
+    position: {x: 0, y: 1085}
     label: 
     settings:
     - name: Plane
@@ -194,9 +227,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 13
+    debugView: 0
+  - id: 15
     type: Mesh/Set Color
-    position: {x: 580, y: 1161}
+    position: {x: 580, y: 951}
     label: Spine
     settings: []
     defaults:
@@ -208,9 +242,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 14
+    debugView: 0
+  - id: 16
     type: Curve/Curve to Mesh
-    position: {x: 290, y: 1173}
+    position: {x: 290, y: 963}
     label: 
     settings: []
     defaults:
@@ -222,41 +257,24 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 15
-    type: Geometry/Join Geometry
-    position: {x: 960, y: 806}
-    label: 
-    settings: []
-    defaults: []
-  - id: 16
-    type: Point/Instance on Points
-    position: {x: 1340, y: 355}
-    label: Sixteen petals
-    settings: []
-    defaults: []
+    debugView: 0
   - id: 17
-    type: Mesh/Points
-    position: {x: 960, y: 696}
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 308}
     label: 
     settings: []
-    defaults:
-    - port: Count
-      kind: 1
-      x: 16
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
+    defaults: []
+    debugView: 0
   - id: 18
     type: Input/Index
-    position: {x: 290, y: 432}
+    position: {x: 290, y: 198}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 19
     type: Utility/Math
-    position: {x: 580, y: 387}
+    position: {x: 580, y: 153}
     label: 
     settings:
     - name: Operation
@@ -270,9 +288,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 20
     type: Utility/Combine XYZ
-    position: {x: 960, y: 410}
+    position: {x: 960, y: 176}
     label: 
     settings: []
     defaults:
@@ -292,9 +311,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 21
+    type: Point/Realize Instances
+    position: {x: 1720, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 22
     type: Mesh/Cylinder
-    position: {x: 580, y: 44}
+    position: {x: 580, y: 775}
     label: 
     settings: []
     defaults:
@@ -330,9 +357,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 22
+    debugView: 0
+  - id: 23
     type: Geometry/Transform
-    position: {x: 960, y: 44}
+    position: {x: 960, y: 618}
     label: 
     settings: []
     defaults:
@@ -360,9 +388,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 23
+    debugView: 0
+  - id: 24
     type: Mesh/Set Color
-    position: {x: 1340, y: 43}
+    position: {x: 1340, y: 440}
     label: 
     settings: []
     defaults:
@@ -374,9 +403,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 24
+    debugView: 0
+  - id: 25
     type: Mesh/Cylinder
-    position: {x: 580, y: 565}
+    position: {x: 580, y: 1107}
     label: 
     settings: []
     defaults:
@@ -412,9 +442,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 25
+    debugView: 0
+  - id: 26
     type: Geometry/Transform
-    position: {x: 960, y: 542}
+    position: {x: 960, y: 772}
     label: 
     settings: []
     defaults:
@@ -442,9 +473,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 26
+    debugView: 0
+  - id: 27
     type: Mesh/Set Color
-    position: {x: 1340, y: 199}
+    position: {x: 1340, y: 596}
     label: 
     settings: []
     defaults:
@@ -456,15 +488,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 27
+    debugView: 0
+  - id: 28
     type: Geometry/Join Geometry
-    position: {x: 1720, y: 0}
+    position: {x: 1720, y: 165}
     label: Hub and boom
     settings: []
     defaults: []
-  - id: 28
+    debugView: 0
+  - id: 29
     type: Geometry/Transform
-    position: {x: 1720, y: 330}
+    position: {x: 1340, y: 286}
     label: Ring truss
     settings: []
     defaults:
@@ -476,9 +510,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 29
+    debugView: 0
+  - id: 30
     type: Curve/Curve Circle
-    position: {x: 580, y: 1317}
+    position: {x: 290, y: 642}
     label: 
     settings: []
     defaults:
@@ -498,9 +533,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 30
+    debugView: 0
+  - id: 31
     type: Curve/Curve Circle
-    position: {x: 580, y: 1451}
+    position: {x: 290, y: 776}
     label: 
     settings:
     - name: Plane
@@ -522,9 +558,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 31
+    debugView: 0
+  - id: 32
     type: Mesh/Set Color
-    position: {x: 1340, y: 597}
+    position: {x: 960, y: 462}
     label: 
     settings: []
     defaults:
@@ -536,9 +573,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 32
+    debugView: 0
+  - id: 33
     type: Curve/Curve to Mesh
-    position: {x: 960, y: 1182}
+    position: {x: 580, y: 643}
     label: 
     settings: []
     defaults:
@@ -550,15 +588,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 33
-    type: Point/Realize Instances
-    position: {x: 1720, y: 242}
-    label: 
-    settings: []
-    defaults: []
+    debugView: 0
   - id: 34
     type: Curve/Curve From Points
-    position: {x: 580, y: 1585}
+    position: {x: 290, y: 1471}
     label: 
     settings: []
     defaults:
@@ -570,9 +603,10 @@ MonoBehaviour:
       w: 1
       s: 0,-1.2,0; 4.7025,0.2029,0
       obj: {fileID: 0}
+    debugView: 0
   - id: 35
     type: Curve/Curve From Points
-    position: {x: 580, y: 1697}
+    position: {x: 290, y: 1583}
     label: 
     settings: []
     defaults:
@@ -584,9 +618,10 @@ MonoBehaviour:
       w: 1
       s: 0,-1.2,0; 1.7996,0.2029,-4.3445
       obj: {fileID: 0}
+    debugView: 0
   - id: 36
     type: Curve/Curve From Points
-    position: {x: 580, y: 1809}
+    position: {x: 290, y: 1695}
     label: 
     settings: []
     defaults:
@@ -598,9 +633,10 @@ MonoBehaviour:
       w: 1
       s: 0,-1.2,0; -3.3252,0.2029,-3.3252
       obj: {fileID: 0}
+    debugView: 0
   - id: 37
     type: Curve/Curve From Points
-    position: {x: 580, y: 1921}
+    position: {x: 290, y: 1807}
     label: 
     settings: []
     defaults:
@@ -612,9 +648,10 @@ MonoBehaviour:
       w: 1
       s: 0,-1.2,0; -4.3445,0.2029,1.7996
       obj: {fileID: 0}
+    debugView: 0
   - id: 38
     type: Curve/Curve From Points
-    position: {x: 580, y: 2033}
+    position: {x: 290, y: 1919}
     label: 
     settings: []
     defaults:
@@ -626,9 +663,10 @@ MonoBehaviour:
       w: 1
       s: 0,-1.2,0; 0,0.2029,4.7025
       obj: {fileID: 0}
+    debugView: 0
   - id: 39
     type: Curve/Curve From Points
-    position: {x: 580, y: 2145}
+    position: {x: 290, y: 2031}
     label: 
     settings: []
     defaults:
@@ -640,15 +678,17 @@ MonoBehaviour:
       w: 1
       s: 0,-1.2,0; 4.3445,0.2029,1.7996
       obj: {fileID: 0}
+    debugView: 0
   - id: 40
     type: Geometry/Join Geometry
-    position: {x: 960, y: 1314}
+    position: {x: 580, y: 1417}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 41
     type: Curve/Curve Circle
-    position: {x: 960, y: 1048}
+    position: {x: 580, y: 1283}
     label: 
     settings:
     - name: Plane
@@ -670,9 +710,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 42
     type: Mesh/Set Color
-    position: {x: 1720, y: 484}
+    position: {x: 1340, y: 752}
     label: Stays
     settings: []
     defaults:
@@ -684,9 +725,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 43
     type: Curve/Curve to Mesh
-    position: {x: 1340, y: 753}
+    position: {x: 960, y: 926}
     label: 
     settings: []
     defaults:
@@ -698,68 +740,77 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 44
     type: Geometry/Join Geometry
-    position: {x: 2100, y: 0}
+    position: {x: 1720, y: 297}
     label: 
     settings: []
     defaults: []
+    debugView: 0
+  - id: 45
+    type: Geometry/Join Geometry
+    position: {x: 2010, y: 44}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
   links:
-  - fromNode: 3
-    fromPort: Curve
-    toNode: 6
-    toPort: Curve
   - fromNode: 4
+    fromPort: Points
+    toNode: 3
+    toPort: Points
+  - fromNode: 5
     fromPort: Curve
-    toNode: 6
-    toPort: Profile Curve
+    toNode: 8
+    toPort: Curve
   - fromNode: 6
+    fromPort: Curve
+    toNode: 8
+    toPort: Profile Curve
+  - fromNode: 8
     fromPort: Mesh
-    toNode: 5
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 12
+    toPort: Curve
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 12
+    toPort: Profile Curve
+  - fromNode: 12
+    fromPort: Mesh
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Curve
+    toNode: 16
+    toPort: Curve
+  - fromNode: 14
+    fromPort: Curve
+    toNode: 16
+    toPort: Profile Curve
+  - fromNode: 16
+    fromPort: Mesh
+    toNode: 15
     toPort: Geometry
   - fromNode: 7
-    fromPort: Curve
-    toNode: 10
-    toPort: Curve
-  - fromNode: 8
-    fromPort: Curve
-    toNode: 10
-    toPort: Profile Curve
-  - fromNode: 10
-    fromPort: Mesh
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 11
-    fromPort: Curve
-    toNode: 14
-    toPort: Curve
-  - fromNode: 12
-    fromPort: Curve
-    toNode: 14
-    toPort: Profile Curve
-  - fromNode: 14
-    fromPort: Mesh
-    toNode: 13
-    toPort: Geometry
-  - fromNode: 5
     fromPort: Geometry
-    toNode: 15
+    toNode: 17
     toPort: Geometry 1
-  - fromNode: 9
+  - fromNode: 11
     fromPort: Geometry
-    toNode: 15
+    toNode: 17
     toPort: Geometry 2
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 3
-  - fromNode: 17
-    fromPort: Points
-    toNode: 16
-    toPort: Points
   - fromNode: 15
     fromPort: Geometry
-    toNode: 16
+    toNode: 17
+    toPort: Geometry 3
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 3
     toPort: Instance
   - fromNode: 18
     fromPort: Index
@@ -771,51 +822,51 @@ MonoBehaviour:
     toPort: Y
   - fromNode: 20
     fromPort: Vector
-    toNode: 16
+    toNode: 3
     toPort: Rotation
-  - fromNode: 21
-    fromPort: Mesh
-    toNode: 22
+  - fromNode: 3
+    fromPort: Instances
+    toNode: 21
     toPort: Geometry
   - fromNode: 22
-    fromPort: Geometry
-    toNode: 23
-    toPort: Geometry
-  - fromNode: 24
     fromPort: Mesh
-    toNode: 25
-    toPort: Geometry
-  - fromNode: 25
-    fromPort: Geometry
-    toNode: 26
+    toNode: 23
     toPort: Geometry
   - fromNode: 23
     fromPort: Geometry
-    toNode: 27
-    toPort: Geometry 1
+    toNode: 24
+    toPort: Geometry
+  - fromNode: 25
+    fromPort: Mesh
+    toNode: 26
+    toPort: Geometry
   - fromNode: 26
     fromPort: Geometry
     toNode: 27
-    toPort: Geometry 2
-  - fromNode: 29
-    fromPort: Curve
-    toNode: 32
-    toPort: Curve
-  - fromNode: 30
-    fromPort: Curve
-    toNode: 32
-    toPort: Profile Curve
-  - fromNode: 32
-    fromPort: Mesh
-    toNode: 31
     toPort: Geometry
-  - fromNode: 31
+  - fromNode: 24
     fromPort: Geometry
     toNode: 28
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Instances
+    toPort: Geometry 1
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 2
+  - fromNode: 30
+    fromPort: Curve
     toNode: 33
+    toPort: Curve
+  - fromNode: 31
+    fromPort: Curve
+    toNode: 33
+    toPort: Profile Curve
+  - fromNode: 33
+    fromPort: Mesh
+    toNode: 32
+    toPort: Geometry
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 29
     toPort: Geometry
   - fromNode: 34
     fromPort: Curve
@@ -853,27 +904,32 @@ MonoBehaviour:
     fromPort: Mesh
     toNode: 42
     toPort: Geometry
-  - fromNode: 33
+  - fromNode: 29
     fromPort: Geometry
     toNode: 44
     toPort: Geometry 1
-  - fromNode: 27
-    fromPort: Geometry
-    toNode: 44
-    toPort: Geometry 2
-  - fromNode: 28
-    fromPort: Geometry
-    toNode: 44
-    toPort: Geometry 3
   - fromNode: 42
     fromPort: Geometry
     toNode: 44
-    toPort: Geometry 4
+    toPort: Geometry 2
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 45
+    toPort: Geometry 1
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 45
+    toPort: Geometry 2
   - fromNode: 44
+    fromPort: Geometry
+    toNode: 45
+    toPort: Geometry 3
+  - fromNode: 45
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
   inputs: []
   outputs: []
-  nextId: 45
+  nextId: 46
   notes: 
+  formatVersion: 1

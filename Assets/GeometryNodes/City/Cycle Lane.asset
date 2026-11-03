@@ -15,19 +15,21 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 269.5}
+    position: {x: 0, y: 237.5}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 3350, y: 77}
+    position: {x: 3440, y: 45}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Curve/Quadratic Bezier
-    position: {x: 580, y: 293}
+    position: {x: 580, y: 261}
     label: Default curve
     settings: []
     defaults:
@@ -63,15 +65,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 4
     type: Input/Domain Size
-    position: {x: 290, y: 448}
+    position: {x: 290, y: 416}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 5
     type: Utility/Compare
-    position: {x: 580, y: 447}
+    position: {x: 580, y: 415}
     label: 
     settings:
     - name: Operation
@@ -85,23 +89,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Utility/Switch
-    position: {x: 960, y: 292}
+    position: {x: 960, y: 260}
     label: The curve, or a default one
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 7
     type: Curve/Offset Curve
-    position: {x: 1250, y: 303}
+    position: {x: 1340, y: 271}
     label: Beside the walk
     settings: []
     defaults: []
+    debugView: 0
   - id: 8
     type: Curve/Quadrilateral
-    position: {x: 1630, y: 32}
+    position: {x: 1720, y: 0}
     label: Lane section
     settings: []
     defaults:
@@ -113,9 +120,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 9
     type: Geometry/Set Position
-    position: {x: 1630, y: 210}
+    position: {x: 1720, y: 178}
     label: 0.13 m proud
     settings: []
     defaults:
@@ -127,9 +135,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 10
     type: Curve/Curve to Mesh
-    position: {x: 2010, y: 55}
+    position: {x: 2100, y: 23}
     label: 
     settings: []
     defaults:
@@ -141,9 +150,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 11
     type: Mesh/Set Color
-    position: {x: 2390, y: 43}
+    position: {x: 2480, y: 11}
     label: Red lane
     settings: []
     defaults:
@@ -155,9 +165,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 12
     type: Curve/Curve to Points
-    position: {x: 1630, y: 364}
+    position: {x: 1720, y: 332}
     label: 
     settings:
     - name: Mode
@@ -171,54 +182,32 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 13
-    type: Mesh/Grid
-    position: {x: 960, y: 543}
+    type: Mesh/Cube
+    position: {x: 960, y: 544}
     label: 
     settings: []
     defaults:
-    - port: Size X
-      kind: 0
+    - port: Size
+      kind: 3
       x: 0.12
-      y: 0
-      z: 0
+      y: 0.012
+      z: 1.4
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: Size Y
-      kind: 0
-      x: 1.4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Vertices X
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Vertices Y
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
+    debugView: 0
   - id: 14
     type: Geometry/Transform
-    position: {x: 1250, y: 543}
+    position: {x: 1340, y: 511}
     label: 
     settings: []
     defaults:
     - port: Translation
       kind: 3
       x: 0
-      y: 0.135
+      y: 0.129
       z: 0
       w: 1
       s: 
@@ -239,9 +228,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 15
     type: Mesh/Set Color
-    position: {x: 1630, y: 542}
+    position: {x: 1720, y: 510}
     label: 
     settings: []
     defaults:
@@ -253,27 +243,31 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 16
     type: Point/Instance on Points
-    position: {x: 2010, y: 187}
+    position: {x: 2100, y: 155}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 17
     type: Point/Realize Instances
-    position: {x: 2390, y: 199}
+    position: {x: 2480, y: 167}
     label: Dashed line
     settings: []
     defaults: []
+    debugView: 0
   - id: 18
     type: Geometry/Join Geometry
-    position: {x: 2770, y: 0}
+    position: {x: 2860, y: 23}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 19
     type: Mesh/Set Material
-    position: {x: 3060, y: 55}
+    position: {x: 3150, y: 23}
     label: 
     settings: []
     defaults:
@@ -285,6 +279,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Curve
@@ -446,3 +441,4 @@ MonoBehaviour:
   outputs: []
   nextId: 20
   notes: 
+  formatVersion: 1

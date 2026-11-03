@@ -19,6 +19,9 @@ namespace Heliopause.GeometryNodes
 		public static readonly Color Moss = new(0.36f, 0.45f, 0.24f);
 		public static readonly Color Lichen = new(0.56f, 0.58f, 0.43f);
 
+		/// Each piece stops this far short at both ends, so neighbouring blocks are separate closed solids and not two meeting face to face (a millimetre or two)
+		private const float Seam = 0.002f;
+
 		public override void Define()
 		{
 			Setting("Break", "Wandering", "Wandering", "Tower");
@@ -125,7 +128,7 @@ namespace Heliopause.GeometryNodes
 							top1 = g1 + h;
 						}
 
-						Piece(w, p0, p1, thick, Mathf.Min(g0, g1) - 0.5f, top0, top1, Shade(stone, R(0.92f, 1.05f)), Mossed(stone, R(0, 1)));
+						Piece(w, p0 + dir * Seam, p1 - dir * Seam, thick, Mathf.Min(g0, g1) - 0.5f, top0, top1, Shade(stone, R(0.92f, 1.05f)), Mossed(stone, R(0, 1)));
 						colliders?.Add(Box(p0, p1, thick, Mathf.Min(g0, g1) - 0.5f, Mathf.Min(top0, top1)));
 						joined = true;
 						lastTop = top1;

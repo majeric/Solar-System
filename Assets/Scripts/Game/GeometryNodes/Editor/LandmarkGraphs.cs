@@ -122,7 +122,7 @@ namespace Heliopause.GeometryNodes.Editor
 				anchors.Add(Box(b, Vector3.one * 0.8f, anchor, Concrete));
 				foreach (float h in new[] { 0.55f, 0.92f })
 				{
-					guys.Add((anchor + Vector3.up * 0.35f, Vector3.up * (foot + MastHeight * h)));
+					guys.Add((anchor + Vector3.up * (h < 0.7f ? 0.33f : 0.38f), Vector3.up * (foot + MastHeight * h)));
 				}
 			}
 
@@ -221,7 +221,7 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Parameter("Seed", ValueKind.Int, 0);
 			const float r = 5, drum = 3.5f, band = drum + 0.8f;
 			GraphBuilder.NodeRef plinth = Prim(b, Cyl(b, 28, r + 0.3f, 1.2f), Vector3.zero, White).Label("Plinth");
-			GraphBuilder.NodeRef glass = Prim(b, Cyl(b, 28, r - 0.2f, drum - 0.6f, false), new Vector3(0, (drum + 0.6f) / 2, 0), LightGlass).Label("Glass drum");
+			GraphBuilder.NodeRef glass = Prim(b, Cyl(b, 28, r - 0.2f, drum - 0.6f + 0.1f), new Vector3(0, (drum + 0.6f) / 2, 0), LightGlass).Label("Glass drum");
 			GraphBuilder.NodeRef ring = Prim(b, Cyl(b, 28, r + 0.5f, 0.8f), new Vector3(0, drum + 0.4f, 0), White).Label("Band");
 
 			// The dome: a quarter ellipse turned in twenty facets, its rise 0.62-0.8 of its radius
@@ -232,10 +232,13 @@ namespace Heliopause.GeometryNodes.Editor
 				profile.Add(new Vector3(r * 0.97f * Mathf.Cos(t), Mathf.Sin(t), 0));
 			}
 
+			// Closed under the band's top, so the shell is a solid
+			List<Vector3> closed = new List<Vector3>(profile) { new Vector3(0, -0.01f, 0) };
+
 			GraphBuilder.NodeRef rise = Rnd(b, 1, r * 0.62f, r * 0.8f);
 			GraphBuilder.NodeRef domeScale = Vec(b, 1f, rise, 1f);
-			GraphBuilder.NodeRef Risen(List<Vector3> points) => b.Node("Geometry/Transform").From(domeScale, "Vector", "Scale").From(Points(b, points), "Curve", "Geometry");
-			GraphBuilder.NodeRef shell = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 20).From(Risen(profile), "Geometry", "Profile");
+			GraphBuilder.NodeRef Risen(List<Vector3> points, bool cyclic = false) => b.Node("Geometry/Transform").From(domeScale, "Vector", "Scale").From(Points(b, points).Setting("Cyclic", cyclic), "Curve", "Geometry");
+			GraphBuilder.NodeRef shell = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 20).From(Risen(closed, true), "Geometry", "Profile");
 			GraphBuilder.NodeRef domeGlass = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, band, 0))
 				.From(b.Node("Mesh/Set Color").Set("Color", LightGlass).From(shell, "Mesh", "Geometry"), "Geometry", "Geometry").Label("Glass dome");
 			List<Vector3> ribPath = profile.Select(p => p * 1.01f).ToList();
@@ -266,12 +269,15 @@ namespace Heliopause.GeometryNodes.Editor
 			for (int k = 0; k <= 3; k++)
 			{
 				float t = k / 3f * Mathf.PI / 2;
-				profile.Add(new Vector3(r * Mathf.Cos(t), r * 0.6f * Mathf.Sin(t), 0));
+				profile.Add(new Vector3((r + 0.02f) * Mathf.Cos(t), r * 0.6f * Mathf.Sin(t), 0));
 			}
+
+			// Closed under the drum's top, so the cap is a solid, and 2 cm wider so its ring doesn't meet the drum's
+			profile.Add(new Vector3(0, -0.02f, 0));
 
 			GraphBuilder.NodeRef cap = b.Node("Geometry/Transform").From(Vec(b, 0f, "Height", 0f), "Vector", "Translation")
 				.From(b.Node("Mesh/Set Color").Set("Color", WarmWhite).From(b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 14)
-					.From(Points(b, profile), "Curve", "Profile"), "Mesh", "Geometry"), "Geometry", "Geometry").Label("Dome cap");
+					.From(Points(b, profile).Setting("Cyclic", true), "Curve", "Profile"), "Mesh", "Geometry"), "Geometry", "Geometry").Label("Dome cap");
 			GraphBuilder.NodeRef shrubs = Bushes(b, RingPoints(b, 5, r + 0.35f, 0.1f, 0), 0.5f, Hedge, 1).Label("Planted foot");
 			b.Output(Join(b, b.Node("Geometry/Box Collider").From(Join(b, drum, band, cap), "Geometry", "Geometry").Set("Name", "Silo"), shrubs));
 		}
@@ -483,7 +489,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef blue = b.Node("Mesh/Set Color").Set("Color", Color.Lerp(PadBlue, PadWhite, 0.25f)).From(fading, "Value", "Selection")
 				.From(b.Node("Mesh/Set Color").Set("Color", PadBlue).From(Join(b, Rings(0, 1.5f, 3), Rings(11, 12)), "Geometry", "Geometry"), "Geometry", "Geometry")
 				.Label("Blue markings, some faded");
-			GraphBuilder.NodeRef rim = Prim(b, Cyl(b, 48, PadRadius, PadTop + 0.5f, false), new Vector3(0, (PadTop - 0.5f) / 2, 0), PadWhite).Label("Rim");
+			GraphBuilder.NodeRef rim = Prim(b, b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 48)
+				.From(Points(b, new[] { new Vector3(PadRadius, PadTop, 0), new Vector3(PadRadius, -0.5f, 0), new Vector3(0, -0.5f, 0) }), "Curve", "Profile"), Vector3.zero, PadWhite).Label("Rim");
 
 			// The edge posts, a glass top on each, a cool light over every other one
 			GraphBuilder.NodeRef posts = RingPoints(b, 8, PadRadius - 0.6f, 0.5f, PadTop);

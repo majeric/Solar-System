@@ -15,22 +15,25 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 628.8889}
+    position: {x: 0, y: 689.3333}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 2680, y: 233}
+    position: {x: 2680, y: 244}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Curve/Curve Line
-    position: {x: 580, y: 626}
+    position: {x: 580, y: 964.5}
     label: Start to end
     settings: []
     defaults: []
+    debugView: 0
   - id: 4
     type: Town/Way
     position: {x: 1720, y: 0}
@@ -49,25 +52,28 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Utility/Vector Math
-    position: {x: 580, y: 947}
+    position: {x: 580, y: 786.5}
     label: Along
     settings:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 6
     type: Utility/Vector Math
-    position: {x: 960, y: 1196}
+    position: {x: 960, y: 853}
     label: 
     settings:
     - name: Operation
       value: Length
     defaults: []
+    debugView: 0
   - id: 7
     type: Utility/Vector Math
-    position: {x: 1340, y: 542}
+    position: {x: 1340, y: 564}
     label: Middle
     settings:
     - name: Operation
@@ -81,9 +87,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 8
     type: Utility/Vector Math
-    position: {x: 960, y: 542}
+    position: {x: 960, y: 564}
     label: 
     settings:
     - name: Operation
@@ -97,17 +104,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 9
     type: Utility/Align Rotation to Vector
-    position: {x: 1340, y: 720}
+    position: {x: 1340, y: 742}
     label: 
     settings:
     - name: Axis
       value: Z
     defaults: []
+    debugView: 0
   - id: 10
     type: Utility/Math
-    position: {x: 290, y: 1091}
+    position: {x: 290, y: 1213}
     label: 
     settings:
     - name: Operation
@@ -121,15 +130,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 11
     type: Geometry/Transform
-    position: {x: 1720, y: 554}
+    position: {x: 1720, y: 576}
     label: Glass roof
     settings: []
     defaults: []
+    debugView: 0
   - id: 12
     type: Group/Node Group
-    position: {x: 1340, y: 1228}
+    position: {x: 1340, y: 1008}
     label: Glass vault
     settings: []
     defaults:
@@ -157,9 +168,27 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 13
+    type: Utility/Math
+    position: {x: 960, y: 1031}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.01
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
     type: Utility/Combine XYZ
-    position: {x: 1340, y: 854}
+    position: {x: 1340, y: 876}
     label: 
     settings: []
     defaults:
@@ -171,9 +200,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 14
+    debugView: 0
+  - id: 15
     type: Curve/Curve to Points
-    position: {x: 960, y: 1018}
+    position: {x: 960, y: 1240}
     label: 
     settings:
     - name: Mode
@@ -187,9 +217,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 15
+    debugView: 0
+  - id: 16
     type: Group/Node Group
-    position: {x: 960, y: 1506}
+    position: {x: 960, y: 1550}
     label: Rib
     settings: []
     defaults:
@@ -217,15 +248,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 16
+    debugView: 0
+  - id: 17
     type: Point/Instance on Points
-    position: {x: 1340, y: 986}
+    position: {x: 1340, y: 1208}
     label: 
     settings: []
     defaults: []
-  - id: 17
+    debugView: 0
+  - id: 18
     type: Utility/Math
-    position: {x: 580, y: 1351}
+    position: {x: 580, y: 1395}
     label: 
     settings:
     - name: Operation
@@ -239,9 +272,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 18
+    debugView: 0
+  - id: 19
     type: Utility/Combine XYZ
-    position: {x: 960, y: 1374}
+    position: {x: 960, y: 1418}
     label: 
     settings: []
     defaults:
@@ -261,21 +295,24 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 19
+    debugView: 0
+  - id: 20
     type: Point/Realize Instances
-    position: {x: 1720, y: 708}
+    position: {x: 1720, y: 730}
     label: White ribs
     settings: []
     defaults: []
-  - id: 20
+    debugView: 0
+  - id: 21
     type: Geometry/Join Geometry
-    position: {x: 2100, y: 156}
+    position: {x: 2100, y: 211}
     label: 
     settings: []
     defaults: []
-  - id: 21
+    debugView: 0
+  - id: 22
     type: Mesh/Set Material
-    position: {x: 2390, y: 211}
+    position: {x: 2390, y: 222}
     label: 
     settings: []
     defaults:
@@ -287,6 +324,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Start
@@ -355,60 +393,64 @@ MonoBehaviour:
   - fromNode: 10
     fromPort: Value
     toNode: 13
+    toPort: A
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
     toPort: X
   - fromNode: 6
     fromPort: Value
-    toNode: 13
+    toNode: 14
     toPort: Z
-  - fromNode: 13
+  - fromNode: 14
     fromPort: Vector
     toNode: 11
     toPort: Scale
   - fromNode: 3
     fromPort: Curve
-    toNode: 14
+    toNode: 15
     toPort: Curve
-  - fromNode: 14
-    fromPort: Points
-    toNode: 16
-    toPort: Points
   - fromNode: 15
+    fromPort: Points
+    toNode: 17
+    toPort: Points
+  - fromNode: 16
     fromPort: Geometry
-    toNode: 16
+    toNode: 17
     toPort: Instance
   - fromNode: 10
     fromPort: Value
-    toNode: 17
-    toPort: A
-  - fromNode: 17
-    fromPort: Value
     toNode: 18
-    toPort: X
+    toPort: A
   - fromNode: 18
-    fromPort: Vector
-    toNode: 16
-    toPort: Scale
-  - fromNode: 16
-    fromPort: Instances
+    fromPort: Value
     toNode: 19
+    toPort: X
+  - fromNode: 19
+    fromPort: Vector
+    toNode: 17
+    toPort: Scale
+  - fromNode: 17
+    fromPort: Instances
+    toNode: 20
     toPort: Geometry
   - fromNode: 4
     fromPort: Mesh
-    toNode: 20
+    toNode: 21
     toPort: Geometry 1
   - fromNode: 11
     fromPort: Geometry
-    toNode: 20
+    toNode: 21
     toPort: Geometry 2
-  - fromNode: 19
-    fromPort: Geometry
-    toNode: 20
-    toPort: Geometry 3
   - fromNode: 20
     fromPort: Geometry
     toNode: 21
-    toPort: Geometry
+    toPort: Geometry 3
   - fromNode: 21
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 22
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -500,5 +542,6 @@ MonoBehaviour:
       no piers)'
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 22
+  nextId: 23
   notes: 
+  formatVersion: 1

@@ -146,7 +146,8 @@ namespace Heliopause.GeometryNodes
 					float RunDeck(int k, Vector2 p) => run.Points[k].y + height;
 					foreach (int side in new[] { -1, 1 })
 					{
-						Sweep(target, run, Rect(side < 0 ? -half : half - Glass, side < 0 ? -half + Glass : half, 0, railHeight), RunDeck, railColour, true);
+						// The glass starts 1 cm down inside the deck, so its foot is not an edge shared with the deck's top edge
+						Sweep(target, run, Rect(side < 0 ? -half : half - Glass, side < 0 ? -half + Glass : half, -0.01f, railHeight), RunDeck, railColour, true);
 						Sweep(target, run, Rect(side < 0 ? -half - 0.05f : half - 0.1f, side < 0 ? -half + 0.1f : half + 0.05f, railHeight, railHeight + CapRail), RunDeck, Metal, true);
 					}
 				}

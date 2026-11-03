@@ -162,8 +162,8 @@ namespace Heliopause.GeometryNodes.Editor
 				{
 					parts.Add(BoxAt(b, new Vector3(2.4f, 2.6f, SectionGap + 0.1f), new Vector3(0, 1.95f, (k - (sections - 2) / 2f) * pitch), Dark).Label("Bellows"));
 				}
-				parts.Add(Move(b, nose, new Vector3(0, 0, half)));
-				parts.Add(Move(b, nose, new Vector3(0, 0, -half), null, new Vector3(0, 180, 0)));
+				parts.Add(Move(b, nose, new Vector3(0, 0, half - 0.05f)));
+				parts.Add(Move(b, nose, new Vector3(0, 0, 0.05f - half), null, new Vector3(0, 180, 0)));
 				return Join(b, parts.ToArray()).Label($"{sections} sections");
 			}
 
@@ -232,7 +232,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef turn = b.Node("Utility/Align Rotation to Vector").Setting("Axis", "Z").From(along, "Vector", "Vector");
 			F half = Math(b, "Multiply", "Width", 0.5f);
 			GraphBuilder.NodeRef shell = b.Node("Geometry/Transform").From(b.Node("Group/Node Group").Set("Graph", vault).Set("Colour", Glass).Set("Segments", 8).Label("Glass vault"), "Geometry", "Geometry")
-				.From(middle, "Vector", "Translation").From(turn, "Rotation", "Rotation").From(Vec(b, half, 2.7f, new F(length, "Value")).Node, "Vector", "Scale").Label("Glass roof");
+				.From(middle, "Vector", "Translation").From(turn, "Rotation", "Rotation").From(Vec(b, Math(b, "Subtract", half, 0.01f), 2.7f, new F(length, "Value")).Node, "Vector", "Scale").Label("Glass roof");
 			GraphBuilder.NodeRef ribSpots = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 4f).From(line, "Curve", "Curve");
 			GraphBuilder.NodeRef rib = b.Node("Group/Node Group").Set("Graph", vault).Set("Colour", White).Set("Segments", 8).Label("Rib");
 			GraphBuilder.NodeRef ribs = Realize(b, b.Node("Point/Instance on Points").From(ribSpots, "Points", "Points").From(rib, "Geometry", "Instance")
@@ -252,7 +252,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef raised = b.Node("Geometry/Set Position").From(curve, "Curve", "Geometry").Set("Offset", new Vector3(0, 0.03f, 0)).Label("0.13 m proud");
 			GraphBuilder.NodeRef lane = Paint(b, Sweep(b, raised, flat), CycleRed).Label("Red lane");
 			GraphBuilder.NodeRef dashSpots = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 3f).From(curve, "Curve", "Curve");
-			GraphBuilder.NodeRef dash = Paint(b, Move(b, b.Node("Mesh/Grid").Set("Size X", 0.12f).Set("Size Y", 1.4f).Set("Vertices X", 2).Set("Vertices Y", 2), new Vector3(0, 0.135f, 0)), White);
+			GraphBuilder.NodeRef dash = BoxAt(b, new Vector3(0.12f, 0.012f, 1.4f), new Vector3(0, 0.129f, 0), White);
 			GraphBuilder.NodeRef dashes = Realize(b, b.Node("Point/Instance on Points").From(dashSpots, "Points", "Points").From(dash, "Geometry", "Instance")).Label("Dashed line");
 			b.Output(Slot(b, Join(b, lane, dashes), Plain));
 		}
@@ -334,7 +334,7 @@ namespace Heliopause.GeometryNodes.Editor
 					Paint(p, Move(p, Ico(p, 0.7f, 0), new Vector3(1.2f, 3.0f, 0.9f), new Vector3(1.5f, 0.4f, 1.1f)), VineLight),
 					Paint(p, Move(p, Ico(p, 0.5f, 0), new Vector3(2.4f, 1.6f, 1.6f), new Vector3(0.5f, 2.2f, 0.5f)), Vine)), Dappled).Label("Vines");
 				GraphBuilder.NodeRef table = Join(p, BoxAt(p, new Vector3(3.6f, 0.06f, 0.9f), new Vector3(0, 0.75f, 0), CutWood), Pair(p, new Vector3(0.08f, 0.72f, 0.7f), new Vector3(1.5f, 0.36f, 0), Wood),
-					Pair(p, new Vector3(3.4f, 0.45f, 0.3f), new Vector3(0, 0.225f, 0.85f), Wood)).Label("Long table and benches");
+					BoxAt(p, new Vector3(3.4f, 0.45f, 0.3f), new Vector3(0, 0.225f, 0.85f), Wood)).Label("Long table and benches");
 				return Join(p, Slot(p, Join(p, posts, beams, slats, table), Dappled), vines);
 			});
 			GraphBuilder.NodeRef pergolaAt = Place(b, pergola, Vec(b, Math(b, "Add", Math(b, "Multiply", "Width", -0.5f), 3.6f), 0f, Math(b, "Add", Math(b, "Multiply", "Depth", -0.5f), 2.6f)))
@@ -342,8 +342,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef table1 = Part(b, "Table and Umbrella", p => Join(p,
 				Paint(p, Move(p, Cyl(p, 6, 0.45f, 0.04f), new Vector3(0, 0.74f, 0)), White),
 				Paint(p, Move(p, Cyl(p, 4, 0.05f, 2.3f), new Vector3(0, 1.15f, 0)), White),
-				Paint(p, Move(p, Frustum(p, 8, 1.3f, 0.05f, 0.45f, false), new Vector3(0, 2.3f, 0)), "Colour").Label("Umbrella"),
-				Paint(p, Move(p, Frustum(p, 8, 1.3f, 0.05f, 0.45f, false), new Vector3(0, 2.29f, 0), new Vector3(-1, 1, 1)), "Colour").Label("Umbrella underside"),
+				Paint(p, Move(p, Frustum(p, 8, 1.3f, 0.05f, 0.45f), new Vector3(0, 2.3f, 0)), "Colour").Label("Umbrella"),
 				Slot(p, Join(p, BoxAt(p, new Vector3(0.36f, 0.44f, 0.36f), new Vector3(0.75f, 0.22f, 0), Wood), BoxAt(p, new Vector3(0.36f, 0.44f, 0.36f), new Vector3(-0.75f, 0.22f, 0), Wood)), Dappled)
 					.Label("Stools")));
 			GraphBuilder.NodeRef tableGrid = b.Node("Mesh/Grid").From(Math(b, "Subtract", "Width", 3.5f).Node, "Value", "Size X").From(Math(b, "Maximum", Math(b, "Subtract", "Depth", 6.5f), 0.01f).Node, "Value", "Size Y")
@@ -383,7 +382,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				// Thin across the wall (x, with the points' rotation), wide along it; its top at the origin, a leafy knot
 				// halfway down
-				GraphBuilder.NodeRef blade = Move(p, Frustum(p, 4, 0, 1, 1, false), new Vector3(0, -0.5f, 0), new Vector3(0.15f, 1, 0.55f));
+				GraphBuilder.NodeRef blade = Move(p, Frustum(p, 4, 0, 1, 1), new Vector3(0, -0.5f, 0), new Vector3(0.15f, 1, 0.55f));
 				GraphBuilder.NodeRef knot = Move(p, Ico(p, 1, 0), new Vector3(0, -0.2f, 0), new Vector3(0.2f, 0.12f, 0.5f));
 				return Join(p, blade, knot);
 			});
@@ -486,7 +485,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef grass = Instance(b, Scatter(2f, 1.2f, 6), "Points", Group(b, PropGraphs.Load("Tussock"), "Tussock").FromInput("Seed", "Seed"),
 				Vec(b, null, Rand(b, 0, 360, 7), null), Vec(b, grassHeight, grassHeight, grassHeight)).Label("Long grass");
 			GraphBuilder.NodeRef flower = Part(b, "Wildflower", p => Join(p,
-				Paint(p, Move(p, Cyl(p, 3, 0.012f, 0.4f, false), new Vector3(0, 0.2f, 0)), Garden),
+				Paint(p, Move(p, Cyl(p, 3, 0.012f, 0.4f), new Vector3(0, 0.2f, 0)), Garden),
 				Paint(p, Move(p, Ico(p, 0.09f, 0), new Vector3(0, 0.42f, 0)), Color.white).Label("Flower")));
 			GraphBuilder.NodeRef flowers = Instance(b, Scatter(1.4f, 2, 8), "Points", flower, Vec(b, null, Rand(b, 0, 360, 9), null));
 			GraphBuilder.NodeRef flowerColour = b.Node("Utility/Mix").Setting("Type", "Color").Set("A", Flowers[0]).Set("B", Flowers[2]).From(Rand(b, 0, 1, 10).Node, "Value", "Factor");

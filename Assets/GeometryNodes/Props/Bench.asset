@@ -1,6 +1,214 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8667844454110613043
+--- !u!114 &-8875133636660429478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Back Slats
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 165}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.8
+      y: 0.09
+      z: 0.035
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Mesh/Set Color
+    position: {x: 380, y: 43}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Material
+    position: {x: 760, y: 55}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Curve/Curve Line
+    position: {x: 380, y: 210}
+    label: 
+    settings: []
+    defaults:
+    - port: Start
+      kind: 3
+      x: 0
+      y: 0.6
+      z: -0.25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 0
+      y: 0.86
+      z: -0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Curve/Curve to Points
+    position: {x: 760, y: 187}
+    label: 
+    settings:
+    - name: Mode
+      value: Count
+    defaults:
+    - port: Count
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Combine XYZ
+    position: {x: 760, y: 365}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Point/Instance on Points
+    position: {x: 1050, y: 0}
+    label: Slats
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Point/Realize Instances
+    position: {x: 1430, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 4
+    toPort: Color
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Curve
+    toNode: 7
+    toPort: Curve
+  - fromNode: 7
+    fromPort: Points
+    toNode: 9
+    toPort: Points
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 9
+    toPort: Instance
+  - fromNode: 8
+    fromPort: Vector
+    toNode: 9
+    toPort: Rotation
+  - fromNode: 9
+    fromPort: Instances
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.56
+      y: 0.41
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The main colour: the slats'' wood'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 11
+  notes: 
+  formatVersion: 1
+--- !u!114 &-4566887314090272450
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11,7 +219,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
   m_Name: Seat Slats
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
@@ -208,7 +416,7 @@ MonoBehaviour:
   nextId: 11
   notes: 
   formatVersion: 1
---- !u!114 &-4199788435660609964
+--- !u!114 &-2921577145183014007
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -218,26 +426,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: MetalBands
+  m_Name: Frames
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -613, y: 24}
+    position: {x: 0, y: 77}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 674, y: 52}
+    position: {x: 1720, y: 77}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Mesh/Cube
-    position: {x: 29, y: 24}
+    position: {x: 0, y: 143}
     label: 
     settings: []
     defaults:
@@ -252,7 +460,7 @@ MonoBehaviour:
     debugView: 0
   - id: 4
     type: Mesh/Set Color
-    position: {x: 436, y: 52}
+    position: {x: 380, y: 43}
     label: 
     settings: []
     defaults:
@@ -264,148 +472,278 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
+    debugView: 0
+  - id: 5
+    type: Curve/Curve Line
+    position: {x: 0, y: 231}
+    label: 
+    settings: []
+    defaults:
+    - port: Start
+      kind: 3
+      x: -0.75
+      y: 0.22
+      z: -0.02
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 0.75
+      y: 0.22
+      z: -0.02
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 5
-    type: Mesh/Boolean
-    position: {x: 209, y: 52}
+  - id: 6
+    type: Curve/Curve to Points
+    position: {x: 380, y: 199}
     label: 
     settings:
-    - name: Operation
-      value: Difference
-    defaults: []
-    debugView: 0
-  - id: 6
-    type: Mesh/Cube
-    position: {x: 29, y: 110}
-    label: 
-    settings: []
+    - name: Mode
+      value: Count
     defaults:
-    - port: Size
-      kind: 3
-      x: 0.06
-      y: 0.4
-      z: 0.38
+    - port: Count
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 7
-    type: Input/Vector
-    position: {x: -461, y: 24}
+    type: Utility/Combine XYZ
+    position: {x: 380, y: 377}
     label: 
     settings: []
     defaults:
-    - port: Value
-      kind: 3
-      x: 0.06
-      y: 0.44
-      z: 0.42
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 8
-    type: Utility/Vector Math
-    position: {x: -281, y: 110}
+    type: Point/Instance on Points
+    position: {x: 760, y: 0}
+    label: Legs
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Point/Realize Instances
+    position: {x: 1140, y: 77}
     label: 
-    settings:
-    - name: Operation
-      value: Subtract
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Mesh/Cube
+    position: {x: 0, y: 543}
+    label: 
+    settings: []
     defaults:
-    - port: A
+    - port: Size
       kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: B
-      kind: 3
-      x: 0
-      y: 0.04
+      x: 0.05
+      y: 0.46
       z: 0.04
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: C
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
+    debugView: 0
+  - id: 11
+    type: Mesh/Set Color
+    position: {x: 380, y: 509}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.2
+      y: 0.21
+      z: 0.23
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: Scale
-      kind: 0
-      x: 1
+    debugView: 0
+  - id: 12
+    type: Curve/Curve Line
+    position: {x: 0, y: 688}
+    label: 
+    settings: []
+    defaults:
+    - port: Start
+      kind: 3
+      x: -0.75
+      y: 0.69
+      z: -0.27
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 0.75
+      y: 0.69
+      z: -0.27
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Curve/Curve to Points
+    position: {x: 380, y: 665}
+    label: 
+    settings:
+    - name: Mode
+      value: Count
+    defaults:
+    - port: Count
+      kind: 1
+      x: 2
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
-  links:
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 5
-    toPort: Mesh A
-  - fromNode: 5
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Mesh
-    toNode: 5
-    toPort: Mesh B
-  - fromNode: 7
-    fromPort: Value
-    toNode: 3
-    toPort: Size
-  - fromNode: 7
-    fromPort: Value
-    toNode: 8
-    toPort: A
-  - fromNode: 8
-    fromPort: Vector
-    toNode: 6
-    toPort: Size
-  - fromNode: 1
-    fromPort: Size
-    toNode: 7
-    toPort: Value
-  inputs:
-  - name: Size
-    kind: 3
-    defaultValue:
-      port: Parameter 1
-      kind: 3
-      x: 0.06
-      y: 0.44
-      z: 0.42
+  - id: 14
+    type: Utility/Combine XYZ
+    position: {x: 380, y: 843}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
       w: 1
       s: 
       obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 
-    bodyInterface: {fileID: 0}
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Point/Instance on Points
+    position: {x: 760, y: 242}
+    label: Back posts
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Point/Realize Instances
+    position: {x: 1140, y: 165}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 55}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 6
+    fromPort: Points
+    toNode: 8
+    toPort: Points
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 8
+    toPort: Instance
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 8
+    toPort: Rotation
+  - fromNode: 8
+    fromPort: Instances
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Mesh
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Curve
+    toNode: 13
+    toPort: Curve
+  - fromNode: 13
+    fromPort: Points
+    toNode: 15
+    toPort: Points
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 15
+    toPort: Instance
+  - fromNode: 14
+    fromPort: Vector
+    toNode: 15
+    toPort: Rotation
+  - fromNode: 15
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 1
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 2
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
   outputs: []
-  nextId: 9
+  nextId: 18
   notes: 
   formatVersion: 1
 --- !u!114 &11400000
@@ -448,19 +786,11 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -8667844454110613043}
-    - port: Colour
-      kind: 4
-      x: 0.56
-      y: 0.41
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
+      obj: {fileID: -4566887314090272450}
     debugView: 0
   - id: 4
     type: Group/Node Group
-    position: {x: 580, y: 373}
+    position: {x: 580, y: 378}
     label: Back Slats
     settings: []
     defaults:
@@ -471,15 +801,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 617588796538554378}
-    - port: Colour
-      kind: 4
-      x: 0.56
-      y: 0.41
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
+      obj: {fileID: -8875133636660429478}
     debugView: 0
   - id: 5
     type: Group/Node Group
@@ -494,7 +816,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 6006352256163331680}
+      obj: {fileID: -2921577145183014007}
     debugView: 0
   - id: 6
     type: Input/Random Value
@@ -518,46 +840,6 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: Min Vector
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max Vector
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Probability
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: ID
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Seed
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
     debugView: 0
   - id: 7
     type: Utility/Math
@@ -570,30 +852,6 @@ MonoBehaviour:
     - port: B
       kind: 0
       x: 7919
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: A
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: C
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Clamp
-      kind: 2
-      x: 0
       y: 0
       z: 0
       w: 1
@@ -636,31 +894,7 @@ MonoBehaviour:
     position: {x: 1250, y: 45}
     label: Length by seed
     settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
+    defaults: []
     debugView: 0
   - id: 10
     type: Geometry/Join Geometry
@@ -737,302 +971,6 @@ MonoBehaviour:
     defaultValue:
       port: Colour
       kind: 4
-      x: 0.3942184
-      y: 0.56078434
-      z: 0.2784314
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The main colour: the slats'' wood'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 11
-  notes: 
-  formatVersion: 1
---- !u!114 &617588796538554378
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Back Slats
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: -160, y: 70}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1570, y: -46}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 24, y: 3}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1.8
-      y: 0.09
-      z: 0.035
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Mesh/Set Color
-    position: {x: 343, y: 22}
-    label: 
-    settings: []
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Color
-      kind: 4
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Material
-    position: {x: 577, y: 22}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 1
-  - id: 6
-    type: Curve/Curve Line
-    position: {x: 272, y: -185}
-    label: 
-    settings: []
-    defaults:
-    - port: Start
-      kind: 3
-      x: 0
-      y: 0.6
-      z: -0.25
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: End
-      kind: 3
-      x: 0
-      y: 0.86
-      z: -0.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Resolution
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Curve/Curve to Points
-    position: {x: 612, y: -185}
-    label: 
-    settings:
-    - name: Mode
-      value: Count
-    defaults:
-    - port: Count
-      kind: 1
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Length
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Combine XYZ
-    position: {x: 741, y: 248}
-    label: 
-    settings: []
-    defaults:
-    - port: X
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Point/Instance on Points
-    position: {x: 970, y: -46}
-    label: Slats
-    settings: []
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Object
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Pick Instance
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Instance Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Point/Realize Instances
-    position: {x: 1356, y: -46}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Colour
-    toNode: 4
-    toPort: Color
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Curve
-    toNode: 7
-    toPort: Curve
-  - fromNode: 7
-    fromPort: Points
-    toNode: 9
-    toPort: Points
-  - fromNode: 8
-    fromPort: Vector
-    toNode: 9
-    toPort: Rotation
-  - fromNode: 9
-    fromPort: Instances
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 9
-    toPort: Instance
-  inputs:
-  - name: Colour
-    kind: 4
-    defaultValue:
-      port: Colour
-      kind: 4
       x: 0.56
       y: 0.41
       z: 0.28
@@ -1046,653 +984,6 @@ MonoBehaviour:
     tooltip: 'The main colour: the slats'' wood'
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 13
-  notes: 
-  formatVersion: 1
---- !u!114 &6006352256163331680
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Frames
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: -823, y: -219}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1679, y: 214}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 5
-    type: Curve/Curve Line
-    position: {x: 173, y: -100}
-    label: 
-    settings: []
-    defaults:
-    - port: Start
-      kind: 3
-      x: -0.75
-      y: 0.22
-      z: -0.02
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: End
-      kind: 3
-      x: 0.75
-      y: 0.22
-      z: -0.02
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Resolution
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Curve/Curve to Points
-    position: {x: 519, y: -100}
-    label: 
-    settings:
-    - name: Mode
-      value: Count
-    defaults:
-    - port: Count
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Length
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Combine XYZ
-    position: {x: 521, y: 232}
-    label: 
-    settings: []
-    defaults:
-    - port: X
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Point/Instance on Points
-    position: {x: 843, y: 44}
-    label: Legs
-    settings: []
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Object
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Pick Instance
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Instance Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Point/Realize Instances
-    position: {x: 1195, y: 44}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Mesh/Cube
-    position: {x: 126, y: 546}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 0.05
-      y: 0.53
-      z: 0.03
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Mesh/Set Color
-    position: {x: 433, y: 546}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.2
-      y: 0.21
-      z: 0.23
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Curve/Curve Line
-    position: {x: 105, y: 371}
-    label: 
-    settings: []
-    defaults:
-    - port: Start
-      kind: 3
-      x: -0.75
-      y: 0.66
-      z: -0.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: End
-      kind: 3
-      x: 0.75
-      y: 0.66
-      z: -0.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Resolution
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Curve/Curve to Points
-    position: {x: 425, y: 371}
-    label: 
-    settings:
-    - name: Mode
-      value: Count
-    defaults:
-    - port: Count
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Length
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Utility/Combine XYZ
-    position: {x: 457, y: 701}
-    label: 
-    settings: []
-    defaults:
-    - port: X
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 15
-    type: Point/Instance on Points
-    position: {x: 734, y: 495}
-    label: Back posts
-    settings: []
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Object
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Pick Instance
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Instance Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: -10.94
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Point/Realize Instances
-    position: {x: 1100, y: 495}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 17
-    type: Geometry/Join Geometry
-    position: {x: 1425, y: 202}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 26
-    type: Group/Node Group
-    position: {x: 197, y: 84}
-    label: 
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -4199788435660609964}
-    - port: Size
-      kind: 3
-      x: 0.06
-      y: 0.44
-      z: 0.42
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 33
-    type: Group/Node Group
-    position: {x: -35, y: 1009}
-    label: 
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -4199788435660609964}
-    - port: Size
-      kind: 3
-      x: 0.06
-      y: 0.2
-      z: 0.42
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 34
-    type: Curve/Curve Line
-    position: {x: 32, y: 818}
-    label: 
-    settings: []
-    defaults:
-    - port: Start
-      kind: 3
-      x: -0.75
-      y: 0.575
-      z: -0.02
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: End
-      kind: 3
-      x: 0.75
-      y: 0.575
-      z: -0.02
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Resolution
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 35
-    type: Curve/Curve to Points
-    position: {x: 391, y: 865}
-    label: 
-    settings:
-    - name: Mode
-      value: Count
-    defaults:
-    - port: Count
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Length
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 36
-    type: Utility/Combine XYZ
-    position: {x: 380, y: 1150}
-    label: 
-    settings: []
-    defaults:
-    - port: X
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 37
-    type: Point/Instance on Points
-    position: {x: 702, y: 962}
-    label: Legs
-    settings: []
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Object
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Pick Instance
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Instance Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 38
-    type: Point/Realize Instances
-    position: {x: 1054, y: 962}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 5
-    fromPort: Curve
-    toNode: 6
-    toPort: Curve
-  - fromNode: 6
-    fromPort: Points
-    toNode: 8
-    toPort: Points
-  - fromNode: 7
-    fromPort: Vector
-    toNode: 8
-    toPort: Rotation
-  - fromNode: 8
-    fromPort: Instances
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 12
-    fromPort: Curve
-    toNode: 13
-    toPort: Curve
-  - fromNode: 10
-    fromPort: Mesh
-    toNode: 11
-    toPort: Geometry
-  - fromNode: 26
-    fromPort: Geometry
-    toNode: 8
-    toPort: Instance
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 17
-    toPort: Geometry 1
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 17
-    toPort: Geometry 2
-  - fromNode: 17
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  - fromNode: 34
-    fromPort: Curve
-    toNode: 35
-    toPort: Curve
-  - fromNode: 35
-    fromPort: Points
-    toNode: 37
-    toPort: Points
-  - fromNode: 36
-    fromPort: Vector
-    toNode: 37
-    toPort: Rotation
-  - fromNode: 37
-    fromPort: Instances
-    toNode: 38
-    toPort: Geometry
-  - fromNode: 33
-    fromPort: Geometry
-    toNode: 37
-    toPort: Instance
-  - fromNode: 38
-    fromPort: Geometry
-    toNode: 17
-    toPort: Geometry 3
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 15
-    toPort: Instance
-  - fromNode: 13
-    fromPort: Points
-    toNode: 15
-    toPort: Points
-  - fromNode: 15
-    fromPort: Instances
-    toNode: 16
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 40
+  nextId: 11
   notes: 
   formatVersion: 1
