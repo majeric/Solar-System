@@ -8,6 +8,17 @@ developer is **Majeric**; credit them by that name in anything published (journa
 These rules come from Majeric's corrections over many sessions. Follow them exactly; they apply to every agent,
 including subagents.
 
+## Evolve toward the visual targets
+
+Majeric (2026-11-02): "My expectation is that everything that we do is an evolution towards a visual target. I
+created that help shape these goals. I expect everything to be recorded and tracked and only until I explicitly
+abandon an approach or goal do we set it aside." Majeric's visual targets (such as the Landscape scene,
+`Assets/GeometryNodes/Landscape/`) and goals are listed by area in `docs/visual-targets.md`. Read the area's entry
+before briefing or building, start from its target and reuse what it already has, and name it in every brief. A goal
+or approach stays live until Majeric explicitly sets it aside; no agent drops or replaces one on its own judgement.
+Record new targets, goals and Majeric's decisions there as they come. The first farms ignored the Landscape scene
+and came out "awful".
+
 ## Research first, and solve the seams
 
 Majeric (2026-10-25): "Before reinventing the wheel check to see if there's an existing solution." Before a
