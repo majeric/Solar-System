@@ -87,11 +87,10 @@ namespace Heliopause.GeometryNodes.Editor
 					b.Parameter(name, kind, Default(form, name), name == "Seed" ? 0 : share ? 0 : 1, name == "Seed" ? 99 : share ? 1 : 60, true, tip);
 				}
 
-				bool barn = form.Name.Contains("Barn");
-				GraphBuilder.NodeRef made = b.Node("Group/Node Group").Set("Graph", source).Set("Colour", barn ? new Color(0.84f, 0.68f, 0.46f) : new Color(0.55f, 0.75f, 0.85f, 0)).Label(form.Name);
-				GraphBuilder.NodeRef slot = b.Node("Mesh/Set Material").Set("Material Index", barn ? 2 : 0).From(made, "Geometry", "Geometry");
-				// The unit graphs are this wide along x (the barn's vault overhangs its walls, the greenhouse's glass runs past its base)
-				GraphBuilder.NodeRef grow = b.Node("Utility/Math").Setting("Operation", "Divide").FromInput("Width", "A").Set("B", barn ? 1.04f : 1.2f).Label("Unit to metres");
+				GraphBuilder.NodeRef made = b.Node("Group/Node Group").Set("Graph", source).Set("Colour", new Color(0.84f, 0.68f, 0.46f)).Label(form.Name);
+				GraphBuilder.NodeRef slot = b.Node("Mesh/Set Material").Set("Material Index", 2).From(made, "Geometry", "Geometry");
+				// The unit barn is this wide along x: its vault overhangs its walls
+				GraphBuilder.NodeRef grow = b.Node("Utility/Math").Setting("Operation", "Divide").FromInput("Width", "A").Set("B", 1.04f).Label("Unit to metres");
 				GraphBuilder.NodeRef size = b.Node("Utility/Combine XYZ").From(grow, "Value", "X").From(grow, "Value", "Y").From(grow, "Value", "Z");
 				GraphBuilder.NodeRef grown = b.Node("Geometry/Transform").From(slot, "Geometry", "Geometry").From(size, "Vector", "Scale").Label("To the form's width");
 				b.Output(b.Node("Geometry/Box Collider").From(grown, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
