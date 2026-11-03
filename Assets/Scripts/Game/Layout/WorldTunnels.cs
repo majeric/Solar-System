@@ -47,6 +47,12 @@ namespace Layout
 		/// turnouts (Corridor.startClear): a platform needs open air, and a further opening is only a deeper cutting
 		public const float OpenAtMeeting = 200;
 
+		/// Where lines meet out in the country (a junction, not a station), past this they may bore where the cutting would be
+		/// deeper than DeepestOpen (m): by then the turnouts are done and the lines are far enough apart for a portal each.
+		/// Held open the whole OpenAtMeeting, a junction in the hills had 30 m cuttings with sheer faces, the lines parting
+		/// through them (Majeric, 2026-11-03: "Bore sooner"). Real railways tunnel past about 18 m
+		public const float JunctionOpen = 120, DeepestOpen = 18;
+
 		/// Another line's end this near (m) meets this one, and may carry the bore on
 		private const float Meets = 20;
 
@@ -102,16 +108,40 @@ namespace Layout
 			});
 			bool first = !line.startStation && LongEnd(line, 0, heights, settings) && Carried(corridor, 0, corridors, heights, settings);
 			bool last = !line.endStation && LongEnd(line, n - 1, heights, settings) && Carried(corridor, n - 1, corridors, heights, settings);
-			Runs(bore, true, (from, to) =>
+			void DropShort()
 			{
-				bool carried = from == 0 && first || to == n - 1 && last;
-				if (along[to] - along[from] < ShortestBore && !carried)
+				Runs(bore, true, (from, to) =>
 				{
-					System.Array.Fill(bore, false, from, to - from + 1);
-				}
-			});
+					bool carried = from == 0 && first || to == n - 1 && last;
+					if (along[to] - along[from] < ShortestBore && !carried)
+					{
+						System.Array.Fill(bore, false, from, to - from + 1);
+					}
+				});
+			}
+
+			DropShort();
 			float openFirst = line.startStation ? line.startClear : MeetsAnother(corridor, 0, corridors) ? OpenAtMeeting : OpenAtEnd;
 			float openLast = line.endStation ? line.endClear : MeetsAnother(corridor, n - 1, corridors) ? OpenAtMeeting : OpenAtEnd;
+			bool junctionFirst = !line.startStation && MeetsAnother(corridor, 0, corridors), junctionLast = !line.endStation && MeetsAnother(corridor, n - 1, corridors);
+			// By a junction the portal goes at the first point past JunctionOpen too deep to leave open, and the bore runs on
+			// from there: opened point by point, a shallow point split a bore into pieces too short to keep
+			for (int i = 0; i < n && junctionFirst && along[i] < OpenAtMeeting; i++)
+			{
+				if (along[i] >= JunctionOpen && bore[i] && TooDeepToOpen(line, i, heights))
+				{
+					openFirst = along[i];
+					break;
+				}
+			}
+			for (int i = n - 1; i >= 0 && junctionLast && along[n - 1] - along[i] < OpenAtMeeting; i--)
+			{
+				if (along[n - 1] - along[i] >= JunctionOpen && bore[i] && TooDeepToOpen(line, i, heights))
+				{
+					openLast = along[n - 1] - along[i];
+					break;
+				}
+			}
 			for (int i = 0; i < n && !first && along[i] < openFirst; i++)
 			{
 				bore[i] = false;
@@ -120,6 +150,9 @@ namespace Layout
 			{
 				bore[i] = false;
 			}
+			// And again after: opening the ends cuts a bore short, and a stub of one point by a junction stood two portals
+			// back to back, the one facing the cutting raising its hill over the open line (Majeric, 2026-11-02, cell 4296)
+			DropShort();
 			return bore;
 		}
 
@@ -140,6 +173,8 @@ namespace Layout
 		}
 
 		private static bool Deep(Corridor line, int i, WorldHeights heights, RouteSettings settings) => line.track[i] - heights.HeightAt(line.points[i]) <= -settings.TunnelFrom;
+
+		private static bool TooDeepToOpen(Corridor line, int i, WorldHeights heights) => line.track[i] - heights.HeightAt(line.points[i]) <= -DeepestOpen;
 
 		/// Each run of points of a kind, first to last
 		private static void Runs(bool[] flags, bool kind, System.Action<int, int> run)
