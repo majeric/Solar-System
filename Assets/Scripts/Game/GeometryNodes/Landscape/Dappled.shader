@@ -84,7 +84,7 @@ Shader "GeometryNodes/Dappled"
 			half4 frag(Varyings i) : SV_Target
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
-				AppearClip(_Appear, i.positionCS);
+				AppearClip(InstanceAppear(_Appear), i.positionCS);
 				LevelClip(i.level, i.positionCS);
 				float3 n = normalize(i.dappleNormal);
 				if (_EdgeFade > 0.5 && i.cover < 0.999)
@@ -140,12 +140,14 @@ Shader "GeometryNodes/Dappled"
 			{
 				float4 positionCS : SV_POSITION;
 				float2 level : TEXCOORD0;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
 			DepthVaryings vert(Attributes v)
 			{
 				DepthVaryings o;
 				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
 				o.level = LevelKeep(_LevelFade);
 				o.positionCS = LevelVertex(o.level, TransformObjectToHClip(v.positionOS.xyz));
 				return o;
@@ -153,7 +155,8 @@ Shader "GeometryNodes/Dappled"
 
 			half frag(DepthVaryings i) : SV_Target
 			{
-				AppearClip(_Appear, i.positionCS);
+				UNITY_SETUP_INSTANCE_ID(i);
+				AppearClip(InstanceAppear(_Appear), i.positionCS);
 				LevelClip(i.level, i.positionCS);
 				return i.positionCS.z;
 			}

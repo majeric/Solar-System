@@ -9,8 +9,8 @@ namespace Layout
 {
 	/// The join tiles standing near the player (docs/world-tiles.md): each tile of the kit made once, into its meshes and
 	/// the copies of its shared parts, and drawn instanced for every tile of the cells built, however many there are, so a
-	/// tile costs a draw call per kind in view, not a GameObject. A tile dissolves in on its own, then joins its kind's
-	/// batch. Colliders, where a tile has them, are one pooled object a tile (LayoutEdges). Allocates nothing to draw.
+	/// tile costs a draw call per kind in view, not a GameObject. A tile dissolves in within its kind's batch, each
+	/// instance by its own share (_ToAppear). Colliders, where a tile has them, are one pooled object a tile (LayoutEdges). Allocates nothing to draw.
 	/// The lanes' trees and signposts are drawn the same way: each is a kind added when it is first wanted (AddKit).
 	/// Each camera draws them as it is about to cull (CameraEvents.PreCull), a cell at a time: a cell out of its view or
 	/// reach is passed over whole, the cells in view are merged into a call per kind, and the cells near enough to cast
@@ -43,7 +43,7 @@ namespace Layout
 		/// then what has no levels, drawn at every distance
 		private const int Passes = 4, Whole = 3;
 
-		private static readonly int AppearId = Shader.PropertyToID("_Appear");
+		private static readonly int ToAppearId = Shader.PropertyToID("_ToAppear");
 		private static readonly int LevelFadeId = Shader.PropertyToID("_LevelFade");
 
 		/// Those asked to draw this frame, which each camera then draws
@@ -99,7 +99,9 @@ namespace Layout
 		private readonly Matrix4x4[] buffer = new Matrix4x4[BatchSize];
 		private readonly Matrix4x4[] casting = new Matrix4x4[BatchSize];
 		private readonly Matrix4x4[] plain = new Matrix4x4[BatchSize];
-		private readonly Matrix4x4[] one = new Matrix4x4[1];
+		private readonly float[] castingLeft = new float[BatchSize];
+		private readonly float[] plainLeft = new float[BatchSize];
+		private readonly float[] bufferLeft = new float[BatchSize];
 		private readonly Plane[] planes = new Plane[6];
 		private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 		private readonly int layer;
@@ -422,22 +424,22 @@ namespace Layout
 					// (out of view too: its shadow may fall in it)
 					if (casts > 0 && Span(castBounds, bounds) > CastSpan)
 					{
-						Flush(kit, pass, solid, casting, casts);
+						Flush(kit, pass, solid, casting, castingLeft, casts);
 						casts = 0;
 					}
 					castBounds = casts == 0 ? bounds : Union(castBounds, bounds);
 					solid.worldBounds = castBounds;
-					casts = Gather(kit, pass, group, eye, solid, casting, casts);
+					casts = Gather(kit, pass, group, eye, solid, casting, castingLeft, casts);
 				}
 				else if (InView(centre, group.radius))
 				{
 					plainBounds = others == 0 ? bounds : Union(plainBounds, bounds);
 					unshadowed.worldBounds = plainBounds;
-					others = Gather(kit, pass, group, eye, unshadowed, plain, others);
+					others = Gather(kit, pass, group, eye, unshadowed, plain, plainLeft, others);
 				}
 			}
-			Flush(kit, pass, solid, casting, casts);
-			Flush(kit, pass, unshadowed, plain, others);
+			Flush(kit, pass, solid, casting, castingLeft, casts);
+			Flush(kit, pass, unshadowed, plain, plainLeft, others);
 		}
 
 		private bool InView(Vector3 centre, float radius)
@@ -464,9 +466,9 @@ namespace Layout
 			return Mathf.Max(size.x, Mathf.Max(size.y, size.z));
 		}
 
-		/// A cell's tiles added to the call being filled (worlds, count of them so far), drawing it whenever it is full; a tile
-		/// still dissolving in is drawn on its own. Returns the new count
-		private int Gather(Kit kit, int pass, Group group, Vector3 eye, RenderParams rp, Matrix4x4[] worlds, int count)
+		/// A cell's tiles added to the call being filled (worlds, and how much of each is still to dissolve in, lefts; count of
+		/// them so far), drawing it whenever it is full. Returns the new count
+		private int Gather(Kit kit, int pass, Group group, Vector3 eye, RenderParams rp, Matrix4x4[] worlds, float[] lefts, int count)
 		{
 			const float drawSq = DrawReach * DrawReach;
 			foreach (Placed tile in group.tiles)
@@ -477,28 +479,36 @@ namespace Layout
 					continue;
 				}
 				drawn++;
-				float appear = (Time.time - tile.born) / AppearSeconds;
-				if (appear < 1)
-				{
-					Fading(kit, pass, world, rp, appear);
-					continue;
-				}
-				worlds[count++] = world;
+				worlds[count] = world;
+				lefts[count++] = Mathf.Max(0, 1 - (Time.time - tile.born) / AppearSeconds);
 				if (count == BatchSize)
 				{
-					Flush(kit, pass, rp, worlds, count);
+					Flush(kit, pass, rp, worlds, lefts, count);
 					count = 0;
 				}
 			}
 			return count;
 		}
 
-		/// One batch of a kind's tiles in one pass: its meshes all at once, then each shared part's copies
-		private void Flush(Kit kit, int pass, RenderParams rp, Matrix4x4[] worlds, int count)
+		/// One batch of a kind's tiles in one pass: its meshes all at once, then each shared part's copies. While any of
+		/// them is still dissolving in, the batch takes a block giving each instance its own share
+		private void Flush(Kit kit, int pass, RenderParams rp, Matrix4x4[] worlds, float[] lefts, int count)
 		{
 			if (count == 0)
 			{
 				return;
+			}
+			bool fades = false;
+			for (int i = 0; i < count && !fades; i++)
+			{
+				fades = lefts[i] > 0;
+			}
+			if (fades)
+			{
+				block.Clear();
+				block.SetVector(LevelFadeId, kit.fadeAt[pass]);
+				block.SetFloatArray(ToAppearId, lefts);
+				rp.matProps = block;
 			}
 			foreach ((Mesh mesh, Material material) in kit.meshes[pass])
 			{
@@ -518,22 +528,32 @@ namespace Layout
 				{
 					if (filled > 0)
 					{
-						Graphics.RenderMeshInstanced(rp, current, 0, buffer, filled);
-						calls++;
+						Copies(rp, current, filled, fades);
 					}
 					current = mesh;
 					filled = 0;
 				}
 				for (int i = 0; i < count; i++)
 				{
-					buffer[filled++] = worlds[i] * local;
+					buffer[filled] = worlds[i] * local;
+					bufferLeft[filled++] = lefts[i];
 				}
 			}
 			if (filled > 0)
 			{
-				Graphics.RenderMeshInstanced(rp, current, 0, buffer, filled);
-				calls++;
+				Copies(rp, current, filled, fades);
 			}
+		}
+
+		/// One call of a shared part's copies, each with its tile's share still to dissolve in (the block is copied at each call)
+		private void Copies(RenderParams rp, Mesh mesh, int filled, bool fades)
+		{
+			if (fades)
+			{
+				block.SetFloatArray(ToAppearId, bufferLeft);
+			}
+			Graphics.RenderMeshInstanced(rp, mesh, 0, buffer, filled);
+			calls++;
 		}
 
 		/// The same call in a mesh's own material, where it has one
@@ -544,30 +564,6 @@ namespace Layout
 				rp.material = material;
 			}
 			return rp;
-		}
-
-		/// A tile still dissolving in, on its own: a property block would take its whole batch with it
-		private void Fading(Kit kit, int pass, Matrix4x4 world, RenderParams rp, float appear)
-		{
-			block.SetFloat(AppearId, appear);
-			block.SetVector(LevelFadeId, kit.fadeAt[pass]);
-			rp.matProps = block;
-			foreach ((Mesh mesh, Material material) in kit.meshes[pass])
-			{
-				one[0] = world;
-				Graphics.RenderMeshInstanced(With(rp, material), mesh, 0, one, 1);
-				calls++;
-			}
-			foreach ((Mesh[] passes, Matrix4x4 local) in kit.copies)
-			{
-				if (passes[pass] == null)
-				{
-					continue;
-				}
-				one[0] = world * local;
-				Graphics.RenderMeshInstanced(rp, passes[pass], 0, one, 1);
-				calls++;
-			}
 		}
 	}
 }

@@ -22,6 +22,25 @@ void AppearClip(float appear, float4 positionCS)
 	}
 }
 
+// How much of an instance has appeared, for instanced draws (LayoutTiles) that give each instance its own _ToAppear,
+// how much of it is still to dissolve in (0 when not given). Only the instanced variant has it: not a material property,
+// so the SRP Batcher's variants and every renderer drawn with them are as they were
+#if defined(UNITY_INSTANCING_ENABLED)
+UNITY_INSTANCING_BUFFER_START(LayoutInstances)
+	UNITY_DEFINE_INSTANCED_PROP(float, _ToAppear)
+UNITY_INSTANCING_BUFFER_END(LayoutInstances)
+
+float InstanceAppear(float appear)
+{
+	return min(appear, 1 - UNITY_ACCESS_INSTANCED_PROP(LayoutInstances, _ToAppear));
+}
+#else
+float InstanceAppear(float appear)
+{
+	return appear;
+}
+#endif
+
 // Levels of detail drawn instanced (LayoutTiles), each level a draw with its own _LevelFade, off while that is all zero:
 // the level fades in from .x to .y metres from the camera and out from .z to .w, an instance as one, by its origin.
 // Returns how much to keep, and 1 on the fading-in side, which takes the dither's complement, so that two neighbouring
