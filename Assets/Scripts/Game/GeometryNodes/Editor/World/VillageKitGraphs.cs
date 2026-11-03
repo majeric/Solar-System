@@ -14,7 +14,8 @@ namespace Heliopause.GeometryNodes.Editor
 	{
 		private static readonly Dictionary<string, Color> EarthColours = new Dictionary<string, Color>
 		{
-			{ "Cob", VillageGraphs.Cob }, { "Rose", VillageGraphs.CobRose }, { "Light", VillageGraphs.CobLight }, { "Lime", new Color(0.93f, 0.91f, 0.86f) },
+			{ "Light", VillageGraphs.CobLight }, { "Lime", new Color(0.93f, 0.91f, 0.86f) }, { "Terracotta", new Color(0.78f, 0.47f, 0.33f) },
+			{ "Umber", new Color(0.60f, 0.47f, 0.34f) }, { "Rose", new Color(0.86f, 0.62f, 0.54f) }, { "Peat", new Color(0.47f, 0.40f, 0.32f) },
 		};
 
 		[MenuItem("Tools/Geometry Nodes/Create Village Kit")]
@@ -55,7 +56,7 @@ namespace Heliopause.GeometryNodes.Editor
 				"Roof" => Group("Planted Roof").From(Footprint(), "Curve", "Footprint").Set("Height", VillageKit.ShellHeight).Set("Batter", 1.3f).Set("Seed", 1).Set("Color", colour),
 				"Glazing" => Group("Glazed Front").Set("Width", VillageKit.GlassWidth).Set("Height", VillageKit.GlassHeight).Set("Run", VillageKit.GlassHeight * 0.62f).Set("Bays", 3).Set("Color", colour),
 				"Entrance" => Group("Entrance").Set("Color", colour),
-				"Tower" => Group("Wind Tower").Set("Radius", VillageKit.TowerRadius).Set("Height", VillageKit.TowerHeight).Set("Color", colour),
+				"Tower" => Group("Wind Tower").Set("Radius", VillageKit.TowerRadius).Set("Height", VillageKit.TowerHeight).Set("Color", colour).Set("Segments", 14).Set("Rows", 3).Set("Holes", 5),
 				"Garden Wall" => Group("Garden Wall").Set("Length", VillageKit.WallLength).Set("Height", 0.6f).Set("Bow", 0.5f).Set("Color", colour),
 				"Pergola" => Group("Pergola").Set("Width", 2.8f).Set("Depth", 2.0f).Set("Height", 2.8f),
 				"Shade Sail" => Group("Shade Sail").Set("Width", 2.4f).Set("Depth", 2.6f).Set("Height", 2.8f),
@@ -82,44 +83,55 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string Shoot(string dir)
 		{
 			Directory.CreateDirectory(dir);
-			Mesh[][] meshes = Enumerable.Range(0, VillageKit.Names.Count).Select(i =>
+			GeometryOutput.MeshPart[][] meshes = Enumerable.Range(0, VillageKit.Names.Count).Select(i =>
 			{
 				GeometryOutput output = AssetDatabase.LoadAssetAtPath<GeometryGraph>(VillageKit.Path(i)).Build(new Dictionary<string, object>());
-				return output.Meshes.Select(m => m.Mesh).Concat(output.Parts.SelectMany(p => p.Meshes).Select(m => m.Mesh)).ToArray();
+				return output.Meshes.Concat(output.Parts.SelectMany(p => p.Meshes)).ToArray();
 			}).ToArray();
+			Material[] slots =
+			{
+				GeometryOutput.DefaultMaterial, AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"),
+				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
+			};
+			Dictionary<string, (float Warmth, float Wetness)> climates = new Dictionary<string, (float, float)>
+			{
+				{ "Dryfield", (0.8f, 0.2f) }, { "Saltmere", (0.6f, 0.7f) }, { "Thwaite", (0.9f, 0.9f) }, { "Carrowmoor", (0.4f, 0.5f) }, { "Appleforth", (0.5f, 0.5f) },
+				{ "Wintermarch", (0.15f, 0.4f) },
+			};
 			List<string> said = new List<string>();
 			foreach (string province in new[] { "Dryfield", "Saltmere", "Thwaite", "Carrowmoor", "Appleforth", "Wintermarch" })
 			{
 				foreach ((float width, float depth, int seed) in new[] { (14f, 12f, 1), (18f, 16f, 2), (16f, 20f, 3) })
 				{
 					List<TownPiece> pieces = new List<TownPiece>();
-					VillageComposer.Compose(province, width, depth, seed, pieces);
-					string line = FarmFormGraphs.Tile(dir, $"{province}-Earth-House-{width:0}x{depth:0}-s{seed}", width, depth, root => Place(root, pieces, meshes));
+					VillageComposer.Compose(province, width, depth, seed, climates[province].Warmth, climates[province].Wetness, pieces);
+					string line = FarmFormGraphs.Tile(dir, $"{province}-Earth-House-{width:0}x{depth:0}-s{seed}", width, depth, root => Place(root, pieces, meshes, slots));
 					said.Add($"{line}, {pieces.Count} pieces of {pieces.Select(p => p.Part).Distinct().Count()} parts");
 				}
 			}
 
 			for (int i = 0; i < VillageKit.Names.Count; i++)
 			{
-				said.Add($"part {VillageKit.Names[i]}: {meshes[i].Sum(m => m.triangles.Length / 3)} tris");
+				said.Add($"part {VillageKit.Names[i]}: {meshes[i].Sum(m => m.Mesh.triangles.Length / 3)} tris");
 			}
 
 			return string.Join("\n", said);
 		}
 
-		private static void Place(Transform root, List<TownPiece> pieces, Mesh[][] meshes)
+		private static void Place(Transform root, List<TownPiece> pieces, GeometryOutput.MeshPart[][] meshes, Material[] slots)
 		{
 			foreach (TownPiece piece in pieces)
 			{
-				foreach (Mesh mesh in meshes[piece.Part])
+				foreach (GeometryOutput.MeshPart part in meshes[piece.Part])
 				{
+					Mesh mesh = part.Mesh;
 					GameObject go = new GameObject(VillageKit.Names[piece.Part]);
 					go.transform.SetParent(root, false);
 					go.transform.localPosition = piece.At;
 					go.transform.localRotation = Quaternion.Euler(0, piece.Turn, 0);
 					go.transform.localScale = piece.Scale;
 					go.AddComponent<MeshFilter>().sharedMesh = mesh;
-					go.AddComponent<MeshRenderer>().sharedMaterial = GeometryOutput.DefaultMaterial;
+					go.AddComponent<MeshRenderer>().sharedMaterial = part.Material >= 0 && part.Material < slots.Length && slots[part.Material] ? slots[part.Material] : GeometryOutput.DefaultMaterial;
 				}
 			}
 		}

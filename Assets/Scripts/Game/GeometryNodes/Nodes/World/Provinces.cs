@@ -13,6 +13,9 @@ namespace Heliopause.GeometryNodes
 		/// Region 3's cuts: west of the first is Thwaite (tropical and wet), then Dryfield, Saltmere and Appleforth (degrees of longitude)
 		private const float ThwaiteTo = 35, DryfieldTo = 66, SaltmereTo = 90;
 
+		/// The six, in a fixed order, for storing a province as a number
+		public static readonly string[] Names = { "Dryfield", "Saltmere", "Thwaite", "Carrowmoor", "Appleforth", "Wintermarch" };
+
 		/// A place's province from its region and its direction from the planet's centre (a cell plan's seed); null for the ice caps
 		/// and the open sea
 		public static string Of(int region, Vector3 direction)

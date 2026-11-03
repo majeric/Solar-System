@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Shell Cob
+  m_Name: Shell Umber
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
   - id: 3
     type: Group/Node Group
     position: {x: 290, y: 0}
-    label: Shell Cob
+    label: Shell Umber
     settings: []
     defaults:
     - port: Graph
@@ -59,9 +59,9 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Color
       kind: 4
-      x: 0.84
-      y: 0.68
-      z: 0.46
+      x: 0.6
+      y: 0.47
+      z: 0.34
       w: 1
       s: 
       obj: {fileID: 0}

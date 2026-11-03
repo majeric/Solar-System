@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Garden Wall Cob
+  m_Name: Tower Peat
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
   - id: 3
     type: Group/Node Group
     position: {x: 0, y: 66}
-    label: Garden Wall Cob
+    label: Tower Peat
     settings: []
     defaults:
     - port: Graph
@@ -40,10 +40,10 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 11400000, guid: 2f924bd00e7c1214db8f9b18f0ecb30d, type: 2}
-    - port: Length
+      obj: {fileID: 11400000, guid: 5d79785554cd87444875be619408f19f, type: 2}
+    - port: Radius
       kind: 0
-      x: 4
+      x: 1.15
       y: 0
       z: 0
       w: 1
@@ -51,15 +51,7 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Height
       kind: 0
-      x: 0.6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Bow
-      kind: 0
-      x: 0.5
+      x: 5.5
       y: 0
       z: 0
       w: 1
@@ -67,9 +59,33 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Color
       kind: 4
-      x: 0.84
-      y: 0.68
-      z: 0.46
+      x: 0.47
+      y: 0.4
+      z: 0.32
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Segments
+      kind: 1
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rows
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Holes
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
       w: 1
       s: 
       obj: {fileID: 0}

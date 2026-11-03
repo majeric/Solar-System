@@ -85,6 +85,18 @@ namespace Layout
 		/// A bore is swept this many of the plan's points at a time (about 80 m), a mesh or two with few lamps on each
 		private const int BoreRunPoints = 8;
 
+		/// A kit part's graph, the town's or the village's
+		private static string PartGraph(int part, bool village) => village ? Heliopause.GeometryNodes.VillageKit.Graph(part) : Heliopause.GeometryNodes.TownKit.Parts[part].Graph;
+
+		/// The materials the buildings' graphs ask for by index: the default, the Landscape's plants and its earth (the village walls,
+		/// the field barn), as the Landscape scene draws them. Asked for once
+		private static Material[] BuildingMaterials => buildingMaterials ??= new[]
+		{
+			null, GameAssets.Load<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"), GameAssets.Load<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
+		};
+
+		private static Material[] buildingMaterials;
+
 		/// The town building being laid, as parts of the kit, and the box a building is walked into
 		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
 		private GameObject townSolid;
@@ -1493,13 +1505,16 @@ namespace Layout
 				Vector3 up = host.Surface.Up(at);
 				string label = $"{FeatureName(feature)} {f + 1}";
 				// A town building is a few dozen parts of the kit, each part's graph made once, like a tree's
-				if (feature.kind == CellFeatureKind.TownBuilding && Heliopause.GeometryNodes.TownForms.All[feature.species].Composed)
+				bool village = feature.kind == CellFeatureKind.VillageBuilding;
+				if (village || feature.kind == CellFeatureKind.TownBuilding && Heliopause.GeometryNodes.TownForms.All[feature.species].Composed)
 				{
 					townPieces.Clear();
-					float townHeight = Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
+					float townHeight = village
+						? Heliopause.GeometryNodes.VillageComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
+						: Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
 					foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 					{
-						string kitGraph = Heliopause.GeometryNodes.TownKit.Parts[piece.Part].Graph;
+						string kitGraph = PartGraph(piece.Part, village);
 						if (featureKits.ContainsKey(kitGraph))
 						{
 							continue;
@@ -1512,11 +1527,11 @@ namespace Layout
 							yield return FrameBudget.Wait;
 						}
 						part.Restart();
-						featureKits[kitGraph] = partJob != null && partJob.Result != null && partJob.Failure == null ? tiles.AddKit(kitGraph, GeometryOutput.From(partJob.Result), true) : -1;
+						featureKits[kitGraph] = partJob != null && partJob.Result != null && partJob.Failure == null ? tiles.AddKit(kitGraph, GeometryOutput.From(partJob.Result), true, BuildingMaterials) : -1;
 						yield return null;
 						part.Restart();
 					}
-					TownBuilding(cell, holder.transform, label, feature, townHeight, at, forward, up);
+					TownBuilding(cell, holder.transform, label, feature, townHeight, at, forward, up, village);
 					Spent(5);
 					yield return null;
 					part.Restart();
@@ -1540,7 +1555,8 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.CropPatch) : -1;
+					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.CropPatch,
+						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : null) : -1;
 					yield return null;
 					part.Restart();
 				}
@@ -1890,6 +1906,7 @@ namespace Layout
 				CellFeatureKind.FarmBuilding => feature.species > 0 ? Heliopause.GeometryNodes.FarmForms.All[feature.species - 1].Name : "Farm Building",
 				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
+				CellFeatureKind.VillageBuilding => "Earth House",
 				_ => "Signpost",
 			};
 		}
@@ -1959,13 +1976,13 @@ namespace Layout
 
 		/// A town building's parts, each one more of its kind in the tiles, with no dissolve (there are too many), and one box to walk
 		/// into. The pieces are those just composed
-		private void TownBuilding(int cell, Transform holder, string label, CellFeature feature, float height, Vector3 at, Vector3 forward, Vector3 up)
+		private void TownBuilding(int cell, Transform holder, string label, CellFeature feature, float height, Vector3 at, Vector3 forward, Vector3 up, bool village)
 		{
 			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
 			Matrix4x4 root = Matrix4x4.TRS(at, turned, Vector3.one);
 			foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 			{
-				if (featureKits.TryGetValue(Heliopause.GeometryNodes.TownKit.Parts[piece.Part].Graph, out int kit) && kit >= 0)
+				if (featureKits.TryGetValue(PartGraph(piece.Part, village), out int kit) && kit >= 0)
 				{
 					tiles.Add(cell, kit, root * piece.Local).born = float.NegativeInfinity;
 				}

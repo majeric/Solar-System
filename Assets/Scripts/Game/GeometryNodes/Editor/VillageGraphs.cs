@@ -302,10 +302,10 @@ namespace Heliopause.GeometryNodes.Editor
 		/// staggered rows round it (Rows on Revolve), a brass collar, rod, glass orb and spike on top
 		private static void WindTower(GraphBuilder b)
 		{
-			Inputs(b, ("Radius", 1.15f), ("Height", 5f), ("Color", Cob));
+			Inputs(b, ("Radius", 1.15f), ("Height", 5f), ("Color", Cob), ("Segments", 18), ("Rows", 3), ("Holes", 6));
 			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform").From(Text(b, Beehive()), "Curve", "Geometry").From(Vec(b, "Radius", "Height", 1f), "Vector", "Scale").Label("Beehive profile");
-			GraphBuilder.NodeRef body = Stucco(b, b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 18).From(profile, "Geometry", "Profile"), "Mesh", "Color");
-			GraphBuilder.NodeRef spots = b.Node("Point/Rows on Revolve").From(profile, "Geometry", "Profile").Set("Rows", 3).Set("Count", 6).Set("From", 0.15f).Set("To", 0.82f).Set("Offset", 0.03f);
+			GraphBuilder.NodeRef body = Stucco(b, b.Node("Mesh/Revolve").Setting("Axis", "Y").FromInput("Segments", "Segments").From(profile, "Geometry", "Profile"), "Mesh", "Color");
+			GraphBuilder.NodeRef spots = b.Node("Point/Rows on Revolve").From(profile, "Geometry", "Profile").FromInput("Rows", "Rows").FromInput("Holes", "Count").Set("From", 0.15f).Set("To", 0.82f).Set("Offset", 0.03f);
 			// Each hole a recess, not a flat patch: a hexagonal cob lip, bevelled, standing 8 cm proud round a dark
 			// hexagon set back at the wall's face, its inner walls in shade (a triangle turned six times: 36 triangles a
 			// hole, so 18 holes keep the house inside its 4000-triangle budget)

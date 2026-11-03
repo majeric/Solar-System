@@ -14,6 +14,10 @@ namespace Layout
 		/// buildings please"), so nothing is placed until they say so
 		private static readonly HashSet<int> PlanetTrial = new HashSet<int>();
 
+		/// The villages built so far, until Majeric has looked: village 64 (Dryfield), gentle ground three kilometres from the first farms
+		/// (Majeric, 2026-11-03: "Use this style of building in villages")
+		private static readonly HashSet<int> PlanetVillages = new HashSet<int> { 64 };
+
 		/// How far a building keeps from its plot's edges (m), and the ring from which a province's second form may stand
 		private const float Margin = 0.75f;
 		private const int OuterFrom = 2;
@@ -26,6 +30,11 @@ namespace Layout
 		/// The cell's buildings, among its features
 		public static void Gather(CellPlan plan)
 		{
+			if (plan.surface == SphereSurface.Instance && PlanetVillages.Contains(plan.settlement))
+			{
+				Village(plan);
+				return;
+			}
 			if (plan.surface != SphereSurface.Instance || !PlanetTrial.Contains(plan.settlement))
 			{
 				return;
@@ -46,6 +55,49 @@ namespace Layout
 						kind = CellFeatureKind.TownBuilding, at = centre, facing = Mathf.Atan2(front.y, front.x), species = (byte)form,
 						size = new Vector3(size.Width, size.Storeys, size.Depth), seed = (byte)((plan.cell + p) % 2),
 					});
+				}
+			}
+		}
+
+		/// A village's earth houses, one a plot, each filling the largest rectangle that stands inside it, facing the nearer way; the
+		/// province and the cell's climate go with it for the composer
+		private static void Village(CellPlan plan)
+		{
+			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			int index = System.Array.IndexOf(Provinces.Names, province);
+			if (index < 0)
+			{
+				return;
+			}
+			float warmth = plan.band switch
+			{
+				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 0.2f,
+				HumbleAbode.ClimateBand.Temperate => 0.5f,
+				_ => 0.8f,
+			};
+			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
+			for (int p = 0; p < plan.plots.Count; p++)
+			{
+				CellPlot plot = plan.plots[p];
+				WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out Vector2 centre, out float length, out float width);
+				Vector2 front = Front(plan, centre, new Vector2(-axis.y, axis.x));
+				for (float share = 0.95f; share > 0.6f; share -= 0.1f)
+				{
+					float hx = length * share / 2, hz = width * share / 2;
+					bool inside = true;
+					foreach ((float x, float z) in new[] { (-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz) })
+					{
+						inside &= WorldStreets.Inside(plot.corners, centre + axis * x + front * z);
+					}
+					if (inside && hx * 2 >= 11 && hz * 2 >= 9.5f)
+					{
+						plan.features.Add(new CellFeature
+						{
+							kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(front.y, front.x), species = (byte)index,
+							size = new Vector3(hx * 2, 1, hz * 2), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth, wetness = wetness,
+						});
+						break;
+					}
 				}
 			}
 		}

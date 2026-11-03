@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Glazing Cob
+  m_Name: Garden Wall Umber
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
   - id: 3
     type: Group/Node Group
     position: {x: 0, y: 66}
-    label: Glazing Cob
+    label: Garden Wall Umber
     settings: []
     defaults:
     - port: Graph
@@ -40,10 +40,10 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 11400000, guid: 183912cf6893acf4bbb04a01a5f13deb, type: 2}
-    - port: Width
+      obj: {fileID: 11400000, guid: 2f924bd00e7c1214db8f9b18f0ecb30d, type: 2}
+    - port: Length
       kind: 0
-      x: 3
+      x: 4
       y: 0
       z: 0
       w: 1
@@ -51,23 +51,15 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Height
       kind: 0
-      x: 2.88
+      x: 0.6
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: Run
+    - port: Bow
       kind: 0
-      x: 1.7856001
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Bays
-      kind: 1
-      x: 3
+      x: 0.5
       y: 0
       z: 0
       w: 1
@@ -75,9 +67,9 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Color
       kind: 4
-      x: 0.84
-      y: 0.68
-      z: 0.46
+      x: 0.6
+      y: 0.47
+      z: 0.34
       w: 1
       s: 
       obj: {fileID: 0}

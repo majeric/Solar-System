@@ -57,6 +57,11 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GeometryGraph Make(FarmForm form, bool save)
 		{
+			if (form.Source != null)
+			{
+				return Wrapped(form, save);
+			}
+
 			if (save)
 			{
 				CityGraphs.EnsureFolder(Path.GetDirectoryName(form.Path)?.Replace('\\', '/'));
@@ -66,6 +71,41 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder builder = GraphBuilder.New(form.Name);
 			builder.Graph.hideFlags = HideFlags.DontSave;
 			Form(builder, form);
+			return builder.Graph;
+		}
+
+		/// A Landscape graph made at unit size (its width 1), grown to the form's Width, its walls in the earth (material 2), with the
+		/// farm forms' inputs so it's placed as they are
+		private static GeometryGraph Wrapped(FarmForm form, bool save)
+		{
+			GeometryGraph source = AssetDatabase.LoadAssetAtPath<GeometryGraph>(form.Source);
+			void Build(GraphBuilder b)
+			{
+				foreach ((string name, ValueKind kind, string tip) in Inputs)
+				{
+					bool share = name is "Warmth" or "Wetness";
+					b.Parameter(name, kind, Default(form, name), name == "Seed" ? 0 : share ? 0 : 1, name == "Seed" ? 99 : share ? 1 : 60, true, tip);
+				}
+
+				bool barn = form.Name.Contains("Barn");
+				GraphBuilder.NodeRef made = b.Node("Group/Node Group").Set("Graph", source).Set("Colour", barn ? new Color(0.84f, 0.68f, 0.46f) : new Color(0.55f, 0.75f, 0.85f, 0)).Label(form.Name);
+				GraphBuilder.NodeRef slot = b.Node("Mesh/Set Material").Set("Material Index", barn ? 2 : 0).From(made, "Geometry", "Geometry");
+				// The unit graphs are this wide along x (the barn's vault overhangs its walls, the greenhouse's glass runs past its base)
+				GraphBuilder.NodeRef grow = b.Node("Utility/Math").Setting("Operation", "Divide").FromInput("Width", "A").Set("B", barn ? 1.04f : 1.2f).Label("Unit to metres");
+				GraphBuilder.NodeRef size = b.Node("Utility/Combine XYZ").From(grow, "Value", "X").From(grow, "Value", "Y").From(grow, "Value", "Z");
+				GraphBuilder.NodeRef grown = b.Node("Geometry/Transform").From(slot, "Geometry", "Geometry").From(size, "Vector", "Scale").Label("To the form's width");
+				b.Output(b.Node("Geometry/Box Collider").From(grown, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
+			}
+
+			if (save)
+			{
+				CityGraphs.EnsureFolder(Path.GetDirectoryName(form.Path)?.Replace('\\', '/'));
+				return GeometryNodesExamples.CreateGraphAt(form.Path, Build);
+			}
+
+			GraphBuilder builder = GraphBuilder.New(form.Name);
+			builder.Graph.hideFlags = HideFlags.DontSave;
+			Build(builder);
 			return builder.Graph;
 		}
 

@@ -15,6 +15,9 @@ public class GameAssetsBuildStep : IPreprocessBuildWithReport, IPostprocessBuild
 	private const string LayoutFolder = "Assets/Generated/Layout";
 	private const string RailFolder = "Assets/GeometryNodes/World/Rail";
 
+	/// The Landscape scene's materials, the earth and plants the village and farm buildings are drawn in
+	private const string LandscapeMaterials = "Assets/GeometryNodes/Landscape/Terrain";
+
 	/// After GeometryBakeBuildStep
 	public int callbackOrder => 10;
 
@@ -56,7 +59,7 @@ public class GameAssetsBuildStep : IPreprocessBuildWithReport, IPostprocessBuild
 	{
 		string[] graphs = AssetDatabase.FindAssets("t:GeometryGraph", new[] { "Assets/GeometryNodes", "Assets/Resources/HumbleAbode/Ruins" })
 			.Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("/Examples/")).ToArray();
-		string[] materials = AssetDatabase.FindAssets("t:Material", new[] { RailFolder }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+		string[] materials = AssetDatabase.FindAssets("t:Material", new[] { RailFolder, LandscapeMaterials }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
 		List<string> paths = graphs.Concat(materials).Distinct().OrderBy(p => p, System.StringComparer.Ordinal).ToList();
 
 		List<string> missing = World.KitCatalogue.All.Where(k => k.Source == World.KitSource.GraphAsset && !paths.Contains(k.Path)).Select(k => k.Path).ToList();

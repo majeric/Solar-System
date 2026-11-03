@@ -75,9 +75,9 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Color
       kind: 4
-      x: 0.82
+      x: 0.86
       y: 0.62
-      z: 0.46
+      z: 0.54
       w: 1
       s: 
       obj: {fileID: 0}

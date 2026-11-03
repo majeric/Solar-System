@@ -65,6 +65,30 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    - port: Segments
+      kind: 1
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rows
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Holes
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
     debugView: 0
   links:
   - fromNode: 3

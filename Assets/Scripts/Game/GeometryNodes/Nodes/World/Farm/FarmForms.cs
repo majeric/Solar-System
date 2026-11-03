@@ -14,6 +14,9 @@ namespace Heliopause.GeometryNodes
 	public sealed class FarmForm
 	{
 		public string Province, Name, Node;
+
+		/// A graph it wraps instead of a node of its own (the Landscape's), scaled to Width
+		public string Source;
 		public FarmRole Role;
 		public float Width, Depth;
 		public int Storeys;
@@ -50,7 +53,14 @@ namespace Heliopause.GeometryNodes
 			new() { Province = "Wintermarch", Role = FarmRole.Farmhouse, Name = "Burstabaer", Node = "World/Burstabaer", Width = 18, Depth = 11, Storeys = 1 },
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Turf Byre", Node = "World/Turf Byre", Width = 11, Depth = 11, Storeys = 1 },
 			new() { Province = "Wintermarch", Role = FarmRole.Working, Name = "Njalla", Node = "World/Njalla", Width = 5, Depth = 5, Storeys = 1 },
+
+			// Every province's (Majeric, 2026-11-03): the Landscape scene's Farmland barn and greenhouse, at farm size
+			new() { Province = Anywhere, Role = FarmRole.Working, Name = "Field Barn", Source = "Assets/GeometryNodes/Landscape/Graphs/Barn.asset", Width = 12, Depth = 7.2f, Storeys = 1 },
+			new() { Province = Anywhere, Role = FarmRole.Working, Name = "Field Greenhouse", Source = "Assets/GeometryNodes/Landscape/Graphs/Greenhouse.asset", Width = 14.4f, Depth = 6, Storeys = 1 },
 		};
+
+		/// The province of the buildings every province has
+		public const string Anywhere = "Every";
 
 		/// What suits Fair Weather's brief among the forms: white walls, curves and planted roofs, no timber, thatch or tar. Not
 		/// tuned for the ring yet
@@ -83,7 +93,7 @@ namespace Heliopause.GeometryNodes
 			List<FarmForm> found = new List<FarmForm>();
 			foreach (FarmForm form in All)
 			{
-				if (form.Province == province && form.Role == role)
+				if ((form.Province == province || form.Province == Anywhere && province != null) && form.Role == role)
 				{
 					found.Add(form);
 				}

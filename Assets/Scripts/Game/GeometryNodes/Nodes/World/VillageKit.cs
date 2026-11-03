@@ -15,8 +15,9 @@ namespace Heliopause.GeometryNodes
 		/// width and height, the tower's radius and height, the garden wall's length (m)
 		public const float ShellWidth = 8, ShellDepth = 6, ShellHeight = 3.6f, GlassWidth = 3, GlassHeight = 2.88f, TowerRadius = 1.15f, TowerHeight = 5.5f, WallLength = 4;
 
-		/// The earths: the scene's two and a lighter, and a limewashed white
-		public static readonly string[] Earths = { "Cob", "Rose", "Light", "Lime" };
+		/// The earths, one a province, far enough apart to read as six regions: the Landscape's light cob, a limewash, a terracotta, an
+		/// umber, a rose and a dark peat
+		public static readonly string[] Earths = { "Light", "Lime", "Terracotta", "Umber", "Rose", "Peat" };
 
 		/// The parts made in every earth
 		public static readonly string[] Earthen = { "Shell", "Roof", "Glazing", "Entrance", "Tower", "Garden Wall" };
@@ -80,18 +81,18 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// Dryfield, light earth, little glass, a tall wind tower always, shade everywhere; Saltmere limewashed, more glass, a short
-		/// tower or none, water barrels; Thwaite rose earth under deep planting and pergolas; Carrowmoor plain cob on a high stone
-		/// plinth, small glass, a middling tower, no sail; Appleforth rose earth, gardens and pergolas; Wintermarch cob banked into
-		/// the ground on the north, all its glass to the sun, no shade, a short chimney of a tower
+		/// tower or none, water barrels; Thwaite terracotta under deep planting and pergolas; Carrowmoor umber on a high stone
+		/// plinth, small glass, a middling tower, no sail; Appleforth rose earth, gardens and pergolas; Wintermarch dark peat banked
+		/// into the ground, all its glass to the sun, no shade, a short chimney of a tower
 		public static VillageStyle Of(string province) => province switch
 		{
 			"Dryfield" => new VillageStyle("Light", 0, 2, 1, 1.6f, 0.9f, 0.7f, 0.5f, 0.6f, false),
 			"Saltmere" => new VillageStyle("Lime", 4, 5, 0.4f, 0.8f, 0.4f, 0.2f, 0.4f, 0.5f, false),
-			"Thwaite" => new VillageStyle("Rose", 2, 4, 0.6f, 1.1f, 1, 0.5f, 0.9f, 0.3f, false),
-			"Carrowmoor" => new VillageStyle("Cob", 1, 3, 0.8f, 1.2f, 0.3f, 0, 0.5f, 0.4f, false),
+			"Thwaite" => new VillageStyle("Terracotta", 2, 4, 0.6f, 1.1f, 1, 0.5f, 0.9f, 0.3f, false),
+			"Carrowmoor" => new VillageStyle("Umber", 1, 3, 0.8f, 1.2f, 0.3f, 0, 0.5f, 0.4f, false),
 			"Appleforth" => new VillageStyle("Rose", 3, 4, 0.5f, 1, 0.9f, 0.3f, 1, 0.5f, false),
-			"Wintermarch" => new VillageStyle("Cob", 5, 5, 0.7f, 0.6f, 0, 0, 0.3f, 0.7f, true),
-			_ => new VillageStyle("Cob", 3, 4, 0.7f, 1.2f, 0.7f, 0.5f, 0.5f, 0.6f, false),
+			"Wintermarch" => new VillageStyle("Peat", 5, 5, 0.7f, 0.6f, 0, 0, 0.3f, 0.7f, true),
+			_ => new VillageStyle("Light", 3, 4, 0.7f, 1.2f, 0.7f, 0.5f, 0.5f, 0.6f, false),
 		};
 	}
 
@@ -104,9 +105,12 @@ namespace Heliopause.GeometryNodes
 	{
 		private const float Exponent = 2.6f, Batter = 1.3f, BatterAtGlassTop = 0.527f;
 
-		public static float Compose(string province, float width, float depth, int seed, List<TownPiece> into)
+		/// Warmth and Wetness (0 to 1, the place's climate, as the farm buildings take it) modify the province's way: heat raises the
+		/// tower and the shade and takes glass away, cold the reverse; wet ground lifts the house on its plinth and adds a barrel
+		public static float Compose(string province, float width, float depth, int seed, float warmth, float wetness, List<TownPiece> into)
 		{
 			VillageStyle style = VillageStyle.Of(province);
+			float heat = Mathf.Clamp01(warmth) - 0.5f, wet = Mathf.Clamp01(wetness);
 			float R(int salt) => FormKitB.Hash(seed, 900 + salt);
 			int side = R(1) < 0.5f ? -1 : 1;
 			float w = Mathf.Min(width - 3.6f, Mathf.Lerp(7, 9.2f, R(3)));
@@ -120,8 +124,8 @@ namespace Heliopause.GeometryNodes
 			float houseZ = (d - depth) / 2 + 0.7f;
 			string earth = style.Earth;
 			int Part(string name) => VillageKit.Of($"{name} {earth}");
-			into.Add(new TownPiece(VillageKit.Of("Stone Plinth"), new Vector3(0, style.Berm || province == "Carrowmoor" ? 0.35f : 0.12f, houseZ), 0, new Vector3(w / VillageKit.ShellWidth, 1, d / VillageKit.ShellDepth)));
-			float lift = province == "Carrowmoor" ? 0.3f : 0;
+			float lift = (province == "Carrowmoor" ? 0.3f : 0) + Mathf.Max(0, wet - 0.5f) * 0.8f;
+			into.Add(new TownPiece(VillageKit.Of("Stone Plinth"), new Vector3(0, Mathf.Max(lift, 0.12f), houseZ), 0, new Vector3(w / VillageKit.ShellWidth, 1, d / VillageKit.ShellDepth)));
 
 			// The plan: a shell alone, an annex beside it, or a second in a line behind
 			float plan = R(2);
@@ -139,7 +143,7 @@ namespace Heliopause.GeometryNodes
 
 			// The glass on one side of the front, the door on the other, each where the shell's front reaches at that x
 			float halfW = w / 2, halfD = d / 2;
-			int bays = Mathf.RoundToInt(Mathf.Lerp(style.GlassMin, style.GlassMax, R(7)));
+			int bays = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(style.GlassMin, style.GlassMax, R(7)) - heat * 3), 0, 5);
 			if (bays > 0)
 			{
 				float glassW = Mathf.Min(bays * 0.95f, w * 0.45f);
@@ -152,7 +156,7 @@ namespace Heliopause.GeometryNodes
 			float doorX = -w * 0.22f * side;
 			float doorZ = houseZ + Front(doorX, halfW) * halfD + 0.2f;
 			into.Add(new TownPiece(Part("Entrance"), new Vector3(doorX, lift, doorZ), 0, Vector3.one));
-			if (R(11) < style.PergolaShare)
+			if (R(11) < style.PergolaShare + heat * 0.6f)
 			{
 				into.Add(new TownPiece(VillageKit.Of("Pergola"), new Vector3(doorX, 0, doorZ + 1), 0, Vector3.one));
 			}
@@ -160,10 +164,10 @@ namespace Heliopause.GeometryNodes
 			// The wind tower at a back shoulder, the house's hero piece; the solar panel on the other
 			int towerSide = R(17) < 0.5f ? -1 : 1;
 			float top = h + lift;
-			if (R(12) < style.TowerShare)
+			if (R(12) < style.TowerShare + heat * 0.8f)
 			{
 				float radius = Mathf.Lerp(1.05f, 1.3f, R(10));
-				float height = h + Mathf.Lerp(1.3f, 2.1f, R(9)) * style.TowerTall + lift;
+				float height = h + Mathf.Lerp(1.3f, 2.1f, R(9)) * style.TowerTall * (1 + heat * 0.6f) + lift;
 				into.Add(new TownPiece(Part("Tower"), new Vector3(halfW * 0.78f * towerSide, 0, houseZ - halfD * 0.35f), 0,
 					new Vector3(radius / VillageKit.TowerRadius, height / VillageKit.TowerHeight, radius / VillageKit.TowerRadius)));
 				top = Mathf.Max(top, height + radius * 1.6f);
@@ -191,7 +195,11 @@ namespace Heliopause.GeometryNodes
 			}
 
 			into.Add(new TownPiece(VillageKit.Of("Water Barrel"), new Vector3(doorX - side * 1.3f, 0, doorZ - 0.25f), 0, Vector3.one));
-			if (R(16) < style.SailShare && width / 2 - halfW > 1.2f)
+			if (wet > 0.6f)
+			{
+				into.Add(new TownPiece(VillageKit.Of("Water Barrel"), new Vector3(doorX - side * 2.1f, 0, doorZ - 0.45f), 0, Vector3.one));
+			}
+			if (R(16) < style.SailShare + heat * 0.6f && width / 2 - halfW > 1.2f)
 			{
 				into.Add(new TownPiece(VillageKit.Of("Shade Sail"), new Vector3((halfW - 0.75f) * -side, 0, houseZ + 0.2f), side > 0 ? 180 : 0,
 					new Vector3((width / 2 - halfW + 0.35f) / 2.4f, 1, 1)));

@@ -29,7 +29,8 @@ namespace Layout
 
 		private class Kit
 		{
-			public readonly List<Mesh> meshes = new List<Mesh>();
+			/// Each mesh with its material, or null for the default (the lanes' trees, the tiles, the town kit)
+			public readonly List<(Mesh mesh, Material material)> meshes = new List<(Mesh, Material)>();
 			public readonly List<(Mesh mesh, Matrix4x4 local)> copies = new List<(Mesh, Matrix4x4)>();
 			public GameObject colliders;
 			public bool shadows = true;
@@ -83,26 +84,27 @@ namespace Layout
 			}
 		}
 
-		/// A new kind from a graph's output, for things first wanted while the game runs; returns its number
-		public int AddKit(string name, GeometryOutput output, bool shadows)
+		/// A new kind from a graph's output, for things first wanted while the game runs; returns its number. Slots gives a material to
+		/// each of the output's material indices (the Landscape's earth for a village's walls, say); without it, all draw in the default
+		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null)
 		{
 			Kit kit = new Kit { shadows = shadows };
-			Fill(kit, name, output);
+			Fill(kit, name, output, slots);
 			kits.Add(kit);
 			placed.Add(new List<Placed>());
 			return kits.Count - 1;
 		}
 
-		private void Fill(Kit kit, string name, GeometryOutput output)
+		private void Fill(Kit kit, string name, GeometryOutput output, Material[] slots = null)
 		{
-			AddMeshes(kit, output.Meshes);
+			AddMeshes(kit, output.Meshes, slots);
 			foreach ((string _, List<GeometryOutput.MeshPart> meshes) in output.Parts)
 			{
-				AddMeshes(kit, meshes);
+				AddMeshes(kit, meshes, slots);
 			}
 			foreach ((string _, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in output.Objects)
 			{
-				AddMeshes(kit, meshes);
+				AddMeshes(kit, meshes, slots);
 			}
 			foreach (GeometryOutput.Instance copy in output.Instances)
 			{
@@ -125,13 +127,13 @@ namespace Layout
 		}
 
 		/// The near level only: the further levels of a graph that has them would draw on top of it
-		private static void AddMeshes(Kit kit, List<GeometryOutput.MeshPart> parts)
+		private static void AddMeshes(Kit kit, List<GeometryOutput.MeshPart> parts, Material[] slots)
 		{
 			foreach (GeometryOutput.MeshPart part in parts)
 			{
 				if (part.Level == 0)
 				{
-					kit.meshes.Add(part.Mesh);
+					kit.meshes.Add((part.Mesh, slots != null && part.Material >= 0 && part.Material < slots.Length ? slots[part.Material] : null));
 				}
 			}
 		}
@@ -254,9 +256,9 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (Mesh mesh in kit.meshes)
+			foreach ((Mesh mesh, Material material) in kit.meshes)
 			{
-				Graphics.RenderMeshInstanced(rp, mesh, 0, worlds, count);
+				Graphics.RenderMeshInstanced(With(rp, material), mesh, 0, worlds, count);
 				DrawCalls++;
 			}
 			int filled = 0;
@@ -286,14 +288,24 @@ namespace Layout
 		}
 
 		/// A tile still dissolving in, on its own: a property block would take its whole batch with it
+		/// The same call in a mesh's own material, where it has one
+		private static RenderParams With(RenderParams rp, Material material)
+		{
+			if (material)
+			{
+				rp.material = material;
+			}
+			return rp;
+		}
+
 		private void Fading(Kit kit, Matrix4x4 world, RenderParams rp, float appear)
 		{
 			block.SetFloat(AppearId, appear);
 			rp.matProps = block;
-			foreach (Mesh mesh in kit.meshes)
+			foreach ((Mesh mesh, Material material) in kit.meshes)
 			{
 				one[0] = world;
-				Graphics.RenderMeshInstanced(rp, mesh, 0, one, 1);
+				Graphics.RenderMeshInstanced(With(rp, material), mesh, 0, one, 1);
 				DrawCalls++;
 			}
 			foreach ((Mesh mesh, Matrix4x4 local) in kit.copies)
