@@ -10,9 +10,9 @@ namespace Layout
 	/// settlement of its is listed
 	public static class TownPlanner
 	{
-		/// The settlements built so far, until Majeric has looked: town 28 (Saltmere) and town 31 (Dryfield), gentle ground, either
-		/// side of the 66 degree province border and near the first farms
-		private static readonly HashSet<int> PlanetTrial = new HashSet<int> { 28, 31 };
+		/// The settlements built so far: none. Majeric had towns 28 and 31 taken out again (2026-11-03: "Can you remove those modern
+		/// buildings please"), so nothing is placed until they say so
+		private static readonly HashSet<int> PlanetTrial = new HashSet<int>();
 
 		/// How far a building keeps from its plot's edges (m), and the ring from which a province's second form may stand
 		private const float Margin = 0.75f;
