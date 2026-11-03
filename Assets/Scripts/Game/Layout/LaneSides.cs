@@ -31,6 +31,9 @@ namespace Layout
 
 		/// A village's earth house on its plot (TownPlanner, VillageComposer): species is its province's number in Provinces.Names
 		VillageBuilding,
+
+		/// An ancient site (AncientSites): species is its AncientForm, seed its own
+		AncientSite,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it

@@ -752,6 +752,7 @@ namespace Layout
 			EnergyGardens.Gather(plan);
 			FarmPlanner.Gather(plan, source);
 			TownPlanner.Gather(plan);
+			AncientSites.Gather(plan);
 			ISurface surface = plan.surface;
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
@@ -1640,7 +1641,8 @@ namespace Layout
 				{
 					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
 					{
-						featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species) : FeatureGraph(graphName);
+						featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species)
+							: feature.kind == CellFeatureKind.AncientSite ? GameAssets.Load<GeometryGraph>(graphName) : FeatureGraph(graphName);
 					}
 					lastStep = $"cell {cell}, starting {key}'s job";
 					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
@@ -1652,7 +1654,7 @@ namespace Layout
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
 					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
-						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
+						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite ? BuildingMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
 						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss) : -1;
 					yield return null;
 					part.Restart();
@@ -1967,8 +1969,14 @@ namespace Layout
 				CellFeatureKind.FarmBuilding => FarmPlanner.BuildingGraph(feature.species),
 				CellFeatureKind.CropPatch => FarmPlanner.CropGraph((FieldCrop)feature.species),
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Graph,
+				CellFeatureKind.AncientSite => AncientSites.GraphPath((AncientForm)feature.species),
 				_ => "Props/Fingerpost",
 			};
+			if (feature.kind == CellFeatureKind.AncientSite)
+			{
+				variant = feature.seed;
+				return $"{graphName} {variant}";
+			}
 			if (feature.kind == CellFeatureKind.TownBuilding)
 			{
 				variant = feature.seed;
@@ -2004,6 +2012,7 @@ namespace Layout
 				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
 				CellFeatureKind.VillageBuilding => "Earth House",
+				CellFeatureKind.AncientSite => AncientSites.Name((AncientForm)feature.species),
 				_ => "Signpost",
 			};
 		}
@@ -2014,6 +2023,10 @@ namespace Layout
 		/// A feature graph's inputs: a ground array is a roof array's graph over a wider patch
 		private static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)
 		{
+			if (feature.kind == CellFeatureKind.AncientSite)
+			{
+				return AncientSites.Inputs((AncientForm)feature.species, variant + 1);
+			}
 			Dictionary<string, object> inputs = new Dictionary<string, object>();
 			if (feature.kind != CellFeatureKind.SolarStem && !Moves(feature.kind))
 			{

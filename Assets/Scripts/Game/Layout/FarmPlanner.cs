@@ -297,7 +297,7 @@ namespace Layout
 		private static string Body(ISurface surface) => surface == SphereSurface.Instance ? "Humble Abode" : "Fair Weather";
 
 		/// The natural ground, read the first time a farm wants it, to choose its spot and follow its slope
-		private static WorldHeights HeightsFor(ISurface surface)
+		internal static WorldHeights HeightsFor(ISurface surface)
 		{
 			string body = Body(surface);
 			lock (RulesLock)

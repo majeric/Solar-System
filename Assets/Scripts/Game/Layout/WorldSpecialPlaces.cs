@@ -107,7 +107,7 @@ namespace Layout
 		public static bool IsAncient(SpecialKind kind) => kind >= SpecialKind.Ruin;
 
 		public static WorldSpecialPlaces Find(WorldCells cells, WorldShore shore, WorldRivers rivers, WorldRegions regions, WorldSettlements settlements,
-			WorldRoutes routes, WorldLandUse landUse, WorldCover cover, SpecialPlaceSettings settings)
+			WorldRoutes routes, WorldLandUse landUse, WorldCover cover, SpecialPlaceSettings settings, System.Func<int, bool> sound = null)
 		{
 			List<SpecialPlace> places = new List<SpecialPlace>();
 			List<Vector3> kept = new List<Vector3>();
@@ -193,7 +193,8 @@ namespace Layout
 				List<(float score, int cell)> wild = new List<(float, int)>();
 				for (int c = 0; c < count; c++)
 				{
-					if (regions.Region[c] == province && Untended(landUse.Uses[c]) && !float.IsPositiveInfinity(landUse.Reach[c]))
+					// (sound: where a site can stand, on dry ground not too steep for its pad; AncientSites.Sound)
+					if (regions.Region[c] == province && Untended(landUse.Uses[c]) && !float.IsPositiveInfinity(landUse.Reach[c]) && (sound == null || sound(c)))
 					{
 						wild.Add((Mathf.Min(landUse.Reach[c], 4) * (0.5f + chance[c]), c));
 					}

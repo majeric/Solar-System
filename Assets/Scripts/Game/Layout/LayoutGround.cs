@@ -127,7 +127,10 @@ namespace Layout
 			if (System.IO.File.Exists(packPath))
 			{
 				using CellPack.Reader reader = new CellPack.Reader(packPath, cells.Surface);
-				foreach (PadEdit pad in FarmPlanner.YardPads(reader, cells.Surface, edits.Settings.PadFlat))
+				// (the farmyards and the ancient sites, planned as the game reads their cells)
+				List<PadEdit> planned = FarmPlanner.YardPads(reader, cells.Surface, edits.Settings.PadFlat);
+				planned.AddRange(AncientSites.Pads(reader, cells.Surface, bodyName));
+				foreach (PadEdit pad in planned)
 				{
 					foreach (int c in WorldGroundEdits.Reached(cells, pad.centre, pad.centre, pad.radius))
 					{

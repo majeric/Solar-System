@@ -25,10 +25,13 @@ namespace Layout
 			{
 				return "Make every layer up to the woods and wild first";
 			}
-			WorldSpecialPlaces special = WorldSpecialPlaces.Find(cells, shore, rivers, regions, settlements, routes, landUse, cover, settings);
+			// The ancient sites only where their pads can stand: on dry ground, not too steep
+			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
+			System.Func<int, bool> sound = heights != null ? c => AncientSites.Sound(heights.HeightAt, cells.Surface, cells.Seeds[c], shore.Settings.SeaLevel) : null;
+			WorldSpecialPlaces special = WorldSpecialPlaces.Find(cells, shore, rivers, regions, settlements, routes, landUse, cover, settings, sound);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), special.ToBytes());
 			long found = timer.ElapsedMilliseconds;
-			Texture2D map = LayoutPictures.SpecialPlacesMap(WorldHeightsBaker.Load(bodyName), cells, shore, landUse, cover, special, 4096);
+			Texture2D map = LayoutPictures.SpecialPlacesMap(heights, cells, shore, landUse, cover, special, 4096);
 			System.IO.File.WriteAllBytes(MapPathFor(bodyName), map.EncodeToPNG());
 			Object.DestroyImmediate(map);
 			return $"{bodyName}: {Summary(special)}; found in {found} ms, mapped in {timer.ElapsedMilliseconds - found} ms";
