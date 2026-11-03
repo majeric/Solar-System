@@ -149,6 +149,18 @@ public class GameSetUp : MonoBehaviour
 			MorningAt(SpaceElevator.Instance.Body, SpaceElevator.Instance.Radial);
 		}
 
+		// The astronaut first: a pad's ground is looked for clear of anything standing on it, so with a craft already down
+		// on the astronaut's pad there was none, and the astronaut was left wherever the scene had them (Majeric, 2026-11-03)
+		bool placed = false;
+		for (float wait = 0; wait < PadWait && !(placed = atSite ? TestSites.Place(places.astronautSite, false) : TestSites.PutAstronautOnPad(places.AstronautPad)); wait += PadAsk)
+		{
+			yield return new WaitForSeconds(PadAsk);
+		}
+		if (!placed)
+		{
+			Debug.LogWarning($"Start Places: the astronaut couldn't be placed ({TestSites.Report})");
+		}
+
 		for (float wait = 0; wait < PadWait && !TestSites.PutOnPad(ship, places.ship); wait += PadAsk)
 		{
 			yield return new WaitForSeconds(PadAsk);
@@ -176,11 +188,6 @@ public class GameSetUp : MonoBehaviour
 			{
 				Debug.LogWarning($"Start Places: {TestSites.Report}; the shuttle stays out of the world");
 			}
-		}
-
-		for (float wait = 0; wait < PadWait && !(atSite ? TestSites.Place(places.astronautSite, false) : TestSites.PutAstronautOnPad(places.AstronautPad)); wait += PadAsk)
-		{
-			yield return new WaitForSeconds(PadAsk);
 		}
 
 		// The shuttle's iris opens once it's down, as the jalopy's door is open (taking off shuts it: ShipFlight)
