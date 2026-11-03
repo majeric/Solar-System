@@ -12,7 +12,8 @@ A graph that takes a plot (a Region input) is given one: its own size where Town
 one that takes a Footprint is given an 8 x 6 m rectangle. Their rows say so in the input column ("plot 24x20", "footprint 8x6").
 
 The report is Temp/manifold-report-<name>.tsv: a row a graph (mesh "all", everything it builds) and a row a mesh it makes (by material,
-by named part, each named object as "object <name>", each instanced shape once as "instance <placement>"),
+by named part, each named object as "object <name>", each instanced shape once as "instance <placement>"; a row that is one map tile of a
+mesh cut into tiles says so, as its cut seams read as open edges the whole mesh doesn't have),
 with triangles, shells, open, non-manifold and flipped edges, zero-area faces, stray vertices, inside-out shells, manifold (yes, no,
 or empty: it built nothing), seconds, any error, the input it was given, and "plant" on a plant's rows (a part, object or placement named
 after a graph under Trees, Bushes or Wild). It prints the totals.
@@ -85,7 +86,7 @@ step = () => {
 			foreach (var inst in output.Instances) { foreach (var m in new[] { inst.Mesh, inst.Middle, inst.Far }) { if (m != null && !UnityEditor.AssetDatabase.Contains(m) && !made.Contains(m)) { made.Add(m); } } }
 			double s = (System.DateTime.Now - t0).TotalSeconds;
 			sb.Append(Row(path, "all", GeometryNodes.Editor.ManifoldCheck.Check(output, skip), s, null));
-			foreach (var (name, list) in lists) { bool p = plant(name); if (p && noPlants) { continue; } foreach (var m in list) { if (m.Level == 0) { sb.Append(Row(path, (name == "" ? "" : name + " ") + "material " + m.Material, GeometryNodes.Editor.ManifoldCheck.Check(new[] { m.Mesh }), 0, null, p)); } } }
+			foreach (var (name, list) in lists) { bool p = plant(name); if (p && noPlants) { continue; } foreach (var m in list) { if (m.Level == 0) { sb.Append(Row(path, (name == "" ? "" : name + " ") + "material " + m.Material + (string.IsNullOrEmpty(m.Tile) ? "" : $" tile {m.Tile} (a cut piece: its seams read open)"), GeometryNodes.Editor.ManifoldCheck.Check(new[] { m.Mesh }), 0, null, p)); } } }
 			foreach (var (name, meshes) in pieces) { if (name != "") { sb.Append(Row(path, name, GeometryNodes.Editor.ManifoldCheck.Check(meshes), 0, null, plant(name.Substring(name.IndexOf(' ') + 1)))); } }
 		} catch (System.Exception e) { sb.Append(Row(path, "all", default, (System.DateTime.Now - t0).TotalSeconds, e.GetType().Name + ": " + e.Message.Replace("\t", " ").Replace("\n", " "))); }
 		foreach (var m in made) { UnityEngine.Object.DestroyImmediate(m); }
