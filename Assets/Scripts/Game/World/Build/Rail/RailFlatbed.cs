@@ -7,7 +7,7 @@ namespace World
 	/// 'car' that it's a single player that I can spawn for debugging purposes to follow a track"). F10 puts it on the
 	/// nearest track with the astronaut seated, facing the way they look; F10 again takes it away. W speeds up, S slows down
 	/// and backs, Space stops; it follows its line, turnouts and all, and stops at the line's ends. F stands up on the deck,
-	/// and sits down again. On in the editor and with the debug tools on, as F7 is.
+	/// and sits down again. Its head and tail lamps come on at dusk. On in the editor and with the debug tools on, as F7 is.
 	///
 	/// It rides as a train's car does (RailTrain): a kinematic rigidbody the astronaut takes as ground, moved each physics
 	/// step to its place on the line, on two bogies, carried by the planet's end-of-step pose
@@ -27,6 +27,12 @@ namespace World
 		/// height (m: its top where the train's floor is, over the top of the ballast)
 		private const float Bogie = 2, EndMargin = 4, DeckHalfWidth = 1.4f, DeckHalfLength = 3, DeckTop = 0.95f, DeckDepth = 0.35f;
 
+		/// The headlamps' reach (m), cone (degrees) and brightness, set as the flashlight's are; the tail lamps' reach and
+		/// brightness; and how long the lamps take to come on at dusk (s)
+		private const float HeadRange = 60, HeadAngle = 50, HeadIntensity = 2, TailRange = 4, TailIntensity = 1, DuskSeconds = 2.5f;
+
+		private static readonly Color HeadColour = new Color(1, 0.93f, 0.78f), TailColour = new Color(1, 0.08f, 0.04f);
+
 		private static RailFlatbed _flatbed;
 		private static string _message;
 		private static float _messageUntil;
@@ -39,6 +45,11 @@ namespace World
 		private RailSeat _seat;
 		private float _s, _speed;
 		private bool _placed;
+
+		/// The lamps, their lenses' own materials, and how far on they are (0 by day, 1 by night)
+		private Light[] _lamps;
+		private Material _headLens, _tailLens;
+		private float _lit, _litVelocity;
 
 		/// The way the deck faces along the line: 1 ahead, -1 back; W drives it that way
 		private int _facing = 1;
@@ -171,7 +182,65 @@ namespace World
 			_seat.eye = eye;
 			// Up on the deck in front of the seat (a capsule centre)
 			_seat.standLocal = new Vector3(0, DeckTop + 0.95f, 1.2f);
+			Lamps();
 		}
+
+		/// Two headlamps at the front corners, lighting the track ahead, and two red tail lamps at the back: each a lens on
+		/// the deck's end with a real light in front of it. They come on as the light goes (Daylight), as the town's lamps do
+		private void Lamps()
+		{
+			// The rail kit's warm lamp (RailGraphs.LampSlot, in the editor's assembly)
+			Material lamp = _network.MaterialFor(4);
+			_headLens = new Material(lamp) { name = "Flatbed Headlamp" };
+			_tailLens = new Material(lamp) { name = "Flatbed Tail Lamp", color = TailColour * 0.3f };
+			_lamps = new Light[4];
+			float y = DeckTop - DeckDepth / 2;
+			for (int i = 0; i < 2; i++)
+			{
+				float x = (i == 0 ? -1 : 1) * (DeckHalfWidth - 0.25f);
+				string side = i == 0 ? "Left" : "Right";
+				Part($"{side} Headlamp", new Vector3(x, y, DeckHalfLength + 0.03f), new Vector3(0.3f, 0.18f, 0.06f), _headLens, false);
+				_lamps[i] = Lamp($"{side} Headlamp Light", new Vector3(x, y, DeckHalfLength + 0.1f), Quaternion.Euler(4, 0, 0), LightType.Spot, HeadColour, HeadRange, HeadIntensity);
+				_lamps[i].spotAngle = HeadAngle;
+				_lamps[i].innerSpotAngle = HeadAngle / 2;
+				Part($"{side} Tail Lamp", new Vector3(x, y, -DeckHalfLength - 0.03f), new Vector3(0.2f, 0.12f, 0.06f), _tailLens, false);
+				_lamps[2 + i] = Lamp($"{side} Tail Lamp Light", new Vector3(x, y, -DeckHalfLength - 0.15f), Quaternion.Euler(0, 180, 0), LightType.Point, TailColour, TailRange, TailIntensity);
+			}
+
+			ShowLamps();
+		}
+
+		private Light Lamp(string name, Vector3 position, Quaternion rotation, LightType type, Color colour, float range, float intensity)
+		{
+			GameObject go = new GameObject(name) { layer = gameObject.layer };
+			go.transform.SetParent(transform, false);
+			go.transform.localPosition = position;
+			go.transform.localRotation = rotation;
+			Light light = go.AddComponent<Light>();
+			light.type = type;
+			light.color = colour;
+			light.range = range;
+			light.intensity = intensity;
+			light.shadows = LightShadows.None;
+			light.enabled = false;
+			return light;
+		}
+
+		/// The lamps and their lenses as far on as the dusk has them
+		private void ShowLamps()
+		{
+			bool on = _lit > 0.01f;
+			for (int i = 0; i < _lamps.Length; i++)
+			{
+				_lamps[i].enabled = on;
+				_lamps[i].intensity = _lit * (i < 2 ? HeadIntensity : TailIntensity);
+			}
+
+			_headLens.SetColor(EmissionColor, HeadColour * (2.2f * _lit));
+			_tailLens.SetColor(EmissionColor, TailColour * (2.2f * _lit));
+		}
+
+		private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
 		private void Part(string name, Vector3 centre, Vector3 size, Material material, bool solid)
 		{
@@ -222,6 +291,12 @@ namespace World
 
 		private void LateUpdate()
 		{
+			if (_lamps != null)
+			{
+				_lit = Mathf.SmoothDamp(_lit, 1 - Daylight.At(transform.position), ref _litVelocity, DuskSeconds);
+				ShowLamps();
+			}
+
 			if (RailSeat.Occupied == _seat)
 			{
 				GameUI.DisplayInteractionInfo($"Flatbed {Mathf.Abs(_speed) * 3.6f:F0} km/h on {_line.Name}: W and S, Space stops, F stands, F10 takes it away");
@@ -280,6 +355,9 @@ namespace World
 			{
 				_flatbed = null;
 			}
+
+			Destroy(_headLens);
+			Destroy(_tailLens);
 		}
 	}
 
