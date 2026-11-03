@@ -8,7 +8,7 @@ using UnityEngine;
 /// The URP spike's measured route, the same in the built-in and URP versions, in the editor and in a standalone build:
 /// tools/perf-flight/flight.py's fly-over (a pad, 150 m up, 60 m/s, heading 0, 15 degrees down) with the frame's times
 /// and render counters written a row a frame. Standalone: run the player with
-///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeOut folder]
+///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeCell n] [-spikeOut folder]
 /// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
 /// In the editor: SpikeFlight.Run("label", night, bare) in play mode.
 /// -spikeBare switches off what the URP spike doesn't port (clouds, aurora, gas giants, bloom and the other effects),
@@ -21,6 +21,8 @@ public class SpikeFlight : MonoBehaviour
 	private string _label = "run", _site = "pad-tansyport", _folder = "Temp/spike";
 	private float _seconds = 90;
 	private int _lamps;
+	/// A layout cell to hold the camera over instead of a site (-1: the site)
+	private int _cell = -1;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -49,6 +51,11 @@ public class SpikeFlight : MonoBehaviour
 		if (i >= 0)
 		{
 			run._site = args[i + 1];
+		}
+		i = System.Array.IndexOf(args, "-spikeCell");
+		if (i >= 0)
+		{
+			run._cell = int.Parse(args[i + 1]);
 		}
 		i = System.Array.IndexOf(args, "-spikeLamps");
 		if (i >= 0)
@@ -130,11 +137,22 @@ public class SpikeFlight : MonoBehaviour
 		yield return new WaitForSecondsRealtime(5);
 
 		Say("placing");
-		for (int i = 0; i < 40 && !TestSites.Place(_site); i++)
+		if (_cell >= 0)
 		{
-			yield return new WaitForSecondsRealtime(3);
+			for (int i = 0; i < 40 && !TestCamera.AboveCell(_cell, 150, 0, 15); i++)
+			{
+				yield return new WaitForSecondsRealtime(3);
+			}
+			Say(TestCamera.Report);
 		}
-		Say(TestSites.Report);
+		else
+		{
+			for (int i = 0; i < 40 && !TestSites.Place(_site); i++)
+			{
+				yield return new WaitForSecondsRealtime(3);
+			}
+			Say(TestSites.Report);
+		}
 
 		if (_bare)
 		{
@@ -145,12 +163,12 @@ public class SpikeFlight : MonoBehaviour
 		Say("waiting for the sun");
 		Time.timeScale = 20;
 		float want = _night ? -0.7f : 0.75f;
-		float last = Sun();
+		float last = SunHere();
 		float deadline = Time.realtimeSinceStartup + 120;
 		while (Time.realtimeSinceStartup < deadline)
 		{
 			yield return null;
-			float now = Sun();
+			float now = SunHere();
 			if (last >= want && now < want)
 			{
 				break;
@@ -158,9 +176,9 @@ public class SpikeFlight : MonoBehaviour
 			last = now;
 		}
 		Time.timeScale = 1;
-		Say("sun " + Sun().ToString("F2"));
+		Say("sun " + SunHere().ToString("F2"));
 
-		TestCamera.AboveAstronaut(150, 0, 15);
+		Above(150, 0, 15);
 		yield return new WaitForSecondsRealtime(2);
 		Say("filling");
 		float t0 = Time.realtimeSinceStartup;
@@ -179,11 +197,11 @@ public class SpikeFlight : MonoBehaviour
 		}
 		Shot("pad-150m");
 		yield return new WaitForSecondsRealtime(1);
-		TestCamera.AboveAstronaut(25, 0, 8);
+		Above(25, 0, 8);
 		yield return new WaitForSecondsRealtime(2);
 		Shot("pad-25m");
 		yield return new WaitForSecondsRealtime(1);
-		TestCamera.AboveAstronaut(150, 0, 15);
+		Above(150, 0, 15);
 		yield return new WaitForSecondsRealtime(3);
 
 		_phase = "hold";
@@ -286,6 +304,25 @@ public class SpikeFlight : MonoBehaviour
 		Layout.LayoutRivers r = FindFirstObjectByType<Layout.LayoutRivers>();
 		Layout.LayoutCellGround g = FindFirstObjectByType<Layout.LayoutCellGround>();
 		return (!g || g.Settled) && (!e || e.Settled) && (!r || r.Settled);
+	}
+
+	/// Over the cell when one was given, else over the astronaut
+	private void Above(float height, float heading, float pitch)
+	{
+		if (_cell >= 0)
+		{
+			TestCamera.AboveCell(_cell, height, heading, pitch);
+		}
+		else
+		{
+			TestCamera.AboveAstronaut(height, heading, pitch);
+		}
+	}
+
+	/// The sun's height where the run is: over the cell, or at the ship
+	private float SunHere()
+	{
+		return _cell >= 0 ? TestCamera.SunHeight() : Sun();
 	}
 
 	/// The sun's height at the ship, -1 midnight .. 1 noon (unity.py sun)

@@ -223,6 +223,19 @@ public class TestCamera : MonoBehaviour
 		return up;
 	}
 
+	/// Takes the camera and holds it over the middle of a cell of Humble Abode's world layout, for a cell too full to stand
+	/// in (TestSites finds no flat ground there): height (m) over the ground, heading (degrees from north), pitch (degrees
+	/// down). Whether it could; Report says
+	public static bool AboveCell(int cell, float height, float heading, float pitch)
+	{
+		if (!OverCell(cell, 60))
+		{
+			return false;
+		}
+		Active.Hover(CellMiddle(cell), height, heading, pitch);
+		return true;
+	}
+
 	/// Moves the held astronaut (world space, physics pose), who carries on from there when the camera lets go
 	public static void PutHeld(Vector3 position, Quaternion rotation)
 	{
@@ -309,7 +322,17 @@ public class TestCamera : MonoBehaviour
 		{
 			return Report = "not holding the camera";
 		}
-		Destroy(Active);
+		if (Application.isPlaying)
+		{
+			Destroy(Active);
+		}
+		else
+		{
+			// Destroy is refused outside play, and OnDestroy doesn't run there
+			GameObject go = Active.gameObject;
+			Active.GiveBack();
+			DestroyImmediate(go);
+		}
 		return Report = "camera given back";
 	}
 
@@ -327,6 +350,12 @@ public class TestCamera : MonoBehaviour
 
 	private static bool Take(Vector3 near)
 	{
+		// Outside play it would stay in the open scene, the astronaut switched off, and every Play would copy that
+		if (!Application.isPlaying)
+		{
+			Report = "the test camera only works in play";
+			return false;
+		}
 		if (Active)
 		{
 			return true;
@@ -496,6 +525,12 @@ public class TestCamera : MonoBehaviour
 
 	private void OnDestroy()
 	{
+		GiveBack();
+		Destroy(gameObject);
+	}
+
+	private void GiveBack()
+	{
 		if (Active == this)
 		{
 			Active = null;
@@ -522,6 +557,5 @@ public class TestCamera : MonoBehaviour
 			}
 		}
 		RefreshLog.Write("test camera", "given back");
-		Destroy(gameObject);
 	}
 }
