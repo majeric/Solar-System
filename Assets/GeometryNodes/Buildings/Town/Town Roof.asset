@@ -19,12 +19,14 @@ MonoBehaviour:
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 2680, y: 77}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Building/Prism
     position: {x: 2010, y: 187}
@@ -71,14 +73,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-    - port: Cap Bottom
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
+    debugView: 0
   - id: 4
     type: Building/Plant Rim
     position: {x: 290, y: 232}
@@ -109,6 +104,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Input/Named Attribute
     position: {x: 0, y: 742}
@@ -123,6 +119,7 @@ MonoBehaviour:
       w: 1
       s: size
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Utility/Math
     position: {x: 290, y: 720}
@@ -147,6 +144,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 7
     type: Input/Random Value
     position: {x: 290, y: 476}
@@ -155,6 +153,7 @@ MonoBehaviour:
     - name: Type
       value: Bool
     defaults: []
+    debugView: 0
   - id: 8
     type: Geometry/Separate Geometry
     position: {x: 670, y: 287}
@@ -163,18 +162,21 @@ MonoBehaviour:
     - name: Domain
       value: Point
     defaults: []
+    debugView: 0
   - id: 9
     type: Point/Realize Instances
     position: {x: 1720, y: 77}
     label: Roof shrubs
     settings: []
     defaults: []
+    debugView: 0
   - id: 10
     type: Point/Instance on Points
     position: {x: 1050, y: 0}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 11
     type: Mesh/Ico Sphere
     position: {x: 0, y: 66}
@@ -197,6 +199,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 12
     type: Geometry/Transform
     position: {x: 290, y: 44}
@@ -227,6 +230,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 13
     type: Mesh/Set Color
     position: {x: 670, y: 43}
@@ -241,24 +245,28 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 14
     type: Utility/Combine XYZ
     position: {x: 670, y: 421}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 15
     type: Input/Vector
     position: {x: 670, y: 199}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 16
     type: Point/Instance on Points
     position: {x: 1050, y: 242}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 17
     type: Mesh/Ico Sphere
     position: {x: 0, y: 920}
@@ -281,6 +289,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 18
     type: Geometry/Transform
     position: {x: 290, y: 898}
@@ -311,6 +320,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 19
     type: Mesh/Set Color
     position: {x: 670, y: 685}
@@ -325,24 +335,28 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 20
     type: Utility/Combine XYZ
     position: {x: 670, y: 553}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 21
     type: Input/Vector
     position: {x: 670, y: 841}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 22
     type: Geometry/Join Geometry
-    position: {x: 1430, y: 0}
+    position: {x: 1430, y: 55}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 23
     type: Mesh/Set Material
     position: {x: 2010, y: 55}
@@ -357,12 +371,14 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 24
     type: Geometry/Join Geometry
-    position: {x: 2390, y: 0}
+    position: {x: 2390, y: 55}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Roof
@@ -530,3 +546,4 @@ MonoBehaviour:
   outputs: []
   nextId: 25
   notes: 
+  formatVersion: 1

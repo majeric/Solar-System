@@ -15,25 +15,28 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 293.43726}
+    position: {x: 0, y: 288.66852}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 5360, y: 110}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Building/Plot Frame
-    position: {x: 290, y: 258.09317}
+    position: {x: 290, y: 256.6713}
     label: The plot, facing its path
     settings: []
     defaults: []
+    debugView: 0
   - id: 4
     type: Utility/Math
-    position: {x: 580, y: 441.3854}
+    position: {x: 580, y: 439.41666}
     label: 
     settings:
     - name: Operation
@@ -47,9 +50,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Utility/Math
-    position: {x: 870, y: 441.3854}
+    position: {x: 870, y: 439.41666}
     label: Length
     settings:
     - name: Operation
@@ -63,9 +67,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Utility/Math
-    position: {x: 580, y: 214.57812}
+    position: {x: 580, y: 211.625}
     label: 
     settings:
     - name: Operation
@@ -79,9 +84,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 7
     type: Utility/Math
-    position: {x: 870, y: 214.57812}
+    position: {x: 870, y: 211.625}
     label: Span
     settings:
     - name: Operation
@@ -95,9 +101,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 8
     type: Building/Footprint
-    position: {x: 1160, y: 309.15625}
+    position: {x: 1160, y: 303.25}
     label: Footprint
     settings:
     - name: Shape
@@ -119,15 +126,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 9
     type: Geometry/Transform
-    position: {x: 1450, y: 234.625}
+    position: {x: 1450, y: 232}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 10
     type: Building/Foundation
-    position: {x: 1830, y: 190.625}
+    position: {x: 1830, y: 188}
     label: Foundation
     settings: []
     defaults:
@@ -139,20 +148,23 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 11
     type: Utility/Separate XYZ
-    position: {x: 1830, y: 432.625}
+    position: {x: 1830, y: 430}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 12
     type: Utility/Math
-    position: {x: 2210, y: 380.25}
+    position: {x: 2210, y: 375}
     label: Ground height
     settings:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 13
     type: Building/Prism
     position: {x: 3260, y: 231}
@@ -209,12 +221,13 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Height
       kind: 0
-      x: 0.8
+      x: 0.798
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 14
     type: Utility/Math
     position: {x: 2880, y: 308}
@@ -231,6 +244,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 15
     type: Building/Barrel Vault
     position: {x: 2880, y: 0}
@@ -269,6 +283,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 16
     type: Input/Random Value
     position: {x: 2500, y: 32}
@@ -293,6 +308,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 17
     type: Input/Integer
     position: {x: 2210, y: 110}
@@ -307,6 +323,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 18
     type: Utility/Math
     position: {x: 2500, y: 276}
@@ -323,6 +340,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 19
     type: Input/Random Value
     position: {x: 2500, y: 454}
@@ -347,9 +365,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 20
     type: Input/Integer
-    position: {x: 2210, y: 558.25}
+    position: {x: 2210, y: 553}
     label: 
     settings: []
     defaults:
@@ -361,6 +380,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 21
     type: Geometry/Transform
     position: {x: 3260, y: 77}
@@ -375,9 +395,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 22
     type: Building/Plant Rim
-    position: {x: 3640, y: 275}
+    position: {x: 3640, y: 254}
     label: Bed round the foot
     settings: []
     defaults:
@@ -405,6 +426,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 23
     type: Utility/Math
     position: {x: 3260, y: 895}
@@ -429,6 +451,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 24
     type: Building/Doors
     position: {x: 3260, y: 541}
@@ -443,24 +466,28 @@ MonoBehaviour:
       w: 0
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 25
     type: Geometry/Join Geometry
-    position: {x: 3640, y: 33}
+    position: {x: 3640, y: 77}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 26
     type: Geometry/Transform
     position: {x: 4020, y: 77}
     label: On the plot
     settings: []
     defaults: []
+    debugView: 0
   - id: 27
     type: Geometry/Join Geometry
-    position: {x: 4400, y: 33}
+    position: {x: 4400, y: 88}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 28
     type: Building/Settle on Ground
     position: {x: 4780, y: 43}
@@ -469,6 +496,7 @@ MonoBehaviour:
     - name: Mode
       value: Reach Down
     defaults: []
+    debugView: 0
   - id: 29
     type: Input/Named Attribute
     position: {x: 2880, y: 1095}
@@ -483,6 +511,7 @@ MonoBehaviour:
       w: 1
       s: size
       obj: {fileID: 0}
+    debugView: 0
   - id: 30
     type: Utility/Math
     position: {x: 3260, y: 1073}
@@ -507,15 +536,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 31
     type: Point/Instance on Points
     position: {x: 4020, y: 255}
     label: Shrubs
     settings: []
     defaults: []
+    debugView: 0
   - id: 32
     type: Group/Node Group
-    position: {x: 3640, y: 519}
+    position: {x: 3640, y: 498}
     label: 
     settings: []
     defaults:
@@ -527,18 +558,21 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 678ebc48dd01efb438f26504fb65c8dc, type: 2}
+    debugView: 0
   - id: 33
     type: Utility/Combine XYZ
-    position: {x: 3640, y: 631}
+    position: {x: 3640, y: 610}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 34
     type: Input/Vector
-    position: {x: 3640, y: 763}
+    position: {x: 3640, y: 742}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 35
     type: Building/Settle on Ground
     position: {x: 4780, y: 265}
@@ -553,18 +587,21 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 36
     type: Geometry/Transform
     position: {x: 4400, y: 299}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 37
     type: Geometry/Join Geometry
-    position: {x: 5070, y: 33}
+    position: {x: 5070, y: 88}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Region
@@ -861,3 +898,4 @@ MonoBehaviour:
   outputs: []
   nextId: 38
   notes: 
+  formatVersion: 1

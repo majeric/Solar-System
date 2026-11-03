@@ -222,7 +222,7 @@ namespace Heliopause.GeometryNodes.Editor
 			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
 			{
 				Prism(b, lower, "Curve", lift, 0f, 0.9f, tint, inset: 0.1f).Label("White base"),
-				Prism(b, lower, "Curve", lift, 0.9f, 1.7f, Glass, inset: 0.25f, caps: false).Label("Ground floor glass"),
+				Prism(b, lower, "Curve", lift, 0.9f, 1.7f, Glass, inset: 0.25f).Label("Ground floor glass"),
 				Prism(b, lower, "Curve", lift, 2.6f, 0.9f, tint, top: Garden).Label("Planted slab"),
 			};
 
@@ -236,8 +236,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef shift = Vec(b, M(b, "Multiply", w, Rnd(b, 10, -0.15f, 0.15f)), 0f, M(b, "Multiply", d, Rnd(b, 11, -0.17f, 0.05f)));
 			GraphBuilder.NodeRef upper = b.Node("Geometry/Transform").From(shape, "Output", "Geometry").From(shift, "Vector", "Translation").Label("Upper floor, turned");
 			parts.Add(Prism(b, upper, "Geometry", lift, FloorHeight, 0.4f, tint, bottom2: tint, top: tint).Label("Upper slab"));
-			parts.Add(Prism(b, upper, "Geometry", lift, FloorHeight + 0.4f, 0.7f, tint, inset: 0.3f, caps: false).Label("Upper spandrel"));
-			parts.Add(Prism(b, upper, "Geometry", lift, FloorHeight + 1.1f, 2.0f, Glass, inset: 0.3f, caps: false).Label("Upper glass"));
+			parts.Add(Prism(b, upper, "Geometry", lift, FloorHeight + 0.4f, 0.7f, tint, inset: 0.3f).Set("Cap Top", false).Label("Upper spandrel"));
+			parts.Add(Prism(b, upper, "Geometry", lift, FloorHeight + 1.1f, 2.0f, Glass, inset: 0.3f).Set("Cap Bottom", false).Label("Upper glass"));
 			parts.Add(Prism(b, upper, "Geometry", lift, 2 * FloorHeight - 0.4f, 0.4f, tint, top: Garden).Label("Planted roof"));
 
 			// The terrace on the ground floor's roof, its plants kept clear of the upper floor
@@ -453,7 +453,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 0.01f).Set("Resolution", 8).Label("Footprint");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, footprint, "Curve", 0.4f);
 			GraphBuilder.NodeRef tint = Tint(b, Rnd(b, 1, 0, 1));
-			GraphBuilder.NodeRef low = Prism(b, footprint, "Curve", lift, 0f, wall, walls, caps: false).Label("Low wall");
+			GraphBuilder.NodeRef low = Prism(b, footprint, "Curve", lift, 0f, wall - 0.002f, walls).Label("Low wall");
 			GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").From(w, "Value", "Width").From(d, "Value", "Length").Set("Rise", rise)
 				.From(M(b, "Add", lift, wall), "Value", "Bottom").From(tint, "Result", "Shell Color").Set("End Color", ends).Label("Barrel vault");
 			float slotHeight = wall + rise * 0.55f;
@@ -473,7 +473,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef h = Rnd(b, 1, 10f, 14f).Label("Height");
 			GraphBuilder.NodeRef circle = Footprint(b, "Circle", M(b, "Multiply", r, 2f), M(b, "Multiply", r, 2f)).Set("Resolution", 14).Label("Footprint");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, circle, "Curve", 0.4f);
-			GraphBuilder.NodeRef shell = Prism(b, circle, "Curve", lift, 0f, h, White, caps: false).Label("Cylinder");
+			GraphBuilder.NodeRef shell = Prism(b, circle, "Curve", lift, 0f, h, White).Set("Cap Top", false).Label("Cylinder");
 			GraphBuilder.NodeRef band = b.Node("Building/Prism").From(circle, "Curve", "Outline").From(M(b, "Add", lift, M(b, "Multiply", h, 0.5f)), "Value", "Bottom").Set("Height", 0.4f)
 				.Set("Inset", -0.05f).Set("Wall Color", Accent).Set("Top Color", Accent).Set("Bottom Color", Accent).Label("Cyan band");
 			// The cap: a quarter circle in three facets, 0.6 of the radius high, turned in 14
@@ -498,7 +498,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef d = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), 8f).Label("Span");
 			GraphBuilder.NodeRef footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 0.01f).Set("Resolution", 8).Label("Footprint");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, footprint, "Curve", 0.4f);
-			GraphBuilder.NodeRef low = Prism(b, footprint, "Curve", lift, 0f, 0.8f, White).Label("Low white wall");
+			GraphBuilder.NodeRef low = Prism(b, footprint, "Curve", lift, 0f, 0.798f, White).Label("Low white wall");
 			// The vault runs along z; turned to run along the length
 			GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").From(d, "Value", "Width").From(w, "Value", "Length").From(Rnd(b, 1, 2.8f, 3.6f), "Value", "Rise")
 				.From(M(b, "Add", lift, 0.8f), "Value", "Bottom").Set("Shell Color", LightGlass).Set("End Color", LightGlass).Set("Ribs", true)

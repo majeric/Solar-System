@@ -439,7 +439,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Inputs(b, ("Footprint", null), ("Height", Storey), ("Color", Cob));
 			GraphBuilder.NodeRef walls = b.Node("Building/Prism").FromInput("Footprint", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color")
-				.Set("Cap Bottom", false).Label("Earth walls");
+				.Label("Earth walls");
 			GraphBuilder.NodeRef band = b.Node("Building/Prism").FromInput("Footprint", "Outline").From(M(b, "Subtract", "Height", 0.6f), "Value", "Bottom").Set("Height", 0.28f).Set("Inset", -0.08f)
 				.Set("Wall Color", Terracotta).Set("Top Color", Terracotta).Set("Bottom Color", Terracotta).Label("Tiled band");
 			b.Output(Join(b, Slot(b, walls, "Mesh", StuccoSlot), band));
@@ -451,11 +451,15 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Inputs(b, ("Color", Cob));
 			GraphBuilder.NodeRef surround = Slot(b, Paint(b, Box(b, new Vector3(2.1f, 3.3f, 0.3f), new Vector3(0, 1.65f, -0.1f), Cob), "Geometry", "Color"), "Geometry", StuccoSlot);
-			GraphBuilder.NodeRef frame = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.74f, 2.84f, 0.06f), true), "Curve", "Curve"), "Mesh", DarkTimber).Label("Door frame");
-			GraphBuilder.NodeRef door = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.62f, 2.72f, 0.08f), true), "Curve", "Curve"), "Mesh", DoorWood).Label("Arched door");
+			GraphBuilder.NodeRef frame = Paint(b, Thin(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.74f, 2.84f, 0.06f), true), "Curve", "Curve")), "Geometry", DarkTimber).Label("Door frame");
+			GraphBuilder.NodeRef door = Paint(b, Thin(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.62f, 2.72f, 0.08f), true), "Curve", "Curve")), "Geometry", DoorWood).Label("Arched door");
 			GraphBuilder.NodeRef step = Box(b, new Vector3(1.7f, 0.4f, 0.6f), new Vector3(0, -0.12f, 0.3f), FieldStone);
 			b.Output(Join(b, surround, frame, door, step));
 		}
+
+		/// A flat filled outline given a centimetre of depth along its normal, its back the outline flipped: a closed solid
+		private static GraphBuilder.NodeRef Thin(GraphBuilder b, GraphBuilder.NodeRef fill) =>
+			Join(b, b.Node("Mesh/Extrude Faces").From(fill, "Mesh", "Mesh").Set("Offset Scale", 0.01f), b.Node("Mesh/Flip Faces").From(fill, "Mesh", "Mesh"));
 
 		/// A timber-framed glass front, Width wide, its glass Height tall from Sill, on a timber riser: mullions
 		/// between Bays, a transom, a sill board and a head beam; its back at z = 0
@@ -487,8 +491,8 @@ namespace Heliopause.GeometryNodes.Editor
 			Vector3 tilt = new Vector3(20, 0, 0);
 			float drop = 0.75f * Mathf.Sin(20 * Mathf.Deg2Rad);
 			float out1 = 0.75f * Mathf.Cos(20 * Mathf.Deg2Rad);
-			GraphBuilder.NodeRef pair = Join(b, Box(b, new Vector3(0.25f, 0.04f, 1.5f), new Vector3(-0.125f, -drop, out1), Canvas, tilt),
-				Paint(b, Box(b, new Vector3(0.25f, 0.04f, 1.5f), new Vector3(0.125f, -drop, out1), Canvas, tilt), "Geometry", "Color"));
+			GraphBuilder.NodeRef pair = Join(b, Box(b, new Vector3(0.248f, 0.04f, 1.5f), new Vector3(-0.125f, -drop, out1), Canvas, tilt),
+				Paint(b, Box(b, new Vector3(0.248f, 0.04f, 1.5f), new Vector3(0.125f, -drop, out1), Canvas, tilt), "Geometry", "Color"));
 			GraphBuilder.NodeRef stripes = Realize(b, spots, pair).Label("Stripes");
 			GraphBuilder.NodeRef width = M(b, "Multiply", V.Of(pairs, "Integer"), 0.5f);
 			GraphBuilder.NodeRef valance = Paint(b, Box(b, Vec(b, width, 0.24f, 0.03f), new Vector3(0, -2 * drop - 0.1f, 2 * out1), Canvas), "Geometry", "Color");
@@ -508,7 +512,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			GraphBuilder.NodeRef outline = b.Node("Curve/Fill Curve").From(Text(b, Spandrel(), true), "Curve", "Curve");
 			GraphBuilder.NodeRef solid = Join(b, b.Node("Mesh/Extrude Faces").From(outline, "Mesh", "Mesh").Set("Offset Scale", 0.5f), b.Node("Mesh/Flip Faces").From(outline, "Mesh", "Mesh"));
-			GraphBuilder.NodeRef spandrel = b.Node("Geometry/Transform").From(solid, "Geometry", "Geometry").From(Vec(b, bay, rise, 1f), "Vector", "Scale")
+			GraphBuilder.NodeRef spandrel = b.Node("Geometry/Transform").From(solid, "Geometry", "Geometry").From(Vec(b, M(b, "Multiply", bay, 0.999f), rise, 1f), "Vector", "Scale")
 				.From(Vec(b, 0f, "Spring", -0.5f), "Vector", "Translation").Label("Arch, sized to the bay");
 			GraphBuilder.NodeRef inner = M(b, "Subtract", halfLength, M(b, "Multiply", bay, 0.5f));
 			GraphBuilder.NodeRef middles = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", inner, -1f), inner), "Curve", "Curve").FromInput("Bays", "Count");
@@ -569,7 +573,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Inputs(b, ("Roof", null), ("Seed", 0));
 			GraphBuilder.NodeRef tray = b.Node("Building/Prism").FromInput("Roof", "Outline").Set("Inset", 0.35f).Set("Bottom", -0.15f).Set("Height", 0.3f).Set("Wall Color", White)
-				.Set("Top Color", Garden).Set("Cap Bottom", false).Label("Planted tray");
+				.Set("Top Color", Garden).Label("Planted tray");
 			GraphBuilder.NodeRef spots = b.Node("Building/Plant Rim").FromInput("Roof", "Outline").Set("Inset", 1.2f).Set("Spacing", 2.6f).Set("Height", 0.15f).FromInput("Seed", "Seed");
 			GraphBuilder.NodeRef size = M(b, "Multiply Add", V.Of(b.Node("Input/Named Attribute").Set("Name", "size"), "Attribute"), 0.35f, 0.65f);
 			GraphBuilder.NodeRef light = b.Node("Input/Random Value").Setting("Type", "Bool").FromInput("Seed", "Seed");
@@ -639,8 +643,8 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Inputs(b, ("Height", 13f), ("Width", 4.2f), ("Color", Render));
 			GraphBuilder.NodeRef outline = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").FromInput("Width", "Width").FromInput("Width", "Depth").Set("Corner Radius", 0.5f);
-			GraphBuilder.NodeRef shaft = Slot(b, b.Node("Building/Prism").From(outline, "Curve", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color")
-				.Set("Cap Bottom", false), "Mesh", StuccoSlot).Label("Shaft");
+			GraphBuilder.NodeRef shaft = Slot(b, b.Node("Building/Prism").From(outline, "Curve", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color"), "Mesh", StuccoSlot)
+				.Label("Shaft");
 			GraphBuilder.NodeRef cornice = b.Node("Building/Prism").Setting("Style", "Bullnose").From(outline, "Curve", "Outline").FromInput("Height", "Bottom").Set("Height", 0.4f).Set("Proud", 0.25f)
 				.Label("Cornice");
 			GraphBuilder.NodeRef belfryBase = M(b, "Add", "Height", 0.4f);
