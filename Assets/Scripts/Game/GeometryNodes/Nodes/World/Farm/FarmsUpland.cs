@@ -239,13 +239,20 @@ namespace Heliopause.GeometryNodes
 		private static void BackBanks(PrismWriter w, float hx, float hz, float bank, float wall, int seed)
 		{
 			Color turf = Tone(Turf, 1.05f);
+			// Each bank face is a sheet closed on its own: joined at their slanting edges the three would be capped as one bent hole
 			foreach (int end in new[] { -1, 1 })
 			{
+				FormMesh.Begin(w);
 				FormMesh.Poly(w, new[] { V(end * (hx + bank), 0, hz), V(end * (hx + bank), 0, -hz - bank), V(end * hx, wall, -hz), V(end * hx, wall, hz) }, new Vector3(end * wall, bank, 0), turf);
+				FormMesh.End(w);
+				FormMesh.Begin(w);
 				FormMesh.Poly(w, new[] { V(end * hx, 0, hz), V(end * (hx + bank), 0, hz), V(end * hx, wall, hz) }, Vector3.forward, Tone(DarkStone, 0.95f + 0.1f * Hash(seed, end)));
+				FormMesh.End(w);
 			}
 
+			FormMesh.Begin(w);
 			FormMesh.Poly(w, new[] { V(hx + bank, 0, -hz - bank), V(-hx - bank, 0, -hz - bank), V(-hx, wall, -hz), V(hx, wall, -hz) }, new Vector3(0, bank, -wall), turf);
+			FormMesh.End(w);
 		}
 	}
 

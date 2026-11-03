@@ -60,7 +60,9 @@ namespace Heliopause.GeometryNodes
 			List<Vector2> court = new List<Vector2> { new(-chx, -chz), new(chx, -chz), new(chx, chz), new(-chx, chz) };
 			w.Walls(outer, 0, h, true, wall);
 			w.Walls(court, 0, h, false, wall);
+			FormMesh.Begin(w);
 			w.Cap(court, 0.04f, true, FormKit.Paving);
+			FormMesh.End(w);
 
 			// The four wing terraces (plan rectangles), then their roofs
 			(float x0, float x1, float z0, float z1, bool longAlongX)[] wings =

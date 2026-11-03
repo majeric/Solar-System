@@ -167,7 +167,31 @@ namespace Heliopause.GeometryNodes
 				all.Add(new Vector2(w - left[k].x, left[k].y));
 			}
 
-			return all;
+			return Despiked(all);
+		}
+
+		/// The outline without any spike of no width, a point reached and left again by the same way (the bell's crown has one)
+		private static List<Vector2> Despiked(List<Vector2> outline)
+		{
+			List<Vector2> result = new List<Vector2>(outline);
+			bool again = true;
+			while (again && result.Count > 3)
+			{
+				again = false;
+				for (int i = 0; i < result.Count && result.Count > 3; i++)
+				{
+					Vector2 before = result[(i + result.Count - 1) % result.Count], after = result[(i + 1) % result.Count];
+					if ((before - after).sqrMagnitude < 1e-8f)
+					{
+						result.RemoveAt(i);
+						result.RemoveAt(i % result.Count);
+						again = true;
+						break;
+					}
+				}
+			}
+
+			return result;
 		}
 
 		private static void Body(FormParts parts, FormSpec f, House h, House? left, House? right, float zFront, float zBack, int index)
@@ -190,45 +214,54 @@ namespace Heliopause.GeometryNodes
 
 			front.Add(V(h.X0, h.Height, zFront));
 			back.Add(V(h.X0, h.Height, zSlab));
+			// The facade is a slab of the whole outline, closed all round: coping in stone above the wall head, plaster below it
+			FormMesh.Begin(walls);
 			Fill(walls, front, Vector3.forward, tint);
 			Fill(walls, back, Vector3.back, tint);
-			// The coping round the gable's edge, written only where the gable stands above the wall head
 			for (int k = 0; k < front.Count; k++)
 			{
 				Vector3 a = front[k], b = front[(k + 1) % front.Count];
-				if (a.y <= h.Height + 1e-3f && b.y <= h.Height + 1e-3f)
-				{
-					continue;
-				}
-
 				Vector3 a2 = back[k], b2 = back[(k + 1) % back.Count];
 				Vector3 edge = b - a;
-				FormMesh.Poly(walls, new[] { a, b, b2, a2 }, new Vector3(edge.y, -edge.x, 0), Stone);
+				bool above = a.y > h.Height + 1e-3f || b.y > h.Height + 1e-3f;
+				FormMesh.Poly(walls, new[] { a, b, b2, a2 }, new Vector3(edge.y, -edge.x, 0), above ? Stone : tint);
 			}
 
-			// Side walls, only above a neighbour's wall head (or the whole height at the row's ends); the back wall
-			// closes the roof's end
-			float leftFrom = left.HasValue ? left.Value.Height : -0.4f;
-			if (h.Height > leftFrom + 1e-3f)
+			FormMesh.End(walls);
+
+			// The house behind it, closed: its walls up to the wall head, the roof's slopes in plaster under the skin laid on them, and
+			// the back wall, which closes the roof's end. A neighbour's wall is a second, hidden face against it
+			Vector2[] section = { new Vector2(h.X0, -0.4f), new Vector2(h.X1, -0.4f), new Vector2(h.X1, h.Height), new Vector2(xm, h.Height + h.Rise), new Vector2(h.X0, h.Height) };
+			FormMesh.Begin(walls);
+			List<Vector3> pentFront = new List<Vector3>(), pentBack = new List<Vector3>();
+			foreach (Vector2 c in section)
 			{
-				QuadX(walls, zBack, zSlab, leftFrom, h.Height, h.X0, -1, tint);
+				pentFront.Add(V(c.x, c.y, zSlab));
+				pentBack.Add(V(c.x, c.y, zBack));
 			}
 
-			float rightFrom = right.HasValue ? right.Value.Height : -0.4f;
-			if (h.Height > rightFrom + 1e-3f)
+			FormMesh.Poly(walls, pentFront, Vector3.forward, tint);
+			FormMesh.Poly(walls, pentBack, Vector3.back, tint);
+			for (int k = 0; k < section.Length; k++)
 			{
-				QuadX(walls, zBack, zSlab, rightFrom, h.Height, h.X1, 1, tint);
+				Vector2 u0 = section[k], u1 = section[(k + 1) % section.Length];
+				FormMesh.Poly(walls, new[] { V(u0.x, u0.y, zBack), V(u1.x, u1.y, zBack), V(u1.x, u1.y, zSlab), V(u0.x, u0.y, zSlab) }, new Vector3(u1.y - u0.y, u0.x - u1.x, 0), tint);
 			}
 
-			FormMesh.Poly(walls, new[] { V(h.X0, -0.4f, zBack), V(h.X1, -0.4f, zBack), V(h.X1, h.Height, zBack), V(xm, h.Height + h.Rise, zBack), V(h.X0, h.Height, zBack) }, Vector3.back, tint);
+			FormMesh.End(walls);
 
-			// The roof: two slopes behind the gable, ridge running front to back
+			// The roof: two slopes laid just over the body's, ridge running front to back
 			PrismWriter roof = parts.Roof;
+			Vector3 leftLift = new Vector3(-h.Rise, w / 2, 0).normalized * 0.015f, rightLift = new Vector3(h.Rise, w / 2, 0).normalized * 0.015f;
 			Vector3 e0 = V(h.X0, h.Height, zBack), e1 = V(h.X0, h.Height, zSlab);
 			Vector3 r0 = V(xm, h.Height + h.Rise, zBack), r1 = V(xm, h.Height + h.Rise, zSlab);
 			Vector3 q0 = V(h.X1, h.Height, zBack), q1 = V(h.X1, h.Height, zSlab);
-			FormMesh.Poly(roof, new[] { e0, e1, r1, r0 }, new Vector3(-h.Rise, w / 2, 0), Roof);
-			FormMesh.Poly(roof, new[] { q1, q0, r0, r1 }, new Vector3(h.Rise, w / 2, 0), Roof);
+			FormMesh.Begin(roof);
+			FormMesh.Poly(roof, new[] { e0 + leftLift, e1 + leftLift, r1 + leftLift, r0 + leftLift }, new Vector3(-h.Rise, w / 2, 0), Roof);
+			FormMesh.End(roof);
+			FormMesh.Begin(roof);
+			FormMesh.Poly(roof, new[] { q1 + rightLift, q0 + rightLift, r0 + rightLift, r1 + rightLift }, new Vector3(h.Rise, w / 2, 0), Roof);
+			FormMesh.End(roof);
 			// Solar on the slope that faces the sun, which alternates down the row
 			bool sunLeft = index % 2 == 0;
 			float s0 = 0.2f, s1 = 0.85f;

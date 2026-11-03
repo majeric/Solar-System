@@ -40,11 +40,11 @@ namespace Heliopause.GeometryNodes
 			Color right = f.Rnd(2) < 0.5f ? White : new Color(0.95f, 0.88f, 0.78f);
 
 			// The two cottages on a pale plinth, and the bay between them that carries the shared gable
-			Box(wall, -wx, 0f, -0.3f, hs, zb, zf, left, BoxSides.Front | BoxSides.Back | BoxSides.Left);
-			Box(wall, 0f, wx, -0.3f, hs, zb, zf, right, BoxSides.Front | BoxSides.Back | BoxSides.Right);
+			Box(wall, -wx, 0f, -0.3f, hs, zb, zf, left, BoxSides.All);
+			Box(wall, 0f, wx, -0.3f, hs, zb, zf, right, BoxSides.All);
 			Box(wall, -wx - 0.04f, wx + 0.04f, -0.3f, 0.6f, zb - 0.04f, zf + 0.04f, Plinth, BoxSides.Standing);
-			Box(wall, -gw / 2, 0f, -0.3f, hs, zf, zBay, left, BoxSides.Front | BoxSides.Left);
-			Box(wall, 0f, gw / 2, -0.3f, hs, zf, zBay, right, BoxSides.Front | BoxSides.Right);
+			Box(wall, -gw / 2, 0f, -0.3f, hs, zf, zBay, left, BoxSides.All);
+			Box(wall, 0f, gw / 2, -0.3f, hs, zf, zBay, right, BoxSides.All);
 			Box(wall, -gw / 2 - 0.04f, gw / 2 + 0.04f, -0.3f, 0.6f, zf, zBay + 0.04f, Plinth, BoxSides.Standing);
 			FormMesh.Poly(wall, new[] { V(-gw / 2, hs, zBay), V(gw / 2, hs, zBay), V(0, yCross, zBay) }, Vector3.forward, Cream);
 

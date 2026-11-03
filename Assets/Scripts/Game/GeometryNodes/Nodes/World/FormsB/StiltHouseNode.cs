@@ -41,9 +41,9 @@ namespace Heliopause.GeometryNodes
 			// The decks, leaving the boat slot open to the water from the back of the bay out past the jetty
 			float slotX0 = xb0 + 0.4f, slotX1 = xb1 - 0.5f;
 			float dy0 = yd - DeckThick;
-			Box(wall, -w / 2, slotX0, dy0, yd, -d / 2, d / 2, LightWood, BoxSides.Standing | BoxSides.Bottom);
-			Box(wall, slotX1, w / 2, dy0, yd, -d / 2, d / 2, LightWood, BoxSides.Standing | BoxSides.Bottom);
-			Box(wall, slotX0, slotX1, dy0, yd, -d / 2, -d / 2 + 0.9f, LightWood, BoxSides.Standing | BoxSides.Bottom | BoxSides.Left);
+			Box(wall, -w / 2, slotX0, dy0, yd, -d / 2, d / 2, LightWood, BoxSides.All);
+			Box(wall, slotX1, w / 2, dy0, yd, -d / 2, d / 2, LightWood, BoxSides.All);
+			Box(wall, slotX0, slotX1, dy0, yd, -d / 2, -d / 2 + 0.9f, LightWood, BoxSides.All);
 
 			// Piers on a grid, wherever there is deck above them
 			int nx = Mathf.Max(2, Mathf.RoundToInt(w / 2.6f) + 1);
@@ -57,26 +57,26 @@ namespace Heliopause.GeometryNodes
 					bool inSlot = x > slotX0 + 0.1f && x < slotX1 - 0.1f && z > -d / 2 + 1.0f;
 					if (!inSlot)
 					{
-						Box(wall, x - 0.14f, x + 0.14f, -1.4f, dy0, z - 0.14f, z + 0.14f, DarkWood, BoxSides.Walls);
+						Box(wall, x - 0.14f, x + 0.14f, -1.4f, dy0, z - 0.14f, z + 0.14f, DarkWood, BoxSides.All);
 					}
 				}
 			}
 
 			// The boat bay: two piers and a lintel with the dark of the slot between, a back wall, a planted roof
 			float bayTop = yd + hb;
-			Box(wall, xb0, xb0 + 0.5f, yd, bayTop, zb, zh, bay, BoxSides.Standing & ~BoxSides.Right);
-			QuadX(wall, zb, zh, yd, bayTop, xb0 + 0.5f, 1, DarkWood);
-			Box(wall, xb1 - 0.5f, xb1, yd, bayTop, zb, zh, bay, BoxSides.Standing & ~BoxSides.Left);
-			QuadX(wall, zb, zh, yd, bayTop, xb1 - 0.5f, -1, DarkWood);
-			Box(wall, xb0 + 0.5f, xb1 - 0.5f, yd, bayTop, zb, zb + 0.4f, bay, BoxSides.Back | BoxSides.Top);
-			QuadZ(wall, xb0 + 0.5f, xb1 - 0.5f, yd, bayTop, zb + 0.4f, 1, Dark);
-			Box(wall, xb0 + 0.5f, xb1 - 0.5f, bayTop - 1.2f, bayTop, zb + 0.4f, zh, bay, BoxSides.Front | BoxSides.Top);
-			QuadY(wall, xb0 + 0.5f, xb1 - 0.5f, zb + 0.4f, zh, bayTop - 1.2f, -1, DarkWood);
+			Box(wall, xb0, xb0 + 0.5f, yd, bayTop, zb, zh, bay, BoxSides.All);
+			QuadX(wall, zb, zh, yd, bayTop, xb0 + 0.51f, 1, DarkWood);
+			Box(wall, xb1 - 0.5f, xb1, yd, bayTop, zb, zh, bay, BoxSides.All);
+			QuadX(wall, zb, zh, yd, bayTop, xb1 - 0.51f, -1, DarkWood);
+			Box(wall, xb0 + 0.5f, xb1 - 0.5f, yd, bayTop, zb, zb + 0.4f, bay, BoxSides.All);
+			QuadZ(wall, xb0 + 0.5f, xb1 - 0.5f, yd, bayTop, zb + 0.41f, 1, Dark);
+			Box(wall, xb0 + 0.5f, xb1 - 0.5f, bayTop - 1.2f, bayTop, zb + 0.4f, zh, bay, BoxSides.All);
+			QuadY(wall, xb0 + 0.5f, xb1 - 0.5f, zb + 0.4f, zh, bayTop - 1.21f, -1, DarkWood);
 
 			// The living house beside it
 			float hx = (xr - xb1) / 2;
-			Box(wall, xb1, xr, yd, yd + hl, zb, zh, living, BoxSides.Walls);
-			Box(wall, xb1 - 0.02f, xr + 0.02f, yd, yd + 0.5f, zb - 0.02f, zh + 0.02f, DarkStone, BoxSides.Walls);
+			Box(wall, xb1, xr, yd, yd + hl, zb, zh, living, BoxSides.All);
+			Box(wall, xb1 - 0.02f, xr + 0.02f, yd, yd + 0.5f, zb - 0.02f, zh + 0.02f, DarkStone, BoxSides.All);
 
 			// Roofs
 			PrismWriter roof = parts.Roof;
@@ -133,9 +133,9 @@ namespace Heliopause.GeometryNodes
 			{
 				float bx0 = xl + 2.0f, bx1 = xr - 0.3f;
 				float by = yd + Storey;
-				Box(d, bx0, bx1, by - 0.18f, by, zh, zh + 1.0f, LightWood, BoxSides.Standing | BoxSides.Bottom);
-				Box(d, bx0 + 0.1f, bx0 + 0.2f, yd, by - 0.18f, zh + 0.8f, zh + 0.9f, DarkWood, BoxSides.Walls);
-				Box(d, bx1 - 0.2f, bx1 - 0.1f, yd, by - 0.18f, zh + 0.8f, zh + 0.9f, DarkWood, BoxSides.Walls);
+				Box(d, bx0, bx1, by - 0.18f, by, zh, zh + 1.0f, LightWood, BoxSides.All);
+				Box(d, bx0 + 0.1f, bx0 + 0.2f, yd, by - 0.18f, zh + 0.8f, zh + 0.9f, DarkWood, BoxSides.All);
+				Box(d, bx1 - 0.2f, bx1 - 0.1f, yd, by - 0.18f, zh + 0.8f, zh + 0.9f, DarkWood, BoxSides.All);
 				RailX(d, bx0, bx1, zh + 0.95f, by);
 				RailZ(d, zh, zh + 0.95f, bx0 + 0.05f, by);
 				RailZ(d, zh, zh + 0.95f, bx1 - 0.05f, by);
@@ -153,8 +153,8 @@ namespace Heliopause.GeometryNodes
 			RailZ(d, zh + 1.0f, front, slotX0 - 0.08f, yd);
 
 			// Bollards at the slot's mouth, planters and shrubs on the jetty
-			Box(d, slotX1 + 0.15f, slotX1 + 0.4f, yd, yd + 0.5f, front - 0.5f, front - 0.25f, DarkStone, BoxSides.Standing);
-			Box(d, slotX0 - 0.4f, slotX0 - 0.15f, yd, yd + 0.5f, front - 0.5f, front - 0.25f, DarkStone, BoxSides.Standing);
+			Box(d, slotX1 + 0.15f, slotX1 + 0.4f, yd, yd + 0.5f, front - 0.5f, front - 0.25f, DarkStone, BoxSides.All);
+			Box(d, slotX0 - 0.4f, slotX0 - 0.15f, yd, yd + 0.5f, front - 0.5f, front - 0.25f, DarkStone, BoxSides.All);
 			Planter(d, xr - 2.2f, yd, zh + 0.4f, 1.8f, 0.4f, Wood, Green);
 			Shrub(d, V(xr - 2.2f, yd + 0.4f, zh + 0.6f), 0.45f, 0.7f, Green, 1);
 			Shrub(d, V(-w / 2 + 1.0f, yd, zh + 1.2f), 0.5f, 0.8f, Green, 2);
@@ -172,10 +172,10 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i <= n; i++)
 			{
 				float x = Mathf.Lerp(x0, x1, i / (float)n);
-				Box(d, x - 0.04f, x + 0.04f, y, y + 1.0f, z - 0.04f, z + 0.04f, White, BoxSides.Standing);
+				Box(d, x - 0.04f, x + 0.04f, y, y + 1.0f, z - 0.04f, z + 0.04f, White, BoxSides.All);
 			}
 
-			Box(d, x0, x1, y + 0.96f, y + 1.04f, z - 0.04f, z + 0.04f, Railing, BoxSides.Standing);
+			Box(d, x0, x1, y + 0.96f, y + 1.04f, z - 0.04f, z + 0.04f, Railing, BoxSides.All);
 		}
 
 		private static void RailZ(PrismWriter d, float z0, float z1, float x, float y)
@@ -189,10 +189,10 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i <= n; i++)
 			{
 				float z = Mathf.Lerp(z0, z1, i / (float)n);
-				Box(d, x - 0.04f, x + 0.04f, y, y + 1.0f, z - 0.04f, z + 0.04f, White, BoxSides.Standing);
+				Box(d, x - 0.04f, x + 0.04f, y, y + 1.0f, z - 0.04f, z + 0.04f, White, BoxSides.All);
 			}
 
-			Box(d, x - 0.04f, x + 0.04f, y + 0.96f, y + 1.04f, z0, z1, Railing, BoxSides.Standing);
+			Box(d, x - 0.04f, x + 0.04f, y + 0.96f, y + 1.04f, z0, z1, Railing, BoxSides.All);
 		}
 	}
 }

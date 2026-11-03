@@ -16,7 +16,7 @@ namespace Heliopause.GeometryNodes
 	/// 0.15 mm, so no two meet within the manifold check's tenth of a millimetre) and caps whatever each leaves open
 	public static class FormMesh
 	{
-		private const float Eps = 1e-7f;
+		private const float Eps = 5e-7f;
 
 		private sealed class Groups
 		{

@@ -187,12 +187,17 @@ namespace Heliopause.GeometryNodes
 				Mouth(parts.Details, x, half, front, Spring, rise);
 			}
 
+			// The two ends and the back are sheets closed on their own; joined at their corners they would be capped as one bent hole
 			foreach (int end in new[] { -1, 1 })
 			{
+				FormMesh.Begin(parts.Walls);
 				QuadX(parts.Walls, back, front, 0, Spring, end * f.Width / 2, end, FormKit.Sand);
+				FormMesh.End(parts.Walls);
 			}
 
+			FormMesh.Begin(parts.Walls);
 			QuadZ(parts.Walls, -f.Width / 2, f.Width / 2, 0, Spring, back, -1, FormKit.Sand);
+			FormMesh.End(parts.Walls);
 			Arbour(parts.Details, -f.Width / 2 + 0.3f, f.Width / 2 - 0.3f, front, 2.3f, 2.4f, climate.Shade, f.Seed);
 			return Spring + rise;
 		}

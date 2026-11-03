@@ -52,6 +52,8 @@ foreach (var (pname, list) in lists) { foreach (var mp in list) {
 	sb.AppendLine($"== {pname} material {mp.Material}: {tris.Length / 3} tris; open {open.Count}, non-manifold {non.Count}, flipped {flip.Count}, zero-area {zero.Count}");
 	void Dump(string label, System.Collections.Generic.List<string> l) { for (int i = 0; i < l.Count && i < limit; i++) { sb.AppendLine($"  {label} {l[i]}"); } }
 	Dump("open", open); Dump("non-manifold", non); Dump("flipped", flip);
+	int shown = 0;
+	foreach (var kv in edges) { if (kv.Value.c > 2 && shown++ < 2) { sb.AppendLine("  triangles on " + F(pts[kv.Key.Item1]) + "-" + F(pts[kv.Key.Item2])); foreach (int t in kv.Value.t) { sb.AppendLine($"    tri {t}: {F(pts[w[tris[t * 3]]])} {F(pts[w[tris[t * 3 + 1]]])} {F(pts[w[tris[t * 3 + 2]]])}"); } } }
 	for (int i = 0; i < zero.Count && i < limit; i++) { int t = zero[i] * 3; sb.AppendLine($"  zero-area tri {zero[i]}: {F(pts[w[tris[t]]])} {F(pts[w[tris[t + 1]]])} {F(pts[w[tris[t + 2]]])}"); }
 } }
 System.IO.File.WriteAllText(@"OUT", sb.ToString());

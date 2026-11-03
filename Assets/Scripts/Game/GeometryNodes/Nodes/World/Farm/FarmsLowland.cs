@@ -377,7 +377,7 @@ namespace Heliopause.GeometryNodes
 		private static void Cowl(PrismWriter r, float x, float y, float radius)
 		{
 			FormKit.Cylinder(r, V(x, y - 0.1f, 0), radius * 1.1f, 0.9f, 8, White);
-			Box(r, x - radius, x + radius, y + 0.1f, y + 0.9f, 0, radius * 1.3f, White, BoxSides.Left | BoxSides.Right | BoxSides.Top);
+			Box(r, x - radius, x + radius, y + 0.1f, y + 0.9f, 0, radius * 1.3f, White, BoxSides.All);
 			QuadX(r, -radius * 2.6f, -radius * 0.9f, y + 0.2f, y + 1.1f, x, 1, White);
 			QuadX(r, -radius * 2.6f, -radius * 0.9f, y + 0.2f, y + 1.1f, x, -1, White);
 		}
