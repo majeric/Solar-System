@@ -24,6 +24,8 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **Evolve toward the targets.** Quoted above (2026-11-02). Live.
 - **Use every Landscape element.** "Every element we made should be used in those locations" (2026-10-08,
   `docs/landscape-elements.md`). Restated 2026-10-22: every landscape-scene structure and tree is reused. Live.
+- **Copy over what the builder lacks, keep what we have.** "If there's something in the landscape's graph that you
+  don't have, copy it over, however leave that which we already have otherwise" (2026-11-03). Live.
 - **Solarpunk house style, ring and planet.** "Don't forget our solarpunk aesthetic for the buildings" (2026-10-22):
   white curved terraces, planting on roofs, blue glass, cyan only for transit. Live.
 - **Quaternius's middle ground.** Low poly, flat colours, stylised but not toy-like; packs "too realistic or too
@@ -77,6 +79,7 @@ astronaut.
   `regions-farmland`): gardens, then fields, then pasture and coppice, then wild. Live.
 - **Provincial farm buildings.** Farming cells next, "tailor the farming building for provincial variants" (2026-11-02,
   `91`). Live.
+- **Provincial forms, plus the Landscape's Barn and Greenhouse everywhere.** Decided 2026-11-03. Live.
 - **Terraces are walls; none in cold climates; a garden for every village** (2026-10-31, `docs/journal/cells/ANSWERS.md`).
   Live.
 - **Solar gardens.** Tended and pristine, a cell holding an array; "Just use the seeding" (2026-11-01,
@@ -91,6 +94,8 @@ cob homes with wind towers, roof gardens and pergolas around paths and a hero tr
 
 - **Cob homes and variants.** "use this style of building in villages, along with variants of it" (2026-11-02). Live.
 - **Sized to the player.** "make sure that building proportions are aligned with the player's size" (2026-11-02). Live.
+- **The cob texture is kept** by giving each part its own material in batching (2026-11-03). Live.
+- **Village 64 is the first village** (2026-11-03). Live.
 - **One or two cells, a hero by setting** (mill, chapel, well), a garden for every village (`world-plan.md`
   "Settlements"; 2026-10-31). Live.
 - **Places that read as lived in.** "We need something that genuinely looks like it's a place that's lived in"
@@ -146,7 +151,8 @@ vines, wind turbines. **The picture itself is lost** (`Temp/city-reference.webp`
 ## Fair Weather ring
 
 **Target:** `docs/journal/img/ai/concept_target.jpg` (the ChatGPT concept), `docs/fair-weather/reference-solarpunk-buildings.webp`
-(stacked white discs, blue glass, foliage crowns, ribbed domes), `docs/fair-weather/reference-white-structures.jpg`.
+(stacked white discs, blue glass, foliage crowns, ribbed domes), `docs/fair-weather/reference-white-structures.jpg`. Their white terraced towers, needle and domes, the skywalks and
+cyan railings were set aside on 2026-11-03.
 
 - **Brief.** "a hard-SF megastructure containing a soft, optimistic solarpunk civilization" (2026-09-27). Live.
 - **Keep the river and train.** "The only thing I care about preserving on fair weather is the river down the middle
@@ -244,6 +250,7 @@ Walk-in Train).
 
 | What | When | Majeric's words or reason |
 |---|---|---|
+| Fair Weather's white terraced towers, needle and domes, its skywalks and cyan railings | 2026-11-03 | "Set them aside" |
 | The "rewilded, the people left" premise for Humble Abode | 2026-10-22 | "Let go of the wild concept" |
 | TownGrammar towns, the old land use, wild scatter and streamers | 2026-10-22, 10-26 | Clean slate: "I don't want to see them again" |
 | Settlement terraces in the layout bake | 2026-10-26 | "can we revert the terracing for now?... Leave the river and train track shaping" |
@@ -263,39 +270,32 @@ Walk-in Train).
 
 Found while gathering this file. None of these has a recorded decision; each needs Majeric's answer.
 
-1. **Porting the Landscape scene.** On 2026-10-01 and 10-08 the plan was to build Humble Abode and Fair Weather from the
-   scene's graphs ("Every element we made should be used"). On 2026-10-22 the scene's layout became "reference only",
-   and `world-plan.md` never mentions it. The new builders are C#. On 2026-11-02 it is the target again. Which of its
-   graphs should be used as they are? Items `land-city-target`, `land-complete`, `land-city-transit`, `gn-way-network`
-   and `td-fw-generator` are still open from that time.
-2. **The city picture.** Majeric's reference for cities (`Temp/city-reference.webp`, 2026-10-01) is gone. Its skywalks,
-   tram ring, fountain plaza and turbines aren't in any current plan. Can Majeric share it again?
-3. **Fair Weather's buildings.** The white terraced towers, needle and domes of the brief had a builder that was removed
-   (the generator's Buildings nodes, `FairWeatherTown`). Nothing now says what builds the ring's buildings. The ring's
-   skywalks, footbridges and cyan railings went the same way.
-4. **The city-generation plan.** Quarters, a reason to exist for each place, a brief per lot, a high street, frayed edges
+1. **The city picture.** The reference for cities (`Temp/city-reference.webp`, 2026-10-01, `land-city-target`) is
+   gone. Its skywalks, tram ring, fountain plaza and turbines aren't in any current plan. On 2026-11-03 Majeric didn't
+   recognise it; the coordinator is describing it to them. Open.
+2. **The city-generation plan.** Quarters, a reason to exist for each place, a brief per lot, a high street, frayed edges
    (`docs/city-generation.html`; items `ha-high-street`, `ha-frayed-edge`, `ha-armatures`, `ha-town-age`, `ha-quarters`,
    `ha-roll-call`). It was written for the old settlement code and not carried into `world-plan.md`.
-5. **Named provinces with their own architecture and path plans.** Dryfield, Saltmere, Thwaite, Carrowmoor, Appleforth
+3. **Named provinces with their own architecture and path plans.** Dryfield, Saltmere, Thwaite, Carrowmoor, Appleforth
    and Wintermarch, with radial or quayside plans (`docs/world-builder.html`). `world-plan.md` has unnamed provinces
    ("Names to come"), though 2026-11-02's regional architecture brings the idea back.
-6. **Sky trams, cycle lanes and canals inside settlements** (`docs/world-builder.html`, `land-city-target`).
+4. **Sky trams, cycle lanes and canals inside settlements** (`docs/world-builder.html`, `land-city-target`).
    `world-plan.md` plans only streets and paths.
-7. **Night lights from orbit.** The city-lights map and far glow (2026-10-22) aren't in any current plan.
-8. **Each cell its own tint.** The patchwork Majeric described for the Voronoi look (2026-10-25) has no builder.
-9. **Double track and signalling.** Majeric raised meeting trains (2026-10-25, `rail-signalling-double-track`);
+5. **Night lights from orbit.** The city-lights map and far glow (2026-10-22) aren't in any current plan.
+6. **Each cell its own tint.** The patchwork Majeric described for the Voronoi look (2026-10-25) has no builder.
+7. **Double track and signalling.** Majeric raised meeting trains (2026-10-25, `rail-signalling-double-track`);
    `world-plan.md` says double track isn't modelled.
-10. **The custodians premise and a lived-in world.** The game's premise (2026-10-06): the civilisation left in a hurry
+8. **The custodians premise and a lived-in world.** The game's premise (2026-10-06): the civilisation left in a hurry
     and the players are custodians who slept in. Humble Abode's setting (2026-10-22): lived in, not abandoned. Do both
     stand, and how do they meet? Items `6`, `regions-farmland` and `design-premise` still describe people who left.
-11. **Terraces beyond settlements.** Settlement terraces were turned off, but flat sites for big things
+9. **Terraces beyond settlements.** Settlement terraces were turned off, but flat sites for big things
     (`sites-flat-terraces`), field terraces as walls (2026-10-31) and ruin terraces (`idea-ruin-terraces`) are still
     described. Are any wanted?
-12. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
+10. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
     (`36d`, "a rough sketch of the original... but that's cool") was to be refined part by part. Which is the target?
-13. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
+11. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
     `rail-halt-graph-for-villages`, `the-dry-belts-ground-colour`, `world-builder-countryside-rough-edges`,
     `province-forms-a-box-colliders`, `join-tiles-thin-dark-streak`, `ship-cabin-cat-shelves-above`, and `76b` (its
     rule lives on in CLAUDE.md).
-14. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
+12. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
     open though its note says the work is done; `tectonic-planet-shape` awaits a look after the shape was kept.
