@@ -223,11 +223,27 @@ means over 600 frames with the profiler off, unless marked. Notes and pictures a
 - **E3: a farm cell puts 4.3M triangles in view**, over the 3M budget, with GPU at 13.5 ms even with no sun shadows.
 - **E5 (draws per pass) failed twice.** The Frame Debugger returned no events when driven by script, with or without
   its window open. Draws per pass are still unknown.
-- **E4 (player build) built, but the world didn't load.** The build leaves out the layout's heights files, which the
-  runtime now reads (`GameAssetsBuildStep.Shipped`; to-do `bug-build-missing-heights`). No player numbers until
-  that's fixed.
+- **E4 (player build):** the first build couldn't load the world, because it left out the layout's heights files
+  (to-do `bug-build-missing-heights`, fixed in 17d321d). The rerun's numbers are below.
 - **Daylight at cell 3849 wasn't reached** in either run there. The sun read -0.26 and -0.13 after a simulated day. Either
   the cell is at a latitude where the sun is low at this season, or the step that runs the clock is wrong. Not settled.
+
+**E4 rerun (player build, 2026-11-03, after the heights fix in 17d321d):** built in 1.2 minutes under the name
+"Heliopause Probe", with the name put back afterwards. The run was ended at 290 s while the flight logger was settling,
+after the held and flown stretches were written. The camera was held 150 m over cell 3849, looking 15 degrees down.
+The sun stayed down (-0.38) through the logger's two-minute sun wait at 20 times speed. The HUD showed an aurora and
+"sunset in 10 s", so the cell seems to be far enough north that the sun barely rises at this season. These are night
+numbers.
+
+| Run | Frame mean (95th) | Draws | SetPass | Triangles |
+|---|---|---|---|---|
+| Player, held 150 m over cell 3849 | 11.2 ms (11.3) | 287 | 65 | 3.42M |
+| Player, flying 5 s | 11.4 ms (11.5) | 258 | 61 | 3.33M |
+| Editor (E3), 150 m over cell 3849, 35 degrees down | 20.2 ms | 394 | 72 | 3.74M |
+
+The player's main-thread and GPU times read zero, because Frame Timing Stats is off in the player settings, so the
+split between CPU and GPU in a player is still unknown. The player frame is about 9 ms shorter than the editor's at a
+similar view: the editor's own share, and Debug code, are a large part of an editor frame.
 
 **What this does to the recommendations:**
 - Recommendation 2 (one draw path per cell) now has a measured target: the 3.3 ms walk over every tile each frame.
