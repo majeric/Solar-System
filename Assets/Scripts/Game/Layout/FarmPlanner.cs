@@ -20,6 +20,17 @@ namespace Layout
 		public FieldCrop crop;
 	}
 
+	/// A farmstead's yard: clear ground, swept and empty, levelled into the slope (LayoutGround), and the way out to its lane
+	public class FarmYard
+	{
+		public Vector2 centre;
+		public float radius;
+
+		/// The yard's level (m), and where its way meets the lane
+		public float level;
+		public Vector2 gate;
+	}
+
 	/// What a farmed cell holds beyond its features, worked out as the game reads the cell. Not in the file
 	public class FarmPlan
 	{
@@ -28,14 +39,13 @@ namespace Layout
 		/// The hedges, walls or fences between parcels, each a straight run
 		public readonly List<(Vector2 a, Vector2 b, EdgeKind kind)> borders = new List<(Vector2, Vector2, EdgeKind)>();
 
-		/// Each farmstead's yard: clear ground, swept and empty
-		public readonly List<(Vector2 centre, float radius)> yards = new List<(Vector2, float)>();
+		public readonly List<FarmYard> yards = new List<FarmYard>();
 
 		public bool InYard(Vector2 p)
 		{
-			foreach ((Vector2 centre, float radius) in yards)
+			foreach (FarmYard yard in yards)
 			{
-				if ((p - centre).sqrMagnitude < radius * radius)
+				if ((p - yard.centre).sqrMagnitude < yard.radius * yard.radius)
 				{
 					return true;
 				}
@@ -92,6 +102,16 @@ namespace Layout
 		/// The most patches of crop a cell draws
 		private const int MostPatches = 48;
 
+		/// Ground that falls less than this (rise over run) has no contour to follow, so rows take the parcel's long side
+		private const float LeastFall = 0.03f;
+
+		/// The least room a yard's bank has past the yard, so that it stays inside the cell (m)
+		private const float YardBank = 5;
+
+		/// The spots tried along a lane, and how far in from it past the yard's own room (m)
+		private static readonly float[] AlongLane = { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f };
+		private static readonly float[] InFromLane = { 6, 14, 24 };
+
 		/// How far a border's gate is across (m), and the shortest run worth laying
 		private const float GateWidth = 5, ShortestBorder = 8;
 
@@ -145,14 +165,34 @@ namespace Layout
 			}
 		}
 
+		/// The yards' levels as ground edits, for LayoutGround: each flat out to its yard's edge and blended back to the ground past
+		/// that. A farmstead on a slope stands on a platform cut into the hill, the spoil taking up the fall on its low side
+		public static List<PadEdit> YardPads(CellPack.Reader reader, ISurface surface, float padFlat)
+		{
+			List<PadEdit> pads = new List<PadEdit>();
+			foreach (int cell in surface == SphereSurface.Instance ? PlanetTrial : RingTrial)
+			{
+				CellPlan plan = reader.Read(cell);
+				foreach (FarmYard yard in Lay(plan, reader, false).yards)
+				{
+					float reach = Mathf.Min((yard.radius + 2) / padFlat, WorldStreets.FromEdge(plan.corners, yard.centre));
+					pads.Add(new PadEdit { centre = plan.ToWorld(yard.centre), radius = reach, flat = yard.radius + 1, height = yard.level });
+				}
+			}
+			return pads;
+		}
+
 		private static FarmPlan Lay(CellPlan plan, CellPack.Reader reader, bool features)
 		{
 			ClaimRules rules = RulesFor(plan.surface);
+			WorldHeights heights = HeightsFor(plan.surface);
 			FarmPlan farm = new FarmPlan();
-			int gate = Gate(plan);
-			Vector2 lane = (plan.corners[(gate + 1) % plan.corners.Length] - plan.corners[gate]).normalized;
-			Farmsteads(plan, farm, rules, gate, features);
-			Parcels(plan, farm, rules, reader, lane);
+			Farmsteads(plan, farm, rules, heights, features);
+			foreach (FarmYard yard in farm.yards)
+			{
+				plan.spots.Add(new CellSpot { kind = ClaimKind.LandingPad, centre = yard.centre, radius = yard.radius, level = yard.level });
+			}
+			Parcels(plan, farm, rules, heights, reader);
 			if (features)
 			{
 				Patches(plan, farm, rules);
@@ -163,9 +203,28 @@ namespace Layout
 		private static readonly object RulesLock = new object();
 		private static readonly Dictionary<string, ClaimRules> Rules = new Dictionary<string, ClaimRules>();
 
+		private static readonly Dictionary<string, WorldHeights> Grounds = new Dictionary<string, WorldHeights>();
+
+		private static string Body(ISurface surface) => surface == SphereSurface.Instance ? "Humble Abode" : "Fair Weather";
+
+		/// The natural ground, read the first time a farm wants it, to choose its spot and follow its slope
+		private static WorldHeights HeightsFor(ISurface surface)
+		{
+			string body = Body(surface);
+			lock (RulesLock)
+			{
+				if (!Grounds.TryGetValue(body, out WorldHeights heights))
+				{
+					heights = WorldHeights.FromBytes(System.IO.File.ReadAllBytes(GameAssets.Data($"Assets/Generated/Layout/{body} Heights.bytes")));
+					Grounds[body] = heights;
+				}
+				return heights;
+			}
+		}
+
 		private static ClaimRules RulesFor(ISurface surface)
 		{
-			string body = surface == SphereSurface.Instance ? "Humble Abode" : "Fair Weather";
+			string body = Body(surface);
 			lock (RulesLock)
 			{
 				if (!Rules.TryGetValue(body, out ClaimRules rules))
@@ -178,64 +237,107 @@ namespace Layout
 			}
 		}
 
-		/// The edge a cell's farm opens on: its longest lane, or its longest edge if it has no lane
-		private static int Gate(CellPlan plan)
+		/// The edges a cell's farm can open on: its lanes, or its longest edge if it has none
+		private static List<int> Gates(CellPlan plan)
 		{
-			int best = 0;
-			float longest = -1;
-			int count = plan.corners.Length;
+			List<int> gates = new List<int>();
+			int count = plan.corners.Length, longest = 0;
 			for (int k = 0; k < count; k++)
 			{
-				float length = (plan.corners[(k + 1) % count] - plan.corners[k]).magnitude * (plan.edges[k] == EdgeKind.Lane ? 10 : 1);
-				if (length > longest)
+				if (plan.edges[k] == EdgeKind.Lane)
 				{
-					longest = length;
-					best = k;
+					gates.Add(k);
 				}
+				longest = (plan.corners[(k + 1) % count] - plan.corners[k]).sqrMagnitude > (plan.corners[(longest + 1) % count] - plan.corners[longest]).sqrMagnitude ? k : longest;
 			}
-			return best;
+			if (gates.Count == 0)
+			{
+				gates.Add(longest);
+			}
+			return gates;
 		}
 
-		/// A farmstead or two by the gate: the house at the back of an empty yard facing the lane, a working building on each side
-		private static void Farmsteads(CellPlan plan, FarmPlan farm, ClaimRules rules, int gate, bool features)
+		/// A farmstead or two, each on the best of the spots along its lanes that has room: the flattest, near its lane, the hill at
+		/// its back so the house looks down to the lane, as farms stand on their platforms. The house stands at the back of an
+		/// empty yard facing the lane, a working building on each side
+		private static void Farmsteads(CellPlan plan, FarmPlan farm, ClaimRules rules, WorldHeights heights, bool features)
 		{
 			// (the first cells always hold one, so that there's a farm to look at; the rest of the world goes by the share)
 			int wanted = Hash(plan.cell, 1) < SecondFarm ? 2 : 1;
-			int count = plan.corners.Length;
-			Vector2 a = plan.corners[gate], b = plan.corners[(gate + 1) % count];
-			Vector2 along = (b - a).normalized;
-			Vector2 inward = new Vector2(-along.y, along.x);
-			if (Vector2.Dot(-((a + b) / 2), inward) < 0)
-			{
-				inward = -inward;
-			}
-			float width = (b - a).magnitude;
 			Forms(plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working);
 			float room = 12 + house.size.z * 0.6f;
+			List<int> gates = Gates(plan);
+			int count = plan.corners.Length;
 			for (int n = 0; n < wanted; n++)
 			{
-				for (int t = 0; t < 12; t++)
+				float lowest = float.PositiveInfinity;
+				FarmYard best = null;
+				Vector2 bestIn = Vector2.zero, bestAlong = Vector2.zero;
+				foreach (int gate in gates)
 				{
-					float share = Mathf.Lerp(0.15f, 0.85f, Hash(plan.cell, 2 + n, t));
-					Vector2 centre = a + along * (share * width) + inward * (room + 9 + 12 * Hash(plan.cell, 4 + n, t));
-					if (EnergyGardens.Fits(plan, centre, room, rules) && !farm.InYard(centre) && ClearOfOtherYards(farm, centre, room))
+					Vector2 a = plan.corners[gate], b = plan.corners[(gate + 1) % count];
+					Vector2 along = (b - a).normalized;
+					Vector2 inward = new Vector2(-along.y, along.x);
+					inward = Vector2.Dot(-a, inward) < 0 ? -inward : inward;
+					foreach (float share in AlongLane)
 					{
-						farm.yards.Add((centre, room));
-						if (features)
+						foreach (float depth in InFromLane)
 						{
-							Steading(plan, centre, room, inward, along, house, working, n);
+							Vector2 gatePoint = Vector2.Lerp(a, b, share);
+							Vector2 centre = gatePoint + inward * (room + depth);
+							if (!EnergyGardens.Fits(plan, centre, room + YardBank, rules) || !ClearOfOtherYards(farm, centre, room))
+							{
+								continue;
+							}
+							float cost = Seat(plan, heights, centre, room, inward, out float level) + depth * 0.02f + Hash(plan.cell, 2, Mathf.RoundToInt(share * 100 + depth)) * 0.01f;
+							if (cost < lowest)
+							{
+								lowest = cost;
+								best = new FarmYard { centre = centre, radius = room, level = level, gate = gatePoint };
+								bestIn = inward;
+								bestAlong = along;
+							}
 						}
-						break;
 					}
 				}
+				if (best == null)
+				{
+					return;
+				}
+				farm.yards.Add(best);
+				if (features)
+				{
+					Steading(plan, best.centre, room, bestIn, bestAlong, house, working, n);
+				}
 			}
+		}
+
+		/// How badly a spot sits: how far the ground falls across it, half as much again if the hill is in front of the house and
+		/// not behind it. level: the height to cut and fill the yard to, the ground's middle there
+		private static float Seat(CellPlan plan, WorldHeights heights, Vector2 centre, float room, Vector2 inward, out float level)
+		{
+			const int Round = 8;
+			float here = heights.HeightAt(plan.ToWorld(centre));
+			float low = here, high = here, sum = here;
+			Vector2 uphill = Vector2.zero;
+			for (int k = 0; k < Round; k++)
+			{
+				Vector2 way = new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4));
+				float height = heights.HeightAt(plan.ToWorld(centre + way * room));
+				low = Mathf.Min(low, height);
+				high = Mathf.Max(high, height);
+				sum += height;
+				uphill += way * (height - here);
+			}
+			level = sum / (Round + 1);
+			return (high - low) * (Vector2.Dot(uphill, inward) < 0 ? 1.5f : 1);
 		}
 
 		private static bool ClearOfOtherYards(FarmPlan farm, Vector2 centre, float room)
 		{
-			foreach ((Vector2 other, float radius) in farm.yards)
+			foreach (FarmYard yard in farm.yards)
 			{
-				if ((other - centre).magnitude < radius + room + 20)
+				if ((yard.centre - centre).magnitude < yard.radius + room + 20)
 				{
 					return false;
 				}
@@ -312,8 +414,9 @@ namespace Layout
 
 		/// The cell's parcels: its outline, kept in from the edges, split in two across its longer side until there are enough,
 		/// small near a place and large out in the country. Each cut is a border, kept off the claims and the yards, with a gate
-		private static void Parcels(CellPlan plan, FarmPlan farm, ClaimRules rules, CellPack.Reader reader, Vector2 lane)
+		private static void Parcels(CellPlan plan, FarmPlan farm, ClaimRules rules, WorldHeights heights, CellPack.Reader reader)
 		{
+			Vector2 lane = Contour(plan, heights, Vector2.zero, (plan.corners[1] - plan.corners[0]).normalized);
 			List<Vector2> outline = new List<Vector2>(plan.corners);
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
@@ -352,9 +455,21 @@ namespace Layout
 			for (int i = 0; i < pieces.Count; i++)
 			{
 				Vector2 across = new Vector2(-lane.y, lane.x);
-				Vector2 along = Extent(pieces[i], lane) >= Extent(pieces[i], across) ? lane : across;
+				Vector2 middle = Centre(pieces[i]);
+				Vector2 along = Contour(plan, heights, middle, Extent(pieces[i], lane) >= Extent(pieces[i], across) ? lane : across);
 				farm.parcels.Add(new FieldParcel { corners = pieces[i].ToArray(), along = along, crop = Crop(plan, i) });
 			}
+		}
+
+		/// The way the contour runs at a point, as plough rows follow it so that rain stays on the field; instead where the ground is
+		/// nearly flat
+		private static Vector2 Contour(CellPlan plan, WorldHeights heights, Vector2 at, Vector2 instead)
+		{
+			const float Reach = 30;
+			float east = heights.HeightAt(plan.ToWorld(at + Vector2.right * Reach)) - heights.HeightAt(plan.ToWorld(at - Vector2.right * Reach));
+			float north = heights.HeightAt(plan.ToWorld(at + Vector2.up * Reach)) - heights.HeightAt(plan.ToWorld(at - Vector2.up * Reach));
+			Vector2 fall = new Vector2(east, north) / (2 * Reach);
+			return fall.magnitude < LeastFall ? instead : new Vector2(-fall.y, fall.x).normalized;
 		}
 
 		/// Whether a cell lies right beside a place's edge: gardens or the place itself next door

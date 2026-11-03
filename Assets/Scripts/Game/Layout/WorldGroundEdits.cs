@@ -65,6 +65,9 @@ namespace Layout
 	/// A level pad round a point
 	public class PadEdit
 	{
+		/// How far out it's flat (m), for a pad made as the game loads (FarmPlanner); 0: the settings' share of its radius
+		public float flat;
+
 		public Vector3 centre;
 		public float radius;
 		public float height;
@@ -582,7 +585,7 @@ namespace Layout
 				float d = Vector3.Distance(pad.centre, point);
 				if (d < pad.radius)
 				{
-					float flat = pad.radius * padFlat;
+					float flat = pad.flat > 0 ? pad.flat : pad.radius * padFlat;
 					float blend = d <= flat ? 1 : 1 - (d - flat) / Mathf.Max(0.01f, pad.radius - flat);
 					height = Mathf.Lerp(height, pad.height, blend);
 				}

@@ -123,6 +123,18 @@ namespace Layout
 				}
 			}
 			pads = edits.PadsByCell(cells);
+			string packPath = $"{Folder}/{bodyName} Cells Plan.pack";
+			if (System.IO.File.Exists(packPath))
+			{
+				using CellPack.Reader reader = new CellPack.Reader(packPath, cells.Surface);
+				foreach (PadEdit pad in FarmPlanner.YardPads(reader, cells.Surface, edits.Settings.PadFlat))
+				{
+					foreach (int c in WorldGroundEdits.Reached(cells, pad.centre, pad.centre, pad.radius))
+					{
+						(pads[c] ??= new List<PadEdit>()).Add(pad);
+					}
+				}
+			}
 			benches = streets.BenchesByCell(cells);
 			benchFrames = new List<(Vector2[], float)>[cells.Count];
 			for (int c = 0; c < cells.Count; c++)
