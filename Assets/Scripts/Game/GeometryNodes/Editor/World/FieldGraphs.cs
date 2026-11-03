@@ -6,13 +6,15 @@ using static Heliopause.GeometryNodes.Editor.CityGraphs;
 
 namespace Heliopause.GeometryNodes.Editor
 {
-	/// The greenhouse that stands in a field, the Landscape scene's own kit with one box to walk into, and the plain block a farm
+	/// The greenhouse that stands in a field, the Landscape Farmland's own with one box to walk into, and the plain block a farm
 	/// building stands as where its place has no form. The fields' crops are the Landscape scene's own graphs (FarmPlanner). Saved
 	/// to Assets/GeometryNodes/World/Crops
 	public static class FieldGraphs
 	{
-		/// The Landscape scene's greenhouse kit (LandscapeGraphs), used as it is
-		private const string LandscapeGreenhouse = "Assets/GeometryNodes/Landscape/Graphs/Greenhouse.asset";
+		/// The greenhouse the Landscape Farmland builds on its fields (HomesGraphs: a ribbed glass vault on a low white wall), used as
+		/// it is, and the plot it's given there (m)
+		private const string FarmlandGreenhouse = HomesGraphs.Folder + "/Greenhouse.asset";
+		private const float PlotLength = 24, PlotWidth = 12;
 
 		[MenuItem("Tools/Geometry Nodes/Create Field Graphs")]
 		private static void Menu() => Debug.Log($"Made {CreateAll().Count} field graphs in {CropGraphs.Folder}");
@@ -36,14 +38,15 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		/// The Landscape scene's greenhouse in its glass colour, with one box collider round it, as the farm forms have, so a walker
-		/// can't pass through it. Unit size, as the kit is: FarmPlanner scales it
+		/// The Landscape Farmland's greenhouse on its plot, with one box collider round it, as the farm forms have, so a walker can't
+		/// pass through it. Full size, its vault along x
 		private static void FieldGreenhouse(GraphBuilder b)
 		{
-			Colour(b, new Color(0.45f, 0.66f, 0.92f), "the glass");
-			GeometryGraph kit = AssetDatabase.LoadAssetAtPath<GeometryGraph>(LandscapeGreenhouse);
-			GraphBuilder.NodeRef house = b.Node("Group/Node Group").Set("Graph", kit).FromInput("Colour", "Colour").Label("Greenhouse");
-			b.Output(b.Node("Geometry/Box Collider").From(house, "Geometry", "Geometry").Set("Name", "Greenhouse").Label("Collider"));
+			Seed(b);
+			GeometryGraph house = AssetDatabase.LoadAssetAtPath<GeometryGraph>(FarmlandGreenhouse);
+			GraphBuilder.NodeRef plot = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Width", PlotLength).Set("Depth", PlotWidth).Set("Corner Radius", 0.01f).Set("Resolution", 1).Label("Its plot");
+			GraphBuilder.NodeRef built = b.Node("Group/Node Group").Set("Graph", house).From(plot, "Curve", "Region").FromInput("Seed", "Seed").Label("Greenhouse");
+			b.Output(b.Node("Geometry/Box Collider").From(built, "Geometry", "Geometry").Set("Name", "Greenhouse").Label("Collider"));
 		}
 
 		/// A plain white block of a building's size, standing where a form will

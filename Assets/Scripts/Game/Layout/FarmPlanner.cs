@@ -20,6 +20,9 @@ namespace Layout
 
 		/// Not a parcel's crop: a glasshouse standing among a field's rows, as in the Landscape scene, planted as its crops are
 		Greenhouse,
+
+		/// Fruit trees in rows on grass, as the Landscape scene's orchards: the parcel by a farmstead (FarmPlanner.Orchard)
+		Orchard,
 	}
 
 	/// One field of a cell, in the cell's frame: an outline, the way its rows run, and what it grows
@@ -124,7 +127,9 @@ namespace Layout
 			}
 			inside = Mathf.Min(inside, FromTrack(p) - TrackVerge);
 			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
-			return new Vector4((int)nearest.crop, Mathf.Clamp(inside, -EdgeReach, EdgeReach), 1, Vector2.Dot(p, across) / FarmPlanner.RowSpacing);
+			// (an orchard stands on grass: the ground draws it as fallow)
+			FieldCrop ground = nearest.crop == FieldCrop.Orchard ? FieldCrop.Fallow : nearest.crop;
+			return new Vector4((int)ground, Mathf.Clamp(inside, -EdgeReach, EdgeReach), 1, Vector2.Dot(p, across) / FarmPlanner.RowSpacing);
 		}
 
 		/// As far as the distance to a field's edge is kept (m): only near it does it matter
@@ -151,6 +156,10 @@ namespace Layout
 		/// How far apart rows stand (m), as the Landscape scene's: the plants stand on the first half of each, its crop strip, and
 		/// the ground draws the same rows
 		public const float RowSpacing = 2.8f;
+
+		/// How far apart an orchard's rows stand (m), as the Landscape scene's orchard trees do, and how far from the yard's middle it
+		/// is planted: a house orchard, the rest of its parcel left to grass
+		private const float OrchardRows = 6.5f, OrchardReach = 48;
 
 		/// How far parcels keep from the cell's edges (m): the verge inside its hedge
 		private const float Verge = 7;
@@ -198,15 +207,22 @@ namespace Layout
 			[FieldCrop.Greens] = ("Landscape/Graphs/Bush", 0.35f, 0.5f, 0.9f), [FieldCrop.Wheat] = ("Landscape/Graphs/Tuft", 0.8f, 1.1f, 0.45f),
 			[FieldCrop.Lavender] = ("Landscape/Graphs/Bush", 0.5f, 0.7f, 0.9f), [FieldCrop.Pumpkins] = ("Wild/Pumpkin", 0.5f, 0.75f, 1.6f),
 			[FieldCrop.Sunflowers] = ("Wild/Sunflower", 1.6f, 2.2f, 0.9f), [FieldCrop.Kale] = ("Wild/Kale", 0.4f, 0.6f, 1.1f),
-			[FieldCrop.Tomatoes] = ("Wild/Tomato", 0.9f, 1.2f, 0.9f),
+			[FieldCrop.Tomatoes] = ("Wild/Tomato", 0.9f, 1.2f, 0.9f), [FieldCrop.Orchard] = ("Trees/Fruit Tree", 3.6f, 4.6f, 6),
 		};
+
+		/// Whether a crop's plant is one of the Landscape scene's plant kits, which it draws wholly in its dappled plants material (its
+		/// Dapple); the props' plants (Wild) pick their materials part by part
+		public static bool Dappled(FieldCrop crop) => Plants.TryGetValue(crop, out (string graph, float, float, float) plant) && !plant.graph.StartsWith("Wild/");
+
+		/// The fruit an orchard grows, the Landscape scene's four: apples and plums where it's cool, oranges and lemons where it's warm
+		public static Color FruitColour(int fruit) => fruit == 1 ? new Color(0.42f, 0.18f, 0.44f) : fruit == 2 ? new Color(0.95f, 0.55f, 0.10f) : fruit == 3 ? new Color(0.95f, 0.86f, 0.22f) : global::GeometryNodes.TreeNode.AppleRed;
 
 		/// A crop's plant's graph, under Assets/GeometryNodes
 		public static string CropGraph(FieldCrop crop) => crop == FieldCrop.Greenhouse ? "World/Crops/Field Greenhouse" :
 			Plants.TryGetValue(crop, out (string graph, float, float, float) plant) ? plant.graph : "Landscape/Graphs/Bush";
 
 		/// The colour a Landscape kit's plant takes (Bush and Tuft have a Colour input), as LandscapeGraphs.Farmland gives it
-		public static Color PlantColour(FieldCrop crop) => crop == FieldCrop.Greenhouse ? GlassColour : crop == FieldCrop.Wheat ? new Color(0.86f, 0.72f, 0.32f) : crop == FieldCrop.Lavender ? new Color(0.56f, 0.44f, 0.74f) : new Color(0.32f, 0.56f, 0.30f);
+		public static Color PlantColour(FieldCrop crop) => crop == FieldCrop.Wheat ? new Color(0.86f, 0.72f, 0.32f) : crop == FieldCrop.Lavender ? new Color(0.56f, 0.44f, 0.74f) : new Color(0.32f, 0.56f, 0.30f);
 
 		/// A building's graph, under Assets/GeometryNodes: its form's, or a plain block
 		public static string BuildingGraph(int species) => species > 0 ? $"World/{FarmForms.All[species - 1].Province}/Farm/{FarmForms.All[species - 1].Name}" : "World/Crops/Farm Block";
@@ -265,6 +281,7 @@ namespace Layout
 			Parcels(plan, farm, rules, heights, reader);
 			YardHedges(plan, farm, rules);
 			Greenhouse(plan, farm, rules, features);
+			Orchard(plan, farm);
 			if (features)
 			{
 				Crops(plan, farm, rules);
@@ -388,21 +405,19 @@ namespace Layout
 			}
 		}
 
-		/// The Landscape scene's greenhouse kit (unit size: a 1.2 m vault on a 1 by 0.5 m base) at this size, its glass's colour, and
-		/// the room it keeps from the yard and the track (m)
-		private const float GlassScale = 20, GlassRoom = 12;
-		private static readonly Color GlassColour = new Color(0.45f, 0.66f, 0.92f);
+		/// Half the Landscape Farmland's greenhouse (Field Greenhouse: a 20 by 8 m ribbed vault and the bed round it) along and across
+		/// with a metre to spare, and the room it keeps from the yard and the track (m)
+		private const float GlassHalfLength = 12.2f, GlassHalfWidth = 6.2f, GlassRoom = 6;
 
 		/// A greenhouse in the field nearest each farm's first yard, as in the Landscape scene: as near the yard as it fits wholly
-		/// inside a cropped parcel, running with the rows. The rows are then cut round it (Runs)
+		/// inside a cropped parcel, running with the rows. The rows are then cut round it (Runs). A cell with no yard (the ring's
+		/// small garden cells) has its greenhouse by its lane instead
 		private static void Greenhouse(CellPlan plan, FarmPlan farm, ClaimRules rules, bool features)
 		{
-			if (farm.yards.Count == 0)
-			{
-				return;
-			}
-			FarmYard yard = farm.yards[0];
-			float halfLength = 0.6f * GlassScale + 1, halfWidth = 0.25f * GlassScale + 1;
+			FarmYard yard = farm.yards.Count > 0 ? farm.yards[0] : null;
+			int gate = Gates(plan)[0];
+			Vector2 anchor = yard != null ? yard.centre : (plan.corners[gate] + plan.corners[(gate + 1) % plan.corners.Length]) / 2;
+			float halfLength = GlassHalfLength, halfWidth = GlassHalfWidth;
 			float diagonal = Mathf.Sqrt(halfLength * halfLength + halfWidth * halfWidth);
 			FieldParcel best = null;
 			Vector2 bestAt = Vector2.zero;
@@ -416,10 +431,10 @@ namespace Layout
 				Vector2 middle = Centre(new List<Vector2>(parcel.corners));
 				for (int k = 0; k <= 10; k++)
 				{
-					Vector2 at = Vector2.Lerp(yard.centre, middle, k / 10f);
-					float distance = (at - yard.centre).magnitude;
-					if (distance < nearest && WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= diagonal && yard.Outside(at) > diagonal + GlassRoom - yard.Hedged &&
-					    farm.FromTrack(at) > diagonal + 2 && rules.Allows(plan, at, Occupant.Building))
+					Vector2 at = Vector2.Lerp(anchor, middle, k / 10f);
+					float distance = (at - anchor).magnitude;
+					if (distance < nearest && WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= diagonal &&
+					    (yard == null || yard.Outside(at) > diagonal + GlassRoom) && farm.FromTrack(at) > diagonal + 2 && rules.Allows(plan, at, Occupant.Building))
 					{
 						nearest = distance;
 						best = parcel;
@@ -436,7 +451,56 @@ namespace Layout
 			{
 				// (the kit's vault runs along its x: turned so that x runs with the rows)
 				Vector2 across = new Vector2(-best.along.y, best.along.x);
-				plan.features.Add(new CellFeature { kind = CellFeatureKind.CropPatch, at = bestAt, facing = Mathf.Atan2(across.y, across.x), species = (byte)FieldCrop.Greenhouse, scale = GlassScale });
+				plan.features.Add(new CellFeature { kind = CellFeatureKind.CropPatch, at = bestAt, facing = Mathf.Atan2(across.y, across.x), species = (byte)FieldCrop.Greenhouse, scale = 1 });
+			}
+		}
+
+		/// The fruit a cell's orchards grow (FruitColour), or none where it's too cold for fruit
+		private static int Fruit(CellPlan plan)
+		{
+			bool either = Hash(plan.cell, 40) < 0.5f;
+			switch (plan.band)
+			{
+				case HumbleAbode.ClimateBand.Polar:
+					return -1;
+				case HumbleAbode.ClimateBand.Boreal:
+					return 0;
+				case HumbleAbode.ClimateBand.Temperate:
+					return either ? 0 : 1;
+				case HumbleAbode.ClimateBand.Warm:
+					return either ? 2 : 3;
+				default:
+					return 2;
+			}
+		}
+
+		/// An orchard by the farmstead, as the Landscape scene has its orchards by its farms: the parcel nearest the first yard that
+		/// doesn't hold the greenhouse, where there are fields enough besides and anything fruits
+		private static void Orchard(CellPlan plan, FarmPlan farm)
+		{
+			if (farm.yards.Count == 0 || farm.parcels.Count < 3 || Fruit(plan) < 0)
+			{
+				return;
+			}
+			FieldParcel orchard = null;
+			float nearest = float.PositiveInfinity;
+			foreach (FieldParcel parcel in farm.parcels)
+			{
+				bool glass = false;
+				foreach ((Vector2 centre, Vector2, float, float) house in farm.greenhouses)
+				{
+					glass |= WorldStreets.Inside(parcel.corners, house.centre);
+				}
+				float distance = (Centre(new List<Vector2>(parcel.corners)) - farm.yards[0].centre).magnitude;
+				if (!glass && distance < nearest)
+				{
+					nearest = distance;
+					orchard = parcel;
+				}
+			}
+			if (orchard != null)
+			{
+				orchard.crop = FieldCrop.Orchard;
 			}
 		}
 
@@ -523,11 +587,14 @@ namespace Layout
 			return (high - low) * (Vector2.Dot(uphill, inward) < 0 ? 1.5f : 1);
 		}
 
+		/// How far a second farmstead keeps from the first beyond their platforms (m): a field's width between them, not a hedge
+		private const float FarmsApart = 50;
+
 		private static bool ClearOfOtherYards(FarmPlan farm, Vector2 centre, float room)
 		{
 			foreach (FarmYard yard in farm.yards)
 			{
-				if ((yard.centre - centre).magnitude < yard.radius + room + 20)
+				if ((yard.centre - centre).magnitude < yard.radius + room + FarmsApart)
 				{
 					return false;
 				}
@@ -637,6 +704,12 @@ namespace Layout
 				{
 					barn = Form(form);
 				}
+			}
+			// (the ring's cells are a third the size of the planet's: a farmstead there keeps its shortest building of its own, beside the barn)
+			if (!planet && working.Count > 1)
+			{
+				working.Sort((a, b) => a.size.x.CompareTo(b.size.x));
+				working.RemoveRange(1, working.Count - 1);
 			}
 		}
 
@@ -806,24 +879,30 @@ namespace Layout
 					low = Mathf.Min(low, Vector2.Dot(corner, across));
 					high = Mathf.Max(high, Vector2.Dot(corner, across));
 				}
-				for (int i = Mathf.FloorToInt(low / RowSpacing); i * RowSpacing <= high; i++)
+				float spacing = parcel.crop == FieldCrop.Orchard ? OrchardRows : RowSpacing;
+				int fruit = Fruit(plan);
+				for (int i = Mathf.FloorToInt(low / spacing); i * spacing <= high; i++)
 				{
 					// (the crop strip is the first half of the row: its middle a quarter of the way across)
-					float x = (i + 0.25f) * RowSpacing;
+					float x = (i + 0.25f) * spacing;
 					foreach ((float start, float end) in Runs(farm, parcel, across, x))
 					{
 						for (float s = start; s <= end && plants < MostPlants; s += plant.apart)
 						{
 							int number = plants;
-							Vector2 at = across * (x + (Hash(plan.cell, 30, number) - 0.5f) * 0.3f) + parcel.along * (s + (Hash(plan.cell, 31, number) - 0.5f) * plant.apart * 0.3f);
-							if (!rules.Allows(plan, at, Occupant.Plant))
+							// (an orchard is planted true, in line both ways)
+							float wobble = parcel.crop == FieldCrop.Orchard ? 0.05f : 0.3f;
+							Vector2 at = across * (x + (Hash(plan.cell, 30, number) - 0.5f) * 0.3f) + parcel.along * (s + (Hash(plan.cell, 31, number) - 0.5f) * plant.apart * wobble);
+							if (!rules.Allows(plan, at, Occupant.Plant) || parcel.crop == FieldCrop.Orchard && (at - farm.yards[0].centre).magnitude > OrchardReach)
 							{
 								continue;
 							}
 							plan.features.Add(new CellFeature
 							{
 								kind = CellFeatureKind.CropPatch, at = at, facing = Hash(plan.cell, 32, number) * Mathf.PI * 2, species = (byte)parcel.crop,
-								scale = Mathf.Lerp(plant.low, plant.high, Hash(plan.cell, 33, number)), seed = (byte)(Hash(plan.cell, 34, number) < 0.5f ? 0 : 1),
+								scale = Mathf.Lerp(plant.low, plant.high, Hash(plan.cell, 33, number)),
+								// (an orchard's trees all bear the cell's fruit, which their seed carries: FruitColour)
+								seed = (byte)(parcel.crop == FieldCrop.Orchard ? fruit : Hash(plan.cell, 34, number) < 0.5f ? 0 : 1),
 							});
 							plants++;
 						}
@@ -843,16 +922,18 @@ namespace Layout
 				return runs;
 			}
 			runs.Add((start + RowEnd, end - RowEnd));
+			// (an orchard tree's crown is about 2.5 m across its trunk: it keeps that much more room)
+			float clear = RowEnd + (parcel.crop == FieldCrop.Orchard ? 2.5f : 0);
 			foreach (FarmYard yard in farm.yards)
 			{
-				Cut(runs, line, parcel.along, yard.centre, yard.along, yard.Hedged + RowEnd, yard.inward, yard.Hedged + RowEnd);
+				Cut(runs, line, parcel.along, yard.centre, yard.along, yard.Hedged + clear, yard.inward, yard.Hedged + clear);
 				Vector2 way = yard.gate - yard.TrackStart;
 				Vector2 middle = (yard.gate + yard.TrackStart) / 2;
-				Cut(runs, line, parcel.along, middle, way.normalized, way.magnitude / 2 + RowEnd, new Vector2(-way.normalized.y, way.normalized.x), TrackWidth / 2 + FarmPlan.TrackVerge + RowEnd);
+				Cut(runs, line, parcel.along, middle, way.normalized, way.magnitude / 2 + clear, new Vector2(-way.normalized.y, way.normalized.x), TrackWidth / 2 + FarmPlan.TrackVerge + clear);
 			}
 			foreach ((Vector2 centre, Vector2 along, float halfLength, float halfWidth) in farm.greenhouses)
 			{
-				Cut(runs, line, parcel.along, centre, along, halfLength + RowEnd, new Vector2(-along.y, along.x), halfWidth + RowEnd);
+				Cut(runs, line, parcel.along, centre, along, halfLength + clear, new Vector2(-along.y, along.x), halfWidth + clear);
 			}
 			runs.RemoveAll(run => run.Item2 - run.Item1 < 1);
 			return runs;

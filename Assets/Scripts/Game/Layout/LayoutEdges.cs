@@ -97,6 +97,11 @@ namespace Layout
 
 		private static Material[] buildingMaterials;
 
+		/// A Landscape plant kit's one material, its dappled plants (FarmPlanner.Dappled)
+		private static Material[] PlantMaterials => plantMaterials ??= new[] { BuildingMaterials[1] };
+
+		private static Material[] plantMaterials;
+
 		/// The town building being laid, as parts of the kit, and the box a building is walked into
 		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
 		private GameObject townSolid;
@@ -1555,8 +1560,8 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && (feature.kind != CellFeatureKind.CropPatch || feature.species == (byte)FieldCrop.Greenhouse),
-						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : null) : -1;
+					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
+						feature.kind == CellFeatureKind.FarmBuilding ? BuildingMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null) : -1;
 					yield return null;
 					part.Restart();
 				}
@@ -1936,6 +1941,10 @@ namespace Layout
 			if (feature.kind == CellFeatureKind.CropPatch)
 			{
 				inputs["Colour"] = FarmPlanner.PlantColour((FieldCrop)feature.species);
+				if (feature.species == (byte)FieldCrop.Orchard)
+				{
+					inputs["Fruit Colour"] = FarmPlanner.FruitColour(variant);
+				}
 			}
 			if (feature.kind == CellFeatureKind.FarmBuilding)
 			{

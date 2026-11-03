@@ -15,21 +15,62 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 33}
+    position: {x: 0, y: 45}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 1050, y: 33}
+    position: {x: 960, y: 45}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
+    type: Building/Footprint
+    position: {x: 0, y: 133}
+    label: Its plot
+    settings:
+    - name: Shape
+      value: Rounded Rect
+    defaults:
+    - port: Width
+      kind: 0
+      x: 24
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Corner Radius
+      kind: 0
+      x: 0.01
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
     type: Group/Node Group
-    position: {x: 290, y: 10}
+    position: {x: 290, y: 0}
     label: Greenhouse
     settings: []
     defaults:
@@ -40,11 +81,11 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 11400000, guid: 04db328265c9f544687c6f15ed4d779c, type: 2}
+      obj: {fileID: 11400000, guid: 2c9a1ab640e9e994cadfff5999c4b6db, type: 2}
     debugView: 0
-  - id: 4
+  - id: 5
     type: Geometry/Box Collider
-    position: {x: 670, y: 0}
+    position: {x: 580, y: 12}
     label: Collider
     settings: []
     defaults:
@@ -58,37 +99,41 @@ MonoBehaviour:
       obj: {fileID: 0}
     debugView: 0
   links:
-  - fromNode: 1
-    fromPort: Colour
-    toNode: 3
-    toPort: Colour
   - fromNode: 3
-    fromPort: Geometry
+    fromPort: Curve
     toNode: 4
-    toPort: Geometry
+    toPort: Region
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
   - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
   inputs:
-  - name: Colour
-    kind: 4
+  - name: Seed
+    kind: 1
     defaultValue:
-      port: Colour
-      kind: 4
-      x: 0.45
-      y: 0.66
-      z: 0.92
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     min: 0
-    max: 1
-    hasRange: 0
+    max: 100
+    hasRange: 1
     live: 0
-    tooltip: 'The main colour: the glass'
+    tooltip: Makes a different one
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 5
+  nextId: 6
   notes: 
   formatVersion: 1
