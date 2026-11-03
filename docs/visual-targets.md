@@ -36,6 +36,11 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **Heroes in some cells.** "They all don't have to have hero items. Only some" (2026-10-31). Live.
 - **The Voronoi cells are part of the look.** "There's something about Voronoi and low-poly together... you see it all
   subdivided where humans exist" (2026-10-25, `world-plan.md` "Agreed so far" 5). How it shows is still open. Live.
+- **Each cell its own ground tint,** a patchwork where people live and work (2026-10-25; confirmed 2026-11-03). Live;
+  no builder does it yet.
+- **The premise: people left in a hurry, robots keep it tended.** Both hold: the civilisation left in a hurry and the
+  players are custodians who slept in (2026-10-06), and the worlds are looked after but empty, "clean pristine
+  environments but empty" (2026-10-22). Confirmed 2026-11-03. Live.
 - **Precision from the start.** "The only tool you really have in your toolbox is ensuring the precision from the start
   in math and code" (2026-10-27, `world-plan.md` "The ground and what lies on it"). Live.
 - **Diversity over polish.** "Stop fixing what is broken, and really innovate" (2026-10-22). Live.
@@ -82,6 +87,8 @@ astronaut.
 - **Provincial forms, plus the Landscape's Barn and Greenhouse everywhere.** Decided 2026-11-03. Live.
 - **Terraces are walls; none in cold climates; a garden for every village** (2026-10-31, `docs/journal/cells/ANSWERS.md`).
   Live.
+- **Terraces beyond settlements:** flat sites for big things (`sites-flat-terraces`), field terraces as walls, ruin
+  terraces (`idea-ruin-terraces`). No preference given, 2026-11-02; live until Majeric sets them aside.
 - **Solar gardens.** Tended and pristine, a cell holding an array; "Just use the seeding" (2026-11-01,
   `test-energy-garden`). Live.
 
@@ -196,6 +203,8 @@ Walk-in Train).
 - **Real junctions.** "it splits at right angles and obviously trains can't make those kinds of turns" (2026-10-30). Live.
 - **Holes where track meets land; an articulated train** (2026-10-25, `rail-holes-and-articulated-train`). Live.
 - **The train doesn't pass through things; no unusually tall trestles** (2026-10-24, 10-30). Live.
+- **Double track and signalling.** Majeric raised trains meeting on one line (2026-10-25,
+  `rail-signalling-double-track`); confirmed 2026-11-03. Live; `world-plan.md` doesn't model it yet.
 - **Trains are the player's.** Started and stopped by the player, no timetable (2026-10-22). Live.
 
 ## Ship and shuttle
@@ -280,20 +289,11 @@ Found while gathering this file. None of these has a recorded decision; each nee
 1. **The city picture.** The reference for cities (`Temp/city-reference.webp`, 2026-10-01, `land-city-target`) is
    gone. Its skywalks, tram ring, fountain plaza and turbines aren't in any current plan. On 2026-11-03 Majeric didn't
    recognise it; the coordinator is describing it to them. Open.
-2. **Each cell its own tint.** The patchwork Majeric described for the Voronoi look (2026-10-25) has no builder.
-3. **Double track and signalling.** Majeric raised meeting trains (2026-10-25, `rail-signalling-double-track`);
-   `world-plan.md` says double track isn't modelled.
-4. **The custodians premise and a lived-in world.** The game's premise (2026-10-06): the civilisation left in a hurry
-    and the players are custodians who slept in. Humble Abode's setting (2026-10-22): lived in, not abandoned. Do both
-    stand, and how do they meet? Items `6`, `regions-farmland` and `design-premise` still describe people who left.
-5. **Terraces beyond settlements.** Settlement terraces were turned off, but flat sites for big things
-    (`sites-flat-terraces`), field terraces as walls (2026-10-31) and ruin terraces (`idea-ruin-terraces`) are still
-    described. Are any wanted?
-6. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
+2. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
     (`36d`, "a rough sketch of the original... but that's cool") was to be refined part by part. Which is the target?
-7. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
+3. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
     `rail-halt-graph-for-villages`, `the-dry-belts-ground-colour`, `world-builder-countryside-rough-edges`,
     `province-forms-a-box-colliders`, `join-tiles-thin-dark-streak`, `ship-cabin-cat-shelves-above`, and `76b` (its
     rule lives on in CLAUDE.md).
-8. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
+4. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
     open though its note says the work is done; `tectonic-planet-shape` awaits a look after the shape was kept.
