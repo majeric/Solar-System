@@ -115,26 +115,66 @@ cob homes with wind towers, roof gardens and pergolas around paths and a hero tr
 
 **Target:** Majeric's reference set "Research Solarpunk Cities" (2026-11-03,
 https://chatgpt.com/share/6ae95fb9-a8c4-83e8-ab8f-903cabf8adb1), replacing the lost city picture of 2026-10-01
-(`land-city-target`). Its source pictures are saved in `docs/visual-targets/city/`; the set's own low-poly outputs
-expired. **Towns, villages and cities draw on these families, not on one style.**
+(`land-city-target`). Its 35 pictures are saved in `docs/visual-targets/city/`. **Closest to our look: 25 and 35**,
+the set's low-poly grids, one building per family, low poly as the game is. **Towns, villages and cities draw on
+these families, not on one style.**
 
 | Family | Pictures |
 |---|---|
-| Round stacked towers, skybridges, solar trees | 01, 06, 08 |
-| White curved and terraced forms | 02, 05, 10, 11, 12 |
+| Round stacked towers, skybridges, solar trees | 01, 06, 08, 31 |
+| White curved and terraced forms | 02, 05, 10, 11, 12, 32 |
+| Vertical forests | 24 |
 | Street life: cafes and planting | 03, 04 |
-| Water cities and canals | 02, 09, 10 |
-| Earth and hillside homes | 07, 14 |
-| Domes and biomes | 15 |
+| Water cities and canals | 02, 09, 10, 33 |
+| Earth, hillside and country homes | 07, 14 |
+| Domes, biomes and biomorphic shells | 15, 26, 34 |
+| Spiral and shell forms | 21, 23 |
+| Petal and lotus forms | 22 |
+| Art Nouveau | 27 |
 | Pods, hexes, stacked boxes and tubes | 16, 18, 19, 20 |
+| Retro pod houses | 28, 29, 30 |
 | Canopies | 13, 17 |
+| Low-poly grids, one per family | 25, 35 |
 
-01 tower city with skybridges and solar trees; 02 white curved towers on canals; 03 green street with cafes; 04 tropical
-street under a solar roof; 05 white wave terraces; 06 glass petal towers and a dome; 07 solar homes in a mountain
-valley; 08 skywalks and green roofs across a valley; 09 water city round a tree island; 10 tropical white towers on a
-lagoon; 11 tapered white ribbed tower; 12 twisting terraced tower; 13 columns crowned with trees; 14 hillside earth
-homes; 15 Eden-style domes; 16 white pod houses; 17 mushroom canopy pavilion; 18 hexagon houses; 19 stacked box
-housing; 20 round tube facade.
+- 01: round planted towers with wind turbines, glass skybridges, solar-panel canopy trees, turf-roofed domes, a canal.
+- 02: white curved terraced towers with trees on every floor, on islands in turquoise canals with footbridges.
+- 03: a green street of cafes, painted timber houses with planted roofs and balconies.
+- 04: a tropical street of timber houses with balconies, umbrellas and a solar-roofed building.
+- 05: flowing white wave terraces with glass between and planting along every edge.
+- 06: glass petal towers on timber lattice stems, stacked round planted platforms, a glass dome, a pond.
+- 07: timber houses with solar roofs and fenced gardens in a mountain valley, a town of white towers beyond.
+- 08: glass-roofed timber skywalks over a river valley, round turf-roofed houses, small turbines.
+- 09: a water city round a tree-crowned fountain island, stacked round planted platforms, boardwalks.
+- 10: ornate white towers over a turquoise lagoon, curved cafe pavilions on rocks.
+- 11: a tapered tower in a white ribbed frame, planted balconies behind.
+- 12: a twisting tower of rotating, planted floors round a glass core.
+- 13: a stepped building of columns crowned with trees, by a river.
+- 14: earth homes dug into a terraced hillside: round white openings, stone walls, planted roofs.
+- 15: Eden-style biomes of hexagon panels in a quarry.
+- 16: white barrel-vault pod houses round planted courts, with outside stairs.
+- 17: a raised waterside deck under fluted mushroom columns whose caps are planted with trees.
+- 18: stacked timber hexagon homes with planting in them.
+- 19: stacked concrete box housing with roof gardens.
+- 20: a facade of round timber-lined tubes, each a planted bay.
+- 21: a spiral timber building round a planted court, a water channel on its roof, faced with solar glass.
+- 22: a white lotus temple of petal shells.
+- 23: a nautilus harbour building, white fins round a glass spiral.
+- 24: vertical forest towers with planted balconies.
+- 25: the ten-building low-poly grid: arched solar block with a waterwheel, spiral glass tower, geodesic dome, hex
+  timber cells, mushroom platforms with skywalks, ring building with turbines, A-frame timber houses, sphere pods on
+  stilts, brick factory with glass roofs, lotus pavilion.
+- 26: glass pebble towers.
+- 27: an Art Nouveau promenade with green ironwork and domes.
+- 28: yellow and white pod houses.
+- 29: an orange and white round tower house with outside stairs.
+- 30: a patchwork house of pipes, tubes and balconies.
+- 31: a domed round tower with balconies in a forest.
+- 32: white sweeping towers clad in planting.
+- 33: a canyon city with towers over a green canal.
+- 34: an island of biomorphic white lattice towers and glass domes.
+- 35: the twelve-building low-poly grid: stacked round tower with stairs, white sweeping towers, a twisted glass tower
+  with a skybridge, a canyon canal, a lattice tower island with domes, stacked disc towers, planted blocks, supertree
+  canopies, an Art Nouveau domed bridge, a yellow pod house, an orange round tower with balconies, a modular pipe house.
 
 The parts to build them from in code: cylindrical cores, stacked platforms, curved facade segments, skybridges, modular
 balconies and points where planting attaches. Also the Landscape scene's City, District, Town, Needle and Terraced
