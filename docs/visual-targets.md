@@ -8,7 +8,8 @@ approach or goal do we set it aside."
 the target already has, and name the target in the brief. A goal stays **live** until Majeric sets it aside; no agent
 drops or replaces one on its own judgement. When Majeric gives a new target, goal or decision, add it here: their words,
 the date, the status. When they set one aside, move it to "Set aside by Majeric" with the date and why. Anything that
-looks forgotten goes under "Possibly dropped" for Majeric to answer, not decided by an agent.
+looks forgotten goes under "Possibly dropped" for Majeric to answer, not decided by an agent. The same holds for the
+to-do list: on 2026-11-03 Majeric had every item an agent had closed without their say reopened.
 
 First gathered 2026-11-03 from CLAUDE.md, the coordinator's memory, `docs/world-plan.md`, `docs/shared-builder-plan.md`,
 `docs/todo.json`, `docs/city-generation.html`, `docs/world-builder.html`, `docs/landscape-elements.md`, the journal and
@@ -209,8 +210,10 @@ Walk-in Train).
 
 ## Ship and shuttle
 
-**Target:** `Assets/Graphics/Models/Ship/Ship.fbx` and `Assets/Prefabs/Space Ship.prefab` (Lague's ship, built on);
-`Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of Majeric's that isn't in the repo
+**Target:** the Geometry Nodes graph ship is the one we build on (Majeric, 2026-11-03):
+`Assets/Scripts/Game/GeometryNodes/Ship/ShipGraph.cs`, built by Tools > Ship > Build Geometry Nodes ship prefab. The
+Blender model (`Assets/Graphics/Models/Ship/Ship.fbx`, Lague's ship, and the `ship-model` skill) is the older source.
+The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of Majeric's that isn't in the repo
 (`docs/journal/shuttle.html`).
 
 - **Cramped for four.** "The ship should feel cramped with 4 players"; iris door, tucked gangplank, a cats' shelf in
@@ -289,11 +292,3 @@ Found while gathering this file. None of these has a recorded decision; each nee
 1. **The city picture.** The reference for cities (`Temp/city-reference.webp`, 2026-10-01, `land-city-target`) is
    gone. Its skywalks, tram ring, fountain plaza and turbines aren't in any current plan. On 2026-11-03 Majeric didn't
    recognise it; the coordinator is describing it to them. Open.
-2. **The ship: Blender model or graph?** The `ship-model` skill builds the ship in Blender, while the graph ship
-    (`36d`, "a rough sketch of the original... but that's cool") was to be refined part by part. Which is the target?
-3. **Closed by agents with no reason from Majeric.** `town-graph-rough`, `crop-graphs-roughness`,
-    `rail-halt-graph-for-villages`, `the-dry-belts-ground-colour`, `world-builder-countryside-rough-edges`,
-    `province-forms-a-box-colliders`, `join-tiles-thin-dark-streak`, `ship-cabin-cat-shelves-above`, and `76b` (its
-    rule lives on in CLAUDE.md).
-4. **Old plans still open.** `td-ha-wild` (status now) and `27` describe the old wild scatter; `hedge-run-geometry` is
-    open though its note says the work is done; `tectonic-planet-shape` awaits a look after the shape was kept.
