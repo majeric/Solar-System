@@ -186,7 +186,8 @@ namespace Heliopause.GeometryNodes.Editor
 			};
 			foreach ((float x, float z) in new[] { (-hx, -hz), (hx, -hz), (-hx, hz), (hx, hz) })
 			{
-				parts.Add(Box(b, new Vector3(0.12f, HumanScale.Storey, 0.12f), new Vector3(x, -HumanScale.Storey / 2 - 0.02f, z), DarkTimber));
+				// Topped inside the deck and footed inside the deck below, overlapping the post there rather than meeting it face to face
+				parts.Add(Box(b, new Vector3(0.12f, HumanScale.Storey - 0.02f, 0.12f), new Vector3(x, -0.06f - (HumanScale.Storey - 0.02f) / 2, z), DarkTimber));
 			}
 
 			b.Output(Join(b, parts.ToArray()));
