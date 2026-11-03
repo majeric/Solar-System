@@ -257,7 +257,7 @@ namespace Heliopause.GeometryNodes.Editor
 			const float r = 3;
 			GraphBuilder.NodeRef fountain = Join(b,
 				Ring(b, r - 0.4f, r, 0, 0.6f, 20, Stone).Label("Basin wall"),
-				Frustum(b, r - 0.4f, r - 0.4f, 0, 0.1f, 20, Stone).Label("Basin floor"),
+				Frustum(b, r - 0.35f, r - 0.35f, 0, 0.1f, 20, Stone).Label("Basin floor"),
 				Frustum(b, r - 0.4f, r - 0.4f, 0.4f, 0.45f, 20, Water).Label("Water"),
 				Frustum(b, 0.5f, 0.4f, 0.45f, 1.8f, 8, Stone).Label("Pedestal"),
 				Frustum(b, 0.4f, 1.6f, 1.8f, 2.1f, 10, Stone).Label("Upper bowl"),
@@ -339,7 +339,7 @@ namespace Heliopause.GeometryNodes.Editor
 			body.Add(Paint(b, T(b, core, Vec(b, 0f, M(b, "Multiply", h, 0.5f), 0f)), White), "Core");
 			GraphBuilder.NodeRef platform = Join(b,
 				Frustum(b, 3.2f, 3.2f, 0, 0.4f, 16, White),
-				Ring(b, 3.14f, 3.2f, 0.4f, 1.4f, 16, Railing),
+				Ring(b, 3.14f, 3.19f, 0.4f, 1.4f, 16, Railing),
 				Ring(b, 3.08f, 3.3f, 1.4f, 1.5f, 16, Accent));
 			body.Add(T(b, platform, Vec(b, 0f, h, 0f)), "Platform, railing, rim");
 			body.Add(Frustum(b, 4, 4, 0, 0.3f, 12, Stone), "Stone pad");
@@ -427,8 +427,11 @@ namespace Heliopause.GeometryNodes.Editor
 			List<GraphBuilder.NodeRef> steps = new List<GraphBuilder.NodeRef>();
 			for (int k = 0; k < 4; k++)
 			{
+				// Each step runs back under the taller ones behind it (its back face a hair apart from theirs), so the four are
+				// solids that overlap rather than touch face to face
 				float h = 0.45f * (k + 1);
-				steps.Add(Box(b, new Vector3(16, h, 1.2f), new Vector3(0, h / 2, 1.8f - 1.2f * k), Color.white));
+				float front = 2.4f - 1.2f * k, back = -2.4f + 0.01f * (3 - k);
+				steps.Add(Box(b, new Vector3(16, h, front - back), new Vector3(0, h / 2, (front + back) / 2), Color.white));
 			}
 
 			body.Add(b.Node("Mesh/Set Color").From(Join(b, steps.ToArray()), "Geometry", "Geometry").From(tint, "Output", "Color"), "Four steps");
@@ -466,14 +469,24 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			b.Parameter("Around", ValueKind.Int, 16, 3, 48, hasRange: true).Parameter("Angle", ValueKind.Float, 360f, 1, 360, hasRange: true)
 				.Parameter("Colour", ValueKind.Color, White);
-			List<string> points = new List<string>();
+			// Closed under the axis, and sunk a hair below y = 0, so the dome is a solid of its own: sat on a drum of the same
+			// radius its rim would share edges with the drum's
+			const float sink = 0.01f;
+			List<string> points = new List<string> { Fmt(0, -sink, 0) };
 			for (int j = 0; j <= 4; j++)
 			{
-				points.Add(Fmt(Mathf.Cos(j * Mathf.PI / 8), Mathf.Sin(j * Mathf.PI / 8), 0));
+				points.Add(Fmt(Mathf.Cos(j * Mathf.PI / 8), Mathf.Sin(j * Mathf.PI / 8) - sink, 0));
 			}
-			GraphBuilder.NodeRef profile = b.Node("Curve/Curve From Points").Set("Points", string.Join("; ", points)).Label("Quarter circle, four rows");
+			GraphBuilder.NodeRef profile = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", string.Join("; ", points)).Label("Quarter circle, four rows, and its base");
 			GraphBuilder.NodeRef dome = b.Node("Mesh/Revolve").Setting("Axis", "Y").From(profile, "Curve", "Profile").FromInput("Around", "Segments").FromInput("Angle", "Angle");
-			b.Output(b.Node("Mesh/Set Color").From(dome, "Mesh", "Geometry").FromInput("Colour", "Color"));
+			// A slice (Angle under 360) is cut open at both ends: the profile's own face closes each
+			GraphBuilder.NodeRef cap = b.Node("Curve/Fill Curve").From(profile, "Curve", "Curve");
+			GraphBuilder.NodeRef endCap = b.Node("Geometry/Transform").From(b.Node("Mesh/Flip Faces").From(cap, "Mesh", "Mesh"), "Mesh", "Geometry")
+				.From(b.Node("Utility/Combine XYZ").FromInput("Angle", "Y"), "Vector", "Rotation");
+			GraphBuilder.NodeRef sliced = b.Node("Geometry/Join Geometry").From(dome, "Mesh", "Geometry 1").From(cap, "Mesh", "Geometry 2").From(endCap, "Geometry", "Geometry 3");
+			GraphBuilder.NodeRef isSlice = b.Node("Utility/Compare").Setting("Operation", "Less Than").Set("B", 359.99f).FromInput("Angle", "A");
+			GraphBuilder.NodeRef shape = b.Node("Utility/Switch").Setting("Type", "Geometry").From(isSlice, "Result", "Switch").From(sliced, "Geometry", "True").From(dome, "Mesh", "False");
+			b.Output(b.Node("Mesh/Set Color").From(shape, "Output", "Geometry").FromInput("Colour", "Color"));
 		}
 
 		/// A barrel vault (TownGrammar.Vault): a thin shell arching over x from -1 to 1, rising 1, from z = -0.5 to 0.5,
@@ -486,16 +499,26 @@ namespace Heliopause.GeometryNodes.Editor
 			// A thin rectangle in the plane holding the z axis, turned half round it: the shell
 			GraphBuilder.NodeRef section = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "1,0,-0.5; 1,0,0.5; 0.96,0,0.5; 0.96,0,-0.5").Label("Shell section");
 			GraphBuilder.NodeRef shell = b.Node("Mesh/Revolve").Setting("Axis", "Z").Set("Angle", 180f).From(section, "Curve", "Profile").FromInput("Segments", "Segments");
-			GraphBuilder.NodeRef shellPainted = b.Node("Mesh/Set Color").From(shell, "Mesh", "Geometry").FromInput("Colour", "Color").Label("Shell");
-			GraphBuilder.NodeRef back = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0,0,-0.5; 0.96,0,-0.5; 0.96,0,-0.47; 0,0,-0.47");
-			GraphBuilder.NodeRef front = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0,0,0.47; 0.96,0,0.47; 0.96,0,0.5; 0,0,0.5");
+			GraphBuilder.NodeRef shellPainted = b.Node("Mesh/Set Color").From(Closed(b, shell, section), "Geometry", "Geometry").FromInput("Colour", "Color").Label("Shell");
+			GraphBuilder.NodeRef back = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0,0,-0.499; 0.97,0,-0.499; 0.97,0,-0.47; 0,0,-0.47");
+			GraphBuilder.NodeRef front = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0,0,0.47; 0.97,0,0.47; 0.97,0,0.499; 0,0,0.499");
 			GraphBuilder.NodeRef ends = b.Node("Mesh/Revolve").Setting("Axis", "Z").Set("Angle", 180f).FromInput("Segments", "Segments")
 				.From(b.Node("Geometry/Join Geometry").From(back, "Curve", "Geometry 1").From(front, "Curve", "Geometry 2"), "Geometry", "Profile");
-			GraphBuilder.NodeRef endsPainted = b.Node("Mesh/Set Color").From(ends, "Mesh", "Geometry").FromInput("End Colour", "Color").Label("End walls");
+			GraphBuilder.NodeRef endsPainted = b.Node("Mesh/Set Color").From(Closed(b, ends, b.Node("Geometry/Join Geometry").From(back, "Curve", "Geometry 1").From(front, "Curve", "Geometry 2")), "Geometry", "Geometry").FromInput("End Colour", "Color").Label("End walls");
 			GraphBuilder.NodeRef withEnds = b.Node("Utility/Switch").Setting("Type", "Geometry").FromInput("Ends", "Switch")
 				.From(b.Node("Geometry/Join Geometry").From(shellPainted, "Geometry", "Geometry 1").From(endsPainted, "Geometry", "Geometry 2"), "Geometry", "True")
 				.From(shellPainted, "Geometry", "False");
 			b.Output(withEnds, "Output");
+		}
+
+		/// A half turn about z that left both of its ends open, closed: the section (a flat outline on y = 0) filled facing
+		/// down at the start, and the same turned half way round at the end
+		private static GraphBuilder.NodeRef Closed(GraphBuilder b, GraphBuilder.NodeRef turned, GraphBuilder.NodeRef section)
+		{
+			GraphBuilder.NodeRef fill = b.Node("Curve/Fill Curve").From(section, GeoPort(section), "Curve");
+			GraphBuilder.NodeRef start = b.Node("Mesh/Flip Faces").From(fill, "Mesh", "Mesh");
+			GraphBuilder.NodeRef end = T(b, fill, null, new Vector3(0, 0, 180));
+			return Join(b, turned, start, end);
 		}
 
 		/// A bush, about a metre across, on the plants material
