@@ -93,12 +93,22 @@ namespace Layout
 			return lake >= 0 ? Lakes[lake].surface : float.NaN;
 		}
 
-		/// A lake let down to a level, drying out altogether if that's under its deepest ground
+		/// A lake let down to a level. Let down below its bed, it has no water left, and it's emptied: its number stays, so
+		/// nothing else is renumbered, but it has no corners, points or triangles. Otherwise a cutting that later lowers its
+		/// banks below the new level would show water on the cutting's floor (cell 4296, 2026-11-03)
 		public void LetDown(int number, float level)
 		{
 			Lake lake = Lakes[number];
 			lake.depth = Mathf.Max(0, lake.depth - (lake.surface - level));
 			lake.surface = level;
+			if (lake.depth <= 0)
+			{
+				lake.corners = new int[0];
+				lake.pointCorners = new int[0];
+				lake.points = new Vector3[0];
+				lake.ground = new float[0];
+				lake.triangles = new int[0];
+			}
 			wetPoints = null;
 		}
 
