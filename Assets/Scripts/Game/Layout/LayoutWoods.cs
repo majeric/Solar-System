@@ -48,6 +48,9 @@ namespace Layout
 		/// More than the tallest tree stands from its root (m)
 		private const float CasterHeight = 80;
 
+		/// The most a call of casting plants spans (m), so that a shadow cascade can leave out the ones it doesn't reach
+		private const float CastSpan = 100;
+
 		/// A stand-in has no self-shadowing, so it reads pale and minty beside the full trees: its albedo is brought down
 		/// to theirs (a material's colour, no light added)
 		private static readonly Color FarTint = new Color(0.68f, 0.76f, 0.56f);
@@ -98,6 +101,19 @@ namespace Layout
 			public readonly List<Matrix4x4> nearList = new List<Matrix4x4>();
 			public readonly List<Matrix4x4> farList = new List<Matrix4x4>();
 			public readonly List<Matrix4x4> farShadowList = new List<Matrix4x4>();
+
+			/// Each list's plants by cell, in order, with their bounds
+			public readonly List<Run> nearRuns = new List<Run>();
+			public readonly List<Run> farRuns = new List<Run>();
+			public readonly List<Run> farShadowRuns = new List<Run>();
+		}
+
+		/// One cell's plants in a list: from start to the next run's start, within min and max in the planet's frame
+		private struct Run
+		{
+			public int cell;
+			public int start;
+			public Vector3 min, max;
 		}
 
 		/// A plant placed: its model and its matrix in the planet's frame
@@ -114,7 +130,14 @@ namespace Layout
 			public Vector3 centre;
 			public float radius;
 			public Placed[] plants;
+
+			/// Its distance from the camera, while the lists are made
+			public float distance;
 		}
+
+		/// The cells in view while the lists are made, nearest first, so that a call's runs lie near each other
+		private readonly List<Built> listing = new List<Built>();
+		private static readonly System.Comparison<Built> Nearer = (a, b) => a.distance.CompareTo(b.distance);
 
 		/// The body this streams on
 		public ILayoutHost host;
@@ -865,10 +888,14 @@ namespace Layout
 				model.nearList.Clear();
 				model.farList.Clear();
 				model.farShadowList.Clear();
+				model.nearRuns.Clear();
+				model.farRuns.Clear();
+				model.farShadowRuns.Clear();
 			}
 			float coneCos = Mathf.Cos(Mathf.Min(89, halfView + ConeMargin) * Mathf.Deg2Rad);
 			float horizon = host.HorizonFrom(camera) + 600;
 			float end = Mathf.Min(treeEnd, horizon);
+			listing.Clear();
 			foreach (Built cell in built.Values)
 			{
 				Vector3 toCell = cell.centre - camera;
@@ -881,6 +908,14 @@ namespace Layout
 				{
 					continue;
 				}
+				cell.distance = distance;
+				listing.Add(cell);
+			}
+			listing.Sort(Nearer);
+			for (int c = 0; c < listing.Count; c++)
+			{
+				Built cell = listing[c];
+				float distance = cell.distance;
 				bool wholeFar = distance - cell.radius > TreeNear + TreeBand + MoveAgain;
 				foreach (Placed plant in cell.plants)
 				{
@@ -894,15 +929,41 @@ namespace Layout
 					}
 					if (d < near + band)
 					{
-						model.nearList.Add(plant.matrix);
+						Listed(model.nearList, model.nearRuns, c, plant);
 					}
 					if (d > near - band)
 					{
-						(d < FarShadows ? model.farShadowList : model.farList).Add(plant.matrix);
+						if (d < FarShadows)
+						{
+							Listed(model.farShadowList, model.farShadowRuns, c, plant);
+						}
+						else
+						{
+							Listed(model.farList, model.farRuns, c, plant);
+						}
 					}
 				}
 			}
 			ListMs = clock.Elapsed.TotalMilliseconds;
+		}
+
+		/// A plant added to a list, in its cell's run
+		private static void Listed(List<Matrix4x4> list, List<Run> runs, int cell, Placed plant)
+		{
+			Vector3 low = plant.position - Vector3.one * CasterHeight, high = plant.position + Vector3.one * CasterHeight;
+			int last = runs.Count - 1;
+			if (last < 0 || runs[last].cell != cell)
+			{
+				runs.Add(new Run { cell = cell, start = list.Count, min = low, max = high });
+			}
+			else
+			{
+				Run run = runs[last];
+				run.min = Vector3.Min(run.min, low);
+				run.max = Vector3.Max(run.max, high);
+				runs[last] = run;
+			}
+			list.Add(plant.matrix);
 		}
 
 		private void LateUpdate()
@@ -938,40 +999,76 @@ namespace Layout
 			{
 				block.SetMatrix(HabitatToWorld, bodyToWorld);
 			}
-			Bounds bounds = new Bounds(cam.transform.position, Vector3.one * (treeEnd * 2.2f));
-			// A call is one thing to each shadow cascade, so the casters' calls are held to their own reach
-			Bounds casters = new Bounds(cam.transform.position, Vector3.one * (2 * (FarShadows + MoveAgain) + CasterHeight));
+			// A call is one thing to the view and to each shadow cascade, so the casters' calls are kept to CastSpan
 			foreach (Model model in models)
 			{
 				int fade = model.small ? 2 : 0;
-				Submit(casters, model.near, model.nearList, ShadowCastingMode.On, blocks[fade]);
+				Submit(bodyToWorld, model.near, model.nearList, model.nearRuns, CastSpan, ShadowCastingMode.On, blocks[fade]);
 				Part[] far = model.far.Length > 0 ? model.far : model.near;
-				Submit(casters, far, model.farShadowList, ShadowCastingMode.On, blocks[fade + 1]);
-				Submit(bounds, far, model.farList, ShadowCastingMode.Off, blocks[fade + 1]);
+				Submit(bodyToWorld, far, model.farShadowList, model.farShadowRuns, CastSpan, ShadowCastingMode.On, blocks[fade + 1]);
+				Submit(bodyToWorld, far, model.farList, model.farRuns, float.PositiveInfinity, ShadowCastingMode.Off, blocks[fade + 1]);
 			}
 		}
 
-		private void Submit(Bounds bounds, Part[] parts, List<Matrix4x4> matrices, ShadowCastingMode shadows, MaterialPropertyBlock block)
+		/// A list drawn in calls of consecutive runs, as many as fit a batch and span at most span, each with its runs' bounds
+		private void Submit(Matrix4x4 bodyToWorld, Part[] parts, List<Matrix4x4> matrices, List<Run> runs, float span, ShadowCastingMode shadows,
+			MaterialPropertyBlock block)
 		{
 			if (matrices.Count == 0)
 			{
 				return;
 			}
-			foreach (Part part in parts)
+			int first = 0;
+			while (first < runs.Count)
 			{
-				RenderParams rp = new RenderParams(part.material)
+				int start = runs[first].start;
+				Vector3 min = runs[first].min, max = runs[first].max;
+				int next = first + 1;
+				while (next < runs.Count && End(runs, next, matrices.Count) - start <= BatchSize)
 				{
-					worldBounds = bounds, matProps = block, shadowCastingMode = shadows, receiveShadows = true, layer = gameObject.layer,
-				};
-				for (int start = 0; start < matrices.Count; start += BatchSize)
-				{
-					int count = Mathf.Min(BatchSize, matrices.Count - start);
-					Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, matrices, count, start);
-					DrawCalls++;
-					DrawnTriangles += (long)part.triangles * count;
+					Vector3 low = Vector3.Min(min, runs[next].min), high = Vector3.Max(max, runs[next].max);
+					Vector3 size = high - low;
+					if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) > span)
+					{
+						break;
+					}
+					min = low;
+					max = high;
+					next++;
 				}
+				int end = End(runs, next - 1, matrices.Count);
+				Bounds bounds = ToWorld(bodyToWorld, min, max);
+				foreach (Part part in parts)
+				{
+					RenderParams rp = new RenderParams(part.material)
+					{
+						worldBounds = bounds, matProps = block, shadowCastingMode = shadows, receiveShadows = true, layer = gameObject.layer,
+					};
+					for (int at = start; at < end; at += BatchSize)
+					{
+						int count = Mathf.Min(BatchSize, end - at);
+						Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, matrices, count, at);
+						DrawCalls++;
+						DrawnTriangles += (long)part.triangles * count;
+					}
+				}
+				first = next;
 			}
 			DrawnInstances += matrices.Count;
+		}
+
+		/// Where a run's plants end in its list
+		private static int End(List<Run> runs, int run, int total) => run + 1 < runs.Count ? runs[run + 1].start : total;
+
+		/// A box in the planet's frame, as a box in the world
+		private static Bounds ToWorld(Matrix4x4 bodyToWorld, Vector3 min, Vector3 max)
+		{
+			Vector3 half = (max - min) * 0.5f;
+			Vector3 extents = new Vector3(
+				Mathf.Abs(bodyToWorld.m00) * half.x + Mathf.Abs(bodyToWorld.m01) * half.y + Mathf.Abs(bodyToWorld.m02) * half.z,
+				Mathf.Abs(bodyToWorld.m10) * half.x + Mathf.Abs(bodyToWorld.m11) * half.y + Mathf.Abs(bodyToWorld.m12) * half.z,
+				Mathf.Abs(bodyToWorld.m20) * half.x + Mathf.Abs(bodyToWorld.m21) * half.y + Mathf.Abs(bodyToWorld.m22) * half.z);
+			return new Bounds(bodyToWorld.MultiplyPoint3x4((min + max) * 0.5f), extents * 2);
 		}
 
 		/// Pooled capsules on the trunks nearest the walker and the ship
