@@ -97,7 +97,101 @@ namespace Layout
 			}
 		}
 
-		/// Each site's parts, in the middle of its cell where the claims and the cell's edges leave room
+		/// Meadows that carry clean power (Majeric, 2026-11-04: "We could add solar flowers and turbines to some meadows. I do want to
+		/// communicate that this is a world that has gotten past fossil fuels"): a share of the kept meadows, spaced out across the
+		/// country and kept off the places' doorsteps. A meadow on a rise takes a pair of turbines, one on gentle open ground a few
+		/// solar flowers (a solar garden's panels on their masts, laid as the game reads the cell, so a gentle slope will do); the
+		/// meadow's planting grows round them. One recipe
+		/// for both worlds: the cell plans' bake calls it with the gardens
+		private const float MeadowShare = 0.5f, MeadowSpacing = 650, MeadowLeast = 0.6f, MeadowRise = 5, MeadowSlope = 10;
+
+		/// Turns some meadows over to turbines and solar flowers; how many of each
+		public static (int wind, int solar) Meadows(List<CellPlan> plans, WorldCells cells, WorldLandUse landUse, ClaimRules rules)
+		{
+			List<int> chosen = new List<int>();
+			for (int c = 0; c < plans.Count; c++)
+			{
+				if (plans[c].use == LandUse.EnergyGardens)
+				{
+					chosen.Add(c);
+				}
+			}
+			List<(float order, int cell)> meadows = new List<(float, int)>();
+			for (int c = 0; c < plans.Count; c++)
+			{
+				if (plans[c].use == LandUse.Meadow && landUse.Reach[c] >= MeadowLeast && WoodStands.Hash(c, MeadowSalt) < MeadowShare)
+				{
+					meadows.Add((WoodStands.Hash(c, MeadowSalt + 1), c));
+				}
+			}
+			meadows.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : a.cell.CompareTo(b.cell));
+			int wind = 0, solar = 0;
+			foreach ((float _, int c) in meadows)
+			{
+				bool apart = true;
+				foreach (int other in chosen)
+				{
+					apart &= Vector3.Distance(cells.Seeds[c], cells.Seeds[other]) >= MeadowSpacing;
+				}
+				if (!apart)
+				{
+					continue;
+				}
+				CellPlan plan = plans[c];
+				float slope = WorldLandUse.Slope(cells, c);
+				bool rise = Rise(cells, c) >= MeadowRise && slope <= WindSlope;
+				bool cold = plan.band is HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal;
+				if (!rise && (slope > MeadowSlope || cold))
+				{
+					continue;
+				}
+				float angle = Facing(plan, out Vector2 across);
+				if (rise)
+				{
+					int before = plan.features.Count;
+					Add(plan, CellFeatureKind.WindTurbine, across * (-TurbinesApart / 2), TurbineRoom, angle, rules);
+					Add(plan, CellFeatureKind.WindTurbine, across * (TurbinesApart / 2), TurbineRoom, angle, rules);
+					if (plan.features.Count == before)
+					{
+						continue;
+					}
+					wind++;
+				}
+				else
+				{
+					plan.features.Add(new CellFeature { kind = CellFeatureKind.SolarGarden, facing = angle });
+					solar++;
+				}
+				chosen.Add(c);
+			}
+			return (wind, solar);
+		}
+
+		private const int MeadowSalt = 3100;
+
+		/// How far a cell stands over its neighbours (m)
+		private static float Rise(WorldCells cells, int cell)
+		{
+			int corners = cells.CornerCount(cell);
+			float around = 0;
+			for (int k = 0; k < corners; k++)
+			{
+				around += cells.Mean[cells.Neighbour(cell, k)] / corners;
+			}
+			return cells.Mean[cell] - around;
+		}
+
+		/// The way a site's parts face (towards the equator, where the sun is), as an angle in the cell's frame, and the way across it
+		private static float Facing(CellPlan plan, out Vector2 across)
+		{
+			plan.surface.Frame(plan.seed, out Vector3 east, out Vector3 north);
+			Vector3 toEquator = Vector3.ProjectOnPlane(new Vector3(0, -Mathf.Sign(plan.seed.y), 0), plan.surface.Up(plan.seed));
+			Vector2 facing = new Vector2(Vector3.Dot(toEquator, east), Vector3.Dot(toEquator, north)).normalized;
+			across = new Vector2(-facing.y, facing.x);
+			return Mathf.Atan2(facing.y, facing.x);
+		}
+
+		/// Each site's parts, in the middle of its cell where the claims and the cell's edges leave room; then the meadows' sites
 		public static void Furnish(List<CellPlan> plans, WorldCells cells, WorldLandUse landUse, ClaimRules rules)
 		{
 			List<int> solar = new List<int>();
@@ -136,6 +230,25 @@ namespace Layout
 					Add(plan, CellFeatureKind.SolarArray, across * ArraysApart, ArrayRoom, angle, rules);
 				}
 			}
+
+			(int pairs, int gardens) = Meadows(plans, cells, landUse, rules);
+			Debug.Log($"Meadows' clean power: {pairs} pairs of turbines, {gardens} gardens of solar flowers");
+		}
+
+		/// The ground a cell's energy parts keep clear of planting, as (where, how far)
+		public static List<(Vector2 at, float room)> PartsRoom(CellPlan plan)
+		{
+			List<(Vector2, float)> parts = new List<(Vector2, float)>();
+			foreach (CellFeature feature in plan.features)
+			{
+				float room = feature.kind == CellFeatureKind.SolarStem ? feature.scale * HeadRadius + LiveTuning.Panels.plantingRoom :
+					feature.kind == CellFeatureKind.SolarArray ? ArrayRoom : feature.kind == CellFeatureKind.WindTurbine ? TurbineRoom : feature.kind == CellFeatureKind.Bench ? BenchRoom : 0;
+				if (room > 0)
+				{
+					parts.Add((feature.at, room));
+				}
+			}
+			return parts;
 		}
 
 		/// A part as near a spot as there's room for it, or none

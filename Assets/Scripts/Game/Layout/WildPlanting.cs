@@ -100,8 +100,9 @@ namespace Layout
 
 		private static float Hash(int cell, int salt, int index = 0) => WoodStands.Hash(cell, Salt + salt, index);
 
-		/// Plants a wild cell's cover as features, clear of every claim that keeps plants off and of the band a wood spreading in
-		/// takes; nothing for any other cell. reader: for the neighbours, whose woods may spread in
+		/// Plants a wild cell's cover as features, clear of every claim that keeps plants off, of the band a wood spreading in takes
+		/// and of a meadow's turbines and solar flowers (EnergyGardens.Meadows); nothing for any other cell. reader: for the
+		/// neighbours, whose woods may spread in
 		public static void Gather(CellPlan plan, CellPack.Reader reader)
 		{
 			if (!Recipes.TryGetValue(plan.cover, out (Layer[] layers, float trees) recipe))
@@ -109,7 +110,9 @@ namespace Layout
 				return;
 			}
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
-			System.Func<Vector2, bool> wooded = WoodSeeding.WoodBand(plan, reader);
+			System.Func<Vector2, bool> band = WoodSeeding.WoodBand(plan, reader);
+			List<(Vector2 at, float room)> parts = EnergyGardens.PartsRoom(plan);
+			System.Func<Vector2, bool> wooded = parts.Count == 0 ? band : at => band(at) || parts.Exists(part => (part.at - at).sqrMagnitude < part.room * part.room);
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{
