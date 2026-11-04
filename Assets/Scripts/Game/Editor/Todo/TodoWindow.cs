@@ -125,6 +125,9 @@ public class TodoWindow : EditorWindow
 		{ "idea", "Idea" }, { "bug", "Bug" }, { "fixed", "Fixed" }, { "checked", "Checked" }, { "done", "Done" }, { "wontdo", "Won't Do" },
 	};
 
+	/// The statuses in the order the counts bar shows them (the schema's order)
+	private static readonly string[] StatusOrder = { "todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done", "wontdo" };
+
 	private TreeView _tree;
 	private Label _detailTitle;
 	private Label _detailTag;
@@ -153,6 +156,9 @@ public class TodoWindow : EditorWindow
 	private DateTime _lastWrite;
 	private string[] _jsonLines = Array.Empty<string>();
 	private readonly List<Entry> _sections = new();
+	// The counts along the bottom (Majeric, 2026-11-04), and how many items the file holds in all
+	private VisualElement _counts;
+	private int _allItems;
 
 	private static string TodoPath => Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "docs", "todo.json");
 
@@ -276,6 +282,10 @@ public class TodoWindow : EditorWindow
 		_openButton.AddToClassList("todo-open");
 		detail.Add(_openButton);
 		split.Add(detail);
+
+		_counts = new VisualElement();
+		_counts.AddToClassList("todo-counts");
+		root.Add(_counts);
 
 		Load();
 		ShowDetail(null);
@@ -680,6 +690,7 @@ public class TodoWindow : EditorWindow
 
 		_lastWrite = stamp;   // only once read, so a half-written file is tried again next second
 		_sections.Clear();
+		_allItems = 0;
 
 		if (file == null)
 		{
@@ -727,6 +738,7 @@ public class TodoWindow : EditorWindow
 				Entry e = EntryFor(item);
 				e.inDone = inDone;
 				e.retired = retired;
+				_allItems += 1 + (item.children?.Count ?? 0);
 				if (!byArea && !string.IsNullOrEmpty(item.project))
 				{
 					e.area = file.projects?.Find(x => x.id == item.project)?.title ?? item.project;
@@ -795,6 +807,46 @@ public class TodoWindow : EditorWindow
 		return Search(_sections);
 	}
 
+	/// One line along the bottom: a tag per status with how many items have it, statuses with none left out, and the
+	/// total. While searching or showing only what's waiting, the counts are of what's shown
+	private void ShowCounts(Dictionary<string, int> counts, bool filtered)
+	{
+		if (_counts == null)
+		{
+			return;
+		}
+
+		_counts.Clear();
+		int shown = 0;
+		List<string> order = new List<string>(StatusOrder);
+		foreach (string status in counts.Keys)
+		{
+			if (!order.Contains(status))
+			{
+				order.Add(status);
+			}
+		}
+
+		foreach (string status in order)
+		{
+			if (!counts.TryGetValue(status, out int n) || n == 0)
+			{
+				continue;
+			}
+
+			shown += n;
+			Label tag = new Label($"{(Labels.TryGetValue(status, out string label) ? label : status)} {n}");
+			tag.AddToClassList("tag");
+			tag.AddToClassList("tag--" + status);
+			tag.AddToClassList("todo-counts-tag");
+			_counts.Add(tag);
+		}
+
+		Label total = new Label(filtered ? $"{shown} of {_allItems} items" : $"{_allItems} items");
+		total.AddToClassList("todo-counts-total");
+		_counts.Add(total);
+	}
+
 	private void Rebuild()
 	{
 		if (_tree == null)
@@ -806,6 +858,8 @@ public class TodoWindow : EditorWindow
 		bool Matches(Entry e) => (string.IsNullOrEmpty(filter) || (e.search ?? "").Contains(filter)) && (!waitingOnly || Waiting(e));
 		_treeIds.Clear();
 		_shown.Clear();
+		// Items counted by status as the filter leaves them; a parent shown only for a matching sub-item isn't counted
+		Dictionary<string, int> counts = new Dictionary<string, int>();
 		List<TreeViewItemData<Entry>> roots = new List<TreeViewItemData<Entry>>();
 		int id = 0;
 
@@ -838,6 +892,12 @@ public class TodoWindow : EditorWindow
 			{
 				return null;
 			}
+			if (e.item != null && Matches(e))
+			{
+				string status = string.IsNullOrEmpty(e.status) ? "todo" : e.status;
+				counts.TryGetValue(status, out int n);
+				counts[status] = n + 1;
+			}
 			if (e.id != null)
 			{
 				_treeIds[e.id] = mine;
@@ -858,6 +918,7 @@ public class TodoWindow : EditorWindow
 		_tree.SetRootItems(roots);
 		_tree.Rebuild();
 		_tree.ExpandAll();
+		ShowCounts(counts, !string.IsNullOrEmpty(filter) || waitingOnly);
 		// The done list is long: keep it folded unless searching (or going through what's waiting, which is mostly there)
 		if (string.IsNullOrEmpty(filter) && !waitingOnly)
 		{
