@@ -32,12 +32,13 @@ namespace Layout
 			(Tuft, new Color(0.50f, 0.58f, 0.32f), 0.3f, 0.5f, "Fell Grass"),
 			(Rock, new Color(0.58f, 0.57f, 0.54f), 0.2f, 0.45f, "Scree"),
 			(Rock, new Color(0.52f, 0.52f, 0.50f), 1.2f, 2.4f, "Boulder"),
+			(Bush, new Color(0.48f, 0.52f, 0.28f), 1f, 2f, "Scrub Bush"),
 		};
 
 		private const string Tuft = "Landscape/Graphs/Tuft", Flower = "Landscape/Graphs/Flower", Bush = "Landscape/Graphs/Bush", Rock = "Landscape/Graphs/Rock", Reeds = "Landscape/Graphs/Reeds";
 
 		private const byte MeadowTuft = 0, FirstFlower = 1, Heather = 8, Gorse = 9, Stone = 10, DryTussock = 11, ReedBed = 12, BogTussock = 13, Lichen = 14, Moss = 15,
-			TundraTussock = 16, FellGrass = 17, Scree = 18, Boulder = 19;
+			TundraTussock = 16, FellGrass = 17, Scree = 18, Boulder = 19, ScrubBush = 20;
 
 		/// One layer of a recipe: a plant scattered over the cell, its places spacing apart (m) and this share of them kept; or, with
 		/// drifts, gathered in fewest to most drifts of a radius between low and high (m), thinning to their edges. A meadow's flowers
@@ -64,6 +65,7 @@ namespace Layout
 			[Cover.Savanna] = (new[] { Scatter(DryTussock, 3.2f, 0.35f), Scatter(Stone, 18, 0.2f) }, 45),
 			[Cover.Bog] = (new[] { Drifts(ReedBed, 1.5f, 0.5f, 3, 5, 4, 9), Scatter(BogTussock, 3, 0.35f) }, 0),
 			[Cover.Tundra] = (new[] { Scatter(Lichen, 5, 0.35f), Scatter(Moss, 7, 0.3f), Scatter(TundraTussock, 3.5f, 0.25f), Scatter(Stone, 12, 0.3f) }, 0),
+			[Cover.Scrub] = (new[] { Drifts(ScrubBush, 2.2f, 0.45f, 3, 5, 5, 10), Scatter(DryTussock, 3.5f, 0.3f), Scatter(Stone, 12, 0.3f) }, 0),
 			[Cover.Fell] = (new[] { Scatter(FellGrass, 3, 0.35f), Drifts(Scree, 1.6f, 0.45f, 2, 4, 4, 8), Scatter(Boulder, 16, 0.3f) }, 0),
 		};
 

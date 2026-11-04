@@ -322,6 +322,15 @@ namespace Layout
 			{
 				uses[c] = UseOf(cells, shore, c, hops[c], reach[c], settings);
 			}
+			// (energy gardens on the worked land, as on the planet: no railway on the ring, and its water its shore)
+			int[] lake = new int[count], none = new int[count];
+			for (int c = 0; c < count; c++)
+			{
+				lake[c] = shore.Kinds[c] == CellKind.Land ? -1 : 0;
+				none[c] = -1;
+			}
+			WorldRivers water = new WorldRivers(default, none, (float[])cells.Mean.Clone(), new float[count], lake, new[] { 0f });
+			EnergyGardens.Place(uses, reach, from, cells, Climate, water, Settlements, new WorldRoutes(default, new Route[0], new int[0], new float[0]));
 			// (the farms spaced out with meadows between them, as on the planet)
 			WorldLandUse.SpaceOut(uses, cells, settings.Seed);
 			LandUse = new WorldLandUse(settings, uses, from, reach);

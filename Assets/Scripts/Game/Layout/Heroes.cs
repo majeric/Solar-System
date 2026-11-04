@@ -93,7 +93,7 @@ namespace Layout
 		public static bool Built(SpecialKind kind) => WorldSpecialPlaces.IsHero(kind) || kind is SpecialKind.Summit or SpecialKind.Lighthouse or SpecialKind.Waterfall or SpecialKind.AncientTree;
 
 		/// The forms a hero may take, the first that fits taken
-		private static HeroForm[] Choices(SpecialKind kind, bool river) => kind switch
+		private static HeroForm[] Choices(SpecialKind kind, bool river, bool ring) => kind switch
 		{
 			SpecialKind.Downtown => new[] { HeroForm.CivicHall, HeroForm.Sculpture },
 			SpecialKind.MarketHall => new[] { HeroForm.CivicHall, HeroForm.Pavilion },
@@ -103,7 +103,7 @@ namespace Layout
 			SpecialKind.Mill => new[] { HeroForm.WindTurbine },
 			SpecialKind.Chapel => new[] { HeroForm.Pavilion },
 			SpecialKind.GreatTree or SpecialKind.AncientTree => new[] { HeroForm.GreatTree },
-			SpecialKind.Summit => new[] { HeroForm.Observatory },
+			SpecialKind.Summit => new[] { ring ? HeroForm.Lookout : HeroForm.Observatory },
 			SpecialKind.Lighthouse => new[] { HeroForm.HarbourLight },
 			SpecialKind.Waterfall => river ? new[] { HeroForm.Shelter } : new HeroForm[0],
 			SpecialKind.LakeFolly or SpecialKind.GreatViaduct => new HeroForm[0],
@@ -156,7 +156,7 @@ namespace Layout
 			float[,] room = Room(plan, rules, special.at);
 			WorldHeights heights = plan.shore != CellKind.Land ? FarmPlanner.HeightsFor(plan.surface) : null;
 			float reach = WorldSpecialPlaces.IsHero(special.kind) || special.kind == SpecialKind.Lighthouse ? Reach : LandmarkReach;
-			foreach (HeroForm form in Choices(special.kind, river != null))
+			foreach (HeroForm form in Choices(special.kind, river != null, plan.surface != SphereSurface.Instance))
 			{
 				(string _, Vector2 design, float least) = Forms[(int)form];
 				float share = special.kind == SpecialKind.MarketHall && form == HeroForm.CivicHall ? MarketShare : 1;

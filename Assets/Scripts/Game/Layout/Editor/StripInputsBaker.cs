@@ -24,16 +24,31 @@ namespace Layout
 			Networks networks = Networks.FromJson(File.ReadAllText(NetworkNode.JsonPath));
 			StripPlaces places = StripPlaces.Plan(cells, shore, space, StripPlaces.StopsOf(space, networks), settings.regions, settings.settlements, settings.landUse);
 
-			File.WriteAllBytes(WorldRiversBaker.PathFor(bodyName), NoRivers(cells, shore, space, settings.rivers).ToBytes());
-			File.WriteAllBytes(WorldRoutesBaker.PathFor(bodyName), new WorldRoutes(settings.routes, new Route[0], new int[0], new float[0]).ToBytes());
+			WorldRivers rivers = NoRivers(cells, shore, space, settings.rivers);
+			WorldRoutes routes = new WorldRoutes(settings.routes, new Route[0], new int[0], new float[0]);
+			File.WriteAllBytes(WorldRiversBaker.PathFor(bodyName), rivers.ToBytes());
+			File.WriteAllBytes(WorldRoutesBaker.PathFor(bodyName), routes.ToBytes());
 			File.WriteAllBytes(WorldCorridorsBaker.PathFor(bodyName), new WorldCorridors(settings.corridors, new Corridor[0], new Node[0]).ToBytes());
-			File.WriteAllBytes(WorldSpecialPlacesBaker.PathFor(bodyName), new WorldSpecialPlaces(settings.specialPlaces, new SpecialPlace[0]).ToBytes());
+			// The special places as the planet's (WorldSpecialPlaces): each place's hero, a relic of the ring's building in a few of its
+			// woods and wilds, the oldest trees, the highest ground; no lighthouses, waterfalls, viaducts or follies, which it hasn't
+			SpecialPlaceSettings special = settings.specialPlaces;
+			special.Lighthouses = 0;
+			special.Waterfalls = 0;
+			special.GreatViaducts = 0;
+			special.LakeFollies = 0;
+			special.AncientPerProvince = 1;
+			special.Summits = System.Math.Min(special.Summits, 2);
+			special.AncientTrees = System.Math.Min(special.AncientTrees, 2);
+			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
+			WorldSpecialPlaces specials = WorldSpecialPlaces.Find(cells, shore, rivers, places.Regions, places.Settlements, routes, places.LandUse, WorldCoverBaker.Load(bodyName), special,
+				c => AncientSites.Sound(heights.HeightAt, cells.Surface, cells.Seeds[c], shore.Settings.SeaLevel));
+			File.WriteAllBytes(WorldSpecialPlacesBaker.PathFor(bodyName), specials.ToBytes());
 			WorldClaims spine = StripPlanner.SpineClaims(cells, shore, space, networks, settings.claims);
 			WorldLanes lanes = WorldLanes.Lay(cells, shore, places.Climate, places.Settlements, places.LandUse, null, settings.lanes, null, null, settings.claimRules, spine);
 			File.WriteAllBytes(WorldLanesBaker.PathFor(bodyName), lanes.ToBytes());
-			WorldClaims claims = RingClaims(cells, spine, places, lanes, settings.claims);
+			WorldClaims claims = RingClaims(cells, spine, places, lanes, specials, settings.claims);
 			File.WriteAllBytes(WorldClaimsBaker.PathFor(bodyName), claims.ToBytes());
-			return $"{bodyName}: empty rivers, routes, corridors and special places; {claims.Lines.Length} claims with the lanes, in {timer.ElapsedMilliseconds} ms";
+			return $"{bodyName}: empty rivers, routes and corridors; {WorldSpecialPlacesBaker.Summary(specials)}; {claims.Lines.Length} claims with the lanes, in {timer.ElapsedMilliseconds} ms";
 		}
 
 		/// The ring's inputs, then the shared bakers from the ground edits to the cell plans, in the planet's order, then the far
@@ -60,8 +75,9 @@ namespace Layout
 			return new WorldRivers(settings, downstream, level, new float[cells.Count], lake, new[] { space.WaterLevel });
 		}
 
-		/// The spine's claims, then what the ring's places take: settled cells whole, and the lanes along their edges
-		private static WorldClaims RingClaims(WorldCells cells, WorldClaims spine, StripPlaces places, WorldLanes lanes, ClaimSettings settings)
+		/// The spine's claims, then what the ring's places take: settled cells whole, the lanes along their edges, and the landmarks' and
+		/// relics' spots, as the planet's claims have them (WorldClaims.Gather)
+		private static WorldClaims RingClaims(WorldCells cells, WorldClaims spine, StripPlaces places, WorldLanes lanes, WorldSpecialPlaces special, ClaimSettings settings)
 		{
 			List<LineClaim> lines = new List<LineClaim>(spine.Lines);
 			foreach (CellEdge edge in lanes.Edges)
@@ -86,7 +102,19 @@ namespace Layout
 					usable[c] = 0;
 				}
 			}
-			return new WorldClaims(settings, lines.ToArray(), spine.Spots, whole, usable);
+			List<SpotClaim> spots = new List<SpotClaim>(spine.Spots);
+			foreach (SpecialPlace place in special.Places)
+			{
+				if (!WorldSpecialPlaces.IsHero(place.kind))
+				{
+					bool ancient = WorldSpecialPlaces.IsAncient(place.kind);
+					spots.Add(new SpotClaim
+					{
+						kind = ancient ? ClaimKind.AncientSite : ClaimKind.Landmark, centre = cells.Seeds[place.cell], radius = ancient ? settings.AncientRadius : settings.LandmarkRadius,
+					});
+				}
+			}
+			return new WorldClaims(settings, lines.ToArray(), spots.ToArray(), whole, usable);
 		}
 	}
 }

@@ -112,6 +112,7 @@ namespace Layout
 			List<SpecialPlace> places = new List<SpecialPlace>();
 			List<Vector3> kept = new List<Vector3>();
 			int count = cells.Count;
+			bool ring = !(cells.Surface is SphereSurface);
 
 			// Each settlement's hero, at its centre, chosen by its setting
 			List<float> landHeights = new List<float>();
@@ -131,7 +132,7 @@ namespace Layout
 				{
 					continue;
 				}
-				places.Add(new SpecialPlace { kind = HeroFor(place, cells, shore, rivers, cover, median), cell = place.centre, settlement = s });
+				places.Add(new SpecialPlace { kind = HeroFor(place, cells, shore, rivers, cover, median, ring), cell = place.centre, settlement = s });
 			}
 
 			// Landmarks, the most striking of each kind first, each where it keeps clear of the others
@@ -209,7 +210,8 @@ namespace Layout
 					}
 					if (Clear(c))
 					{
-						places.Add(new SpecialPlace { kind = AncientFor(cover.Covers[c], shore, cells, c, kindChance[c]), cell = c });
+						// (the ring was built, not grown: its relics are its builders' gantries, not ruins)
+						places.Add(new SpecialPlace { kind = ring ? SpecialKind.Gantry : AncientFor(cover.Covers[c], shore, cells, c, kindChance[c]), cell = c });
 						kept.Add(cells.Seeds[c]);
 						taken++;
 					}
@@ -221,7 +223,8 @@ namespace Layout
 		/// Ground nobody farms: the woods, the wild and the rock
 		public static bool Untended(LandUse use) => use == LandUse.Woodland || use == LandUse.Wild || use == LandUse.Rock;
 
-		private static SpecialKind HeroFor(Settlement place, WorldCells cells, WorldShore shore, WorldRivers rivers, WorldCover cover, float median)
+		/// ring: the ring's canal and lakes are no coast for a harbour light
+		private static SpecialKind HeroFor(Settlement place, WorldCells cells, WorldShore shore, WorldRivers rivers, WorldCover cover, float median, bool ring)
 		{
 			if (place.kind == SettlementKind.Capital || place.kind == SettlementKind.City)
 			{
@@ -236,7 +239,7 @@ namespace Layout
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					int n = cells.Neighbour(c, k);
-					coast |= shore.Kinds[n] != CellKind.Land;
+					coast |= shore.Kinds[n] != CellKind.Land && !ring;
 					wooded |= cover.Covers[n] >= Cover.Rainforest && cover.Covers[n] <= Cover.Coppice;
 				}
 			}
