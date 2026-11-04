@@ -13,6 +13,12 @@ namespace Layout
 		/// The direction of the capital's site, or zero to site the capital like any city
 		public static Vector3 CapitalDirection(string bodyName, SettlementSettings settings)
 		{
+			// (a body with no shape, the ring, has no sites: its capital is sited as any city, and its ground edits bake)
+			BodyPlaceholder placeholder = WorldHeightsBaker.Find(bodyName).GetComponentInChildren<BodyPlaceholder>(true);
+			if (string.IsNullOrEmpty(settings.CapitalSite) || !placeholder || !placeholder.bodySettings || !placeholder.bodySettings.shape)
+			{
+				return Vector3.zero;
+			}
 			CelestialBodyShape shape = WorldHeightsBaker.ShapeOf(WorldHeightsBaker.Find(bodyName));
 			if (!string.IsNullOrEmpty(settings.CapitalSite) && shape.sites && shape.sites.TryGet(settings.CapitalSite, out PlanetSite site))
 			{

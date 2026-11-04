@@ -322,6 +322,8 @@ namespace Layout
 			{
 				uses[c] = UseOf(cells, shore, c, hops[c], reach[c], settings);
 			}
+			// (the farms spaced out with meadows between them, as on the planet)
+			WorldLandUse.SpaceOut(uses, cells, settings.Seed);
 			LandUse = new WorldLandUse(settings, uses, from, reach);
 		}
 

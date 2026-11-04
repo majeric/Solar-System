@@ -185,7 +185,7 @@ namespace Layout
 			{
 				EnergyGardens.Place(uses, reach, from, cells, climate, rivers, settlements, routes);
 			}
-			Meadows(uses, cells, settings.Seed);
+			SpaceOut(uses, cells, settings.Seed);
 			return new WorldLandUse(settings, uses, from, reach);
 		}
 
@@ -193,11 +193,11 @@ namespace Layout
 		private const int MostFarmsBeside = 1;
 		private const float KeptShare = 0.5f;
 
-		/// The worked land's farms spaced out, with meadows between them (Majeric, 2026-11-04: "I would space out the farms", "don't
+		/// The worked land's farms spaced out, with meadows between them, on both worlds (the ring's planner calls it too) (Majeric, 2026-11-04: "I would space out the farms", "don't
 		/// clump them all near the cities"): the farmed cells taken in a shuffled order, each kept only while at most one kept farm
 		/// shares its edge, the rest turned to meadow. Spacing alone decides, near the place or far from it; the shuffle treats every
 		/// use alike, so the mix of fields, orchards, terraces and pastures stays
-		private static void Meadows(LandUse[] uses, WorldCells cells, int seed)
+		public static void SpaceOut(LandUse[] uses, WorldCells cells, int seed)
 		{
 			List<int> worked = new List<int>();
 			for (int c = 0; c < uses.Length; c++)
