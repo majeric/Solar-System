@@ -19,6 +19,9 @@ namespace Layout
 		GreatTree,
 		Observatory,
 		Shelter,
+
+		/// A small plain building beside a landmark or a relic: a lighthouse keeper's hut, a gantry's shed
+		Hut,
 	}
 
 	/// Each settlement's hero (WorldSpecialPlaces: "one thing that answers 'why am I here?'"), built in the cell at the settlement's
@@ -44,6 +47,7 @@ namespace Layout
 			("Trees/Oak", new Vector2(14, 14), 1),
 			("Buildings/Civic/Observatory", new Vector2(14, 16), 1),
 			("Buildings/Civic/Shelter", new Vector2(10, 8), 1),
+			("World/Crops/Farm Block", new Vector2(7, 5), 1),
 		};
 
 		/// The great tree's height and the ancient tree's (m): an oak by a lane is 13
@@ -62,6 +66,12 @@ namespace Layout
 		/// How far from the place's middle a hero may stand (m), and the grid its spots are tried on
 		private const float Reach = 36, Step = 4;
 
+		/// A settlement's hero stands among its own houses (Majeric, 2026-11-05: "Hero objects aren't supposed to be stand-alone in a
+		/// cell"): the cell's plots this far round it take its village's houses (TownPlanner), and with fewer than this many fitting it
+		/// is held back, not left alone
+		public const float CoreReach = 45;
+		private const int FewestHouses = 3;
+
 		/// How far the pad reaches past the hero's footprint (m), banked back to the ground
 		private const float Bank = 6;
 
@@ -71,7 +81,11 @@ namespace Layout
 		public static string GraphPath(HeroForm form) => $"Assets/GeometryNodes/{Forms[(int)form].graph}.asset";
 
 		/// What a hero is called in the hierarchy, by the place it is
-		public static string Name(SpecialKind kind) => kind switch
+		public static string Name(CellFeature feature) => (HeroForm)feature.species == HeroForm.Hut
+			? (SpecialKind)(int)feature.warmth == SpecialKind.Lighthouse ? "Keeper's Hut" : "Shed"
+			: Name((SpecialKind)(int)feature.warmth);
+
+		private static string Name(SpecialKind kind) => kind switch
 		{
 			SpecialKind.Downtown => "Civic Hall",
 			SpecialKind.ClockTower => "Clock Tower",
@@ -85,6 +99,7 @@ namespace Layout
 			SpecialKind.Lighthouse => "Lighthouse",
 			SpecialKind.Waterfall => "Falls Shelter",
 			SpecialKind.AncientTree => "Ancient Tree",
+			SpecialKind.Gantry => "Gantry Shed",
 			_ => "Well",
 		};
 
@@ -147,7 +162,8 @@ namespace Layout
 		{
 			placed = default;
 			CellSpecial special = plan.specials.Find(s => Built(s.kind));
-			if (special == null)
+			// (the ring has no houses to set a settlement's hero among yet, so its heroes wait for them)
+			if (special == null || WorldSpecialPlaces.IsHero(special.kind) && plan.surface != SphereSurface.Instance)
 			{
 				return false;
 			}
@@ -185,7 +201,8 @@ namespace Layout
 						{
 							placed = new Placed { kind = special.kind, form = form, at = at, size = size };
 							placed.facing = Facing(plan, river, placed);
-							return true;
+							// (a settlement's hero only where a few of its houses can stand round it)
+							return !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
 						}
 					}
 				}
@@ -208,6 +225,122 @@ namespace Layout
 				seed = (byte)(plan.cell % 7), warmth = (float)hero.kind,
 				scale = hero.form != HeroForm.GreatTree ? 1 : hero.kind == SpecialKind.AncientTree ? AncientTreeHeight : GreatTreeHeight,
 			});
+			Setting(plan, hero);
+		}
+
+		/// The small things round a hero that set it in its place, each only where the ground may hold it: trees flanking a settlement
+		/// hero's front and benches before it; a summit's shelter and benches; a lighthouse keeper's hut; a bench by the falls; benches
+		/// facing an ancient tree. The place's own claim is set aside for them, as it is for the hero
+		private static void Setting(CellPlan plan, Placed hero)
+		{
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			Vector2 front = new Vector2(Mathf.Cos(hero.facing), Mathf.Sin(hero.facing)), side = new Vector2(-front.y, front.x);
+			float w = hero.size.x / 2, d = hero.size.y / 2;
+			List<CellSpot> own = plan.spots.FindAll(spot => spot.kind is ClaimKind.Landmark or ClaimKind.AncientSite && (spot.centre - hero.at).sqrMagnitude < 4 * 4 * 64);
+			plan.spots.RemoveAll(own.Contains);
+			try
+			{
+				if (WorldSpecialPlaces.IsHero(hero.kind))
+				{
+					byte species = Shade(plan.band);
+					foreach (float s in new[] { -1f, 1f })
+					{
+						Add(plan, rules, CellFeatureKind.Tree, Occupant.Tree, hero.at + front * (d + 4) + side * s * (w + 2.5f), front, species);
+						Add(plan, rules, CellFeatureKind.Bench, Occupant.Prop, hero.at + front * (d + 3) + side * s * Mathf.Max(2, w * 0.4f), -front, 0);
+					}
+					return;
+				}
+				switch (hero.kind)
+				{
+					case SpecialKind.Summit:
+						Building(plan, rules, hero, HeroForm.Shelter, hero.at - front * (d + 9) + side * (w + 7), front);
+						Add(plan, rules, CellFeatureKind.Bench, Occupant.Prop, hero.at + front * (d + 3), -front, 0);
+						break;
+					case SpecialKind.Lighthouse:
+						Building(plan, rules, hero, HeroForm.Hut, hero.at + side * (w + 7), front);
+						break;
+					case SpecialKind.Waterfall:
+						Add(plan, rules, CellFeatureKind.Bench, Occupant.Prop, hero.at + side * (w + 3), front, 0);
+						break;
+					case SpecialKind.AncientTree:
+						foreach (float s in new[] { -1f, 1f })
+						{
+							Vector2 at = hero.at + front * 7 + side * s * 4;
+							Add(plan, rules, CellFeatureKind.Bench, Occupant.Prop, at, hero.at - at, 0);
+						}
+						break;
+				}
+			}
+			finally
+			{
+				plan.spots.AddRange(own);
+			}
+		}
+
+		/// A shed by a relic (AncientSites: a gantry's), its own claim set aside for it
+		public static void Shed(CellPlan plan, Vector2 relic, float reach, float facing)
+		{
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			List<CellSpot> own = plan.spots.FindAll(spot => spot.kind == ClaimKind.AncientSite && (spot.centre - relic).sqrMagnitude < 4);
+			plan.spots.RemoveAll(own.Contains);
+			try
+			{
+				// (round the pad until one side has room)
+				Placed site = new Placed { kind = SpecialKind.Gantry, at = relic, facing = facing };
+				for (int k = 0; k < 8; k++)
+				{
+					float angle = facing + Mathf.PI / 2 + k * Mathf.PI / 4;
+					Vector2 outward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+					if (Building(plan, rules, site, HeroForm.Hut, relic + outward * reach, outward))
+					{
+						break;
+					}
+				}
+			}
+			finally
+			{
+				plan.spots.AddRange(own);
+			}
+		}
+
+		/// A tree's species for a settlement's square, by the climate (LaneSides.Species): birch in the cold, maple in the temperate,
+		/// jacaranda in the warm, palm in the tropics
+		private static byte Shade(HumbleAbode.ClimateBand band) => band switch
+		{
+			HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 10,
+			HumbleAbode.ClimateBand.Temperate => 7,
+			HumbleAbode.ClimateBand.Warm => 2,
+			_ => 1,
+		};
+
+		/// One small thing of a setting at a point facing a way, if it's in the cell and the ground may hold it
+		private static void Add(CellPlan plan, ClaimRules rules, CellFeatureKind kind, Occupant who, Vector2 at, Vector2 facing, byte species)
+		{
+			if (WorldStreets.Inside(plan.corners, at) && rules.Allows(plan, at, who))
+			{
+				plan.features.Add(new CellFeature { kind = kind, at = at, facing = Mathf.Atan2(facing.y, facing.x), species = species });
+			}
+		}
+
+		/// A small building of a setting, if its footprint is in the cell and may hold a building
+		private static bool Building(CellPlan plan, ClaimRules rules, Placed beside, HeroForm form, Vector2 at, Vector2 facing)
+		{
+			Vector2 size = Forms[(int)form].size;
+			float radius = size.magnitude / 2;
+			for (int k = 0; k <= 8; k++)
+			{
+				Vector2 p = k == 0 ? at : at + new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)) * radius;
+				if (!WorldStreets.Inside(plan.corners, p) || !rules.Allows(plan, p, Occupant.Building))
+				{
+					return false;
+				}
+			}
+			plan.features.Add(new CellFeature
+			{
+				kind = CellFeatureKind.Hero, at = at, facing = Mathf.Atan2(facing.y, facing.x), species = (byte)form, size = new Vector3(size.x, 0, size.y),
+				seed = (byte)(plan.cell % 5), warmth = (float)beside.kind,
+			});
+			return true;
 		}
 
 		/// A hero's graph's inputs: a civic building's plot (its footprint as a rectangle round the origin, facing +z) and seed
@@ -221,6 +354,12 @@ namespace Layout
 				CurveData plot = new CurveData();
 				plot.AddSpline(new[] { new Vector3(-w, 0, -d), new Vector3(w, 0, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) }, true);
 				inputs["Region"] = new Geometry { Curves = plot };
+			}
+			if (form == HeroForm.Hut)
+			{
+				inputs["Width"] = feature.size.x;
+				inputs["Depth"] = feature.size.z;
+				inputs["Height"] = 3.2f;
 			}
 			if (form == HeroForm.HarbourLight)
 			{

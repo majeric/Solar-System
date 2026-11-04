@@ -112,11 +112,17 @@ namespace Layout
 					continue;
 				}
 				uint hash = Hash(plan.cell);
+				AncientForm form = FormOf(special.kind, plan);
+				float facing = (hash & 0xffff) / 65536f * Mathf.PI * 2;
 				plan.features.Add(new CellFeature
 				{
-					kind = CellFeatureKind.AncientSite, at = special.at, species = (byte)FormOf(special.kind, plan), facing = (hash & 0xffff) / 65536f * Mathf.PI * 2,
-					seed = (byte)(hash >> 16),
+					kind = CellFeatureKind.AncientSite, at = special.at, species = (byte)form, facing = facing, seed = (byte)(hash >> 16),
 				});
+				// (a gantry with its builders' shed beside its pad, not alone)
+				if (form == AncientForm.Gantry)
+				{
+					Heroes.Shed(plan, special.at, Forms[(int)form].flat + 6, facing);
+				}
 			}
 		}
 

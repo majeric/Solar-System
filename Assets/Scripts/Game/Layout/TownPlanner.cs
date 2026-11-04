@@ -32,7 +32,13 @@ namespace Layout
 		{
 			if (plan.surface == SphereSurface.Instance && PlanetVillages.Contains(plan.settlement))
 			{
-				Village(plan);
+				Village(plan, Vector2.zero, float.PositiveInfinity);
+				return;
+			}
+			// (a settlement's hero among a few of its houses, where nothing else is built yet: Heroes)
+			if (plan.surface == SphereSurface.Instance && Heroes.Place(plan, out Heroes.Placed hero) && WorldSpecialPlaces.IsHero(hero.kind))
+			{
+				Village(plan, hero.at, Heroes.CoreReach);
 				return;
 			}
 			if (plan.surface != SphereSurface.Instance || !PlanetTrial.Contains(plan.settlement))
@@ -61,7 +67,7 @@ namespace Layout
 
 		/// A village's earth houses, one a plot, each filling the largest rectangle that stands inside it, facing the nearer way; the
 		/// province and the cell's climate go with it for the composer
-		private static void Village(CellPlan plan)
+		private static void Village(CellPlan plan, Vector2 near, float reach)
 		{
 			string province = Provinces.Of(plan.region, plan.seed.normalized);
 			int index = System.Array.IndexOf(Provinces.Names, province);
@@ -78,28 +84,53 @@ namespace Layout
 			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
 			for (int p = 0; p < plan.plots.Count; p++)
 			{
-				CellPlot plot = plan.plots[p];
-				WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out Vector2 centre, out float length, out float width);
-				Vector2 front = Front(plan, centre, new Vector2(-axis.y, axis.x));
-				for (float share = 0.95f; share > 0.6f; share -= 0.1f)
+				if (House(plan, plan.plots[p], out Vector2 centre, out Vector2 front, out Vector2 size) && (centre - near).magnitude <= reach)
 				{
-					float hx = length * share / 2, hz = width * share / 2;
-					bool inside = true;
-					foreach ((float x, float z) in new[] { (-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz) })
+					plan.features.Add(new CellFeature
 					{
-						inside &= WorldStreets.Inside(plot.corners, centre + axis * x + front * z);
-					}
-					if (inside && hx * 2 >= 11 && hz * 2 >= 9.5f)
-					{
-						plan.features.Add(new CellFeature
-						{
-							kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(front.y, front.x), species = (byte)index,
-							size = new Vector3(hx * 2, 1, hz * 2), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth, wetness = wetness,
-						});
-						break;
-					}
+						kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(front.y, front.x), species = (byte)index,
+						size = new Vector3(size.x, 1, size.y), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth, wetness = wetness,
+					});
 				}
 			}
+		}
+
+		/// The largest house a plot holds, as Village builds it: the plot's bounds shrunk until they stand inside it, 11 by 9.5 m at
+		/// the least; false for a plot too small or too odd
+		private static bool House(CellPlan plan, CellPlot plot, out Vector2 centre, out Vector2 front, out Vector2 size)
+		{
+			WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out centre, out float length, out float width);
+			front = Front(plan, centre, new Vector2(-axis.y, axis.x));
+			for (float share = 0.95f; share > 0.6f; share -= 0.1f)
+			{
+				float hx = length * share / 2, hz = width * share / 2;
+				bool inside = true;
+				foreach ((float x, float z) in new[] { (-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz) })
+				{
+					inside &= WorldStreets.Inside(plot.corners, centre + axis * x + front * z);
+				}
+				if (inside && hx * 2 >= 11 && hz * 2 >= 9.5f)
+				{
+					size = new Vector2(hx * 2, hz * 2);
+					return true;
+				}
+			}
+			size = Vector2.zero;
+			return false;
+		}
+
+		/// How many houses would stand on the plots within reach of a point, clear of a disc round it (a hero's footprint), for Heroes
+		public static int HousesNear(CellPlan plan, Vector2 at, float reach, float clear)
+		{
+			int houses = 0;
+			foreach (CellPlot plot in plan.plots)
+			{
+				if (House(plan, plot, out Vector2 centre, out Vector2 _, out Vector2 _) && (centre - at).magnitude <= reach && (centre - at).magnitude >= clear)
+				{
+					houses++;
+				}
+			}
+			return houses;
 		}
 
 		/// Which way across its plot a building faces: towards the nearer way

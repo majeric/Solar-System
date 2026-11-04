@@ -2034,7 +2034,7 @@ namespace Layout
 				CellFeatureKind.FarmBuilding => feature.species > 0 ? Heliopause.GeometryNodes.FarmForms.All[feature.species - 1].Name : "Farm Building",
 				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
 				CellFeatureKind.WildPlant => WildPlanting.NameOf(feature.species),
-				CellFeatureKind.Hero => Heroes.Name((SpecialKind)(int)feature.warmth),
+				CellFeatureKind.Hero => Heroes.Name(feature),
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
 				CellFeatureKind.VillageBuilding => "Earth House",
 				CellFeatureKind.AncientSite => AncientSites.Name((AncientForm)feature.species),
