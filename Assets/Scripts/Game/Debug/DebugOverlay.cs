@@ -22,6 +22,8 @@ public class DebugOverlay : MonoBehaviour
 	private static readonly float[] ClockRates = { 1, 5, 20 };
 	private const float RefreshSeconds = 0.25f;
 	private int _clockRate;
+	/// Whether F6 has the clock: from a press until x1 has been written, so nothing but F6 is overruled at x1
+	private bool _clockHeld;
 	private const int FrameWindow = 30;
 	private static readonly Color GoodColour = new Color(0.36f, 0.95f, 0.45f);
 	private static readonly Color FairColour = new Color(1f, 0.85f, 0.25f);
@@ -114,6 +116,7 @@ public class DebugOverlay : MonoBehaviour
 		if (enabledTools && Input.GetKeyDown(ClockKey) && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
 		{
 			_clockRate = (_clockRate + 1) % ClockRates.Length;
+			_clockHeld = true;
 			OrbitTeleport messages = Ship.Flown ? Ship.Flown.GetComponent<OrbitTeleport>() : null;
 			if (messages)
 			{
@@ -121,9 +124,10 @@ public class DebugOverlay : MonoBehaviour
 			}
 		}
 		// Each frame, as the menus put the clock back to 1 (or stop it) when they close and open
-		if (_clockRate > 0 && Time.timeScale > 0 && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
+		if (_clockHeld && Time.timeScale > 0 && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
 		{
 			Time.timeScale = ClockRates[_clockRate];
+			_clockHeld = _clockRate > 0;
 		}
 		if (enabledTools && Input.GetKeyDown(GravityKey))
 		{
