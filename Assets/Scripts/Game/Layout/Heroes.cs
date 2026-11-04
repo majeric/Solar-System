@@ -17,6 +17,8 @@ namespace Layout
 		HarbourLight,
 		WindTurbine,
 		GreatTree,
+		Observatory,
+		Shelter,
 	}
 
 	/// Each settlement's hero (WorldSpecialPlaces: "one thing that answers 'why am I here?'"), built in the cell at the settlement's
@@ -40,10 +42,22 @@ namespace Layout
 			("Landmarks/Harbour Light", new Vector2(8, 8), 1),
 			("City/Wind Turbine", new Vector2(10, 10), 1),
 			("Trees/Oak", new Vector2(14, 14), 1),
+			("Buildings/Civic/Observatory", new Vector2(14, 16), 1),
+			("Buildings/Civic/Shelter", new Vector2(10, 8), 1),
 		};
 
-		/// The great tree's height (m): an oak by a lane is 13
-		private const float GreatTreeHeight = 18;
+		/// The great tree's height and the ancient tree's (m): an oak by a lane is 13
+		private const float GreatTreeHeight = 18, AncientTreeHeight = 24;
+
+		/// A lighthouse is taller than a harbour light (m)
+		private const float HarbourLightHeight = 12, LighthouseHeight = 22;
+
+		/// How far a landmark may stand from its place (m): within its claim (WorldClaims' 20 m), which keeps the woods off it; a
+		/// lighthouse as far as a hero, to find dry ground on its cape
+		private const float LandmarkReach = 20;
+
+		/// The layout's sea level (m, as the heights read it), and how far over it a coastal building stands at the least
+		private const float Sea = 0, OverSea = 1.5f;
 
 		/// How far from the place's middle a hero may stand (m), and the grid its spots are tried on
 		private const float Reach = 36, Step = 4;
@@ -67,8 +81,16 @@ namespace Layout
 			SpecialKind.Mill => "Mill",
 			SpecialKind.Chapel => "Chapel",
 			SpecialKind.GreatTree => "Great Tree",
+			SpecialKind.Summit => "Summit Observatory",
+			SpecialKind.Lighthouse => "Lighthouse",
+			SpecialKind.Waterfall => "Falls Shelter",
+			SpecialKind.AncientTree => "Ancient Tree",
 			_ => "Well",
 		};
+
+		/// Whether a special place is built here: every settlement's hero, and the landmarks that stand as a building or a tree (a lake's
+		/// folly waits for its island, which wants ground edits; a great viaduct is the railway's own, there already)
+		public static bool Built(SpecialKind kind) => WorldSpecialPlaces.IsHero(kind) || kind is SpecialKind.Summit or SpecialKind.Lighthouse or SpecialKind.Waterfall or SpecialKind.AncientTree;
 
 		/// The forms a hero may take, the first that fits taken
 		private static HeroForm[] Choices(SpecialKind kind, bool river) => kind switch
@@ -80,7 +102,11 @@ namespace Layout
 			SpecialKind.HarbourLight => new[] { HeroForm.HarbourLight },
 			SpecialKind.Mill => new[] { HeroForm.WindTurbine },
 			SpecialKind.Chapel => new[] { HeroForm.Pavilion },
-			SpecialKind.GreatTree => new[] { HeroForm.GreatTree },
+			SpecialKind.GreatTree or SpecialKind.AncientTree => new[] { HeroForm.GreatTree },
+			SpecialKind.Summit => new[] { HeroForm.Observatory },
+			SpecialKind.Lighthouse => new[] { HeroForm.HarbourLight },
+			SpecialKind.Waterfall => river ? new[] { HeroForm.Shelter } : new HeroForm[0],
+			SpecialKind.LakeFolly or SpecialKind.GreatViaduct => new HeroForm[0],
 			_ => new[] { HeroForm.Fountain },
 		};
 
@@ -120,7 +146,7 @@ namespace Layout
 		private static bool Work(CellPlan plan, out Placed placed)
 		{
 			placed = default;
-			CellSpecial special = plan.specials.Find(s => WorldSpecialPlaces.IsHero(s.kind));
+			CellSpecial special = plan.specials.Find(s => Built(s.kind));
 			if (special == null)
 			{
 				return false;
@@ -128,6 +154,8 @@ namespace Layout
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
 			CellPiece river = plan.pieces.Find(piece => piece.kind == ClaimKind.River);
 			float[,] room = Room(plan, rules, special.at);
+			WorldHeights heights = plan.shore != CellKind.Land ? FarmPlanner.HeightsFor(plan.surface) : null;
+			float reach = WorldSpecialPlaces.IsHero(special.kind) || special.kind == SpecialKind.Lighthouse ? Reach : LandmarkReach;
 			foreach (HeroForm form in Choices(special.kind, river != null))
 			{
 				(string _, Vector2 design, float least) = Forms[(int)form];
@@ -136,25 +164,29 @@ namespace Layout
 				{
 					Vector2 size = design * fit;
 					float radius = size.magnitude / 2 + 1;
-					float best = float.PositiveInfinity;
-					for (float x = -Reach; x <= Reach; x += Step)
+					// (the spots with room, best first: the boathouse and the falls' shelter at the river's edge, any other as near the
+					// place's middle as it fits; the first on dry ground taken, so the ground is read only as far as it must be)
+					List<(float cost, Vector2 at)> spots = new List<(float, Vector2)>();
+					for (float x = -reach; x <= reach; x += Step)
 					{
-						for (float y = -Reach; y <= Reach; y += Step)
+						for (float y = -reach; y <= reach; y += Step)
 						{
 							Vector2 at = special.at + new Vector2(x, y);
-							// (the boathouse at the river's edge, any other as near the place's middle as it fits)
-							float cost = form == HeroForm.Boathouse ? RiverDistance(river, at) : (at - special.at).magnitude;
-							if (cost < best && room[Mathf.RoundToInt((x + Span) / Grid), Mathf.RoundToInt((y + Span) / Grid)] >= radius)
+							if (room[Mathf.RoundToInt((x + Span) / Grid), Mathf.RoundToInt((y + Span) / Grid)] >= radius)
 							{
-								best = cost;
-								placed = new Placed { kind = special.kind, form = form, at = at, size = size };
+								spots.Add((form is HeroForm.Boathouse or HeroForm.Shelter ? RiverDistance(river, at) : (at - special.at).magnitude, at));
 							}
 						}
 					}
-					if (!float.IsPositiveInfinity(best))
+					spots.Sort((a, b) => a.cost.CompareTo(b.cost));
+					foreach ((float _, Vector2 at) in spots)
 					{
-						placed.facing = Facing(plan, river, placed);
-						return true;
+						if (Dry(plan, heights, at, radius))
+						{
+							placed = new Placed { kind = special.kind, form = form, at = at, size = size };
+							placed.facing = Facing(plan, river, placed);
+							return true;
+						}
 					}
 				}
 			}
@@ -173,7 +205,8 @@ namespace Layout
 			plan.features.Add(new CellFeature
 			{
 				kind = CellFeatureKind.Hero, at = hero.at, facing = hero.facing, species = (byte)hero.form, size = new Vector3(hero.size.x, 0, hero.size.y),
-				seed = (byte)(plan.cell % 7), warmth = (float)hero.kind, scale = hero.form == HeroForm.GreatTree ? GreatTreeHeight : 1,
+				seed = (byte)(plan.cell % 7), warmth = (float)hero.kind,
+				scale = hero.form != HeroForm.GreatTree ? 1 : hero.kind == SpecialKind.AncientTree ? AncientTreeHeight : GreatTreeHeight,
 			});
 		}
 
@@ -191,7 +224,7 @@ namespace Layout
 			}
 			if (form == HeroForm.HarbourLight)
 			{
-				inputs["Height"] = 12f;
+				inputs["Height"] = (SpecialKind)(int)feature.warmth == SpecialKind.Lighthouse ? LighthouseHeight : HarbourLightHeight;
 			}
 			return inputs;
 		}
@@ -228,7 +261,7 @@ namespace Layout
 			WorldHeights heights = FarmPlanner.HeightsFor(surface);
 			foreach (SpecialPlace place in places.Places)
 			{
-				if (!WorldSpecialPlaces.IsHero(place.kind) || place.kind == SpecialKind.GreatTree)
+				if (!Built(place.kind) || place.kind is SpecialKind.GreatTree or SpecialKind.AncientTree)
 				{
 					continue;
 				}
@@ -259,8 +292,11 @@ namespace Layout
 			int n = Mathf.RoundToInt(2 * Span / Grid) + 1;
 			float[,] room = new float[n, n];
 			// (the streets drawn straight onto the grid, and the rules asked of everything else with them set aside: a town has hundreds)
+			// (and the place's own claim, which keeps the woods off it and not its own building)
 			List<CellPath> paths = new List<CellPath>(plan.paths);
 			plan.paths.Clear();
+			List<CellSpot> own = plan.spots.FindAll(spot => spot.kind == ClaimKind.Landmark && (spot.centre - middle).sqrMagnitude < 4);
+			plan.spots.RemoveAll(own.Contains);
 			try
 			{
 				for (int i = 0; i < n; i++)
@@ -275,6 +311,7 @@ namespace Layout
 			finally
 			{
 				plan.paths.AddRange(paths);
+				plan.spots.AddRange(own);
 			}
 			foreach (CellPath path in paths)
 			{
@@ -321,6 +358,25 @@ namespace Layout
 			return room;
 		}
 
+		/// Whether a coastal building's footprint stands on dry land: its middle and eight points round it over the sea; always, inland
+		private static bool Dry(CellPlan plan, WorldHeights heights, Vector2 at, float radius)
+		{
+			if (heights == null)
+			{
+				return true;
+			}
+			// (the middle first: most spots out at sea fail there, on one reading)
+			for (int k = 0; k <= 8; k++)
+			{
+				Vector2 p = k == 0 ? at : at + new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)) * radius;
+				if (heights.HeightAt(plan.ToWorld(p)) <= Sea + OverSea)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		/// How far a point is from a river's line (m)
 		private static float RiverDistance(CellPiece river, Vector2 p)
 		{
@@ -337,7 +393,7 @@ namespace Layout
 		{
 			Vector2 towards = Vector2.zero;
 			float nearest = float.PositiveInfinity;
-			if (hero.form == HeroForm.Boathouse && river != null)
+			if (hero.form is HeroForm.Boathouse or HeroForm.Shelter && river != null)
 			{
 				for (int i = 0; i < river.points.Length - 1; i++)
 				{
