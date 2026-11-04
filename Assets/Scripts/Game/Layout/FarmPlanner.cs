@@ -77,6 +77,77 @@ namespace Layout
 		/// Each greenhouse in the fields: its middle, the way it runs, and half its length and width (m)
 		public readonly List<(Vector2 centre, Vector2 along, float halfLength, float halfWidth)> greenhouses = new List<(Vector2, Vector2, float, float)>();
 
+		/// How far each point of a grid over the cell is from ground where no plant may grow (m; ClearanceAt), and the grid's corner,
+		/// size and spacing
+		private float[] clearance;
+		private Vector2 clearFrom;
+		private int clearX, clearY;
+		private const float ClearStep = 2, ClearMost = 30;
+
+		/// Works out the clearance map from the claims (ClaimRules): ground a plant may not stand on has none, and every other point the
+		/// distance to the nearest such ground (a two-pass chamfer over the grid), as far as ClearMost
+		public void Clear(CellPlan plan, ClaimRules rules)
+		{
+			Vector2 low = plan.corners[0], high = plan.corners[0];
+			foreach (Vector2 corner in plan.corners)
+			{
+				low = Vector2.Min(low, corner);
+				high = Vector2.Max(high, corner);
+			}
+			clearFrom = low;
+			clearX = Mathf.CeilToInt((high.x - low.x) / ClearStep) + 1;
+			clearY = Mathf.CeilToInt((high.y - low.y) / ClearStep) + 1;
+			clearance = new float[clearX * clearY];
+			for (int j = 0; j < clearY; j++)
+			{
+				for (int i = 0; i < clearX; i++)
+				{
+					Vector2 p = low + new Vector2(i, j) * ClearStep;
+					clearance[i + j * clearX] = WorldStreets.Inside(plan.corners, p) && !rules.Allows(plan, p, Occupant.Plant) ? 0 : ClearMost;
+				}
+			}
+			float diagonal = ClearStep * Mathf.Sqrt(2);
+			for (int j = 0; j < clearY; j++)
+			{
+				for (int i = 0; i < clearX; i++)
+				{
+					float d = clearance[i + j * clearX];
+					d = i > 0 ? Mathf.Min(d, clearance[i - 1 + j * clearX] + ClearStep) : d;
+					d = j > 0 ? Mathf.Min(d, clearance[i + (j - 1) * clearX] + ClearStep) : d;
+					d = i > 0 && j > 0 ? Mathf.Min(d, clearance[i - 1 + (j - 1) * clearX] + diagonal) : d;
+					d = i < clearX - 1 && j > 0 ? Mathf.Min(d, clearance[i + 1 + (j - 1) * clearX] + diagonal) : d;
+					clearance[i + j * clearX] = d;
+				}
+			}
+			for (int j = clearY - 1; j >= 0; j--)
+			{
+				for (int i = clearX - 1; i >= 0; i--)
+				{
+					float d = clearance[i + j * clearX];
+					d = i < clearX - 1 ? Mathf.Min(d, clearance[i + 1 + j * clearX] + ClearStep) : d;
+					d = j < clearY - 1 ? Mathf.Min(d, clearance[i + (j + 1) * clearX] + ClearStep) : d;
+					d = i < clearX - 1 && j < clearY - 1 ? Mathf.Min(d, clearance[i + 1 + (j + 1) * clearX] + diagonal) : d;
+					d = i > 0 && j < clearY - 1 ? Mathf.Min(d, clearance[i - 1 + (j + 1) * clearX] + diagonal) : d;
+					clearance[i + j * clearX] = d;
+				}
+			}
+		}
+
+		/// How far a point is from ground no plant may grow on (m, from the clearance map, between its points); ClearMost without one
+		public float ClearanceAt(Vector2 p)
+		{
+			if (clearance == null)
+			{
+				return ClearMost;
+			}
+			Vector2 g = (p - clearFrom) / ClearStep;
+			int i = Mathf.Clamp(Mathf.FloorToInt(g.x), 0, clearX - 2), j = Mathf.Clamp(Mathf.FloorToInt(g.y), 0, clearY - 2);
+			float u = Mathf.Clamp01(g.x - i), v = Mathf.Clamp01(g.y - j);
+			float a = Mathf.Lerp(clearance[i + j * clearX], clearance[i + 1 + j * clearX], u);
+			float b = Mathf.Lerp(clearance[i + (j + 1) * clearX], clearance[i + 1 + (j + 1) * clearX], u);
+			return Mathf.Lerp(a, b, v);
+		}
+
 		/// How far a point is from the nearest track's edge (m); infinite with no track
 		public float FromTrack(Vector2 p)
 		{
@@ -126,6 +197,8 @@ namespace Layout
 				inside = Mathf.Min(inside, yard.Outside(p));
 			}
 			inside = Mathf.Min(inside, FromTrack(p) - TrackVerge);
+			// (and a metre short of ground the claims keep plants off: a lake, a river's channel, a railway's earthworks)
+			inside = Mathf.Min(inside, ClearanceAt(p) - ClearStep / 2);
 			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
 			// (an orchard stands on grass: the ground draws it as fallow)
 			FieldCrop ground = nearest.crop == FieldCrop.Orchard ? FieldCrop.Fallow : nearest.crop;
@@ -146,10 +219,6 @@ namespace Layout
 	/// each province's own, the ring's its short list (FarmForms), plain blocks where a place has neither. Both worlds, through the plans alone
 	public static class FarmPlanner
 	{
-		/// The cells farmed so far, until Majeric has looked: all of Humble Abode's Fields follow, and these two lists go
-		private static readonly HashSet<int> PlanetTrial = new HashSet<int> { 3904, 3849 };
-		private static readonly HashSet<int> RingTrial = new HashSet<int> { 129, 130 };
-
 		/// The share of cells holding a farmstead (Majeric, 2026-11-02: about 60%), and of those holding a second
 		private const float FarmShare = 0.6f, SecondFarm = 0.125f;
 
@@ -198,7 +267,9 @@ namespace Layout
 
 		private static float Hash(int cell, int salt, int index = 0) => WoodStands.Hash(cell, Salt + salt, index);
 
-		private static bool Trial(ISurface surface, int cell) => surface == SphereSurface.Instance ? PlanetTrial.Contains(cell) : RingTrial.Contains(cell);
+		/// Whether a cell is farmed: every Fields cell on both worlds (Majeric, 2026-11-04, after the first farms: "Roll it out"), and
+		/// the ring's Gardens, its only farmland (its first farms, 129 and 130, were Gardens)
+		private static bool Farmed(CellPlan plan) => plan.use == LandUse.Fields || plan.use == LandUse.Gardens && plan.surface != SphereSurface.Instance;
 
 		/// A crop's plant, its size (m, at least and at most) and how far apart it stands along a row: the Landscape scene's own
 		/// (LandscapeGraphs.Farmland), its graphs reused. Ploughed and fallow ground has none
@@ -230,22 +301,17 @@ namespace Layout
 		/// A farmed cell's plan, or null for any other. reader: for the neighbours; the caller locks it if it's shared
 		public static FarmPlan Of(CellPack.Reader reader, ISurface surface, int cell)
 		{
-			if (!Trial(surface, cell))
-			{
-				return null;
-			}
-			CellPlan plan;
 			lock (reader)
 			{
-				plan = reader.Read(cell);
-				return Lay(plan, reader, false);
+				CellPlan plan = reader.Read(cell);
+				return Farmed(plan) ? Lay(plan, reader, false) : null;
 			}
 		}
 
 		/// Lays out a cell as the game reads it, however many readers read it: always the same for the same plan
 		public static void Gather(CellPlan plan, CellPack.Reader reader)
 		{
-			if (Trial(plan.surface, plan.cell))
+			if (Farmed(plan))
 			{
 				plan.farm = Lay(plan, reader, true);
 			}
@@ -256,10 +322,17 @@ namespace Layout
 		public static List<PadEdit> YardPads(CellPack.Reader reader, ISurface surface, float padFlat)
 		{
 			List<PadEdit> pads = new List<PadEdit>();
-			foreach (int cell in surface == SphereSurface.Instance ? PlanetTrial : RingTrial)
+			for (int cell = 0; cell < reader.Count; cell++)
 			{
 				CellPlan plan = reader.Read(cell);
-				foreach (FarmYard yard in Lay(plan, reader, false).yards)
+				if (!Farmed(plan))
+				{
+					continue;
+				}
+				// (the farmsteads alone: a yard's place doesn't hang on its fields)
+				FarmPlan farm = new FarmPlan();
+				Farmsteads(plan, farm, RulesFor(plan.surface), HeightsFor(plan.surface), false);
+				foreach (FarmYard yard in farm.yards)
 				{
 					float reach = Mathf.Min((yard.radius + 2) / padFlat, WorldStreets.FromEdge(plan.corners, yard.centre));
 					pads.Add(new PadEdit { centre = plan.ToWorld(yard.centre), radius = reach, flat = yard.radius + 1, height = yard.level });
@@ -279,6 +352,12 @@ namespace Layout
 				plan.spots.Add(new CellSpot { kind = ClaimKind.LandingPad, centre = yard.centre, radius = yard.half, level = yard.level });
 			}
 			Parcels(plan, farm, rules, heights, reader);
+			// (the clearance map only for the ground's rows, and only where something in the cell keeps plants off: the lanes on its
+			// edges are past the parcels' verge)
+			if (!features && (plan.pieces.Count > 0 || plan.tiles.Count > 0 || plan.crossings.Count > 0 || plan.spots.Exists(spot => spot.kind != ClaimKind.LandingPad)))
+			{
+				farm.Clear(plan, rules);
+			}
 			YardHedges(plan, farm, rules);
 			Greenhouse(plan, farm, rules, features);
 			Orchard(plan, farm);
@@ -351,8 +430,8 @@ namespace Layout
 		/// empty yard facing the lane, the working buildings down its sides (Steading), the yard as deep as they need
 		private static void Farmsteads(CellPlan plan, FarmPlan farm, ClaimRules rules, WorldHeights heights, bool features)
 		{
-			// (the first cells always hold one, so that there's a farm to look at; the rest of the world goes by the share)
-			int wanted = Hash(plan.cell, 1) < SecondFarm ? 2 : 1;
+			// (the other cells are worked from a farmstead in another: their fields alone)
+			int wanted = Hash(plan.cell, 3) >= FarmShare ? 0 : Hash(plan.cell, 1) < SecondFarm ? 2 : 1;
 			Forms(plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn);
 			float room = Mathf.Max(12 + house.size.z * 0.6f, YardNeeds(house, working, barn) / YardSide);
 			List<int> gates = Gates(plan);
@@ -434,7 +513,7 @@ namespace Layout
 					Vector2 at = Vector2.Lerp(anchor, middle, k / 10f);
 					float distance = (at - anchor).magnitude;
 					if (distance < nearest && WorldStreets.Inside(parcel.corners, at) && WorldStreets.FromEdge(parcel.corners, at) >= diagonal &&
-					    (yard == null || yard.Outside(at) > diagonal + GlassRoom) && farm.FromTrack(at) > diagonal + 2 && rules.Allows(plan, at, Occupant.Building))
+					    (yard == null || yard.Outside(at) > diagonal + GlassRoom) && farm.FromTrack(at) > diagonal + 2 && GlassFits(plan, rules, at, parcel.along))
 					{
 						nearest = distance;
 						best = parcel;
@@ -502,6 +581,24 @@ namespace Layout
 			{
 				orchard.crop = FieldCrop.Orchard;
 			}
+		}
+
+		/// Whether a greenhouse running along a way fits at a point: its corners, its sides' middles and its own middle all on ground a
+		/// building may stand on (a river or a railway beside it reaches in from its side, not only under its middle)
+		private static bool GlassFits(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 along)
+		{
+			Vector2 across = new Vector2(-along.y, along.x);
+			for (int u = -1; u <= 1; u++)
+			{
+				for (int v = -1; v <= 1; v++)
+				{
+					if (!rules.Allows(plan, at + along * (u * GlassHalfLength) + across * (v * GlassHalfWidth), Occupant.Building))
+					{
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 
 		/// A hedge round each yard, a little out from it, with the gate its track leaves by: the fields meet the farmyard along it
