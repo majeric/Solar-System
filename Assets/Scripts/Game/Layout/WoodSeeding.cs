@@ -180,6 +180,9 @@ namespace Layout
 			}
 			EnergyGardens.Gather(field.plan);
 			field.around.ForEach(EnergyGardens.Gather);
+			// (a wood spreading into a farmed cell keeps out of its farmyards)
+			FarmPlanner.Yards(field.plan);
+			field.around.ForEach(FarmPlanner.Yards);
 			field.recipe = field.wood ? RecipeOf(field.plan) : Taken(field);
 			field.ground = WoodGround.Over(field.plan);
 			field.directions = new Vector3[field.ground.Points.Count];

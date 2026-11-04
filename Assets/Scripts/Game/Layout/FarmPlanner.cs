@@ -267,9 +267,20 @@ namespace Layout
 
 		private static float Hash(int cell, int salt, int index = 0) => WoodStands.Hash(cell, Salt + salt, index);
 
-		/// Whether a cell is farmed: every Fields cell on both worlds (Majeric, 2026-11-04, after the first farms: "Roll it out"), and
-		/// the ring's Gardens, its only farmland (its first farms, 129 and 130, were Gardens)
-		private static bool Farmed(CellPlan plan) => plan.use == LandUse.Fields || plan.use == LandUse.Gardens && plan.surface != SphereSurface.Instance;
+		/// Whether a cell is farmed: all the farmed land on both worlds (Majeric, 2026-11-04: "All farmed land (fields, orchards,
+		/// terraces, pasture and rough pasture)"), each reading as its use. The terraces wait for their stepped strips; the gardens
+		/// belong to their settlement
+		private static bool Farmed(CellPlan plan) => plan.use is LandUse.Fields or LandUse.Orchards or LandUse.Pasture or LandUse.RoughPasture;
+
+		/// The most parcels a use is split into and the least ground each takes (m2) as a share of the fields', and the share of its
+		/// cells holding a farmstead: the land grading out from the settlements, worked fields, then pasture, then rough pasture in
+		/// fewer, bigger enclosures with fewer farms
+		private static (int most, float area, float share) Grain(LandUse use) => use switch
+		{
+			LandUse.Pasture => (3, 3, FarmShare),
+			LandUse.RoughPasture => (2, 6, FarmShare * 0.4f),
+			_ => (NearParcels, 1, FarmShare),
+		};
 
 		/// A crop's plant, its size (m, at least and at most) and how far apart it stands along a row: the Landscape scene's own
 		/// (LandscapeGraphs.Farmland), its graphs reused. Ploughed and fallow ground has none
@@ -317,6 +328,22 @@ namespace Layout
 			}
 		}
 
+		/// A farmed cell's yards as its spots, for what plants in the cell without its fields (WoodSeeding), so a wood spreading into
+		/// rough pasture keeps out of the farmyard; nothing for any other cell
+		public static void Yards(CellPlan plan)
+		{
+			if (!Farmed(plan))
+			{
+				return;
+			}
+			FarmPlan farm = new FarmPlan();
+			Farmsteads(plan, farm, RulesFor(plan.surface), HeightsFor(plan.surface), false);
+			foreach (FarmYard yard in farm.yards)
+			{
+				plan.spots.Add(new CellSpot { kind = ClaimKind.LandingPad, centre = yard.centre, radius = yard.half, level = yard.level });
+			}
+		}
+
 		/// The yards' levels as ground edits, for LayoutGround: each flat out to its yard's edge and blended back to the ground past
 		/// that. A farmstead on a slope stands on a platform cut into the hill, the spoil taking up the fall on its low side
 		public static List<PadEdit> YardPads(CellPack.Reader reader, ISurface surface, float padFlat)
@@ -359,8 +386,12 @@ namespace Layout
 				farm.Clear(plan, rules);
 			}
 			YardHedges(plan, farm, rules);
-			Greenhouse(plan, farm, rules, features);
-			Orchard(plan, farm);
+			// (a greenhouse and a house orchard are the worked fields'; an orchard cell is all fruit trees, a pasture all grass)
+			if (plan.use == LandUse.Fields)
+			{
+				Greenhouse(plan, farm, rules, features);
+				Orchard(plan, farm);
+			}
 			if (features)
 			{
 				Crops(plan, farm, rules);
@@ -431,7 +462,7 @@ namespace Layout
 		private static void Farmsteads(CellPlan plan, FarmPlan farm, ClaimRules rules, WorldHeights heights, bool features)
 		{
 			// (the other cells are worked from a farmstead in another: their fields alone)
-			int wanted = Hash(plan.cell, 3) >= FarmShare ? 0 : Hash(plan.cell, 1) < SecondFarm ? 2 : 1;
+			int wanted = Hash(plan.cell, 3) >= Grain(plan.use).share ? 0 : Hash(plan.cell, 1) < SecondFarm ? 2 : 1;
 			Forms(plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn);
 			float room = Mathf.Max(12 + house.size.z * 0.6f, YardNeeds(house, working, barn) / YardSide);
 			List<int> gates = Gates(plan);
@@ -829,9 +860,11 @@ namespace Layout
 				outline = Clip(outline, a + inward * Verge, inward);
 			}
 			float area = Area(outline);
-			int wanted = Mathf.Clamp(Mathf.Min(NearPlace(plan, reader) ? NearParcels : FarParcels, Mathf.FloorToInt(area / ParcelArea)), 1, NearParcels);
+			(int most, float share, float _) = Grain(plan.use);
+			int wanted = Mathf.Clamp(Mathf.Min(NearPlace(plan, reader) ? NearParcels : FarParcels, Mathf.FloorToInt(area / (ParcelArea * share)), most), 1, NearParcels);
 			List<List<Vector2>> pieces = new List<List<Vector2>> { outline };
-			EdgeKind kind = BorderKind(plan);
+			// (rough pasture walled, as the hill country is)
+			EdgeKind kind = plan.use == LandUse.RoughPasture ? EdgeKind.Wall : BorderKind(plan);
 			for (int n = 1; n < wanted; n++)
 			{
 				int largest = 0;
@@ -953,6 +986,15 @@ namespace Layout
 		/// What a parcel grows, by the climate, neighbouring parcels unlike where the climate allows
 		private static FieldCrop Crop(CellPlan plan, int parcel)
 		{
+			// (an orchard where fruit grows, a pasture's grass is the fallow ground's, with no rows)
+			if (plan.use == LandUse.Orchards && Fruit(plan) >= 0)
+			{
+				return FieldCrop.Orchard;
+			}
+			if (plan.use != LandUse.Fields)
+			{
+				return FieldCrop.Fallow;
+			}
 			FieldCrop[] grown = Grown.TryGetValue(plan.band, out FieldCrop[] crops) ? crops : Grown[HumbleAbode.ClimateBand.Temperate];
 			return grown[(int)(Hash(plan.cell, 20, parcel) * grown.Length + parcel) % grown.Length];
 		}
@@ -990,7 +1032,7 @@ namespace Layout
 							// (an orchard is planted true, in line both ways)
 							float wobble = parcel.crop == FieldCrop.Orchard ? 0.05f : 0.3f;
 							Vector2 at = across * (x + (Hash(plan.cell, 30, number) - 0.5f) * 0.3f) + parcel.along * (s + (Hash(plan.cell, 31, number) - 0.5f) * plant.apart * wobble);
-							if (!rules.Allows(plan, at, Occupant.Plant) || parcel.crop == FieldCrop.Orchard && (at - farm.yards[0].centre).magnitude > OrchardReach)
+							if (!rules.Allows(plan, at, Occupant.Plant) || parcel.crop == FieldCrop.Orchard && plan.use == LandUse.Fields && (at - farm.yards[0].centre).magnitude > OrchardReach)
 							{
 								continue;
 							}
