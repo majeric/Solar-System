@@ -34,6 +34,9 @@ namespace Layout
 
 		/// An ancient site (AncientSites): species is its AncientForm, seed its own
 		AncientSite,
+
+		/// A meadow's plant (Meadows): species 0 a grass tuft, else 1 + its flower's colour
+		MeadowPlant,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it

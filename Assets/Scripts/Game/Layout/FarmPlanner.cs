@@ -421,7 +421,7 @@ namespace Layout
 			}
 		}
 
-		private static ClaimRules RulesFor(ISurface surface)
+		internal static ClaimRules RulesFor(ISurface surface)
 		{
 			string body = Body(surface);
 			lock (RulesLock)

@@ -86,6 +86,11 @@ namespace Layout
 		{
 			bool wet = wetness >= settings.WetFrom;
 			bool dry = wetness < settings.DryBelow;
+			// (a kept meadow is a meadow whatever the climate: its flowers' colours say where it is)
+			if (use == LandUse.Meadow)
+			{
+				return Cover.Meadow;
+			}
 			if (use == LandUse.Rock)
 			{
 				return Cover.Crag;

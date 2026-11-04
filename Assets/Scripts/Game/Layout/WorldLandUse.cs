@@ -25,6 +25,10 @@ namespace Layout
 
 		/// A solar array or a couple of wind turbines among planting (EnergyGardens). After Sea: the files hold these as bytes
 		EnergyGardens,
+
+		/// A kept meadow (Meadows): the outer half of each place's worked land, given back to grass and wildflowers (Majeric,
+		/// 2026-11-04: "Let's cut the farmed landscape in half and replace those removed ones with more meadows")
+		Meadow,
 	}
 
 	/// The land use layer's settings, tunable in the World Layout window
@@ -181,7 +185,69 @@ namespace Layout
 			{
 				EnergyGardens.Place(uses, reach, from, cells, climate, rivers, settlements, routes);
 			}
+			Meadows(uses, cells, settings.Seed);
 			return new WorldLandUse(settings, uses, from, reach);
+		}
+
+		/// How many kept farms a farmed cell may have beside it (sharing an edge) and still be kept itself, and the most of each use kept
+		private const int MostFarmsBeside = 1;
+		private const float KeptShare = 0.5f;
+
+		/// The worked land's farms spaced out, with meadows between them (Majeric, 2026-11-04: "I would space out the farms", "don't
+		/// clump them all near the cities"): the farmed cells taken in a shuffled order, each kept only while at most one kept farm
+		/// shares its edge, the rest turned to meadow. Spacing alone decides, near the place or far from it; the shuffle treats every
+		/// use alike, so the mix of fields, orchards, terraces and pastures stays
+		private static void Meadows(LandUse[] uses, WorldCells cells, int seed)
+		{
+			List<int> worked = new List<int>();
+			for (int c = 0; c < uses.Length; c++)
+			{
+				if (uses[c] is LandUse.Fields or LandUse.Orchards or LandUse.Terraces or LandUse.Pasture or LandUse.RoughPasture)
+				{
+					worked.Add(c);
+				}
+			}
+			System.Random random = new System.Random(seed + 41);
+			for (int i = worked.Count - 1; i > 0; i--)
+			{
+				int j = random.Next(i + 1);
+				(worked[i], worked[j]) = (worked[j], worked[i]);
+			}
+			Dictionary<LandUse, int> before = new Dictionary<LandUse, int>(), keeping = new Dictionary<LandUse, int>();
+			foreach (int c in worked)
+			{
+				before[uses[c]] = before.TryGetValue(uses[c], out int n) ? n + 1 : 1;
+			}
+			bool[] kept = new bool[uses.Length];
+			foreach (int c in worked)
+			{
+				int beside = 0;
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					beside += kept[cells.Neighbour(c, k)] ? 1 : 0;
+				}
+				if (beside <= MostFarmsBeside)
+				{
+					kept[c] = true;
+					keeping[uses[c]] = keeping.TryGetValue(uses[c], out int n) ? n + 1 : 1;
+				}
+				else
+				{
+					uses[c] = LandUse.Meadow;
+				}
+			}
+			// No use keeps more than half of it (the terraces, among the woods on the slopes, have fewer farms beside them): the last
+			// kept of it go to meadow too, which only spaces the rest further apart
+			for (int i = worked.Count - 1; i >= 0; i--)
+			{
+				int c = worked[i];
+				if (kept[c] && keeping[uses[c]] > Mathf.CeilToInt(before[uses[c]] * KeptShare))
+				{
+					keeping[uses[c]]--;
+					kept[c] = false;
+					uses[c] = LandUse.Meadow;
+				}
+			}
 		}
 
 		private static bool Workable(int cell, WorldShore shore, WorldRegions regions, WorldRivers rivers)

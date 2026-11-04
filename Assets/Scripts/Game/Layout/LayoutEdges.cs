@@ -753,6 +753,7 @@ namespace Layout
 			FarmPlanner.Gather(plan, source);
 			TownPlanner.Gather(plan);
 			AncientSites.Gather(plan);
+			Meadows.Gather(plan);
 			ISurface surface = plan.surface;
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
@@ -1653,8 +1654,8 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
-						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite ? BuildingMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
+					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.MeadowPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
+						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite ? BuildingMaterials : feature.kind == CellFeatureKind.MeadowPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
 						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss) : -1;
 					yield return null;
 					part.Restart();
@@ -1663,7 +1664,7 @@ namespace Layout
 				Feature(cell, holder.transform, feature, at, forward, up, label);
 				Spent(5);
 				// (a field's patches come many to the cell, and each is only a matrix)
-				if (feature.kind != CellFeatureKind.CropPatch || f % 256 == 0)
+				if (feature.kind != CellFeatureKind.CropPatch && feature.kind != CellFeatureKind.MeadowPlant || f % 256 == 0)
 				{
 					yield return null;
 				}
@@ -1968,6 +1969,7 @@ namespace Layout
 				CellFeatureKind.WindTurbine => "City/Wind Turbine",
 				CellFeatureKind.FarmBuilding => FarmPlanner.BuildingGraph(feature.species),
 				CellFeatureKind.CropPatch => FarmPlanner.CropGraph((FieldCrop)feature.species),
+				CellFeatureKind.MeadowPlant => feature.species == 0 ? Meadows.TuftGraph : Meadows.FlowerGraph,
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Graph,
 				CellFeatureKind.AncientSite => AncientSites.GraphPath((AncientForm)feature.species),
 				_ => "Props/Fingerpost",
@@ -1992,6 +1994,10 @@ namespace Layout
 				variant = feature.seed;
 				return $"{graphName} {(FieldCrop)feature.species} {variant}";
 			}
+			if (feature.kind == CellFeatureKind.MeadowPlant)
+			{
+				return $"{graphName} meadow {feature.species}";
+			}
 			return graphName + variant;
 		}
 
@@ -2010,6 +2016,7 @@ namespace Layout
 				CellFeatureKind.WindTurbine => "Wind Turbine",
 				CellFeatureKind.FarmBuilding => feature.species > 0 ? Heliopause.GeometryNodes.FarmForms.All[feature.species - 1].Name : "Farm Building",
 				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
+				CellFeatureKind.MeadowPlant => feature.species == 0 ? "Meadow Tuft" : "Meadow Flower",
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
 				CellFeatureKind.VillageBuilding => "Earth House",
 				CellFeatureKind.AncientSite => AncientSites.Name((AncientForm)feature.species),
@@ -2042,6 +2049,10 @@ namespace Layout
 				inputs["Width"] = feature.size.x;
 				inputs["Depth"] = feature.size.z;
 				inputs["Storeys"] = (int)feature.size.y;
+			}
+			if (feature.kind == CellFeatureKind.MeadowPlant)
+			{
+				inputs["Colour"] = Meadows.ColourOf(feature.species);
 			}
 			if (feature.kind == CellFeatureKind.CropPatch)
 			{
@@ -2136,7 +2147,7 @@ namespace Layout
 				flowers.Add(tiles, cell, kit, feature, at, host.Surface.Up(at), turned);
 				return;
 			}
-			if (feature.kind == CellFeatureKind.CropPatch && !tiles.Colliders(kit))
+			if (feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.MeadowPlant && !tiles.Colliders(kit))
 			{
 				// (there are too many to dissolve in one by one; a greenhouse, with its collider, is placed as a building is)
 				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * feature.scale)).born = float.NegativeInfinity;

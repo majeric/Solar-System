@@ -203,7 +203,7 @@ namespace Layout
 
 		/// Farmed ground, which wants a gate and is bounded
 		public static bool Farmed(LandUse use) => use == LandUse.Gardens || use == LandUse.Fields || use == LandUse.Orchards || use == LandUse.Terraces ||
-		                                          use == LandUse.Pasture || use == LandUse.RoughPasture || use == LandUse.EnergyGardens;
+		                                          use == LandUse.Pasture || use == LandUse.RoughPasture || use == LandUse.EnergyGardens || use == LandUse.Meadow;
 
 		/// Ground a lane may run beside: land, not a lake or the ice
 		private static bool Passable(LandUse use) => use != LandUse.Sea && use != LandUse.Lake && use != LandUse.Ice;

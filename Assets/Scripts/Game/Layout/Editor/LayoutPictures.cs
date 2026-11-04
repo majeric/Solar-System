@@ -336,7 +336,7 @@ namespace Layout
 			new Color(0.82f, 0.2f, 0.22f), new Color(0.67f, 0.82f, 0.43f), new Color(0.89f, 0.81f, 0.47f), new Color(0.59f, 0.77f, 0.31f),
 			new Color(0.42f, 0.66f, 0.38f), new Color(0.76f, 0.86f, 0.6f), new Color(0.77f, 0.75f, 0.51f), new Color(0.26f, 0.47f, 0.25f),
 			new Color(0.62f, 0.62f, 0.44f), new Color(0.6f, 0.59f, 0.58f), new Color(0.93f, 0.95f, 0.97f), new Color(0.3f, 0.58f, 0.86f), new Color(0.2f, 0.33f, 0.55f),
-			new Color(0.3f, 0.8f, 0.85f),
+			new Color(0.3f, 0.8f, 0.85f), new Color(0.72f, 0.84f, 0.5f),
 		};
 
 		/// Land use: each cell its use's colour over the ground's shading, the railways drawn over it
