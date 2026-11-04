@@ -18,6 +18,11 @@ namespace Layout
 		/// (Majeric, 2026-11-03: "Use this style of building in villages")
 		private static readonly HashSet<int> PlanetVillages = new HashSet<int> { 64 };
 
+		/// The towns and city built in their province's own buildings so far (CityComposer), until Majeric has looked: Saltmere's city 8
+		/// and its towns 27 and 28 (Majeric, 2026-11-04: "Build the settlements"; one province first, as the farms went)
+		private static readonly HashSet<int> PilotCities = new HashSet<int> { 8 };
+		private static readonly HashSet<int> PilotTowns = new HashSet<int> { 27, 28 };
+
 		/// How far a building keeps from its plot's edges (m), and the ring from which a province's second form may stand
 		private const float Margin = 0.75f;
 		private const int OuterFrom = 2;
@@ -33,6 +38,11 @@ namespace Layout
 			if (plan.surface == SphereSurface.Instance && PlanetVillages.Contains(plan.settlement))
 			{
 				Village(plan, Vector2.zero, float.PositiveInfinity);
+				return;
+			}
+			if (plan.surface == SphereSurface.Instance && (PilotCities.Contains(plan.settlement) || PilotTowns.Contains(plan.settlement)))
+			{
+				Grown(plan, PilotCities.Contains(plan.settlement));
 				return;
 			}
 			// (a settlement's hero among a few of its houses, where nothing else is built yet: Heroes)
@@ -93,6 +103,172 @@ namespace Layout
 					});
 				}
 			}
+		}
+
+		/// A town's or a city's buildings, a plot each, by how far out from its middle the plot lies (its ring): a city's middle its
+		/// pebble towers and market rows, then terraces and courts, town houses, and earth houses at its edge; a town's middle its
+		/// market rows and courts, then terraces and town houses, earth houses beyond. Each plot takes the first of its ring's forms
+		/// that fits it, the seed choosing among them, falling back to a town house and then to the village's earth house
+		private static void Grown(CellPlan plan, bool city)
+		{
+			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			int index = System.Array.IndexOf(Provinces.Names, province);
+			if (index < 0)
+			{
+				return;
+			}
+			float warmth = plan.band switch
+			{
+				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 0.2f,
+				HumbleAbode.ClimateBand.Temperate => 0.5f,
+				_ => 0.8f,
+			};
+			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
+			if (city && plan.plots.Count == 0)
+			{
+				Downtown(plan, index, warmth, wetness);
+				return;
+			}
+			for (int p = 0; p < plan.plots.Count; p++)
+			{
+				CellPlot plot = plan.plots[p];
+				float chance = WoodStands.Hash(plan.cell, Salt + 7, p);
+				foreach (CityComposer.Form? form in Choices(plot.ring, city, chance))
+				{
+					Vector2 least = form.HasValue ? CityComposer.Least(form.Value) : new Vector2(11, 9.5f);
+					if (Fits(plan, plot, least, out Vector2 centre, out Vector2 front, out Vector2 size))
+					{
+						plan.features.Add(new CellFeature
+						{
+							kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(front.y, front.x), species = (byte)index,
+							size = new Vector3(size.x, form.HasValue ? (int)form.Value + 2 : 1, size.y), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth,
+							wetness = wetness,
+						});
+						break;
+					}
+				}
+			}
+		}
+
+		/// A city's middle, its cells streets with no plots between them: its towers and market rows where the ground between the streets
+		/// has room, the towers first, each clear of the streets and of the others, facing the nearest street
+		private static void Downtown(CellPlan plan, int province, float warmth, float wetness)
+		{
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			const float Step = 6;
+			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			Vector2 low = plan.corners[0], high = plan.corners[0];
+			foreach (Vector2 corner in plan.corners)
+			{
+				low = Vector2.Min(low, corner);
+				high = Vector2.Max(high, corner);
+			}
+			int number = 0;
+			foreach (CityComposer.Form form in new[] { CityComposer.Form.TwinPebble, CityComposer.Form.PebbleTower, CityComposer.Form.MarketRow, CityComposer.Form.TerraceSteps })
+			{
+				Vector2 size = CityComposer.Least(form) * (form == CityComposer.Form.TwinPebble ? 1.1f : 1.25f);
+				float radius = size.magnitude / 2;
+				for (float x = low.x; x <= high.x; x += Step)
+				{
+					for (float y = low.y; y <= high.y; y += Step)
+					{
+						Vector2 at = new Vector2(x, y);
+						if (!Room(plan, rules, at, radius) || taken.Exists(t => (t.at - at).magnitude < t.radius + radius + 2))
+						{
+							continue;
+						}
+						taken.Add((at, radius));
+						Vector2 front = Toward(plan, at);
+						plan.features.Add(new CellFeature
+						{
+							kind = CellFeatureKind.VillageBuilding, at = at, facing = Mathf.Atan2(front.y, front.x), species = (byte)province,
+							size = new Vector3(size.x, (int)form + 2, size.y), seed = (byte)((plan.cell * 37 + number++) % 251), warmth = warmth, wetness = wetness,
+						});
+					}
+				}
+			}
+		}
+
+		/// Whether a disc of a cell is free for a building: inside the cell and clear of every claim that keeps buildings off
+		private static bool Room(CellPlan plan, ClaimRules rules, Vector2 at, float radius)
+		{
+			for (int k = 0; k <= 8; k++)
+			{
+				Vector2 p = k == 0 ? at : at + new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)) * radius;
+				if (!WorldStreets.Inside(plan.corners, p) || !rules.Allows(plan, p, Occupant.Building))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		/// The way to the nearest street from a point
+		private static Vector2 Toward(CellPlan plan, Vector2 at)
+		{
+			float nearest = float.PositiveInfinity;
+			Vector2 toward = Vector2.up;
+			foreach (CellPath path in plan.paths)
+			{
+				float d = ClaimRules.Distance(at, path.a, path.b, out float along);
+				if (d < nearest && d > 0.01f)
+				{
+					nearest = d;
+					toward = (Vector2.Lerp(path.a, path.b, along) - at).normalized;
+				}
+			}
+			return toward;
+		}
+
+		/// The forms a plot of a ring tries, best first; none is the village's earth house
+		private static CityComposer.Form?[] Choices(int ring, bool city, float chance)
+		{
+			CityComposer.Form? house = null;
+			if (city)
+			{
+				return ring switch
+				{
+					0 => chance < 0.22f ? new CityComposer.Form?[] { CityComposer.Form.PebbleTower, CityComposer.Form.MarketRow, CityComposer.Form.TownHouse, house }
+						: chance < 0.32f ? new CityComposer.Form?[] { CityComposer.Form.TwinPebble, CityComposer.Form.PebbleTower, CityComposer.Form.MarketRow, CityComposer.Form.TownHouse, house }
+						: new CityComposer.Form?[] { CityComposer.Form.MarketRow, CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house },
+					1 => chance < 0.3f ? new CityComposer.Form?[] { CityComposer.Form.MarketRow, CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house }
+						: chance < 0.65f ? new CityComposer.Form?[] { CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house }
+						: new CityComposer.Form?[] { CityComposer.Form.CourtHouse, CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house },
+					2 => chance < 0.6f ? new CityComposer.Form?[] { CityComposer.Form.TownHouse, house } : new CityComposer.Form?[] { CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house },
+					_ => new CityComposer.Form?[] { house },
+				};
+			}
+			return ring switch
+			{
+				0 => chance < 0.5f ? new CityComposer.Form?[] { CityComposer.Form.MarketRow, CityComposer.Form.TownHouse, house }
+					: chance < 0.75f ? new CityComposer.Form?[] { CityComposer.Form.CourtHouse, CityComposer.Form.TownHouse, house }
+					: new CityComposer.Form?[] { CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house },
+				1 => chance < 0.4f ? new CityComposer.Form?[] { CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house } : new CityComposer.Form?[] { CityComposer.Form.TownHouse, house },
+				_ => chance < 0.4f ? new CityComposer.Form?[] { CityComposer.Form.TownHouse, house } : new CityComposer.Form?[] { house },
+			};
+		}
+
+		/// The largest rectangle a plot holds facing its nearer way, as House finds it, if it's at least a form's least footprint
+		private static bool Fits(CellPlan plan, CellPlot plot, Vector2 least, out Vector2 centre, out Vector2 front, out Vector2 size)
+		{
+			WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out centre, out float length, out float width);
+			front = Front(plan, centre, new Vector2(-axis.y, axis.x));
+			for (float share = 0.95f; share > 0.6f; share -= 0.1f)
+			{
+				float hx = length * share / 2, hz = width * share / 2;
+				bool inside = true;
+				foreach ((float x, float z) in new[] { (-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz) })
+				{
+					inside &= WorldStreets.Inside(plot.corners, centre + axis * x + front * z);
+				}
+				if (inside && hx * 2 >= least.x && hz * 2 >= least.y)
+				{
+					size = new Vector2(hx * 2, hz * 2);
+					return true;
+				}
+			}
+			size = Vector2.zero;
+			return false;
 		}
 
 		/// The largest house a plot holds, as Village builds it: the plot's bounds shrunk until they stand inside it, 11 by 9.5 m at

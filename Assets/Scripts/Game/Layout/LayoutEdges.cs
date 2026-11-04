@@ -1615,7 +1615,10 @@ namespace Layout
 				{
 					townPieces.Clear();
 					float townHeight = village
-						? Heliopause.GeometryNodes.VillageComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
+						// (a town's or a city's building beyond the house, from the same kit: TownPlanner.Grown, CityComposer)
+						? feature.size.y >= 2
+							? Heliopause.GeometryNodes.CityComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], (Heliopause.GeometryNodes.CityComposer.Form)((int)feature.size.y - 2), feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
+							: Heliopause.GeometryNodes.VillageComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
 						: Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
 					foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 					{
@@ -2036,7 +2039,7 @@ namespace Layout
 				CellFeatureKind.WildPlant => WildPlanting.NameOf(feature.species),
 				CellFeatureKind.Hero => Heroes.Name(feature),
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
-				CellFeatureKind.VillageBuilding => "Earth House",
+				CellFeatureKind.VillageBuilding => feature.size.y >= 2 ? Heliopause.GeometryNodes.CityComposer.Name((Heliopause.GeometryNodes.CityComposer.Form)((int)feature.size.y - 2)) : "Earth House",
 				CellFeatureKind.AncientSite => AncientSites.Name((AncientForm)feature.species),
 				_ => "Signpost",
 			};
