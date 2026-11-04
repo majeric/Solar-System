@@ -1,0 +1,381 @@
+using System.Collections.Generic;
+using GeometryNodes;
+using UnityEngine;
+
+namespace Layout
+{
+	/// What a settlement's hero is built as: one of the town builder's solarpunk civic buildings (CivicGraphs), the energy gardens'
+	/// wind turbine, a harbour light, or a great tree
+	public enum HeroForm : byte
+	{
+		CivicHall,
+		Pavilion,
+		Lookout,
+		Boathouse,
+		Fountain,
+		Sculpture,
+		HarbourLight,
+		WindTurbine,
+		GreatTree,
+	}
+
+	/// Each settlement's hero (WorldSpecialPlaces: "one thing that answers 'why am I here?'"), built in the cell at the settlement's
+	/// middle as the game reads it: a city's downtown its civic hall, a town's market hall a smaller hall, its clock tower the
+	/// lookout, its bridge house the boathouse at the river, a harbour light by the sea, a village's mill the wind turbine, its chapel
+	/// the domed pavilion, its great tree an oak grown large, its well the fountain. Each stands where the cell has room for it clear
+	/// of the streets, as near the place's middle as it fits, facing the nearest street; it takes over the plots under it, so no house
+	/// is built there (TownPlanner reads the plots after), and stands on a pad levelled at the mean of the ground under it
+	public static class Heroes
+	{
+		/// Each form's graph (under Assets/GeometryNodes), the footprint it's designed for (m, width along the front and depth), and
+		/// the least share of it that still reads (a civic building shrinks to fit, to three quarters)
+		private static readonly (string graph, Vector2 size, float least)[] Forms =
+		{
+			("Buildings/Civic/Civic Hall", new Vector2(43, 26), 0.75f),
+			("Buildings/Civic/Pavilion", new Vector2(13, 14.5f), 1),
+			("Buildings/Civic/Lookout", new Vector2(11, 11), 1),
+			("Buildings/Civic/Boathouse", new Vector2(9.5f, 21), 1),
+			("Buildings/Civic/Fountain", new Vector2(9.5f, 9.5f), 1),
+			("Buildings/Civic/Sculpture", new Vector2(7, 7), 1),
+			("Landmarks/Harbour Light", new Vector2(8, 8), 1),
+			("City/Wind Turbine", new Vector2(10, 10), 1),
+			("Trees/Oak", new Vector2(14, 14), 1),
+		};
+
+		/// The great tree's height (m): an oak by a lane is 13
+		private const float GreatTreeHeight = 18;
+
+		/// How far from the place's middle a hero may stand (m), and the grid its spots are tried on
+		private const float Reach = 36, Step = 4;
+
+		/// How far the pad reaches past the hero's footprint (m), banked back to the ground
+		private const float Bank = 6;
+
+		/// A market hall is a smaller hall than a city's downtown
+		private const float MarketShare = 0.8f;
+
+		public static string GraphPath(HeroForm form) => $"Assets/GeometryNodes/{Forms[(int)form].graph}.asset";
+
+		/// What a hero is called in the hierarchy, by the place it is
+		public static string Name(SpecialKind kind) => kind switch
+		{
+			SpecialKind.Downtown => "Civic Hall",
+			SpecialKind.ClockTower => "Clock Tower",
+			SpecialKind.MarketHall => "Market Hall",
+			SpecialKind.BridgeHouse => "Bridge House",
+			SpecialKind.HarbourLight => "Harbour Light",
+			SpecialKind.Mill => "Mill",
+			SpecialKind.Chapel => "Chapel",
+			SpecialKind.GreatTree => "Great Tree",
+			_ => "Well",
+		};
+
+		/// The forms a hero may take, the first that fits taken
+		private static HeroForm[] Choices(SpecialKind kind, bool river) => kind switch
+		{
+			SpecialKind.Downtown => new[] { HeroForm.CivicHall, HeroForm.Sculpture },
+			SpecialKind.MarketHall => new[] { HeroForm.CivicHall, HeroForm.Pavilion },
+			SpecialKind.ClockTower => new[] { HeroForm.Lookout },
+			SpecialKind.BridgeHouse => river ? new[] { HeroForm.Boathouse, HeroForm.Pavilion } : new[] { HeroForm.Pavilion },
+			SpecialKind.HarbourLight => new[] { HeroForm.HarbourLight },
+			SpecialKind.Mill => new[] { HeroForm.WindTurbine },
+			SpecialKind.Chapel => new[] { HeroForm.Pavilion },
+			SpecialKind.GreatTree => new[] { HeroForm.GreatTree },
+			_ => new[] { HeroForm.Fountain },
+		};
+
+		/// A hero as placed: its form, where it stands, which way it faces (radians), its footprint (m) and its pad's level
+		public struct Placed
+		{
+			public SpecialKind kind;
+			public HeroForm form;
+			public Vector2 at;
+			public float facing;
+			public Vector2 size;
+		}
+
+		/// Where the cell's hero stands, if it has one and there's room; the same every time for the same plan, so worked out once a
+		/// cell (the ground's pads ask as the game loads, the cell's builder as it streams)
+		public static bool Place(CellPlan plan, out Placed placed)
+		{
+			(ISurface, int) key = (plan.surface, plan.cell);
+			lock (Known)
+			{
+				if (Known.TryGetValue(key, out (bool found, Placed placed) known))
+				{
+					placed = known.placed;
+					return known.found;
+				}
+			}
+			bool found = Work(plan, out placed);
+			lock (Known)
+			{
+				Known[key] = (found, placed);
+			}
+			return found;
+		}
+
+		private static readonly Dictionary<(ISurface, int), (bool, Placed)> Known = new Dictionary<(ISurface, int), (bool, Placed)>();
+
+		private static bool Work(CellPlan plan, out Placed placed)
+		{
+			placed = default;
+			CellSpecial special = plan.specials.Find(s => WorldSpecialPlaces.IsHero(s.kind));
+			if (special == null)
+			{
+				return false;
+			}
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			CellPiece river = plan.pieces.Find(piece => piece.kind == ClaimKind.River);
+			float[,] room = Room(plan, rules, special.at);
+			foreach (HeroForm form in Choices(special.kind, river != null))
+			{
+				(string _, Vector2 design, float least) = Forms[(int)form];
+				float share = special.kind == SpecialKind.MarketHall && form == HeroForm.CivicHall ? MarketShare : 1;
+				for (float fit = share; fit >= least * share - 0.001f; fit -= 0.05f)
+				{
+					Vector2 size = design * fit;
+					float radius = size.magnitude / 2 + 1;
+					float best = float.PositiveInfinity;
+					for (float x = -Reach; x <= Reach; x += Step)
+					{
+						for (float y = -Reach; y <= Reach; y += Step)
+						{
+							Vector2 at = special.at + new Vector2(x, y);
+							// (the boathouse at the river's edge, any other as near the place's middle as it fits)
+							float cost = form == HeroForm.Boathouse ? RiverDistance(river, at) : (at - special.at).magnitude;
+							if (cost < best && room[Mathf.RoundToInt((x + Span) / Grid), Mathf.RoundToInt((y + Span) / Grid)] >= radius)
+							{
+								best = cost;
+								placed = new Placed { kind = special.kind, form = form, at = at, size = size };
+							}
+						}
+					}
+					if (!float.IsPositiveInfinity(best))
+					{
+						placed.facing = Facing(plan, river, placed);
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// Puts the cell's hero in its plan as a feature, and takes the plots under it out of the plan so no house is built there
+		public static void Gather(CellPlan plan)
+		{
+			if (!Place(plan, out Placed hero))
+			{
+				return;
+			}
+			float radius = hero.size.magnitude / 2 + 1;
+			plan.plots.RemoveAll(plot => (Centre(plot.corners) - hero.at).magnitude < radius);
+			plan.features.Add(new CellFeature
+			{
+				kind = CellFeatureKind.Hero, at = hero.at, facing = hero.facing, species = (byte)hero.form, size = new Vector3(hero.size.x, 0, hero.size.y),
+				seed = (byte)(plan.cell % 7), warmth = (float)hero.kind, scale = hero.form == HeroForm.GreatTree ? GreatTreeHeight : 1,
+			});
+		}
+
+		/// A hero's graph's inputs: a civic building's plot (its footprint as a rectangle round the origin, facing +z) and seed
+		public static Dictionary<string, object> Inputs(CellFeature feature)
+		{
+			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Seed"] = feature.seed + 1 };
+			HeroForm form = (HeroForm)feature.species;
+			if (form <= HeroForm.Sculpture)
+			{
+				float w = feature.size.x / 2, d = feature.size.z / 2;
+				CurveData plot = new CurveData();
+				plot.AddSpline(new[] { new Vector3(-w, 0, -d), new Vector3(w, 0, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) }, true);
+				inputs["Region"] = new Geometry { Curves = plot };
+			}
+			if (form == HeroForm.HarbourLight)
+			{
+				inputs["Height"] = 12f;
+			}
+			return inputs;
+		}
+
+		/// The flat ground a hero's graph stands its building on (the Foundation's ground): the pad is levelled under it in the world
+		public static GraphContext Ground
+		{
+			get
+			{
+				if (ground == null)
+				{
+					MeshData flat = new MeshData();
+					int a = flat.AddPoint(new Vector3(-60, 0, -60)), b = flat.AddPoint(new Vector3(60, 0, -60)), c = flat.AddPoint(new Vector3(60, 0, 60)), d = flat.AddPoint(new Vector3(-60, 0, 60));
+					flat.AddFace(a, d, c, b);
+					ground = GraphContext.With(null, Heliopause.GeometryNodes.FoundationNode.GroundContext, new Geometry { Mesh = flat });
+				}
+				return ground;
+			}
+		}
+
+		private static GraphContext ground;
+
+		/// The heroes' pads as ground edits, for LayoutGround: each level at the mean of the natural ground under it, flat over its
+		/// footprint and banked back to the ground past it
+		public static List<PadEdit> Pads(CellPack.Reader reader, ISurface surface, string bodyName)
+		{
+			List<PadEdit> pads = new List<PadEdit>();
+			string path = GameAssets.Data($"Assets/Generated/Layout/{bodyName} Special Places.bytes");
+			if (!System.IO.File.Exists(path))
+			{
+				return pads;
+			}
+			WorldSpecialPlaces places = WorldSpecialPlaces.FromBytes(System.IO.File.ReadAllBytes(path));
+			WorldHeights heights = FarmPlanner.HeightsFor(surface);
+			foreach (SpecialPlace place in places.Places)
+			{
+				if (!WorldSpecialPlaces.IsHero(place.kind) || place.kind == SpecialKind.GreatTree)
+				{
+					continue;
+				}
+				CellPlan plan = reader.Read(place.cell);
+				if (!Place(plan, out Placed hero))
+				{
+					continue;
+				}
+				float flat = hero.size.magnitude / 2 + 1;
+				float level = heights.HeightAt(plan.ToWorld(hero.at));
+				for (int k = 0; k < 8; k++)
+				{
+					level += heights.HeightAt(plan.ToWorld(hero.at + new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)) * flat));
+				}
+				pads.Add(new PadEdit { centre = plan.ToWorld(hero.at), radius = flat + Bank, flat = flat, height = level / 9 });
+			}
+			return pads;
+		}
+
+		/// The room map's reach about the place's middle and its spacing (m): the spots tried and the widest footprint's half round them
+		private const float Span = Reach + 28, Grid = Step;
+
+		/// How much room a building has at each point of a grid about the place's middle (m): its distance from the nearest ground a
+		/// building can't stand on (outside the cell, the streets, a river, a railway), by a two-pass chamfer, worked out once for
+		/// every form and size tried
+		private static float[,] Room(CellPlan plan, ClaimRules rules, Vector2 middle)
+		{
+			int n = Mathf.RoundToInt(2 * Span / Grid) + 1;
+			float[,] room = new float[n, n];
+			// (the streets drawn straight onto the grid, and the rules asked of everything else with them set aside: a town has hundreds)
+			List<CellPath> paths = new List<CellPath>(plan.paths);
+			plan.paths.Clear();
+			try
+			{
+				for (int i = 0; i < n; i++)
+				{
+					for (int j = 0; j < n; j++)
+					{
+						Vector2 p = middle + new Vector2(i * Grid - Span, j * Grid - Span);
+						room[i, j] = WorldStreets.Inside(plan.corners, p) && rules.Allows(plan, p, Occupant.Building) ? Span : 0;
+					}
+				}
+			}
+			finally
+			{
+				plan.paths.AddRange(paths);
+			}
+			foreach (CellPath path in paths)
+			{
+				float reach = path.width / 2 + ClaimRules.TownVerge;
+				Vector2 low = Vector2.Min(path.a, path.b) - Vector2.one * reach - middle, high = Vector2.Max(path.a, path.b) + Vector2.one * reach - middle;
+				int i0 = Mathf.Max(0, Mathf.FloorToInt((low.x + Span) / Grid)), i1 = Mathf.Min(n - 1, Mathf.CeilToInt((high.x + Span) / Grid));
+				int j0 = Mathf.Max(0, Mathf.FloorToInt((low.y + Span) / Grid)), j1 = Mathf.Min(n - 1, Mathf.CeilToInt((high.y + Span) / Grid));
+				for (int i = i0; i <= i1; i++)
+				{
+					for (int j = j0; j <= j1; j++)
+					{
+						if (room[i, j] > 0 && ClaimRules.Distance(middle + new Vector2(i * Grid - Span, j * Grid - Span), path.a, path.b, out float _) <= reach)
+						{
+							room[i, j] = 0;
+						}
+					}
+				}
+			}
+			float diagonal = Grid * Mathf.Sqrt(2);
+			for (int i = 0; i < n; i++)
+			{
+				for (int j = 0; j < n; j++)
+				{
+					float d = room[i, j];
+					d = i > 0 ? Mathf.Min(d, room[i - 1, j] + Grid) : 0;
+					d = j > 0 ? Mathf.Min(d, room[i, j - 1] + Grid) : 0;
+					d = i > 0 && j > 0 ? Mathf.Min(d, room[i - 1, j - 1] + diagonal) : d;
+					d = i < n - 1 && j > 0 ? Mathf.Min(d, room[i + 1, j - 1] + diagonal) : d;
+					room[i, j] = d;
+				}
+			}
+			for (int i = n - 1; i >= 0; i--)
+			{
+				for (int j = n - 1; j >= 0; j--)
+				{
+					float d = room[i, j];
+					d = i < n - 1 ? Mathf.Min(d, room[i + 1, j] + Grid) : 0;
+					d = j < n - 1 ? Mathf.Min(d, room[i, j + 1] + Grid) : 0;
+					d = i < n - 1 && j < n - 1 ? Mathf.Min(d, room[i + 1, j + 1] + diagonal) : d;
+					d = i > 0 && j < n - 1 ? Mathf.Min(d, room[i - 1, j + 1] + diagonal) : d;
+					room[i, j] = d;
+				}
+			}
+			return room;
+		}
+
+		/// How far a point is from a river's line (m)
+		private static float RiverDistance(CellPiece river, Vector2 p)
+		{
+			float nearest = float.PositiveInfinity;
+			for (int i = 0; river != null && i < river.points.Length - 1; i++)
+			{
+				nearest = Mathf.Min(nearest, ClaimRules.Distance(p, river.points[i], river.points[i + 1], out float _));
+			}
+			return nearest;
+		}
+
+		/// The way a hero faces: a boathouse its river, any other the nearest street (or the place's middle, with none)
+		private static float Facing(CellPlan plan, CellPiece river, Placed hero)
+		{
+			Vector2 towards = Vector2.zero;
+			float nearest = float.PositiveInfinity;
+			if (hero.form == HeroForm.Boathouse && river != null)
+			{
+				for (int i = 0; i < river.points.Length - 1; i++)
+				{
+					float d = ClaimRules.Distance(hero.at, river.points[i], river.points[i + 1], out float along);
+					if (d < nearest)
+					{
+						nearest = d;
+						towards = Vector2.Lerp(river.points[i], river.points[i + 1], along) - hero.at;
+					}
+				}
+			}
+			else
+			{
+				foreach (CellPath path in plan.paths)
+				{
+					float d = ClaimRules.Distance(hero.at, path.a, path.b, out float along);
+					if (d < nearest)
+					{
+						nearest = d;
+						towards = Vector2.Lerp(path.a, path.b, along) - hero.at;
+					}
+				}
+			}
+			if (towards.sqrMagnitude < 0.01f)
+			{
+				towards = -hero.at;
+			}
+			return Mathf.Atan2(towards.y, towards.x);
+		}
+
+		private static Vector2 Centre(Vector2[] corners)
+		{
+			Vector2 sum = Vector2.zero;
+			foreach (Vector2 corner in corners)
+			{
+				sum += corner;
+			}
+			return sum / Mathf.Max(1, corners.Length);
+		}
+	}
+}

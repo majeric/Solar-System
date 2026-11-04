@@ -130,6 +130,7 @@ namespace Layout
 				// (the farmyards and the ancient sites, planned as the game reads their cells)
 				List<PadEdit> planned = FarmPlanner.YardPads(reader, cells.Surface, edits.Settings.PadFlat);
 				planned.AddRange(AncientSites.Pads(reader, cells.Surface, bodyName));
+				planned.AddRange(Heroes.Pads(reader, cells.Surface, bodyName));
 				foreach (PadEdit pad in planned)
 				{
 					foreach (int c in WorldGroundEdits.Reached(cells, pad.centre, pad.centre, pad.radius))

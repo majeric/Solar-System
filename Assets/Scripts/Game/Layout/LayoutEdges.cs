@@ -751,6 +751,8 @@ namespace Layout
 			CellPlan plan = source.Read(cell);
 			EnergyGardens.Gather(plan);
 			FarmPlanner.Gather(plan, source);
+			// (the hero first: it takes the plots under it, so no house is built there)
+			Heroes.Gather(plan);
 			TownPlanner.Gather(plan);
 			AncientSites.Gather(plan);
 			WildPlanting.Gather(plan, source);
@@ -1643,10 +1645,11 @@ namespace Layout
 					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
 					{
 						featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species)
-							: feature.kind == CellFeatureKind.AncientSite ? GameAssets.Load<GeometryGraph>(graphName) : FeatureGraph(graphName);
+							: feature.kind is CellFeatureKind.AncientSite or CellFeatureKind.Hero ? GameAssets.Load<GeometryGraph>(graphName) : FeatureGraph(graphName);
 					}
 					lastStep = $"cell {cell}, starting {key}'s job";
-					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
+					// (a hero's civic building stands on a flat ground of its own, its pad levelled under it in the world)
+					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null) : null;
 					while (job != null && !job.IsDone)
 					{
 						yield return FrameBudget.Wait;
@@ -1655,7 +1658,7 @@ namespace Layout
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
 					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
-						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite ? BuildingMaterials : feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
+						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials : feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
 						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss) : -1;
 					yield return null;
 					part.Restart();
@@ -1970,6 +1973,7 @@ namespace Layout
 				CellFeatureKind.FarmBuilding => FarmPlanner.BuildingGraph(feature.species),
 				CellFeatureKind.CropPatch => FarmPlanner.CropGraph((FieldCrop)feature.species),
 				CellFeatureKind.WildPlant => WildPlanting.GraphOf(feature.species),
+				CellFeatureKind.Hero => Heroes.GraphPath((HeroForm)feature.species),
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Graph,
 				CellFeatureKind.AncientSite => AncientSites.GraphPath((AncientForm)feature.species),
 				_ => "Props/Fingerpost",
@@ -1978,6 +1982,11 @@ namespace Layout
 			{
 				variant = feature.seed;
 				return $"{graphName} {variant}";
+			}
+			if (feature.kind == CellFeatureKind.Hero)
+			{
+				variant = feature.seed;
+				return $"{graphName} hero {feature.size.x:F1} {feature.size.z:F1} {variant}";
 			}
 			if (feature.kind == CellFeatureKind.TownBuilding)
 			{
@@ -2017,6 +2026,7 @@ namespace Layout
 				CellFeatureKind.FarmBuilding => feature.species > 0 ? Heliopause.GeometryNodes.FarmForms.All[feature.species - 1].Name : "Farm Building",
 				CellFeatureKind.CropPatch => $"{(FieldCrop)feature.species} Patch",
 				CellFeatureKind.WildPlant => WildPlanting.NameOf(feature.species),
+				CellFeatureKind.Hero => Heroes.Name((SpecialKind)(int)feature.warmth),
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Name,
 				CellFeatureKind.VillageBuilding => "Earth House",
 				CellFeatureKind.AncientSite => AncientSites.Name((AncientForm)feature.species),
@@ -2033,6 +2043,10 @@ namespace Layout
 			if (feature.kind == CellFeatureKind.AncientSite)
 			{
 				return AncientSites.Inputs((AncientForm)feature.species, variant + 1);
+			}
+			if (feature.kind == CellFeatureKind.Hero)
+			{
+				return Heroes.Inputs(feature);
 			}
 			Dictionary<string, object> inputs = new Dictionary<string, object>();
 			if (feature.kind != CellFeatureKind.SolarStem && !Moves(feature.kind))

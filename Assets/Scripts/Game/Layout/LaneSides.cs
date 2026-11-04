@@ -37,6 +37,9 @@ namespace Layout
 
 		/// A plant of the open wild's planting (WildPlanting): species its plant, a tuft, a flower, heather, a stone
 		WildPlant,
+
+		/// A settlement's hero (Heroes): species its HeroForm, size its footprint, warmth the SpecialKind it is
+		Hero,
 	}
 
 	/// One cell's side of one of its edges: what lines it (a hedge, a wall, a fence, or nothing) and the stretches it
