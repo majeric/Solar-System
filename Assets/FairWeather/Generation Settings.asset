@@ -35,8 +35,8 @@ MonoBehaviour:
     hillCap: 24
     flatTo: 52
     rollFrom: 88
-    cragScale: 45
-    cragStrength: 0.35
+    cragScale: 90
+    cragStrength: 0.15
     foothills: 0.16
     wallTop: 150
     canalDepth: 6
