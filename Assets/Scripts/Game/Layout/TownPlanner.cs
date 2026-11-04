@@ -42,6 +42,11 @@ namespace Layout
 			}
 			if (plan.surface == SphereSurface.Instance && (PilotCities.Contains(plan.settlement) || PilotTowns.Contains(plan.settlement)))
 			{
+				// (a city laid out by role: CityRoles, CityPlanner)
+				if (CityPlanner.Gather(plan))
+				{
+					return;
+				}
 				Grown(plan, PilotCities.Contains(plan.settlement));
 				return;
 			}
@@ -249,7 +254,7 @@ namespace Layout
 		}
 
 		/// The largest rectangle a plot holds facing its nearer way, as House finds it, if it's at least a form's least footprint
-		private static bool Fits(CellPlan plan, CellPlot plot, Vector2 least, out Vector2 centre, out Vector2 front, out Vector2 size)
+		internal static bool Fits(CellPlan plan, CellPlot plot, Vector2 least, out Vector2 centre, out Vector2 front, out Vector2 size)
 		{
 			WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out centre, out float length, out float width);
 			front = Front(plan, centre, new Vector2(-axis.y, axis.x));

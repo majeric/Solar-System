@@ -114,7 +114,7 @@ namespace Layout
 		}
 
 		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, WorldRoutes routes,
-			StreetSettings settings, ClaimRules rules = null, WorldLanes lanes = null, WorldCorridors corridors = null)
+			StreetSettings settings, ClaimRules rules = null, WorldLanes lanes = null, WorldCorridors corridors = null, CellRole[] roles = null, int[] squareOf = null)
 		{
 			rules ??= ClaimRules.Default;
 			ISurface surface = cells.Surface;
@@ -142,12 +142,23 @@ namespace Layout
 				// which may be merged junctions (WorldLanes.Merged): the block is drawn in from that line too, and a way merged
 				// away is gone (its junction's patch takes its place)
 				List<Vector2> block = new List<Vector2>(outline);
+				CellRole own = roles != null ? roles[c] : CellRole.None;
 				for (int k = 0; k < corners; k++)
 				{
 					Vector2 a = outline[k];
 					Vector2 b = outline[(k + 1) % corners];
 					bool inside = settlements.SettlementOf[cells.Neighbour(c, k)] == s;
 					float width = inside ? settings.StreetWidth : settings.EdgePathWidth;
+					// (in a city laid out by role, a street only between built cells, a path where green meets them, nothing between green ones
+					// nor round the green's outline: the park runs on into the fields)
+					if (own != CellRole.None)
+					{
+						width = inside ? WayBetween(own, roles[cells.Neighbour(c, k)], settings) : CityRoles.Open(own) ? 0 : width;
+						if (width <= 0)
+						{
+							continue;
+						}
+					}
 					int from = cells.CellCorners[cells.Start[c] + k], to = cells.CellCorners[cells.Start[c] + (k + 1) % corners];
 					Vector3 nodeA = lanes != null ? lanes.NodeAt(cells, from) : cells.Corners[from];
 					Vector3 nodeB = lanes != null ? lanes.NodeAt(cells, to) : cells.Corners[to];
@@ -157,7 +168,7 @@ namespace Layout
 					{
 						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(nodeA, nodeB, width / 2 + ClaimRules.TownVerge, rules, lineCandidates[c] ?? none))
 						{
-							paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = pieceA, b = pieceB, width = width });
+							paths.Add(new StreetPath { kind = inside && width >= settings.StreetWidth ? PathKind.Street : PathKind.Edge, a = pieceA, b = pieceB, width = width });
 						}
 					}
 					block = Clip(block, a, Inward(a, b, outline), width / 2);
@@ -188,6 +199,13 @@ namespace Layout
 						level[i] = surface.ToWorld(seed, block[i]);
 					}
 					benches.Add(new Bench { cell = c, level = routes.StationLevels[station], corners = level });
+					continue;
+				}
+
+				// A city laid out by role: its own paths and plots (CityRoles)
+				if (own != CellRole.None)
+				{
+					Planned(c, own, block, cells, settlements, claims, rules, roles, squareOf, settings, lineCandidates, spotCandidates, paths, plots);
 					continue;
 				}
 
@@ -251,6 +269,171 @@ namespace Layout
 				}
 			}
 			return new WorldStreets(settings, paths.ToArray(), plots.ToArray(), benches.ToArray());
+		}
+
+		/// A planned city's square (m across), how far round it no plot stands (m), and how far from its square a quarter builds (m)
+		public const float SquareWidth = 26, SquareClear = 22, QuarterReach = 190;
+
+		/// The plot size aimed at in a quarter's square cell and the civic square's, in the rest of a quarter, and in the gardens (m²)
+		private const float SquarePlot = 500, QuarterPlot = 750, GardenPlot = 1600;
+
+		/// A planned city's plot rings: how dense its building is, by how far the plot lies from its quarter's square (0 at the square
+		/// to 3 at the quarter's edge); a garden house's plot; an allotment
+		public const int GardenHouse = 4, Allotment = 5;
+
+		/// The way on an edge between two cells of a city laid out by role (m wide; 0 for none)
+		private static float WayBetween(CellRole own, CellRole other, StreetSettings settings)
+		{
+			if (CityRoles.Built(own) && CityRoles.Built(other))
+			{
+				return settings.StreetWidth;
+			}
+			return CityRoles.Open(own) && CityRoles.Open(other) ? 0 : settings.EdgePathWidth;
+		}
+
+		/// A cell of a city laid out by role. Open green (the towers' park, the wedges) has paths through it, cell middle to cell middle,
+		/// and no plots. A square's cell (and the civic square's) has its square at its middle, paved, and its main street through it
+		/// toward the towers, the civic square's going on to them as the promenade; its plots are small. A quarter's other cells have
+		/// larger plots, none farther than QuarterReach from the square; each plot's ring says how near the square it is. The gardens'
+		/// plots are large, the half nearer the city's middle for houses, the rest allotments
+		private static void Planned(int c, CellRole own, List<Vector2> block, WorldCells cells, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
+			CellRole[] roles, int[] squareOf, StreetSettings settings, List<int>[] lineCandidates, List<int>[] spotCandidates, List<StreetPath> paths, List<Plot> plots)
+		{
+			ISurface surface = cells.Surface;
+			Vector3 seed = cells.Seeds[c];
+			int s = settlements.SettlementOf[c];
+			int towers = settlements.Places[s].centre;
+			List<int> none = new List<int>();
+			List<int> lines = new List<int>(lineCandidates[c] ?? none);
+			void Way(Vector3 a, Vector3 b, float width, PathKind kind, List<int> candidates)
+			{
+				foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(a, b, width / 2 + ClaimRules.TownVerge, rules, candidates))
+				{
+					paths.Add(new StreetPath { kind = kind, a = pieceA, b = pieceB, width = width });
+				}
+			}
+
+			if (CityRoles.Open(own))
+			{
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					int n = cells.Neighbour(c, k);
+					if (settlements.SettlementOf[n] == s && n > c && CityRoles.Open(roles[n]))
+					{
+						List<int> both = new List<int>(lines);
+						both.AddRange(lineCandidates[n] ?? none);
+						Way(seed, cells.Seeds[n], settings.EdgePathWidth, PathKind.Edge, both);
+					}
+				}
+				return;
+			}
+
+			// The square at the middle of its quarter's square cell, the main street through it toward the towers
+			Vector2 middle = Vector2.zero;
+			int square = own == CellRole.Civic ? c : squareOf[c];
+			if (square >= 0)
+			{
+				int count = cells.CornerCount(square);
+				for (int k = 0; k < count; k++)
+				{
+					middle += surface.ToLocal(seed, cells.Corner(square, k)) / count;
+				}
+			}
+			List<List<Vector2>> halves = new List<List<Vector2>> { block };
+			bool paved = own is CellRole.Square or CellRole.Civic;
+			Vector2 along = surface.ToLocal(seed, cells.Seeds[towers]) - middle;
+			along = along.sqrMagnitude > 1 ? along.normalized : Vector2.right;
+			if (paved)
+			{
+				Vector2 across = new Vector2(-along.y, along.x);
+				halves = new List<List<Vector2>> { Clip(block, middle, across, settings.StreetWidth / 2), Clip(block, middle, -across, settings.StreetWidth / 2) };
+				if (Chord(block, middle, along, out float back, out float ahead))
+				{
+					Way(surface.ToWorld(seed, middle + along * back), surface.ToWorld(seed, middle + along * ahead), settings.StreetWidth, PathKind.Street, lines);
+					if (own == CellRole.Civic)
+					{
+						List<int> both = new List<int>(lines);
+						both.AddRange(lineCandidates[towers] ?? none);
+						Way(surface.ToWorld(seed, middle + along * ahead), cells.Seeds[towers], settings.StreetWidth + 2, PathKind.Street, both);
+					}
+				}
+				Way(surface.ToWorld(seed, middle - along * 3), surface.ToWorld(seed, middle + along * 3), SquareWidth, PathKind.Street, lines);
+			}
+
+			// The plots, small by the square, larger beyond, and none past the quarter's reach
+			float target = paved ? SquarePlot : own == CellRole.Gardens ? GardenPlot : QuarterPlot;
+			System.Random random = new System.Random(c * 7919 + settings.Seed);
+			List<List<Vector2>> pieces = new List<List<Vector2>>();
+			foreach (List<Vector2> half in halves)
+			{
+				if (half.Count >= 3)
+				{
+					Cut(half, target, settings.CoreJitter, settings.PlotDepth, false, random, pieces);
+				}
+			}
+			Vector2 centre = surface.ToLocal(seed, cells.Seeds[towers]);
+			List<(Plot plot, float fromCentre)> kept = new List<(Plot, float)>();
+			foreach (List<Vector2> piece in pieces)
+			{
+				if (Area(piece) < settings.SmallestPlot)
+				{
+					continue;
+				}
+				Vector2 mid = Vector2.zero;
+				foreach (Vector2 p in piece)
+				{
+					mid += p / piece.Count;
+				}
+				float fromSquare = (mid - middle).magnitude;
+				if (square >= 0 && (fromSquare > QuarterReach || paved && (fromSquare < SquareClear || piece.Exists(p => (p - middle).magnitude < SquareWidth / 2 + 2))))
+				{
+					continue;
+				}
+				Vector3[] world = new Vector3[piece.Count];
+				for (int i = 0; i < piece.Count; i++)
+				{
+					world[i] = surface.ToWorld(seed, piece[i]);
+				}
+				if (OnClaim(world, claims, rules, lineCandidates[c] ?? none, spotCandidates[c] ?? none))
+				{
+					continue;
+				}
+				int ring = fromSquare < 55 ? 0 : fromSquare < 100 ? 1 : fromSquare < 150 ? 2 : 3;
+				kept.Add((new Plot { settlement = s, cell = c, ring = ring, corners = world }, (mid - centre).magnitude));
+			}
+			if (own == CellRole.Gardens)
+			{
+				kept.Sort((x, y) => x.fromCentre.CompareTo(y.fromCentre));
+				for (int i = 0; i < kept.Count; i++)
+				{
+					kept[i].plot.ring = i < (kept.Count + 1) / 2 ? GardenHouse : Allotment;
+				}
+			}
+			foreach ((Plot plot, float _) in kept)
+			{
+				plots.Add(plot);
+			}
+		}
+
+		/// Where a line through a point crosses a convex polygon, as distances along it either side (back negative, ahead positive)
+		private static bool Chord(List<Vector2> polygon, Vector2 point, Vector2 along, out float back, out float ahead)
+		{
+			back = float.PositiveInfinity;
+			ahead = float.NegativeInfinity;
+			Vector2 across = new Vector2(-along.y, along.x);
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 a = polygon[i], b = polygon[(i + 1) % polygon.Count];
+				float da = Vector2.Dot(a - point, across), db = Vector2.Dot(b - point, across);
+				if (da * db > 0 || Mathf.Approximately(da, db))
+				{
+					continue;
+				}
+				float t = Vector2.Dot(Vector2.Lerp(a, b, da / (da - db)) - point, along);
+				back = Mathf.Min(back, t);
+				ahead = Mathf.Max(ahead, t);
+			}
+			return back < 0 && ahead > 0;
 		}
 
 		/// A bench at each line's end at a station. Levelled from the track as RailAlignment left it, not the routing's stored

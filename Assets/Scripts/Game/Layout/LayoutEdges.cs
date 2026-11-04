@@ -82,6 +82,9 @@ namespace Layout
 		/// Which bores are drawn and which lamps lit, by the camera
 		private readonly BoreLamps boreLamps = new BoreLamps();
 
+		/// The cities' towers' stand-ins past the edges' reach, made once the planet is ready
+		private CitySkyline skyline;
+
 		/// A bore is swept this many of the plan's points at a time (about 80 m), a mesh or two with few lamps on each
 		private const int BoreRunPoints = 8;
 
@@ -424,6 +427,8 @@ namespace Layout
 				return;
 			}
 			boreLamps.Tick(Camera.main, body.transform.position);
+			skyline ??= new CitySkyline(reader, host, transform, gameObject.layer);
+			skyline.Tick(built);
 			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
 			// GPU ends the turn (asked again and again, the wait spent the whole budget)
 			FrameBudget.Begin(FrameBudget.Builder.Edges);
@@ -1617,7 +1622,7 @@ namespace Layout
 					float townHeight = village
 						// (a town's or a city's building beyond the house, from the same kit: TownPlanner.Grown, CityComposer)
 						? feature.size.y >= 2
-							? Heliopause.GeometryNodes.CityComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], (Heliopause.GeometryNodes.CityComposer.Form)((int)feature.size.y - 2), feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
+							? Heliopause.GeometryNodes.CityComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], (Heliopause.GeometryNodes.CityComposer.Form)((int)feature.size.y - 2), feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces, feature.scale)
 							: Heliopause.GeometryNodes.VillageComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
 						: Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
 					foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)

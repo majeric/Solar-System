@@ -305,7 +305,7 @@ namespace Layout
 
 		/// A tree's species for a settlement's square, by the climate (LaneSides.Species): birch in the cold, maple in the temperate,
 		/// jacaranda in the warm, palm in the tropics
-		private static byte Shade(HumbleAbode.ClimateBand band) => band switch
+		internal static byte Shade(HumbleAbode.ClimateBand band) => band switch
 		{
 			HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 10,
 			HumbleAbode.ClimateBand.Temperate => 7,

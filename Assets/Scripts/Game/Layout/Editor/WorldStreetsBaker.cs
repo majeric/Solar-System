@@ -20,10 +20,30 @@ namespace Layout
 			{
 				return "Work out the ground edits and gather the claims first";
 			}
-			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, WorldRoutesBaker.Load(bodyName), settings,
-				LayoutSettingsAssets.For(bodyName).claimRules, WorldLanesBaker.Load(bodyName), WorldCorridorsBaker.Load(bodyName));
+			// (the cities laid out by role first: their roles say where streets and plots go)
+			WorldRoutes routes = WorldRoutesBaker.Load(bodyName);
+			CellRole[] roles = CityRoles.Work(cells, settlements, WorldRiversBaker.Load(bodyName), routes, out int[] squareOf);
+			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, routes, settings,
+				LayoutSettingsAssets.For(bodyName).claimRules, WorldLanesBaker.Load(bodyName), WorldCorridorsBaker.Load(bodyName), roles, squareOf);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), streets.ToBytes());
-			return $"{bodyName}: {Summary(streets, cells.Surface)}; laid out in {timer.ElapsedMilliseconds} ms";
+			System.IO.File.WriteAllBytes(CityRoles.PathFor(bodyName), CityRoles.ToBytes(roles));
+			return $"{bodyName}: {Summary(streets, cells.Surface)}; {Roles(roles)}; laid out in {timer.ElapsedMilliseconds} ms";
+		}
+
+		/// How many cells have each role, for the log
+		private static string Roles(CellRole[] roles)
+		{
+			int[] counts = new int[System.Enum.GetValues(typeof(CellRole)).Length];
+			foreach (CellRole role in roles)
+			{
+				counts[(int)role]++;
+			}
+			System.Text.StringBuilder line = new System.Text.StringBuilder("city cells by role:");
+			for (int r = 1; r < counts.Length; r++)
+			{
+				line.Append($" {(CellRole)r} {counts[r]}");
+			}
+			return line.ToString();
 		}
 
 		/// The paths and plots, for reading

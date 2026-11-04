@@ -1,0 +1,357 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Layout
+{
+	/// What a city's cell is for (docs/settlement-plan.html, "The city"), given before any street or plot is laid
+	public enum CellRole : byte
+	{
+		/// Not a city's planned cell: its streets and plots are laid as every settlement's are
+		None,
+
+		/// The centre: very tall towers standing in a park
+		Towers,
+
+		/// The railway's station
+		Station,
+
+		/// The civic square beside the station, the promenade from it to the towers
+		Civic,
+
+		/// A quarter's heart: its square and main street, the tallest and densest of its building round them
+		Square,
+
+		/// The rest of a quarter, its building thinning away from its square
+		Quarter,
+
+		/// A green wedge of water: a river through the city, with its banks as park
+		Water,
+
+		/// A green wedge of park and meadow, paths through it, between the quarters out to the fields
+		Park,
+
+		/// The frayed edge: houses in big gardens, then allotments
+		Gardens,
+	}
+
+	/// Each cell of a city given a role at bake time, before the streets (Majeric, 2026-11-04: "A city, particularly a post-scarcity
+	/// society city isn't one that's a dense grid of buildings"). The plan: towers in a park at the centre, the station with the civic
+	/// square beside it, four or five quarters round their own squares, green wedges between them out to the fields, with any big river
+	/// as a wedge of water, and gardens at the frayed edge. About half the cells are built. The roles are saved beside the streets
+	/// (a byte a cell) for the game to read as it builds a cell
+	public static class CityRoles
+	{
+		/// The cities laid out by role so far, until Majeric has looked: Saltmere's city 8 (Majeric, 2026-11-04: "Build me an example city..
+		/// and then we can discuss tweaks")
+		public static readonly HashSet<int> Trial = new HashSet<int> { 8 };
+
+		/// The flow (as WorldRivers keeps it) from which a river through a city is a wedge of water
+		private const float RiverFlow = 50;
+
+		/// The share of a city's cells in its quarters, the civic square and station aside
+		private const float QuarterShare = 0.42f;
+
+		public static string PathFor(string body) => $"Assets/Generated/Layout/{body} City Roles.bytes";
+
+		/// Built roles: streets between them, plots in them
+		public static bool Built(CellRole role) => role is CellRole.Station or CellRole.Civic or CellRole.Square or CellRole.Quarter;
+
+		/// Green roles with no plots: paths through them instead of along their edges
+		public static bool Open(CellRole role) => role is CellRole.Towers or CellRole.Water or CellRole.Park;
+
+		/// Every cell's role (None outside the trial cities), and for a quarter's cells the cell holding its square (-1 elsewhere)
+		public static CellRole[] Work(WorldCells cells, WorldSettlements settlements, WorldRivers rivers, WorldRoutes routes, out int[] squareOf)
+		{
+			CellRole[] roles = new CellRole[cells.Count];
+			squareOf = new int[cells.Count];
+			System.Array.Fill(squareOf, -1);
+			if (!(cells.Surface is SphereSurface))
+			{
+				return roles;
+			}
+			foreach (int s in Trial)
+			{
+				if (s < settlements.Places.Length && settlements.Places[s].kind is SettlementKind.City or SettlementKind.Capital)
+				{
+					City(cells, settlements, s, rivers, routes, roles, squareOf);
+				}
+			}
+			return roles;
+		}
+
+		private static void City(WorldCells cells, WorldSettlements settlements, int s, WorldRivers rivers, WorldRoutes routes, CellRole[] roles, int[] squareOf)
+		{
+			Settlement place = settlements.Places[s];
+			ISurface surface = cells.Surface;
+			Vector3 origin = cells.Seeds[place.centre];
+			Dictionary<int, Vector2> at = new Dictionary<int, Vector2>();
+			foreach (int c in place.cells)
+			{
+				at[c] = surface.ToLocal(origin, cells.Seeds[c]);
+			}
+			bool Inside(int c) => settlements.SettlementOf[c] == s;
+			bool Free(int c) => roles[c] == CellRole.None;
+			IEnumerable<int> Around(int c)
+			{
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					int n = cells.Neighbour(c, k);
+					if (Inside(n))
+					{
+						yield return n;
+					}
+				}
+			}
+
+			// The towers at the centre, the station where the railway arrives, and the civic square between them
+			roles[place.centre] = CellRole.Towers;
+			List<int> stations = new List<int>();
+			foreach (int c in place.cells)
+			{
+				if (routes != null && System.Array.IndexOf(routes.Stations, c) >= 0 && Free(c))
+				{
+					roles[c] = CellRole.Station;
+					stations.Add(c);
+				}
+			}
+			int civic = -1;
+			float nearest = float.PositiveInfinity;
+			foreach (int n in Around(place.centre))
+			{
+				if (!Free(n))
+				{
+					continue;
+				}
+				bool beside = false;
+				float d = float.PositiveInfinity;
+				foreach (int station in stations)
+				{
+					beside |= new List<int>(Around(station)).Contains(n);
+					d = Mathf.Min(d, (at[n] - at[station]).magnitude);
+				}
+				d -= beside ? 1e6f : 0;
+				if (d < nearest)
+				{
+					nearest = d;
+					civic = n;
+				}
+			}
+			if (civic >= 0)
+			{
+				roles[civic] = CellRole.Civic;
+			}
+
+			// A big river or a lake through the city is a wedge of water
+			foreach (int c in place.cells)
+			{
+				if (Free(c) && rivers != null && (rivers.Flow[c] >= RiverFlow || rivers.Lake[c] >= 0))
+				{
+					roles[c] = CellRole.Water;
+				}
+			}
+
+			// The quarters' squares: as far apart as can be, and from the towers, station, civic square and water, in the first rings
+			int quarters = Mathf.Clamp(place.cells.Length / 6, 3, 5);
+			List<int> kept = new List<int>();
+			List<int> candidates = new List<int>();
+			foreach (int c in place.cells)
+			{
+				if (!Free(c))
+				{
+					kept.Add(c);
+				}
+				else if (settlements.Ring[c] is 1 or 2)
+				{
+					candidates.Add(c);
+				}
+			}
+			quarters = Mathf.Min(quarters, candidates.Count);
+			int[] best = null;
+			float bestScore = float.NegativeInfinity;
+			int[] pick = new int[quarters];
+			void Choose(int from, int depth)
+			{
+				if (depth == quarters)
+				{
+					float apart = float.PositiveInfinity, clear = float.PositiveInfinity, rings = 0;
+					for (int i = 0; i < quarters; i++)
+					{
+						rings += settlements.Ring[pick[i]];
+						for (int j = i + 1; j < quarters; j++)
+						{
+							apart = Mathf.Min(apart, (at[pick[i]] - at[pick[j]]).magnitude);
+						}
+						foreach (int k in kept)
+						{
+							clear = Mathf.Min(clear, (at[pick[i]] - at[k]).magnitude);
+						}
+					}
+					float score = Mathf.Min(apart, 1.5f * clear) - 20 * rings / quarters;
+					if (score > bestScore)
+					{
+						bestScore = score;
+						best = (int[])pick.Clone();
+					}
+					return;
+				}
+				for (int i = from; i <= candidates.Count - (quarters - depth); i++)
+				{
+					pick[depth] = candidates[i];
+					Choose(i + 1, depth + 1);
+				}
+			}
+			if (quarters > 0)
+			{
+				Choose(0, 0);
+			}
+			List<int> squares = new List<int>(best ?? new int[0]);
+			foreach (int square in squares)
+			{
+				roles[square] = CellRole.Square;
+				squareOf[square] = square;
+			}
+
+			// Each quarter grown from its square, nearest first, never touching another quarter, so green lies between them
+			int cap = Mathf.RoundToInt(place.cells.Length * QuarterShare);
+			int built = squares.Count;
+			for (int round = 0; round < 2; round++)
+			{
+				foreach (int square in squares)
+				{
+					if (built >= cap)
+					{
+						break;
+					}
+					int chosen = -1;
+					(int ring, float d) chosenKey = (int.MaxValue, float.PositiveInfinity);
+					foreach (int c in place.cells)
+					{
+						if (squareOf[c] != square)
+						{
+							continue;
+						}
+						foreach (int n in Around(c))
+						{
+							if (!Free(n) || Nearest(n, squares, at) != square)
+							{
+								continue;
+							}
+							bool touches = false;
+							foreach (int m in Around(n))
+							{
+								touches |= squareOf[m] >= 0 && squareOf[m] != square;
+							}
+							(int, float) key = (settlements.Ring[n], (at[n] - at[square]).magnitude);
+							if (!touches && key.CompareTo(chosenKey) < 0)
+							{
+								chosenKey = key;
+								chosen = n;
+							}
+						}
+					}
+					if (chosen >= 0)
+					{
+						roles[chosen] = CellRole.Quarter;
+						squareOf[chosen] = square;
+						built++;
+					}
+				}
+			}
+
+			// The rest green: gardens at the frayed edge, park between the quarters
+			foreach (int c in place.cells)
+			{
+				if (!Free(c))
+				{
+					continue;
+				}
+				bool edge = false;
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					edge |= !Inside(cells.Neighbour(c, k));
+				}
+				roles[c] = edge && settlements.Ring[c] >= 3 ? CellRole.Gardens : CellRole.Park;
+			}
+		}
+
+		private static int Nearest(int c, List<int> squares, Dictionary<int, Vector2> at)
+		{
+			int nearest = -1;
+			float least = float.PositiveInfinity;
+			foreach (int square in squares)
+			{
+				float d = (at[c] - at[square]).magnitude;
+				if (d < least)
+				{
+					least = d;
+					nearest = square;
+				}
+			}
+			return nearest;
+		}
+
+		public static byte[] ToBytes(CellRole[] roles)
+		{
+			using MemoryStream stream = new MemoryStream();
+			using BinaryWriter writer = new BinaryWriter(stream);
+			writer.Write(roles.Length);
+			foreach (CellRole role in roles)
+			{
+				writer.Write((byte)role);
+			}
+			return stream.ToArray();
+		}
+
+		public static CellRole[] FromBytes(byte[] bytes)
+		{
+			using BinaryReader reader = new BinaryReader(new MemoryStream(bytes));
+			CellRole[] roles = new CellRole[reader.ReadInt32()];
+			for (int c = 0; c < roles.Length; c++)
+			{
+				roles[c] = (CellRole)reader.ReadByte();
+			}
+			return roles;
+		}
+
+		private static readonly Dictionary<string, (System.DateTime written, CellRole[] roles)> Read = new Dictionary<string, (System.DateTime, CellRole[])>();
+
+		/// A cell's role as the game reads it, from the roles saved beside the streets (read again when they are saved again)
+		public static CellRole Of(ISurface surface, int cell)
+		{
+			CellRole[] roles = RolesOf(surface);
+			return cell < roles.Length ? roles[cell] : CellRole.None;
+		}
+
+		/// The cells with a role, as the game reads them
+		public static List<int> CellsOf(ISurface surface, CellRole role)
+		{
+			CellRole[] roles = RolesOf(surface);
+			List<int> found = new List<int>();
+			for (int c = 0; c < roles.Length; c++)
+			{
+				if (roles[c] == role)
+				{
+					found.Add(c);
+				}
+			}
+			return found;
+		}
+
+		private static CellRole[] RolesOf(ISurface surface)
+		{
+			string body = surface == SphereSurface.Instance ? "Humble Abode" : "Fair Weather";
+			string path = GameAssets.Data(PathFor(body));
+			lock (Read)
+			{
+				System.DateTime written = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
+				if (!Read.TryGetValue(body, out (System.DateTime written, CellRole[] roles) known) || known.written != written)
+				{
+					known = (written, written != default ? FromBytes(File.ReadAllBytes(path)) : new CellRole[0]);
+					Read[body] = known;
+				}
+				return known.roles;
+			}
+		}
+	}
+}
