@@ -229,7 +229,7 @@ namespace Layout
 			for (int i = 0; i < ground.Points.Count; i++)
 			{
 				Vector2 spot = Scattered(field, i);
-				float into = field.wood ? 1 : InBand(field, spot);
+				float into = field.wood ? 1 : InBand(plan, field.open, spot);
 				if (into > 0 && ground.At(spot) > sea && ground.Slope(spot) < WoodStands.SteepestTree && OffEdges(field, spot) && WoodStands.ClearAcross(plan, spot, rules, field.around))
 				{
 					Vector3 world = plan.ToWorld(spot);
@@ -270,19 +270,41 @@ namespace Layout
 
 		/// How far a point of an accepting cell is from the end of the band in from a way in, a distance that wanders along the
 		/// wood's edge: near 1 at the way in, 0 at the band's end and past it
-		private static float InBand(WoodField field, Vector2 p)
+		private static float InBand(CellPlan plan, bool[] open, Vector2 p)
 		{
-			CellPlan plan = field.plan;
 			float nearest = float.PositiveInfinity;
-			for (int k = 0; k < field.open.Length; k++)
+			for (int k = 0; k < open.Length; k++)
 			{
-				if (field.open[k])
+				if (open[k])
 				{
 					nearest = Mathf.Min(nearest, ClaimRules.Distance(p, plan.corners[k], plan.corners[(k + 1) % plan.corners.Length], out float _));
 				}
 			}
 			LiveTuning.SeededWoods tuned = LiveTuning.Woods;
 			return 1 - nearest / Mathf.Max(1, Mathf.Lerp(tuned.bandLeast, tuned.bandMost, Wander(plan.ToWorld(p))));
+		}
+
+		/// Whether a point of a cell lies in the band a wood spreading in takes, by Settle's own test (InBand), for what plants the
+		/// cell's open ground (WildPlanting) to give way to it; never, in a cell no wood spreads into. reader: for the neighbours
+		public static System.Func<Vector2, bool> WoodBand(CellPlan plan, CellPack.Reader reader)
+		{
+			if (!Accepts(plan.use))
+			{
+				return _ => false;
+			}
+			bool[] open = new bool[plan.corners.Length];
+			bool any = false;
+			for (int k = 0; k < open.Length; k++)
+			{
+				int neighbour = plan.neighbours[k];
+				if (neighbour >= 0 && Open(plan.edges[k]))
+				{
+					CellPlan other = reader.Read(neighbour);
+					open[k] = WoodRecipes.Holds(other.use, other.cover);
+					any |= open[k];
+				}
+			}
+			return any ? p => InBand(plan, open, p) > 0 : _ => false;
 		}
 
 		/// Where a wood thickens and where it opens into glades and bays, over the body and not the cells, so its outline is its own:
