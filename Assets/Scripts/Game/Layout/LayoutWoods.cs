@@ -161,6 +161,11 @@ namespace Layout
 		private readonly HashSet<int> fieldsMaking = new HashSet<int>();
 		private readonly List<int> waiting = new List<int>();
 		private readonly List<IEnumerator> running = new List<IEnumerator>();
+
+		/// For the debug readout (DebugOverlay): the cells being planned, and those waiting or waiting to be planned again.
+		/// A plan once started always finishes, so the woods abandon nothing
+		public int Building => planning.Count;
+		public int Waiting => waiting.Count + replan.Count;
 		private readonly Dictionary<(Material, string), Material> materials = new Dictionary<(Material, string), Material>();
 		private readonly Dictionary<(Mesh, string), Mesh> recoloured = new Dictionary<(Mesh, string), Mesh>();
 

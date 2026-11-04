@@ -33,6 +33,7 @@ public class DebugOverlay : MonoBehaviour
 
 	private VisualElement _panel;
 	private Label _fps;
+	private Label _streaming;
 	private Label _gravity;
 	private bool _showGravity;
 	private bool _showFps = true;
@@ -62,6 +63,7 @@ public class DebugOverlay : MonoBehaviour
 		if (_instance)
 		{
 			_instance.ResetWorst();
+			_instance.ResetStreaming();
 		}
 	}
 
@@ -88,6 +90,8 @@ public class DebugOverlay : MonoBehaviour
 		root.pickingMode = PickingMode.Ignore;
 		overlay._panel = root.Q("debug");
 		overlay._fps = root.Q<Label>("debug-fps");
+		overlay._streaming = root.Q<Label>("debug-streaming");
+		overlay.ResetStreaming();
 		overlay._gravity = root.Q<Label>("debug-gravity");
 		_instance = overlay;
 	}
@@ -156,6 +160,12 @@ public class DebugOverlay : MonoBehaviour
 			_fps.style.color = FrameRateColour();
 		}
 
+		_streaming.style.display = showFps ? DisplayStyle.Flex : DisplayStyle.None;
+		if (showFps)
+		{
+			_streaming.text = StreamingText();
+		}
+
 		_gravity.style.display = showGravity ? DisplayStyle.Flex : DisplayStyle.None;
 		if (showGravity)
 		{
@@ -186,6 +196,105 @@ public class DebugOverlay : MonoBehaviour
 		_text.Append("   worst ").Append((1 / Mathf.Max(worst, 1e-5f)).ToString("F0"));
 		_text.Append("\nFrame  ").Append((average * 1000).ToString("F1")).Append(" ms");
 		_text.Append("\nF7 jumps to a cell, F8 saves a snapshot, F9 the cell from above");
+		return _text.ToString();
+	}
+
+	// ---- The cells loading (Majeric, 2026-11-04: "indicate a count of cells currently loading and I also think there
+	// needs to be a metric of something that's been abandoned")
+
+	/// The streamers, found again every few seconds rather than searched for on each refresh
+	private Layout.LayoutCellGround[] _grounds = System.Array.Empty<Layout.LayoutCellGround>();
+	private Layout.LayoutEdges[] _edges = System.Array.Empty<Layout.LayoutEdges>();
+	private Layout.LayoutRivers[] _rivers = System.Array.Empty<Layout.LayoutRivers>();
+	private Layout.LayoutWoods[] _woods = System.Array.Empty<Layout.LayoutWoods>();
+	private float _findAt;
+	private const float FindSeconds = 2;
+
+	/// The abandoned totals at each refresh, round a ring, for how many in the last RateSeconds
+	private const float RateSeconds = 10;
+	private const int RateSamples = (int)(RateSeconds / RefreshSeconds);
+	private readonly int[] _edgesAbandoned = new int[RateSamples];
+	private readonly int[] _riversAbandoned = new int[RateSamples];
+	private int _sample;
+	private int _edgesAtLoad, _riversAtLoad;
+
+	/// The totals count from here: a scene load
+	private void ResetStreaming()
+	{
+		_edgesAtLoad = Layout.LayoutEdges.Abandoned;
+		_riversAtLoad = Layout.LayoutRivers.Abandoned;
+		for (int i = 0; i < RateSamples; i++)
+		{
+			_edgesAbandoned[i] = _edgesAtLoad;
+			_riversAbandoned[i] = _riversAtLoad;
+		}
+		_findAt = 0;
+	}
+
+	/// Each streamer's cells being built and waiting, and the builds abandoned (taken down before they finished, their
+	/// cell gone out of reach): since the scene loaded and in the last ten seconds. The fine ground's rounds and the
+	/// woods' plans always finish, so only the edges and the rivers can abandon one
+	private string StreamingText()
+	{
+		if (Time.unscaledTime >= _findAt)
+		{
+			_findAt = Time.unscaledTime + FindSeconds;
+			_grounds = FindObjectsByType<Layout.LayoutCellGround>(FindObjectsSortMode.None);
+			_edges = FindObjectsByType<Layout.LayoutEdges>(FindObjectsSortMode.None);
+			_rivers = FindObjectsByType<Layout.LayoutRivers>(FindObjectsSortMode.None);
+			_woods = FindObjectsByType<Layout.LayoutWoods>(FindObjectsSortMode.None);
+		}
+
+		int groundBuilding = 0, groundWaiting = 0, edgesBuilding = 0, edgesWaiting = 0;
+		int riversBuilding = 0, riversWaiting = 0, woodsBuilding = 0, woodsWaiting = 0;
+		foreach (Layout.LayoutCellGround g in _grounds)
+		{
+			if (g)
+			{
+				groundBuilding += g.Building;
+				groundWaiting += g.Waiting;
+			}
+		}
+		foreach (Layout.LayoutEdges e in _edges)
+		{
+			if (e)
+			{
+				edgesBuilding += e.Building;
+				edgesWaiting += e.Waiting;
+			}
+		}
+		foreach (Layout.LayoutRivers r in _rivers)
+		{
+			if (r)
+			{
+				riversBuilding += r.Building;
+				riversWaiting += r.Waiting;
+			}
+		}
+		foreach (Layout.LayoutWoods w in _woods)
+		{
+			if (w)
+			{
+				woodsBuilding += w.Building;
+				woodsWaiting += w.Waiting;
+			}
+		}
+
+		int edgesNow = Layout.LayoutEdges.Abandoned, riversNow = Layout.LayoutRivers.Abandoned;
+		_sample = (_sample + 1) % RateSamples;
+		int edgesRecent = edgesNow - _edgesAbandoned[_sample], riversRecent = riversNow - _riversAbandoned[_sample];
+		_edgesAbandoned[_sample] = edgesNow;
+		_riversAbandoned[_sample] = riversNow;
+
+		_text.Clear();
+		_text.Append("Cells loading: building + waiting");
+		_text.Append("\n  ground ").Append(groundBuilding).Append(" + ").Append(groundWaiting);
+		_text.Append("   edges ").Append(edgesBuilding).Append(" + ").Append(edgesWaiting);
+		_text.Append("\n  rivers ").Append(riversBuilding).Append(" + ").Append(riversWaiting);
+		_text.Append("   woods ").Append(woodsBuilding).Append(" + ").Append(woodsWaiting);
+		_text.Append("\nAbandoned since load (last 10 s)");
+		_text.Append("\n  edges ").Append(edgesNow - _edgesAtLoad).Append(" (").Append(edgesRecent).Append(')');
+		_text.Append("   rivers ").Append(riversNow - _riversAtLoad).Append(" (").Append(riversRecent).Append(')');
 		return _text.ToString();
 	}
 

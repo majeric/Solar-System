@@ -195,6 +195,13 @@ namespace Layout
 
 		/// Whether every cell wanted is built, nothing waiting or under way
 		public bool Settled => building == null && waiting.Count == 0 && !fineChanged;
+
+		/// For the debug readout (DebugOverlay): the cell being built (0 or 1) and those waiting, and the builds taken down
+		/// before they finished, on every body since the game loaded (the worker's result is thrown away)
+		public int Building => building != null ? 1 : 0;
+		public int Waiting => waiting.Count;
+		public static int Abandoned { get; private set; }
+
 		private int buildingCell = -1;
 		private double cellMs;
 		private double slowestStepMs;
@@ -606,6 +613,7 @@ namespace Layout
 			if (c == buildingCell && building != null)
 			{
 				building = null;
+				Abandoned++;
 			}
 			if (built.TryGetValue(c, out GameObject holder) && holder)
 			{

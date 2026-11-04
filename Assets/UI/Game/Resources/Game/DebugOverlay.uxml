@@ -1,8 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DebugOverlay.uss" />
-    <!-- Debug readouts (DebugOverlay.cs): F3 frame rate, Tab gravity, while the debug tools are on -->
+    <!-- Debug readouts (DebugOverlay.cs): F3 frame rate and the cells loading, F4 gravity, while the debug tools are on -->
     <ui:VisualElement name="debug" class="dbg-root" picking-mode="Ignore">
         <ui:Label name="debug-fps" class="dbg-text" picking-mode="Ignore" />
+        <ui:Label name="debug-streaming" class="dbg-text" picking-mode="Ignore" />
         <ui:Label name="debug-gravity" class="dbg-text" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

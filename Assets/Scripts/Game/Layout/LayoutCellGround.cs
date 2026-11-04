@@ -54,6 +54,12 @@ namespace Layout
 		/// Whether everything wanted is built and shown, nothing waiting
 		public bool Settled => building == null && !replan && plannedReach == ReachHere;
 
+		/// For the debug readout (DebugOverlay): the fine cells this round is making, and those left for the next. A round
+		/// always finishes, so the fine ground abandons nothing
+		public int Building => building != null ? roundCells : 0;
+		public int Waiting => building != null ? roundDeferred : 0;
+		private int roundCells, roundDeferred;
+
 		/// How far the fine ground reaches on this body
 		private float ReachHere => Mathf.Min(Reach, host.GroundReach);
 
@@ -439,6 +445,8 @@ namespace Layout
 			missing.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
 			// A batch at a time, nearest first, each shown as soon as it is made: a round of hundreds (a long reach, or a
 			// jump) showed nothing new for a minute. The rest wait for the next round, which follows straight away
+			roundCells = Mathf.Min(missing.Count, Batch);
+			roundDeferred = missing.Count - roundCells;
 			if (missing.Count > Batch)
 			{
 				for (int i = Batch; i < missing.Count; i++)
