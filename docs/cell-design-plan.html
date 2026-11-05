@@ -81,6 +81,7 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<li><b>Heroes in some cells, never alone.</b> <q>Only some</q> (10-31); <q>Hero objects aren't supposed to be stand-alone in a cell</q> (11-04).</li>
 		<li><b>Provinces and climate change everything.</b> <q>Regional architecture modified by climate. I hope to see the diversity of buildings</q> (11-02); decorations reflect latitude and rainfall.</li>
 		<li><b>Start from the Landscape scene.</b> <q>Look at the 'Landscape' scene and adopt the visual target</q> (11-03). Solarpunk buildings everywhere; a world <q>that has gotten past fossil fuels</q> (11-04).</li>
+		<li><b>Every placer asks the rules.</b> Not all do yet, and lakes and hedges have no claims (<code>claim-rules-more-placers</code>); poles, rocks and lamps must clear every way's width (<code>bug-poles-rocks-and-street-lamps</code>). Ground colour should shift from coast to dry interior (<code>the-dry-belts-ground-colour</code>).</li>
 		<li><b>Cell edges stay open.</b> Lane, hedge, wall and fence <q>are common solutions. The rule shouldn't limit alternatives</q> (11-02).</li>
 	</ul>
 </section>
@@ -103,6 +104,7 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<div class="row"><b>Intent</b><div>The elevator base: <q>I love the shape of the elevator base... I would like it to house a train station, and incorporate the elevator room</q> (10-25); the settlement there <q>was feeling a little small-ish</q> (10-25).</div></div>
 		<div class="row"><b>Contains</b><div><span class="prop">proposal</span> A city's roles at 40 cells, with the elevator base as the tower park's centre and the station inside it.</div></div>
 		<div class="row"><b>Today</b><div>40 cells of streets and plots; the elevator-base station is an idea on the list.</div></div>
+		<div class="row"><b>On the list</b><div>A ground sister station at the elevator base (<code>5d</code>, <code>elevator-base-station</code>); its windows dark at night (<code>world-builder-world-streamer-night</code>).</div></div>
 	</div>
 
 	<div class="type">
@@ -146,6 +148,7 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<div class="row"><b>Contains</b><div>Up to 8 parcels of the Landscape scene's crops (greens, wheat, lavender, pumpkins, sunflowers, kale, tomatoes), a farmstead in most cells, a greenhouse and a house orchard.</div></div>
 		<div class="row"><b>Edges, hero</b><div>Hedge, wall in steep, high or dry ground, fence in the tropics; gaps and gates; a tree or signpost where lanes meet (10-26). The long barn as hero.</div></div>
 		<div class="row"><b>Today</b><div>Across both worlds, halved and spaced out with meadows.</div></div>
+		<div class="row"><b>On the list</b><div>Crop models: bare rice cones, and nine crop graphs never saved (<code>crop-graphs-roughness</code>, <code>bug-nine-kit-crop-graphs-arent</code>).</div></div>
 	</div>
 
 	<div class="type">
@@ -159,6 +162,7 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<h3>Terraces <span class="chip none">Dropped</span></h3>
 		<div class="row"><b>Decided</b><div><q>No land terraces. I don't know where we got that idea but initial plans looked aweful</q> (11-04), farms and settlements alike.</div></div>
 		<div class="row"><b>Next</b><div><span class="prop">proposal</span> The 20 to 30 degree slopes become pasture, rough pasture or woodland by climate (to-do <code>no-land-terraces</code>).</div></div>
+		<div class="row"><b>On the list</b><div>Paddy and tea terraces stay (Majeric, 11-04); only farm and settlement terraces go.</div></div>
 	</div>
 
 	<div class="type">
@@ -166,6 +170,7 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<div class="row"><b>Intent</b><div><q>more meadows with minimalist plants</q> (11-04); by latitude: <q>Meadow, desert, tundra</q> (10-21).</div></div>
 		<div class="row"><b>Contains</b><div>Mown grass, tufts, flower drifts in the climate's colours. Held until the settlements are done: solar flowers and turbines in some meadows (built once, reverted at Majeric's word).</div></div>
 		<div class="row"><b>Today</b><div>On both worlds. Open: Majeric asked whether minimalist desert landscapes exist too.</div></div>
+		<div class="row"><b>On the list</b><div>Desert as its own landscape, not a question under meadow (<code>desert-its-own-landscape-geometry</code>); real grass and flower models in place of the generic plants (<code>ha-grass-flower-models</code>).</div></div>
 	</div>
 
 	<div class="type">
@@ -183,12 +188,14 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<div class="row"><b>Contains</b><div>Recipes by climate: coppice, oak copse, beech hanger, pine clumps, birch drifts, wood pasture, mangrove, bamboo near places in the tropics (10-31). Deep in a large wood, 30 to 50% trees (10-31).</div></div>
 		<div class="row"><b>Edges, hero</b><div>Woods stop at hedges, walls and fences, and grow into neighbouring cells that accept them. Hero: an unusual tree; <span class="prop">proposal</span> a wood's own buildings later (a hut, a hide).</div></div>
 		<div class="row"><b>Today</b><div>Per-cell stands everywhere; seeding across cells only in three trial woods. Far woods painted past 3 km is decided, not yet built.</div></div>
+		<div class="row"><b>On the list</b><div>Ground cover of sparse ferns and bluebells (<code>woods-ground-cover</code>); floors by kind (beech russet, bluebells, pine heath) and claims for copses, rides and glades (<code>woods-rides-and-floors</code>); bamboo that doesn't read as lollipops (<code>woods-bamboo-leaves</code>); a wood's own buildings: lodge, fire lookout, sauna, belvedere (<code>woods-building-heroes</code>).</div></div>
 	</div>
 
 	<div class="type">
 		<h3>Wild <span class="chip built">Built</span></h3>
 		<div class="row"><b>Intent</b><div><q>I want forests and trees and wild lands yes</q> (10-22), as one region among several.</div></div>
 		<div class="row"><b>Contains</b><div>Sparse covers by climate: savanna with lone acacias, scrub, heath, bog, tundra, fell. Rocks grouped, <q>Less 'Randomly scattered'</q> (10-07); bushes at wood edges.</div></div>
+		<div class="row"><b>On the list</b><div>Real grass and flower models (<code>ha-grass-flower-models</code>).</div></div>
 	</div>
 
 	<div class="type">
@@ -211,12 +218,14 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<h3>Rivers <span class="chip built">Built</span></h3>
 		<div class="row"><b>Intent</b><div><q>Rivers are like routes between places</q> (10-25); they run through cells and are exclusive; they start at local peaks with a cap of rocks or a small pool (10-28); grass in seeded clumps (10-27).</div></div>
 		<div class="row"><b>Edges</b><div>Bridges cross roughly square on, otherwise <q>just end one of the paths</q> (10-30). Rocks gather at bends.</div></div>
+		<div class="row"><b>On the list</b><div>Still rough: <code>river-window-trenches</code>, <code>bug-where-rivers-join-their-water</code>, <code>bug-river-water-sheet-shows-over</code>, <code>bug-river-climbs-over-a-rise</code>, <code>bug-ways-on-top-of-rivers</code> (the last probably fixed by the rivers' exclusive claim; to check).</div></div>
 	</div>
 
 	<div class="type">
 		<h3>Lake <span class="chip built">Built</span></h3>
 		<div class="row"><b>Contains</b><div>Water, a rim of gravel and reeds (reeds by seeding, not <q>uniformly in rows</q>, 11-03), lilies; a boathouse on one lake in three. Lakes reserve their space so paths don't drown (10-30).</div></div>
 		<div class="row"><b>Today</b><div>576 lakes on Humble Abode. The lake folly waits for an island.</div></div>
+		<div class="row"><b>On the list</b><div>A waterfall, a jetty, an island and a lake path with willows (<code>land-water</code>). Still rough: <code>world-plan-lakes-need-real</code>, <code>lake-basin-gash</code>, <code>bug-lake-edge-grid-corners</code>, <code>world-sites-water-rough</code>.</div></div>
 	</div>
 
 	<div class="type">
@@ -224,12 +233,14 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 		<div class="row"><b>Intent</b><div><q>The shore cells represent opportunities to populate them with unique models</q> (10-25); boats moored, lighthouses lit (10-31).</div></div>
 		<div class="row"><b>Contains</b><div><span class="prop">proposal</span> A coast use that owns the waterline: harbour, boathouse, lido, boardwalk, lighthouse, by climate and province.</div></div>
 		<div class="row"><b>Today</b><div>Shore cells get an ordinary land use; lighthouses come only as landmark heroes.</div></div>
+		<div class="row"><b>On the list</b><div>Jetties and moored boats (<code>land-water</code>).</div></div>
 	</div>
 
 	<div class="type">
 		<h3>Sea and deep sea <span class="chip none">Empty by design</span></h3>
 		<div class="row"><b>Intent</b><div>Extend cells into the water <q>but simply just don't populate them</q> (10-25); glass-walled rail tunnels under the sea (10-23).</div></div>
 		<div class="row"><b>Contains</b><div><span class="prop">proposal</span> Only sea cells beside the shore: kelp lines, a fish farm, a skerry. Deep sea stays empty.</div></div>
+		<div class="row"><b>On the list</b><div>An underwater base (<code>an-underwater-base</code>).</div></div>
 	</div>
 
 	<div class="type">
@@ -244,16 +255,16 @@ ol.decide { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
 	<div class="scroll"><table>
 		<tr><th>Feature</th><th>State</th><th>Design</th></tr>
 		<tr><td>Lanes and edges</td><td><span class="chip built">Built</span></td><td><q>A lane isn't intersecting hedges. Its a path between hedges</q> (10-26); one path look at junctions and end caps (11-03).</td></tr>
-		<tr><td>Heroes</td><td><span class="chip built">Built</span></td><td>Settlements by setting; landmarks (summit, lighthouse, waterfall, ancient tree). Each needs a setting round it (11-04).</td></tr>
-		<tr><td>Ancient sites</td><td><span class="chip built">Built</span></td><td>Three a province, by climate (10-31): ruins, castle, pyramid, stones, a temple <q>high up in the mountains</q> (10-09). Kept, the grass mown.</td></tr>
-		<tr><td>Railway and stations</td><td><span class="chip built">Built</span></td><td>Lines end at a station in the first cell they enter (10-26, 11-03); no right-angle splits (10-31). Undersea glass tunnels not built.</td></tr>
+		<tr><td>Heroes</td><td><span class="chip built">Built</span></td><td>Settlements by setting; landmarks (summit, lighthouse, waterfall, ancient tree). Each needs a setting round it (11-04). On the list: a marsh boardwalk, a summit lookout, a lone great tree (<code>land-biome-heroes</code>).</td></tr>
+		<tr><td>Ancient sites</td><td><span class="chip built">Built</span></td><td>Three a province, by climate (10-31): ruins, castle, pyramid, stones, a temple <q>high up in the mountains</q> (10-09). Kept, the grass mown. Also built: viaduct, lighthouse, gantry and arcology ruins. On the list: a dam, an amphitheatre, old turbines, an observatory, a minehead (<code>idea-ruin-dam</code>, <code>idea-ruin-amphitheatre</code>, <code>idea-ruin-turbines</code>, <code>idea-ruin-observatory</code>, <code>idea-ruin-minehead</code>).</td></tr>
+		<tr><td>Railway and stations</td><td><span class="chip built">Built</span></td><td>Lines end at a station in the first cell they enter (10-26, 11-03); no right-angle splits (10-31). Undersea glass tunnels not built (<code>rail-undersea-glass-tunnels</code>, <code>world-builder-plan-undersea-rail</code>). Rivers crossed by culvert, bridge or trough (built 11-05). On the list: <code>rail-signalling-double-track</code>, <code>rail-true-flyover</code>, <code>rail-reverse-at-stations</code>; small halts for towns and villages (<code>rail-halt-graph-for-villages</code>).</td></tr>
 		<tr><td>Landing pads</td><td><span class="chip none">Off</span></td><td>Every settlement gets one (10-23). The old pads are switched off; <span class="prop">proposal</span> a pad in each town and city's civic or station cell.</td></tr>
 	</table></div>
 </section>
 
 <section>
 	<h2>The ring</h2>
-	<p>Same builder, same streamers, same cell types: <q>Keep the central river with the central tram. I cannot emphasize this enough</q> (10-23); <q>engineered space, it's meant to look intentional</q> (09-27). Eight regions, one per tram stop, no rail of its own. Today: farms, meadows, energy and woods; settlements have streets and plots but no buildings. <span class="prop">proposal</span> Once Humble Abode's settlements are agreed, the ring takes the same roles at its 75 m cells, in the white, blue-glass ring style.</p>
+	<p>Same builder, same streamers, same cell types: <q>Keep the central river with the central tram. I cannot emphasize this enough</q> (10-23); <q>engineered space, it's meant to look intentional</q> (09-27). Eight regions, one per tram stop, no rail of its own. Today: farms, meadows, energy and woods; settlements have streets and plots but no buildings. <span class="prop">proposal</span> Once Humble Abode's settlements are agreed, the ring takes the same roles at its 75 m cells, in the white, blue-glass ring style. On the list: a smaller farmhouse for its cells (<code>ring-small-farmhouse</code>), cities straddling the canal and footpaths through the country (<code>fw-plan-rough</code>), three farmed cells without a lane (<code>bug-fair-weather-three-farmed-cells</code>), the tram's stairs joining no path (<code>bug-fair-weather-the-trams-stairs</code>).</p>
 </section>
 
 <section>
