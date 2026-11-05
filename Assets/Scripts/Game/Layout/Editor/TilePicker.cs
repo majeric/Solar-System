@@ -105,8 +105,11 @@ namespace Layout
 			public int tight;
 			public TileDefinition tile;
 			public Vector3 at, forward;
-			public float level;
+			public float level, depth;
 			public bool tooWide, noRoom;
+
+			/// Why a crossing with no room has none: its neighbours along the way, or what stands on its footprint
+			public string crowded;
 		}
 
 		private class DeadEnd
@@ -303,7 +306,8 @@ namespace Layout
 		}
 
 		/// A crossing's tile, square on what it crosses, its forward towards the way's b; refused when the river's too wide
-		/// for the deck or the ground beside it stands too far off the level
+		/// for the deck or the ground beside it stands too far off the level. A small stream is forded where its banks are low
+		/// enough for the ramps (TileKit.FordDeepest), and bridged where they aren't
 		private void Square(Way way, CellPlan plan, Item item, List<WayCrossings.Meeting> meetings)
 		{
 			bool river = item.laneKind == LaneCrossing.Ford || item.laneKind == LaneCrossing.LaneBridge;
@@ -333,11 +337,21 @@ namespace Layout
 			}
 			item.forward = forward;
 			item.tile = river ? TileKit.LaneBridge : TileKit.LevelCrossing;
-			float apothem = item.tile.Shape.Apothem;
+			float SocketsLevel(float apothem) => (heights.HeightAt(item.at + forward * apothem) + heights.HeightAt(item.at - forward * apothem)) / 2;
+			float atFord = SocketsLevel(TileKit.Ford.Shape.Apothem);
+			if (item.laneKind == LaneCrossing.Ford && WayCrossings.RiverAt(plan, item.crossing.centre, 2, out float stream) && TileKit.FordDepth(atFord, stream) <= TileKit.FordDeepest)
+			{
+				item.tile = TileKit.Ford;
+				item.depth = TileKit.FordDepth(atFord, stream);
+			}
+			float atSockets = SocketsLevel(item.tile.Shape.Apothem);
 			item.cosine = Vector3.Dot(forward, along);
 			Measure(item);
-			float atSockets = (heights.HeightAt(item.at + forward * apothem) + heights.HeightAt(item.at - forward * apothem)) / 2;
-			if (river)
+			if (item.tile == TileKit.Ford)
+			{
+				item.level = atSockets;
+			}
+			else if (river)
 			{
 				if (best.square > TileKit.BridgeDeck)
 				{
@@ -776,6 +790,7 @@ namespace Layout
 					item.kind = ItemKind.Today;
 					item.span = item.crossing.span;
 					item.noRoom = true;
+					item.crowded = blocked ? "along the way" : "on its ground";
 					changed = true;
 				}
 			}
@@ -914,11 +929,11 @@ namespace Layout
 		// ------------------------------------------------------------------------------------------------------------
 		// The result
 
-		private void Add(TilePicks picks, TileDefinition tile, Vector3 at, Vector3 forward, float level, float ease)
+		private void Add(TilePicks picks, TileDefinition tile, Vector3 at, Vector3 forward, float level, float ease, float depth = 0)
 		{
 			picks.Tiles.Add(new CellTile
 			{
-				kind = (byte)System.Array.IndexOf(TileKit.All, tile), at = at, forward = forward, level = level, clear = tile.Shape.Radius + ease * 0.6f,
+				kind = (byte)System.Array.IndexOf(TileKit.All, tile), at = at, forward = forward, level = level, clear = tile.Shape.Radius + ease * 0.6f, depth = depth,
 			});
 		}
 
@@ -967,7 +982,7 @@ namespace Layout
 				{
 					if (item.kind == ItemKind.Tile)
 					{
-						Add(picks, item.tile, item.at, item.forward, item.level, item.ease);
+						Add(picks, item.tile, item.at, item.forward, item.level, item.ease, item.depth);
 						picks.Count(region, item.tile.Name);
 						picks.Crossings.Add((way.cell, item.crossing));
 					}
@@ -978,7 +993,7 @@ namespace Layout
 					}
 					else if (item.noRoom)
 					{
-						picks.Count(region, item.laneKind == LaneCrossing.LevelCrossing ? "patch: level crossing, no room" : "patch: bridge, no room");
+						picks.Count(region, (item.laneKind == LaneCrossing.LevelCrossing ? "patch: level crossing, no room " : "patch: bridge, no room ") + item.crowded);
 					}
 					else if (item.laneKind == LaneCrossing.OverBridge)
 					{

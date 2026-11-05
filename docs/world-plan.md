@@ -710,7 +710,18 @@ Decided (Majeric, 2026-11-04):
 Still open, the simpler default taken meanwhile:
 
 1. **A street meeting a lane** at a town's edge: a plain T in the street's style (not a town gate tile).
-2. **Tile sizes:** fixed at 20 and 40 m, unless a join doesn't fit.
+2. **Tile sizes:** fixed at 20 and 40 m, unless a join doesn't fit. The ford is the first fitted one, 20 m (2026-11-05):
+   most streams cross a lane within 30 m of a junction, and a 40 m ford had room at 7 of 36.
+
+Fords as built (2026-11-05): `TileKit.Ford`, a stream up to the lanes' ford width (5 m) whose banks stand no more than
+1.25 m over its water + 0.15 m; deeper is a bridge. The lane ramps down the banks (1 in 5 at most) to a stone causeway
+6 m long, 0.15 m under the water, with a white depth post at each end; the tile's ground seats (`WaySeats.FordSeats`)
+raise the bed to the causeway. Its depth is kept on the tile (`CellTile.depth`, pack version 20). 8 lane fords so far;
+the other 28 small streams cross within about 25 m of a junction and stay today's small bridges. Footpath fords wait for
+town ways in the picker.
+
+Open (asked 2026-11-05): town junctions have no room for tiles today, plots reaching the paving at 757 of 798. A: set
+plots back with corner splays; B: town joins stay styled patches; C: a plate-only town tile where ways meet square.
 
 The trains session's choice where the railway meets a river (2026-11-04, option C): the line rises over it on a culvert or
 bridge where it can, and carries the river over in a trough aqueduct where it can't.

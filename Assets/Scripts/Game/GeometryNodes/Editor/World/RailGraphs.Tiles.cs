@@ -46,6 +46,7 @@ namespace Heliopause.GeometryNodes.Editor
 			AddTile(TileKit.Junction40.Name, b => TileJunctionGraph(b, TileKit.Junction40));
 			AddTile(TileKit.LaneBridge.Name, TileLaneBridgeGraph);
 			AddTile(TileKit.LevelCrossing.Name, TileLevelCrossingGraph);
+			AddTile(TileKit.Ford.Name, TileFordGraph);
 			AddTile(TileKit.DeadEnd.Name, b => TileJunctionGraph(b, TileKit.DeadEnd));
 			foreach (TileDefinition tile in new[] { TileKit.Wye20, TileKit.Crossroads20, TileKit.Crossroads40 })
 			{
@@ -59,6 +60,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			AddTile(TileKit.LaneBridge.Name + TileKit.WorldSuffix, TileLaneBridgeWorldGraph);
 			AddTile(TileKit.LevelCrossing.Name + TileKit.WorldSuffix, TileLevelCrossingWorldGraph);
+			AddTile(TileKit.Ford.Name + TileKit.WorldSuffix, TileFordWorldGraph);
 			AddTile(TileKit.Yard, TileYardGraph);
 			if (save)
 			{
@@ -240,6 +242,60 @@ namespace Heliopause.GeometryNodes.Editor
 			float panels = TileKit.CrossingPanels / 2, line = Socket.Railway.Line;
 			GraphBuilder.NodeRef across = Straight(b, new Vector3(0, line, -panels), new Vector3(0, line, panels));
 			return Group(b, _made["Rail Level Crossing"], "Panels").From(across, "Curve", "Curve").Set("Segment Length", 1f).Set("Width", Socket.Lane.Width);
+		}
+
+		/// A ford's causeway stone, and the cap of its depth posts
+		private static readonly Color FordStone = new(0.66f, 0.62f, 0.55f), PostCap = new(0.16f, 0.17f, 0.19f);
+
+		private static void FordInputs(GraphBuilder b) =>
+			Param(b, "Depth", ValueKind.Float, 1f, "How far the causeway lies under the tile's ground (m, TileKit.FordDepth)", 2 * TileKit.FordStep, TileKit.FordDeepest, true);
+
+		/// A ford: the stream cut through the ground, the lane's strips ramping down its banks to a stone causeway across the bed,
+		/// and a white depth post at each end of the causeway, as far down as the Depth input says
+		private static void TileFordGraph(GraphBuilder b)
+		{
+			FordInputs(b);
+			b.Output(Join(b, TileGroundOf(b, TileKit.Ford), FordWay(b), Part(b, "Planters", p => CornerPlanters(p, TileKit.Ford))), "Geometry");
+		}
+
+		private static void TileFordWorldGraph(GraphBuilder b)
+		{
+			FordInputs(b);
+			b.Output(FordWay(b), "Geometry");
+		}
+
+		private static GraphBuilder.NodeRef FordWay(GraphBuilder b) => Join(b, Part(b, "Ramps", FordRamps), Part(b, "Causeway", FordCauseway));
+
+		/// The lane's strips from each socket down its ramp to the causeway, drawn a metre deep and stretched to the ford's depth
+		private static GraphBuilder.NodeRef FordRamps(GraphBuilder b)
+		{
+			float end = TileKit.Ford.Shape.Apothem, top = TileKit.FordRampTop, foot = TileKit.Causeway;
+			GraphBuilder.NodeRef lines = Join(b,
+				Straight(b, new Vector3(0, -1, foot), new Vector3(0, 0, top)), Straight(b, new Vector3(0, 0, top), new Vector3(0, 0, end)),
+				Straight(b, new Vector3(0, 0, -end), new Vector3(0, 0, -top)), Straight(b, new Vector3(0, 0, -top), new Vector3(0, -1, -foot)));
+			GraphBuilder.NodeRef deep = b.Node("Utility/Combine XYZ").Set("X", 1f).FromInput("Depth", "Y").Set("Z", 1f).Label("Stretched to the depth");
+			GraphBuilder.NodeRef stretched = b.Node("Geometry/Transform").From(lines, Out(lines), "Geometry").From(deep, "Vector", "Scale").Label("The ramps' lines");
+			return Group(b, _made[TileKit.Strip], "Lane strips").From(stretched, "Geometry", "Curve").Set("Socket", (int)SocketKind.Lane);
+		}
+
+		/// The causeway: a slab of stone the lane's width and its verges', its top at the lane's surface, and a depth post at each
+		/// end, all lowered to the ford's depth
+		private static GraphBuilder.NodeRef FordCauseway(GraphBuilder b)
+		{
+			Socket lane = Socket.Lane;
+			GraphBuilder.NodeRef slab = Slot(b, BoxAt(b, new Vector3(lane.Width, 0.6f, 2 * TileKit.Causeway), new Vector3(0, lane.Surface - 0.3f, 0), FordStone), Plain).Label("Slab");
+			GraphBuilder.NodeRef all = Join(b, slab, DepthPost(b, 1), DepthPost(b, -1));
+			GraphBuilder.NodeRef down = b.Node("Utility/Combine XYZ").Set("X", 0f)
+				.From(b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Depth", "A").Set("B", -1f), "Value", "Y").Set("Z", 0f).Label("Down to the bed");
+			return b.Node("Geometry/Transform").Set("Scale", Vector3.one).From(all, Out(all), "Geometry").From(down, "Vector", "Translation").Label("Lowered to the bed");
+		}
+
+		/// A white post beside the causeway's end, capped dark, for how deep the water runs
+		private static GraphBuilder.NodeRef DepthPost(GraphBuilder b, float end)
+		{
+			Vector3 at = new Vector3(Socket.Lane.HalfWidth + 0.3f, 0, end * (TileKit.Causeway - 0.4f));
+			return Join(b, Slot(b, BoxAt(b, new Vector3(0.15f, 1.6f, 0.15f), at + new Vector3(0, 0.8f, 0), White), Plain),
+				Slot(b, BoxAt(b, new Vector3(0.17f, 0.2f, 0.17f), at + new Vector3(0, 1.7f, 0), PostCap), Plain)).Label("Depth post");
 		}
 
 		/// The world's track, its wires and masts left out while tiles are this short

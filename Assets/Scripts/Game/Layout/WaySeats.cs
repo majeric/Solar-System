@@ -292,6 +292,11 @@ namespace Layout
 			TileDefinition kind = TileKit.All[tile.kind];
 			TileShape shape = kind.Shape;
 			float radius = shape.Radius;
+			if (kind == TileKit.Ford)
+			{
+				FordSeats(surface, tile, seats, heights);
+				return;
+			}
 			if (kind.Channel == null)
 			{
 				List<(Vector3 from, Vector3 outward)> rim = new List<(Vector3, Vector3)>();
@@ -314,6 +319,23 @@ namespace Layout
 				float half = Socket.Lane.HalfWidth + Shoulder;
 				float sides = BlendFor(tile.level, new List<(Vector3, Vector3)> { (a + across * half, across), (a - across * half, -across), (b + across * half, across), (b - across * half, -across), (b, past) }, heights);
 				seats.Add(new WaySeat { a = a, b = b, half = Socket.Lane.HalfWidth + Shoulder, sides = sides, levelA = tile.level, levelB = tile.level, endA = Abutment, endB = sides, firm = true, flatOn = tile.at });
+			}
+		}
+
+		/// A ford's ground: level from each socket to the top of its ramp, down the ramp to the causeway's level, and level across
+		/// the stream's bed, which it raises to the causeway (TileKit.Causeway); the channel's sides blend down to its bed beside it
+		private static void FordSeats(ISurface surface, CellTile tile, List<WaySeat> seats, WorldHeights heights)
+		{
+			float half = Socket.Lane.HalfWidth + Shoulder, low = tile.level - tile.depth;
+			Vector3 Along(float s) => surface.At(surface.Foot(tile.at + tile.forward * s), surface.Level(tile.at));
+			seats.Add(new WaySeat { a = Along(-TileKit.Causeway), b = Along(TileKit.Causeway), half = half, sides = Blend, levelA = low, levelB = low, endA = Abutment, endB = Abutment, firm = true, flatOn = tile.at });
+			Vector3 across = Vector3.Cross(surface.Up(tile.at), tile.forward);
+			foreach (float way in new[] { 1f, -1f })
+			{
+				Vector3 foot = Along(way * TileKit.Causeway), top = Along(way * TileKit.FordRampTop), end = Along(way * TileKit.Ford.Shape.Apothem);
+				seats.Add(new WaySeat { a = foot, b = top, half = half, sides = Blend, levelA = low, levelB = tile.level, endA = Abutment, endB = Abutment, firm = true, flatOn = tile.at });
+				float sides = BlendFor(tile.level, new List<(Vector3, Vector3)> { (top + across * half, across), (top - across * half, -across), (end + across * half, across), (end - across * half, -across), (end, tile.forward * way) }, heights);
+				seats.Add(new WaySeat { a = top, b = end, half = half, sides = sides, levelA = tile.level, levelB = tile.level, endA = Abutment, endB = sides, firm = true, flatOn = tile.at });
 			}
 		}
 

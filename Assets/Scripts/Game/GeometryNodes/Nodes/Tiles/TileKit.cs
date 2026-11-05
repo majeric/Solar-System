@@ -147,11 +147,26 @@ namespace Heliopause.GeometryNodes
 		public static readonly TileDefinition Crossroads20 = Junction("Tile Crossroads 20", 20, 0, 2, 4, 6);
 		public static readonly TileDefinition Crossroads40 = Junction("Tile Crossroads 40", 40, 0, 2, 4, 6);
 
+		/// A lane down through a small stream (Majeric, 2026-11-04: fords for "Footpaths and lanes"): its strips ramp down the
+		/// banks to a stone causeway across the bed, the water running over it. 20 m, not a bridge's 40: most streams cross a lane
+		/// within 30 m of a junction, and a 40 m ford had room at only 7 of 36 (2026-11-05; tile sizes are fitted where a join
+		/// doesn't fit the fixed ones, Majeric's default of 2026-11-04)
+		public static readonly TileDefinition Ford = new TileDefinition("Tile Ford", 20, CrossingSockets(Socket.River), Socket.River, Ground, Strip, Planter);
+
+		/// A ford's causeway runs Causeway either side of its middle (m), across a stream up to the lanes' ford width (5 m), its
+		/// ramps from there out to FordRampTop, the lane level beyond; the water stands FordCover over the causeway. A ford's
+		/// ramps are no steeper than 1 in 5, so it is at most FordDeepest deep at its banks, and deeper streams are bridged.
+		/// Depths go in FordStep steps, so fords share their looks
+		public const float Causeway = 3, FordRampTop = 9, FordCover = 0.15f, FordDeepest = 1.25f, FordStep = 0.25f;
+
+		/// How far a ford's causeway lies under its tile's level, the level and the water's height given (m)
+		public static float FordDepth(float level, float water) => Mathf.Max(2 * FordStep, Mathf.Round((level - water + FordCover) / FordStep) * FordStep);
+
 		/// The planter on its own, and a world tile's graph: a tile without its ground, what stands on the world's own
 		public const string WorldSuffix = " World";
 
 		/// (the order is saved in the cell plans: add at the end)
-		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd, Wye20, Crossroads20, Crossroads40 };
+		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd, Wye20, Crossroads20, Crossroads40, Ford };
 
 		/// Ways meeting on the sides given: a T's through way along sides 2 and 6 and its branch out of side 4, unless others are given.
 		/// Lanes, until the arms a tile is laid with say otherwise (Socket.PackArms)
@@ -194,12 +209,15 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// A lane along sides 0 and 4 over what runs along sides 2 and 6
-		private static TileDefinition Crossing(string name, Socket crossed)
+		private static TileDefinition Crossing(string name, Socket crossed) =>
+			new TileDefinition(name, 40, CrossingSockets(crossed), crossed, Ground, Strip, crossed == Socket.River ? "Lane Bridge" : "Rail Level Crossing", Planter);
+
+		private static Socket[] CrossingSockets(Socket crossed)
 		{
 			Socket[] sockets = new Socket[TileShape.Sides];
 			sockets[0] = sockets[4] = Socket.Lane;
 			sockets[2] = sockets[6] = crossed;
-			return new TileDefinition(name, 40, sockets, crossed, Ground, Strip, crossed == Socket.River ? "Lane Bridge" : "Rail Level Crossing", Planter);
+			return sockets;
 		}
 
 		// The yard: one row west to east down the middle of a table, its lane joining every tile, the river and the

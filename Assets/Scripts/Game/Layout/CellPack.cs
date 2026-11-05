@@ -119,7 +119,10 @@ namespace Layout
 		/// The ways it meets, packed a side at a time (Socket.PackArms); nought: the tile's own sockets
 		public int arms;
 
-		public CellTile CopyFor(bool owner) => new CellTile { kind = kind, at = at, forward = forward, level = level, clear = clear, own = owner, arms = arms };
+		/// A ford's causeway: how far it lies under the tile's level (m, TileKit.FordDepth); nought on every other tile
+		public float depth;
+
+		public CellTile CopyFor(bool owner) => new CellTile { kind = kind, at = at, forward = forward, level = level, clear = clear, own = owner, arms = arms, depth = depth };
 	}
 
 	/// A stretch taken out of a lane by the tiles, m along it from its first node as Junctions works them: the lane stops
@@ -505,6 +508,7 @@ namespace Layout
 				writer.Write(tile.clear);
 				writer.Write(tile.own);
 				writer.Write(tile.arms);
+				writer.Write(tile.depth);
 			}
 			writer.Write(wayGaps.Count);
 			foreach (CellWayGap gap in wayGaps)
@@ -719,6 +723,7 @@ namespace Layout
 			{
 				CellTile tile = new CellTile { kind = reader.ReadByte(), at = ReadVector(reader), forward = ReadVector(reader), level = reader.ReadSingle(), clear = reader.ReadSingle(), own = reader.ReadBoolean() };
 				tile.arms = version >= CellPack.ArmsFrom ? reader.ReadInt32() : 0;
+				tile.depth = version >= CellPack.DepthFrom ? reader.ReadSingle() : 0;
 				plan.tiles.Add(tile);
 			}
 			int gaps = reader.ReadInt32();
@@ -748,7 +753,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		public const int Version = 19;
+		public const int Version = 20;
 
 		/// The version that added a railway's two sides (CellPiece.editOver), and the last before it: Fair Weather's pack can
 		/// stand at that one until its own next bake
@@ -758,6 +763,10 @@ namespace Layout
 		/// The version that added a join tile's arms (CellTile.arms); a pack before it reads them as nought, the tile's own sockets
 		public const int ArmsFrom = 19;
 		private const int LastWithoutArms = 18;
+
+		/// The version that added a ford's depth (CellTile.depth); a pack before it has no fords
+		public const int DepthFrom = 20;
+		private const int LastWithoutDepth = 19;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)
@@ -803,7 +812,7 @@ namespace Layout
 					throw new InvalidDataException("not a cell pack");
 				}
 				version = reader.ReadInt32();
-				if (version != Version && version != LastWithoutArms && version != LastOneSided)
+				if (version != Version && version != LastWithoutDepth && version != LastWithoutArms && version != LastOneSided)
 				{
 					throw new InvalidDataException($"cell pack version {version}, expected {Version}: write it again");
 				}

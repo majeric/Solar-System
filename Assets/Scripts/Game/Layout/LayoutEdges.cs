@@ -1521,14 +1521,16 @@ namespace Layout
 				Quaternion turned = Quaternion.LookRotation(tile.forward, up);
 				int kind = tile.kind;
 				Heliopause.GeometryNodes.SocketKind lead = Heliopause.GeometryNodes.TileKit.Leading(tile.arms);
-				if (tile.arms != 0 && kind < tileGraphs.Length && tileGraphs[kind])
+				bool ford = tile.depth > 0;
+				if ((tile.arms != 0 || ford) && kind < tileGraphs.Length && tileGraphs[kind])
 				{
-					// (a tile meeting ways other than lanes: its kind in their look, made the first time one is wanted)
+					// (a tile meeting ways other than lanes: its kind in their look, made the first time one is wanted; a ford at
+					// its depth)
 					string province = Heliopause.GeometryNodes.PathStyle.Kerbed(lead) ? ProvinceOf(plan) : null;
-					string look = $"{tileGraphs[kind].name}|{tile.arms}|{province}";
+					string look = ford ? $"{tileGraphs[kind].name}|{tile.depth}" : $"{tileGraphs[kind].name}|{tile.arms}|{province}";
 					if (!tileLooks.TryGetValue(look, out int made))
 					{
-						Dictionary<string, object> inputs = new Dictionary<string, object>
+						Dictionary<string, object> inputs = ford ? new Dictionary<string, object> { ["Depth"] = tile.depth } : new Dictionary<string, object>
 						{
 							["Socket"] = (int)lead, ["Arms"] = tile.arms, ["Surface"] = Heliopause.GeometryNodes.PathStyle.Surface(lead),
 							["Edge"] = Heliopause.GeometryNodes.PathStyle.Edge(lead, province),
