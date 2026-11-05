@@ -16,9 +16,9 @@ namespace Layout
 	{
 		private GeometryGraph railGirder, railAbutment;
 
-		/// Over the ground higher than this at a bridge's points, the line crosses on the viaduct instead (m: RouteSettings'
-		/// ViaductFrom)
-		private const float RailBridgeHighest = 10;
+		/// Over the ground higher than this at a bridge's points, the line crosses on the viaduct instead (m): the low bridges stand
+		/// 4 to 11 m up, the viaducts over rivers 16 m and more, so no bridge is split between the two
+		private const float RailBridgeHighest = 15;
 
 		/// How far the track's top stands over the girder's deck (m: its ballast and sleepers), and the girder's verge beyond the
 		/// rails' corridor
