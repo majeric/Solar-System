@@ -27,6 +27,10 @@ namespace Layout
 		/// About how far over its bed a stream's channel meets the ground beside it (m): the channel's depth (GroundEditSettings)
 		private const float ChannelLip = 2;
 
+		/// How far the ground's mesh spreads the bank's square face into a ramp down to the channel (m): about a step of its
+		/// points. The headwall stands that far out, a slab behind its coping covering the ramp
+		private const float FaceRamp = 3;
+
 		/// A trough's walls' height over the bed and thickness, its floor's depth, and how far it rests on the ground past the
 		/// top of the cutting's faces (m)
 		private const float TroughWall = 1.7f, TroughSide = 0.3f, TroughFloor = 0.5f, TroughBearing = 2;
@@ -84,14 +88,15 @@ namespace Layout
 							{
 								continue;
 							}
-							if (float.IsNaN(rail.editHeight[a]) || float.IsNaN(rail.editHeight[a + 1]) || rail.bore != null && (rail.bore[a] || rail.bore[a + 1]))
+							// (a deck or a bore on both sides: a crossing by a portal still gets its trough)
+							if (float.IsNaN(rail.editHeight[a]) && float.IsNaN(rail.editHeight[a + 1]) || rail.bore != null && rail.bore[a] && rail.bore[a + 1])
 							{
 								continue;
 							}
 							float track = Mathf.Lerp(rail.track[a], rail.track[a + 1], s);
 							float bed = Mathf.Lerp(river.editHeight[b], river.editHeight[b + 1], u);
 							bool culvert = track - bed >= CulvertOver;
-							if (!culvert && track > bed - TroughUnder)
+							if (!culvert && track > bed - TroughUnder || culvert && (float.IsNaN(rail.editHeight[a]) || float.IsNaN(rail.editHeight[a + 1])))
 							{
 								continue;
 							}
@@ -144,7 +149,8 @@ namespace Layout
 			Vector3 side = Vector3.Cross(up, along);
 			float skew = Vector3.Dot(flow, side);
 			skew = Mathf.Abs(skew) < LeastSkew ? (skew < 0 ? -LeastSkew : LeastSkew) : skew;
-			float face = half + WorldGroundEdits.CulvertFace;
+			// (out past the ramp the ground's mesh makes of the bank's square face, so the opening stands clear of it)
+			float face = half + WorldGroundEdits.CulvertFace + FaceRamp;
 			// (a stream crossing at a slant meets the face over a longer stretch of it)
 			float opening = Mathf.Clamp((width + 0.6f) / Mathf.Abs(skew), 1.8f, 8), tall = Mathf.Clamp(height - 1.2f, 1.4f, 2.6f);
 			float reach = (width / 2 + CulvertBanks) / Mathf.Abs(skew) + 1;
@@ -157,6 +163,7 @@ namespace Layout
 				Block(made, block, frame, new Vector3(-reach, -Footing, -WallThick), new Vector3(reach - opening / 2, height + Footing, WallThick), $"{which} Headwall, Left of the Opening");
 				Block(made, block, frame, new Vector3(opening / 2, -Footing, -WallThick), new Vector3(reach - opening / 2, height + Footing, WallThick), $"{which} Headwall, Right of the Opening");
 				Block(made, block, frame, new Vector3(-opening / 2, tall, -WallThick), new Vector3(opening, height - tall, WallThick), $"{which} Lintel");
+				Block(made, block, frame, new Vector3(-reach, height - CopingOver - 0.4f, -FaceRamp - 1), new Vector3(2 * reach, 0.4f, FaceRamp + 1 - WallThick), $"{which} Top Slab");
 				Block(made, block, frame, new Vector3(-reach - 0.15f, height, -WallThick - 0.15f), new Vector3(2 * reach + 0.3f, 0.25f, WallThick + 0.3f), $"{which} Coping");
 				Block(made, shade, frame, new Vector3(-opening / 2, -0.3f, -WallThick - 1), new Vector3(opening, tall + 0.3f, 1), $"{which} Barrel");
 				Block(made, block, frame, new Vector3(-opening / 2 - 0.4f, -0.45f, 0), new Vector3(opening + 0.8f, 0.4f, 1.5f), $"{which} Apron");
