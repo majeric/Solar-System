@@ -15,11 +15,6 @@ namespace Heliopause.GeometryNodes
 		/// width and height, the tower's radius and height, the garden wall's length (m)
 		public const float ShellWidth = 8, ShellDepth = 6, ShellHeight = 3.6f, GlassWidth = 3, GlassHeight = 2.88f, TowerRadius = 1.15f, TowerHeight = 5.5f, WallLength = 4;
 
-		/// For stacking (Majeric, 2026-11-05: "Work on making models manifold when stacking them"): the cut shell's top, as a share of
-		/// its height, where the tier above stands on it, so none of its wall is buried in the tier above; and the floor slab's depth
-		/// (m), whose outline is a shell's foot, laid under a tier that stands on another to close the overhang beneath it
-		public const float CutShare = 0.6f, FloorDepth = 0.25f;
-
 		/// The cob shell's wall profile (VillageGraphs' WallProfile): how far in from the foot the wall stands (m, at the kit's size) at
 		/// shares of its height, for laying glass along it
 		private static readonly Vector2[] Profile = { new Vector2(0, 0), new Vector2(0.052f, 0.17f), new Vector2(0.39f, 0.62f), new Vector2(0.832f, 0.89f), new Vector2(1.3f, 1) };
@@ -42,11 +37,34 @@ namespace Heliopause.GeometryNodes
 		/// umber, a rose and a dark peat
 		public static readonly string[] Earths = { "Light", "Lime", "Terracotta", "Umber", "Rose", "Peat" };
 
+		/// Each earth's colour
+		public static Color EarthColour(string earth) => earth switch
+		{
+			"Lime" => new Color(0.93f, 0.91f, 0.86f),
+			"Terracotta" => new Color(0.78f, 0.47f, 0.33f),
+			"Umber" => new Color(0.60f, 0.47f, 0.34f),
+			"Rose" => new Color(0.86f, 0.62f, 0.54f),
+			"Peat" => new Color(0.47f, 0.40f, 0.32f),
+			_ => new Color(0.89f, 0.76f, 0.56f),
+		};
+
 		/// The parts made in every earth
-		public static readonly string[] Earthen = { "Shell", "Roof", "Glazing", "Entrance", "Tower", "Garden Wall", "Shell Cut", "Floor" };
+		public static readonly string[] Earthen =
+		{
+			"Shell", "Roof", "Glazing", "Entrance", "Tower", "Garden Wall", "Storey", "Round Storey", "Ledge", "Terrace", "Round Ledge", "Tray", "Platform",
+			"Tower Roof", "Round Roof",
+		};
+
+		/// The tall buildings' parts among the earthen ones (TowerParts), by the part each is
+		public static readonly Dictionary<string, TowerParts.Part> TowerPart = new Dictionary<string, TowerParts.Part>
+		{
+			{ "Storey", TowerParts.Part.Storey }, { "Round Storey", TowerParts.Part.RoundStorey }, { "Ledge", TowerParts.Part.Ledge }, { "Terrace", TowerParts.Part.Terrace },
+			{ "Round Ledge", TowerParts.Part.RoundLedge }, { "Tray", TowerParts.Part.Tray }, { "Platform", TowerParts.Part.Platform }, { "Tower Roof", TowerParts.Part.Roof },
+			{ "Round Roof", TowerParts.Part.RoundRoof },
+		};
 
 		/// The parts that are the same everywhere
-		public static readonly string[] Shared = { "Pergola", "Shade Sail", "Raised Bed", "Water Barrel", "Solar Panel", "Lavender", "Stone Plinth" };
+		public static readonly string[] Shared = { "Pergola", "Shade Sail", "Raised Bed", "Water Barrel", "Solar Panel", "Lavender", "Stone Plinth", "Small Tree" };
 
 		private static List<string> _names;
 

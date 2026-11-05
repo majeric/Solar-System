@@ -12,12 +12,6 @@ namespace Heliopause.GeometryNodes.Editor
 	/// in one earth, so the parts are drawn in batches; and a sheet of houses composed from them, each part a copy of its one mesh
 	public static class VillageKitGraphs
 	{
-		private static readonly Dictionary<string, Color> EarthColours = new Dictionary<string, Color>
-		{
-			{ "Light", VillageGraphs.CobLight }, { "Lime", new Color(0.93f, 0.91f, 0.86f) }, { "Terracotta", new Color(0.78f, 0.47f, 0.33f) },
-			{ "Umber", new Color(0.60f, 0.47f, 0.34f) }, { "Rose", new Color(0.86f, 0.62f, 0.54f) }, { "Peat", new Color(0.47f, 0.40f, 0.32f) },
-		};
-
 		[MenuItem("Tools/Geometry Nodes/Create Village Kit")]
 		private static void Menu() => Debug.Log($"Made {CreateAll()} village kit parts");
 
@@ -70,7 +64,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			string earth = VillageKit.Earths.FirstOrDefault(e => name.EndsWith(" " + e));
 			string part = earth == null ? name : name.Substring(0, name.Length - earth.Length - 1);
-			Color colour = earth == null ? VillageGraphs.Cob : EarthColours[earth];
+			Color colour = earth == null ? VillageGraphs.Cob : VillageKit.EarthColour(earth);
 			GraphBuilder.NodeRef Footprint() => b.Node("Building/Footprint").Setting("Shape", "Superellipse").Set("Exponent", 2.6f).Set("Resolution", 28)
 				.Set("Width", VillageKit.ShellWidth).Set("Depth", VillageKit.ShellDepth).Label("Footprint");
 			GraphBuilder.NodeRef Group(string graph) => b.Node("Group/Node Group").Set("Graph", Part(graph)).Label(name);
@@ -82,8 +76,10 @@ namespace Heliopause.GeometryNodes.Editor
 				"Entrance" => Group("Entrance").Set("Color", colour),
 				"Tower" => Group("Wind Tower").Set("Radius", VillageKit.TowerRadius).Set("Height", VillageKit.TowerHeight).Set("Color", colour).Set("Segments", 14).Set("Rows", 3).Set("Holes", 5),
 				"Garden Wall" => Group("Garden Wall").Set("Length", VillageKit.WallLength).Set("Height", 0.6f).Set("Bow", 0.5f).Set("Color", colour),
-				"Shell Cut" => CutShell(b, Footprint(), colour),
-				"Floor" => Floor(b, Footprint(), colour),
+				_ when VillageKit.TowerPart.TryGetValue(part, out TowerParts.Part tower) => b.Node("Building/Tower Part").Setting("Part", tower.ToString()).Set("Color", colour)
+					.Label(name),
+				"Small Tree" => b.Node("Geometry/Transform").From(b.Node("Group/Node Group").Set("Graph", AssetDatabase.LoadAssetAtPath<GeometryGraph>("Assets/GeometryNodes/Trees/Cypress.asset"))
+					.Label("Cypress"), "Geometry", "Geometry").Set("Scale", Vector3.one * 3.2f).Label("Small tree"),
 				"Pergola" => Group("Pergola").Set("Width", 2.8f).Set("Depth", 2.0f).Set("Height", 2.8f),
 				"Shade Sail" => Group("Shade Sail").Set("Width", 2.4f).Set("Depth", 2.6f).Set("Height", 2.8f),
 				"Raised Bed" => Group("Raised Bed").Set("Radius", 0.7f),
@@ -93,33 +89,7 @@ namespace Heliopause.GeometryNodes.Editor
 					.From(b.Node("Curve/Curve Line").Set("Start", Vector3.zero).Set("End", new Vector3(0.001f, 0, 0)), "Curve", "Curve"), "Points", "Points").Set("Seed", 1),
 				_ => StonePlinth(b),
 			};
-			b.Output(made, part == "Stone Plinth" ? "Mesh" : "Geometry");
-		}
-
-		/// The cob shell cut level at VillageKit.CutShare of its height, for a tier another stands on: its wall's profile (VillageGraphs'
-		/// WallProfile, batter 1.3) up to the cut, closed by a chord back to its foot, so it is still a solid ring, its top edge where
-		/// the floor slab above it lies
-		private static GraphBuilder.NodeRef CutShell(GraphBuilder b, GraphBuilder.NodeRef footprint, Color colour)
-		{
-			const float batter = 1.3f;
-			// (the profile's point at the cut, between its second and third)
-			float share = VillageKit.CutShare, inset = Mathf.Lerp(0.04f, 0.30f, (share - 0.17f) / (0.62f - 0.17f));
-			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform")
-				.From(VillageGraphs.Text(b, $"0,0,0; 0.04,0.17,0; {inset:0.####},{share:0.####},0; 0,0,0"), "Curve", "Geometry")
-				.Set("Scale", new Vector3(batter, VillageKit.ShellHeight, 1)).Label("Wall profile, cut");
-			GraphBuilder.NodeRef walls = b.Node("Building/Inset Sweep").From(footprint, "Curve", "Footprint").From(profile, "Geometry", "Profile");
-			return b.Node("Mesh/Set Material").From(VillageGraphs.Paint(b, walls, "Mesh", colour), "Geometry", "Geometry").Set("Material Index", VillageGraphs.StuccoSlot)
-				.Label("Cut shell");
-		}
-
-		/// A floor slab the shell's footprint, VillageKit.FloorDepth deep, its top at y = 0: laid under a tier standing on another, its
-		/// edge the upper tier's foot, so the joint is closed and the overhang has an underside
-		private static GraphBuilder.NodeRef Floor(GraphBuilder b, GraphBuilder.NodeRef footprint, Color colour)
-		{
-			GraphBuilder.NodeRef fill = b.Node("Curve/Fill Curve").From(footprint, "Curve", "Curve");
-			GraphBuilder.NodeRef slab = b.Node("Geometry/Transform").From(VillageGraphs.Slab(b, fill, "Mesh", VillageKit.FloorDepth, colour), "Geometry", "Geometry")
-				.Set("Translation", new Vector3(0, -VillageKit.FloorDepth, 0));
-			return b.Node("Mesh/Set Material").From(slab, "Geometry", "Geometry").Set("Material Index", VillageGraphs.StuccoSlot).Label("Floor slab");
+			b.Output(made, part == "Stone Plinth" || VillageKit.TowerPart.ContainsKey(part) ? "Mesh" : "Geometry");
 		}
 
 		/// The house's foot: field stone round the footprint, from a metre below the ground to its top
