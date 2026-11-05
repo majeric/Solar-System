@@ -49,6 +49,9 @@ namespace Heliopause.GeometryNodes
 		/// A parapet's height over the deck, and how far a deck's surface stands over its slab (m)
 		public const float ParapetHeight = 1.1f, SurfaceLift = 0.04f;
 
+		/// The most a tied arch's straight may turn from the way at its ends (degrees): a crossing curving more takes a girder
+		public const float TiedArchTurn = 8;
+
 		public struct Spec
 		{
 			public Style style;
@@ -65,10 +68,20 @@ namespace Heliopause.GeometryNodes
 
 			public Color surface, edge, stone;
 			public bool colliders;
+
+			/// The way's centreline from end to end in the frame (the curve's points), which the bridge follows on plan; null: straight along z
+			public Vector3[] path;
 		}
 
 		public static Geometry Build(Spec s)
 		{
+			// (Majeric, 2026-11-05: "Bridge should be able to follow a path and curve": built straight, then laid along the way)
+			Bend bend = s.part == Part.Bridge || s.part == Part.GirderSpan ? Bend.Along(s.path, s.span) : null;
+			float clear = s.span - 2 * AbutmentLength;
+			if (bend != null && s.part == Part.Bridge && s.style == Style.TiedArch && bend.Turn(-clear / 2, clear / 2) > TiedArchTurn)
+			{
+				s.style = Style.Girder;
+			}
 			RuinWriter w = new RuinWriter(s.colliders);
 			switch (s.part)
 			{
@@ -85,7 +98,40 @@ namespace Heliopause.GeometryNodes
 					Whole(w, s);
 					break;
 			}
-			return w.Geometry();
+			Geometry g = w.Geometry();
+			bend?.Lay(g, s.part == Part.Bridge ? Straights(s) : null);
+			return g;
+		}
+
+		/// Where a bridge runs straight between, end to end: A each arch between its piers, C its arch over the middle (each on the
+		/// chord of the way's curve there, as real bridges on a curve are); null: B, which follows the curve throughout
+		private static float[] Straights(Spec s)
+		{
+			if (s.style == Style.Girder)
+			{
+				return null;
+			}
+			float half = s.span / 2, clear = s.span - 2 * AbutmentLength;
+			List<float> at = new List<float> { -half, -clear / 2 };
+			if (s.style == Style.StoneArch)
+			{
+				ArchLayout(s, out int n, out float each);
+				for (int k = 1; k < n; k++)
+				{
+					at.Add(-clear / 2 + k * (each + PierThickness) - PierThickness / 2);
+				}
+			}
+			at.Add(clear / 2);
+			at.Add(half);
+			return at.ToArray();
+		}
+
+		/// A's arches: how many, and how far each spans between its piers
+		private static void ArchLayout(Spec s, out int n, out float each)
+		{
+			float clear = s.span - 2 * AbutmentLength;
+			n = Mathf.Max(1, Mathf.CeilToInt(clear / LongestArch));
+			each = (clear - (n - 1) * PierThickness) / n;
 		}
 
 		private static void Whole(RuinWriter w, Spec s)
@@ -166,8 +212,8 @@ namespace Heliopause.GeometryNodes
 		private static void Arches(RuinWriter w, Spec s)
 		{
 			float clear = s.span - 2 * AbutmentLength;
-			int n = Mathf.Max(1, Mathf.CeilToInt(clear / LongestArch));
-			float each = (clear - (n - 1) * PierThickness) / n, spring = -s.water - 0.3f, ring = 0.45f, outer = Outer(s);
+			ArchLayout(s, out int n, out float each);
+			float spring = -s.water - 0.3f, ring = 0.45f, outer = Outer(s);
 			for (int k = 0; k < n; k++)
 			{
 				float centre = -clear / 2 + each / 2 + k * (each + PierThickness);
@@ -415,10 +461,141 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 		}
+
+		/// The way's curve on plan, measured along its length, onto which a bridge built straight along z is laid: each point goes to the
+		/// way's point as far along, out across the way by its x, its height kept. Knots along the deck set where it runs and which way is
+		/// across; between two both are interpolated, so a stretch whose knots share one across is laid straight and whole, as an arch is.
+		/// Beyond the ends (the wing walls) it carries on along the end's direction
+		private sealed class Bend
+		{
+			/// How far apart the knots of a bridge following the curve throughout stand (m), as the deck's own steps
+			private const float Step = 1;
+
+			private readonly Vector3[] points;
+			private readonly float[] along;
+			private readonly float span, scale;
+			private readonly List<float> knotZ = new List<float>();
+			private readonly List<Vector3> knotAt = new List<Vector3>(), knotAcross = new List<Vector3>();
+
+			private Bend(Vector3[] path, float span)
+			{
+				this.span = span;
+				points = new Vector3[path.Length];
+				along = new float[path.Length];
+				for (int i = 0; i < path.Length; i++)
+				{
+					points[i] = new Vector3(path[i].x, 0, path[i].z);
+					along[i] = i == 0 ? 0 : along[i - 1] + (points[i] - points[i - 1]).magnitude;
+				}
+				scale = along[^1] > 1e-3f ? along[^1] / span : 1;
+			}
+
+			/// The bend along a path of two points or more; null: none to follow
+			public static Bend Along(Vector3[] path, float span) => path != null && path.Length >= 2 && span > 0 ? new Bend(path, span) : null;
+
+			/// The way's point on plan as far along as the deck's z
+			public Vector3 At(float z)
+			{
+				float d = Mathf.Clamp((z + span / 2) * scale, 0, along[^1]);
+				int i = 1;
+				while (i < along.Length - 1 && along[i] < d)
+				{
+					i++;
+				}
+				float t = along[i] > along[i - 1] ? (d - along[i - 1]) / (along[i] - along[i - 1]) : 0;
+				return Vector3.Lerp(points[i - 1], points[i], t);
+			}
+
+			/// The way's direction on plan there, over a metre and a half of it
+			public Vector3 Forward(float z)
+			{
+				Vector3 d = At(Mathf.Min(span / 2, z + 0.75f)) - At(Mathf.Max(-span / 2, z - 0.75f));
+				return d.sqrMagnitude > 1e-8f ? d.normalized : Vector3.forward;
+			}
+
+			/// How far a straight from z0 to z1 turns from the way at either end (degrees)
+			public float Turn(float z0, float z1)
+			{
+				Vector3 chord = At(z1) - At(z0);
+				return Mathf.Max(Vector3.Angle(chord, Forward(z0)), Vector3.Angle(chord, Forward(z1)));
+			}
+
+			private static Vector3 Across(Vector3 forward) => new Vector3(forward.z, 0, -forward.x).normalized;
+
+			private void Knot(float z, Vector3 across)
+			{
+				knotZ.Add(z);
+				knotAt.Add(At(z));
+				knotAcross.Add(across);
+			}
+
+			/// Lays the geometry along the way: straight between each pair of the straights (z, end to end), or following the curve
+			/// throughout (null); its colliders go whole, turned with the way at their centres
+			public void Lay(Geometry g, float[] straights)
+			{
+				if (straights == null)
+				{
+					int n = Mathf.Max(1, Mathf.CeilToInt(span / Step));
+					for (int i = 0; i <= n; i++)
+					{
+						float z = Mathf.Lerp(-span / 2, span / 2, i / (float)n);
+						Knot(z, Across(Forward(z)));
+					}
+				}
+				else
+				{
+					for (int k = 0; k + 1 < straights.Length; k++)
+					{
+						Vector3 across = Across(At(straights[k + 1]) - At(straights[k]));
+						Knot(straights[k], across);
+						Knot(straights[k + 1], across);
+					}
+				}
+				if (g.Mesh != null)
+				{
+					for (int i = 0; i < g.Mesh.Positions.Count; i++)
+					{
+						g.Mesh.Positions[i] = Laid(g.Mesh.Positions[i], out _);
+					}
+				}
+				foreach (IColliderData collider in g.Colliders)
+				{
+					if (collider is BoxColliderData box)
+					{
+						box.Centre = Laid(box.Centre, out Vector3 across);
+						box.Rotation = Quaternion.FromToRotation(Vector3.right, across) * box.Rotation;
+					}
+				}
+			}
+
+			private Vector3 Laid(Vector3 p, out Vector3 across)
+			{
+				int last = knotZ.Count - 1;
+				Vector3 at;
+				if (p.z <= knotZ[0] || p.z >= knotZ[last])
+				{
+					int end = p.z <= knotZ[0] ? 0 : last;
+					across = knotAcross[end];
+					at = knotAt[end] + new Vector3(-across.z, 0, across.x) * (p.z - knotZ[end]);
+				}
+				else
+				{
+					int k = 1;
+					while (k < last && knotZ[k] < p.z)
+					{
+						k++;
+					}
+					float t = knotZ[k] > knotZ[k - 1] ? (p.z - knotZ[k - 1]) / (knotZ[k] - knotZ[k - 1]) : 1;
+					at = Vector3.Lerp(knotAt[k - 1], knotAt[k], t);
+					across = Vector3.Lerp(knotAcross[k - 1], knotAcross[k], t).normalized;
+				}
+				return at + across * p.x + Vector3.up * p.y;
+			}
+		}
 	}
 
-	/// A bridge from the kit (BridgeKit): its curve's ends set its span and the deck's height at each end; the way's look and the
-	/// province's stone come in as colours
+	/// A bridge from the kit (BridgeKit): it follows its curve on plan, its span the curve's length and its deck's height at each end the
+	/// curve's there; the way's look and the province's stone come in as colours
 	[GeoNode("World/Bridge")]
 	public class BridgeNode : GeoNode
 	{
@@ -441,17 +618,23 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			Geometry curve = ctx.Geometry("Curve");
-			Vector3 start = new Vector3(0, 0, -6), end = new Vector3(0, 0, 6);
-			if (curve != null && curve.Curves != null && curve.Curves.SplineCount > 0)
+			Vector3[] path = { new Vector3(0, 0, -6), new Vector3(0, 0, 6) };
+			if (curve != null && curve.Curves != null && curve.Curves.SplineCount > 0 && curve.Curves.SplineSize[0] >= 2)
 			{
-				int count = curve.Curves.SplineSize[0];
-				if (count >= 2)
+				path = new Vector3[curve.Curves.SplineSize[0]];
+				for (int i = 0; i < path.Length; i++)
 				{
-					start = curve.Curves.Point(0, 0);
-					end = curve.Curves.Point(0, count - 1);
+					path[i] = curve.Curves.Point(0, i);
 				}
 			}
-			float span = Mathf.Max(4, new Vector2(end.x - start.x, end.z - start.z).magnitude);
+			// (its span along the way on plan, which the deck follows)
+			float length = 0;
+			for (int i = 1; i < path.Length; i++)
+			{
+				length += new Vector2(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z).magnitude;
+			}
+			Vector3 start = path[0], end = path[^1];
+			float span = Mathf.Max(4, length);
 			BridgeKit.Spec spec = new BridgeKit.Spec
 			{
 				style = (BridgeKit.Style)Mathf.Clamp(ctx.Int("Style"), 0, 2),
@@ -460,7 +643,7 @@ namespace Heliopause.GeometryNodes
 				width = Mathf.Max(1, ctx.Float("Width")), verge = Mathf.Max(0, ctx.Float("Verge")),
 				water = Mathf.Max(0.3f, ctx.Float("Water")), bed = Mathf.Max(0.6f, ctx.Float("Bed")),
 				surface = ctx.Color("Surface"), edge = ctx.Color("Edge"), stone = ctx.Color("Stone"),
-				colliders = ctx.Bool("Colliders"),
+				colliders = ctx.Bool("Colliders"), path = path,
 			};
 			ctx.Set("Mesh", BridgeKit.Build(spec));
 		}

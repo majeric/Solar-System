@@ -807,6 +807,20 @@ River walks and woodland paths as built (2026-11-05):
   its Girder Span, Pier and Abutment parts for rail), laid by `LayoutEdges` over every lane and town way crossing water
   (`LayoutEdges.BridgeStyle` holds the table). Today's spans: lanes and footpaths to 16 m, town streets to 16 m, so the
   world shows A and C; B appears on rail. Unseen in play.
+
+  **Bridges follow the way** (Majeric, 2026-11-05: "Bridge should be able to follow a path and curve"). A bridge is not a straight
+  piece dropped at a crossing: its deck follows the way's own centreline from its socket, curves and grade included, as the strips
+  do, and its parapets, planters and railings follow the deck. The kit builds each bridge straight and lays it along the way
+  (`BridgeKit.Bend`): every point goes to the way's point as far along, out across by its offset, its height kept.
+
+  | Style | On a curve |
+  |---|---|
+  | A, stone arches | Curved on plan as real multi-arch bridges are: each arch on its own short straight between its piers, the straights on the curve's chords, kinked at the piers |
+  | B, white girder | A curved deck on piers, following the curve throughout (knots a metre apart); the railway's spans on curves the same |
+  | C, white tied arch | The arch stays in its plane over a straight middle stretch; the abutments' ends follow the way. If that straight would turn more than 8 degrees from the way at its ends (`BridgeKit.TiedArchTurn`), the crossing curves too tightly for C and takes B |
+
+  Colliders go whole, turned with the way at their centres. Piers and springings stand where the straight bridge puts them, laid
+  along the curve; keeping them off the river channel by the claim rules is still to do for path bridges.
 - **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
   keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
   apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.
