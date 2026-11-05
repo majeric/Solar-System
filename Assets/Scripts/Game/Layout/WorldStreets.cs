@@ -550,6 +550,68 @@ namespace Layout
 					}
 				}
 			}
+			// A walk the other way's claim cut back ends just short of it, often by a bridge's end on the bank: carried on to the way
+			// and joined there, a T, as a way's end is to a walk above, rather than stopping at the way's verge (2026-11-05: in the
+			// renders a walk ran up to a stone bridge's end and stopped)
+			ends.Clear();
+			foreach (StreetPath path in paths)
+			{
+				foreach (Vector3 at in new[] { path.a, path.b })
+				{
+					ends[EndKey(at)] = ends.TryGetValue(EndKey(at), out int n) ? n + 1 : 1;
+				}
+			}
+			count = paths.Count;
+			for (int w = 0; w < count; w++)
+			{
+				if (paths[w].kind != PathKind.RiverWalk)
+				{
+					continue;
+				}
+				foreach (bool atA in new[] { true, false })
+				{
+					StreetPath walk = paths[w];
+					Vector3 end = atA ? walk.a : walk.b;
+					if (ends[EndKey(end)] != 1)
+					{
+						continue;
+					}
+					int nearest = -1;
+					float best = float.MaxValue, along = 0;
+					for (int o = 0; o < paths.Count; o++)
+					{
+						if (paths[o].kind == PathKind.RiverWalk)
+						{
+							continue;
+						}
+						Vector2 a = surface.ToLocal(end, paths[o].a), b = surface.ToLocal(end, paths[o].b);
+						float d = ClaimRules.Distance(Vector2.zero, a, b, out float s);
+						// (as far as the way's claim cut the walk back: its half and verge, the walk's, and a metre)
+						float reach = paths[o].width / 2 + ClaimRules.TownVerge + RiverWalkWidth / 2 + ClaimRules.TownVerge + 1;
+						if (d < reach && d < best && s > SplitLeast && s < 1 - SplitLeast)
+						{
+							best = d;
+							nearest = o;
+							along = s;
+						}
+					}
+					if (nearest < 0)
+					{
+						continue;
+					}
+					StreetPath way = paths[nearest];
+					float wayLength = Vector3.Distance(way.a, way.b);
+					bool onA = along * wayLength < SnapReach, onB = (1 - along) * wayLength < SnapReach;
+					Vector3 at = onA ? way.a : onB ? way.b : Vector3.Lerp(way.a, way.b, along);
+					paths[w] = new StreetPath { kind = walk.kind, a = atA ? at : walk.a, b = atA ? walk.b : at, width = walk.width };
+					if (!onA && !onB)
+					{
+						paths[nearest] = new StreetPath { kind = way.kind, a = way.a, b = at, width = way.width };
+						paths.Add(new StreetPath { kind = way.kind, a = at, b = way.b, width = way.width });
+					}
+					ends[EndKey(at)] = ends.TryGetValue(EndKey(at), out int had) ? had + 2 : 2;
+				}
+			}
 		}
 
 		/// How near a river walk a way's lone end is carried on to join it (m), and how near one of the walk's own bends a meeting

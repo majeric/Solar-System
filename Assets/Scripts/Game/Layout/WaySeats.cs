@@ -282,7 +282,50 @@ namespace Layout
 					}
 				}
 			}
+			OnApproaches(seats);
 			return new WaySeats(seats.ToArray());
+		}
+
+		/// A way's seat or a junction's lying on a crossing's approach takes the approach's level there, so a walk on its raised
+		/// bank and the junction where it meets the street come up or down the approach's ramp with it, rather than the ground
+		/// stepping between their two levels
+		private static void OnApproaches(List<WaySeat> seats)
+		{
+			List<WaySeat> approaches = new List<WaySeat>();
+			foreach (WaySeat seat in seats)
+			{
+				if (seat.firm && seat.flatOn == Vector3.zero && seat.a != seat.b)
+				{
+					approaches.Add(seat);
+				}
+			}
+			float On(Vector3 p, float level)
+			{
+				float nearest = float.MaxValue;
+				foreach (WaySeat approach in approaches)
+				{
+					Vector3 ab = approach.b - approach.a;
+					float t = Mathf.Clamp01(Vector3.Dot(p - approach.a, ab) / ab.sqrMagnitude);
+					float distance = (approach.a + ab * t - p).magnitude;
+					if (distance <= approach.half + Blend && distance < nearest)
+					{
+						nearest = distance;
+						level = Mathf.Lerp(approach.levelA, approach.levelB, t);
+					}
+				}
+				return level;
+			}
+			for (int i = 0; i < seats.Count; i++)
+			{
+				WaySeat seat = seats[i];
+				if (seat.firm)
+				{
+					continue;
+				}
+				seat.levelA = On(seat.a, seat.levelA);
+				seat.levelB = On(seat.b, seat.levelB);
+				seats[i] = seat;
+			}
 		}
 
 		/// The ground a join tile stands on (docs/world-plan.md, "Paths and where they meet"), level on its plane, blending outward, over everything else

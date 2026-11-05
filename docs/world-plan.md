@@ -779,8 +779,15 @@ River walks and woodland paths as built (2026-11-05):
   skew bridge, its deck straight along the way and cut back to the junctions at the banks (`WorldStreets.Bridged`,
   `LayoutEdges.BridgeRun`); river walks stand 3 m back from the river's claim; a walk meeting a street, or a cut-back
   street's end within 5 m of a walk, makes one node there, moved onto the walk's own bend within 4 m, and a stub of street
-  between the walk and the water goes. Still open: where a walk's raised bank meets a street's bridge approach at another
-  level, the ground steps between their seats (`WaySeats`).
+  between the walk and the water goes. Fixed 2026-11-05: a walk's or a junction's seat lying on a crossing's approach takes
+  the approach's level there (`WaySeats.OnApproaches`), so the walk's raised bank ramps with the approach instead of stepping;
+  a walk the other way's claim cut back, ending within that claim's reach of the way (its half, both verges, the walk's half
+  and a metre), is carried on to it and joined at a node, a T (`WorldStreets.Cross`, its third pass); and a town bridge keeps
+  3.5 m of straight way onto it from a junction where the banks give room (`LayoutEdges.BridgeClear`), clear of its
+  abutment's wing walls, else the least 1.2 m. A bridge's deck meets its approach at the path's own level by construction:
+  its ends take the laid ground the strips lie on (`tops`). At the longest stone bridge (edge path, cell 10144) a walk had
+  stopped at the bridge's end post; it now meets the path 3.5 m short of the bridge. 297 cells' edges changed, baselines retaken
+  (layout checksums baseline-walkjoins, plan checksum baseline).
 - **Bridges (2026-11-05, Majeric: "I think we need bridge models"):** a bridge is a join tile like the rest: one kit of
   shared parts, mixed, scaled and turned, for every crossing of water. The parts: abutments in the province's stone that
   meet the bank and the approach with no step, a deck in the joining way's look (its socket: paving and kerb, flags, lane

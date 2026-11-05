@@ -1063,15 +1063,20 @@ namespace Layout
 					// ends, on the banks): cut back to the junctions' patches, as long as it still spans the water
 					// (a town's street bridges a river at a skew, as town bridges do: its deck runs straight along the street)
 					float square = meeting.river ? WorldStreets.BridgeSine : plan.squareSine;
-					if (meeting.river && meeting.trueSine >= square && (gapStart <= way.trimA || gapEnd >= total - way.trimB))
+					if (meeting.river && meeting.trueSine >= square && (gapStart < way.trimA + BridgeClear || gapEnd > total - way.trimB - BridgeClear))
 					{
 						float middle = Vector2.Dot(surface.ToLocal(aWorld, plan.ToWorld(meeting.centre)), surface.ToLocal(aWorld, bWorld).normalized);
 						float water = meeting.width / 2 / Mathf.Max(meeting.trueSine, 0.1f) + BridgeBank;
-						float start = Mathf.Max(gapStart, way.trimA + BridgeRun), end = Mathf.Min(gapEnd, total - way.trimB - BridgeRun);
-						if (middle - start >= water && end - middle >= water)
+						// (clear of the junction's corners by the abutment's wing walls where the banks give room, else the least run)
+						foreach (float run in new[] { BridgeClear, BridgeRun })
 						{
-							gapStart = start;
-							gapEnd = end;
+							float start = Mathf.Max(gapStart, way.trimA + run), end = Mathf.Min(gapEnd, total - way.trimB - run);
+							if (middle - start >= water && end - middle >= water)
+							{
+								gapStart = start;
+								gapEnd = end;
+								break;
+							}
 						}
 					}
 					// Skewed, or reaching the way's end with no straight run onto it: the way stops short each side
@@ -1913,6 +1918,11 @@ namespace Layout
 		/// laid, and a bridge with no way onto it is left out), and reaches this far past
 		/// the water either side at least (m)
 		private const float BridgeRun = 1.2f, BridgeBank = 1;
+
+		/// The straight way a town bridge keeps onto it where the banks give room (m): its abutment's wing walls reach 2.2 m back
+		/// and a metre out (BridgeKit.Abutment), so a way joining at the junction on the bank meets the street, not the bridge's
+		/// end post (2026-11-05: in the renders an edge path ran up to a stone bridge's end and stopped)
+		private const float BridgeClear = 3.5f;
 
 		/// A patch's outline cut into triangles (indices into it) by clipping ears. A fan from the node left holes where part of the
 		/// outline was out of the node's view, round a skewed meeting's long corners (Majeric, 2026-11-05: a green hole in the
