@@ -86,7 +86,7 @@ namespace Layout
 		private CitySkyline skyline;
 
 		/// A bore is swept this many of the plan's points at a time (about 80 m), a mesh or two with few lamps on each
-		private const int BoreRunPoints = 8;
+		public const int BoreRunPoints = 8;
 
 		/// A kit part's graph, the town's or the village's
 		private static string PartGraph(int part, bool village) => village ? Heliopause.GeometryNodes.VillageKit.Graph(part) : Heliopause.GeometryNodes.TownKit.Parts[part].Graph;
@@ -153,7 +153,7 @@ namespace Layout
 		private GameObject lastRun;
 		private GeometryGraph viaductDeck;
 		private GeometryGraph pier, tallPier, pierHead;
-		private const int TrackRunPoints = 6;
+		public const int TrackRunPoints = 6;
 
 		/// Where a lane crosses a river or a railway's cutting it leaves the ground for a lane bridge, humped a little in
 		/// the middle (this share of its length, at most a metre and a half) and on a pier where it stands high over a long
@@ -1445,22 +1445,8 @@ namespace Layout
 						yield return making.Current;
 					}
 					part.Restart();
-					foreach ((int p, int point) in piers)
-					{
-						if (p < deckFirst || p > deckLast)
-						{
-							continue;
-						}
-						RailPier kind = RailPiers.At(point, railPoints[p].magnitude - points[from + p].magnitude);
-						if (kind == RailPier.Column)
-						{
-							Pier(holder.transform, railPoints, p, points[from + p], $"Pier {p + 1} of {what}");
-						}
-						else if (kind == RailPier.Tower)
-						{
-							Tower(holder.transform, railPoints, p, points[from + p], $"Tower {p + 1} of {what}");
-						}
-					}
+					// (moved off the ways, rivers and other railways: LayoutEdges.Piers)
+					Piers(holder.transform, prepared.plan, railPoints, directionArray, points, from, piers, deckFirst, deckLast, what);
 				}
 				Spent(3);
 				yield return null;
@@ -2246,7 +2232,7 @@ namespace Layout
 
 
 		/// How many plan points the stretch of viaduct round a point has (the plan leaving the ground alone)
-		private static int Stretch(float[] editHeight, int at)
+		public static int Stretch(float[] editHeight, int at)
 		{
 			int first = at, last = at;
 			while (first > 0 && float.IsNaN(editHeight[first - 1]))
@@ -2329,7 +2315,7 @@ namespace Layout
 		}
 
 		/// A stretch of viaduct this many plan points long or shorter stands on no piers
-		private const int ShortSpan = 3;
+		public const int ShortSpan = 3;
 
 		/// The pier's template, made the first time a pier is wanted
 		private IEnumerator PierTemplate(GameObject holder)
