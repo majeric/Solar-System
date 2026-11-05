@@ -43,6 +43,22 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | `docs/test-plan.md` | Nothing restored; tests only with Majeric's OK |
 | `docs/water-strategy.html` | Status not stated |
 
+## In flight (2026-11-04; replace as work moves)
+
+Who is doing what, so work survives a context switch. Each session's latest report is the detail; the to-do list
+holds what waits for Majeric's look (`test-*` items).
+
+| Work | Session | State and next step |
+|---|---|---|
+| Rail and river crossings | trains | Majeric chose C (raise the line with culvert or bridge; trough aqueduct where it can't) and allowed one 3-minute play capture for renders. Building |
+| Paths plan and join tiles | landscaping | Plan section written; Majeric: streets paved with a stone kerb, fords for footpaths and lanes. Next: step 1 (sockets and looks, T 20 gap, bridge-end streak), step 2 (all provinces). `world-tiles.md` can be deleted |
+| City 8 (Saltmere) | landscaping | Roles, A/B/C towers, manifold stacking, planting all built, unseen in play. Majeric has notes, not yet given |
+| Planting for towns and countryside | landscaping | Held until the join tiles are done; uses `PlantPalette` |
+| Clean power in meadows (`meadow-energy`) | — | Held until the settlements are built (Majeric's order); recipe in commit `9c6088d` |
+| Old code | fair-weather | Deleted (`8d99fd98`, `d85034bd`). Kept and open: the old rail beds (RailBeds, `HumbleAbodePlan.json`), HumbleAbode's old streamers behind test sites, WildScatter in the Planet Workshop |
+| Dropping the Terraces land use | — | To-do `no-land-terraces`; paddy and tea stay |
+| Cell design plan questions | Majeric | Shore use, Kerr seeding for all woods, farms' family, icebergs |
+
 ## Constraints (decided; see source)
 
 - One builder and one set of streamers for both worlds (shared-builder-plan, 2026-11-01).
