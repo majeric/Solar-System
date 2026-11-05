@@ -8,9 +8,10 @@ namespace Layout
 	public partial class LayoutEdges
 	{
 		/// The piers under a viaduct run's deck (its points from deckFirst to deckLast): the run's plan points, their
-		/// directions and ground, and the spacing's piers as (run point, plan point)
+		/// directions and ground, and the spacing's piers as (run point, plan point); none on a river bridge's points (skip),
+		/// which the bridge kit carries (LayoutEdges.RailBridges)
 		private void Piers(Transform holder, CellPlan plan, Vector3[] railPoints, Vector3[] directions, Vector3[] ground, int from, List<(int at, int point)> piers, int deckFirst,
-			int deckLast, string what)
+			int deckLast, string what, bool[] skip = null)
 		{
 			if (piers.Count == 0)
 			{
@@ -22,7 +23,7 @@ namespace Layout
 			List<(int point, RailPier kind)> wanted = new List<(int, RailPier)>();
 			foreach ((int p, int point) in piers)
 			{
-				RailPier kind = p < deckFirst || p > deckLast ? RailPier.None : RailPiers.At(point, railPoints[p].magnitude - ground[from + p].magnitude);
+				RailPier kind = p < deckFirst || p > deckLast || skip != null && skip[p] ? RailPier.None : RailPiers.At(point, railPoints[p].magnitude - ground[from + p].magnitude);
 				if (kind != RailPier.None)
 				{
 					wanted.Add((point - (piece?.firstPoint ?? 0), kind));

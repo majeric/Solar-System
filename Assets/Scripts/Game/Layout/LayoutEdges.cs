@@ -329,6 +329,7 @@ namespace Layout
 			bore = FeatureGraph("World/Rail/Rail Bore");
 			portalGraph = FeatureGraph("World/Rail/Rail Hill Portal");
 			LoadCrossingGraphs();
+			LoadRailBridgeGraphs();
 			foreach (float radius in new float[] { 190, 300 })
 			{
 				foreach (int side in new[] { -1, 1 })
@@ -1472,6 +1473,9 @@ namespace Layout
 			// radius, then scaled to the body's space, as the ground's own points are)
 			float bodyRadius = body.radius;
 			float bodyScale = host.Scale;
+			// (the river bridges' points, kept off the viaduct's deck and built from the bridge kit: LayoutEdges.RailBridges)
+			Dictionary<CellSpot, RailBridgeParts> railBridges = new Dictionary<CellSpot, RailBridgeParts>();
+			Dictionary<(CellPiece, int), (Vector3 rail, Vector3 ground)> railSeen = new Dictionary<(CellPiece, int), (Vector3, Vector3)>();
 			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<(int at, int point)> piers) in prepared.rails)
 			{
 				Vector3[] railPoints = new Vector3[count];
@@ -1479,6 +1483,8 @@ namespace Layout
 				{
 					railPoints[i] = directionArray[from + i] * ((1 + railHeights[i] / bodyRadius) * bodyScale);
 				}
+				bool[] onBridge = OnRailBridges(prepared.plan, railPoints, points, directionArray, from, count, railBridges, railSeen);
+				bool bridged = structure && System.Array.IndexOf(onBridge, true) >= 0;
 				GeometryGraph graph = bored ? bore : structure ? viaductDeck : track;
 				if (!graph)
 				{
@@ -1490,10 +1496,12 @@ namespace Layout
 				Vector3[] deckPoints = railPoints;
 				int deckFirst = 0, deckLast = count - 1;
 				List<Vector3[]> approaches = new List<Vector3[]>();
-				if (structure && track)
+				if (structure && track && !bridged)
 				{
 					DeckEnds(railPoints, points, from, out deckPoints, out deckFirst, out deckLast, approaches);
 				}
+				// On a river bridge the deck is drawn only where the run carries on past it, the bridge's own girder and track over the rest
+				List<Vector3[]> decks = bridged ? OffBridge(railPoints, onBridge) : new List<Vector3[]> { deckPoints };
 				foreach (Vector3[] approach in approaches)
 				{
 					IEnumerator laying = Run(holder.transform, track, EdgeKind.None, approach, 0, approach.Length, $"{what} Approach");
@@ -1504,12 +1512,15 @@ namespace Layout
 						part.Restart();
 					}
 				}
-				IEnumerator run = Run(holder.transform, graph, EdgeKind.None, deckPoints, 0, deckPoints.Length, what, materials: bored ? boreMaterials : null, appear: !bored);
-				while (run.MoveNext())
+				foreach (Vector3[] laid in decks)
 				{
-					Spent(3);
-					yield return run.Current;
-					part.Restart();
+					IEnumerator run = Run(holder.transform, graph, EdgeKind.None, laid, 0, laid.Length, what, materials: bored ? boreMaterials : null, appear: !bored);
+					while (run.MoveNext())
+					{
+						Spent(3);
+						yield return run.Current;
+						part.Restart();
+					}
 				}
 				if (bored && lastRun)
 				{
@@ -1529,10 +1540,18 @@ namespace Layout
 					}
 					part.Restart();
 					// (moved off the ways, rivers and other railways: LayoutEdges.Piers)
-					Piers(holder.transform, prepared.plan, railPoints, directionArray, points, from, piers, deckFirst, deckLast, what);
+					Piers(holder.transform, prepared.plan, railPoints, directionArray, points, from, piers, deckFirst, deckLast, what, onBridge);
 				}
 				Spent(3);
 				yield return null;
+				part.Restart();
+			}
+			// The river bridges whose middle this cell holds, from the bridge kit
+			IEnumerator bridging = RailBridges(holder, prepared.plan, railBridges, railSeen, bodyScale);
+			while (bridging.MoveNext())
+			{
+				Spent(3);
+				yield return bridging.Current;
 				part.Restart();
 			}
 			// The tunnels' portals this cell stands them in, level on the line at their faces
