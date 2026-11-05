@@ -22,7 +22,7 @@ namespace Layout
 	/// triangle's plane a few centimetres above, so it can never cross the ground (Majeric, 2026-10-27). Each cell lays
 	/// only what lies over its own ground, its neighbours' strips included, so it is built once however the fine cells
 	/// round it change
-	public class LayoutEdges : MonoBehaviour
+	public partial class LayoutEdges : MonoBehaviour
 	{
 		/// Set false to leave the edges unbuilt
 		public static bool Enabled = true;
@@ -303,6 +303,7 @@ namespace Layout
 			pierHead = FeatureGraph("World/Rail/Rail Pier Head");
 			bore = FeatureGraph("World/Rail/Rail Bore");
 			portalGraph = FeatureGraph("World/Rail/Rail Hill Portal");
+			LoadCrossingGraphs();
 			foreach (float radius in new float[] { 190, 300 })
 			{
 				foreach (int side in new[] { -1, 1 })
@@ -1498,6 +1499,14 @@ namespace Layout
 				Turnout(holder.transform, prepared.plan, turnout, turnoutName, bodyRadius, bodyScale);
 				Spent(3);
 				yield return null;
+				part.Restart();
+			}
+			// Where the railway crosses a river on a bank or in a cutting: the culvert or the trough (a bridge is the viaduct above)
+			lastStep = $"cell {cell}, river crossings";
+			IEnumerator crossings = RiverCrossings(holder, prepared.plan, bodyRadius, bodyScale);
+			while (crossings.MoveNext())
+			{
+				yield return crossings.Current;
 				part.Restart();
 			}
 			// The join tiles this cell stands: drawn in batches, with their colliders where they have any

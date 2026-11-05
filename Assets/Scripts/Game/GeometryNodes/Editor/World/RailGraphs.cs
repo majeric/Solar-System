@@ -25,7 +25,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static readonly string[] Names =
 		{
 			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Tall Pier", "Rail Pier Head", "Rail Bore", "Rail Hill Portal", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
-			"Lane Bridge", "Rail Level Crossing",
+			"Lane Bridge", "Rail Level Crossing", "Rail Block", "Rail Block Dark",
 		};
 
 		public const int GlassSlot = 3, LampSlot = 4, CyanSlot = 5;
@@ -40,6 +40,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static readonly Color SeaGlass = new(0.36f, 0.64f, 0.88f, 0.30f);
 		public static readonly Color Floor = new(0.70f, 0.71f, 0.70f);
 		public static readonly Color LampWhite = new(1f, 0.93f, 0.78f);
+		public static readonly Color Barrel = new(0.32f, 0.33f, 0.33f);
 
 		private static bool _save;
 		private static Dictionary<string, GeometryGraph> _made;
@@ -74,6 +75,8 @@ namespace Heliopause.GeometryNodes.Editor
 			Add("Rail Demo", DemoGraph);
 			Add("Lane Bridge", LaneBridgeGraph);
 			Add("Rail Level Crossing", LevelCrossingGraph);
+			Add("Rail Block", BlockGraph);
+			Add("Rail Block Dark", DarkBlockGraph);
 			if (save)
 			{
 				AssetDatabase.SaveAssets();
@@ -293,6 +296,12 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// One pier: twin columns a metre high hanging from the deck's underside (the origin), a copy of it scaled to
 		/// reach the ground
+		/// A metre cube of concrete standing on its corner at the origin, and one of the shadowed concrete inside a culvert: a
+		/// river crossing's headwalls, wing walls and trough are copies of these stretched to size (LayoutEdges.RiverCrossings)
+		private static void BlockGraph(GraphBuilder b) => b.Output(Slot(b, BoxAt(b, Vector3.one, Vector3.one / 2, Concrete).Label("Block"), Plain), "Geometry");
+
+		private static void DarkBlockGraph(GraphBuilder b) => b.Output(Slot(b, BoxAt(b, Vector3.one, Vector3.one / 2, Barrel).Label("Block"), Plain), "Geometry");
+
 		private static void PierGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Pier Columns", PierColumns), Plain), "Geometry");
 
 		/// A tall viaduct's tower (Layout.RailPiers): three white tiers a metre tall in all, hanging from the deck's underside
