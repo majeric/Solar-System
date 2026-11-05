@@ -26,6 +26,9 @@ namespace Layout
 
 		/// Lanes, streets, paths and their junctions and crossings
 		Way = 128,
+
+		/// A railway's structures standing on the ground: a viaduct's piers (RailPierSpots), an overhead line's mast footings
+		RailStructure = 256,
 	}
 
 	/// One row of the rule table: what a kind of claim keeps off its core (the strip's width, the spot, the cell) and off
@@ -49,6 +52,10 @@ namespace Layout
 	{
 		public ClaimRule[] rows;
 
+		/// The occupants the rows were written knowing (none: a table from before this was kept, which knew those up to Way):
+		/// for an occupant added since, every row takes the default's say
+		public Occupant known;
+
 		/// A town way's planted verge either side (m), its margin (as LayoutEdges lays them)
 		public const float TownVerge = 1;
 
@@ -58,10 +65,18 @@ namespace Layout
 		[System.NonSerialized] private Occupant[] lookup;
 
 		private const Occupant All = Occupant.Plant | Occupant.BankPlant | Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Prop | Occupant.Border;
+
+		/// What an old table knew, and what one written now knows
+		private const Occupant KnownBefore = All | Occupant.Way;
+		public const Occupant KnownNow = KnownBefore | Occupant.RailStructure;
+
+		/// A railway's structures keep off ways, join tiles, rivers' channels and plots (Majeric, 2026-11-05: "You need to check if
+		/// tressel pilots intersect paths")
+		private const Occupant Rail = Occupant.RailStructure;
 		private const Occupant Water = Occupant.Plant | Occupant.Tree | Occupant.Building | Occupant.Prop | Occupant.Border;
 		private const Occupant Kept = Occupant.Tree | Occupant.Building | Occupant.Border;
 
-		public static ClaimRules Default => new ClaimRules { rows = DefaultRows() };
+		public static ClaimRules Default => new ClaimRules { rows = DefaultRows(), known = KnownNow };
 
 		/// The rows as built: paths, crossings and railways keep everything off; water keeps off what can't stand in it
 		/// (bank plants and stones welcome); banks and margins keep off buildings and borders; hedges, walls and fences keep
@@ -72,7 +87,7 @@ namespace Layout
 		{
 			return new[]
 			{
-				Row(ClaimKind.River, Water, Occupant.Building | Occupant.Border),
+				Row(ClaimKind.River, Water | Rail, Occupant.Building | Occupant.Border),
 				Row(ClaimKind.MainLine, All, Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
 				Row(ClaimKind.BranchLine, All, Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
 				Row(ClaimKind.Settlement, Occupant.None),
@@ -83,20 +98,20 @@ namespace Layout
 				Row(ClaimKind.GradeCrossing, All),
 				Row(ClaimKind.Confluence, Water),
 				Row(ClaimKind.Junction, All),
-				Row(ClaimKind.Lane, All),
+				Row(ClaimKind.Lane, All | Rail),
 				Row(ClaimKind.Hedge, Occupant.Tree | Occupant.Building),
 				Row(ClaimKind.Wall, Occupant.Tree | Occupant.Building),
 				Row(ClaimKind.Fence, Occupant.Tree | Occupant.Building),
-				Row(ClaimKind.LaneCrossing, All, All),
+				Row(ClaimKind.LaneCrossing, All | Rail, All),
 				Row(ClaimKind.Station, Occupant.Tree | Occupant.Rock),
 				Row(ClaimKind.Spring, Water),
-				Row(ClaimKind.TownPath, All, Occupant.BankPlant | Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
-				Row(ClaimKind.Plot, Occupant.Plant | Occupant.BankPlant | Occupant.Tree | Occupant.Rock),
+				Row(ClaimKind.TownPath, All | Rail, Occupant.BankPlant | Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
+				Row(ClaimKind.Plot, Occupant.Plant | Occupant.BankPlant | Occupant.Tree | Occupant.Rock | Rail),
 				Row(ClaimKind.ElevatorSite, All | Occupant.Way),
 				Row(ClaimKind.LandingPad, All | Occupant.Way),
 				Row(ClaimKind.RailPortal, All | Occupant.Way),
-				Row(ClaimKind.JoinTile, All),
-				Row(ClaimKind.Spine, All | Occupant.Way, Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
+				Row(ClaimKind.JoinTile, All | Rail),
+				Row(ClaimKind.Spine, All | Occupant.Way | Rail, Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Border),
 			};
 		}
 
@@ -123,15 +138,19 @@ namespace Layout
 				kinds = Mathf.Max(kinds, (int)kind + 1);
 			}
 			Occupant[] table = new Occupant[kinds * 2];
-			foreach (ClaimRule[] set in new[] { DefaultRows(), rows ?? new ClaimRule[0] })
+			foreach (ClaimRule row in DefaultRows())
 			{
-				foreach (ClaimRule row in set)
+				table[(int)row.kind * 2] = row.core;
+				table[(int)row.kind * 2 + 1] = row.margin;
+			}
+			// This table's rows over the defaults, for the occupants it knew
+			Occupant knew = known == Occupant.None ? KnownBefore : known;
+			foreach (ClaimRule row in rows ?? new ClaimRule[0])
+			{
+				if ((int)row.kind < kinds)
 				{
-					if ((int)row.kind < kinds)
-					{
-						table[(int)row.kind * 2] = row.core;
-						table[(int)row.kind * 2 + 1] = row.margin;
-					}
+					table[(int)row.kind * 2] = row.core & knew | table[(int)row.kind * 2] & ~knew;
+					table[(int)row.kind * 2 + 1] = row.margin & knew | table[(int)row.kind * 2 + 1] & ~knew;
 				}
 			}
 			return table;
@@ -154,7 +173,7 @@ namespace Layout
 		/// Where the game reads a planet's rules (beside its cell plans)
 		public static string PathFor(string body) => GameAssets.Data($"Assets/Generated/Layout/{body} Claim Rules.json");
 
-		public void Save(string body) => System.IO.File.WriteAllText(PathFor(body), JsonUtility.ToJson(new ClaimRules { rows = Complete() }, true));
+		public void Save(string body) => System.IO.File.WriteAllText(PathFor(body), JsonUtility.ToJson(new ClaimRules { rows = Complete(), known = KnownNow }, true));
 
 		/// A planet's rules as last written by the World Layout window, or the defaults
 		public static ClaimRules Load(string body)

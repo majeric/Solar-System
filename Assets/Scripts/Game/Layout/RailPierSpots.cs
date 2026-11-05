@@ -7,8 +7,9 @@ namespace Layout
 	/// spacing puts them every RailPiers.ColumnEvery or TowerEvery plan points; ways, rivers and other railways are
 	/// exclusive zones (Majeric, 2026-10-30), so a pier whose footprint, with a clearance, stands on one moves by rule:
 	/// to the nearest clear point along the line, else it's left out and the span over the way is longer, as a viaduct's
-	/// over a road is. Only where that would leave a span longer than two spacings does it stay, counted. What a way
-	/// is comes from the cell plan's own claims (ClaimRules.Allows), so it follows the paths as they change
+	/// over a road is. Only where that would leave a span longer than LongestSpan spacings does it stay, counted. Whether
+	/// a spot is free is the claim rules' answer for Occupant.RailStructure (ClaimRules.Allows, the join tiles with it), so it
+	/// follows the paths as they change
 	public static class RailPierSpots
 	{
 		/// What a pier stands on
@@ -19,6 +20,9 @@ namespace Layout
 			Way = 1,
 			River = 2,
 			Railway = 4,
+
+			/// Another claim keeping a railway's structures off: a plot
+			Other = 8,
 		}
 
 		/// How far a pier keeps from what it mustn't stand on (m)
@@ -27,8 +31,8 @@ namespace Layout
 		/// Half a pier's footprint across the line and along it (m: RailGraphs' pier columns and a tower's foot tier)
 		private static readonly Vector2 ColumnHalf = new Vector2(2.8f, 0.9f), TowerHalf = new Vector2(3.7f, 2.4f);
 
-		/// The claims that are ways (lanes, streets and paths, their junctions and crossings, the join tiles, the ring's
-		/// spine), and the rivers' channels (not their banks, where a bridge's piers stand)
+		/// For the counts only, which kind of claim it was: the ways (lanes, streets and paths, their junctions and crossings,
+		/// the join tiles, the ring's spine), and the rivers' channels
 		private static readonly ClaimRules Ways = Rules(ClaimKind.Lane, ClaimKind.TownPath, ClaimKind.LaneCrossing, ClaimKind.JoinTile, ClaimKind.Spine);
 		private static readonly ClaimRules Rivers = Rules(ClaimKind.River);
 
@@ -36,7 +40,7 @@ namespace Layout
 		public class Tally
 		{
 			public int Wanted, Moved, Dropped;
-			public readonly int[] Before = new int[3], After = new int[3];
+			public readonly int[] Before = new int[4], After = new int[4];
 			public readonly List<int> Unresolved = new List<int>();
 			public readonly List<(int cell, Hit hit)> Examples = new List<(int, Hit)>();
 		}
@@ -64,19 +68,25 @@ namespace Layout
 			Vector2 along = (own.points[Mathf.Min(i0 + 1, n - 1)] - own.points[Mathf.Max(i0 - 1, 0)]).normalized;
 			Vector2 across = new Vector2(-along.y, along.x);
 			Vector2 half = (kind == RailPier.Tower ? TowerHalf : ColumnHalf) + Vector2.one * Clearance;
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
 			Hit hit = Hit.None;
 			for (int i = 0; i <= 6; i++)
 			{
 				for (int j = 0; j <= 2; j++)
 				{
 					Vector2 p = at + across * Mathf.Lerp(-half.x, half.x, i / 6f) + along * Mathf.Lerp(-half.y, half.y, j / 2f);
-					hit |= Under(plan, p) | (OnRailway(plan, own, p) ? Hit.Railway : Hit.None);
+					if (!rules.Allows(plan, p, Occupant.RailStructure))
+					{
+						Hit under = Under(plan, p);
+						hit |= under != Hit.None ? under : Hit.Other;
+					}
+					hit |= OnRailway(plan, own, p) ? Hit.Railway : Hit.None;
 				}
 			}
 			return hit;
 		}
 
-		/// Whether a point of a cell lies on a way or in a river's channel
+		/// Whether a point of a cell lies on a way or in a river's channel, for the counts and the sketch
 		public static Hit Under(CellPlan plan, Vector2 p) =>
 			(Ways.Allows(plan, p, Occupant.Building) ? Hit.None : Hit.Way) | (Rivers.Allows(plan, p, Occupant.Building) ? Hit.None : Hit.River);
 
@@ -187,7 +197,7 @@ namespace Layout
 				return;
 			}
 			int[] counts = before ? tally.Before : tally.After;
-			for (int k = 0; k < 3; k++)
+			for (int k = 0; k < 4; k++)
 			{
 				counts[k] += ((int)hit & (1 << k)) != 0 ? 1 : 0;
 			}

@@ -44,8 +44,8 @@ namespace Layout
 			}
 			string examples = string.Join(", ", tally.Examples.ConvertAll(e => $"{e.cell} ({e.hit})"));
 			string unresolved = tally.Unresolved.Count > 0 ? $"; left standing where leaving them out would span too far, in cells {string.Join(" ", tally.Unresolved)}" : "";
-			return $"{body}: {tally.Wanted} viaduct piers; standing on a way {tally.Before[0]}, a river's channel {tally.Before[1]}, another railway {tally.Before[2]} (for example {examples}); " +
-				$"by rule {tally.Moved} moved along the line and {tally.Dropped} left out for a longer span; still on a way {tally.After[0]}, a river {tally.After[1]}, a railway {tally.After[2]}{unresolved}. " +
+			return $"{body}: {tally.Wanted} viaduct piers; standing on a way {tally.Before[0]}, a river's channel {tally.Before[1]}, another railway {tally.Before[2]}, a plot {tally.Before[3]} (for example {examples}); " +
+				$"by rule {tally.Moved} moved along the line and {tally.Dropped} left out for a longer span; still on a way {tally.After[0]}, a river {tally.After[1]}, a railway {tally.After[2]}, a plot {tally.After[3]}{unresolved}. " +
 				$"Lane bridges long enough for a pier in the river: {laneBridges}";
 		}
 

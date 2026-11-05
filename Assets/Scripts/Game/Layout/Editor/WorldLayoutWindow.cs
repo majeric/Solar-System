@@ -1336,7 +1336,7 @@ namespace Layout
 			}
 			settings.claimRules ??= ClaimRules.Default;
 			ClaimRule[] rows = settings.claimRules.Complete();
-			Occupant[] columns = { Occupant.Plant, Occupant.BankPlant, Occupant.Tree, Occupant.Rock, Occupant.Building, Occupant.Prop, Occupant.Border, Occupant.Way };
+			Occupant[] columns = { Occupant.Plant, Occupant.BankPlant, Occupant.Tree, Occupant.Rock, Occupant.Building, Occupant.Prop, Occupant.Border, Occupant.Way, Occupant.RailStructure };
 			string[] headings = { "Plant", "Bank", "Tree", "Rock", "Build", "Prop", "Border", "Way" };
 			EditorGUILayout.Space();
 			EditorGUILayout.LabelField("What each claim keeps off its ground (ticked: kept off)", EditorStyles.boldLabel);
@@ -1392,7 +1392,7 @@ namespace Layout
 			}
 			Apply();
 			Undo.RecordObject(settings, "Claim rules");
-			settings.claimRules = reset ? ClaimRules.Default : new ClaimRules { rows = rows };
+			settings.claimRules = reset ? ClaimRules.Default : new ClaimRules { rows = rows, known = ClaimRules.KnownNow };
 			EditorUtility.SetDirty(settings);
 			AssetDatabase.SaveAssetIfDirty(settings);
 			layout.Update();
