@@ -63,6 +63,12 @@ namespace Layout
 		/// An ease is as short as bends no tighter than it may, from ShortestEase up to LongestEase, in steps (m)
 		private const float ShortestEase = 6, LongestEase = 60, EaseStep = 2;
 
+		/// Set false to leave the towns' junctions as their paved patches, as before Majeric's "A" (for comparing what it changed)
+		public static bool Towns = true;
+
+		/// A town's way may ease over less: its blocks are short, and its ways mostly meet nearly square already (m)
+		private const float ShortestTownEase = 2;
+
 		/// How tight an ease may bend (m): the first where there's room, and with room for none the join stays a patch. A way
 		/// must arrive square, but it mustn't look wiggly
 		private static readonly float[] Bends = { 30, 22, 16 };
@@ -87,6 +93,12 @@ namespace Layout
 
 		/// The province setting that means all of them (TileSettings.Province)
 		public const int Everywhere = -2;
+
+		/// A plot cut back off a town's tile keeps at least this much of itself and this many m², or goes
+		private const float KeptShare = 0.35f, SmallestPlot = 40;
+
+		/// How far past a way's ease and its verges its plots are cut back (m): the ease bulges a little off the line it is cut along
+		private const float EaseMargin = 0.5f;
 
 		private enum ItemKind
 		{
@@ -152,6 +164,12 @@ namespace Layout
 			public readonly List<DeadEnd> deadEnds = new List<DeadEnd>();
 			public bool lostA, lostB, gone;
 			public (float start, float end)[] refused = new (float, float)[0];
+
+			/// A town's way (a street, edge path, park path or terrace path): its kind, and every plan's copy of it, flipped where
+			/// that copy runs from b to a
+			public bool town;
+			public PathKind kind;
+			public readonly List<(CellPath path, bool flipped)> copies = new List<(CellPath, bool)>();
 		}
 
 		private readonly List<CellPlan> plans;
@@ -247,7 +265,57 @@ namespace Layout
 				way.nodeB = NodeOf(cornerB, way, false, cornerA);
 				ways.Add(way);
 			}
+			// The towns' ways too, each once by its two nodes with every plan's copy of it (Majeric, 2026-11-05: town junctions
+			// take tiles, "A")
+			Dictionary<(Vector3Int, Vector3Int), Way> townWays = new Dictionary<(Vector3Int, Vector3Int), Way>();
+			for (int c = 0; c < plans.Count && Towns; c++)
+			{
+				CellPlan plan = plans[c];
+				foreach (CellPath path in plan.paths)
+				{
+					Vector3 a = plan.ToWorld(path.a), b = plan.ToWorld(path.b);
+					Vector3Int keyA = CellPackBaker.NodeKey(a, plans), keyB = CellPackBaker.NodeKey(b, plans);
+					if (keyA == keyB)
+					{
+						continue;
+					}
+					if (townWays.TryGetValue((keyA, keyB), out Way known) || townWays.TryGetValue((keyB, keyA), out known))
+					{
+						known.copies.Add((path, CellPackBaker.NodeKey(known.a, plans) != keyA));
+						continue;
+					}
+					Way way = new Way { cell = c, k = -1, town = true, kind = path.kind, a = a, b = b };
+					way.total = Junctions.Distance(cells.Surface, a, b);
+					way.copies.Add((path, false));
+					way.nodeA = TownNodeOf(a, way, true);
+					way.nodeB = TownNodeOf(b, way, false);
+					townWays[(keyA, keyB)] = way;
+					ways.Add(way);
+				}
+			}
 		}
+
+		private Node TownNodeOf(Vector3 at, Way way, bool atA)
+		{
+			Vector3Int key = CellPackBaker.NodeKey(at, plans);
+			if (!nodes.TryGetValue(key, out Node node))
+			{
+				Vector3 onBase = cells.Surface.At(cells.Surface.Foot(at), cells.Surface.Level(plans[0].seed));
+				nodes[key] = node = new Node { corner = -1, key = key, at = onBase, region = plans[cells.CellAt(onBase)].region };
+			}
+			node.town = true;
+			node.arms.Add((way, atA));
+			return node;
+		}
+
+		/// A way's socket kind, for its arm of a tile
+		private static SocketKind SocketOf(Way way) => !way.town ? SocketKind.Lane : way.kind switch
+		{
+			PathKind.Street => SocketKind.Street,
+			PathKind.Edge => SocketKind.EdgePath,
+			PathKind.Park => SocketKind.ParkPath,
+			_ => SocketKind.TownPath,
+		};
 
 		private Node NodeOf(int corner, Way way, bool atA, int other)
 		{
@@ -268,7 +336,7 @@ namespace Layout
 			foreach (Way way in ways)
 			{
 				CellPlan plan = plans[way.cell];
-				if (!Mine(plan.region))
+				if (!Mine(plan.region) || way.town)
 				{
 					continue;
 				}
@@ -375,11 +443,11 @@ namespace Layout
 
 		/// How long a lane's ease must be to reach a socket apothem from the middle of what it stands on, the lane's line
 		/// running through that middle: cosine, how squarely the socket faces along the line
-		private static float Ease(float apothem, float cosine, int tight)
+		private static float Ease(float apothem, float cosine, int tight, float shortest = ShortestEase)
 		{
 			float sine = Mathf.Sqrt(Mathf.Max(0, 1 - cosine * cosine));
 			Vector2 line = new Vector2(Mathf.Abs(cosine), sine), socket = Vector2.right * apothem;
-			float ease = ShortestEase;
+			float ease = shortest;
 			while (ease < LongestEase && Junctions.EaseBend(line * (apothem + ease), -line, socket, Vector2.right) < Bends[tight])
 			{
 				ease += EaseStep;
@@ -437,9 +505,8 @@ namespace Layout
 			node.tile = null;
 			node.arrivals.Clear();
 			node.why = null;
-			if (!Mine(node.region) || node.town)
+			if (!Mine(node.region) || !Towns && node.town)
 			{
-				node.why = node.town ? "town" : null;
 				return;
 			}
 			List<(Way way, bool atA)> arms = Arms(node);
@@ -505,11 +572,13 @@ namespace Layout
 			{
 				shortest = Mathf.Min(shortest, Room(way, atA));
 			}
+			// (a town's junctions take 20 m tiles: its blocks are short, and a 20 m tile's side still takes a street)
+			bool roomy = shortest >= LongArm && !node.town;
 			TileDefinition[] sizes = what switch
 			{
 				"Y" => new[] { TileKit.Wye20 },
-				"crossroads" => shortest >= LongArm ? new[] { TileKit.Crossroads40, TileKit.Crossroads20 } : new[] { TileKit.Crossroads20 },
-				_ => shortest >= LongArm ? new[] { TileKit.Junction40, TileKit.Junction20 } : new[] { TileKit.Junction20 },
+				"crossroads" => roomy ? new[] { TileKit.Crossroads40, TileKit.Crossroads20 } : new[] { TileKit.Crossroads20 },
+				_ => roomy ? new[] { TileKit.Junction40, TileKit.Junction20 } : new[] { TileKit.Junction20 },
 			};
 			foreach (TileDefinition tile in sizes)
 			{
@@ -519,7 +588,7 @@ namespace Layout
 				{
 					int side = sides[(i + rotate) % sides.Length];
 					Vector3 facing = Quaternion.AngleAxis(side * 45, up) * forward;
-					arrivals[i] = (round[i].way, side, Ease(apothem, Vector3.Dot(facing, round[i].d), node.tight));
+					arrivals[i] = (round[i].way, side, Ease(apothem, Vector3.Dot(facing, round[i].d), node.tight, round[i].way.town ? ShortestTownEase : ShortestEase));
 				}
 				if (tile.Size >= 40 && !System.Array.TrueForAll(arrivals, arrival => arrival.ease + apothem + PatchReach + Between <= shortest))
 				{
@@ -566,7 +635,7 @@ namespace Layout
 			float radius = tile.Shape.Radius;
 			if (!Clear(node.at, radius, node, null))
 			{
-				node.why = what + ", no room";
+				node.why = what + ", no room" + (node.town ? $" ({blockedBy})" : "");
 				return false;
 			}
 			if (!LevelOf(node.at, radius, plans[cells.CellAt(node.at)], out float level))
@@ -629,6 +698,9 @@ namespace Layout
 
 		/// Nothing else stands on a footprint: no river, railway, portal, turnout, reserved ground, plot, town way or other lane.
 		/// node: the node whose lanes may reach it; on: the way it stands on
+		/// What the last footprint Clear refused stood on, for the counts
+		private string blockedBy;
+
 		private bool Clear(Vector3 at, float radius, Node node, Way on)
 		{
 			foreach (int c in WorldGroundEdits.Reached(cells, at, at, radius))
@@ -651,6 +723,7 @@ namespace Layout
 						float half = piece.editHalf != null ? Mathf.Lerp(piece.editHalf[i] + piece.editSides[i], piece.editHalf[i + 1] + piece.editSides[i + 1], along) : Mathf.Lerp(piece.widths[i], piece.widths[i + 1], along) / 2;
 						if (distance < half + radius)
 						{
+							blockedBy = "the river or railway";
 							return false;
 						}
 					}
@@ -660,6 +733,7 @@ namespace Layout
 					bool held = rules.Excludes(spot.kind, false, Occupant.Way) || spot.kind == ClaimKind.Landmark || spot.kind == ClaimKind.AncientSite;
 					if (held && (spot.centre - local).magnitude < spot.radius + radius)
 					{
+						blockedBy = "a held spot";
 						return false;
 					}
 				}
@@ -667,6 +741,7 @@ namespace Layout
 				{
 					if ((portal.centre - local).magnitude < portal.radius + radius)
 					{
+						blockedBy = "a portal";
 						return false;
 					}
 				}
@@ -674,27 +749,36 @@ namespace Layout
 				{
 					if ((turnout.centre - local).magnitude < 15 + radius)
 					{
+						blockedBy = "a turnout";
 						return false;
 					}
 				}
-				foreach (CellPlot plot in plan.plots)
+				// (a town's plots give way to its junction's tile: Splay)
+				foreach (CellPlot plot in node != null && node.town ? new List<CellPlot>() : plan.plots)
 				{
 					foreach (Vector2 corner in plot.corners)
 					{
 						if ((corner - local).magnitude < radius)
 						{
+							blockedBy = "a plot";
 							return false;
 						}
 					}
 					if (WorldStreets.Inside(plot.corners, local))
 					{
+						blockedBy = "a plot";
 						return false;
 					}
 				}
 				foreach (CellPath path in plan.paths)
 				{
+					if (Touches(node, plan.ToWorld(path.a)) || Touches(node, plan.ToWorld(path.b)))
+					{
+						continue;
+					}
 					if (ClaimRules.Distance(local, path.a, path.b, out float _) < path.width / 2 + ClaimRules.TownVerge + radius)
 					{
+						blockedBy = "a town way";
 						return false;
 					}
 				}
@@ -712,6 +796,7 @@ namespace Layout
 					}
 					if (ClaimRules.Distance(local, a, b, out float _) < laneWidth / 2 + radius)
 					{
+						blockedBy = "another lane";
 						return false;
 					}
 				}
@@ -929,12 +1014,25 @@ namespace Layout
 		// ------------------------------------------------------------------------------------------------------------
 		// The result
 
-		private void Add(TilePicks picks, TileDefinition tile, Vector3 at, Vector3 forward, float level, float ease, float depth = 0)
+		private void Add(TilePicks picks, TileDefinition tile, Vector3 at, Vector3 forward, float level, float ease, float depth = 0, int arms = 0)
 		{
 			picks.Tiles.Add(new CellTile
 			{
-				kind = (byte)System.Array.IndexOf(TileKit.All, tile), at = at, forward = forward, level = level, clear = tile.Shape.Radius + ease * 0.6f, depth = depth,
+				kind = (byte)System.Array.IndexOf(TileKit.All, tile), at = at, forward = forward, level = level, clear = tile.Shape.Radius + ease * 0.6f, depth = depth, arms = arms,
 			});
+		}
+
+		/// The ways a node's tile meets, by side (Socket.PackArms); nought where all are lanes, the tile's own sockets
+		private static int ArmsOf(Node node)
+		{
+			SocketKind?[] sides = new SocketKind?[TileShape.Sides];
+			bool town = false;
+			foreach (KeyValuePair<Way, (int side, float ease)> arrival in node.arrivals)
+			{
+				sides[arrival.Value.side] = SocketOf(arrival.Key);
+				town |= arrival.Key.town;
+			}
+			return town ? Socket.PackArms(sides) : 0;
 		}
 
 		private TilePicks Finish()
@@ -955,8 +1053,15 @@ namespace Layout
 					{
 						ease = Mathf.Max(ease, e);
 					}
-					Add(picks, node.tile, node.at, node.forward, node.level, ease);
-					picks.Count(node.region, node.tile.Name);
+					// (a town's tile claims its own footprint, its plots cut back to it)
+					Add(picks, node.tile, node.at, node.forward, node.level, node.town ? 0 : ease, 0, ArmsOf(node));
+					picks.Count(node.region, node.tile.Name + (node.town ? " (town)" : ""));
+					if (node.town)
+					{
+						picks.Count(node.region, "plots cut back", Splay(node, out int gone));
+						picks.Count(node.region, "plots gone", gone);
+						Unpave(node);
+					}
 				}
 				else if (node.why != null)
 				{
@@ -975,6 +1080,11 @@ namespace Layout
 				CellPlan plan = plans[way.cell];
 				if (!Mine(plan.region) && !Mine(way.nodeA.region) && !Mine(way.nodeB.region))
 				{
+					continue;
+				}
+				if (way.town)
+				{
+					TownEnds(way);
 					continue;
 				}
 				int region = plan.region;
@@ -1078,6 +1188,217 @@ namespace Layout
 			{
 				picks.Gaps.Add((way.cell, cut));
 			}
+		}
+
+		/// A town way's ends at tiles, in every plan's copy of it: its paving and verges stop short of the socket by the ease, and
+		/// it eases round from there onto the socket (LayoutEdges)
+		private void TownEnds(Way way)
+		{
+			foreach ((Node node, bool atA) in new[] { (way.nodeA, true), (way.nodeB, false) })
+			{
+				if (node.tile == null || !node.arrivals.TryGetValue(way, out (int side, float ease) arrival))
+				{
+					continue;
+				}
+				float trim = node.tile.Shape.Apothem + arrival.ease;
+				Vector3 up = cells.Surface.Up(node.at);
+				Vector3 facing = Quaternion.AngleAxis(arrival.side * 45, up) * node.forward;
+				Vector3 socket = cells.Surface.At(cells.Surface.Foot(node.at + facing * node.tile.Shape.Apothem), cells.Surface.Level(node.at));
+				foreach ((CellPath path, bool flipped) in way.copies)
+				{
+					if (atA != flipped)
+					{
+						path.trimA = trim;
+						path.vergeA = new Vector2(trim, trim);
+						path.hasA = true;
+						path.socketA = socket;
+						path.facingA = facing;
+					}
+					else
+					{
+						path.trimB = trim;
+						path.vergeB = new Vector2(trim, trim);
+						path.hasB = true;
+						path.socketB = socket;
+						path.facingB = facing;
+					}
+				}
+			}
+		}
+
+		/// The plans the tile at a node reaches, with its octagon in the node's frame
+		private (HashSet<int> reached, Vector2[] octagon) Footprint(Node node)
+		{
+			TileShape shape = node.tile.Shape;
+			Vector3 up = cells.Surface.Up(node.at);
+			Vector2[] octagon = new Vector2[TileShape.Sides];
+			for (int i = 0; i < octagon.Length; i++)
+			{
+				Vector3 corner = node.at + Quaternion.AngleAxis(i * 45 + 22.5f, up) * node.forward * shape.Radius;
+				octagon[i] = cells.Surface.ToLocal(node.at, corner);
+			}
+			return (WorldGroundEdits.Reached(cells, node.at, node.at, shape.Radius + 1), octagon);
+		}
+
+		/// A town's junction tile takes the paved patch's place
+		private void Unpave(Node node)
+		{
+			foreach (int c in Footprint(node).reached)
+			{
+				plans[c].junctions.RemoveAll(j => j.paved && CellPackBaker.NodeKey(plans[c].ToWorld(j.points[0]), plans) == node.key);
+			}
+		}
+
+		/// The plots round a town's tile set back off its footprint with a corner splay, as a town keeps its junctions' corners
+		/// open (Majeric, 2026-11-05: "A"), and off each way's ease onto it, which bends the way a little off its old line: each
+		/// plot one reaches is cut along the side of it that leaves most of the plot, and one left too small goes (buildings
+		/// follow the plots). How many were cut, and how many went
+		private int Splay(Node node, out int gone)
+		{
+			(HashSet<int> _, Vector2[] octagon) = Footprint(node);
+			List<Vector2[]> taken = new List<Vector2[]> { octagon };
+			float reach = node.tile.Shape.Radius;
+			foreach (KeyValuePair<Way, (int side, float ease)> arrival in node.arrivals)
+			{
+				Way way = arrival.Key;
+				bool atA = way.nodeA == node;
+				float trim = node.tile.Shape.Apothem + arrival.Value.ease;
+				float half = (way.town ? way.copies[0].path.width / 2 + LayoutEdges.VergeWidth : Socket.Lane.HalfWidth) + EaseMargin;
+				Vector3 facing = Quaternion.AngleAxis(arrival.Value.side * 45, cells.Surface.Up(node.at)) * node.forward;
+				Vector2 socket = cells.Surface.ToLocal(node.at, node.at + facing * node.tile.Shape.Apothem);
+				Vector2 leaves = cells.Surface.ToLocal(node.at, Junctions.AtNode(cells.Surface, atA ? way.a : way.b, atA ? way.b : way.a, trim, 0));
+				Vector2 along = (leaves - socket).normalized, across = new Vector2(-along.y, along.x) * half;
+				taken.Add(new[] { socket - across - along * EaseMargin, leaves - across + along * EaseMargin, leaves + across + along * EaseMargin, socket + across - along * EaseMargin });
+				reach = Mathf.Max(reach, trim + half);
+			}
+			int cut = 0;
+			gone = 0;
+			foreach (int c in WorldGroundEdits.Reached(cells, node.at, node.at, reach + 1))
+			{
+				CellPlan plan = plans[c];
+				for (int p = plan.plots.Count - 1; p >= 0; p--)
+				{
+					CellPlot plot = plan.plots[p];
+					Vector2[] local = new Vector2[plot.corners.Length];
+					for (int i = 0; i < local.Length; i++)
+					{
+						local[i] = cells.Surface.ToLocal(node.at, plan.ToWorld(plot.corners[i]));
+					}
+					float area = Area(new List<Vector2>(local));
+					Vector2[] kept = local;
+					foreach (Vector2[] shape in taken)
+					{
+						if (kept != null && Overlap(kept, shape))
+						{
+							kept = Off(kept, shape);
+						}
+					}
+					if (kept == local)
+					{
+						continue;
+					}
+					if (kept == null || Area(new List<Vector2>(kept)) < Mathf.Max(SmallestPlot, area * KeptShare))
+					{
+						plan.plots.RemoveAt(p);
+						gone++;
+						continue;
+					}
+					Vector2[] corners = new Vector2[kept.Length];
+					for (int i = 0; i < corners.Length; i++)
+					{
+						corners[i] = plan.ToLocal(cells.Surface.ToWorld(node.at, kept[i]));
+					}
+					plot.corners = corners;
+					cut++;
+				}
+			}
+			return cut;
+		}
+
+		/// A polygon cut back off a convex shape, along the side of the shape that leaves most of it; null if nothing's left
+		private static Vector2[] Off(Vector2[] polygon, Vector2[] shape)
+		{
+			Vector2 middle = Vector2.zero;
+			foreach (Vector2 corner in shape)
+			{
+				middle += corner / shape.Length;
+			}
+			List<Vector2> best = null;
+			float most = 0;
+			for (int s = 0; s < shape.Length; s++)
+			{
+				Vector2 from = shape[s], to = shape[(s + 1) % shape.Length];
+				Vector2 outward = new Vector2(to.y - from.y, from.x - to.x).normalized;
+				if (Vector2.Dot(outward, from - middle) < 0)
+				{
+					outward = -outward;
+				}
+				List<Vector2> kept = Beyond(polygon, from, outward);
+				float area = Area(kept);
+				if (area > most)
+				{
+					most = area;
+					best = kept;
+				}
+			}
+			return best != null && best.Count >= 3 ? best.ToArray() : null;
+		}
+
+		/// The part of a polygon on the outward side of a line (Sutherland and Hodgman's clip against one edge)
+		private static List<Vector2> Beyond(Vector2[] polygon, Vector2 on, Vector2 outward)
+		{
+			List<Vector2> kept = new List<Vector2>();
+			for (int i = 0; i < polygon.Length; i++)
+			{
+				Vector2 p = polygon[i], q = polygon[(i + 1) % polygon.Length];
+				float dp = Vector2.Dot(p - on, outward), dq = Vector2.Dot(q - on, outward);
+				if (dp >= 0)
+				{
+					kept.Add(p);
+				}
+				if (dp >= 0 != dq >= 0)
+				{
+					kept.Add(Vector2.Lerp(p, q, dp / (dp - dq)));
+				}
+			}
+			return kept;
+		}
+
+		private static float Area(List<Vector2> polygon)
+		{
+			float sum = 0;
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 p = polygon[i], q = polygon[(i + 1) % polygon.Count];
+				sum += p.x * q.y - q.x * p.y;
+			}
+			return Mathf.Abs(sum) / 2;
+		}
+
+		/// Whether two polygons overlap: a corner of either inside the other, or their edges crossing
+		private static bool Overlap(Vector2[] a, Vector2[] b)
+		{
+			if (System.Array.Exists(a, p => WorldStreets.Inside(b, p)) || System.Array.Exists(b, p => WorldStreets.Inside(a, p)))
+			{
+				return true;
+			}
+			for (int i = 0; i < a.Length; i++)
+			{
+				for (int j = 0; j < b.Length; j++)
+				{
+					if (Cross(a[i], a[(i + 1) % a.Length], b[j], b[(j + 1) % b.Length]))
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		private static bool Cross(Vector2 p1, Vector2 p2, Vector2 q1, Vector2 q2)
+		{
+			float Side(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+			return Side(p1, p2, q1) * Side(p1, p2, q2) < 0 && Side(q1, q2, p1) * Side(q1, q2, p2) < 0;
 		}
 
 		/// Sets where a cut's end meets a socket: atStart for the end of the way coming to the cut, otherwise for the way

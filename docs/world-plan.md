@@ -720,8 +720,22 @@ raise the bed to the causeway. Its depth is kept on the tile (`CellTile.depth`, 
 the other 28 small streams cross within about 25 m of a junction and stay today's small bridges. Footpath fords wait for
 town ways in the picker.
 
-Open (asked 2026-11-05): town junctions have no room for tiles today, plots reaching the paving at 757 of 798. A: set
-plots back with corner splays; B: town joins stay styled patches; C: a plate-only town tile where ways meet square.
+Decided (Majeric, 2026-11-05: "A"): **town junctions take tiles, and the plots give way with a corner splay.** Plots
+reached the paving at 757 of 798 town junctions, so only 38 had room for a 20 m tile. As real towns keep a junction's
+corners open, each plot the tile's octagon reaches is cut back along the octagon's side that leaves most of it, and one left
+too small goes. Corner plots shrink or go; buildings follow the plots. (Not chosen: B, town joins staying styled patches;
+C, a plate-only town tile where the ways already meet square.)
+
+Town tiles as built (2026-11-05): the picker gathers the towns' ways with the lanes, and a town junction takes a 20 m T, Y
+or crossroads, or a dead end, its arms in each way's look (`Socket.PackArms`) and its plate in the leading way's. A town way
+eases onto its socket over as little as 2 m (`CellPath.hasA`, its socket and facing, cell pack version 21) and its paved
+patch goes. Plots are cut back off the octagon and off each way's ease, which bends the way up to a couple of metres off
+its old line (`TilePicker.Splay`). Humble Abode: 405 town junctions (400 Y, 5 T, 4 crossroads) and 45 town dead ends;
+1,157 plots cut back, 14 gone. The pilots keep their buildings: city 8 183 (as before), town 27 157 (161), town 28 146
+(147), village 64 47 (50); none stands within a tile's reach. About half the town junctions are still patches: about
+160 stand too close to the next one for two tiles, 86 have another way too near, 84 a river or the railway, and about 220
+are too steep for a flat tile (a slope is the plan's risk "steep ground"). `TilePicker.Towns = false` leaves them as
+patches, for comparing.
 
 The trains session's choice where the railway meets a river (2026-11-04, option C): the line rises over it on a culvert or
 bridge where it can, and carries the river over in a trough aqueduct where it can't.

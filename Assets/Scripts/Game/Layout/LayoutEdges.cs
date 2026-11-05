@@ -1073,6 +1073,22 @@ namespace Layout
 					// (named for its way, so a street's is its kerb: StripColour)
 					Lines(start, end, new[] { side * half, side * (half + Verge) }, $"Verge {ways} of {name}|{key}#{(side > 0 ? "L" : "R")}");
 				}
+				// The last metres onto a join tile's socket at either end (TilePicker), the way and each verge eased round together,
+				// keyed by the socket's place, so every cell holding the way lays it once
+				foreach ((bool has, float s, Vector3 socket, Vector3 facing, bool forward) in new[]
+				{
+					(way.hasA, way.trimA, way.socketA, way.facingA, false), (way.hasB, total - way.trimB, way.socketB, way.facingB, true),
+				})
+				{
+					if (!has)
+					{
+						continue;
+					}
+					string at = PlaceKey(socket, socket);
+					WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { half, 0, -half }, $"{name} {ways}|{key}#e{at}");
+					WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { half, half + Verge }, $"Verge {ways} of {name}|{key}#e{at}L");
+					WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { -half, -(half + Verge) }, $"Verge {ways} of {name}|{key}#e{at}R");
+				}
 			}
 			// The patches where lanes meet, at the corners this cell owns: the corner, then the outline round it, laid as a
 			// fan from the corner

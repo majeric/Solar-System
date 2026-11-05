@@ -82,6 +82,12 @@ namespace Layout
 
 		/// Where its verges start at each end, the side to its left (looking from a to b) first, then its right
 		public Vector2 vergeA, vergeB;
+
+		/// Where a join tile takes it at each end (TilePicker): the tile's socket on the planet's base surface and which way it
+		/// faces; the way eases round from its trim onto it. False where it meets no tile there
+		public bool hasA, hasB;
+
+		public Vector3 socketA, facingA, socketB, facingB;
 	}
 
 	/// A patch where ways meet, in the cell's frame: the node, then its outline round it (anticlockwise), to be fanned
@@ -391,6 +397,18 @@ namespace Layout
 				writer.Write(path.vergeA.y);
 				writer.Write(path.vergeB.x);
 				writer.Write(path.vergeB.y);
+				writer.Write(path.hasA);
+				if (path.hasA)
+				{
+					WriteVector(writer, path.socketA);
+					WriteVector(writer, path.facingA);
+				}
+				writer.Write(path.hasB);
+				if (path.hasB)
+				{
+					WriteVector(writer, path.socketB);
+					WriteVector(writer, path.facingB);
+				}
 			}
 			writer.Write(plots.Count);
 			foreach (CellPlot plot in plots)
@@ -620,12 +638,28 @@ namespace Layout
 			int paths = reader.ReadInt32();
 			for (int i = 0; i < paths; i++)
 			{
-				plan.paths.Add(new CellPath
+				CellPath path = new CellPath
 				{
 					kind = (PathKind)reader.ReadByte(), a = new Vector2(reader.ReadSingle(), reader.ReadSingle()), b = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
 					width = reader.ReadSingle(), trimA = reader.ReadSingle(), trimB = reader.ReadSingle(), vergeA = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
 					vergeB = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
-				});
+				};
+				if (version >= CellPack.PathEndsFrom)
+				{
+					path.hasA = reader.ReadBoolean();
+					if (path.hasA)
+					{
+						path.socketA = ReadVector(reader);
+						path.facingA = ReadVector(reader);
+					}
+					path.hasB = reader.ReadBoolean();
+					if (path.hasB)
+					{
+						path.socketB = ReadVector(reader);
+						path.facingB = ReadVector(reader);
+					}
+				}
+				plan.paths.Add(path);
 			}
 			int plots = reader.ReadInt32();
 			for (int i = 0; i < plots; i++)
@@ -753,7 +787,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		public const int Version = 20;
+		public const int Version = 21;
 
 		/// The version that added a railway's two sides (CellPiece.editOver), and the last before it: Fair Weather's pack can
 		/// stand at that one until its own next bake
@@ -767,6 +801,10 @@ namespace Layout
 		/// The version that added a ford's depth (CellTile.depth); a pack before it has no fords
 		public const int DepthFrom = 20;
 		private const int LastWithoutDepth = 19;
+
+		/// The version that added a town way's join tiles at its ends (CellPath.hasA); a pack before it has none
+		public const int PathEndsFrom = 21;
+		private const int LastWithoutPathEnds = 20;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)
@@ -812,7 +850,7 @@ namespace Layout
 					throw new InvalidDataException("not a cell pack");
 				}
 				version = reader.ReadInt32();
-				if (version != Version && version != LastWithoutDepth && version != LastWithoutArms && version != LastOneSided)
+				if (version != Version && version != LastWithoutPathEnds && version != LastWithoutDepth && version != LastWithoutArms && version != LastOneSided)
 				{
 					throw new InvalidDataException($"cell pack version {version}, expected {Version}: write it again");
 				}
