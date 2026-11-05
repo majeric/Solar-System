@@ -302,6 +302,16 @@ railways truly cross (none on Humble Abode: crossings beside a shared station or
 its ground. Humble Abode: 172 river courses, 78 railway stretches, 59 bridges, 19 junctions, 43 confluences; 15
 stretches keep a curve tighter than their kind allows where the stray limit holds them near their path.
 
+**Where railways cross rivers, decided 2026-11-04** (Majeric: "the river needs some sort of diversion pipe or
+something"; chose "C: A, else B"). Every crossing had been the same 32-48 m gap, and where a line ran in a cutting at
+the river's level the "bridge" was a pit with the river at rail level. Now the track fitting gives each crossing a
+floor and a ceiling: a line rises over the river where its own grade lets it (a culvert for a stream of 5 m or less,
+the bank continuous over it and stopped square at its headwalls in the channel; a bridge for a wider river, its banks
+untouched under the deck), else passes under, the stream carried over the cutting in a trough (as at Roade Cutting,
+1838); deep enough, it is in a tunnel already. A crossing inside a node's level stretch raises the node a few metres,
+as a lake's rim does. Humble Abode: 31 culverts, 11 bridges, 2 troughs, 8 tunnels (`RailAlignment.RiverCrossings`,
+`NodeKind.Culvert` and `Aqueduct`, `LayoutEdges.RiverCrossings`).
+
 **How trains split and merge, built 2026-10-30** (`RailAlignment`; Majeric: "it splits at right angles and obviously
 trains can't make those kinds of turns"). Real railways: a line only ever leaves another along its direction, through a
 turnout, and then curves away; the frog is 1 in N (1:9 about 40 km/h on the diverging road, 1:12 about 60, 1:15 about
