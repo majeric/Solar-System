@@ -26,6 +26,35 @@ non-trivial fix or a new system, find how the real world and other games already
 pick one; show Majeric the options when the choice is big. And when work is split into layers or agents, visit
 where the slices meet and solve that seam on purpose, with one owner per place. See the `research-before-solving` skill.
 
+## Read the architecture index first
+
+`docs/ARCHITECTURE_INDEX.md` maps each subsystem to its code, its authoritative plan and its state.
+
+1. Before planning a substantial change, read the index.
+2. Before changing a subsystem, read the plan or doc the index names as its authority.
+3. Keep the decisions recorded there unless Majeric explicitly changes them; a better idea is a question for
+   Majeric, not a change.
+4. When a plan is created, completed or superseded, update its line in the index in the same piece of work.
+5. Before implementing, check the change against the subsystem's plans and the index's "Known conflicts"; name any
+   conflict to Majeric and wait for the call rather than picking a side.
+
+Every subagent brief names the index entries for its area.
+
+## Context and token efficiency
+
+Use Majeric's subscription limits efficiently, never at the cost of correctness, required verification or architectural
+consistency.
+
+1. Start from the architecture index (above) and read only the plans it links for the task.
+2. Search for the symbols and files you need before reading whole directories or large files.
+3. Reuse findings already verified in the session or recorded in the docs; don't investigate the same thing twice.
+4. Delegate selectively: a subagent for a focused, independent investigation that would otherwise fill the main
+   session's context, returning a concise summary. No unnecessary parallel agents. Models per "Working with other
+   agents" below.
+5. Keep responses under about 150 words by default: conclusions, decisions and blockers first; expand when asked.
+6. Before a major context reset, record active plans, decisions, progress and open issues in the right documents.
+7. Update existing documents rather than creating duplicates; keep indexes short and link to the detail.
+
 ## The most important rule: leave tools behind
 
 As you build new things, create the **skills** (`.claude/skills/`), **rules** (this file) and **tools** (`tools/`,
@@ -60,7 +89,8 @@ you add small, correct and up to date; fix it when it turns out wrong.
   planning progress." Deliver a small visible result, show it, let Majeric steer.
 - **Ask Majeric to test** when reproducing something yourself would be slow. A short, specific question ("which
   station? what did the prompt say?") often beats an hour of setup.
-- **Commit only after Majeric has looked** and is happy, and only when asked. Never push unless asked.
+- **Commits are free; ask before pushing** (Majeric, 2026-11-04). Commit checkpoints whenever useful, grouped by
+  subject; never push without asking Majeric first.
 - **Send screenshots** (SendUserFile) when a visible task is done.
 - **Fable (the big model) only for hard problems, and ask Majeric first.**
 - **Downloads need permission:** name the file, its source and size, and wait for a yes.
@@ -171,9 +201,8 @@ subcategory in the todo list associated with it's area."): each area has one par
   white curved terraces, planting on roofs and terraces, blue glass, cyan only for transit. The managed landscape
   below says the country is looked after; solarpunk is what stands in it. Hedges and stone walls in the landscape are
   wanted; what a BUILDING is made of is the open question (see the roof below).
-- **Humble Abode's setting: nothing is completely wild** (Majeric, 2026-10-22, replacing the old "rewilded, the
-  people left" premise: "Let go of the wild concept... I think it's continued to block my efforts in creating an
-  interesting and compelling procedurally generated environment. I want forests and trees and wild lands yes. I want
+- **Humble Abode's setting: nothing is completely wild** (Majeric, 2026-10-22: "Let go of the wild concept... I think it's continued to block my
+  efforts in creating an interesting and compelling procedurally generated environment. I want forests and trees and wild lands yes. I want
   cities and settlements. I want to look across the landscape and see that it's lived in"). He pointed at England as
   shorthand and then said plainly what he meant: "'English Landscape' is just a reference to the idea that nothing is
   completely wild. Even their forests look manicured. It's not about the English aesthetic." So the rule is

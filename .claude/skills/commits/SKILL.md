@@ -1,14 +1,14 @@
 ---
 name: commits
-description: Commit Heliopause's work the way Majeric wants - only when asked and after their look, grouped by subject, messages in the project's plain descriptive style, and nothing temporary committed. Use when Majeric says "commit".
+description: Commit Heliopause's work the way Majeric wants - freely, as checkpoints grouped by subject, messages in the project's plain descriptive style, nothing temporary committed, and never a push without asking. Use when committing or when Majeric says "commit".
 ---
 
 # Committing
 
 ## When
 
-Only when Majeric asks, and only work they've looked at and are happy with. Never push unless asked. Never amend or
-rewrite pushed history. Work is on the branch in use (e.g. `larger-solar-system`); the main branch is `Development`.
+Commits are free (Majeric, 2026-11-04): commit checkpoints whenever useful, without waiting for Majeric's look. Ask
+Majeric before every push. Never amend or rewrite pushed history. Work is on the branch in use (e.g. `larger-solar-system`); the main branch is `Development`.
 
 ## Grouping
 

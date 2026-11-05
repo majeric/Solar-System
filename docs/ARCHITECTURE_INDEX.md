@@ -1,0 +1,78 @@
+# Architecture index
+
+A map, not a spec: where each subsystem's plans, decisions and constraints live. Read it before planning a substantial
+change; read the linked authority before touching a subsystem. Update it when a plan starts, finishes or is superseded.
+Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visual-targets.md`. Work in progress:
+`docs/todo.json` (`python tools/todo.py`).
+
+## Subsystems
+
+| Subsystem | Code | Authority (read first) | State |
+|---|---|---|---|
+| World layout (both worlds' builder: cells, claims, ways, ground, settlements) | `Game/Layout` (+ `Layout/Editor` bakers) | `docs/world-plan.md` (Handover first), `docs/shared-builder-plan.md` | Live |
+| Settlements (layout, buildings) | `Layout/WorldSettlements`, `TownPlanner`, `CityPlanner`, `CityRoles`; kit in `Game/GeometryNodes/Nodes/World` | `docs/settlement-plan.html`, world-plan "Settlements" | Live; plan being steered |
+| Rail, ground patches, kit catalogue | `Game/World/Build/Rail`, `World/Ground`, `World/Kit` | world-plan | Live (in a folder also holding old code) |
+| Old world plan | `Game/World/Plan` (data types only: `WorldPlan.cs`, `PlanJson`, `GroundField`, `LayoutGeometry`) | `docs/world-builder.html` (historical) | Builders, `WorldStreamer`, `SettlementBuild3D` deleted 2026-11-05 (`d85034bd`). The data types stay: `RailBeds` still lays the old plan's rail beds on Humble Abode in play (`RailNetwork.Enabled`) from `Resources/World/HumbleAbodePlan.json`, and `RailLine` and `RailBeds` read `PlanRail` |
+| Humble Abode extras | `Game/HumbleAbode` (`OldSystems` flags) | skill `humble-abode-decoration` (largely pre-reset) | Streamers off but kept: `TestSites`' documented sites (`humble-abode-town`, `village-*`, `city-*`, `settlement-*`, `pad-*`, `ruin-*`), `PlanetWorkshop` and the elevator's pads (`LandingPads`) still use them; `LandUseMap` feeds `HumbleAbodeGround`. `WildScatter` isn't installed in play (`InstallOnLoad` false); only `PlanetWorkshop` installs it |
+| Fair Weather ring | `Game/FairWeather`, `Layout/Strip*` | shared-builder-plan (`docs/fair-weather/procedural-plan.md` historical) | Runs under Layout. Step 8's retirements are gone; what remains of the generator still feeds the ring: land use (peaks, lakes), terrain, the tram's networks and ways, parcels (`FairWeatherStructures`); `EcologyNode` holds `PrototypeBaker` for the plant library |
+| Geometry Nodes engine | `Scripts/GeometryNodes` (asmdef) | skill `geometry-nodes`, `docs/geometry-nodes/` | Live |
+| Game graphs and building kits | `Game/GeometryNodes` (asmdef) | `docs/landscape-elements.md`, visual-targets | Live |
+| Rendering (URP, camera split, lights) | `Game` root, `Game/Lighting`, `Celestial/Effects` | `docs/rendering-architecture-review.md`, `docs/urp-spike.md`; skills `shader-pitfalls`, `real-lighting` | Live |
+| Celestial bodies | `Celestial/*` | skill `solar-system-facts` | Live |
+| Frames and floating origin | `Game` root (`EndlessManager`, `Gravity`) | skill `frames-and-origin` | Live |
+| Ship, player, controllers | `Game/Ship`, `Game/Controllers`, `Game/Interactions` | skills `ship-model`, `character-animation`; `docs/ship-stations-assessment.md` (historical) | Live |
+| Navigation | `Game/Navigation` | skill `trajectory-predictor` | Live |
+| Multiplayer | `Game/Multiplayer` (FishNet) | `docs/multiplayer-physics-strategy.md`, `docs/architecture/hfsm-integration.md` | Live |
+| HUD and menus | `Game/UI` | skill `hud-ui`, `docs/hud-ux.html` (proposal, status unknown) | Live |
+| Services and singletons | `Game/World/GameWorld`, `Registry` | `docs/architecture/no-singletons.md` | Plan not started |
+| Debug, test sites, editor tools | `Game/Debug`, `Game/Editor`, `tools/` | skills `unity-editor-ops`, `bug-hunting`; `docs/test-plan.md` | Live; no automated tests exist (2026-10-31) |
+| Z-fighting detector | `MeshAnalysis` (asmdef) | `docs/z-fighting-detector.md` | Live |
+| Retired code | — | — | Deleted 2026-11-05 (`8d99fd98`), with `tools/perf-survey.py`; in git before that |
+
+## Active plans
+
+| Plan | Status (as written) |
+|---|---|
+| `docs/cell-design-plan.html` | Written 2026-11-04: what each cell type contains, decided vs proposed; 6 questions for Majeric |
+| `docs/settlement-plan.html` | City 8 built to it 2026-11-04; Majeric's notes pending; to fold into world-plan "Settlements" |
+| `docs/rendering-architecture-review.md` | Phase 0 measured; phase 1 (one draw path) next |
+| `docs/shared-builder-plan.md` | All 9 steps built 2026-11-01; ring not yet played (`test-shared-builder-ring`) |
+| `docs/world-plan.md` "Paths and where they meet" | One paths plan: path types, their looks (sockets) and join tiles; folded in `world-tiles.md` 2026-11-05; step 1 next; 4 questions open |
+| `docs/architecture/no-singletons.md` | Waits on the FindObject sweep |
+| `docs/architecture/hfsm-integration.md` | Package installed; decisions of 2026-10-29 |
+| `docs/test-plan.md` | Nothing restored; tests only with Majeric's OK |
+| `docs/water-strategy.html` | Status not stated |
+
+## Constraints (decided; see source)
+
+- One builder and one set of streamers for both worlds (shared-builder-plan, 2026-11-01).
+- Plan first: the builder never decides placement; a cell's type is what it contains; Voronoi cells are part of the look; every exclusion is a claim (world-plan, "Agreed so far", 2026-10-25).
+- Ground and paths as parallel facets, no painting (world-plan, 2026-10-27). Settlements are not terraced (world-plan, 2026-10-26).
+- URP Forward+, gamma, Render Graph; the near/far camera split stays (urp-spike, 2026-11-01; CLAUDE.md).
+- Rendering extends the instanced/merged path; cell batches; no Nanite-style LOD (rendering review, 2026-11-03).
+- Models from shared kit parts drawn as instances; graphs under ~25 nodes split into named groups (CLAUDE.md).
+- Art from code or CC0 only; only real light sources (CLAUDE.md).
+- Multiplayer is FishNet; the ship is the HFSM pilot (hfsm-integration, 2026-10-29).
+
+## Superseded or historical
+
+`world-builder.html` (hierarchy kept, details superseded by world-plan) · `city-generation.html` (rewilded premise; ideas
+live as to-dos) · `humble-abode-decoration-plan.md` · `multiplayer-plan.md` (chose NGO; FishNet was built) ·
+`multiplayer-scope.md` · `world-performance.md`, `perf-tricks.md`, `perf-findings-2026-10-28.md`, `perf-research/settings.md`
+(built-in era) · `architecture/singletons.md` · `fair-weather/walkways-audit.md` · `overnight-2026-10-28.md`,
+`session-summary-2026-10-31.md` · `deleted-tests.md` · `MyTodoList.txt`.
+
+## Known conflicts
+
+None open. Majeric's answers, 2026-11-04 (docs being brought into line):
+
+1. **Settlement sizes:** Humble Abode city 24, town 6, village 2, capital 40; the ring 16, 6, 2. Older 3/2/1 and ranges are superseded.
+2. **Squares:** "Squares are encouraged."
+3. **Terraces:** "No land terraces", settlements and farms alike (to-do `no-land-terraces`).
+4. **Rewilded:** remove every reference to the premise.
+5. **Fair Weather's old generator:** retire it; `fair-weather/procedural-plan.md` is no longer the ring's authority. Done 2026-11-05 as far as nothing live reads it (the Fair Weather ring row).
+6. **Old code** (`Retired/`, `World/Plan`, HumbleAbode's switched-off systems): delete; git keeps them. Done 2026-11-05 (`8d99fd98`, `d85034bd`) except the half-used parts the rows above name, left for Majeric.
+7. **Multiplayer:** FishNet.
+8. **Tests:** a new, cohesive testing plan (to-do `testing-plan-cohesive`); until then the CLAUDE.md testing rule stands.
+9. **Commits:** free; ask before any push.
+10. **World Check:** retired; the join tiles' plan is world-plan's "Paths and where they meet" (built in province 3, checked).

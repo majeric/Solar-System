@@ -1,5 +1,7 @@
 # Multiplayer: which framework, and how
 
+**The game uses FishNet (Majeric, 2026-11-04: "It's FishNet."); this plan's Netcode for GameObjects recommendation is superseded.**
+
 Decision for the to-do item "Multiplayer networking". Written 2026-09-28 for Majeric. Unity 6000.3, built-in render
 pipeline, no networking package installed yet (only `com.unity.multiplayer.center`).
 

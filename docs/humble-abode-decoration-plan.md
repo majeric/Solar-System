@@ -10,24 +10,19 @@ ring. Strips came from reusing the ring's code, not from what suits a planet.
 
 ## The setting
 
-Majeric (2026-09-29): the civilisation has left Humble Abode. It was advanced and solarpunk; it built Fair Weather for
-an expanding civilisation, and it restored the planet's wilderness before it went. Ruins, too. So:
+Majeric (2026-10-22): nothing is completely wild. Everything on Humble Abode reads as looked after, forests included;
+the wild is one region among several. The country says it is lived in through fields, hedges, walls, gates and lanes,
+and the close-up is clean and empty, because robots tidy away clutter. Buildings are solarpunk (white curved terraces,
+planting on roofs, blue glass). See the "Humble Abode's setting" rules in `CLAUDE.md` and `docs/world-plan.md`.
 
-- **Mostly wild, by design.** Nearly every region is restored forest, grassland, marsh, coast, mountain; the climate
-  bands carry the variety.
-- **Towns left standing.** A few regions hold the old solarpunk towns, still standing but empty and being taken back:
-  roof gardens grown into trees, paths cracked and grassed over, climbers on the walls, fountains dry or turned to
-  ponds. The same building grammar with an "abandoned for N years" dial.
-- **Ruins, the older layer.** What was taken down for the rewilding: foundations, broken plinths, the stumps of
-  towers, an old line showing as a straight ridge through a forest. Scattered through the wild as landmarks (and
-  places for cats to hide).
-- **What still works.** The space elevator, and a few stewardship posts keeping the rewilding going (solar arrays,
-  weather masts, seed stations): the planet's version of Fair Weather's machine beneath.
-- **From orbit,** almost no lights at night: the elevator and a few faint posts.
-
-How long ago (Majeric): not long. The players were asleep when everyone left. So the towns are intact and only
-lightly overgrown (lawns gone to meadow, gardens run wild, paths grassing over, nothing fallen), and the ruins are the
-older, deliberate layer from the rewilding, not decay. Open: where the people went.
+- **A worked landscape.** Settlements grade outward into gardens, fields, pasture, coppice and managed woods, then the
+  wild; the climate bands carry the variety.
+- **Ruins, the older layer.** Foundations, broken plinths, the stumps of towers, an old line showing as a straight ridge
+  through a wood. Kept like a heritage site and scattered through the landscape as landmarks (and places for cats to
+  hide).
+- **What still works.** The space elevator, and stewardship posts (solar arrays, weather masts, seed stations): the
+  planet's version of Fair Weather's machine beneath.
+- **From orbit,** the elevator, the settlements' lights and a few faint posts at night.
 
 ## What we're working with
 
@@ -58,7 +53,7 @@ the suburb, are fed by the farmland, and play in the forest, by the lake and on 
 
 - **Wild:** forest, grassland, scrub, marsh, mountain, beach, tundra, ice.
 - **Worked:** farmland, orchards, pasture.
-- **Left behind:** an abandoned town's centre and suburbs, a village, ruins; the elevator's base and the stewardship
+- **Settled and kept:** a town's centre and suburbs, a village, ruins; the elevator's base and the stewardship
   posts, still working.
 
 Settled regions cluster: a town is a centre region with suburbs round it and farmland beyond, in a valley, on a
@@ -173,10 +168,9 @@ the Earth shader) need Fair Weather's regeneration check and a look at the other
 
 ## Decisions for Majeric
 
-Settled by the setting (2026-09-29): mostly wild; a few abandoned solarpunk towns in Fair Weather's vernacular;
+Settled by the setting (2026-10-22): a looked-after landscape; solarpunk towns in Fair Weather's vernacular;
 ruins; the stewardship posts are the machinery. Still open:
 
-1. **Where the people went.**
-2. **Where the first abandoned town is:** round the elevator's base, or on the nearest coast or lake with the
+1. **Where the first town is:** round the elevator's base, or on the nearest coast or lake with the
    elevator's base as a station outside it?
-3. **The ways that remain:** old paths and a disused line between the towns, overgrown?
+2. **The ways that remain:** old paths and a disused line between the towns, kept like a heritage site?

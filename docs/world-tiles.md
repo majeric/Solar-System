@@ -77,10 +77,11 @@ reference: any change shows as a before and after, and agents can't call a tile 
 - **Steep ground:** tiles want a flat patch, so a slope needs a cut or bank round it, or the way ends.
 - **Sphere curvature** is small at 40 m, so tiles stay flat. Bridges and long crossings already span it.
 - **More dead ends:** about 270 today, possibly more. If lanes stop connecting places, loosen the kit, not the rule.
-- **Overlap with the world check** (to-do `a-world-check-for-the`): do both. The check finds what the tiles miss.
+- **The world check** (to-do `a-world-check-for-the`) was retired on 2026-10-29, so the tiles are the only guard against
+  dead ends and mismatched joins.
 
 ## Questions for Majeric
 
 1. Is the first tile set right: T junction, lane bridge, level crossing?
 2. Should tile sizes be fixed (say 20 and 40 m), or fitted to each join?
-3. Build this before or after the world check? Recommendation: tiles first, since they remove most of what it'd find.
+3. ~~Build this before or after the world check?~~ Moot: the world check was retired on 2026-10-29.

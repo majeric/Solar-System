@@ -50,6 +50,9 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **Modular models.** Tree variants on one trunk, buildings from mixed blocks (2026-10-28). Live as a CLAUDE.md rule,
   though its item `76b` was closed.
 - **60 fps.** "My target is 60fps" (2026-10-26, `perf-60fps`). Live.
+- **Past fossil fuels.** "I do want to communicate that this is a world that has gotten past fossil fuels" (2026-11-04):
+  clean energy is seen across the country, solar flowers and wind turbines in some meadows as well as the energy gardens
+  (`meadow-energy`). Live.
 
 ## Humble Abode landscape
 
@@ -94,10 +97,10 @@ astronaut.
 - **Provincial farm buildings.** Farming cells next, "tailor the farming building for provincial variants" (2026-11-02,
   `91`). Live.
 - **Provincial forms, plus the Landscape's Barn and Greenhouse everywhere.** Decided 2026-11-03. Live.
-- **Terraces are walls; none in cold climates; a garden for every village** (2026-10-31, `docs/journal/cells/ANSWERS.md`).
-  Live.
-- **Terraces beyond settlements:** flat sites for big things (`sites-flat-terraces`), field terraces as walls, ruin
-  terraces (`idea-ruin-terraces`). No preference given, 2026-11-02; live until Majeric sets them aside.
+- **A garden for every village** (2026-10-31, `docs/journal/cells/ANSWERS.md`). Live. Its "terraces are walls; none in
+  cold climates" is dropped: no land terraces at all (2026-11-04, see Set aside).
+- **Flat sites for big things** (`sites-flat-terraces`) and ruin terraces (`idea-ruin-terraces`). No preference given,
+  2026-11-02; live until Majeric sets them aside. Field (farm) terraces are dropped, 2026-11-04 (see Set aside).
 - **Solar gardens.** Tended and pristine, a cell holding an array; "Just use the seeding" (2026-11-01,
   `test-energy-garden`). Live.
 
@@ -204,6 +207,11 @@ Tower graphs.
   edges (`docs/city-generation.html`; items `ha-high-street`, `ha-frayed-edge`, `ha-armatures`, `ha-town-age`,
   `ha-quarters`, `ha-roll-call`). Confirmed 2026-11-03. Live; it belongs in `world-plan.md`, which doesn't carry it yet.
 - **Cycle lanes and canals inside settlements** (`docs/world-builder.html`). Confirmed 2026-11-03. Live.
+- **Tall buildings as one building, not stacked houses.** On the stacked village shells: "It still looks like houses
+  stacked on top of each other", the fault being the stacked shape and "The flat bottoms" (2026-11-04). Reference:
+  Kurokawa's Nakagin Capsule Tower (https://a.storyblok.com/f/324448/607x850/2f2d1d3390/1.jpg), crisp capsules finished
+  on every side, plugged onto a core that reads as the whole. Of four concepts Majeric chose "A,B,C" (floor bands,
+  twisting terraces, planted platforms), mixed across the city; not D, the capsule tower (2026-11-04). Live; being built.
 
 **Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
 
@@ -345,6 +353,7 @@ The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of 
 | The "rewilded, the people left" premise for Humble Abode | 2026-10-22 | "Let go of the wild concept" |
 | TownGrammar towns, the old land use, wild scatter and streamers | 2026-10-22, 10-26 | Clean slate: "I don't want to see them again" |
 | Settlement terraces in the layout bake | 2026-10-26 | "can we revert the terracing for now?... Leave the river and train track shaping" |
+| Land terraces: settlement benches, farm terraces, a Terraces land use (paddy and tea terraces stay, Majeric 2026-11-04) | 2026-11-04 | "No land terraces. I don't know where we got that idea but initial plans looked aweful." |
 | A hero item in every cell | 2026-10-31 | "They all don't have to have hero items. Only some" |
 | Modern town buildings | 2026-11-02 | "Can you remove those modern buildings please" |
 | Separate builders for the ring | 2026-11-01 | Same builder and streamers as Humble Abode |

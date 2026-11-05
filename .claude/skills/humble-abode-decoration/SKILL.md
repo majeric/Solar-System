@@ -10,11 +10,10 @@ Majeric's open questions.
 
 ## The setting (Majeric)
 
-**Superseded (Majeric, 2026-10-22):** the old premise, a rewilded world the civilisation had left, is dropped. Nothing is
-completely wild: everything reads as looked after, forests included; the wild is one region among several. Fields,
-hedges, walls and lanes make the country read as lived in, and the close-up is clean and empty (robots tidy away
-clutter). Buildings are solarpunk. See the "Humble Abode's setting" rules in `CLAUDE.md` and `docs/world-plan.md`; the
-plan document and some notes below were written to the old premise. Decorations reflect latitude.
+**Majeric, 2026-10-22:** nothing is completely wild: everything reads as looked after, forests included; the wild is one
+region among several. Fields, hedges, walls and lanes make the country read as lived in, and the close-up is clean and
+empty (robots tidy away clutter). Buildings are solarpunk. See the "Humble Abode's setting" rules in `CLAUDE.md` and
+`docs/world-plan.md`. Decorations reflect latitude.
 
 ## Placing anything: ask the claim rules first
 
@@ -243,5 +242,5 @@ in holes or on separate ground patches. Terrain holes stay for ground finer than
 
 - The wild's distant trees look pale and the far levels of detail look bad from the air (to-do items).
 - Renders: see `unity-editor-ops` for daylight and placing; SkyLight lights shadowed faces under the sky.
-- Keep towns in Fair Weather's vernacular (white curved terraces, planting, blue glass) but abandoned; landmarks and
+- Keep towns in Fair Weather's vernacular (white curved terraces, planting, blue glass) and kept clean and empty; landmarks and
   ruins in code, in the same flat-shaded style.
