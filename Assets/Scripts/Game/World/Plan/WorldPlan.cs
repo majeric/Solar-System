@@ -406,9 +406,6 @@ namespace World
 		public Dictionary<int, Vec3> RouteSites;
 
 		public List<string> Log = new List<string>();
-		/// Each settlement's cut pieces, from the paths builder to the block builder
-		public List<LayoutWork> Layouts = new List<LayoutWork>();
-
 		public PlanCell[] Cells => Plan.cells;
 
 		/// Metres over the ground between two cells' sites
