@@ -47,9 +47,13 @@ namespace Heliopause.GeometryNodes.Editor
 			AddTile(TileKit.LaneBridge.Name, TileLaneBridgeGraph);
 			AddTile(TileKit.LevelCrossing.Name, TileLevelCrossingGraph);
 			AddTile(TileKit.DeadEnd.Name, b => TileJunctionGraph(b, TileKit.DeadEnd));
+			foreach (TileDefinition tile in new[] { TileKit.Wye20, TileKit.Crossroads20, TileKit.Crossroads40 })
+			{
+				AddTile(tile.Name, b => TileJunctionGraph(b, tile));
+			}
 			// A tile as the world builds it: what stands on the ground, the world's own ground, river and track being there
 			// already, its planters left as copies to be drawn in a batch of their own
-			foreach (TileDefinition tile in new[] { TileKit.Junction20, TileKit.Junction40, TileKit.DeadEnd })
+			foreach (TileDefinition tile in new[] { TileKit.Junction20, TileKit.Junction40, TileKit.DeadEnd, TileKit.Wye20, TileKit.Crossroads20, TileKit.Crossroads40 })
 			{
 				AddTile(tile.Name + TileKit.WorldSuffix, b => TileJunctionWorldGraph(b, tile));
 			}
@@ -95,9 +99,9 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(Join(b, Part(b, "Way", StripWay), Part(b, "Verges", StripVerges)), "Geometry");
 		}
 
-		private static GraphBuilder.NodeRef StripWay(GraphBuilder b) => Slot(b, Paint(b, Sweep(b, Line(b), SocketSection(b)), TileKit.LaneEarth), TileKit.PathSlot).Label("Way");
+		private static GraphBuilder.NodeRef StripWay(GraphBuilder b) => Slot(b, Paint(b, Sweep(b, Line(b), SocketSection(b)), PathStyle.Surface(SocketKind.Lane)), TileKit.PathSlot).Label("Way");
 
-		private static GraphBuilder.NodeRef StripVerges(GraphBuilder b) => Slot(b, Paint(b, SweepPort(b, Line(b), SocketSection(b), "Verges"), Grass), Dappled).Label("Planted verges");
+		private static GraphBuilder.NodeRef StripVerges(GraphBuilder b) => Slot(b, Paint(b, SweepPort(b, Line(b), SocketSection(b), "Verges"), PathStyle.Verge), Dappled).Label("Planted verges");
 
 		/// A channel's ground between two sockets, its banks and floor, for a river or the track's bed. No caps: a channel's
 		/// section is hollow, and a cap fanned across it stands in the channel as a spike at every socket
@@ -161,29 +165,42 @@ namespace Heliopause.GeometryNodes.Editor
 		// ------------------------------------------------------------------------------------------------------------
 		// The tiles
 
-		/// A T junction: its plate of curved corners and verges, a white kerb round each corner, a planter behind it
-		private static void TileJunctionGraph(GraphBuilder b, TileDefinition tile) =>
-			b.Output(Join(b, TileGroundOf(b, tile), Part(b, "Plate", p => JunctionDeck(p, tile)), Part(b, "Corners", p => JunctionCorners(p, tile))), "Geometry");
+		/// A junction's inputs: the way that leads it (its plate's socket), the ways each side meets (Socket.PackArms), and the look of
+		/// the leading way, its surface and its edges, as PathStyle gives them, so the tile looks like the ways it joins. Unset, a lane's
+		private static void JunctionInputs(GraphBuilder b)
+		{
+			Param(b, "Socket", ValueKind.Int, (int)SocketKind.Lane, "The leading way's socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)", 0, 6, true);
+			Param(b, "Arms", ValueKind.Int, 0, "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side");
+			Param(b, "Surface", ValueKind.Color, PathStyle.Surface(SocketKind.Lane), "The leading way's surface (PathStyle.Surface)");
+			Param(b, "Edge", ValueKind.Color, PathStyle.Verge, "The leading way's edges: a planted verge, or a street's kerb in the province's stone (PathStyle.Edge)");
+		}
 
-		private static void TileJunctionWorldGraph(GraphBuilder b, TileDefinition tile) =>
-			b.Output(Join(b, Part(b, "Plate", p => JunctionDeck(p, tile)), Part(b, "Kerbs", p => JunctionKerbs(p, tile)), PlanterCopies(b, JunctionPlate(b, tile), "Spots")), "Geometry");
+		/// A junction or a dead end: its plate of curved corners and edges in the leading way's look, a planter in each corner. The
+		/// edges are the ways' own, a verge or a kerb, as the strips meeting it lay them
+		private static void TileJunctionGraph(GraphBuilder b, TileDefinition tile)
+		{
+			JunctionInputs(b);
+			b.Output(Join(b, TileGroundOf(b, tile), Part(b, "Plate", p => JunctionDeck(p, tile)), Part(b, "Corners", p => Planters(p, JunctionPlate(p, tile), "Spots"))), "Geometry");
+		}
+
+		private static void TileJunctionWorldGraph(GraphBuilder b, TileDefinition tile)
+		{
+			JunctionInputs(b);
+			b.Output(Join(b, Part(b, "Plate", p => JunctionDeck(p, tile)), PlanterCopies(b, JunctionPlate(b, tile), "Spots")), "Geometry");
+		}
 
 		private static GraphBuilder.NodeRef JunctionPlate(GraphBuilder b, TileDefinition tile) => tile == TileKit.DeadEnd
-			? b.Node("Tile/Dead End Plate").Set("Size", tile.Size).Set("Socket", (int)SocketKind.Lane)
-			: b.Node("Tile/Junction Plate").Set("Size", tile.Size).Set("Socket", (int)SocketKind.Lane).Set("Sides", tile.SideMask(SocketKind.Lane)).Set("Corner Radius", TileKit.CornerRadius);
+			? b.Node("Tile/Dead End Plate").Set("Size", tile.Size).FromInput("Socket", "Socket")
+			: b.Node("Tile/Junction Plate").Set("Size", tile.Size).FromInput("Socket", "Socket").Set("Sides", tile.SideMask(SocketKind.Lane)).FromInput("Arms", "Arms")
+				.Set("Corner Radius", TileKit.CornerRadius);
 
 		private static GraphBuilder.NodeRef JunctionDeck(GraphBuilder b, TileDefinition tile)
 		{
 			GraphBuilder.NodeRef plate = JunctionPlate(b, tile);
-			GraphBuilder.NodeRef deck = Slot(b, Paint(b, Port(b, plate, "Deck", "Deck"), TileKit.LaneEarth), TileKit.PathSlot);
-			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Port(b, plate, "Verges", "Verges"), Grass), Dappled);
+			GraphBuilder.NodeRef deck = Slot(b, Paint(b, Port(b, plate, "Deck", "Deck"), "Surface"), TileKit.PathSlot);
+			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Port(b, plate, "Verges", "Verges"), "Edge"), Dappled);
 			return Join(b, deck, verges);
 		}
-
-		private static GraphBuilder.NodeRef JunctionCorners(GraphBuilder b, TileDefinition tile) => Join(b, JunctionKerbs(b, tile), Planters(b, JunctionPlate(b, tile), "Spots"));
-
-		private static GraphBuilder.NodeRef JunctionKerbs(GraphBuilder b, TileDefinition tile) =>
-			Slot(b, Paint(b, Sweep(b, Port(b, JunctionPlate(b, tile), "Kerbs", "Kerb lines"), Rect(b, -0.12f, 0.12f, -0.3f, 0.12f)), White), Plain).Label("White kerbs");
 
 		/// A lane bridge: the river cut through the ground, the world's lane bridge over it, the lane's strips to its sockets
 		private static void TileLaneBridgeGraph(GraphBuilder b)
@@ -203,7 +220,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		private static GraphBuilder.NodeRef TileVergeRamps(GraphBuilder b) =>
-			Slot(b, Paint(b, Port(b, b.Node("Tile/Verge Ramps").Set("Deck", TileKit.BridgeDeck), "Ramps", "Ramps"), Grass), Dappled).Label("Verge ramps");
+			Slot(b, Paint(b, Port(b, b.Node("Tile/Verge Ramps").Set("Deck", TileKit.BridgeDeck), "Ramps", "Ramps"), PathStyle.Verge), Dappled).Label("Verge ramps");
 
 		/// A level crossing: the track's bed cut through the ground, the track, the world's panels over it (their tops at the
 		/// lane's surface) and the lane's strips to its sockets

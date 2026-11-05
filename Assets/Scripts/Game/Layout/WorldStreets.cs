@@ -12,6 +12,9 @@ namespace Layout
 		Street,
 		Edge,
 		Terrace,
+
+		/// A path through a city's park or green wedge, cell middle to cell middle (CityRoles)
+		Park,
 	}
 
 	/// The inside-settlements layer's settings, tunable in the World Layout window
@@ -274,6 +277,9 @@ namespace Layout
 		/// A planned city's square (m across), how far round it no plot stands (m), and how far from its square a quarter builds (m)
 		public const float SquareWidth = 26, SquareClear = 22, QuarterReach = 190;
 
+		/// A park path's width (m): narrower than an edge path, gravel rather than paving (PathStyle)
+		public const float ParkPathWidth = 3;
+
 		/// The plot size aimed at in a quarter's square cell and the civic square's, in the rest of a quarter, and in the gardens (m²)
 		private const float SquarePlot = 500, QuarterPlot = 750, GardenPlot = 1600;
 
@@ -322,7 +328,7 @@ namespace Layout
 					{
 						List<int> both = new List<int>(lines);
 						both.AddRange(lineCandidates[n] ?? none);
-						Way(seed, cells.Seeds[n], settings.EdgePathWidth, PathKind.Edge, both);
+						Way(seed, cells.Seeds[n], ParkPathWidth, PathKind.Park, both);
 					}
 				}
 				return;

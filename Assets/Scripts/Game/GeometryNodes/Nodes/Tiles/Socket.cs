@@ -10,6 +10,15 @@ namespace Heliopause.GeometryNodes
 		TownPath = 1,
 		Railway = 2,
 		River = 3,
+
+		/// A town street, paved with a stone kerb, between a settlement's built cells
+		Street = 4,
+
+		/// A settlement's edge path, round its outline and where its green meets its building
+		EdgePath = 5,
+
+		/// A path through a park or a green wedge
+		ParkPath = 6,
 	}
 
 	/// How the ground meets a socket: lapped against a way's verge, or falling down banks into a channel
@@ -44,13 +53,44 @@ namespace Heliopause.GeometryNodes
 		public static readonly Socket Railway = new Socket("Railway", SocketKind.Railway, 8, 1, -0.4f, LaidOnGround - PanelTop, GroundMeet.DownBanks);
 		public static readonly Socket River = new Socket("River", SocketKind.River, 10, 3, -2.2f, -1.2f, GroundMeet.DownBanks);
 
+		// Town ways: StreetSettings.StreetWidth and EdgePathWidth, and WorldStreets.ParkPathWidth, each with LayoutEdges.VergeWidth;
+		// a street's verge is its kerb (PathStyle)
+		public static readonly Socket Street = new Socket("Street", SocketKind.Street, 6, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket EdgePath = new Socket("Edge Path", SocketKind.EdgePath, 4, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket ParkPath = new Socket("Park Path", SocketKind.ParkPath, 3, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+
 		public static Socket Of(int kind) => (SocketKind)kind switch
 		{
 			SocketKind.TownPath => TownPath,
 			SocketKind.Railway => Railway,
 			SocketKind.River => River,
+			SocketKind.Street => Street,
+			SocketKind.EdgePath => EdgePath,
+			SocketKind.ParkPath => ParkPath,
 			_ => Lane,
 		};
+
+		/// A join tile's arms, packed four bits a side (the kind plus one; nought for the tile's own socket), so a tile can meet ways
+		/// of several types: each arm takes its own way's width
+		public static int PackArms(SocketKind?[] sides)
+		{
+			int arms = 0;
+			for (int side = 0; side < sides.Length && side < 8; side++)
+			{
+				if (sides[side].HasValue)
+				{
+					arms |= ((int)sides[side].Value + 1) << (side * 4);
+				}
+			}
+			return arms;
+		}
+
+		/// The socket on a side of a tile whose arms are packed, or the tile's own where the side isn't given
+		public static Socket OfArm(int arms, int side, Socket own)
+		{
+			int kind = arms >> (side * 4) & 0xF;
+			return kind == 0 ? own : Of(kind - 1);
+		}
 
 		public readonly string Name;
 		public readonly SocketKind Kind;

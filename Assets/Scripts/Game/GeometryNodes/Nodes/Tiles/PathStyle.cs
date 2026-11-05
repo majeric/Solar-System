@@ -1,0 +1,56 @@
+using UnityEngine;
+
+namespace Heliopause.GeometryNodes
+{
+	/// Each path type's look, the one place it comes from (docs/world-plan.md, "Paths and where they meet"; Majeric, 2026-11-04:
+	/// join tiles "need to align with the style of the paths"): the colour of its surface and of its edges, a planted verge or, for a
+	/// street, a kerb of the province's own stone ("Paved, stone kerb"). The world's strips, the join tiles' plates and arms, their
+	/// verges and end caps all read it, so a street's T-junction looks like the street and a park path's like the path
+	public static class PathStyle
+	{
+		/// A planted verge, as the world's strips lay it
+		public static readonly Color Verge = new Color(0.30f, 0.50f, 0.22f);
+
+		/// A way's surface: a lane's rolled earth, a street's paving stone, an edge path's lighter paving, a park path's fine
+		/// gravel, a terrace path's or footpath's coarser gravel
+		public static Color Surface(SocketKind kind) => kind switch
+		{
+			SocketKind.Street => new Color(0.80f, 0.78f, 0.73f),
+			SocketKind.EdgePath => new Color(0.86f, 0.84f, 0.78f),
+			SocketKind.ParkPath => new Color(0.79f, 0.73f, 0.60f),
+			SocketKind.TownPath => new Color(0.76f, 0.70f, 0.58f),
+			_ => TileKit.LaneEarth,
+		};
+
+		/// Whether a type's edges are a stone kerb rather than a planted verge
+		public static bool Kerbed(SocketKind kind) => kind == SocketKind.Street;
+
+		/// A type's edge colour in a province: its stone for a kerb, the planted verge otherwise
+		public static Color Edge(SocketKind kind, string province) => Kerbed(kind) ? Stone(province) : Verge;
+
+		/// Each province's own stone, for its kerbs: Dryfield's pale sandstone, Saltmere's limestone, Thwaite's red sandstone,
+		/// Carrowmoor's granite, Appleforth's honey stone, Wintermarch's slate; field stone where there's no province (the ring)
+		public static Color Stone(string province) => province switch
+		{
+			"Dryfield" => new Color(0.82f, 0.74f, 0.58f),
+			"Saltmere" => new Color(0.74f, 0.73f, 0.68f),
+			"Thwaite" => new Color(0.62f, 0.44f, 0.36f),
+			"Carrowmoor" => new Color(0.56f, 0.56f, 0.57f),
+			"Appleforth" => new Color(0.78f, 0.66f, 0.46f),
+			"Wintermarch" => new Color(0.42f, 0.44f, 0.48f),
+			_ => new Color(0.66f, 0.60f, 0.50f),
+		};
+
+		/// Which way leads where several meet: a join tile's plate takes the leading type's look (street, lane, edge path, park
+		/// path, footpath); the railway and a river never lead a way's plate
+		public static int Rank(SocketKind kind) => kind switch
+		{
+			SocketKind.Street => 5,
+			SocketKind.Lane => 4,
+			SocketKind.EdgePath => 3,
+			SocketKind.ParkPath => 2,
+			SocketKind.TownPath => 1,
+			_ => 0,
+		};
+	}
+}

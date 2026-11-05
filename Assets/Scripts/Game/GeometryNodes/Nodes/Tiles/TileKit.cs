@@ -142,19 +142,48 @@ namespace Heliopause.GeometryNodes
 
 		public static readonly TileDefinition DeadEnd = DeadEndTile();
 
+		/// Three ways meeting about equally (sides 0, 3 and 5), and four at right angles (sides 0, 2, 4 and 6)
+		public static readonly TileDefinition Wye20 = Junction("Tile Y Junction 20", 20, 0, 3, 5);
+		public static readonly TileDefinition Crossroads20 = Junction("Tile Crossroads 20", 20, 0, 2, 4, 6);
+		public static readonly TileDefinition Crossroads40 = Junction("Tile Crossroads 40", 40, 0, 2, 4, 6);
+
 		/// The planter on its own, and a world tile's graph: a tile without its ground, what stands on the world's own
 		public const string WorldSuffix = " World";
 
 		/// (the order is saved in the cell plans: add at the end)
-		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd };
+		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd, Wye20, Crossroads20, Crossroads40 };
 
-		/// A through way along sides 2 and 6 and a branch out of side 4
-		private static TileDefinition Junction(string name, float size)
+		/// Ways meeting on the sides given: a T's through way along sides 2 and 6 and its branch out of side 4, unless others are given.
+		/// Lanes, until the arms a tile is laid with say otherwise (Socket.PackArms)
+		private static TileDefinition Junction(string name, float size, params int[] sides)
 		{
 			Socket[] sockets = new Socket[TileShape.Sides];
-			sockets[2] = sockets[4] = sockets[6] = Socket.Lane;
+			foreach (int side in sides.Length > 0 ? sides : new[] { 2, 4, 6 })
+			{
+				sockets[side] = Socket.Lane;
+			}
 			return new TileDefinition(name, size, sockets, null, Ground, "Tile Junction Plate", Planter);
 		}
+
+		/// The way that leads a tile's look, of the ways its arms meet (PathStyle.Rank): a lane where they aren't given
+		public static SocketKind Leading(int arms)
+		{
+			SocketKind lead = SocketKind.Lane;
+			int best = -1;
+			for (int side = 0; side < TileShape.Sides && arms != 0; side++)
+			{
+				int kind = arms >> (side * 4) & 0xF;
+				if (kind != 0 && PathStyle.Rank((SocketKind)(kind - 1)) > best)
+				{
+					best = PathStyle.Rank((SocketKind)(kind - 1));
+					lead = (SocketKind)(kind - 1);
+				}
+			}
+			return lead;
+		}
+
+		/// Whether a tile is a junction of ways (a T, a Y, a crossroads), whose plate takes its ways' looks
+		public static bool IsJunction(TileDefinition tile) => tile == Junction20 || tile == Junction40 || tile == Wye20 || tile == Crossroads20 || tile == Crossroads40;
 
 		/// Where a way stops: its one socket on side 4, and a tidy round head
 		private static TileDefinition DeadEndTile()

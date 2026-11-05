@@ -9,7 +9,7 @@ namespace Layout
 		[Tooltip("Use the join tiles in one province, with today's joins everywhere else; off, every join is today's")]
 		public bool Use;
 
-		[Tooltip("The province (region number) that uses them")]
+		[Tooltip("The province (region number) that uses them; -2 for every province (TilePicker.Everywhere)")]
 		public int Province;
 	}
 

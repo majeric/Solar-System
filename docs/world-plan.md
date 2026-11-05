@@ -592,7 +592,7 @@ street's T-junction looks like the street and a woodland path's like the path.
 | Type | Where | Way and verges | Look | State |
 |---|---|---|---|---|
 | Lane | between cells in the country | 4 m, 1 m verges | the dappled path, rolled earth (`PathMaterial`, slot 6) | built; tiles in province 3 |
-| Town street | between built cells (settlement-plan: streets only between built cells) | 6 m | paved, a kerb of the province's stone | built; joins are patches |
+| Town street | between built cells (settlement-plan: streets only between built cells) | 6 m | paved stone, a kerb of the province's stone (decided) | built; joins are patches |
 | Edge path | a settlement's outline, and where green meets built | 4 m | the street's paving, narrower, grass verges | built; joins are patches |
 | Park path | through green wedges, cell middle to cell middle (`CityRoles`) | 3 m | fine gravel, grass verges | built as edge paths |
 | Terrace path | along a slope between terraces | 2.5 m (the `TownPath` socket) | as the park path | socket only |
@@ -625,7 +625,7 @@ Collapse's sockets).
 |---|---|---|---|
 | A way and a way of any type | bend, T, Y, crossroads, width change | the widest way's width, plus the corners | landscape |
 | A way's end | dead end, or an arrival: town gate, pad apron, station forecourt, farm gate | the way's width | landscape |
-| A lane or street and a river | lane bridge (spans by river width), or a ford on a small stream | abutments and approaches | landscape |
+| A lane or street and a river | lane bridge (spans by river width) over a larger river; a ford over a small stream (decided) | abutments and approaches | landscape |
 | A path and a river | footbridge, stepping stones or ford | short approaches | landscape |
 | A lane or street and the railway | level crossing (square, small skew); road over rail or rail over road where the grades differ | ramps for any height difference | landscape |
 | A path and the railway | footbridge, or an underpass where the line is banked | stairs or ramps | landscape |
@@ -690,12 +690,20 @@ millimetre. The test yard is the visual reference: any change shows as a before 
 - **Streets meet at short spacing** inside settlements (blocks of 30 to 60 m), so 40 m tiles may crowd: town nodes take
   20 m tiles, and a 20 m tile's side (8.3 m) still fits a 6 m street.
 
-### Questions for Majeric
+### Decided, and still open
 
-1. **The street's look:** paved stone with a kerb of the province's stone, as above, or the lanes' rolled earth?
-2. **A street meeting a lane** at a town's edge: the plain T in the street's style, or a town gate tile?
-3. **Fords:** for footpaths only, or lanes over small streams too?
-4. Tile sizes fixed at 20 and 40 m (as built), or fitted to each join? (from `world-tiles.md`, still open)
+Decided (Majeric, 2026-11-04):
+
+1. **Streets are paved, with a stone kerb** ("Paved, stone kerb"): paved stone, the kerb in the province's own stone.
+2. **Fords for footpaths and lanes** ("Footpaths and lanes"): lanes ford small streams too; bridges are for larger rivers.
+
+Still open, the simpler default taken meanwhile:
+
+1. **A street meeting a lane** at a town's edge: a plain T in the street's style (not a town gate tile).
+2. **Tile sizes:** fixed at 20 and 40 m, unless a join doesn't fit.
+
+The trains session's choice where the railway meets a river (2026-11-04, option C): the line rises over it on a culvert or
+bridge where it can, and carries the river over in a trough aqueduct where it can't.
 
 ## Settlements
 

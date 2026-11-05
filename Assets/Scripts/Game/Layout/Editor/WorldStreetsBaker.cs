@@ -50,7 +50,7 @@ namespace Layout
 		public static string Summary(WorldStreets streets, ISurface surface = null)
 		{
 			surface ??= SphereSurface.Instance;
-			float[] metres = new float[4];
+			float[] metres = new float[System.Enum.GetValues(typeof(PathKind)).Length];
 			foreach (StreetPath path in streets.Paths)
 			{
 				metres[(int)path.kind] += Vector3.Distance(path.a, path.b);
@@ -78,7 +78,7 @@ namespace Layout
 					outer++;
 				}
 			}
-			return $"{metres[(int)PathKind.Street] / 1000:F1} km of streets, {metres[(int)PathKind.Edge] / 1000:F1} km of edge paths, {metres[(int)PathKind.Terrace] / 1000:F1} km of terrace paths; " +
+			return $"{metres[(int)PathKind.Street] / 1000:F1} km of streets, {metres[(int)PathKind.Edge] / 1000:F1} km of edge paths, {metres[(int)PathKind.Park] / 1000:F1} km of park paths, {metres[(int)PathKind.Terrace] / 1000:F1} km of terrace paths; " +
 			       $"{streets.Plots.Length:N0} plots (the old cores' {coreArea / Mathf.Max(1, core):F0} m² on average, the outer rings' {outerArea / Mathf.Max(1, outer):F0} m²)";
 		}
 

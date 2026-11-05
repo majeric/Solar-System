@@ -126,7 +126,6 @@ MonoBehaviour:
     MergeBelow: 500
   groundEdits:
     SideSlope: 2
-    MaxSides: 30
     Terraces: 0
     TerraceStep: 4
     BenchDepth: 25
@@ -237,4 +236,4 @@ MonoBehaviour:
     Seed: 1
   tiles:
     Use: 1
-    Province: 3
+    Province: -2

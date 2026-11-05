@@ -85,7 +85,8 @@ namespace Layout
 		/// A level far past a way's ends, for a cut reaching one
 		private const float Past = 1e4f;
 
-		private const int Everywhere = -2;
+		/// The province setting that means all of them (TileSettings.Province)
+		public const int Everywhere = -2;
 
 		private enum ItemKind
 		{
@@ -415,6 +416,7 @@ namespace Layout
 
 		private static readonly int[] TeeSides = { 2, 4, 6 };
 		private static readonly int[] WyeSides = { 0, 3, 5 };
+		private static readonly int[] CrossSides = { 0, 2, 4, 6 };
 
 		private void Decide(Node node)
 		{
@@ -441,9 +443,9 @@ namespace Layout
 				node.why = "bend";
 				return;
 			}
-			if (arms.Count >= 4)
+			if (arms.Count >= 5)
 			{
-				node.why = arms.Count == 4 ? "crossroads" : "five or more";
+				node.why = "five or more";
 				return;
 			}
 			Vector3 up = cells.Surface.Up(node.at);
@@ -466,11 +468,21 @@ namespace Layout
 				round.Add((Mathf.Atan2(Vector3.Dot(d, right), Vector3.Dot(d, first)) * Mathf.Rad2Deg, way, d));
 			}
 			round.Sort((x, y) => x.angle.CompareTo(y.angle));
-			float wyeTurn = Fit(round, WyeSides, out float _, out int _);
-			float turn = Fit(round, TeeSides, out float yaw, out int rotate);
+			// (three ways take a T or a Y, whichever its arms fit better; four a crossroads)
+			int[] sides = arms.Count == 4 ? CrossSides : TeeSides;
+			string what = arms.Count == 4 ? "crossroads" : "T";
+			float turn = Fit(round, sides, out float yaw, out int rotate);
+			if (arms.Count == 3)
+			{
+				float wyeTurn = Fit(round, WyeSides, out float wyeYaw, out int wyeRotate);
+				if (wyeTurn < turn)
+				{
+					(sides, what, turn, yaw, rotate) = (WyeSides, "Y", wyeTurn, wyeYaw, wyeRotate);
+				}
+			}
 			if (turn > WidestTurn)
 			{
-				node.why = wyeTurn < turn ? "wants a Y" : "angles";
+				node.why = "angles";
 				return;
 			}
 			Vector3 forward = Quaternion.AngleAxis(yaw, up) * first;
@@ -479,21 +491,27 @@ namespace Layout
 			{
 				shortest = Mathf.Min(shortest, Room(way, atA));
 			}
-			foreach (TileDefinition tile in shortest >= LongArm ? new[] { TileKit.Junction40, TileKit.Junction20 } : new[] { TileKit.Junction20 })
+			TileDefinition[] sizes = what switch
+			{
+				"Y" => new[] { TileKit.Wye20 },
+				"crossroads" => shortest >= LongArm ? new[] { TileKit.Crossroads40, TileKit.Crossroads20 } : new[] { TileKit.Crossroads20 },
+				_ => shortest >= LongArm ? new[] { TileKit.Junction40, TileKit.Junction20 } : new[] { TileKit.Junction20 },
+			};
+			foreach (TileDefinition tile in sizes)
 			{
 				float apothem = tile.Shape.Apothem;
-				(Way way, int side, float ease)[] arrivals = new (Way, int, float)[3];
-				for (int i = 0; i < 3; i++)
+				(Way way, int side, float ease)[] arrivals = new (Way, int, float)[round.Count];
+				for (int i = 0; i < round.Count; i++)
 				{
-					int side = TeeSides[(i + rotate) % 3];
+					int side = sides[(i + rotate) % sides.Length];
 					Vector3 facing = Quaternion.AngleAxis(side * 45, up) * forward;
 					arrivals[i] = (round[i].way, side, Ease(apothem, Vector3.Dot(facing, round[i].d), node.tight));
 				}
-				if (tile == TileKit.Junction40 && !System.Array.TrueForAll(arrivals, arrival => arrival.ease + apothem + PatchReach + Between <= shortest))
+				if (tile.Size >= 40 && !System.Array.TrueForAll(arrivals, arrival => arrival.ease + apothem + PatchReach + Between <= shortest))
 				{
 					continue;
 				}
-				if (Stand(node, tile, forward, arrivals, "T"))
+				if (Stand(node, tile, forward, arrivals, what))
 				{
 					return;
 				}

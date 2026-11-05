@@ -218,6 +218,11 @@ namespace Layout
 		private readonly Dictionary<string, GameObject> templates = new Dictionary<string, GameObject>();
 		/// Each tree's and signpost's kind in the tiles, drawn instanced (-1 if its graph failed)
 		private readonly Dictionary<string, int> featureKits = new Dictionary<string, int>();
+
+		/// The join tiles' world graphs, in TileKit.All's order, and their kinds in each look they've been wanted in (a street's in its
+		/// province's stone, a tile meeting ways of several types): each made once, the first time a tile wants it
+		private GeometryGraph[] tileGraphs;
+		private readonly Dictionary<string, int> tileLooks = new Dictionary<string, int>();
 		private readonly Dictionary<string, GeometryGraph> featureGraphs = new Dictionary<string, GeometryGraph>();
 		private Transform templateHolder;
 
@@ -308,7 +313,7 @@ namespace Layout
 			GameObject tileColliders = new GameObject("Tile Colliders") { layer = gameObject.layer };
 			tileColliders.transform.SetParent(transform, false);
 			tileColliders.SetActive(false);
-			GeometryGraph[] tileGraphs = new GeometryGraph[Heliopause.GeometryNodes.TileKit.All.Length];
+			tileGraphs = new GeometryGraph[Heliopause.GeometryNodes.TileKit.All.Length];
 			for (int k = 0; k < tileGraphs.Length; k++)
 			{
 				tileGraphs[k] = FeatureGraph($"World/Tiles/{Heliopause.GeometryNodes.TileKit.All[k].Name}{Heliopause.GeometryNodes.TileKit.WorldSuffix}");
@@ -719,9 +724,6 @@ namespace Layout
 		}
 
 		/// The colour of a lane's path: rolled earth and gravel; a town's paving: pale stone; its verges: low planting
-		private static readonly Color PathColour = new Color(0.62f, 0.55f, 0.42f);
-		private static readonly Color PavingColour = new Color(0.86f, 0.84f, 0.78f);
-		private static readonly Color VergeColour = new Color(0.30f, 0.50f, 0.22f);
 
 		/// A town way's planted verge either side (m)
 		private const float Verge = 1;
@@ -998,7 +1000,7 @@ namespace Layout
 				Vector3 aWorld = plan.ToWorld(way.a), bWorld = plan.ToWorld(way.b);
 				float total = Junctions.Distance(surface, aWorld, bWorld);
 				string key = PlaceKey(aWorld, bWorld);
-				string name = way.kind switch { PathKind.Street => "Street", PathKind.Edge => "Edge path", _ => "Terrace path" };
+				string name = way.kind switch { PathKind.Street => "Street", PathKind.Edge => "Edge path", PathKind.Park => "Park path", _ => "Terrace path" };
 				// Broken, verges too, at every crossing, which is a piece of its own as wide as the way and its verges: a bridge
 				// over a river, a level crossing's panels over the rails on the level (over a tunnel or under a viaduct there
 				// is nothing to do). The crossing is built by the cell its middle lies in
@@ -1067,7 +1069,8 @@ namespace Layout
 					// nor stops short along a way running straight on
 					float start = side > 0 ? way.vergeA.x : way.vergeA.y;
 					float end = total - (side > 0 ? way.vergeB.x : way.vergeB.y);
-					Lines(start, end, new[] { side * half, side * (half + Verge) }, $"Verge {ways}|{key}#{(side > 0 ? "L" : "R")}");
+					// (named for its way, so a street's is its kerb: StripColour)
+					Lines(start, end, new[] { side * half, side * (half + Verge) }, $"Verge {ways} of {name}|{key}#{(side > 0 ? "L" : "R")}");
 				}
 			}
 			// The patches where lanes meet, at the corners this cell owns: the corner, then the outline round it, laid as a
@@ -1347,7 +1350,7 @@ namespace Layout
 						}
 					}
 					lastStep = $"cell {cell}, the path {label}";
-					Color colour = StripColour(label);
+					Color colour = StripColour(label, ProvinceOf(plan));
 					if (lines.Count == 1 && !ground)
 					{
 						continue;
@@ -1507,8 +1510,33 @@ namespace Layout
 				Vector3 up = host.Surface.Up(tile.at);
 				Vector3 at = host.Surface.At(host.Surface.Foot(tile.at), host.HeightOf(tile.level) * bodyScale);
 				Quaternion turned = Quaternion.LookRotation(tile.forward, up);
-				tiles.Add(cell, tile.kind, Matrix4x4.TRS(at, turned, Vector3.one));
-				GameObject solid = tiles.Colliders(tile.kind);
+				int kind = tile.kind;
+				Heliopause.GeometryNodes.SocketKind lead = Heliopause.GeometryNodes.TileKit.Leading(tile.arms);
+				if (tile.arms != 0 && kind < tileGraphs.Length && tileGraphs[kind])
+				{
+					// (a tile meeting ways other than lanes: its kind in their look, made the first time one is wanted)
+					string province = Heliopause.GeometryNodes.PathStyle.Kerbed(lead) ? ProvinceOf(plan) : null;
+					string look = $"{tileGraphs[kind].name}|{tile.arms}|{province}";
+					if (!tileLooks.TryGetValue(look, out int made))
+					{
+						Dictionary<string, object> inputs = new Dictionary<string, object>
+						{
+							["Socket"] = (int)lead, ["Arms"] = tile.arms, ["Surface"] = Heliopause.GeometryNodes.PathStyle.Surface(lead),
+							["Edge"] = Heliopause.GeometryNodes.PathStyle.Edge(lead, province),
+						};
+						GraphJob job = GraphJob.Start(tileGraphs[kind], inputs, Matrix4x4.identity);
+						while (!job.IsDone)
+						{
+							yield return FrameBudget.Wait;
+						}
+						part.Restart();
+						made = job.Result != null && job.Failure == null ? tiles.AddKit(look, GeometryOutput.From(job.Result, realiseInstances: false), false, PathSlots, true) : tile.kind;
+						tileLooks[look] = made;
+					}
+					kind = made;
+				}
+				tiles.Add(cell, kind, Matrix4x4.TRS(at, turned, Vector3.one));
+				GameObject solid = tiles.Colliders(kind);
 				if (solid)
 				{
 					pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
@@ -1749,15 +1777,23 @@ namespace Layout
 		/// How far a laid way's top stands over the ground, and a town way's verge (m): what WaySeats works to
 		public const float GroundToTop = LaidLift, VergeWidth = Verge;
 
-		/// A path's colour by what it is: a town's way paved, its verges planted, a lane rolled earth
-		private static Color StripColour(string label)
+		/// A path's colour by what it is, from its type's look (PathStyle): a lane's rolled earth, a street's paving, an edge path's,
+		/// a park path's gravel; a verge planted, a street's its kerb in the province's stone
+		private static Color StripColour(string label, string province)
 		{
 			if (label.StartsWith("Verge"))
 			{
-				return VergeColour;
+				return label.Contains(" of Street") ? Heliopause.GeometryNodes.PathStyle.Edge(Heliopause.GeometryNodes.SocketKind.Street, province) : Heliopause.GeometryNodes.PathStyle.Verge;
 			}
-			return label.StartsWith("Street") || label.StartsWith("Edge") || label.StartsWith("Terrace") ? PavingColour : PathColour;
+			Heliopause.GeometryNodes.SocketKind kind = label.StartsWith("Street") ? Heliopause.GeometryNodes.SocketKind.Street
+				: label.StartsWith("Edge") ? Heliopause.GeometryNodes.SocketKind.EdgePath
+				: label.StartsWith("Park") ? Heliopause.GeometryNodes.SocketKind.ParkPath
+				: label.StartsWith("Terrace") ? Heliopause.GeometryNodes.SocketKind.TownPath : Heliopause.GeometryNodes.SocketKind.Lane;
+			return Heliopause.GeometryNodes.PathStyle.Surface(kind);
 		}
+
+		/// A cell's province, for its kerbs' stone: none on the ring
+		private static string ProvinceOf(CellPlan plan) => plan.surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : null;
 
 		/// A neighbour's paths, ways and verges as strips to lay (each way once, by its key), named for the cell they
 		/// come from
@@ -1789,7 +1825,7 @@ namespace Layout
 						continue;
 					}
 				}
-				strips.Add(($"{label} of cell {other}", StripColour(label), lines.ToArray(), n, directions));
+				strips.Add(($"{label} of cell {other}", StripColour(label, ProvinceOf(prepared.plan)), lines.ToArray(), n, directions));
 			}
 		}
 

@@ -137,9 +137,10 @@ namespace Heliopause.GeometryNodes
 		}
 	}
 
-	/// The paved middle of a junction: a deck reaching every used side (Sides, a bit each) at the socket's exact width,
-	/// its corners curved, with planted verges running round them. Each pair of neighbouring arms under 180 degrees apart
-	/// gets a curved corner of the Corner Radius, whose verge edge comes out as a Kerb curve; a Spot stands in it
+	/// The paved middle of a junction: a deck reaching every used side (Sides, a bit each) at its arm's socket's exact width
+	/// (Arms, packed a side at a time: Socket.PackArms; the Socket where a side isn't given), its corners curved, with verges
+	/// running round them. Each pair of neighbouring arms under 180 degrees apart gets a curved corner of the Corner Radius, whose
+	/// verge edge comes out as a Kerb curve; a Spot stands in it
 	[GeoNode("Tile/Junction Plate")]
 	public class JunctionPlateNode : GeoNode
 	{
@@ -151,6 +152,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Size", 40);
 			InInt("Socket");
 			InInt("Sides", 0b01010100);
+			InInt("Arms");
 			InFloat("Corner Radius", TileKit.CornerRadius);
 			OutGeometry("Deck");
 			OutGeometry("Verges");
@@ -162,9 +164,10 @@ namespace Heliopause.GeometryNodes
 		{
 			TileShape shape = new TileShape(Mathf.Max(1, ctx.Float("Size")));
 			Socket socket = Socket.Of(ctx.Int("Socket"));
-			int sides = ctx.Int("Sides");
-			float radius = Mathf.Max(socket.VergeWidth + 0.5f, ctx.Float("Corner Radius"));
+			int sides = ctx.Int("Sides"), arms = ctx.Int("Arms");
 			List<int> used = Enumerable.Range(0, TileShape.Sides).Where(side => (sides >> side & 1) != 0).ToList();
+			float verge = used.Max(side => Socket.OfArm(arms, side, socket).VergeWidth);
+			float radius = Mathf.Max(verge + 0.5f, ctx.Float("Corner Radius"));
 			List<Vector3> deck = new List<Vector3>();
 			MeshData verges = new MeshData();
 			CurveData kerbs = new CurveData();
@@ -173,8 +176,9 @@ namespace Heliopause.GeometryNodes
 			{
 				int a = used[i], b = used[(i + 1) % used.Count];
 				float gap = (((b - a + TileShape.Sides - 1) % TileShape.Sides) + 1) * 45f;
-				List<Vector3> inner = Corner(shape, a, b, gap, socket.HalfWay, radius, socket.Surface);
-				List<Vector3> outer = Corner(shape, a, b, gap, socket.HalfWidth, radius - socket.VergeWidth, 0);
+				Socket armA = Socket.OfArm(arms, a, socket), armB = Socket.OfArm(arms, b, socket);
+				List<Vector3> inner = Corner(shape, a, b, gap, armA.HalfWay, armB.HalfWay, radius, socket.Surface);
+				List<Vector3> outer = Corner(shape, a, b, gap, armA.HalfWay + verge, armB.HalfWay + verge, radius - verge, 0);
 				deck.AddRange(inner);
 				Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
 				if (gap < 180)
@@ -197,41 +201,38 @@ namespace Heliopause.GeometryNodes
 			ctx.Set("Spots", new Geometry { Points = spots });
 		}
 
-		/// One edge of the plate, half a width off the arms' middles, clockwise from above: from side a's right edge at its
-		/// socket, in, round the corner and out along side b's left edge to its socket. Under 180 degrees apart the
-		/// corner is curved, about a centre that is the same whatever the half width, so the deck's and the verge's
-		/// curves run parallel; at 180 the two edges are one straight line, and past it they meet in a point
-		private static List<Vector3> Corner(TileShape shape, int a, int b, float gap, float half, float radius, float y)
+		/// One edge of the plate, half a width off each arm's middle (each arm its own half width), clockwise from above: from side
+		/// a's right edge at its socket, in, round the corner and out along side b's left edge to its socket. Under 180 degrees apart
+		/// the corner is curved about the point a radius in from both edges, the same whatever the half widths add to the radius, so
+		/// the deck's and the verge's curves run parallel; at 180 the edges run on straight (stepping where the widths differ), and
+		/// past it they meet in a point
+		private static List<Vector3> Corner(TileShape shape, int a, int b, float gap, float halfA, float halfB, float radius, float y)
 		{
 			Vector3 alongA = TileShape.Facing(a), alongB = TileShape.Facing(b);
 			Vector3 rightA = new Vector3(alongA.z, 0, -alongA.x), leftB = new Vector3(-alongB.z, 0, alongB.x);
-			Vector3 startA = alongA * shape.Apothem + rightA * half, endB = alongB * shape.Apothem + leftB * half;
+			Vector3 startA = alongA * shape.Apothem + rightA * halfA, endB = alongB * shape.Apothem + leftB * halfB;
 			List<Vector3> points = new List<Vector3> { startA };
 			if (Mathf.Abs(gap - 180) > 0.5f)
 			{
-				float halfGap = gap / 2 * Mathf.Deg2Rad;
-				float corner = half / Mathf.Tan(halfGap);
-				Vector3 meet = alongA * corner + rightA * half;
 				if (gap > 180)
 				{
-					points.Add(meet);
+					points.Add(Meet(rightA * halfA, alongA, leftB * halfB, alongB));
 				}
 				else
 				{
-					float reach = radius / Mathf.Tan(halfGap);
-					Vector3 from = meet + alongA * reach, to = meet + alongB * reach;
-					Vector3 middle = meet + (alongA + alongB).normalized * (radius / Mathf.Sin(halfGap));
+					Vector3 middle = Meet(rightA * (halfA + radius), alongA, leftB * (halfB + radius), alongB);
+					Vector3 from = middle - rightA * radius, to = middle - leftB * radius;
 					// The sweep round the centre, against the way the arms go: a's edge is reached first
 					int steps = Mathf.Max(2, Mathf.CeilToInt(CurveSteps * (180 - gap) / 90f));
 					float start = Mathf.Atan2(from.x - middle.x, from.z - middle.z);
 					float turn = (180 - gap) * Mathf.Deg2Rad;
-					for (int i = 0; i <= steps; i++)
+					points.Add(from);
+					for (int i = 1; i < steps; i++)
 					{
 						float angle = start - turn * i / steps;
 						points.Add(middle + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius);
 					}
-					points[1] = from;
-					points[points.Count - 1] = to;
+					points.Add(to);
 				}
 			}
 			points.Add(endB);
@@ -240,6 +241,18 @@ namespace Heliopause.GeometryNodes
 				points[i] = new Vector3(points[i].x, y, points[i].z);
 			}
 			return points;
+		}
+
+		/// Where two lines in plan meet: each a point and a direction
+		private static Vector3 Meet(Vector3 p, Vector3 dp, Vector3 q, Vector3 dq)
+		{
+			float cross = dp.x * dq.z - dp.z * dq.x;
+			if (Mathf.Abs(cross) < 1e-6f)
+			{
+				return (p + q) / 2;
+			}
+			float t = ((q.x - p.x) * dq.z - (q.z - p.z) * dq.x) / cross;
+			return p + dp * t;
 		}
 
 		/// A band between two runs of as many points, and a wall down its outer edge
