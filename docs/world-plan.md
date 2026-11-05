@@ -748,6 +748,20 @@ River walks and woodland paths as built (2026-11-05):
 - **Woodland path:** 2 m of bare earth under leaf litter down the middle of each managed wood's ride, out through the gaps
   in its tended edge, planned with the wood (`WoodStands.WoodlandPath`) and drawn by `LayoutWoods` as a strip in the paths'
   material on the ground's own heights; no plant stands within 2.5 m of it.
+- **Edges run unbroken (2026-11-05,** after Majeric's "These granite curbs are interesting but do they align with the roads
+  that match to them?"): a town tile's kerbs and verges are drawn in the paths' material, as the strips' are
+  (`TileKit.EdgeSlot`, `LayoutEdges.TownSlots`); a kerb is kept 0.22 darker than its paving (`PathStyle.Kerb`; Saltmere's
+  limestone was lost on the strips); a town patch carries its leading way's look and fills each corner where two ways'
+  edges meet outside it with their edge (`CellJunction.kind`, `edge`, pack version 22; `CellPackBaker.EdgeCorner`); a patch
+  is cut into triangles by ear clipping, not fanned from its node, which left holes at skewed meetings
+  (`LayoutEdges.Ears`); a way's lone end is closed across by its edge (`EndCap`); a tile removes the corners of the patch it
+  replaces.
+- **Street, river walk and water:** a town way crossing a river within about 53 degrees of square keeps going and takes a
+  skew bridge, its deck straight along the way and cut back to the junctions at the banks (`WorldStreets.Bridged`,
+  `LayoutEdges.BridgeRun`); river walks stand 3 m back from the river's claim; a walk meeting a street, or a cut-back
+  street's end within 5 m of a walk, makes one node there, moved onto the walk's own bend within 4 m, and a stub of street
+  between the walk and the water goes. Still open: where a walk's raised bank meets a street's bridge approach at another
+  level, the ground steps between their seats (`WaySeats`).
 - **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
   keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
   apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.

@@ -148,6 +148,24 @@ namespace Layout
 
 		private static Material[] pathSlots;
 
+		/// A town tile's materials: its edges too, a kerb or a planted verge, in the paths' material (TileKit.EdgeSlot), as its ways'
+		/// strips draw theirs, so an edge runs from strip to tile in one look
+		private static Material[] TownSlots
+		{
+			get
+			{
+				if (townSlots == null)
+				{
+					townSlots = new Material[Heliopause.GeometryNodes.TileKit.PathSlot + 1];
+					townSlots[Heliopause.GeometryNodes.TileKit.EdgeSlot] = PathMaterial;
+					townSlots[Heliopause.GeometryNodes.TileKit.PathSlot] = PathMaterial;
+				}
+				return townSlots;
+			}
+		}
+
+		private static Material[] townSlots;
+
 		/// The town building being laid, as parts of the kit, and the box a building is walked into
 		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
 		private GameObject townSolid;
@@ -821,6 +839,20 @@ namespace Layout
 				}
 			}
 
+			// An edge across a way's end, from s0 to s1 along it (m from a), reaching reach either side of its middle
+			void EndCap(Vector3 aWorld, Vector3 bWorld, float s0, float s1, float reach, string label)
+			{
+				int n = Mathf.Max(2, Mathf.CeilToInt(2 * reach / PathStep) + 1);
+				foreach (float s in new[] { s0, s1 })
+				{
+					pieces.Add((s == s0 ? label : "", EdgeKind.Lane, directions.Count, n, 2 * reach));
+					for (int i = 0; i < n; i++)
+					{
+						directions.Add(surface.Foot(Junctions.AtNode(surface, aWorld, bWorld, s, Mathf.Lerp(reach, -reach, i / (float)(n - 1)))));
+					}
+				}
+			}
+
 			// The last metres of a lane, from s on its straight line round to arrive square on a tile's socket; forward: the tile
 			// lies on towards b. Its first points are the straight's, its last the socket's, so both ends meet exactly
 			void WayEase(Vector3 aWorld, Vector3 bWorld, float s, Vector3 socket, Vector3 facing, bool forward, float[] offsets, string label)
@@ -1022,8 +1054,23 @@ namespace Layout
 					{
 						continue;
 					}
+					// A river's bridge reaching into the junction at either end (a town's walks meet its street at the bridge's
+					// ends, on the banks): cut back to the junctions' patches, as long as it still spans the water
+					// (a town's street bridges a river at a skew, as town bridges do: its deck runs straight along the street)
+					float square = meeting.river ? WorldStreets.BridgeSine : plan.squareSine;
+					if (meeting.river && meeting.trueSine >= square && (gapStart <= way.trimA || gapEnd >= total - way.trimB))
+					{
+						float middle = Vector2.Dot(surface.ToLocal(aWorld, plan.ToWorld(meeting.centre)), surface.ToLocal(aWorld, bWorld).normalized);
+						float water = meeting.width / 2 / Mathf.Max(meeting.trueSine, 0.1f) + BridgeBank;
+						float start = Mathf.Max(gapStart, way.trimA + BridgeRun), end = Mathf.Min(gapEnd, total - way.trimB - BridgeRun);
+						if (middle - start >= water && end - middle >= water)
+						{
+							gapStart = start;
+							gapEnd = end;
+						}
+					}
 					// Skewed, or reaching the way's end with no straight run onto it: the way stops short each side
-					if (meeting.trueSine < plan.squareSine || gapStart <= way.trimA || gapEnd >= total - way.trimB)
+					if (meeting.trueSine < square || gapStart <= way.trimA || gapEnd >= total - way.trimB)
 					{
 						refusedGaps.Add(StopShort(gapStart, gapEnd, way.trimA, total - way.trimB));
 						gaps.Add(refusedGaps[refusedGaps.Count - 1]);
@@ -1070,11 +1117,21 @@ namespace Layout
 				foreach (float side in new[] { 1f, -1f })
 				{
 					// Each verge from where its side leaves a junction, so it neither runs into a crossing way's paving
-					// nor stops short along a way running straight on
-					float start = side > 0 ? way.vergeA.x : way.vergeA.y;
-					float end = total - (side > 0 ? way.vergeB.x : way.vergeB.y);
+					// nor stops short along a way running straight on; at a lone end, to the paving's end, where EndCap closes it
+					float start = way.trimA < 0 && !way.hasA ? way.trimA : side > 0 ? way.vergeA.x : way.vergeA.y;
+					float end = total - (way.trimB < 0 && !way.hasB ? way.trimB : side > 0 ? way.vergeB.x : way.vergeB.y);
 					// (named for its way, so a street's is its kerb: StripColour)
 					Lines(start, end, new[] { side * half, side * (half + Verge) }, $"Verge {ways} of {name}|{key}#{(side > 0 ? "L" : "R")}");
+				}
+				// A lone end (no junction there, no tile: its paving runs half its width past its node) closed across by its edge,
+				// as a cul-de-sac's kerb is
+				if (way.trimA < 0 && !way.hasA)
+				{
+					EndCap(aWorld, bWorld, way.trimA, way.trimA - Verge, half + Verge, $"Verge {ways} of {name}|{key}#capA");
+				}
+				if (way.trimB < 0 && !way.hasB)
+				{
+					EndCap(aWorld, bWorld, total - way.trimB, total - way.trimB + Verge, half + Verge, $"Verge {ways} of {name}|{key}#capB");
 				}
 				// The last metres onto a join tile's socket at either end (TilePicker), the way and each verge eased round together,
 				// keyed by the socket's place, so every cell holding the way lays it once
@@ -1102,7 +1159,10 @@ namespace Layout
 				// cell with a way there, and laid once, by its place, as the ways are)
 				Vector3 node = plan.ToWorld(junction.points[0]);
 				string place = junction.paved ? $"|j{PlaceKey(node, node)}" : "";
-				pieces.Add(($"{(junction.paved ? WayName(LeadingWay(plan, junction.points[0])) + " junction" : "Junction")} {++junctions}{place}", EdgeKind.Lane, directions.Count, junction.points.Length, 0));
+				// (a pack before kinds were kept: the ways meeting there say which leads)
+				PathKind junctionKind = junction.kind != PathKind.None ? junction.kind : LeadingWay(plan, junction.points[0]);
+				string junctionName = !junction.paved ? "Junction" : junction.edge ? $"Verge corner of {WayName(junctionKind)}" : $"{WayName(junctionKind)} junction";
+				pieces.Add(($"{junctionName} {++junctions}{place}", EdgeKind.Lane, directions.Count, junction.points.Length, 0));
 				foreach (Vector2 p in junction.points)
 				{
 					directions.Add(surface.Foot(plan.ToWorld(p)));
@@ -1546,7 +1606,7 @@ namespace Layout
 							yield return FrameBudget.Wait;
 						}
 						part.Restart();
-						made = job.Result != null && job.Failure == null ? tiles.AddKit(look, GeometryOutput.From(job.Result, realiseInstances: false), false, PathSlots, true) : tile.kind;
+						made = job.Result != null && job.Failure == null ? tiles.AddKit(look, GeometryOutput.From(job.Result, realiseInstances: false), false, ford ? PathSlots : TownSlots, true) : tile.kind;
 						tileLooks[look] = made;
 					}
 					kind = made;
@@ -1809,6 +1869,92 @@ namespace Layout
 			return Heliopause.GeometryNodes.PathStyle.Surface(kind);
 		}
 
+		/// A town bridge cut back to its junctions keeps this much straight way onto it at each end (m: a stretch under a metre is not
+		/// laid, and a bridge with no way onto it is left out), and reaches this far past
+		/// the water either side at least (m)
+		private const float BridgeRun = 1.2f, BridgeBank = 1;
+
+		/// A patch's outline cut into triangles (indices into it) by clipping ears. A fan from the node left holes where part of the
+		/// outline was out of the node's view, round a skewed meeting's long corners (Majeric, 2026-11-05: a green hole in the
+		/// paving where the street met the river walk)
+		public static List<int> Ears(IList<Vector2> polygon)
+		{
+			List<int> left = new List<int>();
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				if (left.Count == 0 || (polygon[i] - polygon[left[left.Count - 1]]).sqrMagnitude > 1e-8f)
+				{
+					left.Add(i);
+				}
+			}
+			if (left.Count > 1 && (polygon[left[0]] - polygon[left[left.Count - 1]]).sqrMagnitude < 1e-8f)
+			{
+				left.RemoveAt(left.Count - 1);
+			}
+			float area = 0;
+			for (int i = 0; i < left.Count; i++)
+			{
+				area += Cross(polygon[left[i]], polygon[left[(i + 1) % left.Count]]);
+			}
+			float sense = area >= 0 ? 1 : -1;
+			List<int> triangles = new List<int>();
+			while (left.Count > 3)
+			{
+				bool clipped = false;
+				for (int k = 0; k < left.Count && !clipped; k++)
+				{
+					int a = left[(k + left.Count - 1) % left.Count], b = left[k], c = left[(k + 1) % left.Count];
+					if (Cross(polygon[b] - polygon[a], polygon[c] - polygon[b]) * sense <= 1e-9f)
+					{
+						continue;
+					}
+					bool blocked = false;
+					foreach (int o in left)
+					{
+						if (o != a && o != b && o != c && Within(polygon[o], polygon[a], polygon[b], polygon[c]))
+						{
+							blocked = true;
+							break;
+						}
+					}
+					if (blocked)
+					{
+						continue;
+					}
+					triangles.Add(a);
+					triangles.Add(b);
+					triangles.Add(c);
+					left.RemoveAt(k);
+					clipped = true;
+				}
+				if (!clipped)
+				{
+					// (what's left lies along a line, or crosses itself: fanned, as before)
+					for (int k = 1; k + 1 < left.Count; k++)
+					{
+						triangles.Add(left[0]);
+						triangles.Add(left[k]);
+						triangles.Add(left[k + 1]);
+					}
+					return triangles;
+				}
+			}
+			if (left.Count == 3)
+			{
+				triangles.AddRange(left);
+			}
+			return triangles;
+		}
+
+		private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+		/// Whether a point lies inside a triangle (on an edge counts)
+		private static bool Within(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+		{
+			float ab = Cross(b - a, p - a), bc = Cross(c - b, p - b), ca = Cross(a - c, p - c);
+			return (ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0);
+		}
+
 		/// A town way's name by its kind, which its strips' colours read (StripColour)
 		private static string WayName(PathKind kind) => kind switch
 		{
@@ -1928,9 +2074,42 @@ namespace Layout
 				triangles.Clear();
 				attributes.Clear();
 				Vector4 c = colour;
-				if (lines.Length == 1)
+				if (lines.Length == 1 && !label.StartsWith("Verge corner"))
 				{
-					// A junction's patch: a fan from its first point (the corner) round the rest
+					// A junction's patch: its outline (the points after its node) cut into triangles in the node's tangent plane
+					int first = lines[0];
+					Vector3 node = directions[first], up = node.normalized;
+					Vector3 east = Vector3.Cross(up, Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right).normalized, north = Vector3.Cross(east, up);
+					List<Vector2> outline = new List<Vector2>();
+					for (int i = 1; i < n; i++)
+					{
+						Vector3 d = directions[first + i] - node;
+						outline.Add(new Vector2(Vector3.Dot(d, east), Vector3.Dot(d, north)));
+					}
+					// (scaled to its own size: on the unit sphere a metre is a few millionths)
+					float size = 1e-12f;
+					foreach (Vector2 point in outline)
+					{
+						size = Mathf.Max(size, Mathf.Abs(point.x), Mathf.Abs(point.y));
+					}
+					for (int i = 0; i < outline.Count; i++)
+					{
+						outline[i] /= size;
+					}
+					List<int> ears = Ears(outline);
+					for (int i = 0; i + 2 < ears.Count; i += 3)
+					{
+						triangles.Add(directions[first + 1 + ears[i]]);
+						triangles.Add(directions[first + 1 + ears[i + 1]]);
+						triangles.Add(directions[first + 1 + ears[i + 2]]);
+						attributes.Add(c);
+						attributes.Add(c);
+						attributes.Add(c);
+					}
+				}
+				else if (lines.Length == 1)
+				{
+					// An edge's corner: a fan from its first point (where the two ways' edges meet) round the rest
 					int first = lines[0];
 					for (int i = 1; i < n; i++)
 					{

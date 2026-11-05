@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-5345403933667109593
+--- !u!114 &-6907078356828863466
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -125,7 +125,7 @@ MonoBehaviour:
     defaults:
     - port: Material Index
       kind: 1
-      x: 1
+      x: 5
       y: 0
       z: 0
       w: 1
@@ -308,7 +308,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -5345403933667109593}
+      obj: {fileID: -6907078356828863466}
     debugView: 0
   - id: 4
     type: Tile/Junction Plate

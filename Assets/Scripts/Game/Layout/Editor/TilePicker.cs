@@ -1263,12 +1263,16 @@ namespace Layout
 			return (WorldGroundEdits.Reached(cells, node.at, node.at, shape.Radius + 1), octagon);
 		}
 
-		/// A town's junction tile takes the paved patch's place
+		/// A town's junction tile takes the paved patch's place, and its edges' corners' (the tile's plate has its own edges)
 		private void Unpave(Node node)
 		{
+			float radius = node.tile.Shape.Radius;
 			foreach (int c in Footprint(node).reached)
 			{
-				plans[c].junctions.RemoveAll(j => j.paved && Touches(node, plans[c].ToWorld(j.points[0])));
+				CellPlan plan = plans[c];
+				plan.junctions.RemoveAll(j => j.paved && (j.edge
+					? cells.Surface.ToLocal(node.at, plan.ToWorld(j.points[0])).magnitude < radius
+					: Touches(node, plan.ToWorld(j.points[0]))));
 			}
 		}
 

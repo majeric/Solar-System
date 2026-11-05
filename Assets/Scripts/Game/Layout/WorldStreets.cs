@@ -172,7 +172,7 @@ namespace Layout
 					if (!gone && (!inside || c < cells.Neighbour(c, k)) && !OverRailBridge(nodeA, nodeB, width, claims, spotCandidates[c] ?? none) &&
 					    !KeptOff(nodeA, nodeB, width, claims, rules, spotCandidates[c] ?? none))
 					{
-						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(nodeA, nodeB, width / 2 + ClaimRules.TownVerge, rules, lineCandidates[c] ?? none))
+						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(nodeA, nodeB, width / 2 + ClaimRules.TownVerge, rules, Bridged(nodeA, nodeB, lineCandidates[c] ?? none, claims, surface)))
 						{
 							paths.Add(new StreetPath { kind = inside && width >= settings.StreetWidth ? PathKind.Street : PathKind.Edge, a = pieceA, b = pieceB, width = width });
 						}
@@ -282,7 +282,52 @@ namespace Layout
 		}
 
 		/// A river walk's width (m), and how far it keeps from its river's claim (m)
-		public const float RiverWalkWidth = 2.5f, RiverWalkClear = 1.5f;
+		public const float RiverWalkWidth = 2.5f, RiverWalkClear = 3;
+
+		/// A town way crosses a river on a bridge where it crosses this squarely at least (the sine of its angle to the river: within
+		/// about 53 degrees of square, a skew bridge, its deck straight along the way; LayoutEdges builds it to the same); a more
+		/// skewed one is still cut back short
+		public const float BridgeSine = 0.6f;
+
+		/// How far round a bridged crossing the river no longer cuts its way (m), past the river's own half width
+		private const float BridgeReach = 12;
+
+		/// The claims a way is cut round, less the rivers it crosses squarely enough to bridge: a street meets a river at a bridge
+		/// (LayoutEdges builds it), not at two stubs facing each other across the water (Majeric, 2026-11-05: solve "the street,
+		/// river walk and water" meeting). Near the crossing every piece of that river is left out, so its strips don't cut the way
+		/// either side of it
+		private static List<int> Bridged(Vector3 a, Vector3 b, List<int> candidates, WorldClaims claims, ISurface surface)
+		{
+			List<int> kept = null;
+			Vector2 way = surface.ToLocal(a, b);
+			foreach (int i in candidates)
+			{
+				LineClaim line = claims.SegmentOf(i, out int s);
+				if (line.kind != ClaimKind.River)
+				{
+					continue;
+				}
+				Vector2 p = surface.ToLocal(a, line.points[s]), q = surface.ToLocal(a, line.points[s + 1]);
+				if (!Crossing(Vector2.zero, way, p, q, out float t, out float _))
+				{
+					continue;
+				}
+				Vector2 river = (q - p).normalized;
+				if (Mathf.Abs(way.normalized.x * river.y - way.normalized.y * river.x) < BridgeSine)
+				{
+					continue;
+				}
+				Vector2 at = way * t;
+				kept ??= new List<int>(candidates);
+				kept.RemoveAll(other =>
+				{
+					LineClaim near = claims.SegmentOf(other, out int segment);
+					return near == line && ClaimRules.Distance(at, surface.ToLocal(a, near.points[segment]), surface.ToLocal(a, near.points[segment + 1]), out float _) <
+						near.HalfWidth(segment, 0) + BridgeReach;
+				});
+			}
+			return kept ?? candidates;
+		}
 
 		/// A river walk keeps a point where its river has turned this much since the last it kept (degrees), or come this far (m)
 		private const float WalkTurn = 12, WalkStretch = 40;
@@ -381,6 +426,18 @@ namespace Layout
 			{
 				File(i);
 			}
+			// Whether no other way ends at a way's end
+			bool Lone(Vector3 end, int self)
+			{
+				for (int i = 0; i < paths.Count; i++)
+				{
+					if (i != self && ((paths[i].a - end).sqrMagnitude < 0.01f || (paths[i].b - end).sqrMagnitude < 0.01f))
+					{
+						return false;
+					}
+				}
+				return true;
+			}
 			Queue<int> walks = new Queue<int>();
 			for (int i = firstWalk; i < paths.Count; i++)
 			{
@@ -402,14 +459,31 @@ namespace Layout
 				{
 					StreetPath other = paths[o];
 					Vector2 wb = surface.ToLocal(walk.a, walk.b), oa = surface.ToLocal(walk.a, other.a), ob = surface.ToLocal(walk.a, other.b);
-					if (!Crossing(Vector2.zero, wb, oa, ob, out float t, out float u) || t < SplitLeast || t > 1 - SplitLeast || u < SplitLeast || u > 1 - SplitLeast)
+					if (!Crossing(Vector2.zero, wb, oa, ob, out float t, out float u) || u < SplitLeast || u > 1 - SplitLeast)
 					{
 						continue;
 					}
 					Vector3 at = surface.ToWorld(walk.a, wb * t);
-					paths[o] = new StreetPath { kind = other.kind, a = other.a, b = at, width = other.width };
-					paths.Add(new StreetPath { kind = other.kind, a = at, b = other.b, width = other.width });
-					File(paths.Count - 1);
+					// (a crossing near one of the walk's own bends is moved onto it, so the two meet at one node, not two
+					// overlapping patches a step apart)
+					float walkLength = wb.magnitude;
+					bool onA = t * walkLength < SnapReach, onB = (1 - t) * walkLength < SnapReach;
+					at = onA ? walk.a : onB ? walk.b : at;
+					// (a way the river cut back ends at the walk, a T on the bank: what was left of it between the walk and the
+					// water, a stub to a lone end, goes)
+					float length = Vector3.Distance(other.a, other.b);
+					bool stubA = u * length < StubLeast && Lone(other.a, o), stubB = (1 - u) * length < StubLeast && Lone(other.b, o);
+					paths[o] = new StreetPath { kind = other.kind, a = stubA ? at : other.a, b = stubA || stubB ? (stubA ? other.b : at) : at, width = other.width };
+					if (!stubA && !stubB)
+					{
+						paths.Add(new StreetPath { kind = other.kind, a = at, b = other.b, width = other.width });
+						File(paths.Count - 1);
+					}
+					if (onA || onB)
+					{
+						walks.Enqueue(w);
+						break;
+					}
 					paths[w] = new StreetPath { kind = walk.kind, a = walk.a, b = at, width = walk.width };
 					paths.Add(new StreetPath { kind = walk.kind, a = at, b = walk.b, width = walk.width });
 					walks.Enqueue(w);
@@ -417,7 +491,70 @@ namespace Layout
 					break;
 				}
 			}
+			// A way the river cut back ends just short of the walk (its end is the river's claim, the walk just outside it), its
+			// square end lying over the walk: carried on to the walk and joined there, a T on the bank
+			Dictionary<Vector3Int, int> ends = new Dictionary<Vector3Int, int>();
+			Vector3Int EndKey(Vector3 at) => Vector3Int.RoundToInt(at * 20);
+			foreach (StreetPath path in paths)
+			{
+				foreach (Vector3 at in new[] { path.a, path.b })
+				{
+					ends[EndKey(at)] = ends.TryGetValue(EndKey(at), out int n) ? n + 1 : 1;
+				}
+			}
+			int count = paths.Count;
+			for (int o = 0; o < count; o++)
+			{
+				if (paths[o].kind == PathKind.RiverWalk)
+				{
+					continue;
+				}
+				foreach (bool atA in new[] { true, false })
+				{
+					StreetPath way = paths[o];
+					Vector3 end = atA ? way.a : way.b;
+					if (ends[EndKey(end)] != 1)
+					{
+						continue;
+					}
+					int nearest = -1;
+					float best = JoinReach, along = 0;
+					for (int w = 0; w < paths.Count; w++)
+					{
+						if (paths[w].kind != PathKind.RiverWalk)
+						{
+							continue;
+						}
+						Vector2 a = surface.ToLocal(end, paths[w].a), b = surface.ToLocal(end, paths[w].b);
+						float d = ClaimRules.Distance(Vector2.zero, a, b, out float s);
+						if (d < best && s > SplitLeast && s < 1 - SplitLeast)
+						{
+							best = d;
+							nearest = w;
+							along = s;
+						}
+					}
+					if (nearest < 0)
+					{
+						continue;
+					}
+					StreetPath walk = paths[nearest];
+					float walkLength = Vector3.Distance(walk.a, walk.b);
+					bool onA = along * walkLength < SnapReach, onB = (1 - along) * walkLength < SnapReach;
+					Vector3 at = onA ? walk.a : onB ? walk.b : Vector3.Lerp(walk.a, walk.b, along);
+					paths[o] = new StreetPath { kind = way.kind, a = atA ? at : way.a, b = atA ? way.b : at, width = way.width };
+					if (!onA && !onB)
+					{
+						paths[nearest] = new StreetPath { kind = walk.kind, a = walk.a, b = at, width = walk.width };
+						paths.Add(new StreetPath { kind = walk.kind, a = at, b = walk.b, width = walk.width });
+					}
+				}
+			}
 		}
+
+		/// How near a river walk a way's lone end is carried on to join it (m), and how near one of the walk's own bends a meeting
+		/// is moved onto it (m)
+		private const float JoinReach = 5, SnapReach = 4;
 
 		/// A town way's socket: its look (PathStyle) and its arm of a join tile
 		public static Heliopause.GeometryNodes.SocketKind SocketOf(PathKind kind) => kind switch
@@ -431,6 +568,9 @@ namespace Layout
 
 		/// A crossing nearer a way's end than this share of it is left to the end's own junction
 		private const float SplitLeast = 0.02f;
+
+		/// What's left of a way beyond a river walk, to a lone end, shorter than this (m) is a stub towards the water, and goes
+		private const float StubLeast = 12;
 
 		/// Where two segments cross, as shares along each
 		private static bool Crossing(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out float t, out float u)
@@ -583,7 +723,7 @@ namespace Layout
 			List<int> lines = new List<int>(lineCandidates[c] ?? none);
 			void Way(Vector3 a, Vector3 b, float width, PathKind kind, List<int> candidates)
 			{
-				foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(a, b, width / 2 + ClaimRules.TownVerge, rules, candidates))
+				foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(a, b, width / 2 + ClaimRules.TownVerge, rules, Bridged(a, b, candidates, claims, surface)))
 				{
 					paths.Add(new StreetPath { kind = kind, a = pieceA, b = pieceB, width = width });
 				}

@@ -128,6 +128,10 @@ namespace Heliopause.GeometryNodes
 		/// panels): the world draws it in the paths' material (Layout.LayoutEdges.PathMaterial), as it lays its lanes
 		public const int PathSlot = 6;
 
+		/// The material index a junction's edges are given (its kerbs or planted verges): a town's tiles draw them in the paths'
+		/// material, as their ways' strips do (Layout.LayoutEdges.TownSlots); a lane's in the default, as the ground beside it
+		public const int EdgeSlot = 5;
+
 		/// A lane's rolled earth, as Layout.LayoutEdges lays the lanes a tile meets
 		public static readonly Color LaneEarth = new Color(0.62f, 0.55f, 0.42f);
 

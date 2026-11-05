@@ -445,6 +445,14 @@ namespace Layout
 			return pieces;
 		}
 
+		/// A numbered segment's strip, and which of its segments it is (Candidates' numbering)
+		public LineClaim SegmentOf(int i, out int segment)
+		{
+			NumberSegments();
+			segment = segmentAt[i];
+			return Lines[lineOf[i]];
+		}
+
 		/// Whether a point is within this far of any of these strips
 		private bool Reaches(Vector3 point, float half, List<int> segments)
 		{

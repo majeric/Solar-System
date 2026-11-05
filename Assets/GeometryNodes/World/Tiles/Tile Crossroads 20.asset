@@ -1,6 +1,486 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-4477309216333009280
+--- !u!114 &-8689187947076323426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Plate
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 79}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1920, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Tile/Junction Plate
+    position: {x: 290, y: 68}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Corner Radius
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 580, y: 1}
+    label: Deck
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 960, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1340, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Transform
+    position: {x: 580, y: 157}
+    label: Verges
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Mesh/Set Color
+    position: {x: 960, y: 156}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Mesh/Set Material
+    position: {x: 1340, y: 144}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Join Geometry
+    position: {x: 1630, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Socket
+    toNode: 3
+    toPort: Socket
+  - fromNode: 1
+    fromPort: Arms
+    toNode: 3
+    toPort: Arms
+  - fromNode: 3
+    fromPort: Deck
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Surface
+    toNode: 5
+    toPort: Color
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Verges
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Edge
+    toNode: 8
+    toPort: Color
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Socket
+    kind: 1
+    defaultValue:
+      port: Socket
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leading way's socket (0 lane, 1 terrace path, 4 street, 5 edge path,
+      6 park path)
+    bodyInterface: {fileID: 0}
+  - name: Arms
+    kind: 1
+    defaultValue:
+      port: Arms
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The ways each side meets, four bits a side (Socket.PackArms); 0: the
+      leading way on every side'
+    bodyInterface: {fileID: 0}
+  - name: Surface
+    kind: 4
+    defaultValue:
+      port: Surface
+      kind: 4
+      x: 0.62
+      y: 0.55
+      z: 0.42
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leading way's surface (PathStyle.Surface)
+    bodyInterface: {fileID: 0}
+  - name: Edge
+    kind: 4
+    defaultValue:
+      port: Edge
+      kind: 4
+      x: 0.3
+      y: 0.5
+      z: 0.22
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The leading way''s edges: a planted verge, or a street''s kerb in the
+      province''s stone (PathStyle.Edge)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 11
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tile Crossroads 20
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 238.33334}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 960, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Ground
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 2643a770dc6a6e7469639ce9ea22c82d, type: 2}
+    - port: Size
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Channel
+      kind: 1
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 156}
+    label: Plate
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8689187947076323426}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 356}
+    label: Corners
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 5341968934552170159}
+    debugView: 0
+  - id: 6
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Socket
+    toNode: 4
+    toPort: Socket
+  - fromNode: 1
+    fromPort: Arms
+    toNode: 4
+    toPort: Arms
+  - fromNode: 1
+    fromPort: Surface
+    toNode: 4
+    toPort: Surface
+  - fromNode: 1
+    fromPort: Edge
+    toNode: 4
+    toPort: Edge
+  - fromNode: 1
+    fromPort: Socket
+    toNode: 5
+    toPort: Socket
+  - fromNode: 1
+    fromPort: Arms
+    toNode: 5
+    toPort: Arms
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Socket
+    kind: 1
+    defaultValue:
+      port: Socket
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: The leading way's socket (0 lane, 1 terrace path, 4 street, 5 edge path,
+      6 park path)
+    bodyInterface: {fileID: 0}
+  - name: Arms
+    kind: 1
+    defaultValue:
+      port: Arms
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The ways each side meets, four bits a side (Socket.PackArms); 0: the
+      leading way on every side'
+    bodyInterface: {fileID: 0}
+  - name: Surface
+    kind: 4
+    defaultValue:
+      port: Surface
+      kind: 4
+      x: 0.62
+      y: 0.55
+      z: 0.42
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leading way's surface (PathStyle.Surface)
+    bodyInterface: {fileID: 0}
+  - name: Edge
+    kind: 4
+    defaultValue:
+      port: Edge
+      kind: 4
+      x: 0.3
+      y: 0.5
+      z: 0.22
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The leading way''s edges: a planted verge, or a street''s kerb in the
+      province''s stone (PathStyle.Edge)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 7
+  notes: 
+  formatVersion: 1
+--- !u!114 &5341968934552170159
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -151,485 +631,5 @@ MonoBehaviour:
     bodyInterface: {fileID: 0}
   outputs: []
   nextId: 7
-  notes: 
-  formatVersion: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Tile Crossroads 20
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 238.33334}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 960, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 0}
-    label: Ground
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 2643a770dc6a6e7469639ce9ea22c82d, type: 2}
-    - port: Size
-      kind: 0
-      x: 20
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Channel
-      kind: 1
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 156}
-    label: Plate
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 5052003591236754911}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 290, y: 356}
-    label: Corners
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -4477309216333009280}
-    debugView: 0
-  - id: 6
-    type: Geometry/Join Geometry
-    position: {x: 670, y: 1}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Socket
-    toNode: 4
-    toPort: Socket
-  - fromNode: 1
-    fromPort: Arms
-    toNode: 4
-    toPort: Arms
-  - fromNode: 1
-    fromPort: Surface
-    toNode: 4
-    toPort: Surface
-  - fromNode: 1
-    fromPort: Edge
-    toNode: 4
-    toPort: Edge
-  - fromNode: 1
-    fromPort: Socket
-    toNode: 5
-    toPort: Socket
-  - fromNode: 1
-    fromPort: Arms
-    toNode: 5
-    toPort: Arms
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Socket
-    kind: 1
-    defaultValue:
-      port: Socket
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 6
-    hasRange: 1
-    live: 0
-    tooltip: The leading way's socket (0 lane, 1 terrace path, 4 street, 5 edge path,
-      6 park path)
-    bodyInterface: {fileID: 0}
-  - name: Arms
-    kind: 1
-    defaultValue:
-      port: Arms
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The ways each side meets, four bits a side (Socket.PackArms); 0: the
-      leading way on every side'
-    bodyInterface: {fileID: 0}
-  - name: Surface
-    kind: 4
-    defaultValue:
-      port: Surface
-      kind: 4
-      x: 0.62
-      y: 0.55
-      z: 0.42
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The leading way's surface (PathStyle.Surface)
-    bodyInterface: {fileID: 0}
-  - name: Edge
-    kind: 4
-    defaultValue:
-      port: Edge
-      kind: 4
-      x: 0.3
-      y: 0.5
-      z: 0.22
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The leading way''s edges: a planted verge, or a street''s kerb in the
-      province''s stone (PathStyle.Edge)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 7
-  notes: 
-  formatVersion: 1
---- !u!114 &5052003591236754911
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Plate
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 79}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1920, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Tile/Junction Plate
-    position: {x: 290, y: 68}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 0
-      x: 20
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Sides
-      kind: 1
-      x: 85
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Corner Radius
-      kind: 0
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 580, y: 1}
-    label: Deck
-    settings: []
-    defaults:
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 960, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1340, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Geometry/Transform
-    position: {x: 580, y: 157}
-    label: Verges
-    settings: []
-    defaults:
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Mesh/Set Color
-    position: {x: 960, y: 156}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 9
-    type: Mesh/Set Material
-    position: {x: 1340, y: 144}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Geometry/Join Geometry
-    position: {x: 1630, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Socket
-    toNode: 3
-    toPort: Socket
-  - fromNode: 1
-    fromPort: Arms
-    toNode: 3
-    toPort: Arms
-  - fromNode: 3
-    fromPort: Deck
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Surface
-    toNode: 5
-    toPort: Color
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 3
-    fromPort: Verges
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Edge
-    toNode: 8
-    toPort: Color
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry 1
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry 2
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Socket
-    kind: 1
-    defaultValue:
-      port: Socket
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The leading way's socket (0 lane, 1 terrace path, 4 street, 5 edge path,
-      6 park path)
-    bodyInterface: {fileID: 0}
-  - name: Arms
-    kind: 1
-    defaultValue:
-      port: Arms
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The ways each side meets, four bits a side (Socket.PackArms); 0: the
-      leading way on every side'
-    bodyInterface: {fileID: 0}
-  - name: Surface
-    kind: 4
-    defaultValue:
-      port: Surface
-      kind: 4
-      x: 0.62
-      y: 0.55
-      z: 0.42
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The leading way's surface (PathStyle.Surface)
-    bodyInterface: {fileID: 0}
-  - name: Edge
-    kind: 4
-    defaultValue:
-      port: Edge
-      kind: 4
-      x: 0.3
-      y: 0.5
-      z: 0.22
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The leading way''s edges: a planted verge, or a street''s kerb in the
-      province''s stone (PathStyle.Edge)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 11
   notes: 
   formatVersion: 1

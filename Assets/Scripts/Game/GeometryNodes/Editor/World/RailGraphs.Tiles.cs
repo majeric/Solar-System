@@ -200,7 +200,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			GraphBuilder.NodeRef plate = JunctionPlate(b, tile);
 			GraphBuilder.NodeRef deck = Slot(b, Paint(b, Port(b, plate, "Deck", "Deck"), "Surface"), TileKit.PathSlot);
-			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Port(b, plate, "Verges", "Verges"), "Edge"), Dappled);
+			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Port(b, plate, "Verges", "Verges"), "Edge"), TileKit.EdgeSlot);
 			return Join(b, deck, verges);
 		}
 

@@ -40,7 +40,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 4361073708770870372}
+      obj: {fileID: 4233322604238884181}
     debugView: 0
   - id: 4
     type: Tile/Dead End Plate
@@ -199,7 +199,7 @@ MonoBehaviour:
   nextId: 8
   notes: 
   formatVersion: 1
---- !u!114 &4361073708770870372
+--- !u!114 &4233322604238884181
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -308,7 +308,7 @@ MonoBehaviour:
     defaults:
     - port: Material Index
       kind: 1
-      x: 1
+      x: 5
       y: 0
       z: 0
       w: 1

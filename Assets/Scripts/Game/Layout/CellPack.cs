@@ -96,6 +96,11 @@ namespace Layout
 	{
 		public bool paved;
 		public Vector2[] points;
+
+		/// A town patch's leading way, whose look it takes; with edge, the way whose edge (a kerb or a planted verge) fills the
+		/// corner where two ways' edges meet outside the patch (CellPackBaker.TownJunctions)
+		public PathKind kind;
+		public bool edge;
 	}
 
 	/// Where a lane crosses a river or a railway, on one of the cell's edges (by the lower-numbered of its two cells):
@@ -498,6 +503,8 @@ namespace Layout
 			foreach (CellJunction junction in junctions)
 			{
 				writer.Write(junction.paved);
+				writer.Write((byte)junction.kind);
+				writer.Write(junction.edge);
 				writer.Write(junction.points.Length);
 				foreach (Vector2 p in junction.points)
 				{
@@ -736,6 +743,11 @@ namespace Layout
 			for (int i = 0; i < junctions; i++)
 			{
 				CellJunction junction = new CellJunction { paved = reader.ReadBoolean() };
+				if (version >= CellPack.JunctionKindsFrom)
+				{
+					junction.kind = (PathKind)reader.ReadByte();
+					junction.edge = reader.ReadBoolean();
+				}
 				junction.points = new Vector2[reader.ReadInt32()];
 				for (int k = 0; k < junction.points.Length; k++)
 				{
@@ -787,7 +799,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		public const int Version = 21;
+		public const int Version = 22;
 
 		/// The version that added a railway's two sides (CellPiece.editOver), and the last before it: Fair Weather's pack can
 		/// stand at that one until its own next bake
@@ -805,6 +817,10 @@ namespace Layout
 		/// The version that added a town way's join tiles at its ends (CellPath.hasA); a pack before it has none
 		public const int PathEndsFrom = 21;
 		private const int LastWithoutPathEnds = 20;
+
+		/// The version that added a town patch's way and the corners of its edges (CellJunction.kind, edge)
+		public const int JunctionKindsFrom = 22;
+		private const int LastWithoutJunctionKinds = 21;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)
@@ -850,7 +866,7 @@ namespace Layout
 					throw new InvalidDataException("not a cell pack");
 				}
 				version = reader.ReadInt32();
-				if (version != Version && version != LastWithoutPathEnds && version != LastWithoutDepth && version != LastWithoutArms && version != LastOneSided)
+				if (version != Version && version != LastWithoutJunctionKinds && version != LastWithoutPathEnds && version != LastWithoutDepth && version != LastWithoutArms && version != LastOneSided)
 				{
 					throw new InvalidDataException($"cell pack version {version}, expected {Version}: write it again");
 				}

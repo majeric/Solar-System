@@ -20,8 +20,10 @@ namespace Layout
 		/// Returns how far from the node each way's own strip should start (a lone way: minus its half width, a square end
 		/// past the node); fills outline with the patch round the node, anticlockwise, to be fanned from the node (empty
 		/// for a lone way). Given them, lefts and rights get where each way's left and right edges (looking away from the
-		/// node) leave the patch: a verge along that side starts there
-		public static float[] Solve(IList<Vector2> directions, IList<float> halves, List<Vector2> outline, float[] lefts = null, float[] rights = null)
+		/// node) leave the patch: a verge along that side starts there. corners, if given, gets each pair of ways whose edges
+		/// meet (way i's left edge and the next way round's right edge) and where: the inside corner of their verges
+		public static float[] Solve(IList<Vector2> directions, IList<float> halves, List<Vector2> outline, float[] lefts = null, float[] rights = null,
+			List<(int left, int right, Vector2 meet)> corners = null)
 		{
 			int n = directions.Count;
 			float[] trims = new float[n];
@@ -92,6 +94,7 @@ namespace Layout
 					meet = meet.normalized * most;
 				}
 				between[o].Add(meet);
+				corners?.Add((i, j, meet));
 				lefts[i] = Mathf.Max(0, Vector2.Dot(meet, di));
 				rights[j] = Mathf.Max(0, Vector2.Dot(meet, dj));
 				trims[i] = Mathf.Max(trims[i], lefts[i]);

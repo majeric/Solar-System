@@ -29,7 +29,24 @@ namespace Heliopause.GeometryNodes
 		public static bool Kerbed(SocketKind kind) => kind == SocketKind.Street;
 
 		/// A type's edge colour in a province: its stone for a kerb, the planted verge otherwise
-		public static Color Edge(SocketKind kind, string province) => Kerbed(kind) ? Stone(province) : Verge;
+		public static Color Edge(SocketKind kind, string province) => Kerbed(kind) ? Kerb(Stone(province), Surface(kind)) : Verge;
+
+		/// How much darker than its paving a kerb is at least (grey scale): a pale stone (Saltmere's limestone) was lost against the
+		/// paving on the strips (Majeric, 2026-11-05: "do they align with the roads that match to them?")
+		private const float KerbContrast = 0.22f;
+
+		/// A province's stone as a kerb: as it is where it stands out from the paving, otherwise darkened till it does
+		private static Color Kerb(Color stone, Color paving)
+		{
+			float lightness = stone.grayscale, most = paving.grayscale - KerbContrast;
+			if (lightness <= most)
+			{
+				return stone;
+			}
+			Color kerb = stone * (most / lightness);
+			kerb.a = 1;
+			return kerb;
+		}
 
 		/// Each province's own stone, for its kerbs: Dryfield's pale sandstone, Saltmere's limestone, Thwaite's red sandstone,
 		/// Carrowmoor's granite, Appleforth's honey stone, Wintermarch's slate; field stone where there's no province (the ring)

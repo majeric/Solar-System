@@ -804,7 +804,8 @@ namespace Layout
 				}
 				float[] lefts = new float[directions.Count];
 				float[] rights = new float[directions.Count];
-				float[] trims = Junctions.Solve(directions, halves, outline, lefts, rights);
+				List<(int left, int right, Vector2 meet)> corners = new List<(int, int, Vector2)>();
+				float[] trims = Junctions.Solve(directions, halves, outline, lefts, rights, corners);
 				for (int i = 0; arms != null && i < arms.Count; i++)
 				{
 					laneTrims[(arms[i].corner, arms[i].other)] = trims[ways.Count + i];
@@ -841,16 +842,36 @@ namespace Layout
 				}
 				if (directions.Count >= 2 && Junctions.Area(outline) > 0.001f)
 				{
+					// (the patch in its leading way's look, and the corners where two town ways' edges meet outside it filled with
+					// their edge, a kerb or a planted verge, so an edge runs on round a corner unbroken; a lane's side is the ground)
+					PathKind lead = Leading(ways.ConvertAll(w => w.path.kind));
+					List<(PathKind kind, Vector2[] shape)> pieces = new List<(PathKind, Vector2[])> { (lead, null) };
+					foreach ((int left, int right, Vector2 meet) in corners)
+					{
+						if (left < ways.Count && right < ways.Count)
+						{
+							pieces.Add((Leading(new List<PathKind> { ways[left].path.kind, ways[right].path.kind }), EdgeCorner(directions[left], directions[right], meet)));
+						}
+					}
 					foreach (int c in cellsAt[node.Key])
 					{
 						CellPlan plan = plans[c];
-						Vector2[] points = new Vector2[outline.Count + 1];
-						points[0] = plan.ToLocal(at);
-						for (int k = 0; k < outline.Count; k++)
+						foreach ((PathKind kind, Vector2[] shape) in pieces)
 						{
-							points[k + 1] = plan.ToLocal(plans[0].surface.ToWorld(at, outline[k]));
+							Vector2[] round = shape ?? outline.ToArray();
+							Vector2[] points = new Vector2[round.Length + (shape == null ? 1 : 0)];
+							int first = 0;
+							if (shape == null)
+							{
+								points[0] = plan.ToLocal(at);
+								first = 1;
+							}
+							for (int k = 0; k < round.Length; k++)
+							{
+								points[k + first] = plan.ToLocal(plans[0].surface.ToWorld(at, round[k]));
+							}
+							plan.junctions.Add(new CellJunction { paved = true, points = points, kind = kind, edge = shape != null });
 						}
-						plan.junctions.Add(new CellJunction { paved = true, points = points });
 					}
 				}
 			}
@@ -870,6 +891,47 @@ namespace Layout
 			}
 			return ends;
 		}
+
+		/// The leading kind of town ways (PathStyle.Rank), whose look a patch takes
+		private static PathKind Leading(List<PathKind> kinds)
+		{
+			PathKind lead = kinds[0];
+			foreach (PathKind kind in kinds)
+			{
+				if (Heliopause.GeometryNodes.PathStyle.Rank(WorldStreets.SocketOf(kind)) > Heliopause.GeometryNodes.PathStyle.Rank(WorldStreets.SocketOf(lead)))
+				{
+					lead = kind;
+				}
+			}
+			return lead;
+		}
+
+		/// The corner outside a patch where one way's left edge meets the next way's right edge: their two verges' strips leave a
+		/// wedge between them there, from the meeting point out to where the verges' outer lines meet, which this fills (fanned
+		/// from the meeting point, its first point)
+		private static Vector2[] EdgeCorner(Vector2 left, Vector2 right, Vector2 meet)
+		{
+			float verge = LayoutEdges.VergeWidth;
+			Vector2 outLeft = new Vector2(-left.y, left.x), outRight = new Vector2(right.y, -right.x);
+			Vector2 a = meet + outLeft * verge, b = meet + outRight * verge;
+			// a + left s = b + right t
+			float det = left.x * -right.y + right.x * left.y;
+			Vector2 q = (a + b) / 2;
+			if (Mathf.Abs(det) > 1e-6f)
+			{
+				Vector2 rhs = b - a;
+				float s = (rhs.x * -right.y + right.x * rhs.y) / det;
+				q = a + left * s;
+			}
+			if ((q - meet).magnitude > CornerReach * verge)
+			{
+				q = meet + (q - meet).normalized * (CornerReach * verge);
+			}
+			return new[] { meet, a, q, b };
+		}
+
+		/// How far an edge's corner reaches from its meeting point, in verge widths: two ways nearly side by side meet far away
+		private const float CornerReach = 4;
 
 		private static float Length(CellPlan plan, int k) => (plan.corners[(k + 1) % plan.corners.Length] - plan.corners[k]).magnitude;
 

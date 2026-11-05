@@ -40,7 +40,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 8196613963885110318}
+      obj: {fileID: 7937528034627119682}
     debugView: 0
   - id: 4
     type: Tile/Junction Plate
@@ -223,7 +223,7 @@ MonoBehaviour:
   nextId: 8
   notes: 
   formatVersion: 1
---- !u!114 &8196613963885110318
+--- !u!114 &7937528034627119682
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -348,7 +348,7 @@ MonoBehaviour:
     defaults:
     - port: Material Index
       kind: 1
-      x: 1
+      x: 5
       y: 0
       z: 0
       w: 1
