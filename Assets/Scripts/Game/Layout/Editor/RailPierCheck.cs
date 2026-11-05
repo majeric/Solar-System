@@ -194,7 +194,8 @@ namespace Layout
 							}
 						}
 					}
-					seen?.Invoke(wanted, RailPierSpots.Placed(plan, piece, wanted, first, last, tally));
+					System.Collections.Generic.List<(float point, RailPier kind)> placed = RailPierSpots.Placed(plan, piece, wanted, first, last, tally);
+					seen?.Invoke(wanted, placed);
 				}
 				start = end > start ? end : end + 1;
 			}

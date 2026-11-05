@@ -76,7 +76,9 @@ namespace Layout
 		private const Occupant Water = Occupant.Plant | Occupant.Tree | Occupant.Building | Occupant.Prop | Occupant.Border;
 		private const Occupant Kept = Occupant.Tree | Occupant.Building | Occupant.Border;
 
-		public static ClaimRules Default => new ClaimRules { rows = DefaultRows(), known = KnownNow };
+		/// (known left as none: a settings asset takes its rules field from this before reading its saved rows, so a saved table
+		/// without known would otherwise seem to know every occupant; the default rows say the same either way)
+		public static ClaimRules Default => new ClaimRules { rows = DefaultRows() };
 
 		/// The rows as built: paths, crossings and railways keep everything off; water keeps off what can't stand in it
 		/// (bank plants and stones welcome); banks and margins keep off buildings and borders; hedges, walls and fences keep
