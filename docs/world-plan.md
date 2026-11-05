@@ -762,6 +762,16 @@ River walks and woodland paths as built (2026-11-05):
   street's end within 5 m of a walk, makes one node there, moved onto the walk's own bend within 4 m, and a stub of street
   between the walk and the water goes. Still open: where a walk's raised bank meets a street's bridge approach at another
   level, the ground steps between their seats (`WaySeats`).
+- **Bridges (2026-11-05, Majeric: "I think we need bridge models"):** a bridge is a join tile like the rest: one kit of
+  shared parts, mixed, scaled and turned, for every crossing of water. The parts: abutments in the province's stone that
+  meet the bank and the approach with no step, a deck in the joining way's look (its socket: paving and kerb, flags, lane
+  earth), a parapet or railing (planted where it suits), piers off the river's channel by the claim rules (RailStructure
+  occupant), and an arch or girder chosen by span as real bridges are (research: segmental arches rise a quarter to a fifth
+  of their span; girders run about span/20 deep; parapets 1.15 m for walkers, 1.4 m where cyclists ride; piers every 18 to
+  66 m, Transport Fever's own default; games build bridges from repeated deck, railing and pier pieces). Landscape owns the kit
+  and every path bridge; the trains session fits rail bridges to its line with the kit's parts. Three concepts sent for
+  Majeric's choice (landscape-bridge-concepts.png): A, stone arches with white spandrels and planted parapets; B, a slim white
+  girder on round piers; C, a white tied arch over the deck. Waiting on the choice before building it into the world.
 - **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
   keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
   apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.
