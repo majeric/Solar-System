@@ -431,8 +431,10 @@ namespace Layout
 				}
 				else if (!clear && from >= 0)
 				{
-					Vector3 start = Vector3.Lerp(a, b, from / (float)steps);
-					Vector3 end = Vector3.Lerp(a, b, (k - 1) / (float)steps);
+					// (a piece reaching the way's end ends on it exactly, not a lerp's rounding off it: ways meet at nodes keyed to the
+					// centimetre, CellPackBaker.NodeKey)
+					Vector3 start = from == 0 ? a : Vector3.Lerp(a, b, from / (float)steps);
+					Vector3 end = k - 1 == steps ? b : Vector3.Lerp(a, b, (k - 1) / (float)steps);
 					if (Vector3.Distance(start, end) >= ShortestWay)
 					{
 						pieces.Add((start, end));

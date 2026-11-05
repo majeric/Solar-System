@@ -63,6 +63,10 @@ namespace Layout
 
 		private const int BatchSize = 1023;
 
+		/// How far a woodland path's strip is drawn (m): past that the trees hide it; how far it stands over the ground (m), as a
+		/// lane does (LayoutEdges.GroundToTop)
+		private const float PathReach = 600, PathLift = 0.04f;
+
 		/// How far into the ground a plant stands (m), plus this much for each unit of slope under a metre-wide trunk
 		private const float Sink = 0.3f;
 
@@ -130,6 +134,11 @@ namespace Layout
 			public Vector3 centre;
 			public float radius;
 			public Placed[] plants;
+
+			/// The woodland paths down its rides, each a line of points in the planet's frame on the base surface, and the strip
+			/// laid along them once the ground under it is known (null till then)
+			public List<Vector3[]> paths;
+			public Mesh pathStrip;
 
 			/// Its distance from the camera, while the lists are made
 			public float distance;
@@ -666,6 +675,10 @@ namespace Layout
 				foreach (int c in far)
 				{
 					Plants -= built[c].plants.Length;
+					if (built[c].pathStrip)
+					{
+						Destroy(built[c].pathStrip);
+					}
 					built.Remove(c);
 				}
 				listsStale = true;
@@ -742,8 +755,14 @@ namespace Layout
 					return null;
 				}
 				float half = read.plan.use == LandUse.Wild ? 0.5f : 1;
-				List<WoodPlant> plants = WoodStands.Plan(read.plan, read.ground, recipe, rules, sea, wooded, neighbours, half);
+				List<List<Vector2>> paths = new List<List<Vector2>>();
+				List<WoodPlant> plants = WoodStands.Plan(read.plan, read.ground, recipe, rules, sea, wooded, neighbours, half, paths);
 				Built result = Place(read.plan, read.ground, plants);
+				result.paths = new List<Vector3[]>();
+				foreach (List<Vector2> path in paths)
+				{
+					result.paths.Add(path.ConvertAll(p => read.plan.surface.Foot(read.plan.ToWorld(p))).ToArray());
+				}
 				SlowestWorkerMs = System.Math.Max(SlowestWorkerMs, clock.Elapsed.TotalMilliseconds);
 				return result;
 			});
@@ -752,6 +771,82 @@ namespace Layout
 				yield return FrameBudget.Wait;
 			}
 			Finish(cell, planningTask);
+			Built made = planningTask.IsCompletedSuccessfully ? planningTask.Result : null;
+			if (made != null && made.paths.Count > 0)
+			{
+				IEnumerator laying = LayPaths(made);
+				while (laying.MoveNext())
+				{
+					yield return laying.Current;
+				}
+			}
+		}
+
+		/// A cell's woodland paths as one strip in the paths' material and look (PathStyle), on the ground's own heights, with
+		/// the layout's edits made on them, as the lanes are laid
+		private IEnumerator LayPaths(Built made)
+		{
+			ISurface surface = host.Surface;
+			float half = Heliopause.GeometryNodes.Socket.WoodlandPath.WayWidth / 2;
+			List<Vector3> directions = new List<Vector3>();
+			foreach (Vector3[] path in made.paths)
+			{
+				for (int i = 0; i < path.Length; i++)
+				{
+					Vector3 point = surface.At(path[i], seedLevel);
+					Vector3 along = surface.At(path[Mathf.Min(i + 1, path.Length - 1)], seedLevel) - surface.At(path[Mathf.Max(i - 1, 0)], seedLevel);
+					Vector3 across = Vector3.Cross(surface.Up(point), along).normalized * half;
+					directions.Add(surface.Foot(point + across));
+					directions.Add(surface.Foot(point - across));
+				}
+			}
+			Vector3[] feet = directions.ToArray();
+			float[] heights = null;
+			bool answered = false;
+			host.AskHeights(feet, got =>
+			{
+				heights = got;
+				answered = true;
+			});
+			while (!answered)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (heights == null)
+			{
+				yield break;
+			}
+			float scale = host.Scale;
+			Task edit = Task.Run(() => host.Edit(feet, heights));
+			while (!edit.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			Vector3[] vertices = new Vector3[feet.Length];
+			Color[] colours = new Color[feet.Length];
+			Color earth = Heliopause.GeometryNodes.PathStyle.Surface(Heliopause.GeometryNodes.SocketKind.WoodlandPath);
+			for (int i = 0; i < feet.Length; i++)
+			{
+				vertices[i] = surface.At(feet[i], heights[i] * scale + PathLift);
+				colours[i] = earth;
+			}
+			List<int> triangles = new List<int>();
+			int first = 0;
+			foreach (Vector3[] path in made.paths)
+			{
+				for (int i = 0; i + 1 < path.Length; i++)
+				{
+					int a = first + 2 * i, b = a + 2;
+					bool up = Vector3.Dot(Vector3.Cross(vertices[b] - vertices[a], vertices[a + 1] - vertices[a]), surface.Up(vertices[a])) > 0;
+					triangles.AddRange(up ? new[] { a, b, a + 1, a + 1, b, b + 1 } : new[] { a, a + 1, b, a + 1, b + 1, b });
+				}
+				first += 2 * path.Length;
+			}
+			Mesh strip = new Mesh { name = "Woodland paths", indexFormat = IndexFormat.UInt32, vertices = vertices, colors = colours };
+			strip.SetTriangles(triangles, 0);
+			strip.RecalculateNormals();
+			strip.RecalculateBounds();
+			made.pathStrip = strip;
 		}
 
 		private void Finish(int cell, Task<Built> planningTask)
@@ -767,6 +862,10 @@ namespace Layout
 				if (built.TryGetValue(cell, out Built old))
 				{
 					Plants -= old.plants.Length;
+					if (old.pathStrip)
+					{
+						Destroy(old.pathStrip);
+					}
 				}
 				built[cell] = planningTask.Result;
 				Plants += planningTask.Result.plants.Length;
@@ -1039,6 +1138,21 @@ namespace Layout
 				Part[] far = model.far.Length > 0 ? model.far : model.near;
 				Submit(bodyToWorld, far, model.farShadowList, model.farShadowRuns, CastSpan, ShadowCastingMode.On, blocks[fade + 1]);
 				Submit(bodyToWorld, far, model.farList, model.farRuns, float.PositiveInfinity, ShadowCastingMode.Off, blocks[fade + 1]);
+			}
+			DrawPaths(camera, bodyToWorld);
+		}
+
+		/// The woodland paths of the cells near enough to see them
+		private void DrawPaths(Vector3 camera, Matrix4x4 bodyToWorld)
+		{
+			RenderParams draw = new RenderParams(LayoutEdges.PathStripMaterial) { layer = gameObject.layer, receiveShadows = true, shadowCastingMode = ShadowCastingMode.Off };
+			foreach (Built cell in built.Values)
+			{
+				if (cell.pathStrip && (cell.centre - camera).sqrMagnitude < (PathReach + cell.radius) * (PathReach + cell.radius))
+				{
+					Graphics.RenderMesh(draw, cell.pathStrip, 0, bodyToWorld);
+					DrawCalls++;
+				}
 			}
 		}
 

@@ -12,13 +12,16 @@ namespace Heliopause.GeometryNodes
 		public static readonly Color Verge = new Color(0.30f, 0.50f, 0.22f);
 
 		/// A way's surface: a lane's rolled earth, a street's paving stone, an edge path's lighter paving, a park path's fine
-		/// gravel, a terrace path's or footpath's coarser gravel
+		/// gravel, a terrace path's or footpath's coarser gravel, a woodland path's bare earth under leaf litter, a river walk's
+		/// stone flags
 		public static Color Surface(SocketKind kind) => kind switch
 		{
 			SocketKind.Street => new Color(0.80f, 0.78f, 0.73f),
 			SocketKind.EdgePath => new Color(0.86f, 0.84f, 0.78f),
 			SocketKind.ParkPath => new Color(0.79f, 0.73f, 0.60f),
 			SocketKind.TownPath => new Color(0.76f, 0.70f, 0.58f),
+			SocketKind.WoodlandPath => new Color(0.50f, 0.41f, 0.29f),
+			SocketKind.RiverWalk => new Color(0.72f, 0.70f, 0.64f),
 			_ => TileKit.LaneEarth,
 		};
 
@@ -50,6 +53,8 @@ namespace Heliopause.GeometryNodes
 			SocketKind.EdgePath => 3,
 			SocketKind.ParkPath => 2,
 			SocketKind.TownPath => 1,
+			SocketKind.WoodlandPath => 1,
+			SocketKind.RiverWalk => 1,
 			_ => 0,
 		};
 	}

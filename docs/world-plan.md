@@ -601,13 +601,13 @@ street's T-junction looks like the street and a woodland path's like the path.
 
 | Type | Where | Way and verges | Look | State |
 |---|---|---|---|---|
-| Lane | between cells in the country | 4 m, 1 m verges | the dappled path, rolled earth (`PathMaterial`, slot 6) | built; tiles in province 3 |
-| Town street | between built cells (settlement-plan: streets only between built cells) | 6 m | paved stone, a kerb of the province's stone (decided) | built; joins are patches |
-| Edge path | a settlement's outline, and where green meets built | 4 m | the street's paving, narrower, grass verges | built; joins are patches |
-| Park path | through green wedges, cell middle to cell middle (`CityRoles`) | 3 m | fine gravel, grass verges | built as edge paths |
+| Lane | between cells in the country | 4 m, 1 m verges | the dappled path, rolled earth (`PathMaterial`, slot 6) | built; tiles in every province, fords |
+| Town street | between built cells (settlement-plan: streets only between built cells) | 6 m | paved stone, a kerb of the province's stone (decided) | built; junctions take tiles where they fit |
+| Edge path | a settlement's outline, and where green meets built | 4 m | the street's paving, narrower, grass verges | built; junctions take tiles where they fit |
+| Park path | through green wedges, cell middle to cell middle (`CityRoles`) | 3 m | fine gravel, grass verges | built; its ends take dead-end tiles |
 | Terrace path | along a slope between terraces | 2.5 m (the `TownPath` socket) | as the park path | socket only |
-| River walk and boardwalk | along rivers in water wedges and towns; over wet ground (Thwaite) | 2.5 m | stone at the water's edge; timber decking on piers | planned |
-| Woodland path and ride | through woods (managed woods have rides) | 2 m path, 6 m ride | bare earth, leaf litter; a ride grassed | planned |
+| River walk and boardwalk | along rivers in water wedges and towns; over wet ground (Thwaite) | 2.5 m | stone at the water's edge; timber decking on piers | walk built (`WorldStreets.RiverWalks`), boardwalk planned |
+| Woodland path and ride | through woods (managed woods have rides) | 2 m path, 6 m ride | bare earth, leaf litter; a ride grassed | path built down each ride (`WoodStands.WoodlandPath`) |
 | Railway | trunk routes | the track's bed | the railway's own (trains session) | built |
 | The ring's ways | Fair Weather, through the same builder at 75 m cells | the same types | the same looks, the ring's palette | lanes and streets built |
 
@@ -736,6 +736,21 @@ its old line (`TilePicker.Splay`). Humble Abode: 405 town junctions (400 Y, 5 T,
 160 stand too close to the next one for two tiles, 86 have another way too near, 84 a river or the railway, and about 220
 are too steep for a flat tile (a slope is the plan's risk "steep ground"). `TilePicker.Towns = false` leaves them as
 patches, for comparing.
+
+River walks and woodland paths as built (2026-11-05):
+
+- **River walk:** along each bank of a river where both ends of a stretch are a settlement's, 2.5 m of stone flags just
+  outside the river's claim, kept a point where the river turns 12 degrees or runs 40 m, in pieces clear of what keeps ways
+  off (`WorldStreets.RiverWalks`). Where it crosses a town's other way both are split, so they meet at a node and its
+  junction (`WorldStreets.Cross`). Plots it reaches are cut back to the side away from the river (`SetBack`). On the planet
+  only for now: the ring's canal has its own walkways. Humble Abode: 31.7 km. A town bend's or junction's paved patch now
+  takes the leading way's look (`LayoutEdges.LeadingWay`), so a walk's bends are flags, not street paving.
+- **Woodland path:** 2 m of bare earth under leaf litter down the middle of each managed wood's ride, out through the gaps
+  in its tended edge, planned with the wood (`WoodStands.WoodlandPath`) and drawn by `LayoutWoods` as a strip in the paths'
+  material on the ground's own heights; no plant stands within 2.5 m of it.
+- **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
+  keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
+  apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.
 
 The trains session's choice where the railway meets a river (2026-11-04, option C): the line rises over it on a culvert or
 bridge where it can, and carries the river over in a trough aqueduct where it can't.

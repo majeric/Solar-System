@@ -128,6 +128,9 @@ namespace Layout
 
 		public const string PathMaterialPath = "Assets/Graphics/Materials/Dappled Path.mat";
 
+		/// The paths' material, for the woodland paths' strips (LayoutWoods), so every path has the one look
+		public static Material PathStripMaterial => PathMaterial;
+
 		/// The materials for a graph that draws part of a path (a tile's plate, a level crossing's panels): the path's at its slot
 		/// (TileKit.PathSlot), so every piece of a path takes its look from PathMaterial; the default for the rest
 		private static Material[] PathSlots
@@ -1001,7 +1004,7 @@ namespace Layout
 				Vector3 aWorld = plan.ToWorld(way.a), bWorld = plan.ToWorld(way.b);
 				float total = Junctions.Distance(surface, aWorld, bWorld);
 				string key = PlaceKey(aWorld, bWorld);
-				string name = way.kind switch { PathKind.Street => "Street", PathKind.Edge => "Edge path", PathKind.Park => "Park path", _ => "Terrace path" };
+				string name = WayName(way.kind);
 				// Broken, verges too, at every crossing, which is a piece of its own as wide as the way and its verges: a bridge
 				// over a river, a level crossing's panels over the rails on the level (over a tunnel or under a viaduct there
 				// is nothing to do). The crossing is built by the cell its middle lies in
@@ -1099,7 +1102,7 @@ namespace Layout
 				// cell with a way there, and laid once, by its place, as the ways are)
 				Vector3 node = plan.ToWorld(junction.points[0]);
 				string place = junction.paved ? $"|j{PlaceKey(node, node)}" : "";
-				pieces.Add(($"{(junction.paved ? "Street junction" : "Junction")} {++junctions}{place}", EdgeKind.Lane, directions.Count, junction.points.Length, 0));
+				pieces.Add(($"{(junction.paved ? WayName(LeadingWay(plan, junction.points[0])) + " junction" : "Junction")} {++junctions}{place}", EdgeKind.Lane, directions.Count, junction.points.Length, 0));
 				foreach (Vector2 p in junction.points)
 				{
 					directions.Add(surface.Foot(plan.ToWorld(p)));
@@ -1801,8 +1804,41 @@ namespace Layout
 			Heliopause.GeometryNodes.SocketKind kind = label.StartsWith("Street") ? Heliopause.GeometryNodes.SocketKind.Street
 				: label.StartsWith("Edge") ? Heliopause.GeometryNodes.SocketKind.EdgePath
 				: label.StartsWith("Park") ? Heliopause.GeometryNodes.SocketKind.ParkPath
+				: label.StartsWith("River walk") ? Heliopause.GeometryNodes.SocketKind.RiverWalk
 				: label.StartsWith("Terrace") ? Heliopause.GeometryNodes.SocketKind.TownPath : Heliopause.GeometryNodes.SocketKind.Lane;
 			return Heliopause.GeometryNodes.PathStyle.Surface(kind);
+		}
+
+		/// A town way's name by its kind, which its strips' colours read (StripColour)
+		private static string WayName(PathKind kind) => kind switch
+		{
+			PathKind.Street => "Street",
+			PathKind.Edge => "Edge path",
+			PathKind.Park => "Park path",
+			PathKind.RiverWalk => "River walk",
+			_ => "Terrace path",
+		};
+
+		/// The leading kind of the town ways meeting at a node (PathStyle.Rank), so a junction's paved patch takes their look: a
+		/// river walk's bend its flags, a street's crossing its paving
+		private static PathKind LeadingWay(CellPlan plan, Vector2 node)
+		{
+			PathKind lead = PathKind.Terrace;
+			int best = -1;
+			foreach (CellPath path in plan.paths)
+			{
+				if ((path.a - node).sqrMagnitude > 0.25f && (path.b - node).sqrMagnitude > 0.25f)
+				{
+					continue;
+				}
+				int rank = Heliopause.GeometryNodes.PathStyle.Rank(WorldStreets.SocketOf(path.kind));
+				if (rank > best)
+				{
+					best = rank;
+					lead = path.kind;
+				}
+			}
+			return best < 0 ? PathKind.Street : lead;
 		}
 
 		/// A cell's province, for its kerbs' stone: none on the ring

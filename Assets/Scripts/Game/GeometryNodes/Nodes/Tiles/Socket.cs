@@ -19,6 +19,12 @@ namespace Heliopause.GeometryNodes
 
 		/// A path through a park or a green wedge
 		ParkPath = 6,
+
+		/// A woodland path, down a managed wood's ride
+		WoodlandPath = 7,
+
+		/// A walk along a river's bank in a settlement
+		RiverWalk = 8,
 	}
 
 	/// How the ground meets a socket: lapped against a way's verge, or falling down banks into a channel
@@ -59,6 +65,12 @@ namespace Heliopause.GeometryNodes
 		public static readonly Socket EdgePath = new Socket("Edge Path", SocketKind.EdgePath, 4, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 		public static readonly Socket ParkPath = new Socket("Park Path", SocketKind.ParkPath, 3, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 
+		// A woodland path: 2 m of bare earth down a wood's 6 m ride, the ride's grass its verges (docs/world-plan.md, the path types)
+		public static readonly Socket WoodlandPath = new Socket("Woodland Path", SocketKind.WoodlandPath, 2, 2, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+
+		// A river walk: WorldStreets.RiverWalkWidth, with LayoutEdges.VergeWidth
+		public static readonly Socket RiverWalk = new Socket("River Walk", SocketKind.RiverWalk, 2.5f, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+
 		public static Socket Of(int kind) => (SocketKind)kind switch
 		{
 			SocketKind.TownPath => TownPath,
@@ -67,6 +79,8 @@ namespace Heliopause.GeometryNodes
 			SocketKind.Street => Street,
 			SocketKind.EdgePath => EdgePath,
 			SocketKind.ParkPath => ParkPath,
+			SocketKind.WoodlandPath => WoodlandPath,
+			SocketKind.RiverWalk => RiverWalk,
 			_ => Lane,
 		};
 

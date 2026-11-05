@@ -164,6 +164,13 @@ namespace Layout
 
 		private const float GladeRadius = 19, RingRadius = 20, CrownOfTree = 3;
 
+		/// A woodland path's points along its ride (m), and how far it runs on past its stand's ends, out through the gap in
+		/// the tended edge (m)
+		private const float PathStep = 2, PathPast = 6;
+
+		/// How far a plant's trunk keeps from a woodland path's middle (m): the path's half and a trunk's room
+		private const float PathClear = 2.5f;
+
 		private struct Stand
 		{
 			public Vector2 centre, along;
@@ -172,8 +179,10 @@ namespace Layout
 
 		public static float Hash(int cell, int salt, int index = 0) => GeoRandom.Value(cell, salt, index);
 
-		/// The plants of a cell. wooded: how many of its neighbours are wooded. half: the wild's half measure of the recipe
-		public static List<WoodPlant> Plan(CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, float seaRadius, int wooded, int neighbours, float half = 1)
+		/// The plants of a cell. wooded: how many of its neighbours are wooded. half: the wild's half measure of the recipe.
+		/// paths, if given, takes the woodland path down each stand's ride, a line of points in the cell's frame
+		public static List<WoodPlant> Plan(CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, float seaRadius, int wooded, int neighbours, float half = 1,
+			List<List<Vector2>> paths = null)
 		{
 			List<WoodPlant> plants = new List<WoodPlant>();
 			if (ground.Points.Count == 0)
@@ -249,10 +258,72 @@ namespace Layout
 				Thin(plants, plan, rules, lattice, depths, rounds, stands, recipe);
 			}
 			Edge(plants, plan.cell, stands, recipe, Fertile);
+			paths ??= new List<List<Vector2>>();
+			if (recipe.ride > 0)
+			{
+				// (on ground the trees could stand on, but for its slope: a path may climb)
+				bool Walkable(Vector2 p)
+				{
+					float height = ground.At(p);
+					return !float.IsNaN(height) && height > sea && OffEdges(plan, p, deep) && Clear(plan, p, rules);
+				}
+				for (int s = 0; s < stands.Count; s++)
+				{
+					WoodlandPath(paths, stands[s], s, Walkable);
+				}
+			}
 			Floor(plants, plan.cell, recipe, Fertile);
 			Field(plants, plan.cell, ground, stands, recipe, Fertile);
 			Hero(plants, plan, hero, heroAt, contour, recipe, rules);
+			// (the paths kept clear of every plant: the edge's belt, a neighbouring stand's trees and the field's stand over them)
+			if (paths.Count > 0)
+			{
+				plants.RemoveAll(plant => OnPath(paths, plant.at));
+			}
 			return plants;
+		}
+
+		private static bool OnPath(List<List<Vector2>> paths, Vector2 at)
+		{
+			foreach (List<Vector2> path in paths)
+			{
+				for (int i = 0; i + 1 < path.Count; i++)
+				{
+					if (ClaimRules.Distance(at, path[i], path[i + 1], out float _) < PathClear)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// The woodland path down a stand's ride (docs/world-plan.md, the path types: "Woodland path and ride"): along the ride's
+		/// own wobble (Depth), from past one end of the stand to past the other, out through the gaps the tended edge leaves for it,
+		/// in pieces where it can't be walked
+		private static void WoodlandPath(List<List<Vector2>> paths, Stand stand, int index, Func<Vector2, bool> walkable)
+		{
+			Vector2 across = new Vector2(-stand.along.y, stand.along.x);
+			float reach = stand.length / 2 + PathPast;
+			List<Vector2> piece = new List<Vector2>();
+			for (float u = -reach; u <= reach + 0.01f; u += PathStep)
+			{
+				Vector2 p = stand.centre + stand.along * u + across * (3 * Mathf.Sin(u * 0.04f + index));
+				if (walkable(p))
+				{
+					piece.Add(p);
+					continue;
+				}
+				if (piece.Count >= 3)
+				{
+					paths.Add(piece);
+				}
+				piece = new List<Vector2>();
+			}
+			if (piece.Count >= 3)
+			{
+				paths.Add(piece);
+			}
 		}
 
 		private static float Area(Vector2[] polygon)

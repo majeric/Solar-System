@@ -274,14 +274,14 @@ namespace Layout
 				foreach (CellPath path in plan.paths)
 				{
 					Vector3 a = plan.ToWorld(path.a), b = plan.ToWorld(path.b);
-					Vector3Int keyA = CellPackBaker.NodeKey(a, plans), keyB = CellPackBaker.NodeKey(b, plans);
+					Vector3Int keyA = KeyOf(a), keyB = KeyOf(b);
 					if (keyA == keyB)
 					{
 						continue;
 					}
 					if (townWays.TryGetValue((keyA, keyB), out Way known) || townWays.TryGetValue((keyB, keyA), out known))
 					{
-						known.copies.Add((path, CellPackBaker.NodeKey(known.a, plans) != keyA));
+						known.copies.Add((path, KeyOf(known.a) != keyA));
 						continue;
 					}
 					Way way = new Way { cell = c, k = -1, town = true, kind = path.kind, a = a, b = b };
@@ -295,9 +295,38 @@ namespace Layout
 			}
 		}
 
+		/// Each node's key as first met. A point read back from another cell's frame lands a few millimetres off, which can round to
+		/// the next centimetre (CellPackBaker.NodeKey), so a key a centimetre from one already known is that one
+		private readonly Dictionary<Vector3Int, Vector3Int> keys = new Dictionary<Vector3Int, Vector3Int>();
+
+		private Vector3Int KeyOf(Vector3 at)
+		{
+			Vector3Int raw = CellPackBaker.NodeKey(at, plans);
+			if (keys.TryGetValue(raw, out Vector3Int known))
+			{
+				return known;
+			}
+			for (int x = -1; x <= 1; x++)
+			{
+				for (int y = -1; y <= 1; y++)
+				{
+					for (int z = -1; z <= 1; z++)
+					{
+						if (keys.TryGetValue(raw + new Vector3Int(x, y, z), out known))
+						{
+							keys[raw] = known;
+							return known;
+						}
+					}
+				}
+			}
+			keys[raw] = raw;
+			return raw;
+		}
+
 		private Node TownNodeOf(Vector3 at, Way way, bool atA)
 		{
-			Vector3Int key = CellPackBaker.NodeKey(at, plans);
+			Vector3Int key = KeyOf(at);
 			if (!nodes.TryGetValue(key, out Node node))
 			{
 				Vector3 onBase = cells.Surface.At(cells.Surface.Foot(at), cells.Surface.Level(plans[0].seed));
@@ -309,18 +338,12 @@ namespace Layout
 		}
 
 		/// A way's socket kind, for its arm of a tile
-		private static SocketKind SocketOf(Way way) => !way.town ? SocketKind.Lane : way.kind switch
-		{
-			PathKind.Street => SocketKind.Street,
-			PathKind.Edge => SocketKind.EdgePath,
-			PathKind.Park => SocketKind.ParkPath,
-			_ => SocketKind.TownPath,
-		};
+		private static SocketKind SocketOf(Way way) => way.town ? WorldStreets.SocketOf(way.kind) : SocketKind.Lane;
 
 		private Node NodeOf(int corner, Way way, bool atA, int other)
 		{
 			Vector3 at = lanes.NodeAt(cells, corner);
-			Vector3Int key = CellPackBaker.NodeKey(at, plans);
+			Vector3Int key = KeyOf(at);
 			if (!nodes.TryGetValue(key, out Node node))
 			{
 				Vector3 onBase = cells.Surface.At(cells.Surface.Foot(at), cells.Surface.Level(plans[0].seed));
@@ -1245,7 +1268,7 @@ namespace Layout
 		{
 			foreach (int c in Footprint(node).reached)
 			{
-				plans[c].junctions.RemoveAll(j => j.paved && CellPackBaker.NodeKey(plans[c].ToWorld(j.points[0]), plans) == node.key);
+				plans[c].junctions.RemoveAll(j => j.paved && Touches(node, plans[c].ToWorld(j.points[0])));
 			}
 		}
 

@@ -15,6 +15,9 @@ namespace Layout
 
 		/// A path through a city's park or green wedge, cell middle to cell middle (CityRoles)
 		Park,
+
+		/// A walk along a river's bank where the bank is a settlement's (RiverWalks)
+		RiverWalk,
 	}
 
 	/// The inside-settlements layer's settings, tunable in the World Layout window
@@ -271,7 +274,274 @@ namespace Layout
 					plots.Add(new Plot { settlement = s, cell = c, ring = ring, corners = world });
 				}
 			}
+			if (surface == SphereSurface.Instance)
+			{
+				SetBack(plots, RiverWalks(cells, settlements, claims, rules, lineCandidates, paths), cells);
+			}
 			return new WorldStreets(settings, paths.ToArray(), plots.ToArray(), benches.ToArray());
+		}
+
+		/// A river walk's width (m), and how far it keeps from its river's claim (m)
+		public const float RiverWalkWidth = 2.5f, RiverWalkClear = 1.5f;
+
+		/// A river walk keeps a point where its river has turned this much since the last it kept (degrees), or come this far (m)
+		private const float WalkTurn = 12, WalkStretch = 40;
+
+		/// The walks along the rivers through the settlements (docs/world-plan.md, the path types: "River walk"): a path along
+		/// each bank just outside the river's claim, wherever both its ends are a settlement's, its points eased round the river's
+		/// bends, in pieces clear of what keeps ways off. Each piece, with the way away from its river
+		private static List<(Vector3 a, Vector3 b, Vector3 away)> RiverWalks(WorldCells cells, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
+			List<int>[] lineCandidates, List<StreetPath> paths)
+		{
+			ISurface surface = cells.Surface;
+			float level = surface.Level(cells.Seeds[0]);
+			List<(Vector3, Vector3, Vector3)> walks = new List<(Vector3, Vector3, Vector3)>();
+			List<int> none = new List<int>();
+			int firstWalk = paths.Count;
+			foreach (LineClaim line in claims.Lines)
+			{
+				int n = line.points.Length;
+				if (line.kind != ClaimKind.River || n < 2)
+				{
+					continue;
+				}
+				foreach (float side in new[] { 1f, -1f })
+				{
+					List<(Vector3 at, Vector3 away)> kept = new List<(Vector3, Vector3)>();
+					Vector3 lastAlong = Vector3.zero;
+					for (int i = 0; i < n; i++)
+					{
+						Vector3 p = line.points[i];
+						Vector3 up = surface.Up(p);
+						Vector3 along = Vector3.ProjectOnPlane(line.points[Mathf.Min(i + 1, n - 1)] - line.points[Mathf.Max(i - 1, 0)], up).normalized;
+						Vector3 away = Vector3.Cross(up, along) * side;
+						Vector3 at = surface.At(surface.Foot(p + away * (line.widths[i] / 2 + line.margin + RiverWalkClear + RiverWalkWidth / 2)), level);
+						bool turned = kept.Count > 0 && Vector3.Angle(along, lastAlong) > WalkTurn;
+						bool far = kept.Count > 0 && Vector3.Distance(at, kept[kept.Count - 1].at) > WalkStretch;
+						if (kept.Count == 0 || i == n - 1 || turned || far)
+						{
+							kept.Add((at, away));
+							lastAlong = along;
+						}
+					}
+					for (int i = 0; i + 1 < kept.Count; i++)
+					{
+						Vector3 a = kept[i].at, b = kept[i + 1].at;
+						int ca = cells.CellAt(a), cb = cells.CellAt(b);
+						if (ca < 0 || cb < 0 || settlements.SettlementOf[ca] < 0 || settlements.SettlementOf[cb] < 0)
+						{
+							continue;
+						}
+						List<int> candidates = new List<int>(lineCandidates[ca] ?? none);
+						candidates.AddRange(lineCandidates[cb] ?? none);
+						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(a, b, RiverWalkWidth / 2 + ClaimRules.TownVerge, rules, candidates))
+						{
+							paths.Add(new StreetPath { kind = PathKind.RiverWalk, a = pieceA, b = pieceB, width = RiverWalkWidth });
+							walks.Add((pieceA, pieceB, (kept[i].away + kept[i + 1].away).normalized));
+						}
+					}
+				}
+			}
+			Cross(paths, firstWalk, cells);
+			return walks;
+		}
+
+		/// Where a river walk crosses a town's other way, both are split there, so they meet at a node and the junction there joins
+		/// them (a patch or a join tile) rather than one running over the other
+		private static void Cross(List<StreetPath> paths, int firstWalk, WorldCells cells)
+		{
+			ISurface surface = cells.Surface;
+			Dictionary<int, List<int>> byCell = new Dictionary<int, List<int>>();
+			IEnumerable<int> CellsOf(StreetPath path)
+			{
+				foreach (Vector3 at in new[] { path.a, path.b, (path.a + path.b) / 2 })
+				{
+					int c = cells.CellAt(at);
+					if (c >= 0)
+					{
+						yield return c;
+					}
+				}
+			}
+			void File(int i)
+			{
+				foreach (int c in CellsOf(paths[i]))
+				{
+					if (!byCell.TryGetValue(c, out List<int> list))
+					{
+						byCell[c] = list = new List<int>();
+					}
+					if (!list.Contains(i))
+					{
+						list.Add(i);
+					}
+				}
+			}
+			for (int i = 0; i < firstWalk; i++)
+			{
+				File(i);
+			}
+			Queue<int> walks = new Queue<int>();
+			for (int i = firstWalk; i < paths.Count; i++)
+			{
+				walks.Enqueue(i);
+			}
+			while (walks.Count > 0)
+			{
+				int w = walks.Dequeue();
+				StreetPath walk = paths[w];
+				HashSet<int> near = new HashSet<int>();
+				foreach (int c in CellsOf(walk))
+				{
+					if (byCell.TryGetValue(c, out List<int> list))
+					{
+						near.UnionWith(list);
+					}
+				}
+				foreach (int o in near)
+				{
+					StreetPath other = paths[o];
+					Vector2 wb = surface.ToLocal(walk.a, walk.b), oa = surface.ToLocal(walk.a, other.a), ob = surface.ToLocal(walk.a, other.b);
+					if (!Crossing(Vector2.zero, wb, oa, ob, out float t, out float u) || t < SplitLeast || t > 1 - SplitLeast || u < SplitLeast || u > 1 - SplitLeast)
+					{
+						continue;
+					}
+					Vector3 at = surface.ToWorld(walk.a, wb * t);
+					paths[o] = new StreetPath { kind = other.kind, a = other.a, b = at, width = other.width };
+					paths.Add(new StreetPath { kind = other.kind, a = at, b = other.b, width = other.width });
+					File(paths.Count - 1);
+					paths[w] = new StreetPath { kind = walk.kind, a = walk.a, b = at, width = walk.width };
+					paths.Add(new StreetPath { kind = walk.kind, a = at, b = walk.b, width = walk.width });
+					walks.Enqueue(w);
+					walks.Enqueue(paths.Count - 1);
+					break;
+				}
+			}
+		}
+
+		/// A town way's socket: its look (PathStyle) and its arm of a join tile
+		public static Heliopause.GeometryNodes.SocketKind SocketOf(PathKind kind) => kind switch
+		{
+			PathKind.Street => Heliopause.GeometryNodes.SocketKind.Street,
+			PathKind.Edge => Heliopause.GeometryNodes.SocketKind.EdgePath,
+			PathKind.Park => Heliopause.GeometryNodes.SocketKind.ParkPath,
+			PathKind.RiverWalk => Heliopause.GeometryNodes.SocketKind.RiverWalk,
+			_ => Heliopause.GeometryNodes.SocketKind.TownPath,
+		};
+
+		/// A crossing nearer a way's end than this share of it is left to the end's own junction
+		private const float SplitLeast = 0.02f;
+
+		/// Where two segments cross, as shares along each
+		private static bool Crossing(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out float t, out float u)
+		{
+			Vector2 r = b - a, s = d - c;
+			float denominator = r.x * s.y - r.y * s.x;
+			t = u = 0;
+			if (Mathf.Abs(denominator) < 1e-6f)
+			{
+				return false;
+			}
+			Vector2 ac = c - a;
+			t = (ac.x * s.y - ac.y * s.x) / denominator;
+			u = (ac.x * r.y - ac.y * r.x) / denominator;
+			return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+		}
+
+		/// The plots a river walk reaches cut back to the side away from its river, past the walk and its verge, as a town keeps its
+		/// river's front open; one left too small goes
+		private static void SetBack(List<Plot> plots, List<(Vector3 a, Vector3 b, Vector3 away)> walks, WorldCells cells)
+		{
+			if (walks.Count == 0)
+			{
+				return;
+			}
+			ISurface surface = cells.Surface;
+			float reach = RiverWalkWidth / 2 + ClaimRules.TownVerge;
+			Dictionary<int, List<int>> byCell = new Dictionary<int, List<int>>();
+			for (int w = 0; w < walks.Count; w++)
+			{
+				foreach (Vector3 at in new[] { walks[w].a, walks[w].b, (walks[w].a + walks[w].b) / 2 })
+				{
+					int c = cells.CellAt(at);
+					if (c < 0)
+					{
+						continue;
+					}
+					for (int k = -1; k < cells.CornerCount(c); k++)
+					{
+						int near = k < 0 ? c : cells.Neighbour(c, k);
+						if (!byCell.TryGetValue(near, out List<int> list))
+						{
+							byCell[near] = list = new List<int>();
+						}
+						if (!list.Contains(w))
+						{
+							list.Add(w);
+						}
+					}
+				}
+			}
+			for (int p = plots.Count - 1; p >= 0; p--)
+			{
+				Plot plot = plots[p];
+				if (!byCell.TryGetValue(plot.cell, out List<int> nearWalks))
+				{
+					continue;
+				}
+				Vector3 seed = cells.Seeds[plot.cell];
+				List<Vector2> local = new List<Vector2>();
+				foreach (Vector3 corner in plot.corners)
+				{
+					local.Add(surface.ToLocal(seed, corner));
+				}
+				float area = Area(local);
+				bool cut = false;
+				foreach (int w in nearWalks)
+				{
+					Vector2 a = surface.ToLocal(seed, walks[w].a), b = surface.ToLocal(seed, walks[w].b);
+					if (local.Count < 3 || !Near(local, a, b, reach))
+					{
+						continue;
+					}
+					Vector2 away = (surface.ToLocal(seed, walks[w].a + walks[w].away) - a).normalized;
+					local = Clip(local, a, away, reach);
+					cut = true;
+				}
+				if (!cut)
+				{
+					continue;
+				}
+				if (local.Count < 3 || Area(local) < Mathf.Max(PlotLeast, area * PlotKept))
+				{
+					plots.RemoveAt(p);
+					continue;
+				}
+				Vector3[] corners = new Vector3[local.Count];
+				for (int i = 0; i < corners.Length; i++)
+				{
+					corners[i] = surface.ToWorld(seed, local[i]);
+				}
+				plot.corners = corners;
+			}
+		}
+
+		/// A plot set back from a river walk keeps at least this share of itself and this many m², or goes
+		private const float PlotKept = 0.35f, PlotLeast = 40;
+
+		/// Whether a polygon comes within reach of a segment, sampled a metre at a time
+		private static bool Near(List<Vector2> polygon, Vector2 a, Vector2 b, float reach)
+		{
+			int steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude));
+			for (int s = 0; s <= steps; s++)
+			{
+				Vector2 p = Vector2.Lerp(a, b, s / (float)steps);
+				if (Inside(polygon, p) || FromEdge(polygon, p) < reach)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/// A planned city's square (m across), how far round it no plot stands (m), and how far from its square a quarter builds (m)
