@@ -165,11 +165,16 @@ namespace Layout
 			// Where a line crosses a river it is a bridge: the bed isn't levelled across the channel, the river keeps its
 			// channel and water, and the track crosses on a deck over its spot (the corridors' bridge, its radius)
 			List<Node> bridges = new List<Node>();
+			List<Node> culverts = new List<Node>();
 			foreach (Node node in corridors.Nodes)
 			{
 				if (node.kind == NodeKind.Bridge)
 				{
 					bridges.Add(node);
+				}
+				else if (node.kind == NodeKind.Culvert)
+				{
+					culverts.Add(node);
 				}
 			}
 			List<PadEdit> pads = new List<PadEdit>();
@@ -231,6 +236,7 @@ namespace Layout
 					{
 						line.sides[i] = Mathf.Max(line.right[i], line.left[i]);
 					}
+					Culverts(line, k, corridors, culverts);
 					// The cutting runs on square past a portal's face, full width, for the portal's ground to take over; one
 					// point on, so it stops at the portal's own step and tapers to nothing behind it
 					foreach (TunnelPortal portal in WorldTunnels.Portals(k, line.bore, corridor, i => line.sides[i]))
@@ -317,6 +323,54 @@ namespace Layout
 			}
 			return new WorldGroundEdits(settings, lines, pads.ToArray(), steps, outlines);
 		}
+
+		/// How far a culvert's bank reaches past the bed's edge (m): its headwalls stand there, the faces of its wing walls
+		/// splaying back from them to the bank's full slope at the next points along
+		public const float CulvertFace = 0.5f;
+
+		/// How far along a line either side of a culvert its bank may meet the stream's channel (m): a stream crossing at a
+		/// slant runs beside the bank's foot well past the crossing
+		private const float CulvertStretch = 40;
+
+		/// A culvert's bank stops square at its headwalls, in the stream's channel and its banks: the channel runs up to the
+		/// walls and through, rather than the bank burying it (Majeric, 2026-11-04: "the river needs some sort of diversion
+		/// pipe or something"). Marked by sides of CulvertFace along the culvert's stretch, right and left keeping the bank's
+		/// reach for the ground out of the channel (Edited)
+		private static void Culverts(LineEdit line, int k, WorldCorridors corridors, List<Node> culverts)
+		{
+			foreach (Node culvert in culverts)
+			{
+				if (culvert.first != k && culvert.second != k)
+				{
+					continue;
+				}
+				// (the node's radius is the stream's half width and the bridge approach)
+				float reach = culvert.radius - corridors.Settings.BridgeApproach + CulvertStretch;
+				for (int i = 0; i < line.points.Length; i++)
+				{
+					if (Vector3.Distance(line.points[i], culvert.centre) <= reach)
+					{
+						line.sides[i] = CulvertFace;
+					}
+				}
+			}
+		}
+
+		/// Whether a point lies in a river's channel or on its banks
+		private static bool InChannel(Vector3 point, IEnumerable<LineEdit> lines)
+		{
+			foreach (LineEdit line in lines)
+			{
+				if (!line.railway && Nearest(line, point, out float d, out float half, out float sides, out float _, out float _, out bool _, out float _) && d <= half + sides)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// A railway's furthest earthworks at a point: its sides, or its reach either way where that's further (a culvert's)
+		private static float Full(LineEdit line, int i) => Mathf.Max(line.sides[i], line.right != null ? Mathf.Max(line.right[i], line.left[i]) : 0);
 
 		/// Square across a line at one of its points, on the ground
 		public static Vector3 Across(Vector3[] points, int i)
@@ -593,9 +647,20 @@ namespace Layout
 			// Rivers cut their channels (the lowest wins); then the nearest railway reaching the point sets its bed or side
 			float nearestRailway = float.PositiveInfinity;
 			float railwayHeight = float.NaN;
+			bool? inChannel = null;
 			foreach (LineEdit line in lines)
 			{
-				if (!Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool _) || d > half + sides || float.IsNaN(target) && float.IsNaN(ceiling))
+				if (!Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool _, out float full))
+				{
+					continue;
+				}
+				// Along a culvert's stretch the bank stops at its headwalls only in the stream's channel and banks
+				if (line.railway && sides <= CulvertFace + 0.01f && full > sides)
+				{
+					inChannel ??= InChannel(point, lines);
+					sides = inChannel.Value ? sides : full;
+				}
+				if (d > half + sides || float.IsNaN(target) && float.IsNaN(ceiling))
 				{
 					continue;
 				}
@@ -639,7 +704,7 @@ namespace Layout
 			float limit = float.PositiveInfinity;
 			foreach (LineEdit line in lines)
 			{
-				if (!line.railway || !Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool bored) || bored || d > half + (faces ? sides : 0))
+				if (!line.railway || !Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool bored, out float _) || bored || d > half + (faces ? sides : 0))
 				{
 					continue;
 				}
@@ -653,12 +718,13 @@ namespace Layout
 		}
 
 		/// The nearest point of a line to a point: its distance, and the half width, sides and height there
-		private static bool Nearest(LineEdit line, Vector3 point, out float distance, out float half, out float sides, out float height, out float ceiling, out bool bored)
+		private static bool Nearest(LineEdit line, Vector3 point, out float distance, out float half, out float sides, out float height, out float ceiling, out bool bored, out float full)
 		{
 			bored = false;
 			distance = float.PositiveInfinity;
 			half = 0;
 			sides = 0;
+			full = 0;
 			height = float.NaN;
 			ceiling = float.NaN;
 			for (int s = 0; s < line.points.Length - 1; s++)
@@ -672,6 +738,7 @@ namespace Layout
 					distance = d;
 					half = Mathf.Lerp(line.half[s], line.half[s + 1], t);
 					sides = Mathf.Lerp(line.sides[s], line.sides[s + 1], t);
+					full = Mathf.Lerp(Full(line, s), Full(line, s + 1), t);
 					// A point on a structure's stretch takes no edit; between a structure and earth, the line's own level: the earth's
 					// height carried on to the structure's end stood a climbing line's bank over the rails there, up to 0.9 m
 					float h0 = line.height[s];
@@ -710,7 +777,7 @@ namespace Layout
 				Dictionary<int, List<int>> segmentsOf = new Dictionary<int, List<int>>();
 				for (int s = 0; s < line.points.Length - 1; s++)
 				{
-					float reach = Mathf.Max(line.half[s] + line.sides[s], line.half[s + 1] + line.sides[s + 1]);
+					float reach = Mathf.Max(line.half[s] + Full(line, s), line.half[s + 1] + Full(line, s + 1));
 					foreach (int c in Reached(cells, line.points[s], line.points[s + 1], reach))
 					{
 						(segmentsOf.TryGetValue(c, out List<int> list) ? list : segmentsOf[c] = new List<int>()).Add(s);

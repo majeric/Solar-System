@@ -24,6 +24,12 @@ namespace Layout
 
 		/// A line leaving another along its direction: the switch rails at the centre, the frog a turnout's length on
 		Turnout,
+
+		/// A railway over a stream on its bank, the stream passing through a culvert in it (RailAlignment.RiverCrossingKind)
+		Culvert,
+
+		/// A railway under a stream, the stream carried over its cutting in a trough, or deep under it in a bore
+		Aqueduct,
 	}
 
 	/// The curves and crossings layer's settings, tunable in the World Layout window
@@ -151,7 +157,7 @@ namespace Layout
 
 		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings,
 			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null,
-			System.Func<Vector3, Vector3> railMeeting = null, System.Func<Vector3, float> railBare = null, System.Func<Vector3, float> railMostOff = null)
+			System.Func<Vector3, Vector3> railMeeting = null, System.Func<Vector3, float> railBare = null, System.Func<Vector3, float> railMostOff = null, float channelDepth = 2)
 		{
 			List<Corridor> corridors = new List<Corridor>();
 			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
@@ -159,12 +165,14 @@ namespace Layout
 			int looped = 0, merged = 0;
 			string notes = "";
 			string lakeNotes = "";
+			List<RailAlignment.RiverCrossing> riverCrossings = new List<RailAlignment.RiverCrossing>();
 			if (routes != null)
 			{
 				corridors.AddRange(RailNetwork(cells, routes, settlements, settings));
 				KeepRailwaysOffRivers(corridors, settings);
 				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake, railMeeting, railBare,
-					routes.Settings.TunnelFrom, railMostOff);
+					routes.Settings.TunnelFrom, railMostOff, channelDepth);
+				riverCrossings = aligned.RiverCrossings;
 				junctions.AddRange(aligned.Junctions);
 				junctions.AddRange(aligned.Turnouts);
 				looped = aligned.Looped;
@@ -174,8 +182,31 @@ namespace Layout
 				lakeNotes += aligned.Raised > 0 ? $"; {aligned.Raised} nodes raised for them, by up to {aligned.MostRaised:F0} m at {aligned.MostRaisedAt}" : "";
 				lakeNotes += aligned.HeldDown > 0 ? $"; {aligned.HeldDown} nodes held below what their lakes asked" : "";
 				lakeNotes += aligned.PastBand > 0 ? $"; {aligned.PastBand} nodes moved off their ground by a climb past a rack's limit, up to {aligned.MostPastBand:F0} m further at {aligned.MostPastBandAt}" : "";
+				lakeNotes += RiverNotes(aligned);
 			}
 			List<Node> nodes = FindCrossings(corridors, cells, settlements, settings);
+			// Each railway's crossing of a river is what the line's fitting made it: a bridge, a culvert or a trough over it
+			foreach (Node node in nodes)
+			{
+				if (node.kind != NodeKind.Bridge)
+				{
+					continue;
+				}
+				RailAlignment.RiverCrossing nearest = null;
+				foreach (RailAlignment.RiverCrossing crossing in riverCrossings)
+				{
+					if ((crossing.At - node.centre).sqrMagnitude < 4 && (nearest == null || (crossing.At - node.centre).sqrMagnitude < (nearest.At - node.centre).sqrMagnitude))
+					{
+						nearest = crossing;
+					}
+				}
+				node.kind = nearest == null ? NodeKind.Bridge : nearest.Kind switch
+				{
+					RailAlignment.RiverCrossingKind.Culvert => NodeKind.Culvert,
+					RailAlignment.RiverCrossingKind.Bridge => NodeKind.Bridge,
+					_ => NodeKind.Aqueduct,
+				};
+			}
 			nodes.AddRange(junctions);
 			if (gridRivers != null)
 			{
@@ -798,6 +829,18 @@ namespace Layout
 				}
 			}
 			return nodes;
+		}
+
+		/// How the railways cross the rivers, for reading
+		private static string RiverNotes(RailAlignment.Result aligned)
+		{
+			int[] counts = new int[4];
+			foreach (RailAlignment.RiverCrossing crossing in aligned.RiverCrossings)
+			{
+				counts[(int)crossing.Kind]++;
+			}
+			string notes = $"; rivers crossed by {counts[0]} culverts, {counts[1]} bridges, {counts[2]} troughs and {counts[3]} tunnels";
+			return notes + (aligned.RiversUnresolved > 0 ? $" ({aligned.RiversUnresolved} held by their lines' ends, neither over nor under at their grade: on a low culvert, or a deck)" : "");
 		}
 
 		/// What a meeting of two corridors is, or null for none worth a node (railways meeting in a town meet at its

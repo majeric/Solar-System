@@ -255,6 +255,7 @@ namespace Layout
 				LineEdit line = new LineEdit
 				{
 					railway = WorldCorridors.IsRailway(piece.kind), points = new Vector3[piece.points.Length], half = piece.editHalf, sides = piece.editSides, height = piece.editHeight, ceiling = piece.editCeiling,
+					right = piece.editUnder, left = piece.editOver,
 				};
 				for (int i = 0; i < piece.points.Length; i++)
 				{

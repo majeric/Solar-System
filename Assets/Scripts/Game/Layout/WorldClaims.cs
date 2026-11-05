@@ -175,7 +175,7 @@ namespace Layout
 					}
 					ClaimKind kind = node.kind switch
 					{
-						NodeKind.Bridge => ClaimKind.Bridge,
+						NodeKind.Bridge or NodeKind.Culvert or NodeKind.Aqueduct => ClaimKind.Bridge,
 						NodeKind.GradeCrossing => ClaimKind.GradeCrossing,
 						NodeKind.Junction => ClaimKind.Junction,
 						NodeKind.Spring => ClaimKind.Spring,

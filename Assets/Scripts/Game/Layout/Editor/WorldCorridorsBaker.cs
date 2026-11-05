@@ -156,7 +156,8 @@ namespace Layout
 				return spot;
 			}
 
-			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare, RailMostOff);
+			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare, RailMostOff,
+				LayoutSettingsAssets.For(bodyName).groundEdits.ChannelDepth);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), corridors.ToBytes());
 			return $"{bodyName}: {Summary(corridors)}{corridors.LakeNotes}; shaped in {timer.ElapsedMilliseconds} ms";
 		}

@@ -60,7 +60,60 @@ namespace Layout
 			public int PastBand;
 			public float MostPastBand;
 			public Vector3 MostPastBandAt;
+
+			/// Where each line crosses a river and how, as fitted; and those its grade could neither lift over nor sink under
+			public readonly List<RiverCrossing> RiverCrossings = new List<RiverCrossing>();
+			public int RiversUnresolved;
 		}
+
+		/// How a railway crosses a river (Majeric, 2026-11-04, choosing "A, else B"): over it where its grade lets it rise
+		/// there, through a culvert in its bank for a stream or on a bridge for a river; else under it, the stream carried over
+		/// the cutting in a trough (as at Roade Cutting, 1838); or deep under it, in a tunnel already
+		public enum RiverCrossingKind : byte
+		{
+			Culvert,
+			Bridge,
+			Aqueduct,
+			Under,
+		}
+
+		/// One railway's crossing of a river: where, the river's width and bed there, and how the line crosses as fitted
+		public class RiverCrossing
+		{
+			public Vector3 At;
+			public float Width, Bed;
+			public RiverCrossingKind Kind;
+
+			/// The line's point nearest the crossing; the points the floor holds, with the least height there; and the most
+			/// the line may stand at to pass under a trough
+			internal int Point;
+			internal List<(int point, float floor)> Floors;
+			internal float Ceiling;
+		}
+
+		/// The widest river that passes through a culvert, not under a bridge (m): wider than a real one (Network Rail counts
+		/// a span from 1.8 m as a bridge), as the rivers here are drawn wide
+		public const float WidestCulvert = 5;
+
+		/// How far over a river's bed the track stands on a culvert: its opening (the water's 1.2 m and air over it), its roof
+		/// and a metre of bank; and how far over the ground beside a river a bridge's track stands: the deck's depth and half
+		/// a metre clear, so the banks pass under it untouched (m)
+		private const float OverCulvert = 3.5f, OverBanks = 2;
+
+		/// The least a line held by its ends may stand over a stream's bed to cross it on a low culvert, a pipe under a bank at
+		/// the ground's own level (m): the water's 1.2 m and a little
+		public const float LowCulvert = 1.8f;
+
+		/// How far under a river's bed the track runs for a trough to carry the river over it: a train's height and the
+		/// trough's floor (m)
+		public const float UnderTrough = 6;
+
+		/// How far either side of a river's water the floor holds a culvert's bank (its banks and a little), and a bridge's
+		/// deck (the corridors' bridge approach) (m)
+		private const float CulvertReach = 6, BridgeReach = 15;
+
+		/// The blocks river segments are filed in to find the crossings (m)
+		private const float CrossingBlock = 50;
 
 		/// One end of a stretch at a node
 		private class End
@@ -109,7 +162,7 @@ namespace Layout
 		/// Aligns every railway among the corridors in place: merged links are removed from the list
 		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement, System.Func<Vector3, float> ground = null,
 			System.Func<Vector3, float> lake = null, System.Func<Vector3, Vector3> meetingAt = null, System.Func<Vector3, float> bare = null, float boreFrom = float.PositiveInfinity,
-			System.Func<Vector3, float> mostOff = null)
+			System.Func<Vector3, float> mostOff = null, float channelDepth = 2)
 		{
 			Result result = new Result();
 			List<Meeting> meetings = Meetings(corridors);
@@ -227,7 +280,7 @@ namespace Layout
 					e.Line.endClear = e.Last ? clear : e.Line.endClear;
 				}
 			}
-			FitHeights(corridors, meetings, settings, ground, lake, bare, boreFrom, mostOff, result);
+			FitHeights(corridors, meetings, settings, ground, lake, bare, boreFrom, mostOff, channelDepth, result);
 			return result;
 		}
 
@@ -1267,8 +1320,9 @@ namespace Layout
 		/// bore (boreFrom under the bare ground) it's left alone. Asked to clear every lake outright, a tarn on a ridge held a
 		/// line 5 km long up in the air on 100 m viaducts
 		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings, System.Func<Vector3, float> ground, System.Func<Vector3, float> lake,
-			System.Func<Vector3, float> bare, float boreFrom, System.Func<Vector3, float> mostOff, Result result)
+			System.Func<Vector3, float> bare, float boreFrom, System.Func<Vector3, float> mostOff, float channelDepth, Result result)
 		{
+			Dictionary<Corridor, List<RiverCrossing>> rivers = RiverCrossings(corridors, bare, channelDepth);
 			float[] levels = new float[meetings.Count];
 			for (int m = 0; m < meetings.Count; m++)
 			{
@@ -1315,6 +1369,15 @@ namespace Layout
 				float curve = CurveWindow(line.grade, LengthOf(line.points));
 				least[a] = Mathf.Max(least[a], LeastAtEnd(line, floor, false, aLevel + curve / 2, line.startClear, levels[a], bare, boreFrom));
 				least[b] = Mathf.Max(least[b], LeastAtEnd(line, floor, true, bLevel + curve / 2, line.endClear, levels[b], bare, boreFrom));
+			}
+			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
+			{
+				if (rivers.TryGetValue(line, out List<RiverCrossing> crossings))
+				{
+					float curve = CurveWindow(line.grade, LengthOf(line.points));
+					least[a] = Mathf.Max(least[a], LeastForRivers(line, crossings, false, aLevel + curve / 2, levels[a], PeakLoss(line.grade, curve), bare, boreFrom));
+					least[b] = Mathf.Max(least[b], LeastForRivers(line, crossings, true, bLevel + curve / 2, levels[b], PeakLoss(line.grade, curve), bare, boreFrom));
+				}
 			}
 			float[] grounds = (float[])levels.Clone();
 			float[] highest = new float[meetings.Count];
@@ -1402,10 +1465,16 @@ namespace Layout
 				// Tried at its own grade first, to see what it can't reach of what the lakes ask
 				if (floor != null)
 				{
-					Fit(line, levels[a], levels[b], aLevel, bLevel, ground, floor, bare, boreFrom, new Result());
+					Fit(line, levels[a], levels[b], aLevel, bLevel, ground, floor, null, bare, boreFrom, new Result());
 					line.grade = Mathf.Max(line.grade, Mathf.Min(MostLakeGrade, GradeForLakes(line, floor, levels[a], levels[b], aLevel, bLevel, bare, boreFrom)));
 				}
-				Fit(line, levels[a], levels[b], aLevel, bLevel, ground, floor, bare, boreFrom, result);
+				// The rivers are crossed at the grade the line has: over where it can rise to them, else under
+				rivers.TryGetValue(line, out List<RiverCrossing> crossings);
+				Fit(line, levels[a], levels[b], aLevel, bLevel, ground, floor, crossings, bare, boreFrom, result);
+				foreach (RiverCrossing crossing in crossings ?? new List<RiverCrossing>())
+				{
+					Typed(line, crossing, bare, boreFrom, result);
+				}
 			}
 			for (int m = 0; m < meetings.Count; m++)
 			{
@@ -1529,13 +1598,238 @@ namespace Layout
 			}
 		}
 
+		/// Each railway's crossings of the rivers, with what the line must stand over to pass over each and under to pass under
+		/// it: the rivers' beds as the ground edits cut them, the lowest ground so far down the course less the channel's depth
+		private static Dictionary<Corridor, List<RiverCrossing>> RiverCrossings(List<Corridor> corridors, System.Func<Vector3, float> bare, float channelDepth)
+		{
+			Dictionary<Corridor, List<RiverCrossing>> found = new Dictionary<Corridor, List<RiverCrossing>>();
+			if (bare == null)
+			{
+				return found;
+			}
+			Dictionary<Vector3Int, List<(Corridor river, float[] bed, int segment)>> blocks = new Dictionary<Vector3Int, List<(Corridor, float[], int)>>();
+			foreach (Corridor river in corridors)
+			{
+				if (river.kind != ClaimKind.River)
+				{
+					continue;
+				}
+				Vector3[] p = river.points;
+				float[] bed = new float[p.Length];
+				float lowest = float.PositiveInfinity;
+				for (int i = 0; i < p.Length; i++)
+				{
+					lowest = Mathf.Min(lowest, bare(p[i]));
+					bed[i] = lowest - channelDepth;
+				}
+				for (int s = 0; s + 1 < p.Length; s++)
+				{
+					Vector3Int key = Vector3Int.FloorToInt((p[s] + p[s + 1]) / 2 / CrossingBlock);
+					if (!blocks.TryGetValue(key, out List<(Corridor, float[], int)> list))
+					{
+						list = new List<(Corridor, float[], int)>();
+						blocks[key] = list;
+					}
+					list.Add((river, bed, s));
+				}
+			}
+			foreach (Corridor line in corridors)
+			{
+				if (!WorldCorridors.IsRailway(line.kind))
+				{
+					continue;
+				}
+				Vector3[] p = line.points;
+				List<RiverCrossing> crossings = new List<RiverCrossing>();
+				for (int s = 0; s + 1 < p.Length; s++)
+				{
+					Vector3Int key = Vector3Int.FloorToInt((p[s] + p[s + 1]) / 2 / CrossingBlock);
+					for (int x = -1; x <= 1; x++)
+					{
+						for (int y = -1; y <= 1; y++)
+						{
+							for (int z = -1; z <= 1; z++)
+							{
+								if (!blocks.TryGetValue(key + new Vector3Int(x, y, z), out List<(Corridor river, float[] bed, int segment)> list))
+								{
+									continue;
+								}
+								foreach ((Corridor river, float[] bed, int j) in list)
+								{
+									if (!WorldCorridors.Cross(p[s], p[s + 1], river.points[j], river.points[j + 1], out Vector3 at) || crossings.Exists(c => (c.At - at).sqrMagnitude < 1))
+									{
+										continue;
+									}
+									crossings.Add(Crossing(p, s, at, (river.widths[j] + river.widths[j + 1]) / 2, Mathf.Min(bed[j], bed[j + 1]), bare));
+								}
+							}
+						}
+					}
+				}
+				if (crossings.Count > 0)
+				{
+					found[line] = crossings;
+				}
+			}
+			return found;
+		}
+
+		/// A crossing of a river by a line's segment s, at `at`: a culvert's bank is held over the bed across the river and
+		/// its banks, a bridge's deck over the ground beside the river as far as its approaches
+		private static RiverCrossing Crossing(Vector3[] p, int s, Vector3 at, float width, float bed, System.Func<Vector3, float> bare)
+		{
+			RiverCrossing crossing = new RiverCrossing
+			{
+				At = at, Width = width, Bed = bed, Ceiling = bed - UnderTrough, Floors = new List<(int, float)>(),
+				Point = (at - p[s]).sqrMagnitude <= (at - p[s + 1]).sqrMagnitude ? s : s + 1,
+			};
+			bool culvert = width <= WidestCulvert;
+			float reach = width / 2 + (culvert ? CulvertReach : BridgeReach);
+			for (int k = Mathf.Max(0, s - 10); k <= Mathf.Min(p.Length - 1, s + 11); k++)
+			{
+				if (k == crossing.Point || Vector3.Distance(p[k], at) <= reach)
+				{
+					crossing.Floors.Add((k, culvert ? bed + OverCulvert : Mathf.Max(bed + OverCulvert, bare(p[k]) + OverBanks)));
+				}
+			}
+			return crossing;
+		}
+
+		/// The level a line's end must stand at to pass over the rivers it crosses near it, climbing from past its level stretch
+		/// at its grade: a river crossed where the line keeps level by its node (a station's platform, a junction's turnouts)
+		/// is passed over by raising the node, as a lake's rim is. Not where the line at the node's level would pass under it
+		/// already, deep enough for a trough or a bore
+		private static float LeastForRivers(Corridor line, List<RiverCrossing> crossings, bool last, float keep, float level, float pad, System.Func<Vector3, float> bare,
+			float boreFrom)
+		{
+			Vector3[] p = line.points;
+			int n = p.Length;
+			float[] from = new float[n];
+			for (int k = 1; k < n; k++)
+			{
+				int i = last ? n - 1 - k : k;
+				from[i] = from[last ? i + 1 : i - 1] + Vector3.Distance(p[i], p[last ? i + 1 : i - 1]);
+			}
+			float least = float.NegativeInfinity;
+			foreach (RiverCrossing river in crossings)
+			{
+				// (nor where the line can fall from the node to pass under at its grade)
+				float fall = line.grade * Mathf.Max(0, from[river.Point] - keep);
+				if (level - fall <= river.Ceiling - pad || bare != null && bare(p[river.Point]) - level >= boreFrom)
+				{
+					continue;
+				}
+				foreach ((int k, float floor) in river.Floors)
+				{
+					least = Mathf.Max(least, floor + pad - line.grade * Mathf.Max(0, from[k] - keep));
+				}
+			}
+			return least;
+		}
+
+		/// Takes a line over each river it crosses, where its grade lets it rise to the crossing's floor from what its ends
+		/// keep level; else under, where its grade lets it fall below the trough's ceiling; else leaves it. A line deep enough
+		/// to bore there is left alone, in its tunnel. The rise and the fall each spread at the line's grade either side
+		private static void OverOrUnder(float[] t, List<RiverCrossing> rivers, float[] bare, float boreFrom, float[] along, float grade, float pad, float keepA, float keepB, float from,
+			float to, Corridor line, Result result)
+		{
+			int n = t.Length;
+			float length = along[n - 1];
+			float High(int k) => Mathf.Min(from + (along[k] - keepA) * grade, to + (length - keepB - along[k]) * grade);
+			float Low(int k) => Mathf.Max(from - (along[k] - keepA) * grade, to - (length - keepB - along[k]) * grade);
+			bool Free(int k) => along[k] > keepA && length - along[k] > keepB;
+			foreach (RiverCrossing river in rivers)
+			{
+				int i = river.Point;
+				bool open = along[i] < line.startClear || length - along[i] < line.endClear;
+				if (!open && bare[i] - t[i] >= boreFrom || t[i] <= river.Ceiling - pad)
+				{
+					continue;
+				}
+				bool over = true, canRise = true;
+				foreach ((int k, float floor) in river.Floors)
+				{
+					over &= t[k] >= floor + pad;
+					canRise &= Free(k) && High(k) >= floor + pad;
+				}
+				if (over)
+				{
+					continue;
+				}
+				if (canRise)
+				{
+					foreach ((int k, float floor) in river.Floors)
+					{
+						for (int m = 0; m < n; m++)
+						{
+							if (Free(m))
+							{
+								t[m] = Mathf.Max(t[m], Mathf.Min(floor + pad - grade * Mathf.Abs(along[k] - along[m]), High(m)));
+							}
+						}
+					}
+				}
+				else if (Free(i) && Low(i) <= river.Ceiling - pad)
+				{
+					for (int m = 0; m < n; m++)
+					{
+						if (Free(m))
+						{
+							t[m] = Mathf.Min(t[m], Mathf.Max(river.Ceiling - pad + grade * Mathf.Abs(along[i] - along[m]), Low(m)));
+						}
+					}
+				}
+			}
+		}
+
+		/// What a crossing is, as its line was fitted: deep under it in a bore, over it (a culvert for a stream, a bridge for
+		/// a river), or under its trough. One the line passes neither way, held by its ends, stays a bridge as before, and is
+		/// counted
+		private static void Typed(Corridor line, RiverCrossing river, System.Func<Vector3, float> bare, float boreFrom, Result result)
+		{
+			const float Tolerance = 0.5f;
+			Vector3[] p = line.points;
+			int i = river.Point;
+			float along = 0;
+			for (int k = 0; k < i; k++)
+			{
+				along += Vector3.Distance(p[k], p[k + 1]);
+			}
+			float length = LengthOf(p);
+			bool open = along < line.startClear || length - along < line.endClear;
+			bool over = true;
+			foreach ((int k, float floor) in river.Floors)
+			{
+				over &= line.track[k] >= floor - Tolerance;
+			}
+			if (!open && bare != null && bare(p[i]) - line.track[i] >= boreFrom)
+			{
+				river.Kind = RiverCrossingKind.Under;
+			}
+			else if (over)
+			{
+				river.Kind = river.Width <= WidestCulvert ? RiverCrossingKind.Culvert : RiverCrossingKind.Bridge;
+			}
+			else if (line.track[i] <= river.Ceiling + Tolerance)
+			{
+				river.Kind = RiverCrossingKind.Aqueduct;
+			}
+			else
+			{
+				// Held, its stream passes through a low culvert if the bank stands high enough over it, else under a deck as before
+				river.Kind = line.track[i] >= river.Bed + LowCulvert ? RiverCrossingKind.Culvert : RiverCrossingKind.Bridge;
+				result.RiversUnresolved++;
+			}
+			result.RiverCrossings.Add(river);
+		}
+
 		/// How much of a stretch may climb, between what its ends keep level
 		private static float Room(float length, float fromLevel, float toLevel) => Mathf.Max(length * 0.4f, length - fromLevel - toLevel);
 
 		/// One stretch's heights between its ends' levels: over the ground it crosses, or the routed heights without it, held
 		/// to the grade, then rounded so the grade changes along a vertical curve (the moving average of CurveWindow)
-		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> ground, float[] floor, System.Func<Vector3, float> bare,
-			float boreFrom, Result result)
+		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> ground, float[] floor, List<RiverCrossing> rivers,
+			System.Func<Vector3, float> bare, float boreFrom, Result result)
 		{
 			int n = line.points.Length;
 			float[] along = new float[n];
@@ -1580,6 +1874,15 @@ namespace Layout
 					bareGround[i] = bare != null ? bare(line.points[i]) : float.NegativeInfinity;
 				}
 				Lift(t, floor, bareGround, boreFrom, along, line.grade, PeakLoss(line.grade, curve), keepA, keepB, from, to, line, result);
+			}
+			if (rivers != null)
+			{
+				float[] bareGround = new float[n];
+				for (int i = 0; i < n; i++)
+				{
+					bareGround[i] = bare != null ? bare(line.points[i]) : float.NegativeInfinity;
+				}
+				OverOrUnder(t, rivers, bareGround, boreFrom, along, line.grade, PeakLoss(line.grade, curve), keepA, keepB, from, to, line, result);
 			}
 			int half = Mathf.RoundToInt(curve / 2 / (length / (n - 1)));
 			float[] sums = new float[n + 1];
