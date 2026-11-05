@@ -50,8 +50,10 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone, for abutments, arches and copings (PathStyle.Stone)");
 			Param(b, "Colliders", ValueKind.Bool, true, "Boxes to walk on and against");
 			Param(b, "Longest", ValueKind.Float, BridgeKit.LongestGirder, "The most a girder spans before a pair of piers between (m): the railway sets its whole span and stands its own", 4, 200, true);
+			Param(b, "Channel From", ValueKind.Float, 0f, "Where the river's channel begins along the deck from its middle (m): piers keep off it; To no more: not known", -200, 200, true);
+			Param(b, "Channel To", ValueKind.Float, 0f, "Where the river's channel ends along the deck (m)", -200, 200, true);
 			GraphBuilder.NodeRef bridge = b.Node("World/Bridge").Setting("Part", part.ToString());
-			foreach (string input in new[] { "Curve", "Style", "Width", "Verge", "Water", "Bed", "Surface", "Edge", "Stone", "Colliders", "Longest" })
+			foreach (string input in new[] { "Curve", "Style", "Width", "Verge", "Water", "Bed", "Surface", "Edge", "Stone", "Colliders", "Longest", "Channel From", "Channel To" })
 			{
 				bridge = bridge.FromInput(input, input);
 			}

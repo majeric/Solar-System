@@ -2028,12 +2028,44 @@ namespace Layout
 			float water = WayCrossings.RiverAt(plan, plan.ToLocal(middle), 2, out float level) ? top - host.HeightOf(level) * bodyScale : 1.6f;
 			float bed = Mathf.Max(water + 0.6f, top - host.Surface.Level(ground));
 			string province = ProvinceOf(plan);
+			(float from, float to) = Channel(plan, deck);
 			return new Dictionary<string, object>
 			{
 				["Style"] = BridgeStyle(what, span), ["Water"] = Mathf.Max(0.3f, water), ["Bed"] = bed,
 				["Surface"] = StripColour(what, province), ["Edge"] = StripColour($"Verge of {what}", province),
-				["Stone"] = Heliopause.GeometryNodes.PathStyle.Stone(province),
+				["Stone"] = Heliopause.GeometryNodes.PathStyle.Stone(province), ["Channel From"] = from, ["Channel To"] = to,
 			};
+		}
+
+		/// Where a river's channel lies along a bridge's deck, from its middle (m), as its claim says (the claim rules' answer a
+		/// viaduct's piers keep to: RailPierSpots.Under), so the kit's piers keep off it; (0, 0): none found. Measured on the plan,
+		/// so the deck's points may be at any height or scale
+		public static (float from, float to) Channel(CellPlan plan, Vector3[] deck)
+		{
+			Vector2[] flat = new Vector2[deck.Length];
+			float length = 0;
+			for (int i = 0; i < deck.Length; i++)
+			{
+				flat[i] = plan.ToLocal(deck[i]);
+				length += i > 0 ? (flat[i] - flat[i - 1]).magnitude : 0;
+			}
+			float from = float.MaxValue, to = float.MinValue, along = 0;
+			for (int i = 1; i < deck.Length; i++)
+			{
+				float step = (flat[i] - flat[i - 1]).magnitude;
+				int n = Mathf.Max(1, Mathf.CeilToInt(step / 0.5f));
+				for (int k = 0; k <= n; k++)
+				{
+					float d = along + step * k / n;
+					if ((RailPierSpots.Under(plan, Vector2.Lerp(flat[i - 1], flat[i], k / (float)n)) & RailPierSpots.Hit.River) != 0)
+					{
+						from = Mathf.Min(from, d - length / 2);
+						to = Mathf.Max(to, d - length / 2);
+					}
+				}
+				along += step;
+			}
+			return to >= from ? (from, to) : (0, 0);
 		}
 
 		/// A town way's name by its kind, which its strips' colours read (StripColour)

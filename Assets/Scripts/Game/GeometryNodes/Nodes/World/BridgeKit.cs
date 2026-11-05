@@ -75,7 +75,14 @@ namespace Heliopause.GeometryNodes
 			/// The most a girder spans before it takes a pair of piers between (m; LongestGirder): the railway sets it to its whole span
 			/// and stands its own piers where the claims allow
 			public float longest;
+
+			/// Where the river's channel lies along the deck (z, m; LayoutEdges reads it from the river's claim), which piers keep
+			/// off; from no less than to: not known
+			public float channelFrom, channelTo;
 		}
+
+		/// How far a pier keeps from the channel (m, as a viaduct's: RailPierSpots.Clearance)
+		public const float ChannelClearance = 1;
 
 		public static Geometry Build(Spec s)
 		{
@@ -87,6 +94,11 @@ namespace Heliopause.GeometryNodes
 			Bend bend = s.part == Part.Bridge || s.part == Part.GirderSpan ? Bend.Along(s.path, s.span) : null;
 			float clear = s.span - 2 * AbutmentLength;
 			if (bend != null && s.part == Part.Bridge && s.style == Style.TiedArch && bend.Turn(-clear / 2, clear / 2) > TiedArchTurn)
+			{
+				s.style = Style.Girder;
+			}
+			// (stone arches whose arch over the channel would span more than one arch can: a girder, its piers off the water too)
+			if (s.part == Part.Bridge && s.style == Style.StoneArch && Widest(s, Piers(s, LongestArch)) > LongestArch + PierThickness)
 			{
 				s.style = Style.Girder;
 			}
@@ -123,23 +135,63 @@ namespace Heliopause.GeometryNodes
 			List<float> at = new List<float> { -half, -clear / 2 };
 			if (s.style == Style.StoneArch)
 			{
-				ArchLayout(s, out int n, out float each);
-				for (int k = 1; k < n; k++)
-				{
-					at.Add(-clear / 2 + k * (each + PierThickness) - PierThickness / 2);
-				}
+				at.AddRange(Piers(s, LongestArch));
 			}
 			at.Add(clear / 2);
 			at.Add(half);
 			return at.ToArray();
 		}
 
-		/// A's arches: how many, and how far each spans between its piers
-		private static void ArchLayout(Spec s, out int n, out float each)
+		/// Where a bridge's piers stand along it (z, centres) between its abutments' faces, at most longest apart: where the river's
+		/// channel is known, one span over it with the piers a clearance off it (as the claims keep a viaduct's: RailPierSpots), the
+		/// rest shared out evenly either side, a side too short for a span of its own joining the one over the water; else evenly
+		private static List<float> Piers(Spec s, float longest)
 		{
-			float clear = s.span - 2 * AbutmentLength;
-			n = Mathf.Max(1, Mathf.CeilToInt(clear / LongestArch));
-			each = (clear - (n - 1) * PierThickness) / n;
+			float low = -(s.span - 2 * AbutmentLength) / 2, high = -low;
+			List<float> at = new List<float>();
+			if (s.channelTo <= s.channelFrom)
+			{
+				Even(at, low, high, longest);
+				return at;
+			}
+			float keep = PierThickness / 2 + ChannelClearance;
+			float from = s.channelFrom - keep, to = s.channelTo + keep;
+			if (from - low >= ShortestSpan)
+			{
+				Even(at, low, from, longest);
+				at.Add(from);
+			}
+			if (high - to >= ShortestSpan)
+			{
+				at.Add(to);
+				Even(at, to, high, longest);
+			}
+			return at;
+		}
+
+		/// A span between piers too short to stand on its own (m): it joins its neighbour
+		private const float ShortestSpan = 3;
+
+		/// The points between low and high splitting it into the fewest equal spans at most longest each
+		private static void Even(List<float> at, float low, float high, float longest)
+		{
+			int n = Mathf.Max(1, Mathf.CeilToInt((high - low) / Mathf.Max(1, longest) - 1e-4f));
+			for (int k = 1; k < n; k++)
+			{
+				at.Add(Mathf.Lerp(low, high, k / (float)n));
+			}
+		}
+
+		/// The widest span between neighbouring piers, or a pier and an abutment's face (m, centre to face)
+		private static float Widest(Spec s, List<float> piers)
+		{
+			float low = -(s.span - 2 * AbutmentLength) / 2, last = low, widest = 0;
+			foreach (float z in piers)
+			{
+				widest = Mathf.Max(widest, z - last);
+				last = z;
+			}
+			return Mathf.Max(widest, -low - last);
 		}
 
 		private static void Whole(RuinWriter w, Spec s)
@@ -246,17 +298,18 @@ namespace Heliopause.GeometryNodes
 		private static void Arches(RuinWriter w, Spec s)
 		{
 			float clear = s.span - 2 * AbutmentLength;
-			ArchLayout(s, out int n, out float each);
+			List<float> piers = Piers(s, LongestArch);
 			float spring = -s.water - 0.3f, ring = 0.45f, outer = Outer(s);
-			for (int k = 0; k < n; k++)
+			for (int k = 0; k <= piers.Count; k++)
 			{
-				float centre = -clear / 2 + each / 2 + k * (each + PierThickness);
+				float from = k == 0 ? -clear / 2 : piers[k - 1] + PierThickness / 2, to = k == piers.Count ? clear / 2 : piers[k] - PierThickness / 2;
+				float centre = (from + to) / 2, each = to - from;
 				float room = DeckY(s, centre) - 0.35f - ring - spring;
 				float rise = Mathf.Clamp(Mathf.Min(each / 4, room), 0.3f, each / 2);
 				Arch(w, s, centre, each, rise, ring, spring, outer);
 				if (k > 0)
 				{
-					float z = centre - each / 2 - PierThickness / 2;
+					float z = piers[k - 1];
 					w.Material = Plain;
 					Vector3 min = new Vector3(-outer - 0.2f, -s.bed - 0.4f, z - PierThickness / 2), max = new Vector3(outer + 0.2f, spring + 0.2f, z + PierThickness / 2);
 					w.Block(min, max, s.stone, s.stone);
@@ -374,13 +427,11 @@ namespace Heliopause.GeometryNodes
 		/// B: a slim white girder span on round piers at most LongestGirder apart; planted edges, a glass rail (whole), or edge beams (the railway's)
 		private static void GirderDeck(RuinWriter w, Spec s, bool whole)
 		{
-			float clear = s.span - 2 * AbutmentLength;
-			int spans = Mathf.Max(1, Mathf.CeilToInt(clear / (s.longest > 0 ? s.longest : LongestGirder)));
-			float depth = Mathf.Max(0.5f, clear / spans / 20), outer = Outer(s) + 0.3f;
+			List<float> piers = Piers(s, s.longest > 0 ? s.longest : LongestGirder);
+			float depth = Mathf.Max(0.5f, Widest(s, piers) / 20), outer = Outer(s) + 0.3f;
 			Slab(w, s, depth, outer, White);
-			for (int k = 1; k < spans; k++)
+			foreach (float z in piers)
 			{
-				float z = -clear / 2 + k * clear / spans;
 				RoundPiers(w, z, Outer(s) - 0.4f, -s.bed, DeckY(s, z) - depth);
 			}
 			float half = s.span / 2;
@@ -647,6 +698,8 @@ namespace Heliopause.GeometryNodes
 			InColor("Stone", new Color(0.66f, 0.60f, 0.50f));
 			InBool("Colliders", true);
 			InFloat("Longest", BridgeKit.LongestGirder);
+			InFloat("Channel From", 0);
+			InFloat("Channel To", 0);
 			OutGeometry("Mesh");
 		}
 
@@ -679,6 +732,7 @@ namespace Heliopause.GeometryNodes
 				water = Mathf.Max(0.3f, ctx.Float("Water")), bed = Mathf.Max(0.6f, ctx.Float("Bed")),
 				surface = ctx.Color("Surface"), edge = ctx.Color("Edge"), stone = ctx.Color("Stone"),
 				colliders = ctx.Bool("Colliders"), path = path, longest = Mathf.Max(4, ctx.Float("Longest")),
+				channelFrom = ctx.Float("Channel From"), channelTo = ctx.Float("Channel To"),
 			};
 			ctx.Set("Mesh", BridgeKit.Build(spec));
 		}

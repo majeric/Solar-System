@@ -22,7 +22,7 @@ MonoBehaviour:
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 670, y: 122}
+    position: {x: 670, y: 144}
     label: 
     settings: []
     defaults: []
@@ -81,6 +81,14 @@ MonoBehaviour:
     fromPort: Longest
     toNode: 3
     toPort: Longest
+  - fromNode: 1
+    fromPort: Channel From
+    toNode: 3
+    toPort: Channel From
+  - fromNode: 1
+    fromPort: Channel To
+    toNode: 3
+    toPort: Channel To
   - fromNode: 3
     fromPort: Mesh
     toNode: 2
@@ -275,6 +283,41 @@ MonoBehaviour:
     live: 0
     tooltip: 'The most a girder spans before a pair of piers between (m): the railway
       sets its whole span and stands its own'
+    bodyInterface: {fileID: 0}
+  - name: Channel From
+    kind: 0
+    defaultValue:
+      port: Channel From
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -200
+    max: 200
+    hasRange: 1
+    live: 0
+    tooltip: 'Where the river''s channel begins along the deck from its middle (m):
+      piers keep off it; To no more: not known'
+    bodyInterface: {fileID: 0}
+  - name: Channel To
+    kind: 0
+    defaultValue:
+      port: Channel To
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -200
+    max: 200
+    hasRange: 1
+    live: 0
+    tooltip: Where the river's channel ends along the deck (m)
     bodyInterface: {fileID: 0}
   outputs: []
   nextId: 4

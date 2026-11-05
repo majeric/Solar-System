@@ -819,8 +819,12 @@ River walks and woodland paths as built (2026-11-05):
   | B, white girder | A curved deck on piers, following the curve throughout (knots a metre apart); the railway's spans on curves the same |
   | C, white tied arch | The arch stays in its plane over a straight middle stretch; the abutments' ends follow the way. If that straight would turn more than 8 degrees from the way at its ends (`BridgeKit.TiedArchTurn`), the crossing curves too tightly for C and takes B |
 
-  Colliders go whole, turned with the way at their centres. Piers and springings stand where the straight bridge puts them, laid
-  along the curve; keeping them off the river channel by the claim rules is still to do for path bridges.
+  Colliders go whole, turned with the way at their centres. Piers keep off the river's channel by the claims, as a viaduct's do
+  (2026-11-05): `LayoutEdges.Channel` reads where the river's claim lies along the deck (`RailPierSpots.Under`, the rule a
+  viaduct's piers keep to), and the kit puts one span over it with its piers a metre off, sharing the rest out either side (a
+  side under 3 m joins the span over the water); stone arches whose arch over the water would pass 14 m take a girder. The
+  railway's spans set `Longest` to their whole span and stand their own piers (RailPierSpots). In the world today all 143 path
+  crossings are cut straight across their rivers and none passes 23 m, so the curve and the girder show only in the test scene.
 - **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
   keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
   apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.
