@@ -731,7 +731,7 @@ or crossroads, or a dead end, its arms in each way's look (`Socket.PackArms`) an
 eases onto its socket over as little as 2 m (`CellPath.hasA`, its socket and facing, cell pack version 21) and its paved
 patch goes. Plots are cut back off the octagon and off each way's ease, which bends the way up to a couple of metres off
 its old line (`TilePicker.Splay`). Humble Abode: 405 town junctions (400 Y, 5 T, 4 crossroads) and 45 town dead ends;
-1,157 plots cut back, 14 gone. The pilots keep their buildings: city 8 183 (as before), town 27 157 (161), town 28 146
+1,157 plots cut back, 14 gone. The pilots keep their buildings: city 8 179 (183), town 27 157 (161), town 28 146
 (147), village 64 47 (50); none stands within a tile's reach. About half the town junctions are still patches: about
 160 stand too close to the next one for two tiles, 86 have another way too near, 84 a river or the railway, and about 220
 are too steep for a flat tile (a slope is the plan's risk "steep ground"). `TilePicker.Towns = false` leaves them as
