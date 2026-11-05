@@ -8,7 +8,7 @@ namespace World
 {
 	/// What the slow frames spent their time on, from the editor's profiler (play mode, from evals): Start records,
 	/// Report walks every frame over a threshold and lists the samples that took the time, nested, into
-	/// Temp/perf/NAME-hotspots.txt. PerfSurvey's markers say a frame was slow; this says which script's Update made it so.
+	/// Temp/perf/NAME-hotspots.txt. A frame-time marker says a frame was slow; this says which script's Update made it so.
 	public static class ProfileHotspots
 	{
 		public static string Start()

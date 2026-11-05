@@ -42,7 +42,7 @@ using UnityEngine;
 ///     terrain-seam         the ship standing across a seam between two of Humble Abode's collider tiles, its nose
 ///                          across it, on clear, gentle, dry ground (SeamLocal and SeamAcross say where the seam is)
 ///     world-station, world-farm-rail, world-river-mouth, world-tunnel-mouth, world-settlement-edge, world-ancient,
-///     world-lake-shore     the world check's places (World.WorldCheck), where the world plan's layers meet: each the
+///     world-lake-shore     the places where the world plan's layers meet: each the
 ///                          nearest of its kind to Teakside's station, the astronaut looking at it (WorldPlace)
 public static class TestSites
 {
@@ -61,7 +61,7 @@ public static class TestSites
 			"wood-coppice", "wood-oak", "wood-beech", "wood-pine", "wood-birch", "wood-evergreen", "wood-rainforest", "wood-mangrove", "wood-bamboo",
 		};
 
-	/// The world check's places (World.WorldCheck), in the order it visits them
+	/// The places where the world plan's layers meet, in order
 	public static readonly string[] WorldPlaces =
 		{ "world-station", "world-farm-rail", "world-tunnel-mouth", "world-ancient", "world-river-mouth", "world-settlement-edge", "world-lake-shore" };
 
@@ -963,7 +963,7 @@ public static class TestSites
 		return true;
 	}
 
-	// ---- The world plan's seams (World.WorldCheck)
+	// ---- The world plan's seams
 
 	/// The home city: Teakside, else the space elevator's city, else the first with a station
 	private static World.PlanSettlement Home(World.WorldPlan plan)
