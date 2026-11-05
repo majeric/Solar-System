@@ -605,9 +605,12 @@ street's T-junction looks like the street and a woodland path's like the path.
 | Town street | between built cells (settlement-plan: streets only between built cells) | 6 m | paved stone, a kerb of the province's stone (decided) | built; junctions take tiles where they fit |
 | Edge path | a settlement's outline, and where green meets built | 4 m | the street's paving, narrower, grass verges | built; junctions take tiles where they fit |
 | Park path | through green wedges, cell middle to cell middle (`CityRoles`) | 3 m | fine gravel, grass verges | built; its ends take dead-end tiles |
-| Terrace path | along a slope between terraces | 2.5 m (the `TownPath` socket) | as the park path | socket only |
+| Terrace path | only along paddy and tea terraces: no land terraces otherwise (Majeric, 2026-11-04) | 2.5 m (the `TownPath` socket) | as the park path | socket only |
 | River walk and boardwalk | along rivers in water wedges and towns; over wet ground (Thwaite) | 2.5 m | stone at the water's edge; timber decking on piers | walk built (`WorldStreets.RiverWalks`), boardwalk planned |
 | Woodland path and ride | through woods (managed woods have rides) | 2 m path, 6 m ride | bare earth, leaf litter; a ride grassed | path built down each ride (`WoodStands.WoodlandPath`) |
+| Cycle lane | beside a city's main ways | its own lane, kerbed off the street | the street's paving, a cyan edge line (transit's colour) | kit only, not in one network yet (`gn-way-network`) |
+| Tram | a city's tram routes, in the one claims network with the other ways, so it never crosses a building (Majeric's complaint) | the track's bed and its stop platforms | cyan only for transit | kit only (`gn-way-network`); where its rails and a cycle lane meet a path: `gn-way-junctions` |
+| Skywalk | raised ways between towers and over the tram, with stairs | the deck's width, its stairs at each end | white, glass roof where roofed | kit only; if it becomes a path type, its stair openings first (`bug-skywalk-stair-openings-are-exactly`) |
 | Railway | trunk routes | the track's bed | the railway's own (trains session) | built |
 | The ring's ways | Fair Weather, through the same builder at 75 m cells | the same types | the same looks, the ring's palette | lanes and streets built |
 
@@ -647,7 +650,10 @@ Collapse's sockets).
 The seam between the landscape and the trains: the railway and its own crossings are the trains session's, every lane,
 street and path crossing of rivers and rails is the landscape's. Both take the river's bed and banks from the one
 **River** socket (width, bank slope, bed and water heights), and the level crossing's panels and deck from the
-**Railway** socket, so a river looks the same under a lane bridge as under a rail bridge.
+**Railway** socket, so a river looks the same under a lane bridge as under a rail bridge. The trains session's open faults
+on this seam: a turnout on a viaduct (`rail-turnout-on-viaduct`), viaduct ends with no abutment, which the bridge kit's
+abutments answer (`bug-viaduct-end-abutments`), portals by a junction (`rail-portal-bed-at-meetings`), a track clipping a
+station (`bug-track-clips-station`) and track under a perched lake (`rail-lake-over-track`).
 
 Space also depends on angle and grade: a shallow meeting needs a longer tile, and a height difference stretches it along
 the line with ramps. Some tiles can become places: a level crossing with a lodge, a bridge with a mill, a crossroads
@@ -659,7 +665,8 @@ with a chapel.
 2. At every node where ways meet, of every type, in every province and on both worlds, the **picker** reads what arrives
    (the ways, their types and angles, a river or rail) and chooses a tile, turning it to line up.
 3. The last few metres of each way ease round to arrive square on its socket.
-4. The tile's footprint is claimed (`ClaimRules`), and the ground under it set to its patch, blending outward.
+4. The tile's footprint is claimed (`ClaimRules`), and the ground under it set to its patch, blending outward. Every placer
+   asks the same claims; the ones not asking yet, and the plan query's gaps: `claim-rules-more-placers`.
 5. No tile fits (angle, room, another tile in the way): a **dead end** tile goes in, short of the obstacle.
 
 Planning stays at plan time, so everything is baked and nothing is solved in play. Tiles draw as instanced parts per
@@ -675,11 +682,13 @@ and dead end, approved in the test yard (`TestSites.Place("tile-yard")`); the pi
 
 1. **A socket and a look for every type:** street, edge path, park path, footpath, each with its material, colour,
    profile and verges, read by strips, plates, verges and end caps alike. The tile graphs take the leading type's style
-   and each arm's type. Fix the metre gap at T 20 (`bug-join-tile-a-metre-gap`) and the dark streak at a bridge's
-   deck end (`join-tiles-thin-dark-streak`).
+   and each arm's type. The metre gap at T 20 (`bug-join-tile-a-metre-gap`) and the dark streak at a bridge's deck end
+   (`join-tiles-thin-dark-streak`) can't show now: the T was re-planned away and its successor joins cleanly in edit mode,
+   and no lane bridge tile is left (they became fords). Both wait for Majeric's look in play.
 2. **All ways, all provinces:** the picker at town ways' nodes as well as lanes', across Humble Abode; renders of a
    junction of each type: a street, a lane, a park path, a lane bridge, a level crossing.
-3. **The ring:** the same picker through the shared builder.
+3. **The ring:** the same picker through the shared builder; the tram's 48 stair and bridge feet join no path there
+   (`bug-fair-weather-the-trams-stairs`).
 4. **The rest of the kit,** a group at a time, each added to the yard: fords and footbridges, arrivals, river walks and
    boardwalks, woodland paths and rides.
 
@@ -699,6 +708,16 @@ millimetre. The test yard is the visual reference: any change shows as a before 
   dead ends and mismatched joins.
 - **Streets meet at short spacing** inside settlements (blocks of 30 to 60 m), so 40 m tiles may crowd: town nodes take
   20 m tiles, and a 20 m tile's side (8.3 m) still fits a 6 m street.
+
+Known faults, on the to-do list, each for this plan to cure:
+
+- Lanes look broken into dashes in the distance (`bug-lanes-look-broken-into-dashes`).
+- Hairline seams across town paving (`bug-hairline-seams-across-town-paving`).
+- A way ending beside a river sits on a tongue of bank pushed into the water (`bug-way-ends-in-river-bank`).
+- One lane end lies 1.8 m from the junction patch it should meet (`bug-junction-2576-lane-end`).
+- A ledge in the ground by a lane corner (`bug-ledge-in-the-ground-by`).
+- Town plots without a path in front (`bug-town-plots-without-a-path`): it blames the terraces, but the cure is the streets
+  and join tiles.
 
 ### Decided, and still open
 
