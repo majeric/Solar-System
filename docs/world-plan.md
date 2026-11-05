@@ -257,9 +257,10 @@ come later, when cells are laid out (Majeric: "you could have a farm claim a cel
 accommodate the river"). Each land cell is worked from its nearest place over the ground (climbing makes it further),
 in multiples of that place's reach (a village's 400 m, larger places by the square root of their size): gardens and
 allotments nearest, then fields on gentle ground (under 10 degrees), pasture and orchards on the gentler slopes,
-terraces on the steeper (to 30), woods above; then rough pasture and managed woods out to 2.2 reaches; then the wild;
+woods on the steeper ground (a Terraces land use, for slopes to 30 degrees, was planned and is dropped: Majeric,
+2026-11-04, "No land terraces. I don't know where we got that idea but initial plans looked aweful."); then rough pasture and managed woods out to 2.2 reaches; then the wild;
 bare rock wherever the ground is steeper than the rock slope. Humble Abode with rock from 38 degrees: 571 settlement,
-181 gardens, 673 fields, 272 orchards, 665 terraces, 578 pasture, 651 rough pasture, 1,300 woodland, 1,069 wild,
+181 gardens, 673 fields, 272 orchards, 665 terraces (a land use since dropped), 578 pasture, 651 rough pasture, 1,300 woodland, 1,069 wild,
 3,564 rock cells: nearly half the land is bare rock. **Decided: rock from 50 degrees** (Majeric: "steep slopes become
 woods and wild instead"): 1,698 rock, 2,339 woodland, 1,896 wild; what kind of wood or wild each is comes with the
 next layer.
@@ -376,7 +377,7 @@ mapping it on a texture." So the edits are shapes bounded by claims, not a heigh
 fitted track height; a cutting's face rises at 1 in 2 from the bed's edge until it meets the ground, an embankment's
 falls the same way, sized from the ground at both outer edges (side-hills) up to 30 m, beyond which the side stands as
 a retaining wall. Tunnels and viaducts leave the ground alone, and a tunnel claims no surface. The railway claims widen
-to hold their earthworks. Settlements are terraced in 4 m benches; river channels run 2 m below the lowest ground
+to hold their earthworks. Settlements were once terraced in 4 m benches (removed, never built into the world; see below); river channels run 2 m below the lowest ground
 upstream, never rising downstream, the banks blending back; junctions get level pads. Where lines meet, rivers cut
 first (the lowest wins), then the nearest railway sets its bed over the ground as already edited. Pipeline order:
 curves, ground edits, lanes, claims, cell plans. Each cell plan carries its pieces of the edits (CellPack version 2),
@@ -387,19 +388,22 @@ every bench is about as deep whatever the hill (the gentlest of 87 towns steps 1
 natural ground over the last 20 m inside the settlement's outline, measured to the whole outline so neighbouring cells
 agree; each settled cell's plan carries its piece of the outline.
 
+**Settlement terraces: removed, not built.** Majeric (2026-11-04): "No land terraces. I don't know where we got that idea but
+initial plans looked aweful." Switched off on 2026-10-26; the 4 m benches, their fade, the terrace paths and the
+benches that follow the paths, described in this and the next paragraphs, are a removed design, not the world as built.
+
 **Inside settlements, built 2026-10-25** (`WorldStreets`, `Editor/WorldStreetsBaker`, the window's Inside settlements
 panel with a town map). Streets run on the cell edges between a settlement's cells (6 m), a path round its outline
-(4 m), and terrace paths across the slope one bench apart where the settlement is terraced (2.5 m). A block is its
+(4 m), and terrace paths across the slope one bench apart where the settlement is terraced (2.5 m; removed with the terraces). A block is its
 cell (Voronoi cells are convex) drawn in by half the path along each edge, split into strips by the terrace paths;
 each strip is cut in two across its length again and again until the plots are the size aimed at, as CityEngine and
 Watabou's city generator cut lots. A block deeper than twice the plot depth (22 m) is first cut once lengthwise, so
 every plot keeps a path in front. Plots aim at 150 m² with irregular cuts in the old core and grow to about 700 m²,
 regular, by the fourth ring (towns built in layers over time). Plots that would lie on a railway, river or crossing
 are left open. Humble Abode: 28,883 plots, 98 km of streets; every cell plan carries its paths and plots. Open: the
-ground's terraces follow the contours while the terrace paths are straight, so the two don't line up yet; no squares
-or greens; the street web is the cells' web.
+street web is the cells' web. Squares are encouraged (Majeric, 2026-11-04: "Squares are encouraged.").
 
-**The terraces follow the paths, 2026-10-25.** In a terraced settlement each strip between terrace paths is now a
+**The terraces follow the paths, 2026-10-25 (removed, not built).** In a terraced settlement each strip between terrace paths is now a
 bench, levelled at the ground's height at its middle; the paths and streets keep the natural slope, so the steps
 fall along their edges and every plot sits on one bench. This replaces the contour terraces. The benches are laid
 out with the streets, so the pipeline is ground edits (railways, rivers, pads, each settlement's step), claims,
@@ -429,15 +433,16 @@ draws a close-up with the cells over the ground.
 **Found: the ground is steep at cell scale.** Humble Abode's hills are a kilometre or two across and hundreds of
 metres high, so most cells hold a lot of relief: under 10 m in 783 cells, 10-25 m in 2,101, 25-50 m in 3,524, 50-100 m
 in 5,813, 100-200 m in 6,224 and over 200 m in 1,661. Only about one cell in seven is gentle enough for an ordinary
-field. To talk through: terraces and pasture on the slopes, smoother ground, or a gentler shape.
+field. To talk through: pasture on the slopes (terraces are dropped, 2026-11-04), smoother ground, or a gentler shape.
 
 **Decided 2026-10-25: keep the planet's shape as it is** (Majeric: "I think I want to stick to the original"). Trials
 on copies of the shape (`Editor/SlopeSurvey`, which never touches the asset) showed the steepness comes from how high
 and how widespread the mountains are, not their fine layers. Of the land now, 17% is under 10 degrees and 38% under
 20 (46% of the planet is land). Fewer mountains with flatter bases (mask shift -0.6, ridge power 4) gave 54% and 82%,
 but cost a third of the land and most of the ranges; lowering the sea only uncovers the steep coasts. So the slopes
-stay, and the layers above deal with them: land use follows the slope (fields on the gentle ground, pasture and
-terraces on the hillsides, woods and rock above), and the ground-edits layer terraces where settlements meet slopes.
+stay, and the layers above deal with them: land use follows the slope (fields on the gentle ground, pasture on the
+hillsides, woods and rock above), and the ground-edits layer was to terrace where settlements meet slopes (terraces
+dropped, Majeric, 2026-11-04: "No land terraces").
 
 **The shoreline, built 2026-10-25** (`WorldShore`, `Editor/WorldShoreBaker`, the window's Shoreline panel): each cell
 labelled land (wholly above the sea), shore (the coast runs through it), sea, or deep sea (its mean ground more than a
@@ -531,9 +536,9 @@ up artificially."
 |---|---|
 | Road or rail and river | bridge, ford, culvert |
 | Road or rail and slope | follow the contour, switchbacks, cutting, embankment, tunnel |
-| Field and slope | terraces, or pasture instead of crops on steep ground |
+| Field and slope | pasture instead of crops on steep ground (field terraces dropped, 2026-11-04) |
 | Field and wood | clearing, with a hedge or tree line left at the edge |
-| Settlement and slope | stepped streets, terraces, retaining walls |
+| Settlement and slope | stepped streets, retaining walls (settlement terraces dropped, 2026-11-04) |
 | Settlement and river | quays, embankments, bridges, a mill |
 | Settlement and coast | harbour, seawall, promenade |
 | Anything and rock outcrop | built round, or quarried |
@@ -553,7 +558,14 @@ Open:
 - **Are the Voronoi cells purely the human layer,** laid over a natural map with its own shapes? If so, biomes come
   from the natural map, not from cells, and the patchwork fades over wild land.
 
-## Four path layers
+## Paths and where they meet
+
+One plan for every way people and trains travel and every place they meet, on both worlds. It folds together the four
+path layers (2026-10-25), the intersections (2026-10-25) and the join tiles (2026-10-30; once `docs/world-tiles.md`).
+Majeric, 2026-11-04: "Join tiles need to be a part of the pathing plan. They need to align with the style of the
+paths. They need to apply to all types of paths."
+
+### Four layers, one claims map
 
 Majeric, 2026-10-25: "It seems we have three different path layers here... they all need dedicated allocations...
 they all inform exclusive regions where they shouldn't overlap," then "conceptually we could separate them". Four
@@ -564,26 +576,144 @@ layers, each decided by something different, each claiming its strip in turn and
    new cell edges.
 3. **Edge routes** (lanes, hedges, walls, fences), decided by the cells; along the cell edges left after the trunk
    routes have cut them.
-4. **Inner routes** (streets, farm tracks, paths), decided by what's inside a cell; they join the edge routes at
-   nodes.
+4. **Inner routes** (streets, park paths, farm tracks, footpaths), decided by what's inside a cell; they join the edge
+   routes at nodes.
 
-One shared claims map: a later layer never takes a place from an earlier one, and every meeting between two layers
-is a typed intersection node (below).
+One shared claims map: a later layer never takes a place from an earlier one, and every meeting between two layers is a
+join tile (below). "Settlements" means villages, towns and cities.
 
-"Settlements" means villages, towns and cities.
+### The path types
+
+Each type has one **socket**: its cross-section (way width, verges, surface height, how the ground meets it) and its
+**look** (surface material and colour, profile, edges). The socket is the one shared place the look comes from (memory
+"paths have one look"): the strips, the tiles' plates and arms, the verges, the end caps and dead ends all read it, so a
+street's T-junction looks like the street and a woodland path's like the path.
+
+| Type | Where | Way and verges | Look | State |
+|---|---|---|---|---|
+| Lane | between cells in the country | 4 m, 1 m verges | the dappled path, rolled earth (`PathMaterial`, slot 6) | built; tiles in province 3 |
+| Town street | between built cells (settlement-plan: streets only between built cells) | 6 m | paved, a kerb of the province's stone | built; joins are patches |
+| Edge path | a settlement's outline, and where green meets built | 4 m | the street's paving, narrower, grass verges | built; joins are patches |
+| Park path | through green wedges, cell middle to cell middle (`CityRoles`) | 3 m | fine gravel, grass verges | built as edge paths |
+| Terrace path | along a slope between terraces | 2.5 m (the `TownPath` socket) | as the park path | socket only |
+| River walk and boardwalk | along rivers in water wedges and towns; over wet ground (Thwaite) | 2.5 m | stone at the water's edge; timber decking on piers | planned |
+| Woodland path and ride | through woods (managed woods have rides) | 2 m path, 6 m ride | bare earth, leaf litter; a ride grassed | planned |
+| Railway | trunk routes | the track's bed | the railway's own (trains session) | built |
+| The ring's ways | Fair Weather, through the same builder at 75 m cells | the same types | the same looks, the ring's palette | lanes and streets built |
+
+### Where paths meet: join tiles
+
+Every junction, bridge and crossing was worked out from scratch at its site, so ground, way, patch and deck each had to
+agree, thousands of times; tests passed while the picture was wrong (29-30 October: bridges under water, skewed
+crossings, sleepers through panels). So seams are right by construction, not negotiated: a small kit of tiles, each
+approved once, is the only way ways meet anything. It's how road-building games work: Cities: Skylines and Transport
+Fever keep road segments between fixed node shapes; Townscaper and Dorfromantik match tile edges (Wave Function
+Collapse's sockets).
+
+- **Tile:** an octagon (Majeric, 2026-10-31), 20 or 40 m across its flats, with up to 8 sockets 45 degrees apart: right
+  angles for T junctions and crossroads, 45 degrees for Y junctions. It has its own ground patch, plate, verges and a
+  socket on each open side, made by a small named Geometry Nodes graph from shared parts, and turns to any angle.
+  Octagons don't cover a plane, and free-placed tiles don't need to: plain ground lies between them.
+- **Strip:** a way between two sockets, always its socket's exact cross-section.
+- **Style:** a tile's arms take the type of the way each joins; its plate takes the **leading type** of those meeting,
+  in the order street, lane, edge path, park path, footpath. A street meeting a lane at a town's edge is a street tile
+  with a lane arm; a park path meeting a street is a street tile with a park-path arm.
+
+**What meets, and the tile it takes** (the old intersections table, now the kit):
+
+| What meets | Tile | Room it needs | Owner |
+|---|---|---|---|
+| A way and a way of any type | bend, T, Y, crossroads, width change | the widest way's width, plus the corners | landscape |
+| A way's end | dead end, or an arrival: town gate, pad apron, station forecourt, farm gate | the way's width | landscape |
+| A lane or street and a river | lane bridge (spans by river width), or a ford on a small stream | abutments and approaches | landscape |
+| A path and a river | footbridge, stepping stones or ford | short approaches | landscape |
+| A lane or street and the railway | level crossing (square, small skew); road over rail or rail over road where the grades differ | ramps for any height difference | landscape |
+| A path and the railway | footbridge, or an underpass where the line is banked | stairs or ramps | landscape |
+| The railway and a river | bridge or culvert | abutments | trains |
+| The railway and the railway | junction with points (a few hundred metres); bridge or tunnel to cross | long and narrow | trains |
+| A river into a lake, out of a lake, or into another | confluence and mouth tiles | the wider channel | water |
+| Cell corners where hedges or walls meet | a simple corner | almost nothing | landscape |
+
+The seam between the landscape and the trains: the railway and its own crossings are the trains session's, every lane,
+street and path crossing of rivers and rails is the landscape's. Both take the river's bed and banks from the one
+**River** socket (width, bank slope, bed and water heights), and the level crossing's panels and deck from the
+**Railway** socket, so a river looks the same under a lane bridge as under a rail bridge.
+
+Space also depends on angle and grade: a shallow meeting needs a longer tile, and a height difference stretches it along
+the line with ramps. Some tiles can become places: a level crossing with a lodge, a bridge with a mill, a crossroads
+with a chapel.
+
+### How it runs
+
+1. The plan is unchanged: rivers, routes, lanes, streets, lakes, settlements, claims.
+2. At every node where ways meet, of every type, in every province and on both worlds, the **picker** reads what arrives
+   (the ways, their types and angles, a river or rail) and chooses a tile, turning it to line up.
+3. The last few metres of each way ease round to arrive square on its socket.
+4. The tile's footprint is claimed (`ClaimRules`), and the ground under it set to its patch, blending outward.
+5. No tile fits (angle, room, another tile in the way): a **dead end** tile goes in, short of the obstacle.
+
+Planning stays at plan time, so everything is baked and nothing is solved in play. Tiles draw as instanced parts per
+area, so they stay cheap. They replace `Junctions.Solve`'s patches, the town ways' paved patches, the separate crossing
+graphs and `WaySeats` at joins; cells, rivers, routes, lanes' routing, lakes, `ClaimRules`, tunnels, the frame budget
+and `Junctions.Merge` stay.
+
+### Steps (each ends with something Majeric can look at)
+
+Done: sockets for lanes, rivers, the railway and terrace paths; the T junction (20 and 40 m), lane bridge, level crossing
+and dead end, approved in the test yard (`TestSites.Place("tile-yard")`); the picker across province 3 (commit
+`ac3d25c2`).
+
+1. **A socket and a look for every type:** street, edge path, park path, footpath, each with its material, colour,
+   profile and verges, read by strips, plates, verges and end caps alike. The tile graphs take the leading type's style
+   and each arm's type. Fix the metre gap at T 20 (`bug-join-tile-a-metre-gap`) and the dark streak at a bridge's
+   deck end (`join-tiles-thin-dark-streak`).
+2. **All ways, all provinces:** the picker at town ways' nodes as well as lanes', across Humble Abode; renders of a
+   junction of each type: a street, a lane, a park path, a lane bridge, a level crossing.
+3. **The ring:** the same picker through the shared builder.
+4. **The rest of the kit,** a group at a time, each added to the yard: fords and footbridges, arrivals, river walks and
+   boardwalks, woodland paths and rides.
+
+### Checks
+
+Every tile gets a unit test (sockets on its edges, width, height, footprint), run only with Majeric's OK. The picker's
+counts after each bake: every way ends at a socket, every join is a tile or a dead end, sockets match to the
+millimetre. The test yard is the visual reference: any change shows as a before and after.
+
+### Risks
+
+- **Bends into joins** may look stiff. Variety comes from mixing looks, and from easing over a longer stretch.
+- **Steep ground:** tiles want a flat patch, so a slope needs a cut or bank round it, or the way ends.
+- **Sphere curvature** is small at 40 m, so tiles stay flat. Bridges and long crossings already span it.
+- **More dead ends:** about 270 today. If lanes stop connecting places, loosen the kit, not the rule.
+- **The world check** (to-do `a-world-check-for-the`) was retired on 2026-10-29, so the tiles are the only guard against
+  dead ends and mismatched joins.
+- **Streets meet at short spacing** inside settlements (blocks of 30 to 60 m), so 40 m tiles may crowd: town nodes take
+  20 m tiles, and a 20 m tile's side (8.3 m) still fits a 6 m street.
+
+### Questions for Majeric
+
+1. **The street's look:** paved stone with a kerb of the province's stone, as above, or the lanes' rolled earth?
+2. **A street meeting a lane** at a town's edge: the plain T in the street's style, or a town gate tile?
+3. **Fords:** for footpaths only, or lanes over small streams too?
+4. Tile sizes fixed at 20 and 40 m (as built), or fitted to each join? (from `world-tiles.md`, still open)
 
 ## Settlements
 
 - **Settlements are measured in cells; their sizes go up.** One cell is about 2.25 ha (about 150 m across). The
   old 3/2/1 (city/town/village) dates from when cells were ~475 m; when the cells shrank to 150 m the places
-  shrank with them, which was a miscommunication. Proposed, Majeric agreeing in principle:
+  shrank with them, which was a miscommunication. The ranges first proposed (village 1-2, town 5-8, city 20-30) are
+  replaced by the sizes decided below.
 
-| Settlement | Cells | Area | Across |
-|---|---|---|---|
-| Village | 1-2 | 2-4.5 ha | 150-210 m |
-| Town | 5-8 | 11-18 ha | 340-430 m |
-| City | 20-30 | 45-68 ha | 680-830 m |
-| Teakside (capital, with the elevator) | 40 | 90 ha | ~950 m |
+  **Decided (Majeric, 2026-11-04: "Humble Abode 24/6/2 (capital 40), ring 16/6/2."):** on Humble Abode a city is 24
+  cells, a town 6, a village 2 and the capital, Teakside, 40; on the Fair Weather ring a city is 16, a town 6 and a
+  village 2.
+
+| Settlement | Cells (Humble Abode) | Cells (ring) |
+|---|---|---|
+| Village | 2 | 2 |
+| Town | 6 | 6 |
+| City | 24 | 16 |
+| Teakside (capital, with the elevator) | 40 | none |
 
   With six provinces of 2 cities, 5 towns and 7 villages each, that's about 6% of the land.
 - **Cities are layered,** densest at the centre, by rings of cells from the centre cell:
@@ -621,35 +751,6 @@ round water rather than through it.
   The router finds the cheapest path, so tunnel, bridge or detour is one consistent decision.
 - **Bias the costs for the look we want:** price viaducts and tunnels a little below real life so they appear more
   often, but always where they make sense.
-
-## Intersections
-
-Majeric, 2026-10-25: "We also need to identify route intersections and allocate space for those route
-intersections."
-
-- **Corridors are edges; intersections are nodes, with their own claimed area.** Every place where corridors meet
-  gets a small area, decided before the corridors and cells round it: corridors run into its edge, and cells keep
-  clear of it.
-- **The kind of node comes from what meets:**
-
-| What meets | Node | Space it needs |
-|---|---|---|
-| Lane and lane | crossroads, T-junction, small green | about the lanes' widths, plus the corners |
-| Lane and railway | level crossing, or a bridge where the grades differ | a bridge needs approach ramps |
-| Railway and railway, joining | junction with points | long and narrow: a few hundred metres |
-| Railway and railway, crossing | bridge or tunnel (grade separation) | ramps for the height difference |
-| River and lane or railway | bridge or ford | abutments and approaches |
-| Cell corners where hedges or walls meet | a simple corner | almost nothing |
-
-- **Space also depends on angle and grade:** a shallow crossing angle needs a longer node, and a height difference
-  stretches it along the line with ramps.
-- **Some nodes become places:** a level crossing with a lodge, a bridge with a mill, a crossroads with a chapel.
-- **Order:** lines first, then intersections found, typed and claimed, then corridors trimmed to meet them, then
-  cells cut from what's left.
-
-Open:
-
-- The minimum sizes and ramp lengths for each kind, and which kinds the game supports at first.
 
 ## Corridor questions still open
 
@@ -795,7 +896,7 @@ track stops at the hillside; Rail Bore and Rail Mountain Portal exist), level cr
 - **Streets:** 6 m, on the cell edges between a town's cells, in pale stone paving (paths, not roads), running on
   unbroken and meeting the lanes where they leave the town.
 - **The edge path:** 4 m round the town's outline, the same paving; the lanes join it.
-- **Terrace paths:** 2.5 m between the benches, keeping the natural slope, the benches' banks either side. Off with the terraces (Majeric, 2026-10-26: "revert the terracing for now... an added complication that doesn't really work"; GroundEditSettings.Terraces).
+- **Terrace paths:** 2.5 m between the benches, keeping the natural slope, the benches' banks either side. Off with the terraces, removed for good (Majeric, 2026-10-26: "revert the terracing for now... an added complication that doesn't really work"; GroundEditSettings.Terraces).
 - **Verges:** a metre of low planting either side of every way (the house style's planting everywhere): flat
   strips for now, nothing on the paths.
 - **Not yet:** lamps, steps, railings, cyan transit marks; what stands on the plots.

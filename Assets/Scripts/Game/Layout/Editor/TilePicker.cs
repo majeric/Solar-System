@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Layout
 {
-	/// What the picker chose for a province (docs/world-tiles.md, step 2): the tiles, the stretches they take out of each
+	/// What the picker chose for a province (docs/world-plan.md, "Paths and where they meet"): the tiles, the stretches they take out of each
 	/// lane, the nodes whose patch they replace and the lanes' ends they gave up, with the counts Majeric asked for
 	public class TilePicks
 	{
@@ -767,7 +767,7 @@ namespace Layout
 			}
 			if (high - low < Between && (tileA || tileB))
 			{
-				// Two joins too close: one stays a patch (loosening the kit, not the lanes: docs/world-tiles.md, Risks)
+				// Two joins too close: one stays a patch (loosening the kit, not the lanes: docs/world-plan.md, "Paths and where they meet", Risks)
 				GiveRoom(tileA && (!tileB || way.nodeA.tight < way.nodeB.tight) ? way.nodeA : way.nodeB);
 				changed = true;
 			}

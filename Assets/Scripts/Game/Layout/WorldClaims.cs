@@ -42,7 +42,7 @@ namespace Layout
 		/// A railway tunnel's portal, its wall and its wings
 		RailPortal,
 
-		/// A join tile's footprint (docs/world-tiles.md)
+		/// A join tile's footprint (docs/world-plan.md, "Paths and where they meet")
 		JoinTile,
 
 		/// A ring's walkways and the tram's stairs and bridges: the ground that stays the spine's, ways kept off it too

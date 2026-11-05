@@ -6,7 +6,7 @@ using static Heliopause.GeometryNodes.Editor.CityGraphs;
 
 namespace Heliopause.GeometryNodes.Editor
 {
-	/// The join tiles' kit (docs/world-tiles.md, step 1): every width and height comes from a Socket and every place comes
+	/// The join tiles' kit (docs/world-plan.md, "Paths and where they meet"): every width and height comes from a Socket and every place comes
 	/// from TileKit, so a tile's graph only says what stands there. They reuse the world's own lane bridge, level crossing
 	/// and track as groups, so a tile is built from the same shapes as the rest of the country. A tile's frame is
 	/// TileShape's: the ground at y = 0, side 0 facing +z, a lane along sides 0 and 4 on a crossing, and what it crosses

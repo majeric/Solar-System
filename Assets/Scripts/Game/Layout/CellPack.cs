@@ -104,7 +104,7 @@ namespace Layout
 		public float span;
 	}
 
-	/// A join tile (docs/world-tiles.md): which of the kit's (TileKit.All), where and how it's turned on the planet's base
+	/// A join tile (docs/world-plan.md, "Paths and where they meet"): which of the kit's (TileKit.All), where and how it's turned on the planet's base
 	/// surface, the height of its ground (m), and how far round it its claim reaches (m). In every cell its claim
 	/// reaches; the cell it stands in builds it
 	public class CellTile

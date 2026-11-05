@@ -2,7 +2,7 @@
 
 namespace Layout
 {
-	/// Where the join tiles are used while they are tried out (docs/world-tiles.md, step 2)
+	/// Where the join tiles are used while they are tried out (docs/world-plan.md, "Paths and where they meet")
 	[System.Serializable]
 	public struct TileSettings
 	{

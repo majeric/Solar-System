@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace Layout
 {
-	/// The join tiles standing near the player (docs/world-tiles.md): each tile of the kit made once, into its meshes and
+	/// The join tiles standing near the player (docs/world-plan.md, "Paths and where they meet"): each tile of the kit made once, into its meshes and
 	/// the copies of its shared parts, and drawn instanced for every tile of the cells built, however many there are, so a
 	/// tile costs a draw call per kind in view, not a GameObject. A tile dissolves in within its kind's batch, each
 	/// instance by its own share (_ToAppear). Colliders, where a tile has them, are one pooled object a tile (LayoutEdges). Allocates nothing to draw.

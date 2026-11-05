@@ -111,7 +111,7 @@ namespace Heliopause.GeometryNodes
 		}
 	}
 
-	/// The approved kit and the test yard that lays it all out (docs/world-tiles.md, step 1). Tile sizes are fixed at 20
+	/// The approved kit and the test yard that lays it all out (docs/world-plan.md, "Paths and where they meet"). Tile sizes are fixed at 20
 	/// and 40 m to start. A bridge or a level crossing needs its channel and banks to pass through a side, so those two
 	/// are 40 m only: a 20 m tile's side is 8.3 m
 	public static class TileKit

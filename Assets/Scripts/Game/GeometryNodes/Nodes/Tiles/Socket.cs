@@ -19,7 +19,7 @@ namespace Heliopause.GeometryNodes
 		DownBanks,
 	}
 
-	/// One fixed cross-section where a join tile meets what arrives (docs/world-tiles.md). Tiles and strips both read
+	/// One fixed cross-section where a join tile meets what arrives (docs/world-plan.md, "Paths and where they meet"). Tiles and strips both read
 	/// their widths and heights from here, so a tile's end and a strip's end are the same shape by construction, which is
 	/// the whole point: nothing is negotiated at a seam. Heights are metres over the tile's datum, the ground lying at 0
 	public sealed class Socket

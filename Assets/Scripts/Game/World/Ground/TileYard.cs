@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace World
 {
-	/// The test yard for the join tiles (docs/world-tiles.md, step 1; play mode): the Tile Yard graph on a table of its own
+	/// The test yard for the join tiles (docs/world-plan.md, "Paths and where they meet"; play mode): the Tile Yard graph on a table of its own
 	/// off Humble Abode's coast, so Majeric can walk the kit and approve its shapes (TestSites.Place("tile-yard")). It
 	/// stands in the sea because that is the one flat place near the elevator nothing else claims: on land it would mean a
 	/// new claim in the world's plan, and this step changes nothing there. Nearest open water to the elevator, the same

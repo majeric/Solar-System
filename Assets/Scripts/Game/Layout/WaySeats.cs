@@ -285,7 +285,7 @@ namespace Layout
 			return new WaySeats(seats.ToArray());
 		}
 
-		/// The ground a join tile stands on (docs/world-tiles.md), level on its plane, blending outward, over everything else
+		/// The ground a join tile stands on (docs/world-plan.md, "Paths and where they meet"), level on its plane, blending outward, over everything else
 		/// there: all of it for a tile on open ground; a crossing's two approaches, whatever it crosses left alone
 		private static void TileSeats(ISurface surface, CellTile tile, List<WaySeat> seats, WorldHeights heights)
 		{
