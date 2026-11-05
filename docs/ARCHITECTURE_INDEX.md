@@ -37,7 +37,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | `docs/settlement-plan.html` | City 8 built to it 2026-11-04; Majeric's notes pending; to fold into world-plan "Settlements" |
 | `docs/rendering-architecture-review.md` | Phase 0 measured; phase 1 (one draw path) next |
 | `docs/shared-builder-plan.md` | All 9 steps built 2026-11-01; ring not yet played (`test-shared-builder-ring`) |
-| `docs/world-plan.md` "Paths and where they meet" | One paths plan: path types, their looks (sockets) and join tiles; folded in `world-tiles.md` 2026-11-05; step 1 next; 4 questions open |
+| `docs/world-plan.md` "Paths and where they meet" | One paths plan: path types, their looks (sockets) and join tiles; `world-tiles.md` folded in and removed 2026-11-05; step 1 built, step 2 built for lanes; 2 questions open |
 | `docs/architecture/no-singletons.md` | Waits on the FindObject sweep |
 | `docs/architecture/hfsm-integration.md` | Package installed; decisions of 2026-10-29 |
 | `docs/test-plan.md` | Nothing restored; tests only with Majeric's OK |
@@ -51,7 +51,7 @@ holds what waits for Majeric's look (`test-*` items).
 | Work | Session | State and next step |
 |---|---|---|
 | Rail and river crossings | trains | Majeric chose C (raise the line with culvert or bridge; trough aqueduct where it can't) and allowed one 3-minute play capture for renders. Building |
-| Paths plan and join tiles | landscaping | Plan section written; Majeric: streets paved with a stone kerb, fords for footpaths and lanes. Next: step 1 (sockets and looks, T 20 gap, bridge-end streak), step 2 (all provinces). `world-tiles.md` can be deleted |
+| Paths plan and join tiles | landscaping | Step 1 built (`08dcff6d`): one look per path type (`PathStyle`), tiles in each way's look, Y and crossroads tiles; step 2 for lanes: tiles on in every province. Unseen in play (`test-path-looks-tiles`). Next: town ways (streets, edge and park paths) into the picker, then the T 20 gap and the bridge-end streak |
 | City 8 (Saltmere) | landscaping | Roles, A/B/C towers, manifold stacking, planting all built, unseen in play. Majeric has notes, not yet given |
 | Planting for towns and countryside | landscaping | Held until the join tiles are done; uses `PlantPalette` |
 | Clean power in meadows (`meadow-energy`) | — | Held until the settlements are built (Majeric's order); recipe in commit `9c6088d` |
