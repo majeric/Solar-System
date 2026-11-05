@@ -1,0 +1,468 @@
+using System.Collections.Generic;
+using GeometryNodes;
+using UnityEngine;
+
+namespace Heliopause.GeometryNodes
+{
+	/// The bridge kit (docs/world-plan.md, "Paths and where they meet": Majeric, 2026-11-05, "I think we need bridge models", then "All 3
+	/// based on usage and size"): one set of parts, mixed, scaled and turned, for every crossing of water. Stone abutments with wing walls
+	/// in the province's stone; a deck in the joining way's look (its surface, and its kerb or verge, on the paths' material slots); and
+	/// over the water one of three: stone arches with white spandrels and planted parapets (A: a creek in a park, a lane over a stream),
+	/// a slim white girder on round piers (B: long plain spans, and the railway's), or a white tied arch over the deck (C: a town's landmark
+	/// crossing). Proportioned as real bridges are: a segmental arch rises a quarter of its span at most, one to 14 m and more on piers
+	/// beyond; a girder runs span/20 deep with piers at most 30 m apart; a tied arch rises a fifth of its span; a parapet stands 1.1 m.
+	/// The frame: x across, y up, z along the way, the bridge's middle at the origin, its ends at z = -Span/2 and +Span/2
+	public static class BridgeKit
+	{
+		public enum Style
+		{
+			StoneArch,
+			Girder,
+			TiedArch,
+		}
+
+		public enum Part
+		{
+			/// The whole bridge in its style
+			Bridge,
+
+			/// A white girder's span on its own, edge beams for parapets (the railway's)
+			GirderSpan,
+
+			/// A pair of round white piers under a cap, Bed deep
+			Pier,
+
+			/// A stone abutment and its wing walls, at the frame's origin facing +z
+			Abutment,
+		}
+
+		/// Material slots: plain (white render, stone), planting, a way's edge and a way's surface (TileKit.EdgeSlot and PathSlot), so the
+		/// deck takes the paths' material as the ways' strips do
+		private const int Plain = 0, Planting = 1, EdgeSlot = 5, SurfaceSlot = 6;
+
+		public static readonly Color White = new(0.95f, 0.95f, 0.93f), Soffit = new(0.80f, 0.80f, 0.77f), Shrub = new(0.20f, 0.40f, 0.16f), Bed = new(0.32f, 0.50f, 0.22f),
+			Glass = new(0.66f, 0.80f, 0.86f);
+
+		/// An abutment's length along the way, a pier's thickness, the most one arch spans, the most a girder spans between piers (m)
+		public const float AbutmentLength = 2, PierThickness = 1.4f, LongestArch = 14, LongestGirder = 30;
+
+		/// A parapet's height over the deck, and how far a deck's surface stands over its slab (m)
+		public const float ParapetHeight = 1.1f, SurfaceLift = 0.04f;
+
+		public struct Spec
+		{
+			public Style style;
+			public Part part;
+
+			/// From one end to the other along the way (m), and the deck's top at each end (m, in the frame)
+			public float span, startY, endY;
+
+			/// The way's width and its verges or kerbs (m)
+			public float width, verge;
+
+			/// How far under the deck's middle the water and the bed lie (m)
+			public float water, bed;
+
+			public Color surface, edge, stone;
+			public bool colliders;
+		}
+
+		public static Geometry Build(Spec s)
+		{
+			RuinWriter w = new RuinWriter(s.colliders);
+			switch (s.part)
+			{
+				case Part.GirderSpan:
+					GirderDeck(w, s, false);
+					break;
+				case Part.Pier:
+					RoundPiers(w, 0, s.width / 2, -s.bed, -Mathf.Max(0.5f, s.span / 20));
+					break;
+				case Part.Abutment:
+					Abutment(w, s, 0, 1, 0);
+					break;
+				default:
+					Whole(w, s);
+					break;
+			}
+			return w.Geometry();
+		}
+
+		private static void Whole(RuinWriter w, Spec s)
+		{
+			float half = s.span / 2;
+			Abutment(w, s, -half, 1, DeckY(s, -half));
+			Abutment(w, s, half, -1, DeckY(s, half));
+			switch (s.style)
+			{
+				case Style.StoneArch:
+					Arches(w, s);
+					Parapets(w, s, true);
+					break;
+				case Style.Girder:
+					GirderDeck(w, s, true);
+					break;
+				default:
+					TiedArch(w, s);
+					break;
+			}
+			Surface(w, s);
+		}
+
+		/// The deck's top along the way: from end to end, humped over arches as a stone bridge is, a little over a tied arch
+		public static float DeckY(Spec s, float z)
+		{
+			float t = Mathf.Clamp01(z / s.span + 0.5f), across = 2 * z / s.span;
+			float hump = s.style == Style.StoneArch ? Mathf.Min(1, 0.05f * s.span) : s.style == Style.TiedArch ? Mathf.Min(0.4f, 0.02f * s.span) : 0;
+			return Mathf.Lerp(s.startY, s.endY, t) + hump * (1 - across * across);
+		}
+
+		private static float Outer(Spec s) => s.width / 2 + s.verge;
+
+		private static int Steps(float length, float step) => Mathf.Max(2, Mathf.CeilToInt(length / step));
+
+		/// The way over the deck: its surface and its edges in its own look, and a collider to walk on
+		private static void Surface(RuinWriter w, Spec s)
+		{
+			float half = s.span / 2;
+			int n = Steps(s.span, 1.5f);
+			for (int i = 0; i < n; i++)
+			{
+				float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
+				float y0 = DeckY(s, z0) + SurfaceLift, y1 = DeckY(s, z1) + SurfaceLift;
+				Strip(w, -s.width / 2, s.width / 2, z0, z1, y0, y1, s.surface, SurfaceSlot);
+				Strip(w, s.width / 2, Outer(s), z0, z1, y0, y1, s.edge, EdgeSlot);
+				Strip(w, -Outer(s), -s.width / 2, z0, z1, y0, y1, s.edge, EdgeSlot);
+				Vector3 along = new Vector3(0, y1 - y0, z1 - z0).normalized;
+				Vector3 up = Vector3.Cross(along, Vector3.right);
+				w.Collide("Deck", new Vector3(0, (y0 + y1) / 2 - 0.15f, (z0 + z1) / 2), Vector3.right, up, new Vector3(Outer(s), 0.15f, (z1 - z0) / 2 + 0.05f));
+			}
+		}
+
+		private static void Strip(RuinWriter w, float x0, float x1, float z0, float z1, float y0, float y1, Color colour, int slot) =>
+			w.Polygon(new[] { new Vector3(x0, y0, z0), new Vector3(x0, y1, z1), new Vector3(x1, y1, z1), new Vector3(x1, y0, z0) }, Vector3.up, colour, slot);
+
+		/// A stone abutment at an end of the bridge, facing dir along the way: a block from the bed to under the deck, and wing walls
+		/// splayed back along the bank, the stone's coping a shade lighter
+		private static void Abutment(RuinWriter w, Spec s, float z, float dir, float top)
+		{
+			w.Material = Plain;
+			float wide = Outer(s) + 0.5f, bottom = -s.bed - 0.5f;
+			Vector3 min = new Vector3(-wide, bottom, Mathf.Min(z, z + dir * AbutmentLength)), max = new Vector3(wide, top - 0.3f, Mathf.Max(z, z + dir * AbutmentLength));
+			w.Block(min, max, s.stone, RuinWriter.Shade(s.stone, 1.08f));
+			w.Collide("Abutment", min, max);
+			foreach (float side in new[] { 1f, -1f })
+			{
+				// (back along the bank from the abutment's face, splayed out, as wing walls hold the bank behind it; their tops just under
+				// the way's, so they show only where the bank falls away beside it)
+				Vector3 from = new Vector3(side * wide, 0, z), to = from + new Vector3(side * 1.0f, 0, -dir * 2.2f);
+				Vector3 alongWall = (to - from).normalized, right = Vector3.Cross(Vector3.up, alongWall);
+				float height = top - bottom - 0.45f;
+				w.Box((from + to) / 2 + Vector3.up * (bottom + height / 2), right, Vector3.up, new Vector3(0.25f, height / 2, (to - from).magnitude / 2), RuinWriter.Shade(s.stone, 0.9f), s.stone);
+			}
+		}
+
+		/// A: stone arches between the abutments, one to LongestArch and more on cutwater piers beyond, white spandrels to the deck
+		private static void Arches(RuinWriter w, Spec s)
+		{
+			float clear = s.span - 2 * AbutmentLength;
+			int n = Mathf.Max(1, Mathf.CeilToInt(clear / LongestArch));
+			float each = (clear - (n - 1) * PierThickness) / n, spring = -s.water - 0.3f, ring = 0.45f, outer = Outer(s);
+			for (int k = 0; k < n; k++)
+			{
+				float centre = -clear / 2 + each / 2 + k * (each + PierThickness);
+				float room = DeckY(s, centre) - 0.35f - ring - spring;
+				float rise = Mathf.Clamp(Mathf.Min(each / 4, room), 0.3f, each / 2);
+				Arch(w, s, centre, each, rise, ring, spring, outer);
+				if (k > 0)
+				{
+					float z = centre - each / 2 - PierThickness / 2;
+					w.Material = Plain;
+					Vector3 min = new Vector3(-outer - 0.2f, -s.bed - 0.4f, z - PierThickness / 2), max = new Vector3(outer + 0.2f, spring + 0.2f, z + PierThickness / 2);
+					w.Block(min, max, s.stone, s.stone);
+					w.Collide("Pier", min, max);
+					foreach (float side in new[] { 1f, -1f })
+					{
+						// (a cutwater upstream and down: the pier's ends pointed into the flow)
+						float h = spring + 0.2f + s.bed + 0.4f;
+						w.Box(new Vector3(side * (outer + 0.2f), -s.bed - 0.4f + h / 2, z), new Vector3(0.7071f, 0, 0.7071f), Vector3.up, new Vector3(PierThickness * 0.5f, h / 2, PierThickness * 0.5f),
+							RuinWriter.Shade(s.stone, 0.88f), s.stone);
+					}
+					Spandrel(w, s, z - PierThickness / 2, z + PierThickness / 2, spring + 0.2f, outer);
+				}
+			}
+			// The spandrels over the abutments' faces, and the deck's slab on the spandrels
+			Spandrel(w, s, -clear / 2 - 0.01f, -clear / 2 + 0.01f, spring, outer);
+			Slab(w, s, 0.35f, outer, White);
+		}
+
+		/// One segmental arch: its ring of stone (underside and faces), white spandrel walls from its back up to the deck
+		private static void Arch(RuinWriter w, Spec s, float centre, float span, float rise, float ring, float spring, float outer)
+		{
+			float r = (span * span / 4 + rise * rise) / (2 * rise), yc = spring + rise - r, theta = Mathf.Asin(Mathf.Clamp(span / 2 / r, -1, 1));
+			int n = 14;
+			for (int i = 0; i < n; i++)
+			{
+				float a0 = -theta + 2 * theta * i / n, a1 = -theta + 2 * theta * (i + 1) / n;
+				Vector2 in0 = new Vector2(centre + r * Mathf.Sin(a0), yc + r * Mathf.Cos(a0)), in1 = new Vector2(centre + r * Mathf.Sin(a1), yc + r * Mathf.Cos(a1));
+				Vector2 out0 = new Vector2(centre + (r + ring) * Mathf.Sin(a0), yc + (r + ring) * Mathf.Cos(a0)), out1 = new Vector2(centre + (r + ring) * Mathf.Sin(a1), yc + (r + ring) * Mathf.Cos(a1));
+				w.Material = Plain;
+				Color shade = RuinWriter.Shade(s.stone, 0.82f);
+				w.Polygon(new[] { new Vector3(-outer, in0.y, in0.x), new Vector3(outer, in0.y, in0.x), new Vector3(outer, in1.y, in1.x), new Vector3(-outer, in1.y, in1.x) }, Vector3.down, shade);
+				foreach (float side in new[] { 1f, -1f })
+				{
+					Vector3 facing = Vector3.right * side;
+					w.Polygon(new[] { new Vector3(side * outer, in0.y, in0.x), new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, out1.y, out1.x), new Vector3(side * outer, in1.y, in1.x) }, facing, s.stone);
+					float top0 = DeckY(s, out0.x) - 0.05f, top1 = DeckY(s, out1.x) - 0.05f;
+					w.Polygon(new[] { new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, top0, out0.x), new Vector3(side * outer, top1, out1.x), new Vector3(side * outer, out1.y, out1.x) }, facing, White);
+				}
+			}
+		}
+
+		/// A white spandrel wall across a pier or an abutment's face, from bottom up to the deck
+		private static void Spandrel(RuinWriter w, Spec s, float z0, float z1, float bottom, float outer)
+		{
+			w.Material = Plain;
+			foreach (float side in new[] { 1f, -1f })
+			{
+				w.Polygon(new[] { new Vector3(side * outer, bottom, z0), new Vector3(side * outer, DeckY(s, z0) - 0.05f, z0), new Vector3(side * outer, DeckY(s, z1) - 0.05f, z1), new Vector3(side * outer, bottom, z1) },
+					Vector3.right * side, White);
+			}
+		}
+
+		/// The deck's slab, thick under the surface, the width of the way and its edges and a little more, following the deck
+		private static void Slab(RuinWriter w, Spec s, float thick, float outer, Color colour)
+		{
+			float half = s.span / 2;
+			int n = Steps(s.span, 1.5f);
+			w.Material = Plain;
+			for (int i = 0; i < n; i++)
+			{
+				float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
+				float y0 = DeckY(s, z0), y1 = DeckY(s, z1);
+				w.Polygon(new[] { new Vector3(-outer, y0 - thick, z0), new Vector3(outer, y0 - thick, z0), new Vector3(outer, y1 - thick, z1), new Vector3(-outer, y1 - thick, z1) }, Vector3.down, Soffit);
+				foreach (float side in new[] { 1f, -1f })
+				{
+					w.Polygon(new[] { new Vector3(side * outer, y0 - thick, z0), new Vector3(side * outer, y0, z0), new Vector3(side * outer, y1, z1), new Vector3(side * outer, y1 - thick, z1) }, Vector3.right * side, colour);
+				}
+			}
+		}
+
+		/// Parapets along both edges: planted (a white wall, a stone coping and a trough of shrubs on it) or plain white edge beams
+		private static void Parapets(RuinWriter w, Spec s, bool planted)
+		{
+			float half = s.span / 2, outer = Outer(s);
+			int n = Steps(s.span, 1.5f);
+			foreach (float side in new[] { 1f, -1f })
+			{
+				float x = side * (outer + 0.18f);
+				for (int i = 0; i < n; i++)
+				{
+					float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
+					float y0 = DeckY(s, z0), y1 = DeckY(s, z1), top = planted ? 0.95f : 0.6f;
+					Vector3 along = new Vector3(0, y1 - y0, z1 - z0);
+					Vector3 a = new Vector3(x, (y0 + y1) / 2 + top / 2, (z0 + z1) / 2);
+					Vector3 up = Vector3.Cross(along.normalized, Vector3.right) * -1;
+					if (Vector3.Dot(up, Vector3.up) < 0)
+					{
+						up = -up;
+					}
+					w.Material = Plain;
+					w.Box(a, Vector3.right, up, new Vector3(0.18f, top / 2, along.magnitude / 2 + 0.01f), White, planted ? s.stone : White);
+					w.Collide("Parapet", a, Vector3.right, up, new Vector3(0.18f, ParapetHeight / 2, along.magnitude / 2));
+					if (planted)
+					{
+						w.Material = Planting;
+						w.Box(a + up * (top / 2 + 0.06f), Vector3.right, up, new Vector3(0.14f, 0.06f, along.magnitude / 2), Bed, Bed);
+						if (i % 2 == 0)
+						{
+							float size = 0.32f + 0.08f * Mathf.Sin(i * 2.1f);
+							w.Box(a + up * (top / 2 + 0.12f + size), Vector3.right, up, new Vector3(size, size, size), Shrub, Shrub);
+						}
+					}
+				}
+				// (a stone post at each end)
+				w.Material = Plain;
+				foreach (float end in new[] { -half + 0.35f, half - 0.35f })
+				{
+					float y = DeckY(s, end);
+					w.Block(new Vector3(x - 0.3f, y, end - 0.3f), new Vector3(x + 0.3f, y + 1.3f, end + 0.3f), s.stone, RuinWriter.Shade(s.stone, 1.08f));
+				}
+			}
+		}
+
+		/// B: a slim white girder span on round piers at most LongestGirder apart; planted edges, a glass rail (whole), or edge beams (the railway's)
+		private static void GirderDeck(RuinWriter w, Spec s, bool whole)
+		{
+			float clear = s.span - 2 * AbutmentLength;
+			int spans = Mathf.Max(1, Mathf.CeilToInt(clear / LongestGirder));
+			float depth = Mathf.Max(0.5f, clear / spans / 20), outer = Outer(s) + 0.3f;
+			Slab(w, s, depth, outer, White);
+			for (int k = 1; k < spans; k++)
+			{
+				float z = -clear / 2 + k * clear / spans;
+				RoundPiers(w, z, Outer(s) - 0.4f, -s.bed, DeckY(s, z) - depth);
+			}
+			float half = s.span / 2;
+			foreach (float side in new[] { 1f, -1f })
+			{
+				if (!whole)
+				{
+					w.Material = Plain;
+					w.Block(new Vector3(side > 0 ? outer - 0.3f : -outer, DeckY(s, 0), -half), new Vector3(side > 0 ? outer : -outer + 0.3f, DeckY(s, 0) + 0.9f, half), White, White);
+					continue;
+				}
+				// A planter along the edge, then the glass rail outside it
+				float x0 = side * (Outer(s) - 0.05f), x1 = side * (Outer(s) + 0.45f);
+				w.Material = Plain;
+				Vector3 min = new Vector3(Mathf.Min(x0, x1), DeckY(s, 0), -half + 0.4f), max = new Vector3(Mathf.Max(x0, x1), DeckY(s, 0) + 0.55f, half - 0.4f);
+				w.Block(min, max, White, Bed, Planting);
+				w.Collide("Planter", min, max);
+				for (float z = -half + 1; z < half - 1; z += 1.6f)
+				{
+					w.Material = Planting;
+					float size = 0.28f + 0.07f * Mathf.Sin(z * 1.3f);
+					w.Block(new Vector3((x0 + x1) / 2 - size, DeckY(s, 0) + 0.55f, z - size), new Vector3((x0 + x1) / 2 + size, DeckY(s, 0) + 0.55f + 2 * size, z + size), Shrub, Shrub);
+				}
+				w.Material = Plain;
+				float gx = side * (Outer(s) + 0.52f);
+				w.Block(new Vector3(gx - 0.02f, DeckY(s, 0), -half + 0.3f), new Vector3(gx + 0.02f, DeckY(s, 0) + ParapetHeight, half - 0.3f), Glass, Glass);
+				w.Block(new Vector3(gx - 0.05f, DeckY(s, 0) + ParapetHeight, -half + 0.3f), new Vector3(gx + 0.05f, DeckY(s, 0) + ParapetHeight + 0.06f, half - 0.3f), White, White);
+				w.Collide("Rail", new Vector3(gx - 0.05f, DeckY(s, 0), -half), new Vector3(gx + 0.05f, DeckY(s, 0) + ParapetHeight, half));
+			}
+		}
+
+		/// Two round white piers across the way at z, under a cap: the railway's and a long girder's
+		private static void RoundPiers(RuinWriter w, float z, float apart, float bottom, float top)
+		{
+			w.Material = Plain;
+			const int Sides = 12;
+			const float Radius = 0.45f;
+			foreach (float side in new[] { 1f, -1f })
+			{
+				Vector3 foot = new Vector3(side * apart, bottom, z);
+				for (int i = 0; i < Sides; i++)
+				{
+					float a0 = i * Mathf.PI * 2 / Sides, a1 = (i + 1) * Mathf.PI * 2 / Sides;
+					Vector3 p0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * Radius, p1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * Radius;
+					w.Polygon(new[] { foot + p0, foot + p1, foot + p1 + Vector3.up * (top - bottom - 0.4f), foot + p0 + Vector3.up * (top - bottom - 0.4f) }, (p0 + p1).normalized, White);
+				}
+				w.Collide("Pier", foot + Vector3.up * ((top - bottom) / 2), Vector3.right, Vector3.up, new Vector3(Radius, (top - bottom) / 2, Radius));
+			}
+			w.Block(new Vector3(-apart - 0.6f, top - 0.4f, z - 0.5f), new Vector3(apart + 0.6f, top, z + 0.5f), White, White);
+		}
+
+		/// C: a white tied arch over the deck, rising a fifth of its span: one over the middle of a narrow deck (hangers out to its edges),
+		/// two at its edges over a wide one; a slim slab, an open white railing
+		private static void TiedArch(RuinWriter w, Spec s)
+		{
+			float clear = s.span - 2 * AbutmentLength, outer = Outer(s), rise = clear / 5;
+			Slab(w, s, 0.45f, outer + 0.2f, White);
+			bool narrow = 2 * outer <= 4.5f;
+			float[] arches = narrow ? new[] { 0f } : new[] { outer + 0.25f, -outer - 0.25f };
+			float r = (clear * clear / 4 + rise * rise) / (2 * rise);
+			foreach (float x in arches)
+			{
+				Vector3 last = Vector3.zero;
+				int n = 20;
+				for (int i = 0; i <= n; i++)
+				{
+					float z = Mathf.Lerp(-clear / 2, clear / 2, i / (float)n);
+					float y = DeckY(s, 0) + rise - r + Mathf.Sqrt(Mathf.Max(0, r * r - z * z));
+					Vector3 point = new Vector3(x, y, z);
+					if (i > 0)
+					{
+						w.Material = Plain;
+						w.Beam(last, point, 0.42f, White, i == 1 || i == n ? "Arch" : null);
+					}
+					last = point;
+					if (i > 0 && i < n && i % 2 == 0)
+					{
+						if (narrow)
+						{
+							foreach (float side in new[] { 1f, -1f })
+							{
+								w.Beam(point, new Vector3(side * (outer + 0.1f), DeckY(s, z) + 0.1f, z), 0.05f, White);
+							}
+						}
+						else
+						{
+							w.Beam(point, new Vector3(x, DeckY(s, z), z), 0.06f, White);
+						}
+					}
+				}
+			}
+			// The railing: posts, a top rail and a middle one, each side
+			float half = s.span / 2;
+			foreach (float side in new[] { 1f, -1f })
+			{
+				float x = side * (outer + 0.05f);
+				int posts = Steps(s.span, 1.8f);
+				Vector3 lastTop = Vector3.zero, lastMid = Vector3.zero;
+				for (int i = 0; i <= posts; i++)
+				{
+					float z = Mathf.Lerp(-half + 0.2f, half - 0.2f, i / (float)posts), y = DeckY(s, z);
+					w.Beam(new Vector3(x, y, z), new Vector3(x, y + ParapetHeight, z), 0.07f, White);
+					Vector3 top = new Vector3(x, y + ParapetHeight, z), mid = new Vector3(x, y + 0.55f, z);
+					if (i > 0)
+					{
+						w.Beam(lastTop, top, 0.08f, White);
+						w.Beam(lastMid, mid, 0.04f, White);
+						w.Collide("Rail", (lastTop + new Vector3(x, DeckY(s, z), z)) / 2, Vector3.right, Vector3.up, new Vector3(0.05f, ParapetHeight / 2, (z - lastTop.z) / 2));
+					}
+					lastTop = top;
+					lastMid = mid;
+				}
+			}
+		}
+	}
+
+	/// A bridge from the kit (BridgeKit): its curve's ends set its span and the deck's height at each end; the way's look and the
+	/// province's stone come in as colours
+	[GeoNode("World/Bridge")]
+	public class BridgeNode : GeoNode
+	{
+		public override void Define()
+		{
+			Setting("Part", "Bridge", System.Enum.GetNames(typeof(BridgeKit.Part)));
+			InGeometry("Curve");
+			InInt("Style");
+			InFloat("Width", 4);
+			InFloat("Verge", 1);
+			InFloat("Water", 1.6f);
+			InFloat("Bed", 2.6f);
+			InColor("Surface", new Color(0.62f, 0.55f, 0.42f));
+			InColor("Edge", new Color(0.30f, 0.50f, 0.22f));
+			InColor("Stone", new Color(0.66f, 0.60f, 0.50f));
+			InBool("Colliders", true);
+			OutGeometry("Mesh");
+		}
+
+		public override void Run(NodeContext ctx)
+		{
+			Geometry curve = ctx.Geometry("Curve");
+			Vector3 start = new Vector3(0, 0, -6), end = new Vector3(0, 0, 6);
+			if (curve != null && curve.Curves != null && curve.Curves.SplineCount > 0)
+			{
+				int count = curve.Curves.SplineSize[0];
+				if (count >= 2)
+				{
+					start = curve.Curves.Point(0, 0);
+					end = curve.Curves.Point(0, count - 1);
+				}
+			}
+			float span = Mathf.Max(4, new Vector2(end.x - start.x, end.z - start.z).magnitude);
+			BridgeKit.Spec spec = new BridgeKit.Spec
+			{
+				style = (BridgeKit.Style)Mathf.Clamp(ctx.Int("Style"), 0, 2),
+				part = (BridgeKit.Part)System.Enum.Parse(typeof(BridgeKit.Part), ctx.Setting("Part")),
+				span = span, startY = start.y, endY = end.y,
+				width = Mathf.Max(1, ctx.Float("Width")), verge = Mathf.Max(0, ctx.Float("Verge")),
+				water = Mathf.Max(0.3f, ctx.Float("Water")), bed = Mathf.Max(0.6f, ctx.Float("Bed")),
+				surface = ctx.Color("Surface"), edge = ctx.Color("Edge"), stone = ctx.Color("Stone"),
+				colliders = ctx.Bool("Colliders"),
+			};
+			ctx.Set("Mesh", BridgeKit.Build(spec));
+		}
+	}
+}

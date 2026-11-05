@@ -44,6 +44,7 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new RowUnitsNode());
 			m.Add(() => new SettleOnGroundNode());
 			m.Add(() => new TowerPartNode());
+			m.Add(() => new BridgeNode());
 
 			m.Add(() => new LandUseNode());
 

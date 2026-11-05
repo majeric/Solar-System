@@ -1,0 +1,260 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Bridge Abutment
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 670, y: 111}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: World/Bridge
+    position: {x: 290, y: 0}
+    label: Abutment
+    settings:
+    - name: Part
+      value: Abutment
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Style
+    toNode: 3
+    toPort: Style
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 3
+    toPort: Verge
+  - fromNode: 1
+    fromPort: Water
+    toNode: 3
+    toPort: Water
+  - fromNode: 1
+    fromPort: Bed
+    toNode: 3
+    toPort: Bed
+  - fromNode: 1
+    fromPort: Surface
+    toNode: 3
+    toPort: Surface
+  - fromNode: 1
+    fromPort: Edge
+    toNode: 3
+    toPort: Edge
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 3
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Colliders
+    toNode: 3
+    toPort: Colliders
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The way over the bridge, end to end: its ends set the span and the
+      deck''s height at each'
+    bodyInterface: {fileID: 0}
+  - name: Style
+    kind: 1
+    defaultValue:
+      port: Style
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 2
+    hasRange: 1
+    live: 0
+    tooltip: '0 stone arches, 1 white girder, 2 white tied arch (docs/world-plan.md:
+      by what crosses and how far)'
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 12
+    hasRange: 1
+    live: 0
+    tooltip: The way's width (m)
+    bodyInterface: {fileID: 0}
+  - name: Verge
+    kind: 0
+    defaultValue:
+      port: Verge
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 3
+    hasRange: 1
+    live: 0
+    tooltip: Its verge or kerb each side (m)
+    bodyInterface: {fileID: 0}
+  - name: Water
+    kind: 0
+    defaultValue:
+      port: Water
+      kind: 0
+      x: 1.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.3
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: How far under the deck the water lies (m)
+    bodyInterface: {fileID: 0}
+  - name: Bed
+    kind: 0
+    defaultValue:
+      port: Bed
+      kind: 0
+      x: 2.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.6
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: How far under the deck the bed lies (m)
+    bodyInterface: {fileID: 0}
+  - name: Surface
+    kind: 4
+    defaultValue:
+      port: Surface
+      kind: 4
+      x: 0.62
+      y: 0.55
+      z: 0.42
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way's surface (PathStyle.Surface)
+    bodyInterface: {fileID: 0}
+  - name: Edge
+    kind: 4
+    defaultValue:
+      port: Edge
+      kind: 4
+      x: 0.3
+      y: 0.5
+      z: 0.22
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Its verge or kerb (PathStyle.Edge)
+    bodyInterface: {fileID: 0}
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The province's stone, for abutments, arches and copings (PathStyle.Stone)
+    bodyInterface: {fileID: 0}
+  - name: Colliders
+    kind: 2
+    defaultValue:
+      port: Colliders
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Boxes to walk on and against
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
+  notes: 
+  formatVersion: 1

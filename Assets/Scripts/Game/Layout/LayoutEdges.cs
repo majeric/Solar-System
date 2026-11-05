@@ -180,6 +180,9 @@ namespace Layout
 		/// the middle (this share of its length, at most a metre and a half) and on a pier where it stands high over a long
 		/// gap; over the rails on the level, the panels of a level crossing (RailGraphs.Crossings)
 		private GeometryGraph laneBridge;
+
+		/// The bridge kit's whole bridge (BridgeKit), over every crossing of water
+		private GeometryGraph bridgeKit;
 		private GeometryGraph levelCrossing;
 
 		/// The shortest ease round onto a tile's socket (m)
@@ -318,6 +321,7 @@ namespace Layout
 			track = FeatureGraph("World/Rail/Rail Track");
 			viaductDeck = FeatureGraph("World/Rail/Rail Viaduct Deck");
 			laneBridge = FeatureGraph("World/Rail/Lane Bridge");
+			bridgeKit = FeatureGraph("World/Bridges/Bridge");
 			levelCrossing = FeatureGraph("World/Rail/Rail Level Crossing");
 			pier = FeatureGraph("World/Rail/Rail Pier");
 			tallPier = FeatureGraph("World/Rail/Rail Tall Pier");
@@ -1086,7 +1090,7 @@ namespace Layout
 						continue;
 					}
 					builtGaps.Add((crossings.Count, gapStart, gapEnd));
-					crossings.Add(($"{(meeting.river ? "Bridge" : "Level crossing")} {crossings.Count + 1}", meeting.river ? LaneCrossing.LaneBridge : LaneCrossing.LevelCrossing, directions.Count,
+					crossings.Add(($"{(meeting.river ? name + " bridge" : "Level crossing")} {crossings.Count + 1}", meeting.river ? LaneCrossing.LaneBridge : LaneCrossing.LevelCrossing, directions.Count,
 						CrossingPoints(aWorld, bWorld, total, gapStart, gapEnd, total - way.trimB, meeting.river ? 2 : 1), way.width + 2 * Verge, meeting.track));
 					crossingWays.Add((Junctions.AtNode(surface, aWorld, bWorld, way.trimA, 0), Junctions.AtNode(surface, bWorld, aWorld, way.trimB, 0), Verge));
 				}
@@ -1645,6 +1649,23 @@ namespace Layout
 				lastStep = $"cell {cell}, {what}";
 				// A bridge's planted edges carry a town way's verges over; a lane has none, and takes a narrow strip each side
 				float verge = prepared.crossingWays[w].verge;
+				// Over water, a bridge from the kit in the style its way and span choose (BridgeStyle), its deck in the way's look
+				bool kit = bridgeKit && (kind == LaneCrossing.LaneBridge || kind == LaneCrossing.Ford);
+				if (kit)
+				{
+					IEnumerator building = Run(holder.transform, bridgeKit, EdgeKind.None, deck, 0, count, what, width - 2 * verge, Mathf.Max(verge, LaneBridgeEdge), BridgeSlots,
+						extra: BridgeInputs(plan, what, span, deck, points[from + count / 2], bodyScale));
+					while (building.MoveNext())
+					{
+						Spent(3);
+						yield return building.Current;
+						part.Restart();
+					}
+					Spent(3);
+					yield return null;
+					part.Restart();
+					continue;
+				}
 				IEnumerator run = bridge
 					? Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width - 2 * verge, Mathf.Max(verge, LaneBridgeEdge))
 					: Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width, materials: PathSlots);
@@ -1953,6 +1974,47 @@ namespace Layout
 		{
 			float ab = Cross(b - a, p - a), bc = Cross(c - b, p - b), ca = Cross(a - c, p - c);
 			return (ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0);
+		}
+
+		/// A bridge's style by what crosses and how far (docs/world-plan.md, "Paths and where they meet"; Majeric, 2026-11-05: "All 3 based
+		/// on usage and size"): a town street's to 14 m stone arches, to 40 m a white tied arch, beyond a white girder; a footpath's or a
+		/// lane's to 24 m stone arches, beyond a white girder (BridgeKit.Style)
+		public static int BridgeStyle(string what, float span) => what.StartsWith("Street") ? span <= 14 ? 0 : span <= 40 ? 2 : 1 : span <= 24 ? 0 : 1;
+
+		/// The materials of a bridge from the kit: its deck's surface and edges in the paths' material (as the strips'), its
+		/// planting in the plants' (BridgeKit's slots)
+		private static Material[] BridgeSlots
+		{
+			get
+			{
+				if (bridgeSlots == null)
+				{
+					bridgeSlots = new Material[Heliopause.GeometryNodes.TileKit.PathSlot + 1];
+					bridgeSlots[1] = BuildingMaterials[1];
+					bridgeSlots[Heliopause.GeometryNodes.TileKit.EdgeSlot] = PathMaterial;
+					bridgeSlots[Heliopause.GeometryNodes.TileKit.PathSlot] = PathMaterial;
+				}
+				return bridgeSlots;
+			}
+		}
+
+		private static Material[] bridgeSlots;
+
+		/// What a bridge from the kit is given: its style, how far under its deck the water and the bed lie, the way's surface and its
+		/// edges (a street's kerb in the province's stone), and the province's stone for its abutments and arches
+		private Dictionary<string, object> BridgeInputs(CellPlan plan, string what, float span, Vector3[] deck, Vector3 ground, float bodyScale)
+		{
+			float top = (host.Surface.Level(deck[0]) + host.Surface.Level(deck[deck.Length - 1])) / 2;
+			Vector3 middle = (deck[0] + deck[deck.Length - 1]) / 2;
+			float water = WayCrossings.RiverAt(plan, plan.ToLocal(middle), 2, out float level) ? top - host.HeightOf(level) * bodyScale : 1.6f;
+			float bed = Mathf.Max(water + 0.6f, top - host.Surface.Level(ground));
+			string province = ProvinceOf(plan);
+			return new Dictionary<string, object>
+			{
+				["Style"] = BridgeStyle(what, span), ["Water"] = Mathf.Max(0.3f, water), ["Bed"] = bed,
+				["Surface"] = StripColour(what, province), ["Edge"] = StripColour($"Verge of {what}", province),
+				["Stone"] = Heliopause.GeometryNodes.PathStyle.Stone(province),
+			};
 		}
 
 		/// A town way's name by its kind, which its strips' colours read (StripColour)
@@ -2708,7 +2770,7 @@ namespace Layout
 		/// A wall, fence or hedge swept along its points, in a frame standing at its middle (up from the planet): its graph
 		/// evaluated on a worker (GraphJob), waited for a frame at a time, then its meshes made here
 		private IEnumerator Run(Transform holder, GeometryGraph graph, EdgeKind kind, Vector3[] points, int from, int count, string label, float width = 0, float verge = 0,
-			Material[] materials = null, bool appear = true)
+			Material[] materials = null, bool appear = true, Dictionary<string, object> extra = null)
 		{
 			lastRun = null;
 			Vector3 middle = (points[from] + points[from + count - 1]) / 2;
@@ -2741,6 +2803,10 @@ namespace Layout
 			if (verge > 0)
 			{
 				inputs["Verge"] = verge;
+			}
+			foreach (KeyValuePair<string, object> input in extra ?? new Dictionary<string, object>())
+			{
+				inputs[input.Key] = input.Value;
 			}
 			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
 			while (!job.IsDone)

@@ -790,7 +790,23 @@ River walks and woodland paths as built (2026-11-05):
   66 m, Transport Fever's own default; games build bridges from repeated deck, railing and pier pieces). Landscape owns the kit
   and every path bridge; the trains session fits rail bridges to its line with the kit's parts. Three concepts sent for
   Majeric's choice (landscape-bridge-concepts.png): A, stone arches with white spandrels and planted parapets; B, a slim white
-  girder on round piers; C, a white tied arch over the deck. Waiting on the choice before building it into the world.
+  girder on round piers; C, a white tied arch over the deck. Majeric's choice (2026-11-05): "All 3 based on usage and size.
+  A stone bridge over a creek would n a park is cool. A white girder bridge is useful for rail." So the style follows what
+  crosses and how far:
+
+  | What crosses | Span (bank to bank) | Style |
+  |---|---|---|
+  | A footpath (park path, river walk, edge path, woodland path) or a lane | up to 24 m | A, stone arch: one arch to 14 m, more on cutwater piers beyond |
+  | A footpath or a lane | over 24 m | B, white girder on round piers |
+  | A town street | up to 14 m | A, stone arch, the street's paving and kerb on its deck |
+  | A town street | 14 to 40 m | C, white tied arch: the town's landmark crossing |
+  | A town street | over 40 m | B, white girder on piers |
+  | The railway | any | B, white girder; the trains session fits the kit's spans, piers and abutments to its line |
+
+  Built (2026-11-05): `BridgeKit` (node World/Bridge, graphs in `Assets/GeometryNodes/World/Bridges`: the whole bridge, and
+  its Girder Span, Pier and Abutment parts for rail), laid by `LayoutEdges` over every lane and town way crossing water
+  (`LayoutEdges.BridgeStyle` holds the table). Today's spans: lanes and footpaths to 16 m, town streets to 16 m, so the
+  world shows A and C; B appears on rail. Unseen in play.
 - **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
   keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
   apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.
