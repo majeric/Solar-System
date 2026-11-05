@@ -17,6 +17,9 @@ namespace Layout
 		/// How far trees keep from a path's edge, and from a building (m); the trees' grid (m)
 		private const float PathClear = 2.5f, BuildingClear = 6, TreeStep = 12;
 
+		/// A grove's size, the meadow's spacing, how far from the water a bank's trees stand, and an avenue's spacing (m)
+		private const float GroveSize = 26, MeadowStep = 3.5f, RiverBank = 10, AvenueStep = 11;
+
 		private const int Salt = 900;
 
 		private static readonly Dictionary<(ISurface, int), (int stamp, List<CellFeature> features)> Known = new Dictionary<(ISurface, int), (int, List<CellFeature>)>();
@@ -73,6 +76,7 @@ namespace Layout
 				case CellRole.Park:
 				case CellRole.Water:
 					Planting(plan, rules, taken, role == CellRole.Park ? 0.5f : 0.55f);
+					Reeds(plan, rules);
 					break;
 				case CellRole.Square:
 				case CellRole.Civic:
@@ -82,6 +86,11 @@ namespace Layout
 					if (role is CellRole.Square or CellRole.Civic)
 					{
 						Square(plan, rules);
+					}
+					Avenues(plan, rules, taken);
+					if (role == CellRole.Gardens)
+					{
+						Orchards(plan, rules, taken);
 					}
 					break;
 			}
@@ -209,7 +218,7 @@ namespace Layout
 			}
 			Vector2 middle = (square.a + square.b) / 2;
 			Vector2 along = (square.b - square.a).normalized, across = new Vector2(-along.y, along.x);
-			byte species = Heroes.Shade(plan.band);
+			byte species = PlantPalette.Tree(PlantPalette.Setting.Specimen, plan.band, plan.wetness, WoodStands.Hash(plan.cell, Salt + 4, 0));
 			float half = square.width / 2;
 			foreach (float x in new[] { -1f, 1f })
 			{
@@ -223,11 +232,12 @@ namespace Layout
 			}
 		}
 
-		/// Trees in clumps over a green cell, on a grid shaken a little, where a slow noise is over the threshold, clear of the paths
-		/// and buildings; benches by the paths, one every forty metres or so
+		/// A green cell's planting: groves where a slow noise is over the threshold, each grove a kind of its own from the climate's
+		/// (PlantPalette), so a park is mixed rather than one tree copied; along a river's banks its own trees, willows where it isn't
+		/// dry; and between the groves, meadow, grass with drifts of the climate's flowers; all clear of the paths and buildings.
+		/// Benches by the paths, one every forty metres or so
 		private static void Planting(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken, float threshold)
 		{
-			byte species = Heroes.Shade(plan.band);
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{
@@ -235,6 +245,7 @@ namespace Layout
 				high = Vector2.Max(high, corner);
 			}
 			Vector3 world = plan.seed.normalized * 97;
+			float Clump(Vector2 at) => Mathf.PerlinNoise(world.x + at.x * 0.025f, world.z + at.y * 0.025f);
 			int i = 0;
 			for (float x = low.x; x <= high.x; x += TreeStep)
 			{
@@ -242,14 +253,55 @@ namespace Layout
 				{
 					i++;
 					Vector2 at = new Vector2(x, y) + new Vector2(WoodStands.Hash(plan.cell, Salt + 1, i) - 0.5f, WoodStands.Hash(plan.cell, Salt + 2, i) - 0.5f) * TreeStep * 0.8f;
-					float clump = Mathf.PerlinNoise(world.x + at.x * 0.025f, world.z + at.y * 0.025f);
-					if (clump < threshold || !WorldStreets.Inside(plan.corners, at) || !OffPaths(plan, at, PathClear) || taken.Exists(t => (t.at - at).magnitude < t.radius + BuildingClear))
+					if (!WorldStreets.Inside(plan.corners, at) || !OffPaths(plan, at, PathClear) || taken.Exists(t => (t.at - at).magnitude < t.radius + BuildingClear))
+					{
+						continue;
+					}
+					byte species;
+					if (FromWater(plan, at) < RiverBank)
+					{
+						species = PlantPalette.Tree(PlantPalette.Setting.Riverside, plan.band, plan.wetness, WoodStands.Hash(plan.cell, Salt + 3, i));
+					}
+					else if (Clump(at) >= threshold)
+					{
+						// (a grove's trees one kind: the grove is the square of the grid it falls in)
+						int grove = Mathf.FloorToInt((at.x - low.x) / GroveSize) * 31 + Mathf.FloorToInt((at.y - low.y) / GroveSize);
+						species = PlantPalette.Tree(PlantPalette.Setting.Grove, plan.band, plan.wetness, WoodStands.Hash(plan.cell, Salt + 5, grove));
+					}
+					else
 					{
 						continue;
 					}
 					Add(plan, rules, CellFeatureKind.Tree, Occupant.Tree, at, Vector2.right, species);
 				}
 			}
+
+			// The meadow between the groves: grass, and drifts of flowers where a second noise is high
+			int m = 0;
+			for (float x = low.x; x <= high.x; x += MeadowStep)
+			{
+				for (float y = low.y; y <= high.y; y += MeadowStep)
+				{
+					m++;
+					Vector2 at = new Vector2(x, y) + new Vector2(WoodStands.Hash(plan.cell, Salt + 6, m) - 0.5f, WoodStands.Hash(plan.cell, Salt + 7, m) - 0.5f) * MeadowStep;
+					if (Clump(at) > threshold - 0.06f || !WorldStreets.Inside(plan.corners, at) || !OffPaths(plan, at, 0.6f) || FromWater(plan, at) < 3 ||
+					    taken.Exists(t => (t.at - at).magnitude < t.radius + 2))
+					{
+						continue;
+					}
+					float drift = Mathf.PerlinNoise(world.x + at.x * 0.06f + 41, world.z + at.y * 0.06f + 17);
+					float keep = WoodStands.Hash(plan.cell, Salt + 8, m);
+					if (drift > 0.6f && keep < 0.7f)
+					{
+						Plant(plan, rules, PlantPalette.Flower(plan.band, Mathf.PerlinNoise(world.x + at.x * 0.02f + 7, world.z + at.y * 0.02f)), at, m);
+					}
+					else if (keep < 0.3f)
+					{
+						Plant(plan, rules, PlantPalette.Tuft, at, m);
+					}
+				}
+			}
+
 			int benches = 0;
 			foreach (CellPath path in plan.paths)
 			{
@@ -265,6 +317,131 @@ namespace Layout
 					}
 				}
 			}
+		}
+
+		/// Reeds along a river's banks, in clumps, at the water's edge
+		private static void Reeds(CellPlan plan, ClaimRules rules)
+		{
+			int n = 0;
+			foreach (CellPiece piece in plan.pieces)
+			{
+				if (piece.kind != ClaimKind.River)
+				{
+					continue;
+				}
+				for (int k = 0; k < piece.points.Length - 1; k++)
+				{
+					Vector2 a = piece.points[k], b = piece.points[k + 1];
+					float length = (b - a).magnitude;
+					Vector2 along = (b - a) / Mathf.Max(length, 0.01f), side = new Vector2(-along.y, along.x);
+					for (float d = 0; d < length; d += 2.2f)
+					{
+						n++;
+						if (Mathf.PerlinNoise(a.x * 0.08f + d * 0.08f, a.y * 0.08f) < 0.45f)
+						{
+							continue;
+						}
+						float half = Mathf.Lerp(piece.widths[k], piece.widths[k + 1], d / Mathf.Max(length, 0.01f)) / 2;
+						foreach (float s in new[] { -1f, 1f })
+						{
+							Vector2 at = a + along * d + side * s * (half + 0.8f + WoodStands.Hash(plan.cell, Salt + 9, n) * 1.6f);
+							if (OffPaths(plan, at, 0.5f))
+							{
+								Plant(plan, rules, PlantPalette.Reeds, at, n, Occupant.BankPlant);
+							}
+						}
+					}
+				}
+			}
+		}
+
+		/// Avenues along a built cell's streets: a tree every eleven metres either side, one kind a street (the street's ends choose it,
+		/// so every cell along it plants the same), clear of the buildings, the paths and the square
+		private static void Avenues(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken)
+		{
+			foreach (CellPath path in plan.paths)
+			{
+				if (path.kind != PathKind.Street || path.width >= WorldStreets.SquareWidth - 1)
+				{
+					continue;
+				}
+				Vector3 wa = plan.ToWorld(path.a).normalized * 6000, wb = plan.ToWorld(path.b).normalized * 6000;
+				int key = Mathf.RoundToInt(wa.x + wb.x) * 73856093 ^ Mathf.RoundToInt(wa.y + wb.y) * 19349663 ^ Mathf.RoundToInt(wa.z + wb.z) * 83492791;
+				byte species = PlantPalette.Tree(PlantPalette.Setting.Street, plan.band, plan.wetness, WoodStands.Hash(key, Salt + 10, 0));
+				float length = (path.b - path.a).magnitude;
+				Vector2 along = (path.b - path.a) / Mathf.Max(length, 0.01f), side = new Vector2(-along.y, along.x);
+				for (float d = 6; d < length - 4; d += AvenueStep)
+				{
+					foreach (float s in new[] { -1f, 1f })
+					{
+						Vector2 at = path.a + along * d + side * s * (path.width / 2 + 1.3f);
+						if (WorldStreets.Inside(plan.corners, at) && OffPaths(plan, at, 0.9f) && !taken.Exists(t => (t.at - at).magnitude < t.radius + 1.5f))
+						{
+							InGarden(plan, rules, at, along, species);
+						}
+					}
+				}
+			}
+		}
+
+		/// Fruit trees in the frayed edge: two beside each allotment, one behind each garden house
+		private static void Orchards(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken)
+		{
+			int count = plan.features.Count;
+			for (int f = 0; f < count; f++)
+			{
+				CellFeature feature = plan.features[f];
+				if (feature.kind != CellFeatureKind.VillageBuilding)
+				{
+					continue;
+				}
+				Vector2 front = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing)), side = new Vector2(-front.y, front.x);
+				bool allotment = (int)feature.size.y - 2 == (int)CityComposer.Form.Allotment;
+				List<Vector2> spots = allotment
+					? new List<Vector2> { feature.at + side * (feature.size.x / 2 + 1.8f), feature.at - side * (feature.size.x / 2 + 1.8f) }
+					: new List<Vector2> { feature.at - front * (feature.size.z / 2 + 3) };
+				foreach (Vector2 at in spots)
+				{
+					if (OffPaths(plan, at, 1) && !taken.Exists(t => (t.at - at).magnitude < t.radius * 0.8f))
+					{
+						InGarden(plan, rules, at, front, PlantPalette.Fruit);
+					}
+				}
+			}
+		}
+
+		/// How far a point lies from the edge of a river or lake through the cell (m; very far when there's none)
+		private static float FromWater(CellPlan plan, Vector2 at)
+		{
+			float nearest = float.PositiveInfinity;
+			foreach (CellPiece piece in plan.pieces)
+			{
+				if (piece.kind is not (ClaimKind.River or ClaimKind.Lake))
+				{
+					continue;
+				}
+				for (int k = 0; k < piece.points.Length - 1; k++)
+				{
+					float d = ClaimRules.Distance(at, piece.points[k], piece.points[k + 1], out float along);
+					nearest = Mathf.Min(nearest, d - Mathf.Lerp(piece.widths[k], piece.widths[k + 1], along) / 2);
+				}
+			}
+			return nearest;
+		}
+
+		/// One of WildPlanting's plants at a point, its size its own, if the ground may hold it
+		private static void Plant(CellPlan plan, ClaimRules rules, byte species, Vector2 at, int number, Occupant who = Occupant.Plant)
+		{
+			if (!WorldStreets.Inside(plan.corners, at) || !rules.Allows(plan, at, who))
+			{
+				return;
+			}
+			Vector2 size = WildPlanting.SizeOf(species);
+			plan.features.Add(new CellFeature
+			{
+				kind = CellFeatureKind.WildPlant, at = at, facing = WoodStands.Hash(plan.cell, Salt + 11, number) * Mathf.PI * 2, species = species,
+				scale = Mathf.Lerp(size.x, size.y, WoodStands.Hash(plan.cell, Salt + 12, number)),
+			});
 		}
 
 		/// Whether a point keeps clear of every path's edge by so much
@@ -309,6 +486,22 @@ namespace Layout
 				}
 			}
 			return toward;
+		}
+
+		/// A tree in a building's plot (its garden, or the strip along the street): the plots are kept for buildings, so they are set
+		/// aside for the check, the buildings themselves kept clear by the caller
+		private static void InGarden(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 facing, byte species)
+		{
+			List<CellPlot> plots = plan.plots;
+			plan.plots = new List<CellPlot>();
+			try
+			{
+				Add(plan, rules, CellFeatureKind.Tree, Occupant.Tree, at, facing, species);
+			}
+			finally
+			{
+				plan.plots = plots;
+			}
 		}
 
 		/// One small thing at a point facing a way, if it's in the cell and the ground may hold it

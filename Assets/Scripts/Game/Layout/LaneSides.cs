@@ -81,12 +81,12 @@ namespace Layout
 		/// The trees a lane's meeting may have, by name of their graphs (Assets/GeometryNodes/Trees)
 		public static readonly string[] Species =
 		{
-			"Acacia", "Palm", "Jacaranda", "Cypress", "Umbrella Pine", "Oak", "Beech", "Maple", "Spruce", "Larch", "Birch", "Willow",
+			"Acacia", "Palm", "Jacaranda", "Cypress", "Umbrella Pine", "Oak", "Beech", "Maple", "Spruce", "Larch", "Birch", "Willow", "Fruit Tree",
 		};
 
 		/// Each species' height (m), its graph being built a metre tall: a lone tree where lanes meet stands a little
 		/// taller than the countryside's (World/Build/Countryside: umbrella pine 9, cypress 12-15, oak 9-12)
-		public static readonly float[] Heights = { 9, 12, 10, 14, 10, 13, 14, 12, 16, 15, 12, 10 };
+		public static readonly float[] Heights = { 9, 12, 10, 14, 10, 13, 14, 12, 16, 15, 12, 10, 6 };
 
 		/// A border runs the whole edge this often, only at its corners this often, otherwise it's left open
 		private const float Whole = 0.55f, CornersOnly = 0.3f;

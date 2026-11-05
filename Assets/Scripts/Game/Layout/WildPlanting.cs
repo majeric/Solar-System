@@ -91,6 +91,9 @@ namespace Layout
 
 		public static Color ColourOf(int species) => Plants[species].colour;
 
+		/// A plant's size, at least and at most (m)
+		public static Vector2 SizeOf(int species) => new Vector2(Plants[species].low, Plants[species].high);
+
 		public static string NameOf(int species) => Plants[species].name;
 
 		/// Whether a cover is planted here
