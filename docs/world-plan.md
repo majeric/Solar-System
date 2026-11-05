@@ -832,6 +832,13 @@ River walks and woodland paths as built (2026-11-05):
   side under 3 m joins the span over the water); stone arches whose arch over the water would pass 14 m take a girder. The
   railway's spans set `Longest` to their whole span and stand their own piers (RailPierSpots). In the world today all 143 path
   crossings are cut straight across their rivers and none passes 23 m, so the curve and the girder show only in the test scene.
+
+  **Under a bridge the river is untouched** (Majeric, 2026-11-05: "Why is there green grass under the bridge where the water
+  should be?"), as under a viaduct: between its abutments' faces, as wide as the deck and any seat's blend beside it, no way's
+  seat holds the ground (`WaySeat.open`), so the bed, banks and water pass under as the river made them. The ways' bank seats
+  had reached 5 m past their strips' ends under every one of the 152 bridges; four had no approaches or opening at all, a
+  stretch of way having taken the bridge's key (`WaySeats.Work` keeps crossings' keys apart now): the 10144 stone bridge and
+  Carrowmoor's street bridge among them.
 - **A seam found on the way:** the same town way read back from two cells' frames could round to different centimetre
   keys, so the picker took it for two ways and set dead ends where ways met (a planter on a park path). Keys a centimetre
   apart are now one node (`TilePicker.KeyOf`); Y tiles rose from 624 to 693, dead ends fell from 414 to 391.

@@ -18,6 +18,10 @@ namespace Layout
 
 		/// A tile's middle where the seat lies on a flat tile's plane rather than the planet's curve; zero: it follows the curve
 		public Vector3 flatOn;
+
+		/// A bridge's span between its abutments: no seat holds the ground here, so the river's bed, banks and water pass under it
+		/// as the river made them (Majeric, 2026-11-05: "Why is there green grass under the bridge where the water should be?")
+		public bool open;
 	}
 
 	/// The ground the ways sit on (Majeric, 2026-10-30: "this bridge doesn't join seamlessly to the path"): a way's
@@ -28,7 +32,13 @@ namespace Layout
 	public class WaySeats
 	{
 		private const int Magic = 0x53575049; // "IPWS"
-		private const int Version = 3;
+		private const int Version = 4;
+
+		/// How far a bridge's open span blends back to the seats past it, past its abutments' faces and its sides (m)
+		private const float OpenEdge = 0.5f;
+
+		/// How many bridges' spans the ways' seats had been filling, before they were opened (Work; not saved)
+		public int Filled;
 
 		/// How far a seat runs past the way's edges before it starts to blend back (m), and how far it blends
 		private const float Shoulder = 1, Blend = 3;
@@ -94,12 +104,17 @@ namespace Layout
 		/// overlap, and a tile's own ground, holding fully, wins outright
 		public static float Apply(Vector3 point, float height, float natural, List<WaySeat> seats)
 		{
-			float most = 0, weight = 0, sum = 0, first = float.NaN, tilePull = 0, tileSum = 0;
+			float most = 0, weight = 0, sum = 0, first = float.NaN, tilePull = 0, tileSum = 0, open = 0;
 			float moved = Mathf.Min(1, Mathf.Abs(height - natural));
+			float edited = height;
 			foreach (WaySeat seat in seats)
 			{
 				float hold = Hold(seat, point, out float level);
-				if (hold > 0 && seat.flatOn != Vector3.zero)
+				if (seat.open)
+				{
+					open = Mathf.Max(open, hold);
+				}
+				else if (hold > 0 && seat.flatOn != Vector3.zero)
 				{
 					hold = Mathf.Pow(hold, 1 + GiveWay * moved);
 					float tile = hold / Mathf.Max(FullHold, 1 - hold);
@@ -116,7 +131,9 @@ namespace Layout
 				}
 			}
 			height = most > 0 ? Mathf.Lerp(height, sum / weight, most) : height;
-			return tilePull > 0 ? (height + tileSum) / (1 + tilePull) : height;
+			height = tilePull > 0 ? (height + tileSum) / (1 + tilePull) : height;
+			// (under a bridge's span the ground is the river's, whatever reached it)
+			return Mathf.Lerp(height, edited, open);
 		}
 
 		/// How much more a crossing's approach counts than a stretch of way
@@ -160,9 +177,12 @@ namespace Layout
 		public static WaySeats Work(CellPack.Reader reader, WorldHeights heights)
 		{
 			List<WaySeat> seats = new List<WaySeat>();
-			HashSet<Vector3Int> done = new HashSet<Vector3Int>();
+			// (kept apart by kind: a stretch of way whose middle fell on a bridge's middle took the bridge's key, and the bridge was
+			// left without its approaches or its open span)
+			HashSet<Vector3Int> done = new HashSet<Vector3Int>(), crossed = new HashSet<Vector3Int>();
 			Dictionary<int, CellPlan> read = new Dictionary<int, CellPlan>();
 			bool Fresh(Vector3 a, Vector3 b) => done.Add(Vector3Int.RoundToInt((a + b) * 2));
+			bool FreshCrossing(Vector3 a, Vector3 b) => crossed.Add(Vector3Int.RoundToInt((a + b) * 2));
 			for (int c = 0; c < reader.Count; c++)
 			{
 				LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, c);
@@ -220,7 +240,7 @@ namespace Layout
 					float clear = width / 2 + Shoulder + Blend + Approach;
 					Vector3 first = surface.At(d[from], radius), last = surface.At(d[from + count - 1], radius);
 					float half = width / 2 + Shoulder;
-					if (!Fresh(first, last))
+					if (!FreshCrossing(first, last))
 					{
 						continue;
 					}
@@ -237,6 +257,22 @@ namespace Layout
 						float tailLevel = Level(tail, clear);
 						float sides = Mathf.Max(Blend, Mathf.Abs(level - tailLevel) * 2);
 						seats.Add(new WaySeat { a = at, b = tail, half = half, sides = sides, levelA = level, levelB = tailLevel, endA = Abutment, endB = sides, firm = true });
+					}
+					// A bridge's span between its abutments' faces open, as wide as any seat beside it reaches, so the river passes
+					// under it as a viaduct's does
+					if (kind == LaneCrossing.LaneBridge || kind == LaneCrossing.Ford)
+					{
+						Vector3 span = last - first;
+						float length = span.magnitude;
+						if (length > 2 * BridgeKit.AbutmentLength + 1)
+						{
+							Vector3 along = span / length;
+							seats.Add(new WaySeat
+							{
+								a = first + along * BridgeKit.AbutmentLength, b = last - along * BridgeKit.AbutmentLength, half = half + Blend, sides = OpenEdge,
+								endA = OpenEdge, endB = OpenEdge, open = true,
+							});
+						}
 					}
 				}
 
@@ -283,7 +319,35 @@ namespace Layout
 				}
 			}
 			OnApproaches(seats);
-			return new WaySeats(seats.ToArray());
+			return new WaySeats(seats.ToArray()) { Filled = CountFilled(seats) };
+		}
+
+		/// How many bridges' spans other seats hold somewhere along their middles (more than half): the channels they were filling
+		private static int CountFilled(List<WaySeat> seats)
+		{
+			int filled = 0;
+			foreach (WaySeat span in seats)
+			{
+				if (!span.open)
+				{
+					continue;
+				}
+				bool held = false;
+				for (int i = 0; i <= 8 && !held; i++)
+				{
+					Vector3 p = Vector3.Lerp(span.a, span.b, i / 8f);
+					foreach (WaySeat seat in seats)
+					{
+						if (!seat.open && (seat.a - p).sqrMagnitude < 2500 && Hold(seat, p, out float _) > 0.5f)
+						{
+							held = true;
+							break;
+						}
+					}
+				}
+				filled += held ? 1 : 0;
+			}
+			return filled;
 		}
 
 		/// A way's seat or a junction's lying on a crossing's approach takes the approach's level there, so a walk on its raised
@@ -318,7 +382,7 @@ namespace Layout
 			for (int i = 0; i < seats.Count; i++)
 			{
 				WaySeat seat = seats[i];
-				if (seat.firm)
+				if (seat.firm || seat.open)
 				{
 					continue;
 				}
@@ -441,6 +505,7 @@ namespace Layout
 				writer.Write(seat.flatOn.x);
 				writer.Write(seat.flatOn.y);
 				writer.Write(seat.flatOn.z);
+				writer.Write(seat.open);
 			}
 			writer.Flush();
 			return stream.ToArray();
@@ -450,7 +515,8 @@ namespace Layout
 		{
 			using MemoryStream stream = new MemoryStream(bytes);
 			using BinaryReader reader = new BinaryReader(stream);
-			if (reader.ReadInt32() != Magic || reader.ReadInt32() != Version)
+			int version = reader.ReadInt32() == Magic ? reader.ReadInt32() : -1;
+			if (version != Version && version != 3)
 			{
 				throw new InvalidDataException("not a way seats file of this version: bake the cell plans again");
 			}
@@ -462,6 +528,7 @@ namespace Layout
 					a = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), b = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
 					half = reader.ReadSingle(), sides = reader.ReadSingle(), levelA = reader.ReadSingle(), levelB = reader.ReadSingle(), endA = reader.ReadSingle(), endB = reader.ReadSingle(),
 					firm = reader.ReadBoolean(), flatOn = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
+					open = version >= 4 && reader.ReadBoolean(),
 				};
 			}
 			return new WaySeats(seats);
