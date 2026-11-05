@@ -15,12 +15,35 @@ namespace Heliopause.GeometryNodes
 		/// width and height, the tower's radius and height, the garden wall's length (m)
 		public const float ShellWidth = 8, ShellDepth = 6, ShellHeight = 3.6f, GlassWidth = 3, GlassHeight = 2.88f, TowerRadius = 1.15f, TowerHeight = 5.5f, WallLength = 4;
 
+		/// For stacking (Majeric, 2026-11-05: "Work on making models manifold when stacking them"): the cut shell's top, as a share of
+		/// its height, where the tier above stands on it, so none of its wall is buried in the tier above; and the floor slab's depth
+		/// (m), whose outline is a shell's foot, laid under a tier that stands on another to close the overhang beneath it
+		public const float CutShare = 0.6f, FloorDepth = 0.25f;
+
+		/// The cob shell's wall profile (VillageGraphs' WallProfile): how far in from the foot the wall stands (m, at the kit's size) at
+		/// shares of its height, for laying glass along it
+		private static readonly Vector2[] Profile = { new Vector2(0, 0), new Vector2(0.052f, 0.17f), new Vector2(0.39f, 0.62f), new Vector2(0.832f, 0.89f), new Vector2(1.3f, 1) };
+
+		/// How far in from its foot a shell's wall stands at a share of its height, at the kit's size (m)
+		public static float Inset(float share)
+		{
+			share = Mathf.Clamp01(share);
+			for (int i = 1; i < Profile.Length; i++)
+			{
+				if (share <= Profile[i].y)
+				{
+					return Mathf.Lerp(Profile[i - 1].x, Profile[i].x, (share - Profile[i - 1].y) / (Profile[i].y - Profile[i - 1].y));
+				}
+			}
+			return Profile[Profile.Length - 1].x;
+		}
+
 		/// The earths, one a province, far enough apart to read as six regions: the Landscape's light cob, a limewash, a terracotta, an
 		/// umber, a rose and a dark peat
 		public static readonly string[] Earths = { "Light", "Lime", "Terracotta", "Umber", "Rose", "Peat" };
 
 		/// The parts made in every earth
-		public static readonly string[] Earthen = { "Shell", "Roof", "Glazing", "Entrance", "Tower", "Garden Wall" };
+		public static readonly string[] Earthen = { "Shell", "Roof", "Glazing", "Entrance", "Tower", "Garden Wall", "Shell Cut", "Floor" };
 
 		/// The parts that are the same everywhere
 		public static readonly string[] Shared = { "Pergola", "Shade Sail", "Raised Bed", "Water Barrel", "Solar Panel", "Lavender", "Stone Plinth" };

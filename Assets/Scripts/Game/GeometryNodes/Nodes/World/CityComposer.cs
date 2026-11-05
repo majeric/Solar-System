@@ -43,9 +43,8 @@ namespace Heliopause.GeometryNodes
 			Allotment,
 		}
 
-		/// A storey's height (m), and the share of a shell's top its foot inset leaves: the village kit's shell is 8 by 6 at its foot
-		/// and its roof 5 by 3 at its top
-		private const float Storey = 3.4f, TopWidth = 5f / 8, TopDepth = 0.5f;
+		/// A storey's height (m)
+		private const float Storey = 3.4f;
 
 		/// What a form is called in the hierarchy
 		public static string Name(Form form) => form switch
@@ -109,7 +108,7 @@ namespace Heliopause.GeometryNodes
 		/// The kit's parts in the province's earth, the seed's numbers, and where the pieces go
 		private sealed class Kit
 		{
-			public readonly int Shell, Roof, Glazing, Entrance, Tower, Wall;
+			public readonly int Shell, Roof, Glazing, Entrance, Tower, Wall, Cut, Floor;
 			public readonly int Pergola = VillageKit.Of("Pergola"), Sail = VillageKit.Of("Shade Sail"), Bed = VillageKit.Of("Raised Bed"), Barrel = VillageKit.Of("Water Barrel");
 			public readonly int Solar = VillageKit.Of("Solar Panel"), Lavender = VillageKit.Of("Lavender"), Plinth = VillageKit.Of("Stone Plinth");
 			public readonly List<TownPiece> Into;
@@ -123,6 +122,8 @@ namespace Heliopause.GeometryNodes
 				Entrance = VillageKit.Of($"Entrance {earth}");
 				Tower = VillageKit.Of($"Tower {earth}");
 				Wall = VillageKit.Of($"Garden Wall {earth}");
+				Cut = VillageKit.Of($"Shell Cut {earth}");
+				Floor = VillageKit.Of($"Floor {earth}");
 				this.seed = seed;
 				Into = into;
 			}
@@ -132,57 +133,111 @@ namespace Heliopause.GeometryNodes
 			public void Add(int part, Vector3 at, float turn, Vector3 scale) => Into.Add(new TownPiece(part, at, turn, scale));
 		}
 
+		/// The glazing part at its size: how far its cob cheeks reach under the glass's foot and its planted header over it (m), how far
+		/// out from the wall its glass runs at the foot, and how much wider than the glass its header is
+		private const float CheekBelow = 0.91f, HeaderAbove = 3.26f, GlassRun = 1.79f, HeaderPast = 0.7f;
+
+		/// The planted roof's soil, at its lowest, as a share of the shell's height: a glazing band's header stays under it
+		private const float RoofFoot = 0.88f;
+
+		private static Vector3 ShellScale(float w, float d, float h) => new Vector3(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
+
 		/// A shell w by d and h high at x, z, standing on y, its planted roof on top; returns its top
 		private static float ShellAt(Kit kit, float x, float y, float z, float w, float d, float h)
 		{
-			Vector3 scale = new Vector3(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
-			kit.Add(kit.Shell, new Vector3(x, y, z), 0, scale);
-			kit.Add(kit.Roof, new Vector3(x, y, z), 0, scale);
+			kit.Add(kit.Shell, new Vector3(x, y, z), 0, ShellScale(w, d, h));
+			kit.Add(kit.Roof, new Vector3(x, y, z), 0, ShellScale(w, d, h));
 			return y + h;
 		}
 
-		/// The glass on a shell's front (and back), a pane per storey, set into the wall where it has leant in to by that storey; bays
-		/// is how many panes across
-		private static void Glass(Kit kit, float x, float y, float z, float w, float d, int storeys, int bays, bool back, float widest = 2.4f, int rows = int.MaxValue)
+		/// A tier another stands on at y + rise, partly inside it: the cut shell, its wall stopping where the floor slab under the next
+		/// tier begins, so none of it is buried in the tier above. Returns the whole shell's height that the cut is a share of
+		private static float CutAt(Kit kit, float x, float y, float z, float w, float d, float rise)
 		{
-			float paneW = Mathf.Min(widest, w * 0.8f / Mathf.Max(1, bays));
-			float paneH = Storey * 0.72f;
-			float h = storeys * Storey;
-			for (int s = 0; s < Mathf.Min(storeys, rows); s++)
-			{
-				float y0 = s * Storey;
-				// (the wall's front at this storey's sill and the pane's width there)
-				float lean = (1 - TopDepth) * d / 2 * ((y0 + 0.4f) / h);
-				float across = w * (1 - (1 - TopWidth) * ((y0 + paneH) / h)) * 0.75f;
-				int fit = Mathf.Clamp(Mathf.FloorToInt(across / paneW), 1, bays);
-				for (int k = 0; k < fit; k++)
-				{
-					float gx = x + (k - (fit - 1) / 2f) * paneW * 1.1f;
-					foreach (int side in back ? new[] { 1, -1 } : new[] { 1 })
-					{
-						float gz = z + side * (d / 2 - lean - 0.35f);
-						kit.Add(kit.Glazing, new Vector3(gx, y + y0 + 0.1f, gz), side > 0 ? 0 : 180, new Vector3(paneW / VillageKit.GlassWidth, paneH / VillageKit.GlassHeight, paneH / VillageKit.GlassHeight));
-					}
-				}
-			}
+			float h = (rise - VillageKit.FloorDepth) / VillageKit.CutShare;
+			kit.Add(kit.Cut, new Vector3(x, y, z), 0, ShellScale(w, d, h));
+			return h;
 		}
 
-		/// A pebble stack: tiers of storeys, each a shell a little smaller than the one below, standing on its planted top;
-		/// glass on every storey front and back, the door at the foot, a crown on top. Returns its top
+		/// A floor slab w by d, its top at y: under a tier standing on another, its edge that tier's foot, so the joint is closed and
+		/// an overhang has an underside
+		private static void FloorAt(Kit kit, float x, float y, float z, float w, float d) =>
+			kit.Add(kit.Floor, new Vector3(x, y, z), 0, new Vector3(w / VillageKit.ShellWidth, 1, d / VillageKit.ShellDepth));
+
+		/// A shell's width and depth where its wall has leant in to at a share of its height
+		private static Vector2 TopOf(float w, float d, float share) =>
+			new Vector2(w - 2 * VillageKit.Inset(share) * w / VillageKit.ShellWidth, d - 2 * VillageKit.Inset(share) * d / VillageKit.ShellDepth);
+
+		/// One band of glass on a shell's front (side 1) or back (side -1), between heights from and to over its foot: one pane, its
+		/// cheeks and header inside that span so it never reaches a floor, a roof or the tier above, its top set into the wall and its
+		/// foot run out along the wall's lean; as wide as the wall allows at its head, within lo and hi across it (to keep clear of a
+		/// door). One pane a band, so panes never overlap one another. h is the shell's whole height, for its lean
+		private static void Band(Kit kit, float x, float y, float z, float w, float d, float h, float from, float to, int side, float lo = float.NegativeInfinity,
+			float hi = float.PositiveInfinity)
+		{
+			float s = Mathf.Min((to - from - 0.1f) / (CheekBelow + HeaderAbove), 1.25f);
+			if (s < 0.45f)
+			{
+				return;
+			}
+			float sill = from + CheekBelow * s + 0.05f, head = sill + VillageKit.GlassHeight * s;
+			float wallHead = d / 2 - VillageKit.Inset(head / h) * d / VillageKit.ShellDepth;
+			float wallSill = d / 2 - VillageKit.Inset(sill / h) * d / VillageKit.ShellDepth;
+			float run = Mathf.Max(wallSill - wallHead + 0.15f, 0.4f);
+			// (the wall bulges, so a straight pane from its sill to its head would dip into it between them: set out by the bulge)
+			float bulge = 0;
+			for (int k = 1; k < 8; k++)
+			{
+				float at = Mathf.Lerp(sill, head, k / 8f);
+				float wall = d / 2 - VillageKit.Inset(at / h) * d / VillageKit.ShellDepth;
+				bulge = Mathf.Max(bulge, wall + 0.04f - Mathf.Lerp(wallHead - 0.05f + run, wallHead - 0.05f, k / 8f));
+			}
+			float reach = (w / 2 - VillageKit.Inset(head / h) * w / VillageKit.ShellWidth) * 0.75f;
+			float left = Mathf.Max(lo, -reach), right = Mathf.Min(hi, reach);
+			// (the header reaches 0.35 m past the glass each side at the part's size: the whole band, header and all, within the span)
+			float glass = (right - left) / (1 + HeaderPast / VillageKit.GlassWidth);
+			if (glass < 1.2f)
+			{
+				return;
+			}
+			kit.Add(kit.Glazing, new Vector3(x + (left + right) / 2, y + sill, z + side * (wallHead - 0.05f + bulge)), side > 0 ? 0 : 180,
+				new Vector3(glass / VillageKit.GlassWidth, s, run / GlassRun));
+		}
+
+		/// A pebble stack: tiers of storeys, each a shell a little smaller than the one below but bulging out over its top. A tier with
+		/// another on it stops a floor slab short of it, and the slab, its outline the upper tier's foot, closes the joint and the
+		/// overhang (its planted roof would be buried, so only the top tier has one); a band of glass front and back on each tier, the
+		/// door at the foot, a crown on top. Returns its top
 		private static float Pebble(Kit kit, float x, float z, float w, float d, int[] tiers, float heat)
 		{
 			float y = 0, foot = d;
+			const float door = -1.4f;
 			for (int t = 0; t < tiers.Length && w > 3.5f && d > 2.5f; t++)
 			{
-				float h = tiers[t] * Storey;
-				ShellAt(kit, x, y, z, w, d, h);
-				Glass(kit, x, y, z, w, d, tiers[t], Mathf.Max(1, Mathf.RoundToInt(w / 4)), true);
-				y += h;
-				// (the next tier a pebble a little smaller, bulging out over the planted top of the one below)
-				w *= 0.88f;
-				d *= 0.88f;
+				float rise = tiers[t] * Storey;
+				bool last = t == tiers.Length - 1 || w * 0.88f <= 3.5f || d * 0.88f <= 2.5f;
+				float wall = last ? rise : rise - VillageKit.FloorDepth;
+				if (last)
+				{
+					ShellAt(kit, x, y, z, w, d, wall);
+				}
+				else
+				{
+					kit.Add(kit.Shell, new Vector3(x, y, z), 0, ShellScale(w, d, wall));
+				}
+				float to = last ? wall * RoofFoot - 0.05f : wall - 0.1f;
+				Band(kit, x, y, z, w, d, wall, 0, to, 1, t == 0 ? door + 1.2f : float.NegativeInfinity);
+				Band(kit, x, y, z, w, d, wall, 0, to, -1);
+				y += rise;
+				if (!last)
+				{
+					// (the next tier a pebble a little smaller, bulging out over the top of the one below, on its floor)
+					w *= 0.88f;
+					d *= 0.88f;
+					FloorAt(kit, x, y, z, w, d);
+				}
 			}
-			kit.Add(kit.Entrance, new Vector3(x - 1.4f, 0, z + foot / 2 - 0.25f), 0, Vector3.one);
+			kit.Add(kit.Entrance, new Vector3(x + door, 0, z + foot / 2 - 0.25f), 0, Vector3.one);
 			kit.Add(kit.Tower, new Vector3(x, y - 0.6f, z), 0, new Vector3(1.4f, 0.8f + heat * 0.3f, 1.4f));
 			if (kit.R(2) < 0.6f)
 			{
@@ -191,39 +246,49 @@ namespace Heliopause.GeometryNodes
 			return y + VillageKit.TowerHeight * 0.8f;
 		}
 
-		/// A sky tower: three-storey shells to the height asked, each standing on the one below 0.6 of the way up it, so the lower one's
-		/// leaning top is hidden in the next one's foot and every tier shows as a pebble bulging out over the one beneath (a shell stood
-		/// on a shell's top made a pagoda of cones); the whole tapering by a quarter. A band of glass on each tier's two showing storeys,
-		/// front and back, one wide pane each, so a tier is a few pieces; every fifth tier a wider planted platform, the top tier's planted
-		/// roof and a crown above it, and a garden at its foot
+		/// A sky tower: three-storey tiers to the height asked, each standing on the one below 0.6 of the way up it and bulging out over
+		/// it, the whole tapering by a quarter. A tier with another on it is the cut shell, stopping at the floor slab under the next, so
+		/// none of it is buried; the slab, at least the next tier's foot and wider than the cut top, closes the joint and the overhang.
+		/// A band of glass on each tier front and back; every fifth tier's slab a wider planted platform; the top tier's planted roof and
+		/// a crown above it, and a garden at its foot
 		private static float Sky(Kit kit, float width, float depth, float height, float heat)
 		{
 			float w = Mathf.Min(width - 2, 24), d = Mathf.Min(depth - 2, 22);
 			float h = 3 * Storey, step = 0.6f * h;
 			int tiers = Mathf.Max(4, Mathf.RoundToInt((height - h) / step) + 1);
 			float y = 0, phase = kit.R(10) * 6;
+			float Size(int t) => (1 - 0.25f * t / tiers) * (1 + 0.05f * Mathf.Sin(t * 1.3f + phase));
 			for (int t = 0; t < tiers; t++)
 			{
-				float size = (1 - 0.25f * t / tiers) * (1 + 0.05f * Mathf.Sin(t * 1.3f + phase));
-				float tw = w * size, td = d * size;
-				Vector3 scale = new Vector3(tw / VillageKit.ShellWidth, h / VillageKit.ShellHeight, td / VillageKit.ShellDepth);
-				kit.Add(kit.Shell, new Vector3(0, y, 0), 0, scale);
-				Glass(kit, 0, y, 0, tw, td, 3, 1, true, tw * 0.55f, t == tiers - 1 ? 3 : 2);
+				float tw = w * Size(t), td = d * Size(t);
 				if (t == tiers - 1)
 				{
-					kit.Add(kit.Roof, new Vector3(0, y, 0), 0, scale);
+					ShellAt(kit, 0, y, 0, tw, td, h);
+					Band(kit, 0, y, 0, tw, td, h, 0, h * RoofFoot - 0.05f, 1, t == 0 ? -0.8f : float.NegativeInfinity);
+					Band(kit, 0, y, 0, tw, td, h, 0, h * RoofFoot - 0.05f, -1, float.NegativeInfinity, t == 0 ? 0.8f : float.PositiveInfinity);
 					y += h;
+					break;
 				}
-				else
+				float whole = CutAt(kit, 0, y, 0, tw, td, step);
+				float to = step - VillageKit.FloorDepth - 0.1f;
+				Band(kit, 0, y, 0, tw, td, whole, 0, to, 1, t == 0 ? -0.8f : float.NegativeInfinity);
+				Band(kit, 0, y, 0, tw, td, whole, 0, to, -1, float.NegativeInfinity, t == 0 ? 0.8f : float.PositiveInfinity);
+				// (the floor: the next tier's foot, never short of this one's cut top; a platform wider still, planted round its edge)
+				Vector2 top = TopOf(tw, td, VillageKit.CutShare);
+				float fw = Mathf.Max(w * Size(t + 1), top.x + 0.2f), fd = Mathf.Max(d * Size(t + 1), top.y + 0.2f);
+				if (t % 5 == 4)
 				{
-					if (t % 5 == 4)
+					fw *= 1.25f;
+					fd *= 1.25f;
+					for (int k = 0; k < 10; k++)
 					{
-						// (the roof cap is five by three of the shell's eight by six: grown past the tier's foot, thin, at the step)
-						const float thin = 0.35f;
-						kit.Add(kit.Roof, new Vector3(0, y + step - VillageKit.ShellHeight * thin, 0), 0, new Vector3(tw * 1.25f / 5, thin, td * 1.25f / 3));
+						float a = 2 * Mathf.PI * (k + 0.5f) / 10, c = Mathf.Cos(a), s = Mathf.Sin(a);
+						Vector3 at = new Vector3(Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / 2.6f) * fw * 0.465f, y + step, Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / 2.6f) * fd * 0.465f);
+						kit.Add(kit.Lavender, at, 0, Vector3.one);
 					}
-					y += step;
 				}
+				FloorAt(kit, 0, y + step, 0, fw, fd);
+				y += step;
 			}
 			kit.Add(kit.Tower, new Vector3(0, y - 0.6f, 0), 0, new Vector3(2.6f, 1.4f + heat * 0.4f, 2.6f));
 			kit.Add(kit.Entrance, new Vector3(-2, 0, d / 2 - 0.25f), 0, Vector3.one);
@@ -252,40 +317,64 @@ namespace Heliopause.GeometryNodes
 			return 2.5f;
 		}
 
-		/// Three shells stepping up from the street, one storey, two, three, each one's planted roof the terrace before the next
+		/// Three storeys stepping back from the street: a storey, a smaller one on its top at the back, a smaller again on that. Each
+		/// lower tier's wall stops a floor slab short, the slab its top's outline, so the joint is closed; the strip of each slab before
+		/// the next tier is a terrace with beds on it, and the top tier has the planted roof
 		private static float Steps(Kit kit, float width, float depth, float heat)
 		{
-			float w = width - 1.5f, step = (depth - 1.5f) / 3;
-			float top = 0;
+			float w = width - 1.5f, d = depth - 1.5f, z = 0, y = 0;
+			kit.Add(kit.Entrance, new Vector3(-w * 0.3f, 0, d / 2 - 0.15f), 0, Vector3.one);
 			for (int s = 0; s < 3; s++)
 			{
-				int storeys = s + 1;
-				float z = depth / 2 - 0.75f - step * (s + 0.5f);
-				float d = step * 1.5f;
-				top = ShellAt(kit, 0, 0, z, w - s * 0.8f, d, storeys * Storey);
-				Glass(kit, 0, 0, z, w - s * 0.8f, d, storeys, Mathf.Max(1, Mathf.RoundToInt(w / 4)), false);
+				if (s == 2)
+				{
+					ShellAt(kit, 0, y, z, w, d, Storey);
+					Band(kit, 0, y, z, w, d, Storey, 0, Storey * RoofFoot - 0.05f, 1);
+					if (kit.R(3) < 0.5f + heat)
+					{
+						kit.Add(kit.Solar, new Vector3(0, y + Storey - 0.2f, z - d * 0.1f), 0, Vector3.one);
+					}
+					return y + Storey;
+				}
+				float wall = Storey - VillageKit.FloorDepth;
+				kit.Add(kit.Shell, new Vector3(0, y, z), 0, ShellScale(w, d, wall));
+				Band(kit, 0, y, z, w, d, wall, 0, wall - 0.1f, 1, s == 0 ? -w * 0.3f + 1.6f : float.NegativeInfinity);
+				Vector2 top = TopOf(w, d, 1);
+				FloorAt(kit, 0, y + Storey, z, top.x, top.y);
+				// (the next tier at the back of the floor, a little in from its edge; the strip before it a terrace)
+				float nw = top.x * 0.9f, nd = top.y * 0.6f, nz = z - top.y / 2 + nd / 2 + 0.35f;
+				float terrace = z + top.y / 2 - (nz + nd / 2);
+				if (terrace > 1.4f)
+				{
+					foreach (float across in new[] { -0.22f, 0.22f })
+					{
+						kit.Add(kit.Bed, new Vector3(across * top.x, y + Storey, (z + top.y / 2 + nz + nd / 2) / 2), 0, Vector3.one);
+					}
+				}
+				w = nw;
+				d = nd;
+				z = nz;
+				y += Storey;
 			}
-			kit.Add(kit.Entrance, new Vector3(-w * 0.3f, 0, depth / 2 - 0.9f), 0, Vector3.one);
-			if (kit.R(3) < 0.5f + heat)
-			{
-				kit.Add(kit.Solar, new Vector3(w * 0.2f, top - 0.2f, -depth / 2 + step), 0, Vector3.one);
-			}
-			return top;
+			return y;
 		}
 
-		/// Three two-storey shells round a court open to the street: the back one across, the two sides along, beds and lavender in it
+		/// Three two-storey shells round a court open to the street, apart, so no wall runs into another: the back one across, the two
+		/// sides along; beds and lavender in it, glass either side of the door
 		private static float Court(Kit kit, float width, float depth, float heat)
 		{
 			float wing = Mathf.Min(7, width * 0.32f);
 			float h = 2 * Storey;
-			float back = ShellAt(kit, 0, 0, -depth / 2 + wing / 2 + 0.6f, width - 1.2f, wing, h);
-			Glass(kit, 0, 0, -depth / 2 + wing / 2 + 0.6f, width - 1.2f, wing, 2, Mathf.Max(1, Mathf.RoundToInt(width / 4)), false);
+			float backZ = -depth / 2 + wing / 2 + 0.6f;
+			float back = ShellAt(kit, 0, 0, backZ, width - 1.2f, wing, h);
+			Band(kit, 0, 0, backZ, width - 1.2f, wing, h, 0, h * RoofFoot - 0.05f, 1, float.NegativeInfinity, -1.3f);
+			Band(kit, 0, 0, backZ, width - 1.2f, wing, h, 0, h * RoofFoot - 0.05f, 1, 1.3f);
 			foreach (int side in new[] { -1, 1 })
 			{
 				float x = side * (width / 2 - wing / 2 - 0.6f);
 				float d = depth - wing - 1.8f;
 				// (a wing runs along the side: its shell turned a quarter so its long side runs with the plot's depth)
-				Vector3 scale = new Vector3(d / VillageKit.ShellWidth, h / VillageKit.ShellHeight, wing / VillageKit.ShellDepth);
+				Vector3 scale = ShellScale(d, wing, h);
 				kit.Add(kit.Shell, new Vector3(x, 0, depth / 2 - d / 2 - 0.6f), 90, scale);
 				kit.Add(kit.Roof, new Vector3(x, 0, depth / 2 - d / 2 - 0.6f), 90, scale);
 			}
@@ -301,22 +390,18 @@ namespace Heliopause.GeometryNodes
 			return back;
 		}
 
-		/// The high street's building: a tall glazed shop along the street, shade sails before it, and homes three storeys high behind
+		/// The high street's building: a tall glazed shop along the street, shade sails before it, and homes three storeys high behind,
+		/// the two shells meeting at their feet; the shop's glass one band, the homes' a band over the shop's roof and one at the back
 		private static float Market(Kit kit, float width, float depth, float heat)
 		{
 			float w = width - 1;
-			float shopD = depth * 0.45f, homeD = depth * 0.5f;
+			float shopD = depth * 0.45f, homeD = depth * 0.5f, shopH = 1.3f * Storey;
 			float shopZ = depth / 2 - shopD / 2 - 0.4f, homeZ = -depth / 2 + homeD / 2 + 0.4f;
-			ShellAt(kit, 0, 0, shopZ, w, shopD, 1.3f * Storey);
-			int bays = Mathf.Max(2, Mathf.RoundToInt(w / 3));
-			float paneW = Mathf.Min(2.6f, w * 0.85f / bays);
-			for (int k = 0; k < bays; k++)
-			{
-				kit.Add(kit.Glazing, new Vector3((k - (bays - 1) / 2f) * paneW * 1.05f, 0.1f, shopZ + shopD / 2 - 0.45f), 0,
-					new Vector3(paneW / VillageKit.GlassWidth, 3.6f / VillageKit.GlassHeight, 3.6f / VillageKit.GlassHeight));
-			}
+			ShellAt(kit, 0, 0, shopZ, w, shopD, shopH);
+			Band(kit, 0, 0, shopZ, w, shopD, shopH, 0, shopH * RoofFoot - 0.05f, 1, float.NegativeInfinity, w / 2 - 2.8f);
 			float top = ShellAt(kit, 0, 0, homeZ, w * 0.85f, homeD, 3 * Storey);
-			Glass(kit, 0, 0, homeZ, w * 0.85f, homeD, 3, Mathf.Max(1, Mathf.RoundToInt(w / 4)), true);
+			Band(kit, 0, 0, homeZ, w * 0.85f, homeD, 3 * Storey, shopH + 0.4f, 3 * Storey * RoofFoot - 0.05f, 1);
+			Band(kit, 0, 0, homeZ, w * 0.85f, homeD, 3 * Storey, 0, 3 * Storey * RoofFoot - 0.05f, -1);
 			// (the sails over the pavement, one a bay or two)
 			for (float x = -w / 2 + 2.4f; x <= w / 2 - 2.4f; x += 4.8f)
 			{
@@ -330,19 +415,18 @@ namespace Heliopause.GeometryNodes
 			return top;
 		}
 
-		/// Two two-storey shells side by side, joined, each its own door, glass and a raised bed before it
+		/// Two homes in one two-storey shell, as one building rather than two shells run into each other: a door each by the middle,
+		/// a band of glass each beyond it, a raised bed before each
 		private static float Pair(Kit kit, float width, float depth, float heat)
 		{
-			float w = (width - 1.5f) / 2, d = Mathf.Min(depth - 3, 8);
-			float z = (d - depth) / 2 + 0.8f;
-			float top = 0;
+			float w = width - 1.5f, d = Mathf.Min(depth - 3, 8);
+			float z = (d - depth) / 2 + 0.8f, h = 2 * Storey;
+			float top = ShellAt(kit, 0, 0, z, w, d, h);
 			foreach (int side in new[] { -1, 1 })
 			{
-				float x = side * (w / 2 - 0.3f);
-				top = ShellAt(kit, x, 0, z, w + 0.6f, d, 2 * Storey);
-				Glass(kit, x + side * w * 0.12f, 0, z, w * 0.6f, d, 2, 1, false);
-				kit.Add(kit.Entrance, new Vector3(x - side * w * 0.25f, 0, z + d / 2 - 0.1f), 0, Vector3.one);
-				kit.Add(kit.Bed, new Vector3(x, 0, depth / 2 - 1.2f), 0, Vector3.one);
+				kit.Add(kit.Entrance, new Vector3(side * 1.3f, 0, z + d / 2 - 0.1f), 0, Vector3.one);
+				Band(kit, 0, 0, z, w, d, h, 0, h * RoofFoot - 0.05f, 1, side > 0 ? 2.4f : float.NegativeInfinity, side > 0 ? float.PositiveInfinity : -2.4f);
+				kit.Add(kit.Bed, new Vector3(side * w * 0.3f, 0, depth / 2 - 1.2f), 0, Vector3.one);
 			}
 			if (kit.R(6) < 0.5f + heat)
 			{

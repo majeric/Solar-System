@@ -44,6 +44,28 @@ namespace Heliopause.GeometryNodes.Editor
 			return VillageKit.Names.Count;
 		}
 
+		/// Makes the parts that have no graph yet, leaving the rest as they are; returns their names
+		public static string CreateMissing()
+		{
+			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + VillageKit.Folder);
+			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + VillageKit.Folder + "/Levels");
+			List<string> made = new List<string>();
+			for (int i = 0; i < VillageKit.Names.Count; i++)
+			{
+				if (AssetDatabase.LoadAssetAtPath<GeometryGraph>(VillageKit.Path(i)))
+				{
+					continue;
+				}
+				string name = VillageKit.Names[i];
+				GeometryGraph graph = GeometryNodesExamples.CreateGraphAt(VillageKit.Path(i), b => Build(b, name));
+				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, graph));
+				made.Add(name);
+			}
+
+			AssetDatabase.SaveAssets();
+			return string.Join(", ", made);
+		}
+
 		private static void Build(GraphBuilder b, string name)
 		{
 			string earth = VillageKit.Earths.FirstOrDefault(e => name.EndsWith(" " + e));
@@ -60,6 +82,8 @@ namespace Heliopause.GeometryNodes.Editor
 				"Entrance" => Group("Entrance").Set("Color", colour),
 				"Tower" => Group("Wind Tower").Set("Radius", VillageKit.TowerRadius).Set("Height", VillageKit.TowerHeight).Set("Color", colour).Set("Segments", 14).Set("Rows", 3).Set("Holes", 5),
 				"Garden Wall" => Group("Garden Wall").Set("Length", VillageKit.WallLength).Set("Height", 0.6f).Set("Bow", 0.5f).Set("Color", colour),
+				"Shell Cut" => CutShell(b, Footprint(), colour),
+				"Floor" => Floor(b, Footprint(), colour),
 				"Pergola" => Group("Pergola").Set("Width", 2.8f).Set("Depth", 2.0f).Set("Height", 2.8f),
 				"Shade Sail" => Group("Shade Sail").Set("Width", 2.4f).Set("Depth", 2.6f).Set("Height", 2.8f),
 				"Raised Bed" => Group("Raised Bed").Set("Radius", 0.7f),
@@ -70,6 +94,32 @@ namespace Heliopause.GeometryNodes.Editor
 				_ => StonePlinth(b),
 			};
 			b.Output(made, part == "Stone Plinth" ? "Mesh" : "Geometry");
+		}
+
+		/// The cob shell cut level at VillageKit.CutShare of its height, for a tier another stands on: its wall's profile (VillageGraphs'
+		/// WallProfile, batter 1.3) up to the cut, closed by a chord back to its foot, so it is still a solid ring, its top edge where
+		/// the floor slab above it lies
+		private static GraphBuilder.NodeRef CutShell(GraphBuilder b, GraphBuilder.NodeRef footprint, Color colour)
+		{
+			const float batter = 1.3f;
+			// (the profile's point at the cut, between its second and third)
+			float share = VillageKit.CutShare, inset = Mathf.Lerp(0.04f, 0.30f, (share - 0.17f) / (0.62f - 0.17f));
+			GraphBuilder.NodeRef profile = b.Node("Geometry/Transform")
+				.From(VillageGraphs.Text(b, $"0,0,0; 0.04,0.17,0; {inset:0.####},{share:0.####},0; 0,0,0"), "Curve", "Geometry")
+				.Set("Scale", new Vector3(batter, VillageKit.ShellHeight, 1)).Label("Wall profile, cut");
+			GraphBuilder.NodeRef walls = b.Node("Building/Inset Sweep").From(footprint, "Curve", "Footprint").From(profile, "Geometry", "Profile");
+			return b.Node("Mesh/Set Material").From(VillageGraphs.Paint(b, walls, "Mesh", colour), "Geometry", "Geometry").Set("Material Index", VillageGraphs.StuccoSlot)
+				.Label("Cut shell");
+		}
+
+		/// A floor slab the shell's footprint, VillageKit.FloorDepth deep, its top at y = 0: laid under a tier standing on another, its
+		/// edge the upper tier's foot, so the joint is closed and the overhang has an underside
+		private static GraphBuilder.NodeRef Floor(GraphBuilder b, GraphBuilder.NodeRef footprint, Color colour)
+		{
+			GraphBuilder.NodeRef fill = b.Node("Curve/Fill Curve").From(footprint, "Curve", "Curve");
+			GraphBuilder.NodeRef slab = b.Node("Geometry/Transform").From(VillageGraphs.Slab(b, fill, "Mesh", VillageKit.FloorDepth, colour), "Geometry", "Geometry")
+				.Set("Translation", new Vector3(0, -VillageKit.FloorDepth, 0));
+			return b.Node("Mesh/Set Material").From(slab, "Geometry", "Geometry").Set("Material Index", VillageGraphs.StuccoSlot).Label("Floor slab");
 		}
 
 		/// The house's foot: field stone round the footprint, from a metre below the ground to its top
