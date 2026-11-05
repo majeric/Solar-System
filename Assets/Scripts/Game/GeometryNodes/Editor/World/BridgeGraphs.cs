@@ -39,7 +39,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static void Graph(GraphBuilder b, BridgeKit.Part part)
 		{
-			Param(b, "Curve", ValueKind.Geometry, null, "The way over the bridge, end to end: its ends set the span and the deck's height at each");
+			Param(b, "Curve", ValueKind.Geometry, null, "The way over the bridge, end to end: the bridge follows it on plan, its length the span; a girder's deck takes its heights, an arch's its ends'");
 			Param(b, "Style", ValueKind.Int, 0, "0 stone arches, 1 white girder, 2 white tied arch (docs/world-plan.md: by what crosses and how far)", 0, 2, true);
 			Param(b, "Width", ValueKind.Float, 4f, "The way's width (m)", 1, 12, true);
 			Param(b, "Verge", ValueKind.Float, 1f, "Its verge or kerb each side (m)", 0, 3, true);
@@ -49,8 +49,9 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Edge", ValueKind.Color, PathStyle.Verge, "Its verge or kerb (PathStyle.Edge)");
 			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone, for abutments, arches and copings (PathStyle.Stone)");
 			Param(b, "Colliders", ValueKind.Bool, true, "Boxes to walk on and against");
+			Param(b, "Longest", ValueKind.Float, BridgeKit.LongestGirder, "The most a girder spans before a pair of piers between (m): the railway sets its whole span and stands its own", 4, 200, true);
 			GraphBuilder.NodeRef bridge = b.Node("World/Bridge").Setting("Part", part.ToString());
-			foreach (string input in new[] { "Curve", "Style", "Width", "Verge", "Water", "Bed", "Surface", "Edge", "Stone", "Colliders" })
+			foreach (string input in new[] { "Curve", "Style", "Width", "Verge", "Water", "Bed", "Surface", "Edge", "Stone", "Colliders", "Longest" })
 			{
 				bridge = bridge.FromInput(input, input);
 			}

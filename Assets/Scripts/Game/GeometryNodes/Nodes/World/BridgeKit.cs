@@ -71,11 +71,19 @@ namespace Heliopause.GeometryNodes
 
 			/// The way's centreline from end to end in the frame (the curve's points), which the bridge follows on plan; null: straight along z
 			public Vector3[] path;
+
+			/// The most a girder spans before it takes a pair of piers between (m; LongestGirder): the railway sets it to its whole span
+			/// and stands its own piers where the claims allow
+			public float longest;
 		}
 
 		public static Geometry Build(Spec s)
 		{
 			// (Majeric, 2026-11-05: "Bridge should be able to follow a path and curve": built straight, then laid along the way)
+			if (s.part == Part.GirderSpan)
+			{
+				s.style = Style.Girder;
+			}
 			Bend bend = s.part == Part.Bridge || s.part == Part.GirderSpan ? Bend.Along(s.path, s.span) : null;
 			float clear = s.span - 2 * AbutmentLength;
 			if (bend != null && s.part == Part.Bridge && s.style == Style.TiedArch && bend.Turn(-clear / 2, clear / 2) > TiedArchTurn)
@@ -155,12 +163,38 @@ namespace Heliopause.GeometryNodes
 			Surface(w, s);
 		}
 
-		/// The deck's top along the way: from end to end, humped over arches as a stone bridge is, a little over a tied arch
+		/// The deck's top along the way: a girder's at the way's own height along it (its grade, as the railway's); an arch's from end to
+		/// end, humped over arches as a stone bridge is, a little over a tied arch
 		public static float DeckY(Spec s, float z)
 		{
+			if (s.style == Style.Girder && s.path != null && s.path.Length > 2)
+			{
+				return PathY(s.path, s.span, z);
+			}
 			float t = Mathf.Clamp01(z / s.span + 0.5f), across = 2 * z / s.span;
 			float hump = s.style == Style.StoneArch ? Mathf.Min(1, 0.05f * s.span) : s.style == Style.TiedArch ? Mathf.Min(0.4f, 0.02f * s.span) : 0;
 			return Mathf.Lerp(s.startY, s.endY, t) + hump * (1 - across * across);
+		}
+
+		/// The path's height as far along it on plan as the deck's z
+		private static float PathY(Vector3[] path, float span, float z)
+		{
+			float length = 0;
+			for (int i = 1; i < path.Length; i++)
+			{
+				length += new Vector2(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z).magnitude;
+			}
+			float d = Mathf.Clamp01(z / span + 0.5f) * length;
+			for (int i = 1; i < path.Length; i++)
+			{
+				float step = new Vector2(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z).magnitude;
+				if (d <= step || i == path.Length - 1)
+				{
+					return Mathf.Lerp(path[i - 1].y, path[i].y, step > 1e-4f ? Mathf.Clamp01(d / step) : 1);
+				}
+				d -= step;
+			}
+			return path[^1].y;
 		}
 
 		private static float Outer(Spec s) => s.width / 2 + s.verge;
@@ -341,7 +375,7 @@ namespace Heliopause.GeometryNodes
 		private static void GirderDeck(RuinWriter w, Spec s, bool whole)
 		{
 			float clear = s.span - 2 * AbutmentLength;
-			int spans = Mathf.Max(1, Mathf.CeilToInt(clear / LongestGirder));
+			int spans = Mathf.Max(1, Mathf.CeilToInt(clear / (s.longest > 0 ? s.longest : LongestGirder)));
 			float depth = Mathf.Max(0.5f, clear / spans / 20), outer = Outer(s) + 0.3f;
 			Slab(w, s, depth, outer, White);
 			for (int k = 1; k < spans; k++)
@@ -612,6 +646,7 @@ namespace Heliopause.GeometryNodes
 			InColor("Edge", new Color(0.30f, 0.50f, 0.22f));
 			InColor("Stone", new Color(0.66f, 0.60f, 0.50f));
 			InBool("Colliders", true);
+			InFloat("Longest", BridgeKit.LongestGirder);
 			OutGeometry("Mesh");
 		}
 
@@ -643,7 +678,7 @@ namespace Heliopause.GeometryNodes
 				width = Mathf.Max(1, ctx.Float("Width")), verge = Mathf.Max(0, ctx.Float("Verge")),
 				water = Mathf.Max(0.3f, ctx.Float("Water")), bed = Mathf.Max(0.6f, ctx.Float("Bed")),
 				surface = ctx.Color("Surface"), edge = ctx.Color("Edge"), stone = ctx.Color("Stone"),
-				colliders = ctx.Bool("Colliders"), path = path,
+				colliders = ctx.Bool("Colliders"), path = path, longest = Mathf.Max(4, ctx.Float("Longest")),
 			};
 			ctx.Set("Mesh", BridgeKit.Build(spec));
 		}

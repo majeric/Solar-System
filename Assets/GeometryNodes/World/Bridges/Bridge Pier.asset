@@ -22,7 +22,7 @@ MonoBehaviour:
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 670, y: 111}
+    position: {x: 670, y: 122}
     label: 
     settings: []
     defaults: []
@@ -77,6 +77,10 @@ MonoBehaviour:
     fromPort: Colliders
     toNode: 3
     toPort: Colliders
+  - fromNode: 1
+    fromPort: Longest
+    toNode: 3
+    toPort: Longest
   - fromNode: 3
     fromPort: Mesh
     toNode: 2
@@ -97,8 +101,8 @@ MonoBehaviour:
     max: 1
     hasRange: 0
     live: 0
-    tooltip: 'The way over the bridge, end to end: its ends set the span and the
-      deck''s height at each'
+    tooltip: 'The way over the bridge, end to end: the bridge follows it on plan,
+      its length the span; a girder''s deck takes its heights, an arch''s its ends'''
     bodyInterface: {fileID: 0}
   - name: Style
     kind: 1
@@ -253,6 +257,24 @@ MonoBehaviour:
     hasRange: 0
     live: 0
     tooltip: Boxes to walk on and against
+    bodyInterface: {fileID: 0}
+  - name: Longest
+    kind: 0
+    defaultValue:
+      port: Longest
+      kind: 0
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 4
+    max: 200
+    hasRange: 1
+    live: 0
+    tooltip: 'The most a girder spans before a pair of piers between (m): the railway
+      sets its whole span and stands its own'
     bodyInterface: {fileID: 0}
   outputs: []
   nextId: 4
