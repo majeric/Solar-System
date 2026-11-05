@@ -83,34 +83,40 @@ top. Order is by priority (the user can move anything up). Done items move to th
     woods still read from orbit). Compare how other games handle flyovers (e.g. Horizon's placement, Microsoft Flight
     Simulator's trees, Unity's SpeedTree billboards).
 
-1. *Fair Weather:* **Fair Weather: finishing phase 2** (the solarpunk pass; plan in
+1. *Fair Weather:* **Fair Weather: finishing phase 2** [won't do] (the solarpunk pass; plan in
    docs/fair-weather/procedural-plan.md). Done so far: the building kit, plants on buildings, bounce light, paths not
    roads, transitions, landmarks, furniture, the machine beneath, kiosks and canopies, skylight on the terrain,
-   planted rims on domes and depots, validation. Left:
-   - **1d. Validation follow-ups** (validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails,
-     need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a
-     footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better). Progress
-     (2026-09-29): mountain paths now start from the nearest way (both were cut off) and search wider with every
-     corner kept. Mount Harting Path is joined and no longer among the steep paths; cut-off ways 4 -> 2 (an orchard
-     track and a footbridge, 74 m and 60 m); main network 48.4 -> 49.0 km of 49.2. Holly Edge Path is joined but its
-     peak is steeper than walkable from every side (200 m up over about 100 m): it needs stairs. Plots that don't fit
-     (1,107) still to do. Plots (2026-09-29): the 1,107 were mostly search attempts (villas tried every 6 m along
-     streets, hangars at up to 36 spots per pad), each counted as a failure even when the next spot fitted. Now only
-     unmet demand counts: 128 (92 optional villas round close ends, 10 farmyards, 7 playgrounds, 5 civic halls, 5 pads
-     with no hangar, 4 sports fields). Left for 1d: stairs for Holly Edge, the two short cut-off ways, and room for
-     the 5 hangars and the farmyards.
+   planted rims on domes and depots, validation. Left: Majeric (2026-11-05): closed as stale. It describes work from
+   before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html,
+   docs/cell-design-plan.html or docs/shared-builder-plan.md.
+   - **1d. Validation follow-ups** [won't do] (validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain
+     trails, need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard
+     track, a footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better).
+     Progress (2026-09-29): mountain paths now start from the nearest way (both were cut off) and search wider with
+     every corner kept. Mount Harting Path is joined and no longer among the steep paths; cut-off ways 4 -> 2 (an
+     orchard track and a footbridge, 74 m and 60 m); main network 48.4 -> 49.0 km of 49.2. Holly Edge Path is joined
+     but its peak is steeper than walkable from every side (200 m up over about 100 m): it needs stairs. Plots that
+     don't fit (1,107) still to do. Plots (2026-09-29): the 1,107 were mostly search attempts (villas tried every 6 m
+     along streets, hangars at up to 36 spots per pad), each counted as a failure even when the next spot fitted. Now
+     only unmet demand counts: 128 (92 optional villas round close ends, 10 farmyards, 7 playgrounds, 5 civic halls, 5
+     pads with no hangar, 4 sports fields). Left for 1d: stairs for Holly Edge, the two short cut-off ways, and room
+     for the 5 hangars and the farmyards. Majeric (2026-11-05): closed as stale. It describes work from before the
+     2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or
+     docs/shared-builder-plan.md.
    - **1e. Gaps in the skywalk's railing** [checked]: The skywalk's glass railing has no gap where a link from a
      building meets it. Fixed (2026-09-29): FairWeatherStructures.Way sweeps a skywalk's railings along a copy of the
      way with points at each link join's gap ends (3.1 m) and leaves the gap out on the building's side; checked at
      two of the 18 links.
-   - **1g. Interiors and access** (next step 4): lobbies behind the doors, stairs and lifts from the station
-     platforms, landings where the skywalks enter the towers. Majeric (2026-09-29): stations only for this pass:
-     stairs and lifts from the platforms and the skywalk landings; no building interiors yet. Done: stairs from each
-     station bridge's top to the ground on both banks (16 flights, as steep as the pads' stairs, their feet joined to
-     the paths); before, the only way down was the 1 in 12 ramp, about 180 m. Still to do: lifts (a moving platform
-     the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link bridges
-     meet the towers. Landings done (2026-09-29): each skywalk link bridge now ends on a 4.6 m wide, 2.4 m deep
-     landing in front of the tower's door, railed in glass. Left: lifts.
+   - **1g. Interiors and access** [won't do] (next step 4): lobbies behind the doors, stairs and lifts from the
+     station platforms, landings where the skywalks enter the towers. Majeric (2026-09-29): stations only for this
+     pass: stairs and lifts from the platforms and the skywalk landings; no building interiors yet. Done: stairs from
+     each station bridge's top to the ground on both banks (16 flights, as steep as the pads' stairs, their feet
+     joined to the paths); before, the only way down was the 1 in 12 ramp, about 180 m. Still to do: lifts (a moving
+     platform the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link
+     bridges meet the towers. Landings done (2026-09-29): each skywalk link bridge now ends on a 4.6 m wide, 2.4 m
+     deep landing in front of the tower's door, railed in glass. Left: lifts. Majeric (2026-11-05): closed as stale.
+     It describes work from before the 2026-10-22 world-builder reset; what is still live is in
+     docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md.
 
 8. *Fair Weather:* **Fair Weather's control station** (Majeric, 2026-09-28): the hub at the centre becomes the
    station's control station, with a docking port for the ship, and an elevator up one of the spindles from the ring
@@ -253,35 +259,43 @@ top. Order is by priority (the user can move anything up). Done items move to th
     FindAnyObjectByType<FairWeatherInstances>, so the planet depends on the habitat's prefab. Make it a standalone
     asset the graphs (and both spaces) reference. Append-only while trees.bytes stores indices. Priority pass with
     Majeric (2026-10-01): soon.
-  - **td-fw-generator. Fair Weather: the generator (8 nodes) as graphs** (Majeric, 2026-10-01): Editor/Generation
-    (GenGraph): LandUse, Terrain, Network (transit, streets, paths, skywalks), Parcel (places, cities, suburbs,
-    country), Building, Ecology (with PrototypeBaker), Prop, Validation. About 80 s per run; 96 chunks, 2 m cells.
-    Must regenerate byte for byte (shared random stream order inside a node; new work in new layers). Large: the
-    Garden City and Plots examples are a start. Priority pass with Majeric (2026-10-01): Majeric: "I really want to do
-    this. I believe geometry nodes will genuinely add the polish that Fair Weather is lacking." 2026-10-22:
-    docs/city-generation.html audits what the eight nodes actually do against the procedural-city criteria. Fair
-    Weather comes out ahead of the research on demand (city populations and BuildingNode.Assign's census) and on
-    grading the mix by position (_core, fromTown); it is missing districts with character, a visible mixed-use ground
-    floor, age and a frayed edge. Leave it alone until the quarter has proved itself on Humble Abode (ha-quarters);
-    the change here is then one new layer at the end of Macro.LandUse. 2026-10-22: the byte-identical rule is retired
-    (Majeric: 'The only thing I care about preserving on fair weather is the river down the middle with the train').
-    The generator now works in a GroundSpace chart with two grounds, the ring and a planet patch, and nothing reads a
-    static 'current space' - see one-generator. A full regeneration from Macro.LandUse after the refactor came out
-    byte for byte the same anyway, bar two props whose height printed one digit differently and the usual stamps and
-    validation date.
-  - **td-fw-runtime. Fair Weather: runtime builders from baked graph output** (Majeric, 2026-10-01):
+  - **td-fw-generator. Fair Weather: the generator (8 nodes) as graphs** [won't do] (Majeric, 2026-10-01):
+    Editor/Generation (GenGraph): LandUse, Terrain, Network (transit, streets, paths, skywalks), Parcel (places,
+    cities, suburbs, country), Building, Ecology (with PrototypeBaker), Prop, Validation. About 80 s per run; 96
+    chunks, 2 m cells. Must regenerate byte for byte (shared random stream order inside a node; new work in new
+    layers). Large: the Garden City and Plots examples are a start. Priority pass with Majeric (2026-10-01): Majeric:
+    "I really want to do this. I believe geometry nodes will genuinely add the polish that Fair Weather is lacking."
+    2026-10-22: docs/city-generation.html audits what the eight nodes actually do against the procedural-city
+    criteria. Fair Weather comes out ahead of the research on demand (city populations and BuildingNode.Assign's
+    census) and on grading the mix by position (_core, fromTown); it is missing districts with character, a visible
+    mixed-use ground floor, age and a frayed edge. Leave it alone until the quarter has proved itself on Humble Abode
+    (ha-quarters); the change here is then one new layer at the end of Macro.LandUse. 2026-10-22: the byte-identical
+    rule is retired (Majeric: 'The only thing I care about preserving on fair weather is the river down the middle
+    with the train'). The generator now works in a GroundSpace chart with two grounds, the ring and a planet patch,
+    and nothing reads a static 'current space' - see one-generator. A full regeneration from Macro.LandUse after the
+    refactor came out byte for byte the same anyway, bar two props whose height printed one digit differently and the
+    usual stamps and validation date. Majeric (2026-11-05): closed as stale. It describes work from before the
+    2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or
+    docs/shared-builder-plan.md.
+  - **td-fw-runtime. Fair Weather: runtime builders from baked graph output** [won't do] (Majeric, 2026-10-01):
     FairWeatherTerrain (chunk meshes, 4-level LODGroup, MeshCollider, FairWeather/Terrain shader), FairWeatherPaths
     (swept decks, no collider), FairWeatherStructures (monorail, stations, bridges, skywalks, pads with convex wedge
     solids, ChunkLod past 1 km), FairWeatherTown (TownGrammar buildings and props, merged per chunk; also sets the
-    structure shader's night and sun globals; RegionAt for the HUD). Helpers MeshKit, ChunkLod, TownGrammar*.
-  - **td-fw-instances. Fair Weather: trees and undergrowth** (Majeric, 2026-10-01): FairWeatherInstances draws
-    trees.bytes and undergrowth.bytes (per chunk, prototype indices) by GPU instancing: near within 320 m, stand-ins
-    beyond, HLOD canopy per far chunk, none past 3.4 km, shadows within 160 m, trunk capsules within 110 m. Needs
-    td-gpu-instances and td-prototype-library.
-  - **td-fw-lamps. Fair Weather: street lamps** (Majeric, 2026-10-01): StreetLamps.cs: 192 lamps on both canal banks
-    46 m out, StreetLamp.fbx, capsule colliders, photocells, real Lights within 700 m and glow quads beyond
-    (LampGlow.shader). Separate from the generator's emissive prop lamps; Editor/FairWeatherGardens.cs hard-codes the
-    46 m.
+    structure shader's night and sun globals; RegionAt for the HUD). Helpers MeshKit, ChunkLod, TownGrammar*. Majeric
+    (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still
+    live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md.
+  - **td-fw-instances. Fair Weather: trees and undergrowth** [won't do] (Majeric, 2026-10-01): FairWeatherInstances
+    draws trees.bytes and undergrowth.bytes (per chunk, prototype indices) by GPU instancing: near within 320 m,
+    stand-ins beyond, HLOD canopy per far chunk, none past 3.4 km, shadows within 160 m, trunk capsules within 110 m.
+    Needs td-gpu-instances and td-prototype-library. Majeric (2026-11-05): closed as stale. It describes work from
+    before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html,
+    docs/cell-design-plan.html or docs/shared-builder-plan.md.
+  - **td-fw-lamps. Fair Weather: street lamps** [won't do] (Majeric, 2026-10-01): StreetLamps.cs: 192 lamps on both
+    canal banks 46 m out, StreetLamp.fbx, capsule colliders, photocells, real Lights within 700 m and glow quads
+    beyond (LampGlow.shader). Separate from the generator's emissive prop lamps; Editor/FairWeatherGardens.cs
+    hard-codes the 46 m. Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22
+    world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or
+    docs/shared-builder-plan.md.
   - **td-ha-landuse. Humble Abode: land use and climate as graph inputs** (Majeric, 2026-10-01): LandUseBaker (editor:
     GPU heights, about 2,000 Voronoi regions by Fibonacci spiral and Lloyd, labels, place names) writes
     Resources/HumbleAbode/LandUse.json, read at runtime via LandUseMap.At(dir). Climate.cs: bands at 15/35/55/66
@@ -337,10 +351,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     can grow (36% cover, 10 rounds), 128,383 thicket cells (17% cover, 6 rounds), 186,401 rock cells. Seen in play at
     humble-abode-forest: the stands' outer trees come down in size, a belt of shrubs stands in front of them and round
     the glades, and the ground plants thin out into the meadow. Awaiting Majeric's look
-  - **td-ha-pilot-town. Humble Abode: PilotTown** (Majeric, 2026-10-01): PilotTown, PatchFrame, PatchGround: the
-    hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read back onto a 2 m
-    grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites humble-abode-town and
-    the ladder test use it; SettlementStreamer waits for it. Known hitch when cutting the hole.
+  - **td-ha-pilot-town. Humble Abode: PilotTown** [won't do] (Majeric, 2026-10-01): PilotTown, PatchFrame,
+    PatchGround: the hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read
+    back onto a 2 m grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites
+    humble-abode-town and the ladder test use it; SettlementStreamer waits for it. Known hitch when cutting the hole.
+    Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is
+    still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md.
   - **td-ha-landmarks. Humble Abode: stewardship posts and ruins** (Majeric, 2026-10-01): LandmarkBuilder,
     LandmarkPosts, LandmarkRuins, LandmarkShapes, LandmarkGround: posts (a grammar villa with a door lamp, plus a
     weather mast, seed station or solar flowers) and ruins (foundations, broken towers, columns, walls, rubble; no
@@ -349,11 +365,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **td-ha-ground-colour. Humble Abode: ground colour and far-view town overlay** (Majeric, 2026-10-01): Ground
     colour is the planet's Earth shader (EarthShading.compute); the planned climate tint and far-view town overlay
     aren't built. Decide whether graphs feed them (a baked colour field) or they stay in the shader.
-  - **td-elevator-base. Space elevator base and site** (Majeric, 2026-10-01): SpaceElevator.FindSite (72 equator rays,
-    highest flat dry land) and its code-built base, ramp, stations and ribbon with mesh and box colliders and
-    triggers. Read by WildScatter's clearing, PilotTown, LandingPads, TestSites elevator-base and elevator-dock, and
-    PhysicsTests (Dock colliders by name). Port last, if at all. Priority pass with Majeric (2026-10-01): kept for
-    later.
+  - **td-elevator-base. Space elevator base and site** [won't do] (Majeric, 2026-10-01): SpaceElevator.FindSite (72
+    equator rays, highest flat dry land) and its code-built base, ramp, stations and ribbon with mesh and box
+    colliders and triggers. Read by WildScatter's clearing, PilotTown, LandingPads, TestSites elevator-base and
+    elevator-dock, and PhysicsTests (Dock colliders by name). Port last, if at all. Priority pass with Majeric
+    (2026-10-01): kept for later. Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22
+    world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or
+    docs/shared-builder-plan.md.
   - **td-unused-art. Unused art and prefabs** (Majeric, 2026-10-01): Assets/Prefabs/Tree1, Tree2, Rock1, Rock2 are
     referenced by nothing; CC0 packs with no code references (Nature pack vol.3, textured_stylized_trees, Molten Maps,
     scifi_lab). Check with Majeric before removing. Priority pass with Majeric (2026-10-01): keep the unused prefabs
@@ -996,7 +1014,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     priority] (2026-10-24): Line 9 Teakside to Snowness: segs U at points 303-335 but grades 261 to 231 m, so the
     glass tube is built in the sky over the sea. U grades must dive under the water (crown below the surface, on or
     near the bed).
-  - **world-builder-plan-central-station. Plan: Central Station sits inside the space elevator's base** [bug]
+  - **world-builder-plan-central-station. Plan: Central Station sits inside the space elevator's base** [fixed]
     (2026-10-24): Line 1 and 9 start at Teakside's station cell, inside the elevator base building; the train stands
     inside it and the clearance sweep hits Space Elevator/Base Station at 65-70 m. Move the station off the base (the
     paths builder's 58 m offset isn't reaching the plot) or run the line past it. Overnight 2026-11-01, cause: Central
@@ -1008,7 +1026,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     WorldCorridorsBaker moves any rail meeting within 72 m of the elevator's axis out to 72 m (RailAlignment.MoveTo).
     Awaiting the next bake and Majeric's look. Baked 2026-11-01: meeting 72.0 m from the elevator's axis, line 66.4 m
     at its nearest (was 56.6), so a 4.5 m half-width deck clears the 60 m step by about 1.9 m; level 186.83. Awaiting
-    Majeric's look.
+    Majeric's look. *2026-11-05:* Moved and baked 2026-11-01; awaiting Majeric's look.
   - **world-builder-plan-viaduct-b. Plan: viaduct (B) steps with ground over the grade** [bug] (2026-10-24): Clearance
     sweep over the plan's curves: ground over the line at 534 open samples (405 on B stretches, median 4 m, up to 16
     m, e.g. Line 1 at 810 m). B stretches whose ground is above the grade should be T, or the grade raised.
@@ -1612,6 +1630,27 @@ top. Order is by priority (the user can move anything up). Done items move to th
     joints between tiers: each tier should stand on a thin floor ledge with no gaps, no flicker, no glass running into
     the tier above, one band of glass a face. Terrace steps are now stacked back with planted terraces; the town house
     pair is one building with two doors. Awaiting Majeric's look.
+  - **test-path-looks-tiles. Path looks and join tiles in every province** [look] (2026-11-04): Humble Abode in
+    daylight. Jump with F7 to: a lane Y junction (cell 1033), a lane T (cell 4802), a lane ford (cells 2269, 6706,
+    8952; 2269 was a lane bridge tile until 2026-11-05), a dead end (cell 986); and Saltmere's city 8 (cell 6776) for
+    its streets paved with a limestone kerb and its park paths in gravel (cells 7153, 7242). Look for: the tile's
+    plate and verges the same colours as the lanes meeting it (no white kerbs now), the lanes running into the sockets
+    with no gap or step, the street's kerb band the same on the strips; at a ford, the lane ramping down the banks to
+    a stone causeway just under the water, a white post at each end. Awaiting Majeric's look. 2026-11-05: lane fords
+    added: F7 to cell 2269 (Wintermarch) and cell 1060's neighbours. Look for the lane ramping down the banks to a
+    stone causeway just under the water, a white post at each end, no step where the lane meets the ramp. Awaiting
+    Majeric's look. *2026-11-05:* Correction: the fords are in cells 2269, 6706 and 8952 (not by cell 1060).
+    2026-11-05: town junctions now take tiles in their ways' looks, the plots cut back round them (Majeric's A). F7 to
+    pilot town 28 (cell 3815), city 8 (cell 7242) and town 0 (cell 10568, Carrowmoor granite kerb). Look for: the
+    streets easing onto the tile with no gap or step, the kerb running round its corners, no plot, hedge or house on
+    the tile or the bend into it. Awaiting Majeric's look. 2026-11-05: river walks and woodland paths. F7 to town 27
+    (cell 9915) and town 0 (cell 10191) for stone-flag walks along both banks meeting the streets; to a hazel coppice
+    (cell 3301) for a bare-earth path down its ride, no tree on it. Look for the walk's bends in its own flags, and
+    the woodland path drawn on the ground with no gap or float. Awaiting Majeric's look. 2026-11-05: kerbs and edges.
+    F7 to pilot town 28 (cell 3815) and Carrowmoor town 0 (cell 10568). Look for: the street's kerb one colour and
+    material from strip through the ease onto the tile and round every patch corner; no square street ends without a
+    kerb; at Carrowmoor the street crossing the stream on a bridge, the river walk meeting it at one junction on each
+    bank. Known: the ground steps where the walk's bank meets the bridge approach. Awaiting Majeric's look.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -1834,6 +1873,22 @@ top. Order is by priority (the user can move anything up). Done items move to th
     through the points, the panel's left and right matching what you see, and it keeping to its line when you choose
     nothing. At a line's end with a way on, the panel shows 'Stop' until you pick one. About 3 minutes. Awaiting
     Majeric's look. Majeric (2026-11-04): verified ('mark all the current look items as verified').
+  - **test-rail-river-crossings. Rail and river crossings: culverts, bridges, troughs** [look] (Majeric, 2026-11-05):
+    In play on Humble Abode, F7 to each and look from the bank and from the train. Culvert (stream of 5 m or less,
+    line on a bank over it): cell 3238 or 8457 (8457 is under a station's platform). Look for a white concrete
+    headwall at each face of the bank with the stream's opening in it, the water running up to and into it, wing walls
+    along the channel, and no bank burying the stream. Low culvert, held by its station: cell 9449. Bridge (wider
+    river): cells 9682, 8313 or 7653: the deck clear of the water, with the river's banks untouched under it. Trough
+    (stream over the line in a cutting): cells 3644 or 10932: a concrete channel across the cutting with water in it,
+    and a train passing under clear. Lines rose by up to 12.8 m near crossings and 8 nodes were raised a few metres,
+    so also ride a line near one (for example from cell 3238) and look for odd banks or steps. About 4 minutes.
+    Awaiting Majeric's look.
+  - **test-viaduct-piers. Viaduct piers clear of lanes and paths** [look] (Majeric, 2026-11-05): In play on Humble
+    Abode, F7 to cell 1795 (a pier moved 5 m along the line off a lane), 2028 (a pier left out over a lane's junction,
+    a longer span there), 1740 or 3673, and look under the viaducts from the lane. Look for no pier standing on a
+    lane, street, path, tile or in a river, piers that moved still under the deck, and no span that looks too long.
+    Known left: cells 7884, 8028, 8439, 12934, 13167, where a viaduct runs along a lane. About 3 minutes. Awaiting
+    Majeric's look.
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -1953,14 +2008,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
   limit alternatives'. EdgeKind in WorldLanes.cs lists only those four today. Open it so a cell edge can take other
   forms that suit the place, such as shelterbelts and footpaths, and pick them by what suits that place.
 
-90. *Humble Abode:* **Farm buildings by province: place them in the farm cells** [now] (Majeric, 2026-11-02): Fifteen
+90. *Humble Abode:* **Farm buildings by province: place them in the farm cells** [look] (Majeric, 2026-11-02): Fifteen
     farm buildings exist as graphs, by province and role (Heliopause.GeometryNodes.FarmForms.Of). Landscaping places
     them in farming cells, passing the cell's climate as Warmth and Wetness. Built 2026-11-02, not yet placed.
     Majeric, 2026-11-03, after looking at the pilot farms: 'Looks great. Roll it out.' Given to landscaping: farms in
     every Fields cell on both worlds. Majeric, 2026-11-03: all farmed land, 'fields, orchards, terraces, pasture and
     rough pasture... about 2,840 cells', not Fields only. *2026-11-03:* 2026-11-04 (3f68065): rolled out to all 652
     Fields cells of Humble Abode (345 with a farmstead) and the ring's 74 Gardens cells (20 farmsteads); rows kept off
-    lakes, rivers, railways and crossings, greenhouses kept off them too. Awaiting Majeric's look.
+    lakes, rivers, railways and crossings, greenhouses kept off them too. Awaiting Majeric's look. *2026-11-05:*
+    Rolled out 2026-11-04 (3f68065): 652 Fields cells and 74 on the ring; awaiting Majeric's look.
 
 - *Performance:* **Fine moire ripple on the sea from high up** (2026-11-02): Seen in Majeric's picture from above the
   air on Humble Abode. Separate from the lime ground: the sea is drawn by the full-screen OceanEffect, which doesn't
@@ -2088,6 +2144,21 @@ The home planet: the wild, the towns, the space elevator.
   with a fresh baseline. Supersedes the 2026-10-31 answers (farm terraces use walls, none in the cold). Majeric
   (2026-11-04): paddy and tea terraces stay (the ring's Rice and Tea exhibits, the paddy terrace graph); only farm and
   settlement terraces go.
+- **City blocks and frontages, not buildings alone in plots** (Majeric, 2026-11-05): Majeric (2026-11-05), from a
+  review of what makes a city: buildings relate to the streets and to one another: building lines facing the street,
+  corner buildings, courtyards, backs to backs, gaps and interior spaces, instead of a building standing alone in each
+  plot (the Saltmere pilot read as patches of buildings on grass). City 8 and the pilot towns first, through
+  TownPlanner and CityPlanner; keep the green share and the post-scarcity layout of docs/settlement-plan.html.
+- **Settlement joins: doors to paths, no slivers, bridges to approaches, deliberate quarter edges** (Majeric,
+  2026-11-05): Majeric (2026-11-05): the joins between systems give a generator away. Check and fix: every entrance
+  connects to a path or street; neighbouring plots meet without slivers, holes or overlaps; ways and buildings handle
+  slopes the same way (no terraces: Majeric 2026-11-04); bridges and fords meet their approaches; parks and squares
+  have edges and ways in; edges between quarters change on purpose. A count from the plan first, then fixes.
+- **Buildings say what they are for; quarters have their own character** (Majeric, 2026-11-05): Majeric (2026-11-05):
+  shop, workshop and home told apart at street level by simple cues: a contrasting ground floor, an awning, a recessed
+  or wide door, signs. Each quarter differs in density, setbacks, building proportions and planting, so you know where
+  you are without a map. Built signs of use only (awnings, balconies, benches, gardens), no clutter, people or
+  vehicles (Majeric 2026-10-22: clean, pristine, empty).
 
 ### Fair Weather
 
@@ -2471,29 +2542,40 @@ The home planet: the wild, the towns, the space elevator.
   (SpaceElevator.SolidBox) instead of quads in the walls' mesh: 3 of 4 runs since passed with 0.00 m moved (one had a
   0.95 m/s blip at 7,849 m with only the car's floor in contact), so the mesh was the main trigger, not the whole
   story. Not chased further.
-- **Some town suburbs skipped for lack of room** [bug] (2026-09-30): SettlementStreamer: a patch's hole plus its 50 m
-  edge band mustn't overlap another's, so a few suburbs whose sites crowd the centre get no patch (Junipersound 998,
-  Larkstrand 920 and 776, Tansyport 421, Osierport 1556; see each Settlement.Report). Fix: shift the patch centre away
-  from its neighbours, or merge neighbouring built regions into one patch.
+- **Some town suburbs skipped for lack of room** [won't do] (2026-09-30): SettlementStreamer: a patch's hole plus its
+  50 m edge band mustn't overlap another's, so a few suburbs whose sites crowd the centre get no patch (Junipersound
+  998, Larkstrand 920 and 776, Tansyport 421, Osierport 1556; see each Settlement.Report). Fix: shift the patch centre
+  away from its neighbours, or merge neighbouring built regions into one patch. Majeric (2026-11-05): closed as stale.
+  It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off;
+  settlements are now built by the layout (docs/settlement-plan.html).
 - **Settlement garden trees can touch a neighbour's wall** [bug] (2026-09-30): SettlementBuild.Garden places fruit
   trees behind a house within its lot, but a crown (or at Larkstrand a trunk) can reach into the next building. Keep
-  trees a crown's radius from every footprint.
+  trees a crown's radius from every footprint. Re-aimed (2026-11-05): the old SettlementBuild is gone; the rule (trees
+  a crown's width from every building) now belongs to the layout's planting (PlantPalette). In
+  docs/settlement-plan.html.
 - **City squares cut deep steps into slopes** [bug] (2026-09-30): SettlementLayout.Grid levels a city's whole square
   (68 x 52 m in a core) to one height, so on sloping ground (Sorrelcombe's core, 14 degrees) it leaves a cut face
   several metres high on one side and a bank on the other; a smaller brown cut shows beside the needle in Ambersound
   and Orielholm too. Terrace the square in steps, shrink it on slopes, or put it on the flattest part of the patch.
-- **Cities lose some districts and parks for lack of room** [bug] (2026-09-30): Settlement.PlanPatches: Ambersound
-  builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of neighbouring regions
-  (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and districts into fewer, bigger
-  patches would fix it.
+  Re-aimed (2026-11-05): the old generator's grid is gone; the rule now belongs to the layout's squares: shrink the
+  square or take the flattest ground, never cut steps (no land terraces). In docs/settlement-plan.html, 'Also on the
+  to-do list'.
+- **Cities lose some districts and parks for lack of room** [won't do] (2026-09-30): Settlement.PlanPatches:
+  Ambersound builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of
+  neighbouring regions (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and
+  districts into fewer, bigger patches would fix it. Majeric (2026-11-05): closed as stale. It concerns the old
+  settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by
+  the layout (docs/settlement-plan.html).
 - **The elevator's ramp can end on something other than the ground** [bug] (2026-10-08): 2026-10-08: BuildRamp's
   ground probe (Physics.Raycast, any collider under the planet but the elevator) took something 2.2 m above the
   terrace on the tectonic workshop trial, so the ramp's foot hangs 2 m in the air there. On Humble Abode itself it
   lands on the terrace. Probe the terrain's collider only (MeshCollider.Raycast), or the site's height now that the
   ground is flat.
-- **First settlement's hole cut hitches 36-89 ms** [bug] (2026-10-08): 2026-10-08: the first settlement built after
-  play starts reports its worst main-thread step at 'holes' (TerrainHoles.AddRange + SyncTransforms): 89, 39, 36 ms in
-  three runs; later settlements 5-14 ms. Probably a first-use cost in the planet's hole cut.
+- **First settlement's hole cut hitches 36-89 ms** [won't do] (2026-10-08): 2026-10-08: the first settlement built
+  after play starts reports its worst main-thread step at 'holes' (TerrainHoles.AddRange + SyncTransforms): 89, 39, 36
+  ms in three runs; later settlements 5-14 ms. Probably a first-use cost in the planet's hole cut. Majeric
+  (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder
+  reset and switched off; settlements are now built by the layout (docs/settlement-plan.html).
 - **Settlements over the triangle budget: far buildings and near plants** [high priority] (2026-10-08): 2026-10-08: at
   Thistlecombe the frame drew 8.6M triangles, 6.1M without the settlements (the wild and the planet already over the
   3M budget there). A village adds about 2.6M with shadows: its 1,480 plants are drawn in full within 320 m of the
@@ -2505,10 +2587,12 @@ The home planet: the wild, the towns, the space elevator.
   the hairpin by the door; another run went off at flight 20 onto the terrain, which may stand over the steps there
   (the stair's heights come from the planned 4 m ground grid, not the terrain mesh). The castle's wall stair and the
   pyramid's stair walk end to end.
-- **Gingerfalls houses stand 28-57 m above the ground at its cliff edge** [bug] (agent, 2026-10-25): Found 2026-10-25
-  measuring floaters: Stilted Saddle House 9 and 10 and Pavilion 1 in Gingerfalls have their lowest point 28 to 57 m
-  above the height field (GroundEdits.Sample). Not the pose bug: settlements place from the height field. Likely plots
-  on a cliff edge where the plot's mean level is far above the ground at its corners.
+- **Gingerfalls houses stand 28-57 m above the ground at its cliff edge** [won't do] (agent, 2026-10-25): Found
+  2026-10-25 measuring floaters: Stilted Saddle House 9 and 10 and Pavilion 1 in Gingerfalls have their lowest point
+  28 to 57 m above the height field (GroundEdits.Sample). Not the pose bug: settlements place from the height field.
+  Likely plots on a cliff edge where the plot's mean level is far above the ground at its corners. Majeric
+  (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder
+  reset and switched off; settlements are now built by the layout (docs/settlement-plan.html).
 - **Lake basins cut a steep smooth gash into hillsides** [bug] (2026-10-25): Seen 2026-10-25 in the countryside
   renders (Appleforth farmland, plan cell 4273, looking at bearing 35): a steep, smooth wall is cut into the hillside
   down to a pond. It is plan lake 28 (394 m away, area 235,000 m2): the lake's ground edit carves a level basin into
@@ -2519,15 +2603,17 @@ The home planet: the wild, the towns, the space elevator.
   a rise it digs a sawtooth, sheer-sided trench through the hill (near Teakside, over Line 9's bore at 280-315 m, 4.5
   m into it; the 'dark trench' near Central). The bed should follow the ground or the river be rerouted. Renders:
   scratchpad world/railclash/c-above.png.
-- **Kingfisherthwaite's platform below ground after the junction fix** [bug] (agent, 2026-10-25): 2026-10-25: Line 21
-  runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts
+- **Kingfisherthwaite's platform below ground after the junction fix** [won't do] (agent, 2026-10-25): 2026-10-25:
+  Line 21 runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts
   Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner,
   RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river
   viaducts used to hide. Overnight 2026-11-01: this bug's code no longer runs. The name survives only in a comment in
   World/Plan/RailCorridorBuilder.cs; the game's railway is LayoutRailway, read from the layout's corridors. Measured
   on today's bake: no surface rail point has ground over 0.3 m above the rails, at any station either. What survives
   of it is rail-deep-cuttings: 12 of 42 stations have natural ground over 10 m above the rail within 70 m, worst 72 m
-  at (4614, -3834, 82), a station on a slope of about 45 degrees. Suggest closing this one in favour of that.
+  at (4614, -3834, 82), a station on a slope of about 45 degrees. Suggest closing this one in favour of that. Majeric
+  (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder
+  reset and switched off; settlements are now built by the layout (docs/settlement-plan.html).
 - **World Layout window: an error listing bodies (BodyNames) once** [bug] [low priority] (2026-10-25): Seen in the
   editor log 2026-10-25: a NullReferenceException in WorldLayoutWindow.BodyNames, then a GUI layout error in DrawBody,
   probably while the scene changed under the window. Not reproduced; the window works otherwise.
@@ -2682,10 +2768,16 @@ The home planet: the wild, the towns, the space elevator.
 - **Dark hole in the hillside under the viaduct past Central Station** [bug] (2026-10-31): Seen in the turnout render
   (2026-10-31): a black patch of ground under the branch's viaduct just past the fork, on Line 1 about 12.75 km. Not
   looked into: scratchpad render tr-turnout-close.png.
-- **Join tile: a metre gap between lanes and the T at Temp spot t-junction-20-1 (cell 2804, level 516 m, snow)** [bug]
-  (2026-10-31): Step 2 fixes, 2026-10-31: all three sockets show ground between the lane's end and the plate on this
-  high snowy T; another T 20 (cell 6192) and the T 40 join clean, and the plans' sockets match within 2 mm, so it
-  isn't the plan. Not found: try reading the lane's drawn height at the socket.
+- **Join tile: a metre gap between lanes and the T at Temp spot t-junction-20-1 (cell 2804, level 516 m, snow)**
+  [look] (2026-10-31): Step 2 fixes, 2026-10-31: all three sockets show ground between the lane's end and the plate on
+  this high snowy T; another T 20 (cell 6192) and the T 40 join clean, and the plans' sockets match within 2 mm, so it
+  isn't the plan. Not found: try reading the lane's drawn height at the socket. 2026-11-05: cell 2804's T is gone
+  after the later re-plans. The highest T now (cell 9020, Appleforth, 503 m), rebuilt in edit mode from the baked
+  plan, the ground's edits and seats, joins cleanly: no ground between lane and plate. So the plan and seats are
+  right, and what's left is how the ground is drawn in play. Likely: the ground mesh, straight between its points,
+  pokes above a strip where the tile's seat bends sharply on steep high ground. Needs a look in play (F7 to cell
+  9020); not fixed. *2026-11-05:* Can't show now: the T at cell 2804 was re-planned away, and the highest T now (cell
+  9020) joins cleanly in edit mode. Awaiting Majeric's look in play.
 - **Railway: track below a perched lake, sheer cutting at Town 26** [bug] (2026-10-31): Found rendering Town 26
   (2026-10-31). A lake stands at 208 m beside the station's 191.7 m; the grades hold the station down, so the opened
   cutting has sheer 30 m sides (MaxSides) and the lake's plane draws over the track. 168 of 800 lakeside points are
@@ -2739,6 +2831,12 @@ The home planet: the wild, the towns, the space elevator.
   came out at the old summit's level (a pad 41 m over the new ground) until the cache was cleared by reflection and
   places and cell plans were rebaked. In play it starts empty, so the game is right. Fix: drop the cache when
   WorldHeightsBaker.BakeAndSave writes a body's heights, or key it by the file's write time.
+- **CityPlanner's cache misses a plot that changes shape** [bug] [low priority] (2026-11-05): CityPlanner.Known stamps
+  a cell's buildings by its plots' and paths' counts only (plots * 1009 + paths), so within one editor session a bake
+  that changes plot shapes but not their number (the town tiles' corner splay, 2026-11-05) gives the old buildings
+  until a domain reload. It made a before-and-after count of city 8 read 183 and 183 instead of 183 and 179, and one
+  plan checksum differ in 14 of city 8's cells. Fix: stamp with the plots' corners too (or clear Known when the pack
+  is rewritten).
 
 ### Fair Weather
 
@@ -2811,9 +2909,11 @@ The editor tools, the test suites, the to-do window, tidying.
   below the sea.
 - **python on PATH has no Pillow** [bug] (2026-10-27): python now resolves to C:\Python315, which lacks PIL: unity.py
   sheet fails. C:\Python313 has it.
-- **'Land on Tansyport Pad' is skipped: the old settlements are off** [bug] [low priority] (2026-10-30): 2026-10-30:
-  the test can't run: OldSystems.Settlements is false, so SettlementStreamer is never made and no pads are planned. It
-  now reports SKIP. Move it to a plan settlement's pad when those have them, or remove it.
+- **'Land on Tansyport Pad' is skipped: the old settlements are off** [won't do] [low priority] (2026-10-30):
+  2026-10-30: the test can't run: OldSystems.Settlements is false, so SettlementStreamer is never made and no pads are
+  planned. It now reports SKIP. Move it to a plan settlement's pad when those have them, or remove it. Majeric
+  (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder
+  reset and switched off; settlements are now built by the layout (docs/settlement-plan.html).
 - **Unity's audio assert floods the Console until the editor runs out of memory** [bug] [high priority] (Claude's
   suggestion, 2026-11-01): Found 2026-11-01 reading the crash at 01:59: 87 million lines of 'Access version should be
   odd when acquiring lock' from audio::DualThreadManager::ControlUpdate, each kept in memory (292 bytes a line), until
@@ -3180,10 +3280,14 @@ The home planet: the wild, the towns, the space elevator.
   would take: LayoutRailway.Walk allowing a way on from the same side of a meeting, marked as a reversal stop; a
   public change of line on RailTrain at a stop that re-seats S and flips Direction with the cars re-placed (the far
   cab already drives); the ride test taught it. 3 stations. Rack stretches stay out.
-- **Join tiles: thin dark streak at a bridge's deck end at low sun** [bug] [low priority] (2026-10-31): After the
+- **Join tiles: thin dark streak at a bridge's deck end at low sun** [look] [low priority] (2026-10-31): After the
   longer blends, a lane bridge's seat still stops in 1 m at the deck's end (Abutment), so a short steep bank shows
   dark beside the abutment when the sun is low (lane bridge at cell 9449). Much smaller than the old blobs. reopened
-  2026-11-02 at Majeric's word: closed by an agent without their say
+  2026-11-02 at Majeric's word: closed by an agent without their say 2026-11-05: no lane bridge tile is left in the
+  world (the 4 became fords, TileKit.Ford), so the streak has nowhere to show. When one is placed again, give its deck
+  end an abutment face of stone over the short bank, as a real bridge's abutment wall, rather than lengthening the
+  seat's blend into the channel. Not fixed. *2026-11-05:* Can't show now: no lane bridge tile is left in the world
+  (they became fords). The bridge kit's abutments are where it will be answered. Awaiting Majeric's look.
 - **Tool: tile views that wait for the fine ground and the sun at the spot** [won't do] [low priority] (2026-10-31):
   wait-sun reads the ship, parked at the elevator, so far spots came out at night; TileViews.Sun(i) reads the spot. A
   short tools script doing site, settled wait, sun, shots and walk (one exists in the agent's scratch folder) would
@@ -3225,6 +3329,11 @@ The home planet: the wild, the towns, the space elevator.
   hall, school and market hall; a hero at some quarter squares (a fountain, a market hall); the tram loop joining the
   squares; quarters given their jobs (makers, learning, market, harbour); then the other provinces' cities and the
   town and village plans.
+- **Lanes running under a viaduct's line move a few metres off it** [won't do] [low priority] (2026-11-05): From the
+  trains session (2026-11-05): ten viaduct piers in cells 7884, 8028, 8439, 12934 and 13167 still stand on a lane,
+  where a viaduct runs along the lane and leaving them out would span too far (RailPierCheck, Heliopause > World >
+  Check Viaduct Piers). If the lane routing (WorldLanes) kept a lane a few metres off a viaduct it runs along, the
+  piers could stand. Landscape's to do; tell the trains session when it lands so it recounts.
 
 ### Fair Weather
 
@@ -7457,8 +7566,9 @@ The home planet: the wild, the towns, the space elevator.
     open and rusted, the telescope mount inside (Majeric, 2026-10-08: more kinds of ruins)
   - **idea-ruin-minehead. Ruins: a mine head** (2026-10-08): A headframe over a shaft, spoil heaps going green, rails
     and a collapsed winding house (Majeric, 2026-10-08: more kinds of ruins)
-  - **idea-ruin-terraces. Ruins: farm terraces** (2026-10-08): Stepped terrace walls round a hillside, broken here and
-    there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-terraces. Ruins: farm terraces** [won't do] (2026-10-08): Stepped terrace walls round a hillside,
+    broken here and there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins) Majeric (2026-11-05):
+    closed. No land terraces (2026-11-04); only paddy and tea terraces stay.
   - **td-ha-ruin-castle. Wrenscar Castle: a ruined castle on a crag** [checked] (Majeric, 2026-10-08): Majeric
     (2026-10-08): "Can I get 3 traditional ruins: a castle, a pyramid and a temple high up in the mountains like a
     Tibetan temple." On the steepest-sided hilltop found (62 m above the sea, falling 43 m on average within 100 m on

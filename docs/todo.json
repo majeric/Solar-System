@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-04",
+  "updated": "2026-11-05",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -164,10 +164,16 @@
         {
           "id": "1",
           "title": "Fair Weather: finishing phase 2",
-          "status": "todo",
+          "status": "wontdo",
           "project": "fair-weather",
-          "updated": "2026-10-03",
+          "updated": "2026-11-05",
           "body": "(the solarpunk pass; plan in docs/fair-weather/procedural-plan.md). Done so far: the building kit, plants on buildings, bounce light, paths not roads, transitions, landmarks, furniture, the machine beneath, kiosks and canopies, skylight on the terrain, planted rims on domes and depots, validation. Left:",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
+            }
+          ],
           "files": [
             "docs/fair-weather/procedural-plan.md"
           ],
@@ -175,8 +181,8 @@
             {
               "id": "1d",
               "title": "Validation follow-ups",
-              "status": "todo",
-              "updated": "2026-09-29",
+              "status": "wontdo",
+              "updated": "2026-11-05",
               "body": "(validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails, need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better).",
               "notes": [
                 {
@@ -186,6 +192,10 @@
                 {
                   "date": "2026-09-29",
                   "text": "Plots (2026-09-29): the 1,107 were mostly search attempts (villas tried every 6 m along streets, hangars at up to 36 spots per pad), each counted as a failure even when the next spot fitted. Now only unmet demand counts: 128 (92 optional villas round close ends, 10 farmyards, 7 playgrounds, 5 civic halls, 5 pads with no hangar, 4 sports fields). Left for 1d: stairs for Holly Edge, the two short cut-off ways, and room for the 5 hangars and the farmyards."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
                 }
               ]
             },
@@ -205,8 +215,8 @@
             {
               "id": "1g",
               "title": "Interiors and access",
-              "status": "todo",
-              "updated": "2026-09-29",
+              "status": "wontdo",
+              "updated": "2026-11-05",
               "body": "(next step 4): lobbies behind the doors, stairs and lifts from the station platforms, landings where the skywalks enter the towers.",
               "notes": [
                 {
@@ -216,6 +226,10 @@
                 {
                   "date": "2026-09-29",
                   "text": "Landings done (2026-09-29): each skywalk link bridge now ends on a 4.6 m wide, 2.4 m deep landing in front of the tower's door, railed in glass. Left: lifts."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
                 }
               ]
             }
@@ -439,10 +453,10 @@
             {
               "id": "td-fw-generator",
               "title": "Fair Weather: the generator (8 nodes) as graphs",
-              "status": "todo",
+              "status": "wontdo",
               "requestedBy": "Majeric",
               "date": "2026-10-01",
-              "updated": "2026-10-22",
+              "updated": "2026-11-05",
               "body": "Editor/Generation (GenGraph): LandUse, Terrain, Network (transit, streets, paths, skywalks), Parcel (places, cities, suburbs, country), Building, Ecology (with PrototypeBaker), Prop, Validation. About 80 s per run; 96 chunks, 2 m cells. Must regenerate byte for byte (shared random stream order inside a node; new work in new layers). Large: the Garden City and Plots examples are a start.",
               "notes": [
                 {
@@ -456,32 +470,57 @@
                 {
                   "date": "2026-10-22",
                   "text": "2026-10-22: the byte-identical rule is retired (Majeric: 'The only thing I care about preserving on fair weather is the river down the middle with the train'). The generator now works in a GroundSpace chart with two grounds, the ring and a planet patch, and nothing reads a static 'current space' - see one-generator. A full regeneration from Macro.LandUse after the refactor came out byte for byte the same anyway, bar two props whose height printed one digit differently and the usual stamps and validation date."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
                 }
               ]
             },
             {
               "id": "td-fw-runtime",
               "title": "Fair Weather: runtime builders from baked graph output",
-              "status": "idea",
+              "status": "wontdo",
               "requestedBy": "Majeric",
               "date": "2026-10-01",
-              "body": "FairWeatherTerrain (chunk meshes, 4-level LODGroup, MeshCollider, FairWeather/Terrain shader), FairWeatherPaths (swept decks, no collider), FairWeatherStructures (monorail, stations, bridges, skywalks, pads with convex wedge solids, ChunkLod past 1 km), FairWeatherTown (TownGrammar buildings and props, merged per chunk; also sets the structure shader's night and sun globals; RegionAt for the HUD). Helpers MeshKit, ChunkLod, TownGrammar*."
+              "updated": "2026-11-05",
+              "body": "FairWeatherTerrain (chunk meshes, 4-level LODGroup, MeshCollider, FairWeather/Terrain shader), FairWeatherPaths (swept decks, no collider), FairWeatherStructures (monorail, stations, bridges, skywalks, pads with convex wedge solids, ChunkLod past 1 km), FairWeatherTown (TownGrammar buildings and props, merged per chunk; also sets the structure shader's night and sun globals; RegionAt for the HUD). Helpers MeshKit, ChunkLod, TownGrammar*.",
+              "notes": [
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
+                }
+              ]
             },
             {
               "id": "td-fw-instances",
               "title": "Fair Weather: trees and undergrowth",
-              "status": "idea",
+              "status": "wontdo",
               "requestedBy": "Majeric",
               "date": "2026-10-01",
-              "body": "FairWeatherInstances draws trees.bytes and undergrowth.bytes (per chunk, prototype indices) by GPU instancing: near within 320 m, stand-ins beyond, HLOD canopy per far chunk, none past 3.4 km, shadows within 160 m, trunk capsules within 110 m. Needs td-gpu-instances and td-prototype-library."
+              "updated": "2026-11-05",
+              "body": "FairWeatherInstances draws trees.bytes and undergrowth.bytes (per chunk, prototype indices) by GPU instancing: near within 320 m, stand-ins beyond, HLOD canopy per far chunk, none past 3.4 km, shadows within 160 m, trunk capsules within 110 m. Needs td-gpu-instances and td-prototype-library.",
+              "notes": [
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
+                }
+              ]
             },
             {
               "id": "td-fw-lamps",
               "title": "Fair Weather: street lamps",
-              "status": "idea",
+              "status": "wontdo",
               "requestedBy": "Majeric",
               "date": "2026-10-01",
-              "body": "StreetLamps.cs: 192 lamps on both canal banks 46 m out, StreetLamp.fbx, capsule colliders, photocells, real Lights within 700 m and glow quads beyond (LampGlow.shader). Separate from the generator's emissive prop lamps; Editor/FairWeatherGardens.cs hard-codes the 46 m."
+              "updated": "2026-11-05",
+              "body": "StreetLamps.cs: 192 lamps on both canal banks 46 m out, StreetLamp.fbx, capsule colliders, photocells, real Lights within 700 m and glow quads beyond (LampGlow.shader). Separate from the generator's emissive prop lamps; Editor/FairWeatherGardens.cs hard-codes the 46 m.",
+              "notes": [
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
+                }
+              ]
             },
             {
               "id": "td-ha-landuse",
@@ -542,10 +581,17 @@
             {
               "id": "td-ha-pilot-town",
               "title": "Humble Abode: PilotTown",
-              "status": "idea",
+              "status": "wontdo",
               "requestedBy": "Majeric",
               "date": "2026-10-01",
-              "body": "PilotTown, PatchFrame, PatchGround: the hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read back onto a 2 m grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites humble-abode-town and the ladder test use it; SettlementStreamer waits for it. Known hitch when cutting the hole."
+              "updated": "2026-11-05",
+              "body": "PilotTown, PatchFrame, PatchGround: the hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read back onto a 2 m grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites humble-abode-town and the ladder test use it; SettlementStreamer waits for it. Known hitch when cutting the hole.",
+              "notes": [
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
+                }
+              ]
             },
             {
               "id": "td-ha-landmarks",
@@ -566,15 +612,19 @@
             {
               "id": "td-elevator-base",
               "title": "Space elevator base and site",
-              "status": "idea",
+              "status": "wontdo",
               "requestedBy": "Majeric",
               "date": "2026-10-01",
-              "updated": "2026-10-01",
+              "updated": "2026-11-05",
               "body": "SpaceElevator.FindSite (72 equator rays, highest flat dry land) and its code-built base, ramp, stations and ribbon with mesh and box colliders and triggers. Read by WildScatter's clearing, PilotTown, LandingPads, TestSites elevator-base and elevator-dock, and PhysicsTests (Dock colliders by name). Port last, if at all.",
               "notes": [
                 {
                   "date": "2026-10-01",
                   "text": "Priority pass with Majeric (2026-10-01): kept for later."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed as stale. It describes work from before the 2026-10-22 world-builder reset; what is still live is in docs/settlement-plan.html, docs/cell-design-plan.html or docs/shared-builder-plan.md."
                 }
               ]
             },
@@ -1293,9 +1343,9 @@
             {
               "id": "world-builder-plan-central-station",
               "title": "Plan: Central Station sits inside the space elevator's base",
-              "status": "bug",
+              "status": "fixed",
               "date": "2026-10-24",
-              "updated": "2026-11-01",
+              "updated": "2026-11-05",
               "body": "Line 1 and 9 start at Teakside's station cell, inside the elevator base building; the train stands inside it and the clearance sweep hits Space Elevator/Base Station at 65-70 m. Move the station off the base (the paths builder's 58 m offset isn't reaching the plot) or run the line past it.",
               "notes": [
                 {
@@ -1309,6 +1359,10 @@
                 {
                   "date": "2026-11-01",
                   "text": "Baked 2026-11-01: meeting 72.0 m from the elevator's axis, line 66.4 m at its nearest (was 56.6), so a 4.5 m half-width deck clears the 60 m step by about 1.9 m; level 186.83. Awaiting Majeric's look."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "Moved and baked 2026-11-01; awaiting Majeric's look."
                 }
               ]
             },
@@ -2315,6 +2369,36 @@
               "status": "look",
               "date": "2026-11-04",
               "body": "Humble Abode in daylight, Saltmere's city 8 (cell 6776 for the sky towers, the quarter squares 6865, 6454, 6975, 7441 for pebble towers, terrace steps and town house pairs). Walk up to a tower and look up at the joints between tiers: each tier should stand on a thin floor ledge with no gaps, no flicker, no glass running into the tier above, one band of glass a face. Terrace steps are now stacked back with planted terraces; the town house pair is one building with two doors. Awaiting Majeric's look."
+            },
+            {
+              "id": "test-path-looks-tiles",
+              "title": "Path looks and join tiles in every province",
+              "status": "look",
+              "date": "2026-11-04",
+              "updated": "2026-11-05",
+              "body": "Humble Abode in daylight. Jump with F7 to: a lane Y junction (cell 1033), a lane T (cell 4802), a lane ford (cells 2269, 6706, 8952; 2269 was a lane bridge tile until 2026-11-05), a dead end (cell 986); and Saltmere's city 8 (cell 6776) for its streets paved with a limestone kerb and its park paths in gravel (cells 7153, 7242). Look for: the tile's plate and verges the same colours as the lanes meeting it (no white kerbs now), the lanes running into the sockets with no gap or step, the street's kerb band the same on the strips; at a ford, the lane ramping down the banks to a stone causeway just under the water, a white post at each end. Awaiting Majeric's look.",
+              "notes": [
+                {
+                  "date": "2026-11-05",
+                  "text": "2026-11-05: lane fords added: F7 to cell 2269 (Wintermarch) and cell 1060's neighbours. Look for the lane ramping down the banks to a stone causeway just under the water, a white post at each end, no step where the lane meets the ramp. Awaiting Majeric's look."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "Correction: the fords are in cells 2269, 6706 and 8952 (not by cell 1060)."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "2026-11-05: town junctions now take tiles in their ways' looks, the plots cut back round them (Majeric's A). F7 to pilot town 28 (cell 3815), city 8 (cell 7242) and town 0 (cell 10568, Carrowmoor granite kerb). Look for: the streets easing onto the tile with no gap or step, the kerb running round its corners, no plot, hedge or house on the tile or the bend into it. Awaiting Majeric's look."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "2026-11-05: river walks and woodland paths. F7 to town 27 (cell 9915) and town 0 (cell 10191) for stone-flag walks along both banks meeting the streets; to a hazel coppice (cell 3301) for a bare-earth path down its ride, no tree on it. Look for the walk's bends in its own flags, and the woodland path drawn on the ground with no gap or float. Awaiting Majeric's look."
+                },
+                {
+                  "date": "2026-11-05",
+                  "text": "2026-11-05: kerbs and edges. F7 to pilot town 28 (cell 3815) and Carrowmoor town 0 (cell 10568). Look for: the street's kerb one colour and material from strip through the ease onto the tile and round every patch corner; no square street ends without a kerb; at Carrowmoor the street crossing the stream on a bridge, the river walk meeting it at one junction on each bank. Known: the ground steps where the walk's bank meets the bridge approach. Awaiting Majeric's look."
+                }
+              ]
             }
           ]
         },
@@ -2808,6 +2892,22 @@
                   "text": "Majeric (2026-11-04): verified ('mark all the current look items as verified')."
                 }
               ]
+            },
+            {
+              "id": "test-rail-river-crossings",
+              "title": "Rail and river crossings: culverts, bridges, troughs",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-05",
+              "body": "In play on Humble Abode, F7 to each and look from the bank and from the train. Culvert (stream of 5 m or less, line on a bank over it): cell 3238 or 8457 (8457 is under a station's platform). Look for a white concrete headwall at each face of the bank with the stream's opening in it, the water running up to and into it, wing walls along the channel, and no bank burying the stream. Low culvert, held by its station: cell 9449. Bridge (wider river): cells 9682, 8313 or 7653: the deck clear of the water, with the river's banks untouched under it. Trough (stream over the line in a cutting): cells 3644 or 10932: a concrete channel across the cutting with water in it, and a train passing under clear. Lines rose by up to 12.8 m near crossings and 8 nodes were raised a few metres, so also ride a line near one (for example from cell 3238) and look for odd banks or steps. About 4 minutes. Awaiting Majeric's look."
+            },
+            {
+              "id": "test-viaduct-piers",
+              "title": "Viaduct piers clear of lanes and paths",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-05",
+              "body": "In play on Humble Abode, F7 to cell 1795 (a pier moved 5 m along the line off a lane), 2028 (a pier left out over a lane's junction, a longer span there), 1740 or 3673, and look under the viaducts from the lane. Look for no pier standing on a lane, street, path, tile or in a river, piers that moved still under the deck, and no span that looks too long. Known left: cells 7884, 8028, 8439, 12934, 13167, where a viaduct runs along a lane. About 3 minutes. Awaiting Majeric's look."
             }
           ]
         },
@@ -3066,11 +3166,11 @@
         {
           "id": "90",
           "title": "Farm buildings by province: place them in the farm cells",
-          "status": "now",
+          "status": "look",
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-02",
-          "updated": "2026-11-03",
+          "updated": "2026-11-05",
           "body": "Fifteen farm buildings exist as graphs, by province and role (Heliopause.GeometryNodes.FarmForms.Of). Landscaping places them in farming cells, passing the cell's climate as Warmth and Wetness. Built 2026-11-02, not yet placed.",
           "notes": [
             {
@@ -3084,6 +3184,10 @@
             {
               "date": "2026-11-03",
               "text": "2026-11-04 (3f68065): rolled out to all 652 Fields cells of Humble Abode (345 with a farmstead) and the ring's 74 Gardens cells (20 farmsteads); rows kept off lakes, rivers, railways and crossings, greenhouses kept off them too. Awaiting Majeric's look."
+            },
+            {
+              "date": "2026-11-05",
+              "text": "Rolled out 2026-11-04 (3f68065): 652 Fields cells and 74 on the ring; awaiting Majeric's look."
             }
           ]
         },
@@ -3454,6 +3558,33 @@
               "text": "Majeric (2026-11-04): paddy and tea terraces stay (the ring's Rice and Tea exhibits, the paddy terrace graph); only farm and settlement terraces go."
             }
           ]
+        },
+        {
+          "id": "city-blocks-frontages",
+          "title": "City blocks and frontages, not buildings alone in plots",
+          "status": "todo",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-05",
+          "body": "Majeric (2026-11-05), from a review of what makes a city: buildings relate to the streets and to one another: building lines facing the street, corner buildings, courtyards, backs to backs, gaps and interior spaces, instead of a building standing alone in each plot (the Saltmere pilot read as patches of buildings on grass). City 8 and the pilot towns first, through TownPlanner and CityPlanner; keep the green share and the post-scarcity layout of docs/settlement-plan.html."
+        },
+        {
+          "id": "settlement-joins-audit",
+          "title": "Settlement joins: doors to paths, no slivers, bridges to approaches, deliberate quarter edges",
+          "status": "todo",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-05",
+          "body": "Majeric (2026-11-05): the joins between systems give a generator away. Check and fix: every entrance connects to a path or street; neighbouring plots meet without slivers, holes or overlaps; ways and buildings handle slopes the same way (no terraces: Majeric 2026-11-04); bridges and fords meet their approaches; parks and squares have edges and ways in; edges between quarters change on purpose. A count from the plan first, then fixes."
+        },
+        {
+          "id": "building-purpose-cues",
+          "title": "Buildings say what they are for; quarters have their own character",
+          "status": "todo",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-05",
+          "body": "Majeric (2026-11-05): shop, workshop and home told apart at street level by simple cues: a contrasting ground floor, an awning, a recessed or wide door, signs. Each quarter differs in density, setbacks, building proportions and planting, so you know where you are without a map. Built signs of use only (awnings, balconies, benches, gardens), no clutter, people or vehicles (Majeric 2026-10-22: clean, pristine, empty)."
         }
       ]
     },
@@ -3556,11 +3687,17 @@
         {
           "id": "bug-some-town-suburbs-skipped-for",
           "title": "Some town suburbs skipped for lack of room",
-          "status": "bug",
+          "status": "wontdo",
           "project": "humble-abode",
           "date": "2026-09-30",
-          "updated": "2026-10-03",
-          "body": "SettlementStreamer: a patch's hole plus its 50 m edge band mustn't overlap another's, so a few suburbs whose sites crowd the centre get no patch (Junipersound 998, Larkstrand 920 and 776, Tansyport 421, Osierport 1556; see each Settlement.Report). Fix: shift the patch centre away from its neighbours, or merge neighbouring built regions into one patch."
+          "updated": "2026-11-05",
+          "body": "SettlementStreamer: a patch's hole plus its 50 m edge band mustn't overlap another's, so a few suburbs whose sites crowd the centre get no patch (Junipersound 998, Larkstrand 920 and 776, Tansyport 421, Osierport 1556; see each Settlement.Report). Fix: shift the patch centre away from its neighbours, or merge neighbouring built regions into one patch.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by the layout (docs/settlement-plan.html)."
+            }
+          ]
         },
         {
           "id": "bug-settlement-garden-trees-can-touch",
@@ -3568,8 +3705,14 @@
           "status": "bug",
           "project": "humble-abode",
           "date": "2026-09-30",
-          "updated": "2026-10-03",
-          "body": "SettlementBuild.Garden places fruit trees behind a house within its lot, but a crown (or at Larkstrand a trunk) can reach into the next building. Keep trees a crown's radius from every footprint."
+          "updated": "2026-11-05",
+          "body": "SettlementBuild.Garden places fruit trees behind a house within its lot, but a crown (or at Larkstrand a trunk) can reach into the next building. Keep trees a crown's radius from every footprint.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Re-aimed (2026-11-05): the old SettlementBuild is gone; the rule (trees a crown's width from every building) now belongs to the layout's planting (PlantPalette). In docs/settlement-plan.html."
+            }
+          ]
         },
         {
           "id": "bug-city-squares-cut-deep-steps",
@@ -3577,17 +3720,29 @@
           "status": "bug",
           "project": "humble-abode",
           "date": "2026-09-30",
-          "updated": "2026-10-03",
-          "body": "SettlementLayout.Grid levels a city's whole square (68 x 52 m in a core) to one height, so on sloping ground (Sorrelcombe's core, 14 degrees) it leaves a cut face several metres high on one side and a bank on the other; a smaller brown cut shows beside the needle in Ambersound and Orielholm too. Terrace the square in steps, shrink it on slopes, or put it on the flattest part of the patch."
+          "updated": "2026-11-05",
+          "body": "SettlementLayout.Grid levels a city's whole square (68 x 52 m in a core) to one height, so on sloping ground (Sorrelcombe's core, 14 degrees) it leaves a cut face several metres high on one side and a bank on the other; a smaller brown cut shows beside the needle in Ambersound and Orielholm too. Terrace the square in steps, shrink it on slopes, or put it on the flattest part of the patch.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Re-aimed (2026-11-05): the old generator's grid is gone; the rule now belongs to the layout's squares: shrink the square or take the flattest ground, never cut steps (no land terraces). In docs/settlement-plan.html, 'Also on the to-do list'."
+            }
+          ]
         },
         {
           "id": "bug-cities-lose-some-districts-and",
           "title": "Cities lose some districts and parks for lack of room",
-          "status": "bug",
+          "status": "wontdo",
           "project": "humble-abode",
           "date": "2026-09-30",
-          "updated": "2026-10-03",
-          "body": "Settlement.PlanPatches: Ambersound builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of neighbouring regions (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and districts into fewer, bigger patches would fix it."
+          "updated": "2026-11-05",
+          "body": "Settlement.PlanPatches: Ambersound builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of neighbouring regions (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and districts into fewer, bigger patches would fix it.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by the layout (docs/settlement-plan.html)."
+            }
+          ]
         },
         {
           "id": "bug-planets-collider-coarse",
@@ -3726,10 +3881,17 @@
         {
           "id": "bug-first-settlements-hole-cut-hitches",
           "title": "First settlement's hole cut hitches 36-89 ms",
-          "status": "bug",
+          "status": "wontdo",
           "project": "humble-abode",
           "date": "2026-10-08",
-          "body": "2026-10-08: the first settlement built after play starts reports its worst main-thread step at 'holes' (TerrainHoles.AddRange + SyncTransforms): 89, 39, 36 ms in three runs; later settlements 5-14 ms. Probably a first-use cost in the planet's hole cut."
+          "updated": "2026-11-05",
+          "body": "2026-10-08: the first settlement built after play starts reports its worst main-thread step at 'holes' (TerrainHoles.AddRange + SyncTransforms): 89, 39, 36 ms in three runs; later settlements 5-14 ms. Probably a first-use cost in the planet's hole cut.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by the layout (docs/settlement-plan.html)."
+            }
+          ]
         },
         {
           "id": "bug-settlements-over-the-triangle-budget",
@@ -3808,11 +3970,18 @@
         {
           "id": "gingerfalls-houses-float-cliff",
           "title": "Gingerfalls houses stand 28-57 m above the ground at its cliff edge",
-          "status": "bug",
+          "status": "wontdo",
           "project": "humble-abode",
           "requestedBy": "agent",
           "date": "2026-10-25",
-          "body": "Found 2026-10-25 measuring floaters: Stilted Saddle House 9 and 10 and Pavilion 1 in Gingerfalls have their lowest point 28 to 57 m above the height field (GroundEdits.Sample). Not the pose bug: settlements place from the height field. Likely plots on a cliff edge where the plot's mean level is far above the ground at its corners."
+          "updated": "2026-11-05",
+          "body": "Found 2026-10-25 measuring floaters: Stilted Saddle House 9 and 10 and Pavilion 1 in Gingerfalls have their lowest point 28 to 57 m above the height field (GroundEdits.Sample). Not the pose bug: settlements place from the height field. Likely plots on a cliff edge where the plot's mean level is far above the ground at its corners.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by the layout (docs/settlement-plan.html)."
+            }
+          ]
         },
         {
           "id": "lake-basin-gash",
@@ -3834,16 +4003,20 @@
         {
           "id": "kingfisherthwaite-platform",
           "title": "Kingfisherthwaite's platform below ground after the junction fix",
-          "status": "bug",
+          "status": "wontdo",
           "project": "humble-abode",
           "requestedBy": "agent",
           "date": "2026-10-25",
-          "updated": "2026-11-01",
+          "updated": "2026-11-05",
           "body": "2026-10-25: Line 21 runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner, RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river viaducts used to hide.",
           "notes": [
             {
               "date": "2026-11-01",
               "text": "Overnight 2026-11-01: this bug's code no longer runs. The name survives only in a comment in World/Plan/RailCorridorBuilder.cs; the game's railway is LayoutRailway, read from the layout's corridors. Measured on today's bake: no surface rail point has ground over 0.3 m above the rails, at any station either. What survives of it is rail-deep-cuttings: 12 of 42 stations have natural ground over 10 m above the rail within 70 m, worst 72 m at (4614, -3834, 82), a station on a slope of about 45 degrees. Suggest closing this one in favour of that."
+            },
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by the layout (docs/settlement-plan.html)."
             }
           ]
         },
@@ -4171,11 +4344,18 @@
         {
           "id": "bug-tansyport-pad-test-stale",
           "title": "'Land on Tansyport Pad' is skipped: the old settlements are off",
-          "status": "bug",
+          "status": "wontdo",
           "priority": "low",
           "project": "tools",
           "date": "2026-10-30",
-          "body": "2026-10-30: the test can't run: OldSystems.Settlements is false, so SettlementStreamer is never made and no pads are planned. It now reports SKIP. Move it to a plan settlement's pad when those have them, or remove it."
+          "updated": "2026-11-05",
+          "body": "2026-10-30: the test can't run: OldSystems.Settlements is false, so SettlementStreamer is never made and no pads are planned. It now reports SKIP. Move it to a plan settlement's pad when those have them, or remove it.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "Majeric (2026-11-05): closed as stale. It concerns the old settlement generator, retired with the 2026-10-22 world-builder reset and switched off; settlements are now built by the layout (docs/settlement-plan.html)."
+            }
+          ]
         },
         {
           "id": "bug-duplicate-station-lights",
@@ -4340,10 +4520,21 @@
         {
           "id": "bug-join-tile-a-metre-gap",
           "title": "Join tile: a metre gap between lanes and the T at Temp spot t-junction-20-1 (cell 2804, level 516 m, snow)",
-          "status": "bug",
+          "status": "look",
           "project": "humble-abode",
           "date": "2026-10-31",
-          "body": "Step 2 fixes, 2026-10-31: all three sockets show ground between the lane's end and the plate on this high snowy T; another T 20 (cell 6192) and the T 40 join clean, and the plans' sockets match within 2 mm, so it isn't the plan. Not found: try reading the lane's drawn height at the socket."
+          "updated": "2026-11-05",
+          "body": "Step 2 fixes, 2026-10-31: all three sockets show ground between the lane's end and the plate on this high snowy T; another T 20 (cell 6192) and the T 40 join clean, and the plans' sockets match within 2 mm, so it isn't the plan. Not found: try reading the lane's drawn height at the socket.",
+          "notes": [
+            {
+              "date": "2026-11-05",
+              "text": "2026-11-05: cell 2804's T is gone after the later re-plans. The highest T now (cell 9020, Appleforth, 503 m), rebuilt in edit mode from the baked plan, the ground's edits and seats, joins cleanly: no ground between lane and plate. So the plan and seats are right, and what's left is how the ground is drawn in play. Likely: the ground mesh, straight between its points, pokes above a strip where the tile's seat bends sharply on steep high ground. Needs a look in play (F7 to cell 9020); not fixed."
+            },
+            {
+              "date": "2026-11-05",
+              "text": "Can't show now: the T at cell 2804 was re-planned away, and the highest T now (cell 9020) joins cleanly in edit mode. Awaiting Majeric's look in play."
+            }
+          ]
         },
         {
           "id": "rail-lake-over-track",
@@ -4649,6 +4840,15 @@
           "project": "humble-abode",
           "date": "2026-11-03",
           "body": "Found 2026-11-04 by fair-weather, rebaking the ring after the crag fix: FarmPlanner.HeightsFor keeps each body's Heights.bytes in a static dictionary (Grounds) for the editor session. Anything that loaded it before a heights rebake (LayoutGround.Read through Heroes.Pads, or a cell plan bake) goes on reading the old heights, so hero and yard pads came out at the old summit's level (a pad 41 m over the new ground) until the cache was cleared by reflection and places and cell plans were rebaked. In play it starts empty, so the game is right. Fix: drop the cache when WorldHeightsBaker.BakeAndSave writes a body's heights, or key it by the file's write time."
+        },
+        {
+          "id": "bug-cityplanners-cache-misses-a-plot",
+          "title": "CityPlanner's cache misses a plot that changes shape",
+          "status": "bug",
+          "priority": "low",
+          "project": "humble-abode",
+          "date": "2026-11-05",
+          "body": "CityPlanner.Known stamps a cell's buildings by its plots' and paths' counts only (plots * 1009 + paths), so within one editor session a bake that changes plot shapes but not their number (the town tiles' corner splay, 2026-11-05) gives the old buildings until a domain reload. It made a before-and-after count of city 8 read 183 and 183 instead of 183 and 179, and one plan checksum differ in 14 of city 8's cells. Fix: stamp with the plots' corners too (or clear Known when the pack is rewritten)."
         }
       ]
     },
@@ -5485,16 +5685,24 @@
         {
           "id": "join-tiles-thin-dark-streak",
           "title": "Join tiles: thin dark streak at a bridge's deck end at low sun",
-          "status": "bug",
+          "status": "look",
           "priority": "low",
           "project": "humble-abode",
           "date": "2026-10-31",
-          "updated": "2026-11-02",
+          "updated": "2026-11-05",
           "body": "After the longer blends, a lane bridge's seat still stops in 1 m at the deck's end (Abutment), so a short steep bank shows dark beside the abutment when the sun is low (lane bridge at cell 9449). Much smaller than the old blobs.",
           "notes": [
             {
               "date": "2026-11-02",
               "text": "reopened 2026-11-02 at Majeric's word: closed by an agent without their say"
+            },
+            {
+              "date": "2026-11-05",
+              "text": "2026-11-05: no lane bridge tile is left in the world (the 4 became fords, TileKit.Ford), so the streak has nowhere to show. When one is placed again, give its deck end an abutment face of stone over the short bank, as a real bridge's abutment wall, rather than lengthening the seat's blend into the channel. Not fixed."
+            },
+            {
+              "date": "2026-11-05",
+              "text": "Can't show now: no lane bridge tile is left in the world (they became fords). The bridge kit's abutments are where it will be answered. Awaiting Majeric's look."
             }
           ]
         },
@@ -5648,6 +5856,15 @@
           "project": "humble-abode",
           "date": "2026-11-04",
           "body": "Next pieces for the city laid out by role (CityRoles, CityPlanner), after Majeric's look at city 8: skybridges between the sky towers (Majeric's pictures 01, 35); quays and canal edges along a water wedge (Saltmere's path plan); the civic square's hall, school and market hall; a hero at some quarter squares (a fountain, a market hall); the tram loop joining the squares; quarters given their jobs (makers, learning, market, harbour); then the other provinces' cities and the town and village plans."
+        },
+        {
+          "id": "lanes-running-under-a-viaducts",
+          "title": "Lanes running under a viaduct's line move a few metres off it",
+          "status": "wontdo",
+          "priority": "low",
+          "project": "humble-abode",
+          "date": "2026-11-05",
+          "body": "From the trains session (2026-11-05): ten viaduct piers in cells 7884, 8028, 8439, 12934 and 13167 still stand on a lane, where a viaduct runs along the lane and leaving them out would span too far (RailPierCheck, Heliopause > World > Check Viaduct Piers). If the lane routing (WorldLanes) kept a lane a few metres off a viaduct it runs along, the piers could stand. Landscape's to do; tell the trains session when it lands so it recounts."
         }
       ]
     },
@@ -7895,9 +8112,16 @@
             {
               "id": "idea-ruin-terraces",
               "title": "Ruins: farm terraces",
-              "status": "idea",
+              "status": "wontdo",
               "date": "2026-10-08",
-              "body": "Stepped terrace walls round a hillside, broken here and there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins)"
+              "updated": "2026-11-05",
+              "body": "Stepped terrace walls round a hillside, broken here and there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins)",
+              "notes": [
+                {
+                  "date": "2026-11-05",
+                  "text": "Majeric (2026-11-05): closed. No land terraces (2026-11-04); only paddy and tea terraces stay."
+                }
+              ]
             },
             {
               "id": "td-ha-ruin-castle",
