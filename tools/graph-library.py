@@ -330,6 +330,15 @@ def in_use(rules, reference):
             for p in hinted or candidates:
                 mark(p, f'named in {name} ("{literal}")')
 
+    # Loaders that build a graph's name at run time (format strings, enums), listed in the rules
+    by_rel_all = {os.path.relpath(p, GRAPHS).replace("\\", "/")[:-len(".asset")].lower(): p for p in files if p.startswith(GRAPHS)}
+    for loader in usage.get("loadedByCode", []):
+        for rel in loader["paths"]:
+            if rel.lower() in by_rel_all:
+                mark(by_rel_all[rel.lower()], "loaded by " + loader["by"])
+            else:
+                print(f"rules: loadedByCode names a graph that isn't there: {rel}")
+
     # 3. Graphs inside graphs
     # Reference graphs (the Landscape scene, the examples) place nothing in the game, so what they hold isn't followed
     def is_reference(path):

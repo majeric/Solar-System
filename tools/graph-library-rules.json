@@ -200,7 +200,7 @@
     "future": []
   },
   "usage": {
-    "_about": "How tools/graph-library.py finds what the game places: see in_use() in the script. ignoreCodeFiles: runtime files whose names don't place anything (KitCatalogue and WorldGraphs belong to the retired world builder: nothing live calls WorldGraphs.Find). ignoreCodePatterns: Geometry Nodes node classes, whose string literals are parameter names (\"Roof\", \"Terrace\"), not graphs.",
+    "_about": "How tools/graph-library.py finds what the game places: see in_use() in the script. ignoreCodeFiles: runtime files whose names don't place anything (KitCatalogue and WorldGraphs belong to the retired world builder: nothing live calls WorldGraphs.Find). ignoreCodePatterns: Geometry Nodes node classes, whose string literals are parameter names (\"Roof\", \"Terrace\"), not graphs. loadedByCode: graphs a loader names by building the name at run time (a format string or an enum), which the scan can't read: each entry's paths are in use, for the reason given. Add a line when a loader like that is written.",
     "skipAssetFolders": [
       "Retired",
       "Library"
@@ -211,6 +211,17 @@
     ],
     "ignoreCodePatterns": [
       "*Node.cs"
+    ],
+    "loadedByCode": [
+      {
+        "paths": [
+          "world/rail/rail turnout 190 left",
+          "world/rail/rail turnout 190 right",
+          "world/rail/rail turnout 300 left",
+          "world/rail/rail turnout 300 right"
+        ],
+        "by": "LayoutEdges.TurnoutName: $\"World/Rail/Rail Turnout {190|300} {Left|Right}\""
+      }
     ]
   },
   "kindsSkip": [

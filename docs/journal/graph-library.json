@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-06 14:32",
+ "updated": "2026-11-06 14:37",
  "entries": [
   {
    "rel": "Boundaries/Field Gate",
@@ -397,7 +397,7 @@
    "manifold": "yes",
    "renderSeconds": 0.029,
    "status": "in use",
-   "why": "used inside Buildings/Civic/Observatory",
+   "why": "used inside Buildings/Civic/Pavilion",
    "place": false
   },
   {
@@ -3492,7 +3492,7 @@
    "manifold": "yes",
    "renderSeconds": 0.027,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Solar Flower Hub\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -3546,7 +3546,7 @@
    "manifold": "yes",
    "renderSeconds": 0.027,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Solar Flower Stem\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -3599,7 +3599,7 @@
    "error": null,
    "renderSeconds": 0.029,
    "status": "in use",
-   "why": "named in AncientSites.cs (\"Standing Stones\")",
+   "why": "named in AncientSites.cs",
    "place": false
   },
   {
@@ -6166,7 +6166,7 @@
    "error": null,
    "renderSeconds": 0,
    "status": "in use",
-   "why": "used inside Trees/Palm",
+   "why": "used inside Trees/Beech",
    "place": false
   },
   {
@@ -6240,7 +6240,7 @@
    "error": null,
    "renderSeconds": 0.002,
    "status": "in use",
-   "why": "used inside Trees/Cypress",
+   "why": "used inside Trees/Beech",
    "place": false
   },
   {
@@ -6336,7 +6336,7 @@
    "error": null,
    "renderSeconds": 0,
    "status": "in use",
-   "why": "used inside Trees/Cypress",
+   "why": "used inside Trees/Beech",
    "place": false
   },
   {
@@ -10247,7 +10247,7 @@
    "manifold": "yes",
    "renderSeconds": 0.037,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Rail Hill Portal\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -10328,7 +10328,7 @@
    "manifold": "yes",
    "renderSeconds": 0.027,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Rail Pier\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -10355,7 +10355,7 @@
    "manifold": "yes",
    "renderSeconds": 0.028,
    "status": "in use",
-   "why": "named in LayoutEdges.cs",
+   "why": "named in LayoutEdges.cs (\"Rail Pier Head\")",
    "place": false
   },
   {
@@ -10436,7 +10436,7 @@
    "manifold": "yes",
    "renderSeconds": 0.1,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Rail Tall Pier\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -10544,8 +10544,8 @@
    "error": null,
    "manifold": "yes",
    "renderSeconds": 0.038,
-   "status": "future",
-   "why": "not placed; nothing replaces it",
+   "status": "in use",
+   "why": "loaded by LayoutEdges.TurnoutName: $\"World/Rail/Rail Turnout {190|300} {Left|Right}\"",
    "place": false
   },
   {
@@ -10571,8 +10571,8 @@
    "error": null,
    "manifold": "yes",
    "renderSeconds": 0.034,
-   "status": "future",
-   "why": "not placed; nothing replaces it",
+   "status": "in use",
+   "why": "loaded by LayoutEdges.TurnoutName: $\"World/Rail/Rail Turnout {190|300} {Left|Right}\"",
    "place": false
   },
   {
@@ -10598,8 +10598,8 @@
    "error": null,
    "manifold": "yes",
    "renderSeconds": 0.031,
-   "status": "future",
-   "why": "not placed; nothing replaces it",
+   "status": "in use",
+   "why": "loaded by LayoutEdges.TurnoutName: $\"World/Rail/Rail Turnout {190|300} {Left|Right}\"",
    "place": false
   },
   {
@@ -10625,8 +10625,8 @@
    "error": null,
    "manifold": "yes",
    "renderSeconds": 0.033,
-   "status": "future",
-   "why": "not placed; nothing replaces it",
+   "status": "in use",
+   "why": "loaded by LayoutEdges.TurnoutName: $\"World/Rail/Rail Turnout {190|300} {Left|Right}\"",
    "place": false
   },
   {
