@@ -226,6 +226,10 @@ Tower graphs.
 
 - **Kerr's seeding.** "Kerr's seeding model is totally the way to go with forests etc. it looks really good"
   (2026-10-01). Live.
+- **Planted trees are placed by design, not seeded** (Majeric, 2026-11-06): "in man-made setting trees are also
+  placed uniformly. Like in an orchard in rows or along a lane in a city or at a junction etc." Seeding is for woods and
+  wild ground; orchards in rows, avenues along lanes and streets, specimens at junctions and squares are laid out on
+  purpose. Live.
 - **Managed woods.** Tended edges, thinned stands, clear understorey, rides (2026-10-22). Live.
 - **Woods cross cells.** "Woods shouldn't be limited by cells. But it should be more organic" (2026-11-02,
   `woods-across-cells`). Live.
