@@ -1,58 +1,324 @@
 {
     "common": [
-        { "name": "Elevator base", "where": "elevator-base" },
-        { "name": "Fair Weather pad", "where": "fair-weather-pad" },
-        { "name": "Forest by the elevator", "where": "humble-abode-forest" },
-        { "name": "Ambersound", "where": "city-ambersound" },
-        { "name": "Orielholm", "where": "city-orielholm" },
-        { "name": "Sorrelcombe", "where": "city-sorrelcombe" },
-        { "name": "Tansyport", "where": "settlement-tansyport" },
-        { "name": "Ploverley", "where": "village-ploverley" },
-        { "name": "Quillcombe", "where": "village-quillcombe" },
-        { "name": "Thistlecombe", "where": "village-thistlecombe" },
-        { "name": "A station", "where": "world-station" },
-        { "name": "A farm by the rails", "where": "world-farm-rail" },
-        { "name": "A river mouth", "where": "world-river-mouth" },
-        { "name": "A tunnel mouth", "where": "world-tunnel-mouth" },
-        { "name": "A settlement's edge", "where": "world-settlement-edge" },
-        { "name": "A lake shore", "where": "world-lake-shore" },
-        { "name": "An ancient site", "where": "world-ancient" },
-        { "name": "Oak wood", "where": "wood-oak" },
-        { "name": "Beech wood", "where": "wood-beech" },
-        { "name": "Pine wood", "where": "wood-pine" },
-        { "name": "Birch wood", "where": "wood-birch" },
-        { "name": "Rainforest", "where": "wood-rainforest" },
-        { "name": "Mangrove", "where": "wood-mangrove" }
+        {
+            "name": "Elevator base",
+            "where": "elevator-base"
+        },
+        {
+            "name": "Fair Weather pad",
+            "where": "fair-weather-pad"
+        },
+        {
+            "name": "Forest by the elevator",
+            "where": "humble-abode-forest"
+        },
+        {
+            "name": "Ambersound",
+            "where": "city-ambersound"
+        },
+        {
+            "name": "Orielholm",
+            "where": "city-orielholm"
+        },
+        {
+            "name": "Sorrelcombe",
+            "where": "city-sorrelcombe"
+        },
+        {
+            "name": "Tansyport",
+            "where": "settlement-tansyport"
+        },
+        {
+            "name": "Ploverley",
+            "where": "village-ploverley"
+        },
+        {
+            "name": "Quillcombe",
+            "where": "village-quillcombe"
+        },
+        {
+            "name": "Thistlecombe",
+            "where": "village-thistlecombe"
+        },
+        {
+            "name": "A station",
+            "where": "6713"
+        },
+        {
+            "name": "A tunnel mouth",
+            "where": "4296"
+        },
+        {
+            "name": "Oak wood",
+            "where": "wood-oak"
+        },
+        {
+            "name": "Beech wood",
+            "where": "wood-beech"
+        },
+        {
+            "name": "Pine wood",
+            "where": "wood-pine"
+        },
+        {
+            "name": "Birch wood",
+            "where": "wood-birch"
+        },
+        {
+            "name": "Rainforest",
+            "where": "wood-rainforest"
+        },
+        {
+            "name": "Mangrove",
+            "where": "wood-mangrove"
+        }
     ],
     "visit": [
-        { "name": "First look at the re-plan", "where": "6957", "item": "test-lake-replan, test-rail-steep-climbs", "look": "The station moved off the cliff. Towns beside lakes, not in them; lakes full; cuttings with rock faces, not walls." },
-        { "name": "Steep climb at cell 11513", "where": "11513", "item": "test-rail-steep-climbs, test-station-platform-bench", "look": "30% climb: the train climbs without jerking or stalling. A little lake in the cell, clear of the station." },
-        { "name": "Lines 267 and 268", "where": "4965, 1661, 2931", "item": "test-rail-line-262-crossing", "look": "The two viaducts don't run through each other, and neither deck has a wall across the track." },
-        { "name": "Line 298's swing", "where": "4651", "item": "test-rail-line-265-swing", "look": "Follow line 298 out: a wide railway curve, no crossing, and the viaduct or bank sits properly on the land." },
-        { "name": "River mouth by a railway", "where": "1459, 1773, 5543", "item": "test-river-endings", "look": "Nothing cuts into the track near the river's last stretch." },
-        { "name": "River mouth by a railway, the second", "where": "-4526, 988, 3813", "item": "test-river-endings", "look": "Nothing cuts into the track near the river's last stretch." },
-        { "name": "River mouth at cell 4419", "where": "4419", "item": "test-river-endings", "look": "By day. Follow the river up from the sea through cell 4330: unbroken water, no grey bed and no straight cut across it." },
-        { "name": "Two rivers by the shore", "where": "10110", "item": "test-river-endings", "look": "By day. No dark box of water, both rivers thinning away where they join, and no reeds or stones out at sea." },
-        { "name": "The bay in the 22:22 snapshot", "where": "4163, -4275, -625", "item": "test-river-endings", "look": "By day. The river stops at the waterline and fades out, with no square end." },
-        { "name": "Lake 54, full again", "where": "8725", "item": "test-lake-over-railway", "look": "The lake full at 240 m, and the station that stood in it gone." },
-        { "name": "Line 287 by lake 54", "where": "-3203, 953, -4983", "item": "test-lake-over-railway", "look": "No dark sheet of water over the rails." },
-        { "name": "Line 257 by lake 330", "where": "-5667, 1906, 501", "item": "test-lake-over-railway", "look": "No dark sheet of water over the rails." },
-        { "name": "Track under lake 121's level", "where": "4304, 3522, -2252", "item": "test-lake-over-railway", "look": "The track is 16 m under the lake's surface here. A tunnel is fine; water over open track isn't." },
-        { "name": "Track under lake 428's level", "where": "-4002, -257, -4463", "item": "test-lake-over-railway", "look": "The track is 9 m under the lake's surface here. A tunnel is fine; water over open track isn't." },
-        { "name": "Track under lake 466's level", "where": "2464, -4471, -3152", "item": "test-lake-over-railway", "look": "The track is 8 m under the lake's surface here. A tunnel is fine; water over open track isn't." },
-        { "name": "River 31 leaving lake 54", "where": "-3281, 879, -4946", "item": "test-rivers-leave-lakes", "look": "The water meets the lake with no step, no dry bed and no square end." },
-        { "name": "River leaving lake 280", "where": "-422, 5483, 2400", "item": "test-rivers-leave-lakes, test-underwater-lakes", "look": "The water meets the lake with no step. Lake 280 is 58 m deep: try going under." },
-        { "name": "River leaving lake 330", "where": "-5782, 1551, 398", "item": "test-rivers-leave-lakes", "look": "The water meets the lake with no step, no dry bed and no square end." },
-        { "name": "Ordinary station", "where": "6713", "item": "test-station-platform-bench", "look": "Platform level at the rails, the rest of the cell on its own slope, no trench or flat rectangular cut." },
-        { "name": "Station on an embankment", "where": "14141", "item": "test-station-platform-bench", "look": "An even grassy slope down from the platform, no sheer block, and the deck's pillars looking right in it." },
-        { "name": "Station in a cutting", "where": "12735", "item": "test-station-platform-bench, test-rail-steep-climbs", "look": "No sheer trench: rock faces meeting the hill." },
-        { "name": "Platform over a river", "where": "7459", "item": "test-station-platform-bench, test-rail-steep-climbs", "look": "The platform may end over a river passing under the line. Is that fine to look at?" },
-        { "name": "River under the lane, cell 6805", "where": "6805", "item": "test-ways-by-rivers, bug-ways-on-top-of-rivers", "look": "Clean paving above the water, no flicker. The river still goes under the lane for about 80 m: is that one to leave or fix?" },
-        { "name": "Way beside a river, cell 16925", "where": "16925", "item": "test-ways-by-rivers", "look": "Clean paving or earth above the water, no brown patches, and the river's bed fades out short of the way." },
-        { "name": "Way beside a river, cell 7295", "where": "7295", "item": "test-ways-by-rivers", "look": "Clean paving or earth above the water, no brown patches, and the river's bed fades out short of the way." },
-        { "name": "Town streets, cell 6136", "where": "6136", "item": "test-town-ways-once", "look": "Walk over into cell 6369: streets and edge paths whole, with no gap or flicker where the cells meet." },
-        { "name": "Town edge path", "where": "-5460, 1376, 2383", "item": "test-town-edge-path", "look": "Best at night with the torch: solid white paving with green verges, and lanes run onto it with no gap." },
-        { "name": "Edge path junctions, cell 11612", "where": "11612", "item": "test-town-edge-path", "look": "Lanes run onto the paving cleanly, with no gap." },
-        { "name": "By the viaduct at night", "where": "-4528, 1021, 3802", "item": "test-night-sun", "look": "Under the deck at night: dark but for moonlight, with no cream glow." }
+        {
+            "name": "City 8: civic plaza",
+            "where": "6920",
+            "item": "test-city-8-by-role, test-stacked-manifold",
+            "look": "The domed hall, fountain and lamps; terraces along the streets with rounded ends and planted roofs; shops, workshops and homes told apart; the 3 m stone foundations where the ground falls."
+        },
+        {
+            "name": "City 8: tower park",
+            "where": "6776",
+            "item": "test-city-8-by-role, test-stacked-manifold",
+            "look": "Five towers in the three forms (bands, twisting terraces, planted platforms), one body each, no flat bottoms; fly out to 1 km and back to watch the far stand-ins swap."
+        },
+        {
+            "name": "City 8: a quarter square",
+            "where": "6865",
+            "item": "test-city-8-by-role, test-path-looks-tiles",
+            "look": "Square framed by terraces, lamps and planters; streets paved with its province's stone kerb, unbroken from street to junction tile."
+        },
+        {
+            "name": "City 8: river wedge",
+            "where": "6632",
+            "item": "test-city-8-by-role",
+            "look": "Willows and reeds, river walks of stone flags on both banks, planting varied by setting."
+        },
+        {
+            "name": "Teakside, the capital: tower park (no plaza yet)",
+            "where": "10424",
+            "item": "settlements-towns-cities",
+            "look": "Wintermarch; the elevator base (10191) at its centre, no towers on it. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 10424."
+        },
+        {
+            "name": "City 1: tower park (no plaza yet)",
+            "where": "6513",
+            "item": "settlements-towns-cities",
+            "look": "Dryfield. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 6513."
+        },
+        {
+            "name": "City 2: tower park (no plaza yet)",
+            "where": "4021",
+            "item": "settlements-towns-cities",
+            "look": "Dryfield. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 4021."
+        },
+        {
+            "name": "City 3: civic plaza",
+            "where": "16573",
+            "item": "settlements-towns-cities",
+            "look": "Saltmere. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 16717."
+        },
+        {
+            "name": "City 4: civic plaza",
+            "where": "8135",
+            "item": "settlements-towns-cities",
+            "look": "Saltmere. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 8368."
+        },
+        {
+            "name": "City 5: civic plaza",
+            "where": "7151",
+            "item": "settlements-towns-cities",
+            "look": "Thwaite. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 7062."
+        },
+        {
+            "name": "City 6: civic plaza",
+            "where": "7609",
+            "item": "settlements-towns-cities",
+            "look": "Thwaite. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 7376."
+        },
+        {
+            "name": "City 7: tower park (no plaza yet)",
+            "where": "7459",
+            "item": "settlements-towns-cities",
+            "look": "Carrowmoor. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 7459."
+        },
+        {
+            "name": "City 9: civic plaza",
+            "where": "17263",
+            "item": "settlements-towns-cities",
+            "look": "Appleforth. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 17030."
+        },
+        {
+            "name": "City 10: civic plaza",
+            "where": "16692",
+            "item": "settlements-towns-cities",
+            "look": "Appleforth. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 16459."
+        },
+        {
+            "name": "City 11: civic plaza",
+            "where": "11872",
+            "item": "settlements-towns-cities",
+            "look": "Wintermarch. The city layout from city 8 (roles, terraces on the streets, gardens behind, squares, planting by climate); the province's own buildings where its family is built, plots waiting where not. Tower park at 12105."
+        },
+        {
+            "name": "Foundations: farm on a slope",
+            "where": "11583",
+            "item": "settlements-towns-cities",
+            "look": "The ground falls 22 m under one building: the 3 m stone foundation should show at the yard's edges, nothing floating."
+        },
+        {
+            "name": "Foundations: terrace on a slope",
+            "where": "11783",
+            "item": "settlements-towns-cities",
+            "look": "Carrowmoor, a 34 m fall under one terrace, near a cliff: how far does a 3 m foundation go?"
+        },
+        {
+            "name": "Longest stone arch path bridge",
+            "where": "16781",
+            "item": "test-path-looks-tiles",
+            "look": "21 m edge path on one stone arch; the path onto the deck at its own level, the river under it."
+        },
+        {
+            "name": "Carrowmoor street junction",
+            "where": "9204",
+            "item": "test-path-looks-tiles",
+            "look": "Kerb of Carrowmoor's stone, unbroken from street to tile."
+        },
+        {
+            "name": "Appleforth street junction",
+            "where": "6452",
+            "item": "test-path-looks-tiles",
+            "look": "Kerb of Appleforth's stone, unbroken from street to tile."
+        },
+        {
+            "name": "Stone arch path bridge",
+            "where": "10144",
+            "item": "test-path-looks-tiles",
+            "look": "The path runs onto the deck at its own level; the river flows under the arch; the walk joins 3.5 m short of the bridge."
+        },
+        {
+            "name": "White tied arch street bridge",
+            "where": "10004",
+            "item": "test-path-looks-tiles",
+            "look": "A Saltmere street over the river on a white arch; kerbs carried across; the river clear underneath."
+        },
+        {
+            "name": "Carrowmoor street and kerb",
+            "where": "10568",
+            "item": "test-path-looks-tiles",
+            "look": "Granite kerb along the street and round the Y tile, no ground through the paving; the street bridges the stream with the walks meeting it at one junction."
+        },
+        {
+            "name": "Lane ford",
+            "where": "2269",
+            "item": "test-path-looks-tiles",
+            "look": "Causeway under the water with depth posts; the lane runs in and out level."
+        },
+        {
+            "name": "Lane Y junction",
+            "where": "1033",
+            "item": "test-path-looks-tiles",
+            "look": "Wintermarch lane Y tile in rolled earth, edges matching the lanes."
+        },
+        {
+            "name": "Rail culvert",
+            "where": "4021",
+            "item": "test-rail-river-crossings",
+            "look": "Stream runs up to the bank and through the culvert; white headwalls 3 m out from the bank face, the opening clear."
+        },
+        {
+            "name": "Rail bridge on piers",
+            "where": "4419",
+            "item": "test-rail-river-crossings",
+            "look": "Piers on the banks, river and banks untouched under the deck."
+        },
+        {
+            "name": "Trough over a cutting",
+            "where": "3644",
+            "item": "test-rail-river-crossings",
+            "look": "The stream crosses the cutting in a trough by the tunnel mouth; nothing hangs in the air."
+        },
+        {
+            "name": "White girder rail bridge",
+            "where": "9682",
+            "item": "test-rail-river-crossings",
+            "look": "Girder bank to bank on stone abutments, the embankment meeting them with no step, nothing in the water."
+        },
+        {
+            "name": "Girder bridge at a station",
+            "where": "7064",
+            "item": "test-rail-river-crossings",
+            "look": "City 8's station over the river; abutments on the banks, the channel clear."
+        },
+        {
+            "name": "Girder bridge, not yet seen",
+            "where": "8313",
+            "item": "test-rail-river-crossings",
+            "look": "The third low girder bridge, never captured."
+        },
+        {
+            "name": "Viaduct piers by a lane",
+            "where": "1795",
+            "item": "test-viaduct-piers",
+            "look": "The pier that stood on the lane's edge now 5 m along the line, clear of it."
+        },
+        {
+            "name": "Viaduct piers at a junction",
+            "where": "2028",
+            "item": "test-viaduct-piers",
+            "look": "A pier left out at the lane junction for a longer span; nothing on the paths."
+        },
+        {
+            "name": "Cell 4296",
+            "where": "4296",
+            "item": "test-cell-4296",
+            "look": "The cutting and the tunnel mouth."
+        },
+        {
+            "name": "First look at the re-plan",
+            "where": "6957",
+            "item": "test-lake-replan, test-rail-steep-climbs",
+            "look": "The station moved off the cliff. Towns beside lakes, not in them; lakes full; cuttings with rock faces, not walls."
+        },
+        {
+            "name": "Steep climb at cell 11513",
+            "where": "11513",
+            "item": "test-rail-steep-climbs, test-station-platform-bench",
+            "look": "30% climb: the train climbs without jerking or stalling. A little lake in the cell, clear of the station."
+        },
+        {
+            "name": "River leaving lake 280",
+            "where": "-422, 5483, 2400",
+            "item": "test-rivers-leave-lakes, test-underwater-lakes",
+            "look": "The water meets the lake with no step. Lake 280 is 58 m deep: try going under."
+        },
+        {
+            "name": "Station in a cutting",
+            "where": "12735",
+            "item": "test-station-platform-bench, test-rail-steep-climbs",
+            "look": "No sheer trench: rock faces meeting the hill."
+        },
+        {
+            "name": "Platform over a river",
+            "where": "7459",
+            "item": "test-station-platform-bench, test-rail-steep-climbs",
+            "look": "The platform may end over a river passing under the line. Is that fine to look at?"
+        },
+        {
+            "name": "River under the lane, cell 6805",
+            "where": "6805",
+            "item": "test-ways-by-rivers, bug-ways-on-top-of-rivers",
+            "look": "Clean paving above the water, no flicker. The river still goes under the lane for about 80 m: is that one to leave or fix?"
+        },
+        {
+            "name": "By the viaduct at night",
+            "where": "-4528, 1021, 3802",
+            "item": "test-night-sun",
+            "look": "Under the deck at night: dark but for moonlight, with no cream glow."
+        }
     ]
 }
