@@ -1,0 +1,338 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Shop Front Lime
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 44}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2010, y: 66}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 199}
+    label: Shop Front Lime
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b3e6babf018ec9b49965c6c0287aed49, type: 2}
+    debugView: 0
+  - id: 4
+    type: Point/Realize Instances
+    position: {x: 670, y: 199}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 5
+    type: Utility/Vector Math
+    position: {x: 290, y: 21}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.25
+      y: 0.25
+      z: 0.25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Input/Position
+    position: {x: 0, y: 176}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Utility/Vector Math
+    position: {x: 670, y: 21}
+    label: 
+    settings:
+    - name: Operation
+      value: Snap
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.5
+      y: 0.5
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Set Position
+    position: {x: 1050, y: 33}
+    label: Snap to a grid
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Geometry/Merge by Distance
+    position: {x: 1430, y: 44}
+    label: Simplified
+    settings: []
+    defaults:
+    - port: Distance
+      kind: 0
+      x: 0.125
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Vector Math
+    position: {x: 290, y: 311}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Input/Position
+    position: {x: 0, y: 356}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Vector Math
+    position: {x: 670, y: 287}
+    label: 
+    settings:
+    - name: Operation
+      value: Snap
+    defaults:
+    - port: B
+      kind: 3
+      x: 2
+      y: 2
+      z: 2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Geometry/Set Position
+    position: {x: 1050, y: 187}
+    label: Snap to a grid
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Geometry/Merge by Distance
+    position: {x: 1430, y: 176}
+    label: Simplified
+    settings: []
+    defaults:
+    - port: Distance
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Geometry/Level of Detail
+    position: {x: 1720, y: 0}
+    label: Shop Front Lime levels
+    settings: []
+    defaults:
+    - port: Middle Distance
+      kind: 0
+      x: 120
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Far Distance
+      kind: 0
+      x: 300
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Cull Distance
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Position
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Vector
+    toNode: 7
+    toPort: A
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 8
+    toPort: Position
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Position
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 12
+    toPort: A
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Vector
+    toNode: 13
+    toPort: Position
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 15
+    toPort: Near
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 15
+    toPort: Middle
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Far
+  - fromNode: 1
+    fromPort: Middle Distance
+    toNode: 15
+    toPort: Middle Distance
+  - fromNode: 1
+    fromPort: Far Distance
+    toNode: 15
+    toPort: Far Distance
+  - fromNode: 1
+    fromPort: Cull Distance
+    toNode: 15
+    toPort: Cull Distance
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Middle Distance
+    kind: 0
+    defaultValue:
+      port: Middle Distance
+      kind: 0
+      x: 120
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 2000
+    hasRange: 1
+    live: 0
+    tooltip: 'Metres from the camera where the simplified building takes over (0:
+      never)'
+    bodyInterface: {fileID: 0}
+  - name: Far Distance
+    kind: 0
+    defaultValue:
+      port: Far Distance
+      kind: 0
+      x: 300
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 2000
+    hasRange: 1
+    live: 0
+    tooltip: 'Metres from the camera where the massing block takes over (0: never)'
+    bodyInterface: {fileID: 0}
+  - name: Cull Distance
+    kind: 0
+    defaultValue:
+      port: Cull Distance
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 2000
+    hasRange: 1
+    live: 0
+    tooltip: 'Metres from the camera past which the building isn''t drawn (0: never)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 16
+  notes: 
+  formatVersion: 1

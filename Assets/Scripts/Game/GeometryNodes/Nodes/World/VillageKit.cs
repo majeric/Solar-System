@@ -66,6 +66,28 @@ namespace Heliopause.GeometryNodes
 		/// The parts that are the same everywhere
 		public static readonly string[] Shared = { "Pergola", "Shade Sail", "Raised Bed", "Water Barrel", "Solar Panel", "Lavender", "Stone Plinth", "Small Tree" };
 
+		/// The city's terraces' parts made in every earth (TerraceParts), and the street's furniture made once, each with its part; after the
+		/// rest, so no earlier part's number moves
+		public static readonly Dictionary<string, TerraceParts.Part> TerracePart = new Dictionary<string, TerraceParts.Part>
+		{
+			{ "Bay Storey", TerraceParts.Part.BayStorey }, { "Bay Band", TerraceParts.Part.BayBand }, { "Bay Roof", TerraceParts.Part.BayRoof },
+			{ "End Storey", TerraceParts.Part.EndStorey }, { "End Band", TerraceParts.Part.EndBand }, { "End Roof", TerraceParts.Part.EndRoof },
+			{ "Shop Front", TerraceParts.Part.ShopFront }, { "Workshop Front", TerraceParts.Part.WorkshopFront }, { "Home Front", TerraceParts.Part.HomeFront },
+			{ "Balcony", TerraceParts.Part.Balcony }, { "Dome", TerraceParts.Part.Dome }, { "Column", TerraceParts.Part.Column },
+			{ "Awning", TerraceParts.Part.Awning }, { "Awning Sage", TerraceParts.Part.Awning }, { "Shop Sign", TerraceParts.Part.Sign },
+			{ "Fountain", TerraceParts.Part.Fountain }, { "Lamp Post", TerraceParts.Part.LampPost },
+		};
+
+		public static readonly string[] TerraceEarthen =
+		{
+			"Bay Storey", "Bay Band", "Bay Roof", "End Storey", "End Band", "End Roof", "Shop Front", "Workshop Front", "Home Front", "Balcony", "Dome", "Column",
+		};
+
+		public static readonly string[] Furniture = { "Awning", "Awning Sage", "Shop Sign", "Fountain", "Lamp Post" };
+
+		/// An awning's canvas by its part's name
+		public static Color Canvas(string name) => name == "Awning Sage" ? new Color(0.52f, 0.64f, 0.46f) : new Color(0.78f, 0.45f, 0.32f);
+
 		private static List<string> _names;
 
 		/// Every part's name, the earthen ones as "Shell Rose"
@@ -85,6 +107,15 @@ namespace Heliopause.GeometryNodes
 					}
 
 					_names.AddRange(Shared);
+					foreach (string part in TerraceEarthen)
+					{
+						foreach (string earth in Earths)
+						{
+							_names.Add($"{part} {earth}");
+						}
+					}
+
+					_names.AddRange(Furniture);
 				}
 
 				return _names;

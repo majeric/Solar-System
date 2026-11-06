@@ -39,7 +39,31 @@ namespace Heliopause.GeometryNodes
 
 			/// The frayed edge's allotment: rows of raised beds, a water barrel and a pergola
 			Allotment,
+
+			/// A bay of a row in the smooth terrace (Majeric, 2026-11-06, concept A): a shop's glazed front under an awning and a sign
+			TerraceShop,
+
+			/// The same, a workshop's wide doors in a stone frame
+			TerraceWorkshop,
+
+			/// The same, a home's door set back, planters, curved balconies
+			TerraceHome,
+
+			/// The civic square's hall: a round body under a planted dome, a portico of columns facing the square
+			CivicHall,
+
+			/// A square's furnishing: a fountain at its heart (a large square's), lamp posts round its edge, planters
+			Plaza,
 		}
+
+		/// A terrace bay's storeys and how it stands, packed into a feature's one spare number (its scale): storeys, and ten times the
+		/// flags
+		public const int FreeLeft = 1, FreeRight = 2, Balconies = 4, Sage = 8;
+
+		public static float TerraceCode(int storeys, int flags) => storeys + 10 * flags;
+
+		/// A square's furnishing with its fountain (the scale of a Plaza feature; 0 without)
+		public const float WithFountain = 1;
 
 		/// A storey's height (m)
 		private const float Storey = 3.4f;
@@ -54,6 +78,11 @@ namespace Heliopause.GeometryNodes
 			Form.MarketRow => "Market Row",
 			Form.SkyTower => "Sky Tower",
 			Form.Allotment => "Allotment",
+			Form.TerraceShop => "Shop",
+			Form.TerraceWorkshop => "Workshop",
+			Form.TerraceHome => "Terrace Home",
+			Form.CivicHall => "Civic Hall",
+			Form.Plaza => "Square",
 			_ => "Town House",
 		};
 
@@ -67,6 +96,11 @@ namespace Heliopause.GeometryNodes
 			Form.MarketRow => new Vector2(12, 11),
 			Form.SkyTower => new Vector2(24, 22),
 			Form.Allotment => new Vector2(10, 8),
+			Form.TerraceShop => new Vector2(8, 10),
+			Form.TerraceWorkshop => new Vector2(9, 10),
+			Form.TerraceHome => new Vector2(7, 10),
+			Form.CivicHall => new Vector2(22, 22),
+			Form.Plaza => new Vector2(10, 10),
 			_ => new Vector2(12, 9),
 		};
 
@@ -98,6 +132,16 @@ namespace Heliopause.GeometryNodes
 					return Tower(kit, 0, 0, Mathf.Min(width - 2, 24), Mathf.Min(depth - 2, 22), Mathf.Max(4, Mathf.RoundToInt(Mathf.Max(height, 60) / TowerParts.Pitch)));
 				case Form.Allotment:
 					return Plots(kit, width, depth);
+				case Form.TerraceShop:
+					return Terrace(kit, kit.ShopFront, width, depth, height);
+				case Form.TerraceWorkshop:
+					return Terrace(kit, kit.WorkshopFront, width, depth, height);
+				case Form.TerraceHome:
+					return Terrace(kit, kit.HomeFront, width, depth, height);
+				case Form.CivicHall:
+					return Hall(kit, width, depth);
+				case Form.Plaza:
+					return Plaza(kit, width, depth, height >= WithFountain);
 				default:
 					return Pair(kit, width, depth, heat);
 			}
@@ -111,6 +155,9 @@ namespace Heliopause.GeometryNodes
 			public readonly int Tree = VillageKit.Of("Small Tree");
 			public readonly int Pergola = VillageKit.Of("Pergola"), Sail = VillageKit.Of("Shade Sail"), Bed = VillageKit.Of("Raised Bed"), Barrel = VillageKit.Of("Water Barrel");
 			public readonly int Solar = VillageKit.Of("Solar Panel"), Lavender = VillageKit.Of("Lavender"), Plinth = VillageKit.Of("Stone Plinth");
+			public readonly int BayStorey, BayBand, BayRoof, EndStorey, EndBand, EndRoof, ShopFront, WorkshopFront, HomeFront, Balcony, Dome, Column;
+			public readonly int Awning = VillageKit.Of("Awning"), AwningSage = VillageKit.Of("Awning Sage"), Sign = VillageKit.Of("Shop Sign"), Fountain = VillageKit.Of("Fountain"),
+				Lamp = VillageKit.Of("Lamp Post");
 			public readonly List<TownPiece> Into;
 			public readonly int Seed;
 
@@ -131,6 +178,18 @@ namespace Heliopause.GeometryNodes
 				Platform = VillageKit.Of($"Platform {earth}");
 				TowerRoof = VillageKit.Of($"Tower Roof {earth}");
 				RoundRoof = VillageKit.Of($"Round Roof {earth}");
+				BayStorey = VillageKit.Of($"Bay Storey {earth}");
+				BayBand = VillageKit.Of($"Bay Band {earth}");
+				BayRoof = VillageKit.Of($"Bay Roof {earth}");
+				EndStorey = VillageKit.Of($"End Storey {earth}");
+				EndBand = VillageKit.Of($"End Band {earth}");
+				EndRoof = VillageKit.Of($"End Roof {earth}");
+				ShopFront = VillageKit.Of($"Shop Front {earth}");
+				WorkshopFront = VillageKit.Of($"Workshop Front {earth}");
+				HomeFront = VillageKit.Of($"Home Front {earth}");
+				Balcony = VillageKit.Of($"Balcony {earth}");
+				Dome = VillageKit.Of($"Dome {earth}");
+				Column = VillageKit.Of($"Column {earth}");
 				Seed = seed;
 				Into = into;
 			}
@@ -204,6 +263,110 @@ namespace Heliopause.GeometryNodes
 		}
 
 		public static Tall TallOf(int seed) => (Tall)(((seed % 3) + 3) % 3);
+
+		/// A bay of the smooth terrace (concept A): its ground floor (a shop's, a workshop's or a home's), storeys over it each with its
+		/// band, a soft rounded parapet round a planted roof; a rounded end at a free side, storey by storey; a shop's awning and sign, a
+		/// workshop's sage awning and sign; a home's curved planted balconies. Flat at its sides, so neighbours meet in one terrace
+		private static float Terrace(Kit kit, int ground, float width, float depth, float code)
+		{
+			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
+			Vector3 plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
+			Vector3 endPlan = new Vector3(0.8f, 1, plan.z);
+			float y = 0, front = depth / 2;
+			(int flag, float x, float turn)[] ends = { (FreeLeft, -width / 2, 180f), (FreeRight, width / 2, 0f) };
+			for (int s = 0; s < storeys; s++)
+			{
+				kit.Add(s == 0 ? ground : kit.BayStorey, new Vector3(0, y, 0), 0, plan);
+				kit.Add(kit.BayBand, new Vector3(0, y, 0), 0, plan);
+				foreach ((int flag, float x, float turn) in ends)
+				{
+					if ((flags & flag) != 0)
+					{
+						kit.Add(kit.EndStorey, new Vector3(x, y, 0), turn, endPlan);
+						kit.Add(kit.EndBand, new Vector3(x, y, 0), turn, endPlan);
+					}
+				}
+				if (s > 0 && ground == kit.HomeFront && (flags & Balconies) != 0)
+				{
+					int count = Mathf.Max(1, Mathf.RoundToInt(width / 6));
+					for (int k = 0; k < count; k++)
+					{
+						kit.Add(kit.Balcony, new Vector3(-width / 2 + width * (k + 0.5f) / count, y, front), 0, Vector3.one);
+					}
+				}
+				y += TowerParts.Pitch;
+			}
+			kit.Add(kit.BayRoof, new Vector3(0, y, 0), 0, plan);
+			foreach ((int flag, float x, float turn) in ends)
+			{
+				if ((flags & flag) != 0)
+				{
+					kit.Add(kit.EndRoof, new Vector3(x, y, 0), turn, endPlan);
+				}
+			}
+			if (ground == kit.ShopFront || ground == kit.WorkshopFront)
+			{
+				float sail = ground == kit.ShopFront ? width * 0.8f : Mathf.Min(width * 0.7f, 6);
+				kit.Add((flags & Sage) != 0 || ground == kit.WorkshopFront ? kit.AwningSage : kit.Awning, new Vector3(0, TowerParts.Wall - 0.05f, front), 0, new Vector3(sail / 3, 1, 1));
+				kit.Add(kit.Sign, new Vector3(0, TowerParts.Wall + 0.6f, front + 0.25f), 0, Vector3.one);
+			}
+			return y + 0.75f;
+		}
+
+		/// The civic square's hall (concept A): a round body two storeys high under a planted dome, a portico of six columns before it
+		/// under a planted roof, the entrance in its middle
+		private static float Hall(Kit kit, float width, float depth)
+		{
+			float r = Mathf.Min(width, depth) * 0.38f, scale = r / TowerParts.Radius;
+			Vector3 round = new Vector3(scale, 1, scale);
+			for (int s = 0; s < 2; s++)
+			{
+				kit.Add(kit.RoundStorey, new Vector3(0, s * TowerParts.Pitch, -1), 0, round);
+				kit.Add(kit.RoundLedge, new Vector3(0, s * TowerParts.Pitch, -1), 0, round);
+			}
+			kit.Add(kit.Dome, new Vector3(0, 2 * TowerParts.Pitch + 0.45f, -1), 0, round);
+			float porch = r - 1 + 3.2f;
+			for (int k = 0; k < 6; k++)
+			{
+				kit.Add(kit.Column, new Vector3(-r * 0.75f + r * 1.5f * k / 5, 0, porch), 0, Vector3.one);
+			}
+			kit.Add(kit.BayRoof, new Vector3(0, 7.2f, porch - 1.4f), 0, new Vector3(r * 1.7f / (2 * TerraceParts.HalfWidth), 1, 3.6f / (2 * TerraceParts.HalfDepth)));
+			kit.Add(kit.Entrance, new Vector3(0, 0, r - 1.1f), 0, Vector3.one * 1.3f);
+			return 2 * TowerParts.Pitch + 4;
+		}
+
+		/// A square's furnishing: a fountain at its heart if it has one, lamp posts round its edge a little in, a planter at each corner
+		private static float Plaza(Kit kit, float width, float depth, bool fountain)
+		{
+			if (fountain)
+			{
+				kit.Add(kit.Fountain, Vector3.zero, 0, Vector3.one);
+			}
+			float hx = width / 2 - 1.6f, hz = depth / 2 - 1.6f;
+			int along = Mathf.Max(2, Mathf.RoundToInt(width / 8)), across = Mathf.Max(2, Mathf.RoundToInt(depth / 8));
+			for (int k = 0; k < along; k++)
+			{
+				foreach (float z in new[] { -hz, hz })
+				{
+					kit.Add(kit.Lamp, new Vector3(Mathf.Lerp(-hx, hx, (k + 0.5f) / along), 0, z), 0, Vector3.one);
+				}
+			}
+			for (int k = 0; k < across; k++)
+			{
+				foreach (float x in new[] { -hx, hx })
+				{
+					kit.Add(kit.Lamp, new Vector3(x, 0, Mathf.Lerp(-hz, hz, (k + 0.5f) / across)), 0, Vector3.one);
+				}
+			}
+			foreach (float x in new[] { -hx + 1.2f, hx - 1.2f })
+			{
+				foreach (float z in new[] { -hz + 1.2f, hz - 1.2f })
+				{
+					kit.Add(kit.Bed, new Vector3(x, 0, z), 0, Vector3.one * 1.3f);
+				}
+			}
+			return 4.3f;
+		}
 
 		private static Vector3 Plan(float w, float d) => new Vector3(w / (2 * TowerParts.HalfWidth), 1, d / (2 * TowerParts.HalfDepth));
 

@@ -52,9 +52,9 @@ namespace Heliopause.GeometryNodes
 		public const float Ledge = 0.2f, Terrace = 0.65f, TrayLong = 7.4f, TrayShort = 4.9f, PlatformRadius = 8.6f;
 
 		/// What the parts are made of: material slots (the kit's: 0 plain, 1 planting, 2 stucco), glass and timber
-		private static readonly Color Glass = new Color(0.28f, 0.42f, 0.58f, 0f), Timber = new Color(0.33f, 0.23f, 0.15f), Moss = new Color(0.42f, 0.55f, 0.25f);
+		internal static readonly Color Glass = new Color(0.28f, 0.42f, 0.58f, 0f), Timber = new Color(0.33f, 0.23f, 0.15f), Moss = new Color(0.42f, 0.55f, 0.25f);
 
-		private const int Plain = 0, Planting = 1, Stucco = 2;
+		internal const int Plain = 0, Planting = 1, Stucco = 2;
 
 		/// The plan's outline: the footprint or the circle
 		public static List<Vector2> Outline(bool round, int resolution) =>
@@ -123,7 +123,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The band over a storey: the wall carried up from Wall, curving out underneath to the rim, the rim's edge, the top, and a planter
 		/// at the edge. The two outlines have the same number of points, matched in order
-		private static void Band(Writer w, List<Vector2> wall, List<Vector2> rim, Color earth)
+		internal static void Band(Writer w, List<Vector2> wall, List<Vector2> rim, Color earth)
 		{
 			// (the rim's edge runs on up as the planter's outside, so every edge is shared by two faces)
 			List<Vector2> inner = BuildingOps.Inset(rim, 0.12f);
@@ -136,7 +136,7 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// An underside from an outline at y0 out to a rim at y1, bending at a share of the way out and of the way up, so it curves
-		private static void Soffit(Writer w, List<Vector2> from, float y0, List<Vector2> to, float y1, Color earth, float across, float up)
+		internal static void Soffit(Writer w, List<Vector2> from, float y0, List<Vector2> to, float y1, Color earth, float across, float up)
 		{
 			List<Vector2> bend = new List<Vector2>(from.Count);
 			for (int i = 0; i < from.Count; i++)
@@ -188,7 +188,7 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// The parts' faces with their colours and material slots
-		private sealed class Writer
+		internal sealed class Writer
 		{
 			private readonly PrismWriter prisms = new PrismWriter();
 			private readonly List<int> slots = new List<int>();

@@ -85,7 +85,7 @@ namespace Layout
 					Buildings(plan, index, warmth, wetness, taken);
 					if (role is CellRole.Square or CellRole.Civic)
 					{
-						Square(plan, rules);
+						Square(plan, rules, index);
 					}
 					Avenues(plan, rules, taken);
 					if (role == CellRole.Gardens)
@@ -153,8 +153,12 @@ namespace Layout
 		/// quarter's edge with every other plot left as garden; in the gardens an earth house or an allotment
 		private static void Buildings(CellPlan plan, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken)
 		{
-			bool built = CityRoles.Of(plan.surface, plan.cell) is CellRole.Square or CellRole.Civic or CellRole.Quarter;
+			CellRole role = CityRoles.Of(plan.surface, plan.cell);
+			bool built = role is CellRole.Square or CellRole.Civic or CellRole.Quarter;
+			Character character = CharacterOf(plan, role);
 			List<Vector2[]> placed = new List<Vector2[]>();
+			int first = plan.features.Count;
+			Vector2 hall = role == CellRole.Civic ? Hall(plan, province, warmth, wetness, taken, placed) : new Vector2(float.NaN, float.NaN);
 			for (int p = 0; p < plan.plots.Count; p++)
 			{
 				CellPlot plot = plan.plots[p];
@@ -163,10 +167,15 @@ namespace Layout
 				{
 					continue;
 				}
+				// (the hall's ground)
+				if (!float.IsNaN(hall.x) && plot.corners.Length > 0 && (Middle(plot.corners) - hall).magnitude < HallSize / 2 + 4)
+				{
+					continue;
+				}
 				// (a quarter's plots build to the street, Majeric's "blocks and frontages", 2026-11-05: rows along their building
 				// lines, the corners turned; a plot with no street to face keeps its building in its middle)
 				bool outer = plot.ring is 3 or WorldStreets.GardenHouse;
-				if ((built && plot.ring <= 2 || outer) && Frontage(plan, p, province, warmth, wetness, taken, placed))
+				if ((built && plot.ring <= 2 || outer) && Frontage(plan, p, province, warmth, wetness, taken, placed, built && plot.ring <= character.TerraceRings ? character : null))
 				{
 					continue;
 				}
@@ -210,6 +219,143 @@ namespace Layout
 					break;
 				}
 			}
+			FreeEnds(plan, first);
+		}
+
+		/// A quarter's character (Majeric, 2026-11-06: "each quarter its own character": density, setbacks, proportions, planting), so you
+		/// know where you are without a map: how many storeys its terraces stand by its square, how far out from the square they run (by
+		/// ring), where its building line stands, its bays' widest, its shares of shops and workshops by the square, how often a home has
+		/// balconies, and whether its shops' awnings are sage
+		private sealed class Character
+		{
+			public string Name;
+			public int Storeys, TerraceRings;
+			public float Line, Bay, Shops, Workshops, Balconies;
+			public bool Sage;
+		}
+
+		/// The four quarters' characters, a quarter taking one by its square's place among the city's squares; the civic square the
+		/// market's, a storey higher
+		private static readonly Character[] Characters =
+		{
+			new Character { Name = "Market", Storeys = 4, TerraceRings = 1, Line = 0.3f, Bay = 11, Shops = 0.6f, Workshops = 0.1f, Balconies = 0.4f },
+			new Character { Name = "Makers", Storeys = 3, TerraceRings = 1, Line = 1.5f, Bay = 14, Shops = 0.15f, Workshops = 0.6f, Balconies = 0.2f, Sage = true },
+			new Character { Name = "Learning", Storeys = 5, TerraceRings = 2, Line = 2.5f, Bay = 12, Shops = 0.15f, Workshops = 0.05f, Balconies = 0.9f },
+			new Character { Name = "Harbour", Storeys = 3, TerraceRings = 2, Line = 0.6f, Bay = 9, Shops = 0.35f, Workshops = 0.25f, Balconies = 0.6f },
+		};
+
+		private static readonly Character Civic = new Character { Name = "Civic", Storeys = 5, TerraceRings = 1, Line = 0.3f, Bay = 11, Shops = 0.55f, Workshops = 0.05f, Balconies = 0.5f };
+
+		/// A cell's quarter's character: a square's own, a quarter cell's square's (the square among its neighbours), the civic square's
+		private static Character CharacterOf(CellPlan plan, CellRole role)
+		{
+			if (role == CellRole.Civic)
+			{
+				return Civic;
+			}
+			List<int> squares = CityRoles.CellsOf(plan.surface, CellRole.Square);
+			int square = role == CellRole.Square ? plan.cell : -1;
+			foreach (int n in plan.neighbours ?? new int[0])
+			{
+				if (square < 0 && n >= 0 && CityRoles.Of(plan.surface, n) == CellRole.Square)
+				{
+					square = n;
+				}
+			}
+			int index = squares.IndexOf(square);
+			return Characters[(index >= 0 ? index : plan.cell) % Characters.Length];
+		}
+
+		/// The civic hall's footprint (m across)
+		private const float HallSize = 24;
+
+		/// The civic hall beside the civic square, across it from its main street, on whichever side has room, facing the square; where
+		/// it stands, or NaN
+		private static Vector2 Hall(CellPlan plan, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken, List<Vector2[]> placed)
+		{
+			CellPath square = SquareOf(plan);
+			if (square == null)
+			{
+				return new Vector2(float.NaN, float.NaN);
+			}
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			Vector2 middle = (square.a + square.b) / 2, along = (square.b - square.a).normalized, across = new Vector2(-along.y, along.x);
+			foreach (float side in new[] { 1f, -1f })
+			{
+				Vector2 at = middle + across * side * (square.width / 2 + 1.6f + HallSize / 2);
+				if (!Room(plan, rules, at, HallSize / 2 - 2))
+				{
+					continue;
+				}
+				Vector2 front = -across * side;
+				taken.Add((at, HallSize / 2));
+				placed.Add(Box(at, new Vector2(front.y, -front.x), -front, HallSize, HallSize));
+				plan.features.Add(new CellFeature
+				{
+					kind = CellFeatureKind.VillageBuilding, at = at, facing = Mathf.Atan2(front.y, front.x), species = (byte)province,
+					size = new Vector3(HallSize, (int)CityComposer.Form.CivicHall + 2, HallSize), seed = (byte)(plan.cell % 251), warmth = warmth, wetness = wetness,
+				});
+				return at;
+			}
+			return new Vector2(float.NaN, float.NaN);
+		}
+
+		/// The widest square of a cell's ways, or null
+		private static CellPath SquareOf(CellPlan plan)
+		{
+			CellPath square = null;
+			foreach (CellPath path in plan.paths)
+			{
+				if (IsSquare(path) && (square == null || path.width > square.width))
+				{
+					square = path;
+				}
+			}
+			return square;
+		}
+
+		private static Vector2 Middle(Vector2[] corners)
+		{
+			Vector2 middle = Vector2.zero;
+			foreach (Vector2 corner in corners)
+			{
+				middle += corner / corners.Length;
+			}
+			return middle;
+		}
+
+		/// Which of the terraces' ends stand free (no neighbour's end within a metre): those are rounded off, the rest meet flat
+		private static void FreeEnds(CellPlan plan, int first)
+		{
+			List<(int index, Vector2 left, Vector2 right)> bays = new List<(int, Vector2, Vector2)>();
+			for (int i = first; i < plan.features.Count; i++)
+			{
+				CellFeature feature = plan.features[i];
+				int form = (int)feature.size.y - 2;
+				if (feature.kind != CellFeatureKind.VillageBuilding || form < (int)CityComposer.Form.TerraceShop || form > (int)CityComposer.Form.TerraceHome)
+				{
+					continue;
+				}
+				Vector2 front = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing)), right = new Vector2(front.y, -front.x);
+				bays.Add((i, feature.at - right * feature.size.x / 2, feature.at + right * feature.size.x / 2));
+			}
+			foreach ((int index, Vector2 left, Vector2 right) in bays)
+			{
+				int flags = Mathf.RoundToInt(plan.features[index].scale) / 10;
+				int storeys = Mathf.RoundToInt(plan.features[index].scale) % 10;
+				bool leftMet = false, rightMet = false;
+				foreach ((int other, Vector2 otherLeft, Vector2 otherRight) in bays)
+				{
+					if (other == index)
+					{
+						continue;
+					}
+					leftMet |= Mathf.Min((otherLeft - left).magnitude, (otherRight - left).magnitude) < 1.2f;
+					rightMet |= Mathf.Min((otherLeft - right).magnitude, (otherRight - right).magnitude) < 1.2f;
+				}
+				flags |= (leftMet ? 0 : CityComposer.FreeLeft) | (rightMet ? 0 : CityComposer.FreeRight);
+				plan.features[index].scale = CityComposer.TerraceCode(storeys, flags);
+			}
 		}
 
 		/// How far a ring's building line stands back from its plot's street edge (m): on it by the square, a little back further out
@@ -227,7 +373,8 @@ namespace Layout
 		/// A plot's buildings along its frontages, best first: a row on its building line, each building as wide as its form allows,
 		/// the row filling the frontage from side to side; a corner plot builds along both streets, the second row stopping short of
 		/// the first. False when the plot faces no street or nothing fits
-		private static bool Frontage(CellPlan plan, int p, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken, List<Vector2[]> placed)
+		private static bool Frontage(CellPlan plan, int p, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken, List<Vector2[]> placed,
+			Character terrace)
 		{
 			CellPlot plot = plan.plots[p];
 			List<(Vector2 a, Vector2 b, Vector2 outward)> fronts = Frontages(plan, plot);
@@ -246,6 +393,11 @@ namespace Layout
 				(Vector2 a, Vector2 b, Vector2 outward) = fronts[f];
 				float run = (b - a).magnitude;
 				Vector2 along = (b - a) / run, inward = -outward;
+				if (terrace != null)
+				{
+					made += TerraceRow(plan, p, f, a, along, outward, run, ring, terrace, province, warmth, wetness, taken, placed);
+					continue;
+				}
 				float start = SideGap[ring], end = run - SideGap[ring];
 				float chance = WoodStands.Hash(plan.cell, Salt + 20 + f, p);
 				foreach (CityComposer.Form? form in Choices(plot.ring, chance))
@@ -306,6 +458,59 @@ namespace Layout
 				}
 			}
 			return made > 0;
+		}
+
+		/// The smooth terrace along a frontage (concept A): bays on the quarter's building line from side to side of the frontage, no gap at
+		/// the plot's sides so a row runs on into the next plot's, each bay a shop, a workshop or a home by the quarter's shares (fewer shops
+		/// further from the square), its storeys the quarter's less one a ring out; how many it laid
+		private static int TerraceRow(CellPlan plan, int p, int f, Vector2 a, Vector2 along, Vector2 outward, float run, int ring, Character character, int province,
+			float warmth, float wetness, List<(Vector2 at, float radius)> taken, List<Vector2[]> placed)
+		{
+			const float Narrowest = 7, Deepest = 13, Shallowest = 9.5f, Edge = 0.05f;
+			CellPlot plot = plan.plots[p];
+			Vector2 inward = -outward;
+			float span = run - 2 * Edge;
+			int count = Mathf.Max(1, Mathf.CeilToInt(span / character.Bay));
+			float each = span / count;
+			if (each < Narrowest)
+			{
+				return 0;
+			}
+			int laid = 0;
+			for (int k = 0; k < count; k++)
+			{
+				float x = Edge + k * each;
+				bool done = false;
+				for (float width = each; width >= Narrowest - 0.01f && !done; width -= 1)
+				{
+					float slide = (each - width) / 2 * Mathf.Sign(run / 2 - (x + each / 2));
+					Vector2 foot = a + along * (x + each / 2 + slide) + inward * (character.Line + ring * 0.6f);
+					for (float depth = Deepest; depth >= Shallowest - 0.01f && !done; depth -= 1)
+					{
+						Vector2 centre = foot + inward * depth / 2;
+						Vector2[] box = Box(centre, along, inward, width, depth);
+						if (!InsideAll(plot.corners, box) || placed.Exists(o => Overlap(o, box)))
+						{
+							continue;
+						}
+						placed.Add(box);
+						taken.Add((centre, Mathf.Max(width, depth) / 2));
+						float use = WoodStands.Hash(plan.cell, Salt + 30 + k + f * 7, p);
+						float shops = character.Shops * (ring == 0 ? 1 : 0.5f), workshops = character.Workshops * (ring == 0 ? 1 : 0.8f);
+						CityComposer.Form form = use < shops ? CityComposer.Form.TerraceShop : use < shops + workshops ? CityComposer.Form.TerraceWorkshop : CityComposer.Form.TerraceHome;
+						int flags = (WoodStands.Hash(plan.cell, Salt + 31 + k, p) < character.Balconies ? CityComposer.Balconies : 0) | (character.Sage ? CityComposer.Sage : 0);
+						plan.features.Add(new CellFeature
+						{
+							kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(outward.y, outward.x), species = (byte)province,
+							size = new Vector3(width, (int)form + 2, depth), seed = (byte)((plan.cell * 31 + p * 7 + f * 3 + k) % 251), warmth = warmth, wetness = wetness,
+							scale = CityComposer.TerraceCode(Mathf.Max(2, character.Storeys - ring), flags),
+						});
+						laid++;
+						done = true;
+					}
+				}
+			}
+			return laid;
 		}
 
 		/// A plot's edges lying along a street (or a square, a park's or an edge path) within reach and square to it, longest first, each
@@ -428,7 +633,7 @@ namespace Layout
 		}
 
 		/// A square's trees at its corners and benches facing in, the square found as its widest path
-		private static void Square(CellPlan plan, ClaimRules rules)
+		private static void Square(CellPlan plan, ClaimRules rules, int province)
 		{
 			CellPath square = null;
 			foreach (CellPath path in plan.paths)
@@ -444,14 +649,25 @@ namespace Layout
 			}
 			Vector2 middle = (square.a + square.b) / 2;
 			Vector2 along = (square.b - square.a).normalized, across = new Vector2(-along.y, along.x);
+			// (its furnishing: lamp posts round it, planters at its corners, a fountain in a large one; Majeric's concept A, 2026-11-06)
+			plan.features.Add(new CellFeature
+			{
+				kind = CellFeatureKind.VillageBuilding, at = middle, facing = Mathf.Atan2(along.y, along.x), species = (byte)province,
+				size = new Vector3(square.width - 2, (int)CityComposer.Form.Plaza + 2, (square.b - square.a).magnitude + square.width - 4),
+				seed = (byte)(plan.cell % 251), scale = square.width >= 18 ? CityComposer.WithFountain : 0,
+			});
 			byte species = PlantPalette.Tree(PlantPalette.Setting.Specimen, plan.band, plan.wetness, WoodStands.Hash(plan.cell, Salt + 4, 0));
 			float half = square.width / 2;
 			foreach (float x in new[] { -1f, 1f })
 			{
 				foreach (float y in new[] { -1f, 1f })
 				{
+					// (a small square's corners are kept open: its trees crowded it)
 					Vector2 corner = middle + along * x * (half + 3) + across * y * (half - 3);
-					Add(plan, rules, CellFeatureKind.Tree, Occupant.Tree, corner, along, species);
+					if (square.width >= 20)
+					{
+						Add(plan, rules, CellFeatureKind.Tree, Occupant.Tree, corner, along, species);
+					}
 					Vector2 bench = middle + along * x * (half - 4) + across * y * (half - 2);
 					Add(plan, rules, CellFeatureKind.Bench, Occupant.Prop, bench, middle - bench, 0);
 				}

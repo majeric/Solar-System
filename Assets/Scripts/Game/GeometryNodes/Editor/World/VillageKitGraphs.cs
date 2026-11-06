@@ -78,6 +78,8 @@ namespace Heliopause.GeometryNodes.Editor
 				"Garden Wall" => Group("Garden Wall").Set("Length", VillageKit.WallLength).Set("Height", 0.6f).Set("Bow", 0.5f).Set("Color", colour),
 				_ when VillageKit.TowerPart.TryGetValue(part, out TowerParts.Part tower) => b.Node("Building/Tower Part").Setting("Part", tower.ToString()).Set("Color", colour)
 					.Label(name),
+				_ when VillageKit.TerracePart.TryGetValue(part, out TerraceParts.Part terrace) => b.Node("Building/Terrace Part").Setting("Part", terrace.ToString())
+					.Set("Color", earth == null ? VillageKit.Canvas(part) : colour).Label(name),
 				"Small Tree" => b.Node("Geometry/Transform").From(b.Node("Group/Node Group").Set("Graph", AssetDatabase.LoadAssetAtPath<GeometryGraph>("Assets/GeometryNodes/Trees/Cypress.asset"))
 					.Label("Cypress"), "Geometry", "Geometry").Set("Scale", Vector3.one * 3.2f).Label("Small tree"),
 				"Pergola" => Group("Pergola").Set("Width", 2.8f).Set("Depth", 2.0f).Set("Height", 2.8f),
@@ -89,7 +91,7 @@ namespace Heliopause.GeometryNodes.Editor
 					.From(b.Node("Curve/Curve Line").Set("Start", Vector3.zero).Set("End", new Vector3(0.001f, 0, 0)), "Curve", "Curve"), "Points", "Points").Set("Seed", 1),
 				_ => StonePlinth(b),
 			};
-			b.Output(made, part == "Stone Plinth" || VillageKit.TowerPart.ContainsKey(part) ? "Mesh" : "Geometry");
+			b.Output(made, part == "Stone Plinth" || VillageKit.TowerPart.ContainsKey(part) || VillageKit.TerracePart.ContainsKey(part) ? "Mesh" : "Geometry");
 		}
 
 		/// The house's foot: field stone round the footprint, from a metre below the ground to its top
