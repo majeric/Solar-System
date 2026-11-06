@@ -19,6 +19,9 @@ few shared materials: white structure, blue glass, cyan only for transit, lights
 ## Rules
 
 - **One mesh per part and material,** merged; never thousands of GameObjects.
+- **Closed and manifold** (CLAUDE.md, Majeric 2026-11-06): every solid part has no open edges, flipped faces or
+  self-crossing faces, and parts that meet share edges instead of overlapping; check with `tools/manifold-report.py`
+  before committing. Trees and plants are exempt.
 - **Colliders as boxes** (`SolidBox`) for anything something fast passes near: a triangle-mesh wall beside the
   elevator's shaft gave PhysX bogus contacts that shoved a rider at 18 m/s. Keep walkable floors one piece with one
   top face (a buried rim face once read as a wall and stopped the astronaut).

@@ -214,6 +214,9 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
 ## Checking and rendering
 
 - **Majeric wants fast iteration here: no screenshots or visual checks.** The EditMode unit tests (`tools/geonodes-tests.sh`) were deleted on 2026-10-31 (`e8272c1`; `461d43a` has them). Under the testing rule in `CLAUDE.md`, no test is made or run without Majeric's express permission, an estimate and a 5-minute cap. Check with `python tools/typecheck.py` and the harness below.
+- **Manifold:** solid graphs (buildings, bridges, kit parts) must build closed, manifold meshes (CLAUDE.md, Majeric
+  2026-11-06). `python tools/manifold-report.py [graphs or folders]` runs `GeometryNodes.Editor.ManifoldCheck` under the
+  editor lock and writes a report; `--no-plants` leaves trees and plants, which are exempt, out.
 - **Z-fighting:** Tools > Mesh Analysis > Z-Fighting Detector takes a graph (built with its defaults), a mesh, the
   selection or the scene, and lists duplicate, coplanar, nearly coplanar and shallow-crossing triangle pairs, shown red in
   the Scene View. From code: `MeshTriangleExtractor.FromGraph(graph)`, then `TriangleOverlapAnalyzer.Analyze(e.Set,

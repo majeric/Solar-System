@@ -238,6 +238,10 @@ subcategory in the todo list associated with it's area."): each area has one par
   mixed, scaled and turned — tree variants on the same trunk, buildings from blocks mixed and matched — rather than a
   one-off mesh each. Batched drawing costs by the number of distinct parts in view, not of objects, so variety stays
   cheap. Keep the parts as instances drawn in batches per area (as `WildScatter` does), not a GameObject per part.
+- **Solid models are closed and manifold** (Majeric, 2026-11-06): buildings, bridges and every other solid kit part
+  have no open edges, flipped faces or faces passing through each other, and parts that meet (stacked tiers, joined
+  rows) meet on shared edges rather than overlapping. Check with `python tools/manifold-report.py` (under the editor
+  lock) before committing a new or changed part. Trees and plants are exempt (open stems are cheaper; 2026-11-02).
 - **The game is on URP** (Majeric, 2026-11-01: "DO the URP conversion"). Forward+, gamma, Render Graph, on 6000.3. New shaders are plain
   vertex/fragment shaders with `UniversalForward`, `ShadowCaster` and `DepthOnly` passes, lit through `UrpLit`, their properties inside
   `UnityPerMaterial`, with their maths in shared `.hlsl` includes. Surface shaders and `ForwardBase` passes draw pink. These never run:
