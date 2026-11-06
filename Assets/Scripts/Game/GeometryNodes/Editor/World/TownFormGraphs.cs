@@ -36,7 +36,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			foreach (TownForm form in TownForms.All.Where(f => !f.Composed))
 			{
-				GeometryGraph source = AssetDatabase.LoadAssetAtPath<GeometryGraph>(form.Source);
+				GeometryGraph source = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(form.Source));
 				CityGraphs.EnsureFolder(Path.GetDirectoryName(form.Path)?.Replace('\\', '/'));
 				all[form.Name] = GeometryNodesExamples.CreateGraphAt(form.Path, b => Form(b, form, source));
 			}
@@ -70,7 +70,7 @@ namespace Heliopause.GeometryNodes.Editor
 			List<string> said = new List<string>();
 			foreach (string path in paths)
 			{
-				GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+				GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(path));
 				said.Add(graph ? FarmFormGraphs.Tile(dir, graph, "Existing-" + Path.GetFileNameWithoutExtension(path).Replace(' ', '-'), 24, 24, new Dictionary<string, object>()) : "no graph at " + path);
 			}
 
@@ -81,7 +81,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string Shoot(string dir)
 		{
 			Directory.CreateDirectory(dir);
-			Mesh[] meshes = TownKit.Parts.Select(p => AssetDatabase.LoadAssetAtPath<GeometryGraph>(p.Path).Build(new Dictionary<string, object>()).Meshes[0].Mesh).ToArray();
+			Mesh[] meshes = TownKit.Parts.Select(p => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(p.Path)).Build(new Dictionary<string, object>()).Meshes[0].Mesh).ToArray();
 			List<string> said = new List<string>();
 			foreach (TownForm form in TownForms.All.Where(f => f.Composed))
 			{

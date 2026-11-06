@@ -87,7 +87,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Trees.Clear();
 			foreach (string species in TreeNode.Species)
 			{
-				GeometryGraph tree = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"Assets/GeometryNodes/Trees/{species}.asset");
+				GeometryGraph tree = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"Assets/GeometryNodes/Trees/{species}.asset"));
 				if (tree == null)
 				{
 					throw new Exception($"No {species} tree graph: run Tools > Geometry Nodes > Create Tree Graphs");

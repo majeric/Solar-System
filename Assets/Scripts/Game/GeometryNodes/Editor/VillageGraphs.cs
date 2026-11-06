@@ -86,7 +86,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return house;
 		}
 
-		public static GeometryGraph Load() => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/Earth House.asset");
+		public static GeometryGraph Load() => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/Earth House.asset"));
 
 		// ---- the house
 

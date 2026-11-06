@@ -47,7 +47,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The saved ruin graphs by kind, made first if any isn't there
 		public static Dictionary<string, GeometryGraph> LoadRuins()
 		{
-			Dictionary<string, GeometryGraph> all = RuinKinds.ToDictionary(k => k, k => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{RuinsFolder}/{k}.asset"));
+			Dictionary<string, GeometryGraph> all = RuinKinds.ToDictionary(k => k, k => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{RuinsFolder}/{k}.asset")));
 			return all.Values.Any(g => g == null) ? CreateRuins() : all;
 		}
 

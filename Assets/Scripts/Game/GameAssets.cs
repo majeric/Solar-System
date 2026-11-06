@@ -26,6 +26,8 @@ public class GameAssets : ScriptableObject
 	/// The asset at a project path (Assets/GeometryNodes/...), or null. Main thread only.
 	public static T Load<T>(string path) where T : UnityEngine.Object
 	{
+		// Graphs are named by the folder they were made in; GraphFolders knows where they are now
+		path = GeometryNodes.GraphFolders.Resolve(path);
 #if UNITY_EDITOR
 		return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
 #else

@@ -108,7 +108,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		public static GeometryGraph Load(string style) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{style}.asset");
+		public static GeometryGraph Load(string style) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{style}.asset"));
 
 		private static GeometryGraph Make(string style)
 		{

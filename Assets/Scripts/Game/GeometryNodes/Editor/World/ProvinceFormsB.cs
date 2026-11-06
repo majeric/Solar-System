@@ -79,7 +79,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		public static GeometryGraph Load(FormDef def) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(def.Path);
+		public static GeometryGraph Load(FormDef def) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(def.Path));
 
 		/// The inputs that build def's form at a block, as the graph names them
 		public static Dictionary<string, object> Parameters(FormDef def, float width, float depth, int storeys, int seed, float step = 1.6f)

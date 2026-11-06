@@ -43,7 +43,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void FieldGreenhouse(GraphBuilder b)
 		{
 			Seed(b);
-			GeometryGraph house = AssetDatabase.LoadAssetAtPath<GeometryGraph>(FarmlandGreenhouse);
+			GeometryGraph house = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(FarmlandGreenhouse));
 			GraphBuilder.NodeRef plot = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Width", PlotLength).Set("Depth", PlotWidth).Set("Corner Radius", 0.01f).Set("Resolution", 1).Label("Its plot");
 			GraphBuilder.NodeRef built = b.Node("Group/Node Group").Set("Graph", house).From(plot, "Curve", "Region").FromInput("Seed", "Seed").Label("Greenhouse");
 			// (its foundation: stone under its vault, sunk through the ground, so that on a slope it meets the ground)

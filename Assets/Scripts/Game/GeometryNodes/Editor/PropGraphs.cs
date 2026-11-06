@@ -137,7 +137,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		public static GeometryGraph Load(string name) =>
-			AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{(Array.IndexOf(Wild, name) >= 0 ? WildFolder : PropsFolder)}/{name}.asset");
+			AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{(Array.IndexOf(Wild, name) >= 0 ? WildFolder : PropsFolder)}/{name}.asset"));
 
 		private static GeometryGraph Make(string folder, string name, Action<GraphBuilder> build)
 		{

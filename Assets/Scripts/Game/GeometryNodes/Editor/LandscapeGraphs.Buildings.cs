@@ -26,7 +26,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (!Kits.ContainsKey("Bush"))
 			{
-				Kits["Bush"] = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(Folder + "/Bush.asset");
+				Kits["Bush"] = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(Folder + "/Bush.asset"));
 			}
 			GraphBuilder b = GraphBuilder.New(name);
 			b.Graph.hideFlags = HideFlags.DontSave;

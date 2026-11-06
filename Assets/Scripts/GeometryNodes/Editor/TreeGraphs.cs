@@ -43,8 +43,8 @@ namespace GeometryNodes.Editor
 			AssetDatabase.SaveAssets();
 		}
 
-		public static GeometryGraph Load(string species) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{species}.asset");
-		public static GeometryGraph LoadPart(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{PartsFolder}/{name}.asset");
+		public static GeometryGraph Load(string species) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{species}.asset"));
+		public static GeometryGraph LoadPart(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{PartsFolder}/{name}.asset"));
 
 		public static GeometryGraph Create(string species)
 		{

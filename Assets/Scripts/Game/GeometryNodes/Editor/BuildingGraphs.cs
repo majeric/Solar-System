@@ -110,7 +110,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// The envelope graph a brief wants, loaded from the assets (null until Create Building Envelopes has run)
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		// ------------------------------------------------------------------------------------------------------------
 		// The envelopes

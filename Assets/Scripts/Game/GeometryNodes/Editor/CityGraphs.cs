@@ -100,7 +100,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// A saved city graph by name, or null before Create City Graphs has run
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		// ---- transit
 
@@ -591,6 +591,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		internal static void EnsureFolder(string path)
 		{
+			path = global::GeometryNodes.GraphFolders.ResolveFolder(path);
 			if (AssetDatabase.IsValidFolder(path))
 			{
 				return;
@@ -668,7 +669,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// One of the civic graphs' shared parts (Vault, Bush, Facet Dome, Park Tree)
 		internal static GeometryGraph CivicPart(string name) =>
-			AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{CivicGraphs.PartsFolder}/{name}.asset") ?? throw new InvalidOperationException($"No civic part {name}: run Create Civic Graphs");
+			AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{CivicGraphs.PartsFolder}/{name}.asset")) ?? throw new InvalidOperationException($"No civic part {name}: run Create Civic Graphs");
 
 		/// The node's geometry output's name ("Mesh", "Geometry", "Instances", "Output"...)
 		internal static string Out(GraphBuilder.NodeRef n) => NodeRegistry.Create(n.Data.type, n.Data).Outputs.Find(p => p.Kind == ValueKind.Geometry).Name;

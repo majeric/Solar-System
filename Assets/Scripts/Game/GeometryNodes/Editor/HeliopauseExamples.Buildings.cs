@@ -45,7 +45,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// A landmark kit by name, or null before Create Landmark Graphs has run (never made here: that's its menu's job)
 		private static GeometryGraph Landmark(string name) =>
-			UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{LandmarkGraphs.Folder}/{name}.asset");
+			UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{LandmarkGraphs.Folder}/{name}.asset"));
 
 		/// A kit alone in the middle of its plot (it stands on y = 0 at the origin)
 		private static void Kit(GraphBuilder b, string name)

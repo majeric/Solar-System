@@ -56,7 +56,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// A saved water graph by name, or null before Create Water Graphs has run
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		/// Renders the water kit's contact sheet (seeds 1 and 2), as CityGraphs.RenderSheet does. Run it from an editor job.
 		public static string RenderSheet(string path) => RenderKit(path, CreateAll(save: false), (_, seed) => new Dictionary<string, object> { ["Seed"] = seed });

@@ -90,8 +90,23 @@ namespace GeometryNodes.Editor
 		/// A code-built graph saved (or rebuilt in place, keeping its asset id) at path, its inner graphs inside it.
 		/// Built in memory first: when its content is what's saved already, the asset is left untouched (no write, no
 		/// import), which is most of a landscape rebuild's graphs (Majeric, 2026-10-02: only rebuild what changed).
+		private static void EnsureGraphFolder(string folder)
+		{
+			if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
+			{
+				return;
+			}
+
+			string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
+			EnsureGraphFolder(parent);
+			AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
+		}
+
 		public static GeometryGraph CreateGraphAt(string path, Action<GraphBuilder> build)
 		{
+			// Where a graph made in this folder is kept now (GraphFolders), its folder made if it's new
+			path = GraphFolders.Resolve(path);
+			EnsureGraphFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
 			var graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
 			var fresh = ScriptableObject.CreateInstance<GeometryGraph>();
 			fresh.name = Path.GetFileNameWithoutExtension(path);
@@ -278,7 +293,7 @@ namespace GeometryNodes.Editor
 				var terrain = PlotTerrain(name, layer);
 				terrain.transform.SetParent(plot, false);
 
-				var graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+				var graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 				var go = new GameObject(name);
 				go.transform.SetParent(plot, false);
 				var r = go.AddComponent<GeometryGraphRenderer>();

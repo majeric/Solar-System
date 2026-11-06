@@ -124,19 +124,19 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		/// One of the village's part graphs, made if they haven't been
 		private static GeometryGraph Village(string name)
 		{
 			string path = $"{VillageGraphs.Folder}/{name}.asset";
-			GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+			GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(path));
 			if (graph != null)
 			{
 				return graph;
 			}
 			VillageGraphs.CreateAll();
-			return AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+			return AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(path));
 		}
 
 		// ---- the buildings, each built at the origin facing +z and set on its plot

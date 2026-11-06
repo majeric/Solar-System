@@ -74,7 +74,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
 			_shrub = all["Roof Shrub"] = Save("Roof Shrub", RoofShrub);
 			// The crowns' trees are the tree species' graphs (TreeGraphs); a shrub stands in if they haven't been made
-			_tree = AssetDatabase.LoadAssetAtPath<GeometryGraph>("Assets/GeometryNodes/Trees/Oak.asset");
+			_tree = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve("Assets/GeometryNodes/Trees/Oak.asset"));
 			_crownDisc = all["Crown Disc"] = Save("Crown Disc", b => Crown(b, "Disc"));
 			_crownPlanted = all["Crown Planted"] = Save("Crown Planted", b => Crown(b, "Planted"));
 			_crownRings = all["Crown Rings"] = Save("Crown Rings", b => Crown(b, "Rings"));
@@ -95,7 +95,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		// ---- homes
 

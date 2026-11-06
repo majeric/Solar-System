@@ -86,7 +86,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static void Add(string name, System.Action<GraphBuilder> build) => _made[name] = Make(Folder, name, build, _save);
 
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		// ------------------------------------------------------------------------------------------------------------
 		// Shared pieces

@@ -78,7 +78,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Texture2D tile = new Texture2D(width, height, TextureFormat.RGB24, false);
 				List<Material> materials = new List<Material> { null };
 
-				GeometryGraph[] graphs = IndustryGraphs.Pieces.Select(p => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{IndustryGraphs.Folder}/{p.Name}.asset")).ToArray();
+				GeometryGraph[] graphs = IndustryGraphs.Pieces.Select(p => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{IndustryGraphs.Folder}/{p.Name}.asset"))).ToArray();
 				for (int i = start; i < Mathf.Min(graphs.Length, start + count); i++)
 				{
 					GeometryGraph graph = graphs[i];

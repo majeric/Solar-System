@@ -65,7 +65,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return Made.Count;
 		}
 
-		public static GeometryGraph Load() => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Building}/Balcony Tower.asset");
+		public static GeometryGraph Load() => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Building}/Balcony Tower.asset"));
 
 		private static void Kit(string name, System.Action<GraphBuilder> build) => Made[name] = GeometryNodesExamples.CreateGraphAt(TowerKit.Path(TowerKit.Of(name)), build);
 
@@ -448,7 +448,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Directory.CreateDirectory(dir);
 			GeometryOutput.MeshPart[][] meshes = Enumerable.Range(0, TowerKit.Names.Length).Select(i =>
 			{
-				GeometryOutput output = AssetDatabase.LoadAssetAtPath<GeometryGraph>(TowerKit.Path(i)).Build(new Dictionary<string, object>());
+				GeometryOutput output = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(TowerKit.Path(i))).Build(new Dictionary<string, object>());
 				return output.Meshes.Concat(output.Parts.SelectMany(p => p.Meshes)).ToArray();
 			}).ToArray();
 			Material[] slots =

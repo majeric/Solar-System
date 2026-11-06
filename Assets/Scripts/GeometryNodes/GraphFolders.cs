@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+
+namespace GeometryNodes
+{
+	/// Where the graphs are kept (Majeric, 2026-11-06: "I also want to re-organize the graph", into folders by what each
+	/// model is). Code names a graph by the folder it was made in, "Assets/GeometryNodes/World/Rail/Rail Station.asset", and
+	/// every load and save goes through Resolve, which gives the path it has now. So when graphs move, only these two tables
+	/// change: Folders for a whole folder, Graphs for a single graph that went somewhere its folder didn't. A folder or graph
+	/// not listed is where its name says. A graph's distance levels follow it ("Village Kit/Levels/Small Tree" goes where
+	/// "Village Kit/Small Tree" went, into that folder's Levels). tools/graph-library.py reads these tables too
+	public static class GraphFolders
+	{
+		public const string Root = "Assets/GeometryNodes";
+
+		/// The folder a path names (under Root, without Root) to where its contents are now
+		private static readonly Dictionary<string, string> Folders = new Dictionary<string, string>
+		{
+		};
+
+		/// A graph by the folder and name code uses ("Village Kit/Small Tree") to the folder it's in now
+		private static readonly Dictionary<string, string> Graphs = new Dictionary<string, string>
+		{
+		};
+
+		/// The path an asset under Root has now; any other path comes back as it is
+		public static string Resolve(string path)
+		{
+			if (string.IsNullOrEmpty(path) || !path.StartsWith(Root + "/") || (Folders.Count == 0 && Graphs.Count == 0))
+			{
+				return path;
+			}
+
+			string relative = path.Substring(Root.Length + 1);
+			int slash = relative.LastIndexOf('/');
+			if (slash < 0)
+			{
+				return path;
+			}
+
+			string folder = relative.Substring(0, slash);
+			string file = relative.Substring(slash + 1);
+			int dot = file.LastIndexOf('.');
+			string name = dot > 0 ? file.Substring(0, dot) : file;
+			if (Graphs.TryGetValue(folder + "/" + name, out string moved))
+			{
+				return $"{Root}/{moved}/{file}";
+			}
+
+			const string levels = "/Levels";
+			if (folder.EndsWith(levels) && Graphs.TryGetValue(folder.Substring(0, folder.Length - levels.Length) + "/" + name, out string movedLevels))
+			{
+				return $"{Root}/{movedLevels}{levels}/{file}";
+			}
+
+			return $"{Root}/{MapFolder(folder)}/{file}";
+		}
+
+		/// The folder a folder path (under Root) has now
+		public static string ResolveFolder(string folderPath)
+		{
+			if (string.IsNullOrEmpty(folderPath) || !folderPath.StartsWith(Root + "/") || Folders.Count == 0)
+			{
+				return folderPath;
+			}
+
+			return $"{Root}/{MapFolder(folderPath.Substring(Root.Length + 1).TrimEnd('/'))}";
+		}
+
+		/// The longest listed folder the path starts with, swapped for where it went
+		private static string MapFolder(string folder)
+		{
+			string probe = folder;
+			while (true)
+			{
+				if (Folders.TryGetValue(probe, out string now))
+				{
+					return now + folder.Substring(probe.Length);
+				}
+
+				int slash = probe.LastIndexOf('/');
+				if (slash < 0)
+				{
+					return folder;
+				}
+
+				probe = probe.Substring(0, slash);
+			}
+		}
+	}
+}

@@ -115,7 +115,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// A saved graph by name ("Civic Hall"), or null before Create Civic Graphs has run
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		// ---- the civic buildings
 
@@ -829,6 +829,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static void EnsureFolder(string path)
 		{
+			path = global::GeometryNodes.GraphFolders.ResolveFolder(path);
 			if (AssetDatabase.IsValidFolder(path))
 			{
 				return;

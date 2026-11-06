@@ -15,7 +15,7 @@ namespace Heliopause.GeometryNodes.Editor
 		[MenuItem("Tools/Geometry Nodes/Create Village Kit")]
 		private static void Menu() => Debug.Log($"Made {CreateAll()} village kit parts");
 
-		private static GeometryGraph Part(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{VillageGraphs.Folder}/{name}.asset");
+		private static GeometryGraph Part(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{VillageGraphs.Folder}/{name}.asset"));
 
 		/// Makes (or remakes) every part's graph; returns how many
 		public static int CreateAll()
@@ -46,7 +46,7 @@ namespace Heliopause.GeometryNodes.Editor
 			List<string> made = new List<string>();
 			for (int i = 0; i < VillageKit.Names.Count; i++)
 			{
-				if (AssetDatabase.LoadAssetAtPath<GeometryGraph>(VillageKit.Path(i)))
+				if (AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(VillageKit.Path(i))))
 				{
 					continue;
 				}
@@ -80,7 +80,7 @@ namespace Heliopause.GeometryNodes.Editor
 					.Label(name),
 				_ when VillageKit.TerracePart.TryGetValue(part, out TerraceParts.Part terrace) => b.Node("Building/Terrace Part").Setting("Part", terrace.ToString())
 					.Set("Color", earth == null ? VillageKit.Canvas(part) : colour).Label(name),
-				"Small Tree" => b.Node("Geometry/Transform").From(b.Node("Group/Node Group").Set("Graph", AssetDatabase.LoadAssetAtPath<GeometryGraph>("Assets/GeometryNodes/Trees/Cypress.asset"))
+				"Small Tree" => b.Node("Geometry/Transform").From(b.Node("Group/Node Group").Set("Graph", AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve("Assets/GeometryNodes/Trees/Cypress.asset")))
 					.Label("Cypress"), "Geometry", "Geometry").Set("Scale", Vector3.one * 3.2f).Label("Small tree"),
 				"Pergola" => Group("Pergola").Set("Width", 2.8f).Set("Depth", 2.0f).Set("Height", 2.8f),
 				"Shade Sail" => Group("Shade Sail").Set("Width", 2.4f).Set("Depth", 2.6f).Set("Height", 2.8f),
@@ -119,7 +119,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Directory.CreateDirectory(dir);
 			GeometryOutput.MeshPart[][] meshes = Enumerable.Range(0, VillageKit.Names.Count).Select(i =>
 			{
-				GeometryOutput output = AssetDatabase.LoadAssetAtPath<GeometryGraph>(VillageKit.Path(i)).Build(new Dictionary<string, object>());
+				GeometryOutput output = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(VillageKit.Path(i))).Build(new Dictionary<string, object>());
 				return output.Meshes.Concat(output.Parts.SelectMany(p => p.Meshes)).ToArray();
 			}).ToArray();
 			Material[] slots =

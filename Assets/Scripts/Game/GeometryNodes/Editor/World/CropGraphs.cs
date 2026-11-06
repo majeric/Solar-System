@@ -74,7 +74,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return all;
 		}
 
-		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{name}.asset");
+		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
 
 		/// Renders each graph at two seeds into a contact sheet, the same way the other families do
 		public static string RenderSheet(string path) => RenderKit(path, CreateAll(save: false), (_, seed) => new Dictionary<string, object> { ["Seed"] = seed });

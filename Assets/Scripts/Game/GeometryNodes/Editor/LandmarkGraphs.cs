@@ -91,7 +91,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static Dictionary<string, GeometryGraph> Load()
 		{
 			string[] names = new[] { "Weather Mast", "Seed Station", "Solar Flower Array", "Landing Pad", "Ruin Site", "Ruins" };
-			Dictionary<string, GeometryGraph> all = names.ToDictionary(n => n, n => AssetDatabase.LoadAssetAtPath<GeometryGraph>($"{Folder}/{n}.asset"));
+			Dictionary<string, GeometryGraph> all = names.ToDictionary(n => n, n => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{n}.asset")));
 			return all.Values.Any(g => g == null) ? CreateAll() : all;
 		}
 

@@ -10,7 +10,7 @@ namespace Heliopause.GeometryNodes.Editor
 	{
 		public static Material GlassMaterial()
 		{
-			string path = $"{Folder}/Rail Glass.mat";
+			string path = global::GeometryNodes.GraphFolders.Resolve($"{Folder}/Rail Glass.mat");
 			Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
 			if (material == null)
 			{
@@ -25,7 +25,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// hill (the planet's ground casts no shadow far off, and the sun is a point light with no shadows at all)
 		public static Material BoreMaterial()
 		{
-			string path = $"{Folder}/Rail Bore Lining.mat";
+			string path = global::GeometryNodes.GraphFolders.Resolve($"{Folder}/Rail Bore Lining.mat");
 			Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
 			if (material == null)
 			{
@@ -39,7 +39,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A plain emissive material of a colour: it only glows, it lights nothing (the lamps beside it are real lights)
 		public static Material EmissiveMaterial(string name, Color colour, float strength)
 		{
-			string path = $"{Folder}/{name}.mat";
+			string path = global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.mat");
 			Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
 			if (material == null)
 			{
