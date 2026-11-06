@@ -35,7 +35,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 |---|---|
 | `docs/cell-design-plan.html` | Written 2026-11-04: what each cell type contains, decided vs proposed; 6 questions for Majeric |
 | `docs/settlement-plan.html` | City 8 built to it 2026-11-04; Majeric's notes pending; to fold into world-plan "Settlements" |
-| `docs/rendering-architecture-review.md` | Phase 0 measured; phase 1 (one draw path) next |
+| `docs/rendering-architecture-review.md` | Phase 1 built 2026-11-03; the distance rule (section 8) built 2026-11-06, its cost unmeasured |
 | `docs/shared-builder-plan.md` | All 9 steps built 2026-11-01; ring not yet played (`test-shared-builder-ring`) |
 | `docs/world-plan.md` "Paths and where they meet" | One paths plan: path types, their looks (sockets) and join tiles; `world-tiles.md` folded in and removed 2026-11-05; step 1 built, step 2 built for lanes; 2 questions open |
 | `docs/architecture/no-singletons.md` | Waits on the FindObject sweep |
@@ -60,6 +60,7 @@ holds what waits for Majeric's look (`test-*` items).
 | Clean power in meadows (`meadow-energy`) | — | Held until the settlements are built (Majeric's order); recipe in commit `9c6088d` |
 | Old code | fair-weather | Deleted (`8d99fd98`, `d85034bd`). Kept and open: the old rail beds (RailBeds, `HumbleAbodePlan.json`), HumbleAbode's old streamers behind test sites, WildScatter in the Planet Workshop |
 | Dropping the Terraces land use | — | To-do `no-land-terraces`; paddy and tea stay |
+| Distance rule (3 m and up to 1 km, ranges, near only) | rendering | Built (`fa6e9261`, review section 8): tiles 3 m and up to 1 km, smaller kinds to their measured range, walls, hedges and fences dissolving per pixel, lane trees on their levels, towers' stand-ins past 990 m. Checksums match. Next: a play capture at 300 m, 800 m and 1 km for its cost, with Majeric's OK |
 | Cell design plan questions | Majeric | Shore use, Kerr seeding for all woods, farms' family, icebergs |
 
 ## Constraints (decided; see source)

@@ -269,11 +269,44 @@ similar view: the editor's own share, and Debug code, are a large part of an edi
 |---|---|---|
 | 0. Measure | E1, E2, E4 and E5; E3's markers | A table per standard site (farm yard, town, wood, Humble Abode flight, Fair Weather pad) of frame, main, GPU, draws, triangles and shadow share, and which of submission, vertices or shadows leads at each |
 | 1. One draw path with levels and cell bounds | Tiles and woods submit per cell (or sub-square) with real bounds. Tiles load their levels graphs and pick a level per cell, with the dither fade. Farm and town graphs get their `LevelsPath` wired. The fade-in becomes per-instance. | At the farm yard, triangles in view and draws in the shadow passes fall measurably against phase 0; frame at most 16.7 ms in a player; no pop beyond the dither; Humble Abode's layout and planning checksums unchanged |
-| 2. Far proxies per cell | Past the near rings, a cell's far levels are merged on a worker into one mesh per material, replacing its tiles | Beyond 600 m, a handful of draws per cell; each cell's build fits the frame budget, worst step under 4 ms |
+| 2. Far proxies per cell (only if section 8's cost needs it) | Past the near rings, a cell's far levels are merged on a worker into one mesh per material, replacing its tiles | Beyond 600 m, a handful of draws per cell; each cell's build fits the frame budget, worst step under 4 ms |
 | 3. Only if phase 0 or 1 shows submission leading | A custom instanced path with GPU culling per cell (`RenderMeshIndirect` with compute, or `BatchRendererGroup`) | Main thread's submission time down against phase 1, at equal pictures |
 
 Phase 1 keeps the builders as they are and changes only how their output is drawn, so no building or region gets
 special rendering code.
+
+## 8. The distance rule (Majeric, 2026-11-05; built 2026-11-06, `fa6e9261`)
+
+The one level-of-detail rule for everything the cells build. Majeric: "3 m and up would extend out to 1km"; between 0.3 and
+3 m "a measured range distance and then just fade in and out based on that distance"; 0.3 m and under near only, "like how
+most video games do grass", beyond it "just paint on the floor" (`docs/visual-targets.md`, "Distance rules"). It replaces
+the 120 m cut for small things and the 600 m cut for everything else. The size is a kind's height at its first tile's scale
+(`LayoutTiles.Add`). The range for a smaller kind is where it stands two pixels tall on a 1,080-line screen at a 60 degree
+view: 468 m for each metre (`LayoutTiles.RangeOf`). Unreal's cull distance volumes use the same size-to-distance pairing. Every
+cut dissolves over 20 m in the levels' dither.
+
+| Band | Kinds | Drawn | Past it |
+|---|---|---|---|
+| 3 m and up | Buildings and their kit parts, farm buildings, greenhouses (4.2 m), wind turbines (45 m), solar flower stems (9 m), lane and orchard trees (4 to 16 m), the join tiles | Near model to its far level's distance (buildings 300 m, trees 220 m), then its far level to 1,000 m (`FarReach`) | Nothing, apart from the stand-ins below |
+| 3 m and up | Bridges | Their own levels (LODGroups) to the edge of the built cells, about 1 to 1.2 km | Nothing |
+| 3 m and up | City towers | Tiles to 1,000 m; the stand-in (`CitySkyline`) from 990 m to the horizon | |
+| 3 m and up | Woods | Full trees to 150 m, stand-ins to 1,650 m (`LayoutWoods`, unchanged) | |
+| 0.3 to 3 m | Fingerpost (2.5 m) | 1,000 m (its 1,180 m capped) | |
+| 0.3 to 3 m | Hedge (1.25 m), field wall (1.15 m), fence (1 m) | 585, 538 and 468 m, each pixel by its own distance (`LayoutTiles.NearOnly`) | The ground |
+| 0.3 to 3 m | Bench (0.9 m), roof or ground solar array (0.6 m) | 430 and 290 m | |
+| 0.3 to 3 m | Crops (0.65 to 2.2 m), wild plants | 120 m (`PaintedReach`): thousands a cell | The fields' rows painted in the ground (`CropRows`) |
+| 0.3 to 3 m | River grass, reeds and stones (0.5 to 1.8 m) | 250 m (`ReachLayers.DetailReach`, unchanged): a few hundred a cell | The river's bed and banks |
+| 0.3 m and under | Lanes' strips and the join tiles' plates and kerbs | With the lanes, to 1,000 m: they are laid flat on the ground already, and Majeric kept the strips at every distance (2026-11-03) | |
+
+Where the bands cross other plans: lanes are both "0.3 m and under" and "Keep the strips" (2026-11-03). The strips stay, as
+the paint the rule asks for. Small things merged into a cell's mesh (walls, hedges, fences) dissolve per pixel, since a
+merged mesh has no instance to fade.
+
+Not yet measured: the frame cost of drawing the 3 m class to 1 km (the walk over tiles each frame grows with the tiles in
+reach, and the triangles with the far levels in view). Needs a play capture at 300 m, 800 m and 1 km, with Majeric's OK.
+
+Gaps (to-do): the painted far ground to 3 km isn't built; orchard trees have no levels graph, so they draw at full detail to
+1 km; wild plants past 120 m have no paint to carry them; nothing but towers and woods shows past 1 km.
 
 ## Sources
 
