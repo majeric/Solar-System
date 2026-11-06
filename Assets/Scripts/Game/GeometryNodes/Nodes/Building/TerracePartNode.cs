@@ -81,10 +81,28 @@ namespace Heliopause.GeometryNodes
 
 			/// A window's planted trough
 			Trough,
+
+			/// Appleforth's layered eaves (Majeric, 2026-11-06, choosing its concept C): a storey glazed front and back between timber posts
+			GlazedStorey,
+
+			/// A deep flared eave at a storey's head along a bay's front and back, planted on top, timber under
+			EaveFront,
+
+			/// The same all round a bay (a hall's or a tower's)
+			EaveRing,
+
+			/// A pitched turf roof over a bay, its ridge along the row, deep eaves front and back
+			PitchRoof,
+
+			/// A hipped turf roof all round a bay, deep eaves
+			HipRoof,
 		}
 
 		/// A bay's half width and depth at the parts' size, and how far an end stands out (m)
 		public const float HalfWidth = 4, HalfDepth = 3, EndReach = 3;
+
+		/// How far a layered eave stands out from its wall, and a pitched or hipped roof's rise (m)
+		public const float EaveOut = 1.4f, RoofRise = 2.6f;
 
 		/// A canvas's colours: an awning's own (from the composer) and the cream it is striped with; a sign's board and lettering; stone,
 		/// water and iron
@@ -314,6 +332,63 @@ namespace Heliopause.GeometryNodes
 						w.Box(new Vector2(x, HalfDepth + 0.22f), Vector2.right, Vector2.up, 2 * s, 2 * s, 0.35f, 0.35f + 1.6f * s, s, TowerParts.Moss, TowerParts.Planting);
 					}
 					break;
+				case Part.GlazedStorey:
+					w.Prism(bay, 0, Pitch, earth, TowerParts.Stucco);
+					foreach ((float z, Vector2 out1) in new[] { (HalfDepth, Vector2.up), (-HalfDepth, Vector2.down) })
+					{
+						for (int k = 0; k <= 4; k++)
+						{
+							w.Box(new Vector2(-HalfWidth + 2 * HalfWidth * k / 4, z), Vector2.right, out1, 0.1f, 0.18f, 0, Pitch, 0.1f, TowerParts.Timber, TowerParts.Plain);
+						}
+						for (int k = 0; k < 4; k++)
+						{
+							w.Box(new Vector2(-HalfWidth + 2 * HalfWidth * (k + 0.5f) / 4, z), Vector2.right, out1, 0.04f, 1.75f, 0.35f, 3.0f, 0.04f, TowerParts.Glass, TowerParts.Plain);
+						}
+					}
+					break;
+				case Part.EaveFront:
+					foreach (float side in new[] { 1f, -1f })
+					{
+						List<Vector2> wall = new List<Vector2> { new(-HalfWidth, side * HalfDepth), new(HalfWidth, side * HalfDepth) };
+						List<Vector2> edge = new List<Vector2> { new(-HalfWidth, side * (HalfDepth + EaveOut)), new(HalfWidth, side * (HalfDepth + EaveOut)) };
+						w.Between(wall, Pitch + 0.15f, edge, Pitch - 0.45f, TowerParts.Moss, TowerParts.Planting);
+						// (its underside timber, a hand's breadth under the planting, so from the street it reads as a deep eave)
+						w.Between(wall, Pitch + 0.03f, edge, Pitch - 0.57f, TowerParts.Timber, TowerParts.Plain);
+						w.Box(new Vector2(0, side * (HalfDepth + EaveOut)), Vector2.right, side * Vector2.up, 0.14f, 2 * HalfWidth, Pitch - 0.85f, Pitch - 0.4f, 0.07f, TowerParts.Timber, TowerParts.Plain);
+					}
+					break;
+				case Part.EaveRing:
+				{
+					List<Vector2> edge = BuildingOps.Inset(bay, -EaveOut);
+					w.Between(bay, Pitch + 0.15f, edge, Pitch - 0.45f, TowerParts.Moss, TowerParts.Planting);
+					List<Vector2> under = new List<Vector2>(bay), underEdge = new List<Vector2>(edge);
+					under.Reverse();
+					underEdge.Reverse();
+					w.Between(under, Pitch + 0.1f, underEdge, Pitch - 0.5f, TowerParts.Timber, TowerParts.Plain);
+					break;
+				}
+				case Part.PitchRoof:
+					foreach (float side in new[] { 1f, -1f })
+					{
+						List<Vector2> eave = new List<Vector2> { new(-HalfWidth, side * (HalfDepth + EaveOut)), new(HalfWidth, side * (HalfDepth + EaveOut)) };
+						List<Vector2> ridge = new List<Vector2> { new(-HalfWidth, 0), new(HalfWidth, 0) };
+						w.Between(eave, -0.3f, ridge, RoofRise, TowerParts.Moss, TowerParts.Planting);
+						w.Face(new[] { new Vector3(side * HalfWidth, 0, -HalfDepth), new Vector3(side * HalfWidth, 0, HalfDepth), new Vector3(side * HalfWidth, RoofRise - 0.3f, 0) },
+							Vector3.right * side, earth, TowerParts.Stucco);
+					}
+					break;
+				case Part.HipRoof:
+				{
+					float x0 = -HalfWidth - EaveOut, x1 = HalfWidth + EaveOut, z0 = -HalfDepth - EaveOut, z1 = HalfDepth + EaveOut, rx = HalfWidth - HalfDepth;
+					Vector3 a = new Vector3(x0, -0.3f, z0), b = new Vector3(x1, -0.3f, z0), c = new Vector3(x1, -0.3f, z1), d = new Vector3(x0, -0.3f, z1);
+					Vector3 r0 = new Vector3(-rx, RoofRise, 0), r1 = new Vector3(rx, RoofRise, 0);
+					w.Face(new[] { a, b, r1, r0 }, new Vector3(0, 1, -1), TowerParts.Moss, TowerParts.Planting);
+					w.Face(new[] { c, d, r0, r1 }, new Vector3(0, 1, 1), TowerParts.Moss, TowerParts.Planting);
+					w.Face(new[] { d, a, r0 }, new Vector3(-1, 1, 0), TowerParts.Moss, TowerParts.Planting);
+					w.Face(new[] { b, c, r1 }, new Vector3(1, 1, 0), TowerParts.Moss, TowerParts.Planting);
+					w.Face(new[] { d, c, b, a }, Vector3.down, TowerParts.Timber, TowerParts.Plain);
+					break;
+				}
 				case Part.Column:
 					w.Prism(BuildingOps.Superellipse(0.55f, 0.55f, 2.6f, 8), 0, 0.35f, earth, TowerParts.Stucco);
 					w.Prism(BuildingOps.Superellipse(0.38f, 0.38f, 2, 10), 0.35f, 6.6f, earth, TowerParts.Stucco);

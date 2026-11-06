@@ -78,6 +78,8 @@ namespace Heliopause.GeometryNodes
 			{ "Fountain", TerraceParts.Part.Fountain }, { "Lamp Post", TerraceParts.Part.LampPost },
 			{ "Fin Storey", TerraceParts.Part.FinStorey }, { "Fin End Storey", TerraceParts.Part.FinEndStorey }, { "Lintel", TerraceParts.Part.Lintel },
 			{ "Vault Roof", TerraceParts.Part.VaultRoof }, { "Fin", TerraceParts.Part.Fin }, { "Trough", TerraceParts.Part.Trough },
+			{ "Glazed Storey", TerraceParts.Part.GlazedStorey }, { "Eave Front", TerraceParts.Part.EaveFront }, { "Eave Ring", TerraceParts.Part.EaveRing },
+			{ "Pitch Roof", TerraceParts.Part.PitchRoof }, { "Hip Roof", TerraceParts.Part.HipRoof },
 		};
 
 		public static readonly string[] TerraceEarthen =
@@ -89,6 +91,9 @@ namespace Heliopause.GeometryNodes
 
 		/// Carrowmoor's turf vaults' parts (Majeric, 2026-11-06), made in every earth; after the rest, so no earlier part's number moves
 		public static readonly string[] VaultEarthen = { "Fin Storey", "Fin End Storey", "Lintel", "Vault Roof", "Fin", "Trough" };
+
+		/// Appleforth's layered eaves' parts (Majeric, 2026-11-06), made in every earth; after the rest
+		public static readonly string[] EaveEarthen = { "Glazed Storey", "Eave Front", "Eave Ring", "Pitch Roof", "Hip Roof" };
 
 		/// An awning's canvas by its part's name
 		public static Color Canvas(string name) => name == "Awning Sage" ? new Color(0.52f, 0.64f, 0.46f) : new Color(0.78f, 0.45f, 0.32f);
@@ -122,6 +127,13 @@ namespace Heliopause.GeometryNodes
 
 					_names.AddRange(Furniture);
 					foreach (string part in VaultEarthen)
+					{
+						foreach (string earth in Earths)
+						{
+							_names.Add($"{part} {earth}");
+						}
+					}
+					foreach (string part in EaveEarthen)
 					{
 						foreach (string earth in Earths)
 						{

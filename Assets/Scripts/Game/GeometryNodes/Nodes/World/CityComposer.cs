@@ -111,6 +111,23 @@ namespace Heliopause.GeometryNodes
 			string earth = style.Earth;
 			Kit kit = new Kit(earth, seed, into);
 			float heat = Mathf.Clamp01(warmth) - 0.5f;
+			// (Appleforth's family: its layered eaves, Majeric's concept C of three, 2026-11-06)
+			if (province == "Appleforth")
+			{
+				switch (form)
+				{
+					case Form.TerraceShop:
+						return Layered(kit, kit.ShopFrontWhite, width, depth, height);
+					case Form.TerraceWorkshop:
+						return Layered(kit, kit.WorkshopFrontWhite, width, depth, height);
+					case Form.TerraceHome:
+						return Layered(kit, kit.HomeFrontWhite, width, depth, height);
+					case Form.CivicHall:
+						return EaveHall(kit, width, depth);
+					case Form.SkyTower:
+						return EaveTower(kit, Mathf.Min(width - 2, 22), Mathf.Min(depth - 2, 20), Mathf.Max(4, Mathf.RoundToInt(Mathf.Max(height, 60) / TowerParts.Pitch)));
+				}
+			}
 			// (Carrowmoor's family: its turf vaults, Majeric's concept C of three, 2026-11-06)
 			if (province == "Carrowmoor")
 			{
@@ -181,6 +198,10 @@ namespace Heliopause.GeometryNodes
 				RoundLedgeWhite = VillageKit.Of("Round Ledge Lime"), DomeWhite = VillageKit.Of("Dome Lime");
 
 			public readonly int Fin, Trough;
+
+			/// Appleforth's layered eaves, white in the lime earth
+			public readonly int GlazedWhite = VillageKit.Of("Glazed Storey Lime"), EaveFrontWhite = VillageKit.Of("Eave Front Lime"), EaveRingWhite = VillageKit.Of("Eave Ring Lime"),
+				PitchRoofWhite = VillageKit.Of("Pitch Roof Lime"), HipRoofWhite = VillageKit.Of("Hip Roof Lime");
 			public readonly int Awning = VillageKit.Of("Awning"), AwningSage = VillageKit.Of("Awning Sage"), Sign = VillageKit.Of("Shop Sign"), Fountain = VillageKit.Of("Fountain"),
 				Lamp = VillageKit.Of("Lamp Post");
 			public readonly List<TownPiece> Into;
@@ -382,6 +403,143 @@ namespace Heliopause.GeometryNodes
 				kit.Add(kit.Sign, new Vector3(0, TowerParts.Wall + 0.15f, front + 0.05f), 0, Vector3.one);
 			}
 			return y + 3;
+		}
+
+		/// A bay of Appleforth's layered eaves (concept C): its ground floor under a lintel, glazed storeys between timber posts, each a
+		/// little set back from the one below under its own deep flared, planted eave, a pitched turf roof with deep eaves; a rounded end
+		/// at a free side under a planted roof. Storeys and flags as the smooth terrace's
+		private static float Layered(Kit kit, int ground, float width, float depth, float code)
+		{
+			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
+			(int flag, float x, float turn)[] ends = { (FreeLeft, -width / 2, 180f), (FreeRight, width / 2, 0f) };
+			float y = 0, deep = depth;
+			Vector3 plan = Vector3.one;
+			float z = 0;
+			for (int s = 0; s < storeys; s++)
+			{
+				deep = Mathf.Max(depth * 0.6f, depth - 0.7f * s);
+				z = -(depth - deep) / 2;
+				plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, deep / (2 * TerraceParts.HalfDepth));
+				if (s == 0)
+				{
+					kit.Add(ground, Vector3.zero, 0, plan);
+					kit.Add(kit.LintelWhite, Vector3.zero, 0, plan);
+				}
+				else
+				{
+					kit.Add(kit.GlazedWhite, new Vector3(0, y, z), 0, plan);
+				}
+				if (s < storeys - 1)
+				{
+					kit.Add(kit.EaveFrontWhite, new Vector3(0, y, z), 0, plan);
+				}
+				foreach ((int flag, float x, float turn) in ends)
+				{
+					if ((flags & flag) != 0)
+					{
+						kit.Add(kit.FinEndWhite, new Vector3(x, y, z), turn, new Vector3(0.8f, 1, plan.z));
+					}
+				}
+				y += TowerParts.Pitch;
+			}
+			kit.Add(kit.PitchRoofWhite, new Vector3(0, y, z), 0, plan);
+			foreach ((int flag, float x, float turn) in ends)
+			{
+				if ((flags & flag) != 0)
+				{
+					kit.Add(kit.EndRoofWhite, new Vector3(x, y, z), turn, new Vector3(0.8f, 1, plan.z));
+				}
+			}
+			if (ground == kit.ShopFrontWhite || ground == kit.WorkshopFrontWhite)
+			{
+				kit.Add(kit.Sign, new Vector3(0, TowerParts.Wall + 0.15f, depth / 2 + 0.05f), 0, Vector3.one);
+			}
+			return y + TerraceParts.RoofRise;
+		}
+
+		/// Appleforth's civic hall (concept C): three glazed tiers, each smaller than the one below under a deep flared eave all round, a
+		/// hipped turf roof and a timber finial
+		private static float EaveHall(Kit kit, float width, float depth)
+		{
+			float y = 0, w = width * 0.85f, d = depth * 0.85f;
+			for (int k = 0; k < 3; k++)
+			{
+				Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+				int count = k == 0 ? 2 : 1;
+				for (int s = 0; s < count; s++)
+				{
+					kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
+					y += TowerParts.Pitch;
+				}
+				kit.Add(k == 2 ? kit.HipRoofWhite : kit.EaveRingWhite, new Vector3(0, y - (k == 2 ? 0 : TowerParts.Pitch), 0), 0, plan);
+				w *= 0.7f;
+				d *= 0.7f;
+			}
+			kit.Add(kit.Column, new Vector3(0, y + 1.5f, 0), 0, new Vector3(0.4f, 0.6f, 0.4f));
+			kit.Add(kit.Entrance, new Vector3(0, 0, depth * 0.85f / 2 - 0.1f), 0, Vector3.one * 1.3f);
+			return y + 6;
+		}
+
+		/// Appleforth's tall buildings (concept C), three ways by the seed: a glazed shaft ringed by a deep eave every three storeys under a
+		/// hipped roof; stepped garden terraces, trees on every step; a pagoda, an eave over every storey, narrowing as it rises
+		private static float EaveTower(Kit kit, float w, float d, int storeys)
+		{
+			float y = 0;
+			switch (TallOf(kit.Seed))
+			{
+				case Tall.Bands:
+				{
+					Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+					for (int s = 0; s < storeys; s++)
+					{
+						kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
+						if (s % 3 == 2 && s < storeys - 1)
+						{
+							kit.Add(kit.EaveRingWhite, new Vector3(0, y, 0), 0, plan);
+						}
+						y += TowerParts.Pitch;
+					}
+					kit.Add(kit.HipRoofWhite, new Vector3(0, y, 0), 0, plan);
+					return y + TerraceParts.RoofRise;
+				}
+				case Tall.Twist:
+				{
+					int tiers = 5, each = Mathf.Max(2, storeys / tiers);
+					for (int k = 0; k < tiers; k++)
+					{
+						float shrink = 1 - 0.13f * k;
+						Vector3 plan = new Vector3(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
+						for (int s = 0; s < each; s++)
+						{
+							kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
+							y += TowerParts.Pitch;
+						}
+						kit.Add(k == tiers - 1 ? kit.HipRoofWhite : kit.EaveRingWhite, new Vector3(0, k == tiers - 1 ? y : y - TowerParts.Pitch, 0), 0, plan);
+						if (k < tiers - 1)
+						{
+							float hx = w * (1 - 0.13f * (k + 1)) / 2 + 0.8f, hz = d * (1 - 0.13f * (k + 1)) / 2 + 0.8f;
+							for (int t = 0; t < 4; t++)
+							{
+								kit.Add(kit.Tree, new Vector3((t % 2 == 0 ? -1 : 1) * hx, y + 0.2f, (t < 2 ? -1 : 1) * hz), t * 70, Vector3.one * 0.8f);
+							}
+						}
+					}
+					return y + TerraceParts.RoofRise;
+				}
+				default:
+				{
+					for (int s = 0; s < storeys; s++)
+					{
+						float shrink = 1 - 0.35f * s / storeys;
+						Vector3 plan = new Vector3(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
+						kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
+						kit.Add(s == storeys - 1 ? kit.HipRoofWhite : kit.EaveRingWhite, new Vector3(0, s == storeys - 1 ? y + TowerParts.Pitch : y, 0), 0, plan);
+						y += TowerParts.Pitch;
+					}
+					kit.Add(kit.Column, new Vector3(0, y + TerraceParts.RoofRise - 0.5f, 0), 0, new Vector3(0.35f, 0.7f, 0.35f));
+					return y + TerraceParts.RoofRise + 4;
+				}
+			}
 		}
 
 		/// Carrowmoor's civic hall (concept C): a great turf vault over two white storeys, its round glass end to the square, stone fins
