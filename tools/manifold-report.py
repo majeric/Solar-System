@@ -3,7 +3,7 @@ the editor stays free. Read-only apart from the report; stops, and says so, if p
 
     python tools/unity.py --who <name> locked "manifold report" -- python tools/manifold-report.py --name <name> [folders or graphs...]
 
-    python tools/manifold-report.py --name homes Assets/GeometryNodes/Buildings/Homes
+    python tools/manifold-report.py --name farm Assets/GeometryNodes/Buildings/Farm
     python tools/manifold-report.py --name barn "Assets/GeometryNodes/Landscape/Graphs/Barn.asset"
     python tools/manifold-report.py                  # every building graph (about 30 s), to Temp/manifold-report-all.tsv
     python tools/manifold-report.py --no-plants      # the same, trees, bushes and wild plants left out of the totals and rows
@@ -16,7 +16,7 @@ by named part, each named object as "object <name>", each instanced shape once a
 mesh cut into tiles says so, as its cut seams read as open edges the whole mesh doesn't have),
 with triangles, shells, open, non-manifold and flipped edges, zero-area faces, stray vertices, inside-out shells, manifold (yes, no,
 or empty: it built nothing), seconds, any error, the input it was given, and "plant" on a plant's rows (a part, object or placement named
-after a graph under Trees, Bushes or Wild). It prints the totals.
+after a graph under Trees, Bushes or Wild Plants and Crops). It prints the totals.
 """
 import argparse
 import csv
@@ -27,12 +27,12 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Every building graph (Majeric, 2026-11-03: "review the building graphs and fix any non-manifold issues"): plants, terrain and water left out
+# Every building graph (Majeric, 2026-11-03: "review the building graphs and fix any non-manifold issues")
 FOLDERS = [
-    "Assets/GeometryNodes/Tower Kit", "Assets/GeometryNodes/Village Kit", "Assets/GeometryNodes/World/Town Kit", "Assets/GeometryNodes/World/Dryfield",
-    "Assets/GeometryNodes/World/Saltmere", "Assets/GeometryNodes/World/Thwaite", "Assets/GeometryNodes/World/Carrowmoor", "Assets/GeometryNodes/World/Appleforth",
-    "Assets/GeometryNodes/World/Wintermarch", "Assets/GeometryNodes/World/Every", "Assets/GeometryNodes/World/Crops", "Assets/GeometryNodes/World/Industry",
-    "Assets/GeometryNodes/World/Rail", "Assets/GeometryNodes/Buildings", "Assets/GeometryNodes/Village", "Assets/GeometryNodes/City", "Assets/GeometryNodes/Landmarks",
+    # The building folders since the graphs were filed by category (2026-11-06; GraphFolders): trees, bushes, plants, terrain and water
+    # left out
+    "Assets/GeometryNodes/Towers", "Assets/GeometryNodes/Kit Parts", "Assets/GeometryNodes/Buildings", "Assets/GeometryNodes/Rail",
+    "Assets/GeometryNodes/Landmarks", "Assets/GeometryNodes/Ruins",
 ] + [f"Assets/GeometryNodes/Landscape/Graphs/{n}.asset" for n in
      ("Barn", "Greenhouse", "Dome", "Villa", "Village", "Town", "Stewardship", "Terraced Tower", "Ruin", "Ruins", "Skywalk")]
 
@@ -45,7 +45,7 @@ foreach (var t in new[] { TARGETS }) {
 paths = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Distinct(paths));
 var report = @"REPORT"; var progress = @"PROGRESS"; bool noPlants = NOPLANTS;
 var plantNames = new System.Collections.Generic.HashSet<string>();
-foreach (var g in UnityEditor.AssetDatabase.FindAssets("t:GeometryGraph", new[] { "Assets/GeometryNodes/Trees", "Assets/GeometryNodes/Bushes", "Assets/GeometryNodes/Wild" })) { plantNames.Add(System.IO.Path.GetFileNameWithoutExtension(UnityEditor.AssetDatabase.GUIDToAssetPath(g))); }
+foreach (var g in UnityEditor.AssetDatabase.FindAssets("t:GeometryGraph", new[] { "Assets/GeometryNodes/Trees", "Assets/GeometryNodes/Bushes", "Assets/GeometryNodes/Wild Plants and Crops" })) { plantNames.Add(System.IO.Path.GetFileNameWithoutExtension(UnityEditor.AssetDatabase.GUIDToAssetPath(g))); }
 System.Func<string, bool> plant = n => { if (string.IsNullOrEmpty(n)) { return false; } foreach (var seg in n.Split('/')) { if (plantNames.Contains(System.Text.RegularExpressions.Regex.Replace(seg, @"\s*\d+$", ""))) { return true; } } return false; };
 System.Func<string, bool> skip = noPlants ? plant : null;
 System.IO.File.WriteAllText(report, "path\tmesh\ttriangles\tshells\topen\tnon-manifold\tflipped\tzero-area\tstray\tinside-out\tmanifold\tseconds\terror\tinput\tplant\n");

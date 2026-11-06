@@ -214,6 +214,44 @@ def write_page(manifest):
 
 
 GUID = re.compile(r"guid: ([0-9a-f]{32})")
+GRAPH_FOLDERS = os.path.join(ROOT, "Assets", "Scripts", "GeometryNodes", "GraphFolders.cs")
+
+
+def graph_folders():
+    """GraphFolders' two tables (folders, single graphs), read from its C#, so this tool resolves the old folder names code uses
+    exactly as the game does"""
+    text = open(GRAPH_FOLDERS, encoding="utf-8").read()
+    folders_part, _, graphs_part = text.partition("Graphs = new")
+    pair = re.compile(r'\{ "([^"]+)", "([^"]+)" \}')
+    return dict(pair.findall(folders_part)), dict(pair.findall(graphs_part))
+
+
+def resolve(rel, tables):
+    """A graph's path as code names it (relative to Assets/GeometryNodes, without .asset) to where it is now"""
+    folders, graphs = tables
+    folder, _, name = rel.rpartition("/")
+    if rel in graphs:
+        return graphs[rel] + "/" + name
+    if folder.endswith("/Levels") and folder[:-7] + "/" + name in graphs:
+        return graphs[folder[:-7] + "/" + name] + "/Levels/" + name
+    probe = folder
+    while probe:
+        if probe in folders:
+            return folders[probe] + folder[len(probe):] + "/" + name
+        probe = probe.rpartition("/")[0]
+    return rel
+
+
+def legacy_folder(rel_folder, name, tables):
+    """The folder code knows a graph by: the inverse of resolve"""
+    folders, graphs = tables
+    for old, new in graphs.items():
+        if new == rel_folder and old.rpartition("/")[2] == name:
+            return old.rpartition("/")[0]
+    for old, new in sorted(folders.items(), key=lambda kv: -len(kv[1])):
+        if rel_folder == new or rel_folder.startswith(new + "/"):
+            return old + rel_folder[len(new):]
+    return rel_folder
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 
 
@@ -238,6 +276,7 @@ def in_use(rules, reference):
     3. graphs: everything an in-use graph references by GUID (its node groups and instanced graphs), followed through.
     Graphs under Assets/Resources (loaded by folder, such as the ruins) count as placed."""
     usage = rules.get("usage", {})
+    tables = graph_folders()
     files = {}
     for folder, dirs, names in os.walk(os.path.join(ROOT, "Assets")):
         for name in names:
@@ -314,16 +353,14 @@ def in_use(rules, reference):
     by_rel = {os.path.relpath(p, GRAPHS).replace("\\", "/")[:-len(".asset")].lower(): p for p in files if p.startswith(GRAPHS)}
     for name, literals, text in live:
         for literal in literals:
-            if "/" in literal and literal.lower() in by_rel:
-                mark(by_rel[literal.lower()], f"named in {name}")
-            if "GeometryNodes/" in literal and literal.endswith(".asset"):
-                target = os.path.join(ROOT, literal.replace("/", os.sep))
-                if target in files:
-                    mark(target, f"named in {name}")
+            if "/" in literal:
+                actual = resolve(literal.replace("Assets/GeometryNodes/", "").removesuffix(".asset"), tables).lower()
+                if actual in by_rel:
+                    mark(by_rel[actual], f"named in {name}")
             candidates = graphs_by_name.get(literal)
             if not candidates:
                 continue
-            hinted = [p for p in candidates if os.path.relpath(os.path.dirname(p), GRAPHS).replace("\\", "/").split("/")[-1] in text]
+            hinted = [p for p in candidates if legacy_folder(os.path.relpath(os.path.dirname(p), GRAPHS).replace("\\", "/"), os.path.basename(p)[:-6], tables).split("/")[-1] in text]
             # A one-word name ("Core", "Door", "Lamp") is too common to trust without its folder named in the same file
             if not hinted and " " not in literal:
                 continue
@@ -415,6 +452,7 @@ def main():
     started = time.time()
     rules = json.load(open(RULES, encoding="utf-8"))
     old = {e["path"]: e for e in json.load(open(MANIFEST, encoding="utf-8"))["entries"]} if os.path.exists(MANIFEST) else {}
+    old_by_hash = {e["hash"]: e for e in old.values() if e.get("hash")}
     entries = group(scan(rules), rules)
     manifold = manifold_status()
     os.makedirs(THUMBS, exist_ok=True)
@@ -425,7 +463,14 @@ def main():
         e["id"] = slug(e["rel"])
         e["category"] = categorise(e["rel"], rules)
         e["hash"] = digest(os.path.join(ROOT, e["path"]))
-        before = old.get(e["path"], {})
+        before = old.get(e["path"]) or old_by_hash.get(e["hash"]) or {}
+        # A graph that only moved keeps its numbers and its thumbnail, renamed for its new place
+        if before and before.get("path") != e["path"] and before.get("hash") == e["hash"]:
+            moved_from = os.path.join(THUMBS, before["id"] + ".jpg")
+            moved_to = os.path.join(THUMBS, e["id"] + ".jpg")
+            if os.path.exists(moved_from) and not os.path.exists(moved_to):
+                os.replace(moved_from, moved_to)
+            before = dict(before, path=e["path"])
         for k in ("triangles", "parts", "objects", "instances", "size", "input", "image", "error", "manifold"):
             if k in before:
                 e[k] = before[k]

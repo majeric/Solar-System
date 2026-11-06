@@ -1,5 +1,5 @@
 {
-  "_about": "Rules for tools/graph-library.py. Paths are relative to Assets/GeometryNodes, lower case, without .asset; patterns use fnmatch (* and ?). The first category whose pattern matches wins; anything unmatched is listed as Uncategorised. A graph whose name differs from another in the same folder only by a variant word is one entry, its variants listed.",
+  "_about": "Rules for tools/graph-library.py. Paths are relative to Assets/GeometryNodes, lower case, without .asset; patterns use fnmatch (* and ?). The first category whose pattern matches wins; anything unmatched is listed as Uncategorised. A graph whose name differs from another in the same folder only by a variant word is one entry, its variants listed. Folders are the categories since the move of 2026-11-06; code still names graphs by their old folders, resolved through GraphFolders (Assets/Scripts/GeometryNodes/GraphFolders.cs), which this tool reads too.",
   "skipFolders": [
     "levels",
     "landscape/landscape.baked",
@@ -34,75 +34,53 @@
       ]
     },
     {
-      "name": "Ship and shuttle",
-      "patterns": [
-        "*/ship*",
-        "*/shuttle*"
-      ]
-    },
-    {
       "name": "Bridges",
       "patterns": [
-        "world/bridges/*"
+        "bridges/*"
       ]
     },
     {
       "name": "Rail",
       "patterns": [
-        "world/rail/*",
-        "city/tram*"
+        "rail/*"
       ]
     },
     {
       "name": "Join tiles and paths",
       "patterns": [
-        "world/tiles/*",
-        "city/cycle lane",
-        "city/skywalk"
+        "join tiles and paths/*"
       ]
     },
     {
       "name": "Ruins and ancient sites",
       "patterns": [
-        "landmarks/ruin*",
-        "landmarks/standing stones",
-        "landmarks/tower stump"
+        "ruins/*"
       ]
     },
     {
       "name": "Towers",
       "patterns": [
-        "tower kit/*",
-        "buildings/homes/*tower*",
-        "buildings/homes/mid-rise",
-        "buildings/homes/crown*",
-        "buildings/homes/roof shrub"
+        "towers/*"
       ]
     },
     {
       "name": "Buildings by province: farm forms",
       "patterns": [
-        "world/crops/*",
-        "buildings/homes/barn",
-        "buildings/homes/farmhouse",
-        "buildings/homes/silo",
-        "buildings/homes/shed",
-        "buildings/homes/greenhouse",
-        "world/industry/sheepfold"
+        "buildings/farm/*",
+        "buildings/*/farm/*"
       ]
     },
     {
       "name": "Buildings by province: town and city forms",
       "patterns": [
-        "world/dryfield/*",
-        "world/saltmere/*",
-        "world/thwaite/*",
-        "world/carrowmoor/*",
-        "world/appleforth/*",
-        "world/wintermarch/*",
-        "world/every/*",
-        "buildings/town/*",
-        "buildings/homes/*"
+        "buildings/shared/*",
+        "buildings/dryfield/*",
+        "buildings/saltmere/*",
+        "buildings/thwaite/*",
+        "buildings/carrowmoor/*",
+        "buildings/appleforth/*",
+        "buildings/wintermarch/*",
+        "buildings/every/*"
       ]
     },
     {
@@ -112,18 +90,15 @@
       ]
     },
     {
-      "name": "Village and city kit parts",
+      "name": "Industry and outposts",
       "patterns": [
-        "village kit/*",
-        "world/town kit/*",
-        "village/*",
-        "city/*"
+        "buildings/industry/*"
       ]
     },
     {
-      "name": "Industry and outposts",
+      "name": "Village and city kit parts",
       "patterns": [
-        "world/industry/*"
+        "kit parts/*"
       ]
     },
     {
@@ -138,7 +113,7 @@
     "reference": [
       "landscape/graphs/*",
       "examples/*",
-      "world/rail/rail demo"
+      "rail/rail demo"
     ],
     "places": {
       "patterns": [
@@ -157,57 +132,50 @@
     "superseded": [
       {
         "patterns": [
-          "tower kit/*"
+          "towers/*",
+          "bushes/shrub"
         ],
-        "by": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
+        "by": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit, and the first Homes towers are unplaced)"
       },
       {
         "patterns": [
-          "buildings/homes/crown*",
-          "buildings/homes/disc tower",
-          "buildings/homes/glass tower",
-          "buildings/homes/mid-rise"
-        ],
-        "by": "the village kit's tower parts, the city's towers"
-      },
-      {
-        "patterns": [
-          "buildings/homes/terrace row"
+          "buildings/shared/terrace row"
         ],
         "by": "the village kit's terrace parts (Bay and End storeys, bands and roofs)"
       },
       {
         "patterns": [
-          "buildings/homes/silo"
+          "buildings/farm/silo"
         ],
         "by": "the provinces' farm forms (FarmForms)"
       },
       {
         "patterns": [
-          "city/tram",
-          "city/tram stop",
-          "city/tram track"
+          "rail/tram",
+          "rail/tram stop",
+          "rail/tram track"
         ],
-        "by": "the rail kit (World/Rail) and its walk-in train"
+        "by": "the rail kit (Rail) and its walk-in train"
       },
       {
         "patterns": [
-          "world/rail/rail train"
+          "rail/rail train"
         ],
-        "by": "World/Rail/Rail Train Walk-in"
+        "by": "Rail/Rail Train Walk-in"
       }
     ],
     "future": []
   },
   "usage": {
-    "_about": "How tools/graph-library.py finds what the game places: see in_use() in the script. ignoreCodeFiles: runtime files whose names don't place anything (KitCatalogue and WorldGraphs belong to the retired world builder: nothing live calls WorldGraphs.Find). ignoreCodePatterns: Geometry Nodes node classes, whose string literals are parameter names (\"Roof\", \"Terrace\"), not graphs. loadedByCode: graphs a loader names by building the name at run time (a format string or an enum), which the scan can't read: each entry's paths are in use, for the reason given. Add a line when a loader like that is written.",
+    "_about": "How tools/graph-library.py finds what the game places: see in_use() in the script. ignoreCodeFiles: runtime files whose names don't place anything (KitCatalogue and WorldGraphs belong to the retired world builder: nothing live calls WorldGraphs.Find). ignoreCodePatterns: Geometry Nodes node classes, whose string literals are parameter names (\"Roof\", \"Terrace\"), not graphs. loadedByCode: graphs a loader names by building the name at run time (a format string or an enum), which the scan can't read: each entry's paths are in use, for the reason given. Add a line when a loader like that is written. GraphFolders.cs is the table of where graphs moved, so its names say nothing about use.",
     "skipAssetFolders": [
       "Retired",
       "Library"
     ],
     "ignoreCodeFiles": [
       "KitCatalogue.cs",
-      "WorldGraphs.cs"
+      "WorldGraphs.cs",
+      "GraphFolders.cs"
     ],
     "ignoreCodePatterns": [
       "*Node.cs"
@@ -215,10 +183,10 @@
     "loadedByCode": [
       {
         "paths": [
-          "world/rail/rail turnout 190 left",
-          "world/rail/rail turnout 190 right",
-          "world/rail/rail turnout 300 left",
-          "world/rail/rail turnout 300 right"
+          "rail/rail turnout 190 left",
+          "rail/rail turnout 190 right",
+          "rail/rail turnout 300 left",
+          "rail/rail turnout 300 right"
         ],
         "by": "LayoutEdges.TurnoutName: $\"World/Rail/Rail Turnout {190|300} {Left|Right}\""
       }
@@ -253,7 +221,9 @@
     },
     {
       "name": "Rocks",
-      "paths": [],
+      "paths": [
+        "rocks/*"
+      ],
       "names": [
         "rock",
         "rocks",
@@ -263,7 +233,7 @@
     {
       "name": "Wild plants and crops",
       "paths": [
-        "wild/*"
+        "wild plants and crops/*"
       ],
       "names": [
         "kale",
@@ -319,8 +289,7 @@
     {
       "name": "Props and street furniture",
       "paths": [
-        "props/*",
-        "landmarks/landing pad"
+        "props/*"
       ],
       "names": [
         "bench",

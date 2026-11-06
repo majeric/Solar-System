@@ -2,7 +2,7 @@
 open, non-manifold and flipped edges and the zero-area faces, with their positions (in the graph's own space, welded to 0.1 mm), so a
 fix can go to the piece that makes them. Read-only; wrap it in the editor lock like the report:
 
-    python tools/unity.py --who <name> locked "manifold where" -- python tools/manifold-where.py "Assets/GeometryNodes/World/Dryfield/Farm/Masseria.asset" [--limit 12]
+    python tools/unity.py --who <name> locked "manifold where" -- python tools/manifold-where.py "Assets/GeometryNodes/Buildings/Dryfield/Farm/Masseria.asset" [--limit 12]
 
 Prints to the terminal and Temp/manifold-where.txt.
 """

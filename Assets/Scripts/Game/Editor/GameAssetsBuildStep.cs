@@ -13,7 +13,8 @@ public class GameAssetsBuildStep : IPreprocessBuildWithReport, IPostprocessBuild
 {
 	private const string CataloguePath = "Assets/Resources/" + GameAssets.ResourceName + ".asset";
 	private const string LayoutFolder = "Assets/Generated/Layout";
-	private const string RailFolder = "Assets/GeometryNodes/World/Rail";
+	/// The rail kit's materials, wherever GraphFolders keeps its folder now
+	private static readonly string RailFolder = GeometryNodes.GraphFolders.ResolveFolder("Assets/GeometryNodes/World/Rail");
 
 	/// The Landscape scene's materials, the earth and plants the village and farm buildings are drawn in
 	private const string LandscapeMaterials = "Assets/GeometryNodes/Landscape/Terrain";
