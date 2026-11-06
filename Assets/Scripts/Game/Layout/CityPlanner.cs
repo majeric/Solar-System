@@ -153,12 +153,36 @@ namespace Layout
 		/// quarter's edge with every other plot left as garden; in the gardens an earth house or an allotment
 		private static void Buildings(CellPlan plan, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken)
 		{
+			bool built = CityRoles.Of(plan.surface, plan.cell) is CellRole.Square or CellRole.Civic or CellRole.Quarter;
+			List<Vector2[]> placed = new List<Vector2[]>();
 			for (int p = 0; p < plan.plots.Count; p++)
 			{
 				CellPlot plot = plan.plots[p];
 				float chance = WoodStands.Hash(plan.cell, Salt, p);
 				if (plot.ring == 3 && chance < 0.45f)
 				{
+					continue;
+				}
+				// (a quarter's plots build to the street, Majeric's "blocks and frontages", 2026-11-05: rows along their building
+				// lines, the corners turned; a plot with no street to face keeps its building in its middle)
+				if (built && plot.ring <= 2 && Frontage(plan, p, province, warmth, wetness, taken, placed))
+				{
+					continue;
+				}
+				// (a plot inside a block, with no street to face, is the block's shared garden behind the rows: allotments now and then, or
+				// lawn, never a building alone in its middle)
+				if (built && plot.ring <= 2)
+				{
+					if (chance < 0.55f && TownPlanner.Fits(plan, plot, CityComposer.Least(CityComposer.Form.Allotment), out Vector2 middle, out Vector2 toward, out Vector2 room))
+					{
+						room = Vector2.Min(room, CityComposer.Least(CityComposer.Form.Allotment) * 2.2f);
+						plan.features.Add(new CellFeature
+						{
+							kind = CellFeatureKind.VillageBuilding, at = middle, facing = Mathf.Atan2(toward.y, toward.x), species = (byte)province,
+							size = new Vector3(room.x, (int)CityComposer.Form.Allotment + 2, room.y), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth,
+							wetness = wetness,
+						});
+					}
 					continue;
 				}
 				foreach (CityComposer.Form? form in Choices(plot.ring, chance))
@@ -180,6 +204,195 @@ namespace Layout
 					break;
 				}
 			}
+		}
+
+		/// How far a ring's building line stands back from its plot's street edge (m): on it by the square, a little back further out
+		private static readonly float[] BuildingLine = { 0.3f, 1.2f, 3 };
+
+		/// How far a ring's buildings keep from their plot's sides (m): the rows by the square meet their neighbours, the outer ones stand apart
+		private static readonly float[] SideGap = { 0.2f, 0.4f, 2.2f };
+
+		/// A frontage's least length, how near the street its edge lies (m), and how square to the street it runs (the cosine)
+		private const float FrontageLeast = 7, FrontageReach = 4, FrontageSquare = 0.85f;
+
+		/// A passage left between two buildings of a row, now and then, so a long frontage has a way through to the gardens behind (m)
+		private const float Passage = 3.5f;
+
+		/// A plot's buildings along its frontages, best first: a row on its building line, each building as wide as its form allows,
+		/// the row filling the frontage from side to side; a corner plot builds along both streets, the second row stopping short of
+		/// the first. False when the plot faces no street or nothing fits
+		private static bool Frontage(CellPlan plan, int p, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken, List<Vector2[]> placed)
+		{
+			CellPlot plot = plan.plots[p];
+			List<(Vector2 a, Vector2 b, Vector2 outward)> fronts = Frontages(plan, plot);
+			if (fronts.Count == 0)
+			{
+				return false;
+			}
+			int ring = Mathf.Clamp(plot.ring, 0, 2), made = 0;
+			for (int f = 0; f < fronts.Count && f < 2; f++)
+			{
+				// (a second frontage only round a corner, not the far side of the same street)
+				if (f == 1 && Mathf.Abs(Vector2.Dot(fronts[0].outward, fronts[1].outward)) > 0.7f)
+				{
+					break;
+				}
+				(Vector2 a, Vector2 b, Vector2 outward) = fronts[f];
+				float run = (b - a).magnitude;
+				Vector2 along = (b - a) / run, inward = -outward;
+				float start = SideGap[ring], end = run - SideGap[ring];
+				float chance = WoodStands.Hash(plan.cell, Salt + 20 + f, p);
+				foreach (CityComposer.Form? form in Choices(ring, chance))
+				{
+					Vector2 least = form.HasValue ? CityComposer.Least(form.Value) : new Vector2(11, 9.5f);
+					float widest = least.x * 1.7f;
+					int count = Mathf.CeilToInt((end - start) / widest);
+					bool passage = count >= 2 && WoodStands.Hash(plan.cell, Salt + 22, p) < 0.3f;
+					float each = (end - start - (passage ? Passage : 0)) / Mathf.Max(count, 1);
+					if (each < least.x)
+					{
+						continue;
+					}
+					int here = 0;
+					for (int k = 0; k < count; k++)
+					{
+						float x = start + k * each + (passage && k >= count / 2 ? Passage : 0);
+						// (a plot narrowing behind its frontage: the building narrows and slides towards the row's middle, then goes shallower)
+						bool done = false;
+						for (float width = each; width >= least.x * 0.85f - 0.01f && !done; width -= 1)
+						{
+							float slide = (each - width) / 2 * Mathf.Sign(run / 2 - (x + each / 2));
+							Vector2 foot = a + along * (x + each / 2 + slide) + inward * BuildingLine[ring];
+							for (float depth = least.y * 1.4f; depth >= least.y * 0.85f - 0.01f; depth -= 1)
+							{
+								Vector2 centre = foot + inward * depth / 2;
+								Vector2[] box = Box(centre, along, inward, width, depth);
+								if (!InsideAll(plot.corners, box) || placed.Exists(o => Overlap(o, box)))
+								{
+									continue;
+								}
+								placed.Add(box);
+								taken.Add((centre, Mathf.Max(width, depth) / 2));
+								CityComposer.Form? which = form;
+								// (the row's others by the square take turns with the form after the first, so a row isn't one building copied)
+								if (k % 2 == 1 && ring < 2)
+								{
+									CityComposer.Form?[] choices = Choices(ring, WoodStands.Hash(plan.cell, Salt + 23 + k, p));
+									which = choices[0].HasValue && CityComposer.Least(choices[0].Value).x <= width && CityComposer.Least(choices[0].Value).y <= depth ? choices[0] : form;
+								}
+								plan.features.Add(new CellFeature
+								{
+									kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(outward.y, outward.x), species = (byte)province,
+									size = new Vector3(width, which.HasValue ? (int)which.Value + 2 : 1, depth), seed = (byte)((plan.cell * 31 + p * 7 + f * 3 + k) % 251),
+									warmth = warmth, wetness = wetness,
+								});
+								here++;
+								done = true;
+								break;
+							}
+						}
+					}
+					made += here;
+					if (here > 0)
+					{
+						break;
+					}
+				}
+			}
+			return made > 0;
+		}
+
+		/// A plot's edges lying along a street (or a square, a park's or an edge path) within reach and square to it, longest first, each
+		/// with the way out to the street
+		private static List<(Vector2 a, Vector2 b, Vector2 outward)> Frontages(CellPlan plan, CellPlot plot)
+		{
+			List<(Vector2 a, Vector2 b, Vector2 outward)> found = new List<(Vector2, Vector2, Vector2)>();
+			Vector2 middle = Vector2.zero;
+			foreach (Vector2 corner in plot.corners)
+			{
+				middle += corner / plot.corners.Length;
+			}
+			int n = plot.corners.Length;
+			for (int i = 0; i < n; i++)
+			{
+				Vector2 a = plot.corners[i], b = plot.corners[(i + 1) % n];
+				float length = (b - a).magnitude;
+				if (length < FrontageLeast)
+				{
+					continue;
+				}
+				Vector2 along = (b - a) / length, outward = new Vector2(along.y, -along.x);
+				if (Vector2.Dot(outward, (a + b) / 2 - middle) < 0)
+				{
+					outward = -outward;
+				}
+				foreach (CellPath path in plan.paths)
+				{
+					if (path.kind == PathKind.RiverWalk)
+					{
+						continue;
+					}
+					Vector2 way = path.b - path.a;
+					if (way.sqrMagnitude < 1 || Mathf.Abs(Vector2.Dot(along, way.normalized)) < FrontageSquare)
+					{
+						continue;
+					}
+					if (ClaimRules.Distance((a + b) / 2, path.a, path.b, out float _) - path.width / 2 < FrontageReach)
+					{
+						found.Add((a, b, outward));
+						break;
+					}
+				}
+			}
+			found.Sort((x, y) => (y.b - y.a).sqrMagnitude.CompareTo((x.b - x.a).sqrMagnitude));
+			return found;
+		}
+
+		/// A rectangle's four corners: centred, its width along, its depth inward
+		private static Vector2[] Box(Vector2 centre, Vector2 along, Vector2 inward, float width, float depth) => new[]
+		{
+			centre - along * width / 2 - inward * depth / 2, centre + along * width / 2 - inward * depth / 2,
+			centre + along * width / 2 + inward * depth / 2, centre - along * width / 2 + inward * depth / 2,
+		};
+
+		private static bool InsideAll(Vector2[] polygon, Vector2[] points)
+		{
+			foreach (Vector2 point in points)
+			{
+				if (!WorldStreets.Inside(polygon, point))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		/// Whether two rectangles overlap, by the separating axes of their sides (a sliver under 0.2 m is let pass: rows meet)
+		private static bool Overlap(Vector2[] x, Vector2[] y)
+		{
+			foreach (Vector2[] shape in new[] { x, y })
+			{
+				for (int i = 0; i < 2; i++)
+				{
+					Vector2 axis = (shape[i + 1] - shape[i]).normalized;
+					float xLow = float.MaxValue, xHigh = float.MinValue, yLow = float.MaxValue, yHigh = float.MinValue;
+					foreach (Vector2 p in x)
+					{
+						xLow = Mathf.Min(xLow, Vector2.Dot(p, axis));
+						xHigh = Mathf.Max(xHigh, Vector2.Dot(p, axis));
+					}
+					foreach (Vector2 p in y)
+					{
+						yLow = Mathf.Min(yLow, Vector2.Dot(p, axis));
+						yHigh = Mathf.Max(yHigh, Vector2.Dot(p, axis));
+					}
+					if (xHigh <= yLow + 0.2f || yHigh <= xLow + 0.2f)
+					{
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 
 		/// The forms a plot of a ring tries, best first; none is the village's earth house
