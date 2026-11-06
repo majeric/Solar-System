@@ -22,8 +22,9 @@ namespace Layout
 
 		private const int Salt = 900;
 
-		/// The province whose building style every city takes for now
-		private const string CityStyle = "Saltmere";
+		/// The provinces whose cities have their own family of buildings so far (Majeric, 2026-11-06: "we're still doing each regions
+		/// design, yeah?"): the others' cities are laid out, planted and their squares furnished, their buildings held until theirs exists
+		private static readonly HashSet<string> Families = new HashSet<string> { "Saltmere" };
 
 		private static readonly Dictionary<(ISurface, int), (int stamp, List<CellFeature> features)> Known = new Dictionary<(ISurface, int), (int, List<CellFeature>)>();
 
@@ -56,13 +57,12 @@ namespace Layout
 		private static void Work(CellPlan plan, CellRole role)
 		{
 			string province = Provinces.Of(plan.region, plan.seed.normalized);
-			if (System.Array.IndexOf(Provinces.Names, province) < 0)
+			int index = System.Array.IndexOf(Provinces.Names, province);
+			if (index < 0)
 			{
 				return;
 			}
-			// (every city built in Saltmere's style until the other provinces have their own families, Majeric, 2026-11-06; its planting
-			// still the city's own climate's)
-			int index = System.Array.IndexOf(Provinces.Names, CityStyle);
+			bool family = Families.Contains(province);
 			float warmth = plan.band switch
 			{
 				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 0.2f,
@@ -75,7 +75,10 @@ namespace Layout
 			switch (role)
 			{
 				case CellRole.Towers:
-					Towers(plan, rules, index, warmth, wetness, taken);
+					if (family)
+					{
+						Towers(plan, rules, index, warmth, wetness, taken);
+					}
 					Planting(plan, rules, taken, 0.55f);
 					break;
 				case CellRole.Park:
@@ -87,7 +90,10 @@ namespace Layout
 				case CellRole.Civic:
 				case CellRole.Quarter:
 				case CellRole.Gardens:
-					Buildings(plan, index, warmth, wetness, taken);
+					if (family)
+					{
+						Buildings(plan, index, warmth, wetness, taken);
+					}
 					if (role is CellRole.Square or CellRole.Civic)
 					{
 						Square(plan, rules, index);
