@@ -24,7 +24,7 @@ namespace Layout
 
 		/// The provinces whose cities have their own family of buildings so far (Majeric, 2026-11-06: "we're still doing each regions
 		/// design, yeah?"): the others' cities are laid out, planted and their squares furnished, their buildings held until theirs exists
-		private static readonly HashSet<string> Families = new HashSet<string> { "Saltmere" };
+		private static readonly HashSet<string> Families = new HashSet<string> { "Saltmere", "Carrowmoor" };
 
 		private static readonly Dictionary<(ISurface, int), (int stamp, List<CellFeature> features)> Known = new Dictionary<(ISurface, int), (int, List<CellFeature>)>();
 

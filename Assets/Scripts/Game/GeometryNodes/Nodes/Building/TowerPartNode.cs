@@ -242,6 +242,13 @@ namespace Heliopause.GeometryNodes
 			}
 
 			/// A box standing on the wall at middle: across it along the wall, out from it by its depth, from y0 to y1
+			/// One face through the points, turned to face facing
+			public void Face(IList<Vector3> points, Vector3 facing, Color colour, int slot)
+			{
+				prisms.Polygon(points, facing, colour);
+				Slot(slot, Faces);
+			}
+
 			public void Box(Vector2 middle, Vector2 along, Vector2 out1, float depth, float across, float y0, float y1, float proud, Color colour, int slot)
 			{
 				Vector2 back = middle + out1 * (proud - depth), front = middle + out1 * proud;

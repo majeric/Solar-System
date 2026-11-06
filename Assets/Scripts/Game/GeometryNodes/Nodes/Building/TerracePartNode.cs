@@ -62,6 +62,25 @@ namespace Heliopause.GeometryNodes
 
 			/// A column of a hall's portico
 			Column,
+
+			/// Carrowmoor's turf vaults (Majeric, 2026-11-06, choosing its concept C): a bay's storey a whole pitch high, windowed front
+			/// and back, no band between storeys
+			FinStorey,
+
+			/// The same round a row's rounded end
+			FinEndStorey,
+
+			/// The wall over a ground floor, from its top to the storey above
+			Lintel,
+
+			/// A turf barrel vault over a bay, its axis from the street back, a white end at the back and a round glass end to the street
+			VaultRoof,
+
+			/// A stone fin standing proud at a party wall, a storey high
+			Fin,
+
+			/// A window's planted trough
+			Trough,
 		}
 
 		/// A bay's half width and depth at the parts' size, and how far an end stands out (m)
@@ -240,6 +259,61 @@ namespace Heliopause.GeometryNodes
 					w.Cap(previous, y, true, TowerParts.Moss, TowerParts.Planting);
 					break;
 				}
+				case Part.FinStorey:
+					w.Prism(bay, 0, Pitch, earth, TowerParts.Stucco);
+					Windows(w, 3, 3);
+					break;
+				case Part.FinEndStorey:
+					w.Prism(end, 0, Pitch, earth, TowerParts.Stucco);
+					for (int k = 0; k < 3; k++)
+					{
+						float a = (k - 1) * 0.9f;
+						Vector2 on = new Vector2(EndReach * Mathf.Pow(Mathf.Cos(a), 2 / 2.6f), HalfDepth * Mathf.Sign(a) * Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), 2 / 2.6f));
+						Vector2 out1 = new Vector2(on.x / (EndReach * EndReach), on.y / (HalfDepth * HalfDepth)).normalized;
+						Window(w, on, new Vector2(-out1.y, out1.x), out1);
+					}
+					break;
+				case Part.Lintel:
+					w.Prism(bay, Wall, Pitch, earth, TowerParts.Stucco);
+					break;
+				case Part.VaultRoof:
+				{
+					// (the turf over a half ellipse across the bay, the street's end a white tympanum holding a round window, the back's plain)
+					const float Rise = 2.9f, Front = HalfDepth + 0.3f;
+					int n = 10;
+					List<Vector3> front = new List<Vector3> { new Vector3(0, 0, Front + 0.01f) }, back = new List<Vector3> { new Vector3(0, 0, -HalfDepth - 0.01f) };
+					List<Vector3> glass = new List<Vector3> { new Vector3(0, 0.25f, Front + 0.03f) };
+					for (int i = 0; i <= n; i++)
+					{
+						float a = Mathf.PI * i / n;
+						Vector2 p = new Vector2(-HalfWidth * Mathf.Cos(a), Rise * Mathf.Sin(a));
+						front.Add(new Vector3(p.x, p.y, Front + 0.01f));
+						back.Add(new Vector3(p.x, p.y, -HalfDepth - 0.01f));
+						glass.Add(new Vector3(p.x * 0.72f, 0.25f + (p.y) * 0.72f, Front + 0.03f));
+						if (i < n)
+						{
+							float b = Mathf.PI * (i + 1) / n;
+							Vector2 q = new Vector2(-HalfWidth * Mathf.Cos(b), Rise * Mathf.Sin(b));
+							w.Between(new List<Vector2> { new(p.x, -HalfDepth - 0.05f), new(p.x, Front + 0.05f) }, p.y, new List<Vector2> { new(q.x, -HalfDepth - 0.05f), new(q.x, Front + 0.05f) }, q.y,
+								TowerParts.Moss, TowerParts.Planting);
+						}
+					}
+					w.Face(front, Vector3.forward, earth, TowerParts.Stucco);
+					w.Face(back, Vector3.back, earth, TowerParts.Stucco);
+					w.Face(glass, Vector3.forward, TowerParts.Glass, TowerParts.Plain);
+					break;
+				}
+				case Part.Fin:
+					w.Box(new Vector2(0, -HalfDepth - 0.35f), Vector2.right, Vector2.up, 2 * HalfDepth + 0.7f, 0.6f, 0, Pitch, 2 * HalfDepth + 0.7f, earth, TowerParts.Stucco);
+					break;
+				case Part.Trough:
+					w.Box(new Vector2(0, HalfDepth), Vector2.right, Vector2.up, 0.45f, 4.4f, 0, 0.35f, 0.45f, earth, TowerParts.Stucco);
+					for (float x = -1.9f; x <= 1.91f; x += 0.48f)
+					{
+						float s = 0.2f + 0.05f * Mathf.Sin(x * 7);
+						w.Box(new Vector2(x, HalfDepth + 0.22f), Vector2.right, Vector2.up, 2 * s, 2 * s, 0.35f, 0.35f + 1.6f * s, s, TowerParts.Moss, TowerParts.Planting);
+					}
+					break;
 				case Part.Column:
 					w.Prism(BuildingOps.Superellipse(0.55f, 0.55f, 2.6f, 8), 0, 0.35f, earth, TowerParts.Stucco);
 					w.Prism(BuildingOps.Superellipse(0.38f, 0.38f, 2, 10), 0.35f, 6.6f, earth, TowerParts.Stucco);

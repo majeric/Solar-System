@@ -111,6 +111,23 @@ namespace Heliopause.GeometryNodes
 			string earth = style.Earth;
 			Kit kit = new Kit(earth, seed, into);
 			float heat = Mathf.Clamp01(warmth) - 0.5f;
+			// (Carrowmoor's family: its turf vaults, Majeric's concept C of three, 2026-11-06)
+			if (province == "Carrowmoor")
+			{
+				switch (form)
+				{
+					case Form.TerraceShop:
+						return Vaulted(kit, kit.ShopFrontWhite, width, depth, height);
+					case Form.TerraceWorkshop:
+						return Vaulted(kit, kit.WorkshopFrontWhite, width, depth, height);
+					case Form.TerraceHome:
+						return Vaulted(kit, kit.HomeFrontWhite, width, depth, height);
+					case Form.CivicHall:
+						return VaultHall(kit, width, depth);
+					case Form.SkyTower:
+						return VaultTower(kit, Mathf.Min(width - 2, 24), Mathf.Min(depth - 2, 22), Mathf.Max(4, Mathf.RoundToInt(Mathf.Max(height, 60) / TowerParts.Pitch)));
+				}
+			}
 			switch (form)
 			{
 				case Form.PebbleTower:
@@ -156,6 +173,14 @@ namespace Heliopause.GeometryNodes
 			public readonly int Pergola = VillageKit.Of("Pergola"), Sail = VillageKit.Of("Shade Sail"), Bed = VillageKit.Of("Raised Bed"), Barrel = VillageKit.Of("Water Barrel");
 			public readonly int Solar = VillageKit.Of("Solar Panel"), Lavender = VillageKit.Of("Lavender"), Plinth = VillageKit.Of("Stone Plinth");
 			public readonly int BayStorey, BayBand, BayRoof, EndStorey, EndBand, EndRoof, ShopFront, WorkshopFront, HomeFront, Balcony, Dome, Column;
+
+			/// Carrowmoor's turf vaults: white walls (in the lime earth) between stone fins and troughs in the province's own earth
+			public readonly int FinStoreyWhite = VillageKit.Of("Fin Storey Lime"), FinEndWhite = VillageKit.Of("Fin End Storey Lime"), LintelWhite = VillageKit.Of("Lintel Lime"),
+				VaultWhite = VillageKit.Of("Vault Roof Lime"), EndRoofWhite = VillageKit.Of("End Roof Lime"), ShopFrontWhite = VillageKit.Of("Shop Front Lime"),
+				WorkshopFrontWhite = VillageKit.Of("Workshop Front Lime"), HomeFrontWhite = VillageKit.Of("Home Front Lime"), RoundStoreyWhite = VillageKit.Of("Round Storey Lime"),
+				RoundLedgeWhite = VillageKit.Of("Round Ledge Lime"), DomeWhite = VillageKit.Of("Dome Lime");
+
+			public readonly int Fin, Trough;
 			public readonly int Awning = VillageKit.Of("Awning"), AwningSage = VillageKit.Of("Awning Sage"), Sign = VillageKit.Of("Shop Sign"), Fountain = VillageKit.Of("Fountain"),
 				Lamp = VillageKit.Of("Lamp Post");
 			public readonly List<TownPiece> Into;
@@ -190,6 +215,8 @@ namespace Heliopause.GeometryNodes
 				Balcony = VillageKit.Of($"Balcony {earth}");
 				Dome = VillageKit.Of($"Dome {earth}");
 				Column = VillageKit.Of($"Column {earth}");
+				Fin = VillageKit.Of($"Fin {earth}");
+				Trough = VillageKit.Of($"Trough {earth}");
 				Seed = seed;
 				Into = into;
 			}
@@ -311,6 +338,136 @@ namespace Heliopause.GeometryNodes
 				kit.Add(kit.Sign, new Vector3(0, TowerParts.Wall + 0.6f, front + 0.25f), 0, Vector3.one);
 			}
 			return y + 0.75f;
+		}
+
+		/// A bay of Carrowmoor's turf vaults (concept C): its ground floor (a shop's, a workshop's or a home's) under a lintel, white
+		/// storeys a whole pitch each, a turf barrel vault over it with a round window to the street, stone fins at its party walls rising
+		/// past the vault, a rounded end at a free side under a planted roof; planted troughs under a home's windows. Storeys and flags as
+		/// the smooth terrace's
+		private static float Vaulted(Kit kit, int ground, float width, float depth, float code)
+		{
+			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
+			Vector3 plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
+			Vector3 endPlan = new Vector3(0.8f, 1, plan.z);
+			(int flag, float x, float turn)[] ends = { (FreeLeft, -width / 2, 180f), (FreeRight, width / 2, 0f) };
+			float y = 0, front = depth / 2;
+			for (int s = 0; s < storeys; s++)
+			{
+				if (s == 0)
+				{
+					kit.Add(ground, Vector3.zero, 0, plan);
+					kit.Add(kit.LintelWhite, Vector3.zero, 0, plan);
+				}
+				else
+				{
+					kit.Add(kit.FinStoreyWhite, new Vector3(0, y, 0), 0, plan);
+					if (ground == kit.HomeFrontWhite)
+					{
+						kit.Add(kit.Trough, new Vector3(0, y + 0.55f, front - TerraceParts.HalfDepth), 0, new Vector3(width * 0.7f / 4.4f, 1, 1));
+					}
+				}
+				foreach ((int flag, float x, float turn) in ends)
+				{
+					kit.Add((flags & flag) != 0 ? kit.FinEndWhite : kit.Fin, new Vector3(x, y, 0), turn, (flags & flag) != 0 ? endPlan : new Vector3(1, 1, plan.z));
+				}
+				y += TowerParts.Pitch;
+			}
+			kit.Add(kit.VaultWhite, new Vector3(0, y, 0), 0, plan);
+			foreach ((int flag, float x, float turn) in ends)
+			{
+				kit.Add((flags & flag) != 0 ? kit.EndRoofWhite : kit.Fin, new Vector3(x, y, 0), turn, (flags & flag) != 0 ? endPlan : new Vector3(1, 1, plan.z));
+			}
+			if (ground == kit.ShopFrontWhite || ground == kit.WorkshopFrontWhite)
+			{
+				kit.Add(kit.Sign, new Vector3(0, TowerParts.Wall + 0.15f, front + 0.05f), 0, Vector3.one);
+			}
+			return y + 3;
+		}
+
+		/// Carrowmoor's civic hall (concept C): a great turf vault over two white storeys, its round glass end to the square, stone fins
+		/// along both sides rising past the vault, the entrance under the glass
+		private static float VaultHall(Kit kit, float width, float depth)
+		{
+			float w = width * 0.8f, d = depth * 0.8f;
+			Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+			for (int s = 0; s < 2; s++)
+			{
+				kit.Add(kit.FinStoreyWhite, new Vector3(0, s * TowerParts.Pitch, 0), 0, plan);
+				foreach (float x in new[] { -w / 2, w / 2 })
+				{
+					kit.Add(kit.Fin, new Vector3(x, s * TowerParts.Pitch, 0), 0, new Vector3(1.6f, 1, plan.z));
+				}
+			}
+			kit.Add(kit.VaultWhite, new Vector3(0, 2 * TowerParts.Pitch, 0), 0, new Vector3(plan.x, 2.2f, plan.z));
+			foreach (float x in new[] { -w / 2, w / 2 })
+			{
+				kit.Add(kit.Fin, new Vector3(x, 2 * TowerParts.Pitch, 0), 0, new Vector3(1.6f, 2.0f, plan.z));
+			}
+			kit.Add(kit.Entrance, new Vector3(0, 0, d / 2 - 0.1f), 0, Vector3.one * 1.3f);
+			return 2 * TowerParts.Pitch + 7;
+		}
+
+		/// Carrowmoor's tall buildings (concept C), its three ways by the seed as the other cities' are: a vaulted shaft between stone
+		/// fins; stepped tiers, each under its own vault; a round shaft ribbed in stone under a planted dome
+		private static float VaultTower(Kit kit, float w, float d, int storeys)
+		{
+			switch (TallOf(kit.Seed))
+			{
+				case Tall.Bands:
+				{
+					Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+					float y = 0;
+					for (int s = 0; s < storeys; s++)
+					{
+						kit.Add(kit.FinStoreyWhite, new Vector3(0, y, 0), 0, plan);
+						y += TowerParts.Pitch;
+					}
+					foreach (float x in new[] { -w / 2, w / 2 })
+					{
+						kit.Add(kit.Fin, new Vector3(x, 0, 0), 0, new Vector3(1.5f, (y + 4) / TowerParts.Pitch, plan.z));
+					}
+					kit.Add(kit.VaultWhite, new Vector3(0, y, 0), 0, new Vector3(plan.x, 1.6f, plan.z));
+					return y + 5;
+				}
+				case Tall.Twist:
+				{
+					float y = 0;
+					int tiers = 4;
+					for (int k = 0; k < tiers; k++)
+					{
+						float shrink = 1 - 0.16f * k;
+						Vector3 plan = new Vector3(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
+						int count = Mathf.Max(2, storeys / tiers);
+						for (int s = 0; s < count; s++)
+						{
+							kit.Add(kit.FinStoreyWhite, new Vector3(0, y, 0), 0, plan);
+							y += TowerParts.Pitch;
+						}
+						kit.Add(kit.VaultWhite, new Vector3(0, y, 0), 0, plan);
+						y += 1.2f;
+					}
+					return y + 2;
+				}
+				default:
+				{
+					float r = Mathf.Min(w, d) / 2, scale = r / TowerParts.Radius;
+					Vector3 round = new Vector3(scale, 1, scale);
+					float y = 0;
+					for (int s = 0; s < storeys; s++)
+					{
+						kit.Add(kit.RoundStoreyWhite, new Vector3(0, y, 0), 0, round);
+						kit.Add(kit.RoundLedgeWhite, new Vector3(0, y, 0), 0, round);
+						y += TowerParts.Pitch;
+					}
+					for (int k = 0; k < 8; k++)
+					{
+						float a = k * Mathf.PI / 4;
+						kit.Add(kit.Fin, new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r), a * Mathf.Rad2Deg, new Vector3(1, y / TowerParts.Pitch, 0.25f));
+					}
+					kit.Add(kit.DomeWhite, new Vector3(0, y + 0.45f, 0), 0, round);
+					return y + 4;
+				}
+			}
 		}
 
 		/// The civic square's hall (concept A): a round body two storeys high under a planted dome, a portico of six columns before it
