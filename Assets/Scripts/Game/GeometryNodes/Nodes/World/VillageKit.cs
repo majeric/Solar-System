@@ -95,6 +95,13 @@ namespace Heliopause.GeometryNodes
 		/// Appleforth's layered eaves' parts (Majeric, 2026-11-06), made in every earth; after the rest
 		public static readonly string[] EaveEarthen = { "Glazed Storey", "Eave Front", "Eave Ring", "Pitch Roof", "Hip Roof" };
 
+		/// A building's foundation: field stone under a bay's plan (TerraceParts' half width and depth), sunk through the ground; after the rest
+		public static readonly string[] Footings = { "Foundation" };
+
+		/// How far a building's foundation reaches below its floor (m), so that on a slope it meets the ground and nothing shows beneath
+		/// it (Majeric, 2026-11-06: "all buildings should have a foundation that can be sunk through the terrain. It ensures continuity")
+		public const float FoundationDepth = 3;
+
 		/// An awning's canvas by its part's name
 		public static Color Canvas(string name) => name == "Awning Sage" ? new Color(0.52f, 0.64f, 0.46f) : new Color(0.78f, 0.45f, 0.32f);
 
@@ -140,6 +147,7 @@ namespace Heliopause.GeometryNodes
 							_names.Add($"{part} {earth}");
 						}
 					}
+					_names.AddRange(Footings);
 				}
 
 				return _names;

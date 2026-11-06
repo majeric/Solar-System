@@ -60,7 +60,7 @@ MonoBehaviour:
     defaults:
     - port: Bottom
       kind: 0
-      x: -0.3
+      x: -3
       y: 0
       z: 0
       w: 1
@@ -68,7 +68,7 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Height
       kind: 0
-      x: 2.7979999
+      x: 5.498
       y: 0
       z: 0
       w: 1

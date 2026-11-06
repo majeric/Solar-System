@@ -90,7 +90,8 @@ namespace Heliopause.GeometryNodes.Editor
 
 				GraphBuilder.NodeRef footprint = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Corner Radius", 0.01f).Set("Resolution", 8)
 					.FromInput("Width", "Width").FromInput("Depth", "Depth").Label("Footprint");
-				GraphBuilder.NodeRef low = b.Node("Building/Prism").From(footprint, "Curve", "Outline").Set("Bottom", -0.3f).Set("Height", Wall + 0.3f - 0.002f)
+				GraphBuilder.NodeRef low = b.Node("Building/Prism").From(footprint, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth)
+					.Set("Height", Wall + VillageKit.FoundationDepth - 0.002f)
 					.Set("Wall Color", HomesGraphs.Stone).Set("Top Color", HomesGraphs.Stone).Set("Bottom Color", HomesGraphs.Stone).Label("Low wall");
 				GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").FromInput("Width", "Width").FromInput("Depth", "Length").Set("Rise", Rise).Set("Bottom", Wall)
 					.Set("Shell Color", HomesGraphs.Wood).Set("End Color", HomesGraphs.Wood).Label("Barrel vault");
@@ -138,8 +139,18 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef roof = Part(b, form, "Roof");
 			GraphBuilder.NodeRef details = Part(b, form, "Details");
 			GraphBuilder.NodeRef all = b.Node("Geometry/Join Geometry").From(walls, "Geometry", "Geometry 1").From(roof, "Geometry", "Geometry 2")
-				.From(details, "Geometry", "Geometry 3").Label("The whole building");
+				.From(details, "Geometry", "Geometry 3").From(Foundation(b), "Mesh", "Geometry 4").Label("The whole building");
 			b.Output(b.Node("Geometry/Box Collider").From(all, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
+		}
+
+		/// The building's foundation: stone under its block, from just under its floor down through the ground (VillageKit.FoundationDepth),
+		/// so that on a slope it meets the ground
+		private static GraphBuilder.NodeRef Foundation(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef block = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Corner Radius", 0.3f).Set("Resolution", 4)
+				.FromInput("Width", "Width").FromInput("Depth", "Depth").Label("Its block");
+			return b.Node("Building/Prism").From(block, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth).Set("Height", VillageKit.FoundationDepth - 0.02f)
+				.Set("Wall Color", HomesGraphs.Stone).Set("Top Color", HomesGraphs.Stone).Set("Bottom Color", HomesGraphs.Stone).Label("Foundation");
 		}
 
 		/// A named group holding the form's node set to draw one part, with the graph's inputs forwarded to it

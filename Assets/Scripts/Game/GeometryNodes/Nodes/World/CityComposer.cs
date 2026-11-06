@@ -188,7 +188,8 @@ namespace Heliopause.GeometryNodes
 			public readonly int Storey, RoundStorey, Ledge, Terrace, RoundLedge, Tray, Platform, TowerRoof, RoundRoof;
 			public readonly int Tree = VillageKit.Of("Small Tree");
 			public readonly int Pergola = VillageKit.Of("Pergola"), Sail = VillageKit.Of("Shade Sail"), Bed = VillageKit.Of("Raised Bed"), Barrel = VillageKit.Of("Water Barrel");
-			public readonly int Solar = VillageKit.Of("Solar Panel"), Lavender = VillageKit.Of("Lavender"), Plinth = VillageKit.Of("Stone Plinth");
+			public readonly int Solar = VillageKit.Of("Solar Panel"), Lavender = VillageKit.Of("Lavender"), Plinth = VillageKit.Of("Stone Plinth"),
+				Foundation = VillageKit.Of("Foundation");
 			public readonly int BayStorey, BayBand, BayRoof, EndStorey, EndBand, EndRoof, ShopFront, WorkshopFront, HomeFront, Balcony, Dome, Column;
 
 			/// Carrowmoor's turf vaults: white walls (in the lime earth) between stone fins and troughs in the province's own earth
@@ -256,9 +257,17 @@ namespace Heliopause.GeometryNodes
 
 		private static Vector3 ShellScale(float w, float d, float h) => new Vector3(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
 
-		/// A shell w by d and h high at x, z, standing on y, its planted roof on top; returns its top
+		/// A building's foundation under its footprint, w by d at x, z, sunk through the ground (VillageKit.FoundationDepth)
+		private static void Foot(Kit kit, float x, float z, float w, float d) =>
+			kit.Add(kit.Foundation, new Vector3(x, 0, z), 0, new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth)));
+
+		/// A shell w by d and h high at x, z, standing on y, its planted roof on top, on its stone plinth if on the ground; returns its top
 		private static float ShellAt(Kit kit, float x, float y, float z, float w, float d, float h)
 		{
+			if (y <= 0)
+			{
+				kit.Add(kit.Plinth, new Vector3(x, 0, z), 0, new Vector3(w / VillageKit.ShellWidth, 1, d / VillageKit.ShellDepth));
+			}
 			kit.Add(kit.Shell, new Vector3(x, y, z), 0, ShellScale(w, d, h));
 			kit.Add(kit.Roof, new Vector3(x, y, z), 0, ShellScale(w, d, h));
 			return y + h;
@@ -317,6 +326,7 @@ namespace Heliopause.GeometryNodes
 		/// workshop's sage awning and sign; a home's curved planted balconies. Flat at its sides, so neighbours meet in one terrace
 		private static float Terrace(Kit kit, int ground, float width, float depth, float code)
 		{
+			Foot(kit, 0, 0, width, depth);
 			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
 			Vector3 plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
 			Vector3 endPlan = new Vector3(0.8f, 1, plan.z);
@@ -367,6 +377,7 @@ namespace Heliopause.GeometryNodes
 		/// the smooth terrace's
 		private static float Vaulted(Kit kit, int ground, float width, float depth, float code)
 		{
+			Foot(kit, 0, 0, width, depth);
 			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
 			Vector3 plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
 			Vector3 endPlan = new Vector3(0.8f, 1, plan.z);
@@ -410,6 +421,7 @@ namespace Heliopause.GeometryNodes
 		/// at a free side under a planted roof. Storeys and flags as the smooth terrace's
 		private static float Layered(Kit kit, int ground, float width, float depth, float code)
 		{
+			Foot(kit, 0, 0, width, depth);
 			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
 			(int flag, float x, float turn)[] ends = { (FreeLeft, -width / 2, 180f), (FreeRight, width / 2, 0f) };
 			float y = 0, deep = depth;
@@ -461,6 +473,7 @@ namespace Heliopause.GeometryNodes
 		/// hipped turf roof and a timber finial
 		private static float EaveHall(Kit kit, float width, float depth)
 		{
+			Foot(kit, 0, 0, width * 0.85f, depth * 0.85f);
 			float y = 0, w = width * 0.85f, d = depth * 0.85f;
 			for (int k = 0; k < 3; k++)
 			{
@@ -484,6 +497,7 @@ namespace Heliopause.GeometryNodes
 		/// hipped roof; stepped garden terraces, trees on every step; a pagoda, an eave over every storey, narrowing as it rises
 		private static float EaveTower(Kit kit, float w, float d, int storeys)
 		{
+			Foot(kit, 0, 0, w, d);
 			float y = 0;
 			switch (TallOf(kit.Seed))
 			{
@@ -546,6 +560,7 @@ namespace Heliopause.GeometryNodes
 		/// along both sides rising past the vault, the entrance under the glass
 		private static float VaultHall(Kit kit, float width, float depth)
 		{
+			Foot(kit, 0, 0, width * 0.8f, depth * 0.8f);
 			float w = width * 0.8f, d = depth * 0.8f;
 			Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
 			for (int s = 0; s < 2; s++)
@@ -569,6 +584,7 @@ namespace Heliopause.GeometryNodes
 		/// fins; stepped tiers, each under its own vault; a round shaft ribbed in stone under a planted dome
 		private static float VaultTower(Kit kit, float w, float d, int storeys)
 		{
+			Foot(kit, 0, 0, w, d);
 			switch (TallOf(kit.Seed))
 			{
 				case Tall.Bands:
@@ -633,6 +649,7 @@ namespace Heliopause.GeometryNodes
 		private static float Hall(Kit kit, float width, float depth)
 		{
 			float r = Mathf.Min(width, depth) * 0.38f, scale = r / TowerParts.Radius;
+			Foot(kit, 0, -1, 2 * r, 2 * r);
 			Vector3 round = new Vector3(scale, 1, scale);
 			for (int s = 0; s < 2; s++)
 			{
@@ -697,6 +714,7 @@ namespace Heliopause.GeometryNodes
 		/// A tall building of storeys on a plot w by d at x, z, built the seed's way; returns its height
 		private static float Tower(Kit kit, float x, float z, float w, float d, int storeys)
 		{
+			Foot(kit, x, z, w, d);
 			switch (TallOf(kit.Seed))
 			{
 				case Tall.Bands:
@@ -809,6 +827,7 @@ namespace Heliopause.GeometryNodes
 		private static float MidRise(Kit kit, float width, float depth)
 		{
 			float w = width - 1.5f, d = depth - 1.5f;
+			Foot(kit, 0, 0, w, d);
 			const int storeys = 4;
 			switch (TallOf(kit.Seed))
 			{

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-5937689701992102396
+--- !u!114 &-6511317552521240473
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -172,7 +172,179 @@ MonoBehaviour:
   nextId: 4
   notes: 
   formatVersion: 1
---- !u!114 &-279970922170818971
+--- !u!114 &-3124847933077683774
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Roof
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 67}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: World/Hay Barrack
+    position: {x: 290, y: 0}
+    label: Roof
+    settings:
+    - name: Part
+      value: Roof
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Warmth
+    toNode: 3
+    toPort: Warmth
+  - fromNode: 1
+    fromPort: Wetness
+    toNode: 3
+    toPort: Wetness
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block across, along x (m)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block from back to front, along z; the front is +z (m)
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Storeys, where the form has them
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Grain within one building, never what it is
+    bodyInterface: {fileID: 0}
+  - name: Warmth
+    kind: 0
+    defaultValue:
+      port: Warmth
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The place''s warmth, 0 to 1: deeper eaves and shade when warm'
+    bodyInterface: {fileID: 0}
+  - name: Wetness
+    kind: 0
+    defaultValue:
+      port: Wetness
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The place''s wetness, 0 to 1: steeper roofs and deeper eaves when wet'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
+  notes: 
+  formatVersion: 1
+--- !u!114 &-273537824708572764
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -359,21 +531,21 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 267}
+    position: {x: 0, y: 319.1}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 1250, y: 78}
+    position: {x: 1630, y: 78}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Group/Node Group
-    position: {x: 290, y: 0}
+    position: {x: 580, y: 0}
     label: Walls
     settings: []
     defaults:
@@ -384,11 +556,11 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -5937689701992102396}
+      obj: {fileID: -6511317552521240473}
     debugView: 0
   - id: 4
     type: Group/Node Group
-    position: {x: 290, y: 244}
+    position: {x: 580, y: 244}
     label: Roof
     settings: []
     defaults:
@@ -399,11 +571,11 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 850799786119803561}
+      obj: {fileID: -3124847933077683774}
     debugView: 0
   - id: 5
     type: Group/Node Group
-    position: {x: 290, y: 488}
+    position: {x: 580, y: 488}
     label: Details
     settings: []
     defaults:
@@ -414,18 +586,90 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -279970922170818971}
+      obj: {fileID: -273537824708572764}
     debugView: 0
   - id: 6
     type: Geometry/Join Geometry
-    position: {x: 580, y: 45}
+    position: {x: 960, y: 34}
     label: The whole building
     settings: []
     defaults: []
     debugView: 0
   - id: 7
+    type: Building/Footprint
+    position: {x: 290, y: 743}
+    label: Its block
+    settings:
+    - name: Shape
+      value: Rounded Rect
+    defaults:
+    - port: Corner Radius
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Building/Prism
+    position: {x: 580, y: 732}
+    label: Foundation
+    settings: []
+    defaults:
+    - port: Bottom
+      kind: 0
+      x: -3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 2.98
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Wall Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Top Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bottom Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
     type: Geometry/Box Collider
-    position: {x: 870, y: 45}
+    position: {x: 1250, y: 45}
     label: Collider
     settings: []
     defaults:
@@ -523,11 +767,27 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 6
     toPort: Geometry 3
+  - fromNode: 1
+    fromPort: Width
+    toNode: 7
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 7
+    toPort: Depth
+  - fromNode: 7
+    fromPort: Curve
+    toNode: 8
+    toPort: Outline
+  - fromNode: 8
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry 4
   - fromNode: 6
     fromPort: Geometry
-    toNode: 7
+    toNode: 9
     toPort: Geometry
-  - fromNode: 7
+  - fromNode: 9
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -635,178 +895,6 @@ MonoBehaviour:
     tooltip: 'The place''s wetness, 0 to 1: steeper roofs and deeper eaves when wet'
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 8
-  notes: 
-  formatVersion: 1
---- !u!114 &850799786119803561
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Roof
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 580, y: 67}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: World/Hay Barrack
-    position: {x: 290, y: 0}
-    label: Roof
-    settings:
-    - name: Part
-      value: Roof
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Width
-    toNode: 3
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 3
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 3
-    toPort: Storeys
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 3
-    toPort: Seed
-  - fromNode: 1
-    fromPort: Warmth
-    toNode: 3
-    toPort: Warmth
-  - fromNode: 1
-    fromPort: Wetness
-    toNode: 3
-    toPort: Wetness
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 8
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block across, along x (m)
-    bodyInterface: {fileID: 0}
-  - name: Depth
-    kind: 0
-    defaultValue:
-      port: Depth
-      kind: 0
-      x: 8
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block from back to front, along z; the front is +z (m)
-    bodyInterface: {fileID: 0}
-  - name: Storeys
-    kind: 1
-    defaultValue:
-      port: Storeys
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: Storeys, where the form has them
-    bodyInterface: {fileID: 0}
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: Grain within one building, never what it is
-    bodyInterface: {fileID: 0}
-  - name: Warmth
-    kind: 0
-    defaultValue:
-      port: Warmth
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The place''s warmth, 0 to 1: deeper eaves and shade when warm'
-    bodyInterface: {fileID: 0}
-  - name: Wetness
-    kind: 0
-    defaultValue:
-      port: Wetness
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'The place''s wetness, 0 to 1: steeper roofs and deeper eaves when wet'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 4
+  nextId: 10
   notes: 
   formatVersion: 1

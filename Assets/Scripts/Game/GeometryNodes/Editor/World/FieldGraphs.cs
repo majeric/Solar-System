@@ -46,7 +46,13 @@ namespace Heliopause.GeometryNodes.Editor
 			GeometryGraph house = AssetDatabase.LoadAssetAtPath<GeometryGraph>(FarmlandGreenhouse);
 			GraphBuilder.NodeRef plot = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Width", PlotLength).Set("Depth", PlotWidth).Set("Corner Radius", 0.01f).Set("Resolution", 1).Label("Its plot");
 			GraphBuilder.NodeRef built = b.Node("Group/Node Group").Set("Graph", house).From(plot, "Curve", "Region").FromInput("Seed", "Seed").Label("Greenhouse");
-			b.Output(b.Node("Geometry/Box Collider").From(built, "Geometry", "Geometry").Set("Name", "Greenhouse").Label("Collider"));
+			// (its foundation: stone under its vault, sunk through the ground, so that on a slope it meets the ground)
+			GraphBuilder.NodeRef vault = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Width", 20f).Set("Depth", 8f).Set("Corner Radius", 0.01f).Set("Resolution", 1)
+				.Label("Under its vault");
+			GraphBuilder.NodeRef foundation = b.Node("Building/Prism").From(vault, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth).Set("Height", VillageKit.FoundationDepth - 0.02f)
+				.Set("Wall Color", HomesGraphs.Stone).Set("Top Color", HomesGraphs.Stone).Set("Bottom Color", HomesGraphs.Stone).Label("Foundation");
+			GraphBuilder.NodeRef whole = b.Node("Geometry/Join Geometry").From(built, "Geometry", "Geometry 1").From(foundation, "Mesh", "Geometry 2").Label("Greenhouse on its foundation");
+			b.Output(b.Node("Geometry/Box Collider").From(whole, "Geometry", "Geometry").Set("Name", "Greenhouse").Label("Collider"));
 		}
 
 		/// A plain white block of a building's size, standing where a form will

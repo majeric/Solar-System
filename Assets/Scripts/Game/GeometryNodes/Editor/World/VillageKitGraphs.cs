@@ -89,17 +89,27 @@ namespace Heliopause.GeometryNodes.Editor
 				"Solar Panel" => Group("Solar Panel"),
 				"Lavender" => Group("Lavender").From(b.Node("Curve/Curve to Points").Setting("Mode", "Count").Set("Count", 1)
 					.From(b.Node("Curve/Curve Line").Set("Start", Vector3.zero).Set("End", new Vector3(0.001f, 0, 0)), "Curve", "Curve"), "Points", "Points").Set("Seed", 1),
+				"Foundation" => Foundation(b),
 				_ => StonePlinth(b),
 			};
-			b.Output(made, part == "Stone Plinth" || VillageKit.TowerPart.ContainsKey(part) || VillageKit.TerracePart.ContainsKey(part) ? "Mesh" : "Geometry");
+			b.Output(made, part is "Stone Plinth" or "Foundation" || VillageKit.TowerPart.ContainsKey(part) || VillageKit.TerracePart.ContainsKey(part) ? "Mesh" : "Geometry");
 		}
 
-		/// The house's foot: field stone round the footprint, from a metre below the ground to its top
+		/// A building's foundation: field stone under a bay's plan, square, from its floor down through the ground
+		private static GraphBuilder.NodeRef Foundation(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef outline = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Corner Radius", 0.01f).Set("Resolution", 1)
+				.Set("Width", 2 * TerraceParts.HalfWidth).Set("Depth", 2 * TerraceParts.HalfDepth);
+			return b.Node("Building/Prism").From(outline, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth).Set("Height", VillageKit.FoundationDepth - 0.01f)
+				.Set("Wall Color", VillageGraphs.FieldStone).Set("Top Color", VillageGraphs.FieldStone).Set("Bottom Color", VillageGraphs.FieldStone).Label("Foundation");
+		}
+
+		/// The house's foot: field stone round the footprint, from its foundation's depth below the ground to its top
 		private static GraphBuilder.NodeRef StonePlinth(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef outline = b.Node("Building/Footprint").Setting("Shape", "Superellipse").Set("Exponent", 2.6f).Set("Resolution", 28)
 				.Set("Width", VillageKit.ShellWidth + 0.5f).Set("Depth", VillageKit.ShellDepth + 0.5f);
-			return b.Node("Building/Prism").From(outline, "Curve", "Outline").Set("Bottom", -1f).Set("Height", 1f).Set("Wall Color", VillageGraphs.FieldStone)
+			return b.Node("Building/Prism").From(outline, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth).Set("Height", VillageKit.FoundationDepth).Set("Wall Color", VillageGraphs.FieldStone)
 				.Set("Top Color", VillageGraphs.FieldStone).Set("Bottom Color", VillageGraphs.FieldStone).Label("Stone plinth");
 		}
 

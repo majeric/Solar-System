@@ -22,7 +22,7 @@ MonoBehaviour:
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 960, y: 45}
+    position: {x: 1340, y: 45}
     label: 
     settings: []
     defaults: []
@@ -84,8 +84,103 @@ MonoBehaviour:
       obj: {fileID: 11400000, guid: 2c9a1ab640e9e994cadfff5999c4b6db, type: 2}
     debugView: 0
   - id: 5
+    type: Building/Footprint
+    position: {x: 0, y: 421}
+    label: Under its vault
+    settings:
+    - name: Shape
+      value: Rounded Rect
+    defaults:
+    - port: Width
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Corner Radius
+      kind: 0
+      x: 0.01
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Building/Prism
+    position: {x: 290, y: 178}
+    label: Foundation
+    settings: []
+    defaults:
+    - port: Bottom
+      kind: 0
+      x: -3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 2.98
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Wall Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Top Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bottom Color
+      kind: 4
+      x: 0.64
+      y: 0.62
+      z: 0.58
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 23}
+    label: Greenhouse on its foundation
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
     type: Geometry/Box Collider
-    position: {x: 580, y: 12}
+    position: {x: 960, y: 12}
     label: Collider
     settings: []
     defaults:
@@ -107,11 +202,23 @@ MonoBehaviour:
     fromPort: Seed
     toNode: 4
     toPort: Seed
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 6
+    toPort: Outline
   - fromNode: 4
     fromPort: Geometry
-    toNode: 5
+    toNode: 7
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 2
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
     toPort: Geometry
-  - fromNode: 5
+  - fromNode: 8
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -134,6 +241,6 @@ MonoBehaviour:
     tooltip: Makes a different one
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 6
+  nextId: 9
   notes: 
   formatVersion: 1
