@@ -105,10 +105,18 @@ namespace Layout
 
 		private static Material[] plantMaterials;
 
-		/// A fence's: small, so drawn only near (LayoutTiles' middle range)
-		private static Material[] FenceMaterials => fenceMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial) };
+		/// How high a wall, a hedge and a fence stand (m): the Field Wall's and the Hedge Line's own, a fence's as Run sets it
+		private const float WallHeight = 1.15f, HedgeHeight = 1.25f, FenceHeight = 1;
 
-		private static Material[] fenceMaterials;
+		/// A wall's, a hedge's and a fence's: each drawn to its own range, where it stands two pixels tall, dissolving out there
+		/// (LayoutTiles.RangeOf, Majeric's distance rules)
+		private static Material[] FenceMaterials => fenceMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(FenceHeight)) };
+
+		private static Material[] WallMaterials => wallMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(WallHeight)) };
+
+		private static Material[] HedgeMaterials => hedgeMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(HedgeHeight)) };
+
+		private static Material[] fenceMaterials, wallMaterials, hedgeMaterials;
 
 		/// What the paths draw in: their vertex colours dappled, as the ground is (Majeric, 2026-11-03: "It's the unified ground texture
 		/// language"); the default if it's missing
@@ -355,7 +363,7 @@ namespace Layout
 			System.Diagnostics.Stopwatch loading = System.Diagnostics.Stopwatch.StartNew();
 			foreach (string species in LaneSides.Species)
 			{
-				featureGraphs["Trees/" + species] = FeatureGraph("Trees/" + species);
+				featureGraphs["Trees/" + species] = TreeGraph("Trees/" + species);
 			}
 			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
 			foreach (string energy in new[] { "City/Roof Solar Array", "City/Wind Turbine", "Landmarks/Solar Flower Stem", "Landmarks/Solar Flower Hub", "Landmarks/Solar Flower Petal", "Landmarks/Solar Flower Truss", "Props/Bench" })
@@ -425,6 +433,14 @@ namespace Layout
 			return GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
 		}
 
+		/// A tree's graph with its levels (Trees/Levels, LodGraphs.TreeWithLevels: the tree near, its stand-in far), as a tree stands
+		/// 3 m or more and is drawn out to a kilometre (LayoutTiles.FarReach); its plain graph where it has none
+		private static GeometryGraph TreeGraph(string path)
+		{
+			GeometryGraph levels = GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/Trees/Levels/{path.Substring("Trees/".Length)}.asset");
+			return levels ? levels : FeatureGraph(path);
+		}
+
 		/// A kit part's graph with its far levels (TownKit's and VillageKit's LevelsPath), as a farm building's (FarmBuildingGraph); its
 		/// plain graph where it has none
 		private static GeometryGraph PartGraphWithLevels(int part, bool village)
@@ -460,7 +476,7 @@ namespace Layout
 			}
 			boreLamps.Tick(Camera.main, body.transform.position);
 			skyline ??= new CitySkyline(reader, host, transform, gameObject.layer, BuildingMaterials);
-			skyline.Tick(built);
+			skyline.Tick(built, Camera.main);
 			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
 			// GPU ends the turn (asked again and again, the wait spent the whole budget)
 			FrameBudget.Begin(FrameBudget.Builder.Edges);
@@ -1459,7 +1475,7 @@ namespace Layout
 				{
 					lastStep = $"cell {cell}, {what}, {n} points";
 					IEnumerator run = Run(holder.transform, kind == EdgeKind.Wall ? wall : kind == EdgeKind.Hedge ? hedge : garden, kind, points, from, n, what,
-						materials: kind == EdgeKind.Fence ? FenceMaterials : null);
+						materials: kind == EdgeKind.Fence ? FenceMaterials : kind == EdgeKind.Wall ? WallMaterials : HedgeMaterials);
 					while (run.MoveNext())
 					{
 						Spent(kind == EdgeKind.Hedge ? 4 : 3);
@@ -1810,7 +1826,7 @@ namespace Layout
 					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
 					{
 						featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species)
-							: feature.kind is CellFeatureKind.AncientSite or CellFeatureKind.Hero ? GameAssets.Load<GeometryGraph>(graphName) : FeatureGraph(graphName);
+							: feature.kind is CellFeatureKind.AncientSite or CellFeatureKind.Hero ? GameAssets.Load<GeometryGraph>(graphName) : graphName.StartsWith("Trees/") ? TreeGraph(graphName) : FeatureGraph(graphName);
 					}
 					lastStep = $"cell {cell}, starting {key}'s job";
 					// (a hero's civic building stands on a flat ground of its own, its pad levelled under it in the world)
@@ -1824,7 +1840,8 @@ namespace Layout
 					bool made = job != null && job.Result != null && job.Failure == null;
 					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
 						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials : feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
-						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss) : -1;
+						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss,
+						feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.WildPlant ? LayoutTiles.PaintedReach : 0) : -1;
 					yield return null;
 					part.Restart();
 				}

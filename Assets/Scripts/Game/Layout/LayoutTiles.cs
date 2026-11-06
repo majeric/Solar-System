@@ -17,12 +17,14 @@ namespace Layout
 	/// go in calls of at most CastSpan, each with its own bounds, so the view and each shadow cascade take or leave each one.
 	/// A kind whose graph has levels (a farm building's, LodGraphs) draws in each cell the levels its distances reach,
 	/// and the shaders dissolve each tile from one level into the next over the band (_LevelFade).
-	/// The middle range (Majeric, 2026-11-03: "medium distance should just show large objects at the same complexity as their
-	/// near models.. and simply the medium distance for small and low ground objects should be absent or modifiers to the ground
-	/// texture"): a kind standing LargeHeight or more (at its first tile's scale: a tree's graph is a unit tall) draws its near
-	/// level on to where its far one takes over, and never its middle one; a lower one is drawn only to SmallReach, or to where its
-	/// near level ends if that is sooner, and not beyond. The join tiles are the lanes' own pieces, and a building's parts are drawn
-	/// as their building is, so both count as large. Past a small one the ground carries on as its own texture: the fields' rows in
+	/// The distances (Majeric's rules, 2026-11-05, docs/visual-targets.md: "3 m and up would extend out to 1km"; between 0.3 and 3 m
+	/// "a measured range distance and then just fade in and out based on that distance"; 0.3 m and under near only, "like how most
+	/// video games do grass"): a kind standing LargeHeight or more (at its first tile's scale: a tree's graph is a unit tall) draws
+	/// its near level on to where its far one takes over, never its middle one (2026-11-03: "medium distance should just show large
+	/// objects at the same complexity as their near models"), and its far one out to FarReach. A lower one is drawn to its own
+	/// range (RangeOf: where it stands two pixels tall), or to where its near level ends if that is sooner, dissolving out there; so
+	/// one of NearHeight or less is only drawn near. The join tiles are the lanes' own pieces, and a building's parts are drawn as
+	/// their building is, so both count as large. Past a small one the ground carries on as its own texture: the fields' rows in
 	/// its colours (CropRows), the lanes laid flat on it
 	public class LayoutTiles
 	{
@@ -31,7 +33,7 @@ namespace Layout
 		private const float AppearSeconds = 1.5f;
 
 		/// Past this from the camera (m) nothing is drawn, as a cell's lanes and walls aren't (ReachLayers)
-		private const float DrawReach = ReachLayers.LandscapeReach;
+		private const float DrawReach = FarReach;
 
 		/// Past this (m) a cell casts no shadow: the sun's shadows stop at 90 m, so this is only long shadows from a low sun
 		/// reaching in
@@ -50,17 +52,28 @@ namespace Layout
 		/// then what has no levels, drawn at every distance
 		private const int Passes = 4, Whole = 3;
 
-		/// How tall a kind must stand from its root (m) to be drawn through the middle range: a tree or a single-storey shed (4 m)
-		/// is, a fingerpost (2.5 m), a bench, a crop or a roof's solar array isn't
+		/// How tall a kind must stand from its root (m) to be drawn through the middle range and out to FarReach: a tree or a
+		/// single-storey shed (4 m) is, a fingerpost (2.5 m), a bench, a crop or a roof's solar array isn't
 		public const float LargeHeight = 3;
 
-		/// How far a small kind is drawn (m), and a material that is only near (NearOnly)
-		public const float SmallReach = 120;
+		/// How far a large kind is drawn (m): as far as the fine ground, and the cells built on it, reach (LayoutCellGround.Reach)
+		public const float FarReach = 1000;
+
+		/// What stands this high or less (m) is only drawn near (RangeOf: 140 m), as a game's grass is
+		public const float NearHeight = 0.3f;
+
+		/// A smaller kind's range for each metre it stands (m): where it is two pixels tall on a screen 1,080 pixels high at a 60
+		/// degree view (1080 / (2 x 2 tan 30 degrees)), the distance a size culls at, as Unreal's cull distance volumes give one
+		public const float RangePerMetre = 468;
+
+		/// How far the crops and wild plants are drawn (m), however tall: they come in thousands a cell, and the ground's own colours
+		/// carry the fields on past them (CropRows)
+		public const float PaintedReach = 120;
 
 		private static readonly int ToAppearId = Shader.PropertyToID("_ToAppear");
 		private static readonly int LevelFadeId = Shader.PropertyToID("_LevelFade");
 		private static readonly int NearToId = Shader.PropertyToID("_NearTo");
-		private static readonly Dictionary<Material, Material> NearOnlyCopies = new Dictionary<Material, Material>();
+		private static readonly Dictionary<(Material, float), Material> NearOnlyCopies = new Dictionary<(Material, float), Material>();
 
 		/// Those asked to draw this frame, which each camera then draws
 		private static readonly List<LayoutTiles> Live = new List<LayoutTiles>();
@@ -83,6 +96,9 @@ namespace Layout
 			/// (whole). How tall its meshes stand from its root (m), and whether its first tile has sized it
 			public bool large, whole, sized;
 			public float height;
+
+			/// How far it is drawn (m): FarReach for a large one, its own range for another (RangeOf), at most most where that is set
+			public float reach = PaintedReach, most;
 
 			/// Where its levels change (Has false for a kit without), and for each pass whether it draws anything, from how
 			/// far to how far (m), and the shaders' fade for it (a block only for the levels)
@@ -145,7 +161,7 @@ namespace Layout
 			for (int k = 0; k < graphs.Length; k++)
 			{
 				// (a lane's own pieces: drawn as far as the lane)
-				kits.Add(new Kit { large = true, whole = true });
+				kits.Add(new Kit { large = true, whole = true, reach = FarReach });
 				if (!graphs[k])
 				{
 					// (a tile with no graph draws nothing, and nothing else says so)
@@ -164,10 +180,11 @@ namespace Layout
 
 		/// A new kind from a graph's output, for things first wanted while the game runs; returns its number. Slots gives a material to
 		/// each of the output's material indices (the Landscape's earth for a village's walls, say); without it, all draw in the default.
-		/// partOfLarger: a piece of something else (a building's part, a solar flower's head), drawn through the middle range as that is
-		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null, bool partOfLarger = false)
+		/// partOfLarger: a piece of something else (a building's part, a solar flower's head), drawn through the middle range as that is.
+		/// most: the furthest a smaller kind is drawn, whatever its size (PaintedReach: the crops); 0 for its own range
+		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null, bool partOfLarger = false, float most = 0)
 		{
-			Kit kit = new Kit { shadows = shadows, large = partOfLarger, whole = partOfLarger };
+			Kit kit = new Kit { shadows = shadows, large = partOfLarger, whole = partOfLarger, reach = partOfLarger ? FarReach : PaintedReach, most = most };
 			Fill(kit, name, output, slots);
 			kits.Add(kit);
 			return kits.Count - 1;
@@ -288,10 +305,7 @@ namespace Layout
 			end = float.PositiveInfinity;
 			if (pass == Whole)
 			{
-				if (!kit.large)
-				{
-					end = SmallReach;
-				}
+				end = kit.reach;
 				return true;
 			}
 			if (!kit.lod.Has)
@@ -302,26 +316,29 @@ namespace Layout
 			switch (pass)
 			{
 				case 0:
-					end = kit.large ? First(far, cull, 0) : Mathf.Min(First(middle, far, cull), SmallReach);
+					end = Mathf.Min(kit.large ? First(far, cull, 0) : First(middle, far, cull), kit.reach);
 					return true;
 				case 1:
 					return false;
 				default:
 					start = far;
-					end = First(cull, 0, 0);
+					end = Mathf.Min(First(cull, 0, 0), kit.reach);
 					return kit.large && far > 0;
 			}
 		}
 
-		/// A copy of a material drawn only to SmallReach, each pixel dissolving out by its own distance, for the small things merged
-		/// into a cell's meshes, which have no instance of their own to fade (a fence: LayoutEdges)
-		public static Material NearOnly(Material source)
+		/// How far a kind standing this high (m) is drawn: where it stands two pixels tall, and no further than a large one
+		public static float RangeOf(float height) => Mathf.Min(height * RangePerMetre, FarReach);
+
+		/// A copy of a material drawn only to reach (m), each pixel dissolving out by its own distance, for the smaller things merged
+		/// into a cell's meshes, which have no instance of their own to fade (walls, hedges and fences: LayoutEdges)
+		public static Material NearOnly(Material source, float reach)
 		{
-			if (!NearOnlyCopies.TryGetValue(source, out Material copy) || !copy)
+			if (!NearOnlyCopies.TryGetValue((source, reach), out Material copy) || !copy)
 			{
-				copy = new Material(source) { name = source.name + " (near only)" };
-				copy.SetFloat(NearToId, SmallReach);
-				NearOnlyCopies[source] = copy;
+				copy = new Material(source) { name = $"{source.name} (to {reach:F0} m)" };
+				copy.SetFloat(NearToId, reach);
+				NearOnlyCopies[(source, reach)] = copy;
 			}
 			return copy;
 		}
@@ -342,12 +359,10 @@ namespace Layout
 			{
 				// (its first tile's scale up: a kind's tiles are all of a size, give or take a tree's)
 				kit.sized = true;
-				bool large = kit.whole || kit.height * local.GetColumn(1).magnitude >= LargeHeight;
-				if (large != kit.large)
-				{
-					kit.large = large;
-					Ready(kit);
-				}
+				float height = kit.height * local.GetColumn(1).magnitude;
+				kit.large = kit.whole || height >= LargeHeight;
+				kit.reach = kit.large ? FarReach : kit.most > 0 ? Mathf.Min(RangeOf(height), kit.most) : RangeOf(height);
+				Ready(kit);
 			}
 			if (!kit.byCell.TryGetValue(cell, out Group group))
 			{

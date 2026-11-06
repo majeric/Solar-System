@@ -14,8 +14,10 @@ public static class ReachLayers
 	/// Other bodies seen from a planet's night side, which the sun still lights (SunShadowCaster)
 	public const int Bodies = 22;
 
-	/// How far from the camera each is drawn (m)
-	public const float DetailReach = 250, LandscapeReach = 600;
+	/// How far from the camera each is drawn (m): a river's grass, reeds and stones, a few hundred a cell, to their range as the crops
+	/// are to theirs (LayoutTiles.PaintedReach), the river's bed and banks carrying on past them; the landscape as far as the tiles,
+	/// each wall, hedge or fence dissolving out at its own range before that (LayoutTiles.RangeOf, Majeric's distance rules)
+	public const float DetailReach = 250, LandscapeReach = Layout.LayoutTiles.FarReach;
 	/// How far from the camera each casts a shadow (m): the sun's shadows end at the quality level's distance anyway
 	private const float DetailShadows = 40, LandscapeShadows = 70;
 

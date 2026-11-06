@@ -123,12 +123,15 @@ namespace Layout
 			}
 		}
 
-		/// Each stand-in shown while its tower's cell isn't built and showing
-		public void Tick(Dictionary<int, GameObject> built)
+		/// Each stand-in shown while its tower's cell isn't built and showing, or the tower is past the tiles' reach (the tiles' far
+		/// level dissolving out there as the stand-in comes in): a cell is built out to the fine ground's reach and dropped a little past it
+		public void Tick(Dictionary<int, GameObject> built, Camera cam)
 		{
+			const float handOver = (LayoutTiles.FarReach - 10) * (LayoutTiles.FarReach - 10);
 			foreach ((int cell, GameObject stand) in towers)
 			{
-				bool near = built.TryGetValue(cell, out GameObject holder) && holder && holder.activeInHierarchy;
+				bool near = built.TryGetValue(cell, out GameObject holder) && holder && holder.activeInHierarchy &&
+				            (!cam || (stand.transform.position - cam.transform.position).sqrMagnitude < handOver);
 				if (stand.activeSelf == near)
 				{
 					stand.SetActive(!near);
