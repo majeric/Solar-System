@@ -22,6 +22,11 @@ the skills. Ids in backticks are to-do items (`python tools/todo.py show <id>`).
 District, Crescent, Needle, Terraced Tower, Skywalk, Forest, Meadow, Waters, Beach, Ruins, Stewardship and more).
 Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visual-targets/landscape-village.webp`.
 
+**Distance rules** (Majeric, 2026-11-05, from the train: "I'm just effectively seeing the outline of the voronoi cells"; live):
+- **0.3 m and under:** near models only, "like how most video games do grass", otherwise "just paint on the floor".
+- **0.3 to 3 m:** each kind has "a measured range distance and then just fade in and out based on that distance".
+- **3 m and up:** "would extend out to 1km".
+
 - **Evolve toward the targets.** Quoted above (2026-11-02). Live.
 - **Use every Landscape element.** "Every element we made should be used in those locations" (2026-10-08,
   `docs/landscape-elements.md`). Restated 2026-10-22: every landscape-scene structure and tree is reused. Live.
