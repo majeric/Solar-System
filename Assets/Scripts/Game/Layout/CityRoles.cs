@@ -33,6 +33,9 @@ namespace Layout
 
 		/// The frayed edge: houses in big gardens, then allotments
 		Gardens,
+
+		/// The capital's centre, the space elevator's base: kept as its own place, no towers, plots or paths through it
+		Landmark,
 	}
 
 	/// Each cell of a city given a role at bake time, before the streets (Majeric, 2026-11-04: "A city, particularly a post-scarcity
@@ -42,10 +45,6 @@ namespace Layout
 	/// (a byte a cell) for the game to read as it builds a cell
 	public static class CityRoles
 	{
-		/// The cities laid out by role so far, until Majeric has looked: Saltmere's city 8 (Majeric, 2026-11-04: "Build me an example city..
-		/// and then we can discuss tweaks")
-		public static readonly HashSet<int> Trial = new HashSet<int> { 8 };
-
 		/// The flow (as WorldRivers keeps it) from which a river through a city is a wedge of water
 		private const float RiverFlow = 50;
 
@@ -57,10 +56,12 @@ namespace Layout
 		/// Built roles: streets between them, plots in them
 		public static bool Built(CellRole role) => role is CellRole.Station or CellRole.Civic or CellRole.Square or CellRole.Quarter;
 
-		/// Green roles with no plots: paths through them instead of along their edges
-		public static bool Open(CellRole role) => role is CellRole.Towers or CellRole.Water or CellRole.Park;
+		/// Green roles with no plots: paths through them instead of along their edges (the capital's landmark none: a way meets it at its
+		/// edge)
+		public static bool Open(CellRole role) => role is CellRole.Towers or CellRole.Water or CellRole.Park or CellRole.Landmark;
 
-		/// Every cell's role (None outside the trial cities), and for a quarter's cells the cell holding its square (-1 elsewhere)
+		/// Every cell's role (None outside the cities), and for a quarter's cells the cell holding its square (-1 elsewhere). Every city and
+		/// the capital, as Saltmere's city 8 was laid out first (Majeric, 2026-11-06, on city 8: "It's workable", then "roll out to all cities")
 		public static CellRole[] Work(WorldCells cells, WorldSettlements settlements, WorldRivers rivers, WorldRoutes routes, out int[] squareOf)
 		{
 			CellRole[] roles = new CellRole[cells.Count];
@@ -70,9 +71,9 @@ namespace Layout
 			{
 				return roles;
 			}
-			foreach (int s in Trial)
+			for (int s = 0; s < settlements.Places.Length; s++)
 			{
-				if (s < settlements.Places.Length && settlements.Places[s].kind is SettlementKind.City or SettlementKind.Capital)
+				if (settlements.Places[s].kind is SettlementKind.City or SettlementKind.Capital)
 				{
 					City(cells, settlements, s, rivers, routes, roles, squareOf);
 				}
@@ -104,8 +105,18 @@ namespace Layout
 				}
 			}
 
-			// The towers at the centre, the station where the railway arrives, and the civic square between them
-			roles[place.centre] = CellRole.Towers;
+			// The towers at the centre, the station where the railway arrives, and the civic square between them. The capital keeps the
+			// space elevator's base as its centre (Majeric, 2026-11-06): its towers stand in the cell beside it farthest from the station
+			bool capital = place.kind == SettlementKind.Capital;
+			int towers = place.centre;
+			if (capital)
+			{
+				roles[place.centre] = CellRole.Landmark;
+			}
+			else
+			{
+				roles[towers] = CellRole.Towers;
+			}
 			List<int> stations = new List<int>();
 			foreach (int c in place.cells)
 			{
@@ -115,9 +126,30 @@ namespace Layout
 					stations.Add(c);
 				}
 			}
+			if (capital)
+			{
+				float farthest = float.NegativeInfinity;
+				foreach (int n in Around(place.centre))
+				{
+					float d = float.PositiveInfinity;
+					foreach (int station in stations)
+					{
+						d = Mathf.Min(d, (at[n] - at[station]).magnitude);
+					}
+					if (Free(n) && d > farthest)
+					{
+						farthest = d;
+						towers = n;
+					}
+				}
+				if (towers != place.centre)
+				{
+					roles[towers] = CellRole.Towers;
+				}
+			}
 			int civic = -1;
 			float nearest = float.PositiveInfinity;
-			foreach (int n in Around(place.centre))
+			foreach (int n in Around(towers))
 			{
 				if (!Free(n))
 				{

@@ -40,13 +40,14 @@ namespace Layout
 				Village(plan, Vector2.zero, float.PositiveInfinity);
 				return;
 			}
+			// (a city laid out by role, every city and the capital since Majeric's "roll out to all cities", 2026-11-06: CityRoles,
+			// CityPlanner; a cell without a role goes on below)
+			if (plan.surface == SphereSurface.Instance && CityPlanner.Gather(plan))
+			{
+				return;
+			}
 			if (plan.surface == SphereSurface.Instance && (PilotCities.Contains(plan.settlement) || PilotTowns.Contains(plan.settlement)))
 			{
-				// (a city laid out by role: CityRoles, CityPlanner)
-				if (CityPlanner.Gather(plan))
-				{
-					return;
-				}
 				Grown(plan, PilotCities.Contains(plan.settlement));
 				return;
 			}

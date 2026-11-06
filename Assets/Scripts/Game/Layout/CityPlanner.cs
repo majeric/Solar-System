@@ -22,6 +22,9 @@ namespace Layout
 
 		private const int Salt = 900;
 
+		/// The province whose building style every city takes for now
+		private const string CityStyle = "Saltmere";
+
 		private static readonly Dictionary<(ISurface, int), (int stamp, List<CellFeature> features)> Known = new Dictionary<(ISurface, int), (int, List<CellFeature>)>();
 
 		/// The cell's buildings and planting among its features, if it's a cell of a city laid out by role; false otherwise
@@ -53,11 +56,13 @@ namespace Layout
 		private static void Work(CellPlan plan, CellRole role)
 		{
 			string province = Provinces.Of(plan.region, plan.seed.normalized);
-			int index = System.Array.IndexOf(Provinces.Names, province);
-			if (index < 0)
+			if (System.Array.IndexOf(Provinces.Names, province) < 0)
 			{
 				return;
 			}
+			// (every city built in Saltmere's style until the other provinces have their own families, Majeric, 2026-11-06; its planting
+			// still the city's own climate's)
+			int index = System.Array.IndexOf(Provinces.Names, CityStyle);
 			float warmth = plan.band switch
 			{
 				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 0.2f,

@@ -850,7 +850,12 @@ namespace Layout
 			ISurface surface = cells.Surface;
 			Vector3 seed = cells.Seeds[c];
 			int s = settlements.SettlementOf[c];
+			// (the towers' cell: the centre, or in the capital the cell beside the elevator's base that holds them)
 			int towers = settlements.Places[s].centre;
+			foreach (int t in settlements.Places[s].cells)
+			{
+				towers = roles[t] == CellRole.Towers ? t : towers;
+			}
 			List<int> none = new List<int>();
 			List<int> lines = new List<int>(lineCandidates[c] ?? none);
 			void Way(Vector3 a, Vector3 b, float width, PathKind kind, List<int> candidates)
@@ -863,10 +868,10 @@ namespace Layout
 
 			if (CityRoles.Open(own))
 			{
-				for (int k = 0; k < cells.CornerCount(c); k++)
+				for (int k = 0; k < cells.CornerCount(c) && own != CellRole.Landmark; k++)
 				{
 					int n = cells.Neighbour(c, k);
-					if (settlements.SettlementOf[n] == s && n > c && CityRoles.Open(roles[n]))
+					if (settlements.SettlementOf[n] == s && n > c && CityRoles.Open(roles[n]) && roles[n] != CellRole.Landmark)
 					{
 						List<int> both = new List<int>(lines);
 						both.AddRange(lineCandidates[n] ?? none);
