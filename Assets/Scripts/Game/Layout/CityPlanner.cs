@@ -165,7 +165,13 @@ namespace Layout
 				}
 				// (a quarter's plots build to the street, Majeric's "blocks and frontages", 2026-11-05: rows along their building
 				// lines, the corners turned; a plot with no street to face keeps its building in its middle)
-				if (built && plot.ring <= 2 && Frontage(plan, p, province, warmth, wetness, taken, placed))
+				bool outer = plot.ring is 3 or WorldStreets.GardenHouse;
+				if ((built && plot.ring <= 2 || outer) && Frontage(plan, p, province, warmth, wetness, taken, placed))
+				{
+					continue;
+				}
+				// (an outer house with no street to face would have its door in a field: its plot stays garden)
+				if (outer)
 				{
 					continue;
 				}
@@ -242,7 +248,7 @@ namespace Layout
 				Vector2 along = (b - a) / run, inward = -outward;
 				float start = SideGap[ring], end = run - SideGap[ring];
 				float chance = WoodStands.Hash(plan.cell, Salt + 20 + f, p);
-				foreach (CityComposer.Form? form in Choices(ring, chance))
+				foreach (CityComposer.Form? form in Choices(plot.ring, chance))
 				{
 					Vector2 least = form.HasValue ? CityComposer.Least(form.Value) : new Vector2(11, 9.5f);
 					float widest = least.x * 1.7f;
@@ -333,7 +339,11 @@ namespace Layout
 						continue;
 					}
 					Vector2 way = path.b - path.a;
-					if (way.sqrMagnitude < 1 || Mathf.Abs(Vector2.Dot(along, way.normalized)) < FrontageSquare)
+					// (a square's sides face it whichever way they run; a street's must run along it)
+					float to = ClaimRules.Distance((a + b) / 2, path.a, path.b, out float on);
+					bool facing = IsSquare(path) ? Vector2.Dot(outward, (Vector2.Lerp(path.a, path.b, on) - (a + b) / 2).normalized) > 0.5f
+						: way.sqrMagnitude >= 1 && Mathf.Abs(Vector2.Dot(along, way.normalized)) >= FrontageSquare;
+					if (!facing || to < 0.01f)
 					{
 						continue;
 					}
@@ -347,6 +357,9 @@ namespace Layout
 			found.Sort((x, y) => (y.b - y.a).sqrMagnitude.CompareTo((x.b - x.a).sqrMagnitude));
 			return found;
 		}
+
+		/// Whether a way is a square: short and wide, paved at its quarter's heart (WorldStreets.SquareSpot)
+		private static bool IsSquare(CellPath path) => path.width >= WorldStreets.SquareLeast - 0.5f && (path.b - path.a).magnitude < path.width;
 
 		/// A rectangle's four corners: centred, its width along, its depth inward
 		private static Vector2[] Box(Vector2 centre, Vector2 along, Vector2 inward, float width, float depth) => new[]
@@ -420,7 +433,7 @@ namespace Layout
 			CellPath square = null;
 			foreach (CellPath path in plan.paths)
 			{
-				if (path.width >= WorldStreets.SquareWidth - 0.5f && (square == null || path.width > square.width))
+				if (IsSquare(path) && (square == null || path.width > square.width))
 				{
 					square = path;
 				}
@@ -574,7 +587,7 @@ namespace Layout
 		{
 			foreach (CellPath path in plan.paths)
 			{
-				if (path.kind != PathKind.Street || path.width >= WorldStreets.SquareWidth - 1)
+				if (path.kind != PathKind.Street || IsSquare(path))
 				{
 					continue;
 				}

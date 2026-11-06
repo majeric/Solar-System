@@ -211,7 +211,7 @@ namespace Layout
 				// A city laid out by role: its own paths and plots (CityRoles)
 				if (own != CellRole.None)
 				{
-					Planned(c, own, block, cells, settlements, claims, rules, roles, squareOf, settings, lineCandidates, spotCandidates, paths, plots);
+					Planned(c, own, block, heights, cells, settlements, claims, rules, roles, squareOf, settings, lineCandidates, spotCandidates, paths, plots);
 					continue;
 				}
 
@@ -746,8 +746,78 @@ namespace Layout
 			return false;
 		}
 
-		/// A planned city's square (m across), how far round it no plot stands (m), and how far from its square a quarter builds (m)
-		public const float SquareWidth = 26, SquareClear = 22, QuarterReach = 190;
+		/// A planned city's square (m across, at its widest), and how far from its square a quarter builds (m)
+		public const float SquareWidth = 26, QuarterReach = 190;
+
+		/// The narrowest a square is made on a slope (m), and the most its ground may rise across it (m): steeper, it moves or narrows
+		public const float SquareLeast = 14, SquareRise = 1.5f;
+
+		/// Where a square stands and how wide: on its main street within 30 m of its cell's middle, on the flattest ground there, as wide
+		/// as keeps its ground within SquareRise, never cut into steps (bug-city-squares-cut-deep-steps; docs/settlement-plan.html, "the
+		/// joins"); the narrowest and flattest when nothing is level enough
+		private static (Vector2 at, float width) SquareSpot(List<Vector2> block, WorldHeights heights, ISurface surface, Vector3 seed, Vector2 middle, Vector2 along)
+		{
+			Vector2 across = new Vector2(-along.y, along.x);
+			(Vector2 at, float width, float rise) best = (middle, SquareLeast, float.PositiveInfinity);
+			for (float width = SquareWidth; width >= SquareLeast - 0.01f; width -= 4)
+			{
+				(Vector2 at, float rise) flattest = (middle, float.PositiveInfinity);
+				for (float t = 0; t <= 30; t += 5)
+				{
+					foreach (float sign in t == 0 ? new[] { 1f } : new[] { 1f, -1f })
+					{
+						Vector2 at = middle + along * t * sign;
+						float low = float.PositiveInfinity, high = float.NegativeInfinity;
+						bool inside = true;
+						for (int i = 0; i < 9 && inside; i++)
+						{
+							Vector2 p = at + along * (3 + width / 2) * (i % 3 - 1) + across * width / 2 * (i / 3 - 1);
+							inside = Inside(block, p);
+							float h = heights.HeightAt(surface.ToWorld(seed, p));
+							low = Mathf.Min(low, h);
+							high = Mathf.Max(high, h);
+						}
+						if (inside && high - low < flattest.rise)
+						{
+							flattest = (at, high - low);
+						}
+					}
+				}
+				if (flattest.rise <= SquareRise)
+				{
+					return (flattest.at, width);
+				}
+				if (flattest.rise < best.rise || width <= SquareLeast)
+				{
+					best = (flattest.at, width, Mathf.Min(best.rise, flattest.rise));
+				}
+			}
+			return (best.at, best.width);
+		}
+
+		/// A plot's part clear of a square (its paving and verge, a rectangle round its short way), cut along the square's side the plot
+		/// lies beyond; the plot whole when it doesn't reach the square
+		private static List<Vector2> OffSquare(List<Vector2> piece, Vector2 at, Vector2 along, float width)
+		{
+			Vector2 across = new Vector2(-along.y, along.x);
+			float reachAlong = 3 + width / 2 + SquareVerge, reachAcross = width / 2 + SquareVerge;
+			bool over = false;
+			Vector2 mid = Vector2.zero;
+			foreach (Vector2 p in piece)
+			{
+				mid += p / piece.Count;
+				over |= Mathf.Abs(Vector2.Dot(p - at, along)) < reachAlong && Mathf.Abs(Vector2.Dot(p - at, across)) < reachAcross;
+			}
+			if (!over)
+			{
+				return piece;
+			}
+			float a = Vector2.Dot(mid - at, along) / reachAlong, c = Vector2.Dot(mid - at, across) / reachAcross;
+			return Mathf.Abs(a) > Mathf.Abs(c) ? Clip(piece, at, along * Mathf.Sign(a), reachAlong) : Clip(piece, at, across * Mathf.Sign(c), reachAcross);
+		}
+
+		/// How far past a square's paving its plots stand back (m): its verge, and a little so the plot keeps off the square's claim
+		private const float SquareVerge = 1.3f;
 
 		/// A park path's width (m): narrower than an edge path, gravel rather than paving (PathStyle)
 		public const float ParkPathWidth = 3;
@@ -774,7 +844,7 @@ namespace Layout
 		/// toward the towers, the civic square's going on to them as the promenade; its plots are small. A quarter's other cells have
 		/// larger plots, none farther than QuarterReach from the square; each plot's ring says how near the square it is. The gardens'
 		/// plots are large, the half nearer the city's middle for houses, the rest allotments
-		private static void Planned(int c, CellRole own, List<Vector2> block, WorldCells cells, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
+		private static void Planned(int c, CellRole own, List<Vector2> block, WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
 			CellRole[] roles, int[] squareOf, StreetSettings settings, List<int>[] lineCandidates, List<int>[] spotCandidates, List<StreetPath> paths, List<Plot> plots)
 		{
 			ISurface surface = cells.Surface;
@@ -819,6 +889,8 @@ namespace Layout
 			}
 			List<List<Vector2>> halves = new List<List<Vector2>> { block };
 			bool paved = own is CellRole.Square or CellRole.Civic;
+			Vector2 squareAt = middle;
+			float squareWidth = SquareWidth;
 			Vector2 along = surface.ToLocal(seed, cells.Seeds[towers]) - middle;
 			along = along.sqrMagnitude > 1 ? along.normalized : Vector2.right;
 			if (paved)
@@ -835,7 +907,8 @@ namespace Layout
 						Way(surface.ToWorld(seed, middle + along * ahead), cells.Seeds[towers], settings.StreetWidth + 2, PathKind.Street, both);
 					}
 				}
-				Way(surface.ToWorld(seed, middle - along * 3), surface.ToWorld(seed, middle + along * 3), SquareWidth, PathKind.Street, lines);
+				(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along);
+				Way(surface.ToWorld(seed, squareAt - along * 3), surface.ToWorld(seed, squareAt + along * 3), squareWidth, PathKind.Street, lines);
 			}
 
 			// The plots, small by the square, larger beyond, and none past the quarter's reach
@@ -851,9 +924,12 @@ namespace Layout
 			}
 			Vector2 centre = surface.ToLocal(seed, cells.Seeds[towers]);
 			List<(Plot plot, float fromCentre)> kept = new List<(Plot, float)>();
-			foreach (List<Vector2> piece in pieces)
+			foreach (List<Vector2> cut in pieces)
 			{
-				if (Area(piece) < settings.SmallestPlot)
+				// (a plot over the square is cut back to the square's side it lies beyond, so the square has plots, and buildings, round it,
+				// not a ring of lawn where whole plots were dropped: Majeric's "squares and parks have edges", 2026-11-05)
+				List<Vector2> piece = paved ? OffSquare(cut, squareAt, along, squareWidth) : cut;
+				if (piece.Count < 3 || Area(piece) < settings.SmallestPlot)
 				{
 					continue;
 				}
@@ -863,7 +939,7 @@ namespace Layout
 					mid += p / piece.Count;
 				}
 				float fromSquare = (mid - middle).magnitude;
-				if (square >= 0 && (fromSquare > QuarterReach || paved && (fromSquare < SquareClear || piece.Exists(p => (p - middle).magnitude < SquareWidth / 2 + 2))))
+				if (square >= 0 && fromSquare > QuarterReach)
 				{
 					continue;
 				}
