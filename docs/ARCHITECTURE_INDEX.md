@@ -27,6 +27,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | Services and singletons | `Game/World/GameWorld`, `Registry` | `docs/architecture/no-singletons.md` | Plan not started |
 | Debug, test sites, editor tools | `Game/Debug`, `Game/Editor`, `tools/` | skills `unity-editor-ops`, `bug-hunting`; `docs/test-plan.md` | Live; no automated tests exist (2026-10-31) |
 | Z-fighting detector | `MeshAnalysis` (asmdef) | `docs/z-fighting-detector.md` | Live |
+| Graph library (thumbnails of every graph) | `tools/graph-library.py`, `tools/graph-library-rules.json`, `Game/Editor/GraphLibrary` | `docs/journal/graph-library.html`, `docs/journal/graph-library.json` | Live 2026-11-06; Tools > Geometry Nodes > Graph Library |
 | Retired code | — | — | Deleted 2026-11-05 (`8d99fd98`), with `tools/perf-survey.py`; in git before that |
 
 ## Active plans

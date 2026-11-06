@@ -1,0 +1,302 @@
+"""The graph library (Majeric, 2026-11-06: "a journal entry which is a library of all the graph-based models we have. Build a tool
+that will catalogue renders of them so you're not wasting tokens. Categorize the models."). Finds every Geometry Nodes graph under
+Assets/GeometryNodes, folds variants that differ only by a colour or earth into one entry, sorts the entries into categories by the
+rules in tools/graph-library-rules.json, has the editor render the ones whose asset changed (GraphLibrary.cs, in batches, each under
+the editor lock), and writes docs/journal/graph-library.json and the library part of docs/journal/graph-library.html. No agent needs
+to look at a picture to keep it current.
+
+    python tools/graph-library.py              # render what changed since the last run, then rebuild the page
+    python tools/graph-library.py --all        # render every entry again
+    python tools/graph-library.py --page-only  # rebuild the manifest's categories and the page, no editor
+    python tools/graph-library.py --batch 30   # graphs per locked batch (default 40)
+
+Unity: Tools > Geometry Nodes > Graph Library runs the first. Each batch takes the editor lock, checks for play, renders, and lets go,
+so other agents get turns between batches. Manifold status is read from Temp/manifold-report-all.tsv when tools/manifold-report.py
+has written it. A graph's thumbnail is redrawn when its asset file changes; a change only to a node group it uses isn't seen
+(run --all then).
+"""
+import argparse
+import fnmatch
+import hashlib
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GRAPHS = os.path.join(ROOT, "Assets", "GeometryNodes")
+RULES = os.path.join(ROOT, "tools", "graph-library-rules.json")
+MANIFEST = os.path.join(ROOT, "docs", "journal", "graph-library.json")
+PAGE = os.path.join(ROOT, "docs", "journal", "graph-library.html")
+THUMBS = os.path.join(ROOT, "docs", "journal", "img", "graph-library")
+WORK = os.path.join(ROOT, "Temp", "graph-library")
+MANIFOLD = os.path.join(ROOT, "Temp", "manifold-report-all.tsv")
+GRAPH_SCRIPT = "guid: 78f302366a534e1bae185fee55487c0f"
+BEGIN, END = "<!-- library:begin -->", "<!-- library:end -->"
+
+
+def unity(*args, check=True):
+    result = subprocess.run([sys.executable, "tools/unity.py", "--who", "graph-library", *args], cwd=ROOT, capture_output=True, text=True)
+    if check and result.returncode != 0:
+        sys.exit(f"tools/unity.py {' '.join(args[:1])} failed: {(result.stdout + result.stderr).strip()[-400:]}")
+    return result
+
+
+def is_graph(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for _ in range(12):
+            line = f.readline()
+            if not line:
+                return False
+            if "m_Script:" in line:
+                return GRAPH_SCRIPT in line
+    return False
+
+
+def scan(rules):
+    """Every graph: (relative path without .asset, file path)"""
+    skip = [s.lower() for s in rules["skipFolders"]]
+    found = []
+    for folder, dirs, files in os.walk(GRAPHS):
+        rel_folder = os.path.relpath(folder, GRAPHS).replace("\\", "/").lower()
+        dirs[:] = [d for d in dirs if not any(f"{rel_folder}/{d.lower()}".lstrip("./") == s or d.lower() == s for s in skip)]
+        for name in files:
+            if name.endswith(".asset"):
+                path = os.path.join(folder, name)
+                if is_graph(path):
+                    rel = os.path.relpath(path, GRAPHS).replace("\\", "/")[:-len(".asset")]
+                    found.append((rel, path))
+    return sorted(found)
+
+
+def group(graphs, rules):
+    """Entries: graphs whose names differ only by a variant word, in the same folder (or an aliased one), become one"""
+    words = rules["variantWords"]
+    aliases = {k.lower(): v.lower() for k, v in rules["folderAliases"].items()}
+    groups = {}
+    for rel, path in graphs:
+        folder, _, name = rel.rpartition("/")
+        key_folder = aliases.get(folder.lower(), folder.lower())
+        parts = name.split(" ")
+        variant = parts[-1] if len(parts) > 1 and parts[-1] in words else None
+        base = " ".join(parts[:-1]) if variant else name
+        if folder.lower() in aliases:
+            variant = (variant + " " if variant else "") + folder.rpartition("/")[2]
+        groups.setdefault((key_folder, base.lower()), []).append({"rel": rel, "path": path, "name": name, "base": base, "variant": variant})
+    entries = []
+    for members in groups.values():
+        order = {w: i for i, w in enumerate(words)}
+        members.sort(key=lambda m: (m["variant"] is not None, order.get((m["variant"] or "").split(" ")[0], 99), m["rel"]))
+        lead = members[0]
+        entries.append({
+            "rel": lead["rel"], "path": lead["path"], "name": lead["base"] if len(members) > 1 else lead["name"],
+            "variants": [m["variant"] or "plain" for m in members] if len(members) > 1 else [],
+            "variantPaths": [os.path.relpath(m["path"], ROOT).replace("\\", "/") for m in members[1:]],
+        })
+    return sorted(entries, key=lambda e: e["rel"].lower())
+
+
+def categorise(rel, rules):
+    low = rel.lower()
+    for category in rules["categories"]:
+        if any(fnmatch.fnmatch(low, p) for p in category["patterns"]):
+            return category["name"]
+    return "Uncategorised"
+
+
+def slug(rel):
+    return re.sub(r"[^a-z0-9]+", "-", rel.lower()).strip("-")
+
+
+def digest(path):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def manifold_status():
+    if not os.path.exists(MANIFOLD):
+        return {}
+    import csv
+    with open(MANIFOLD, encoding="utf8") as f:
+        return {r["path"]: r["manifold"] for r in csv.DictReader(f, delimiter="\t") if r["mesh"] == "all"}
+
+
+def render_batch(timeout):
+    """Inside the lock: has the editor render the job file's graphs, and waits up to timeout seconds"""
+    progress = os.path.join(WORK, "progress.txt")
+    if os.path.exists(progress):
+        os.remove(progress)
+    state = unity("playing", check=False).stdout.strip().splitlines()[-1:] or [""]
+    if state[0] != "False":
+        sys.exit("the editor is playing (or didn't answer): not rendering")
+    unity("eval", "return GraphLibrary.Start();")
+    start = time.time()
+    while True:
+        state = open(progress).read().strip() if os.path.exists(progress) else "starting"
+        if state.startswith("done") or state.startswith("stopped"):
+            print(state)
+            sys.exit(0 if state.startswith("done") else 2)
+        if time.time() - start > timeout:
+            sys.exit(f"cut short after {timeout:.0f} s at {state}")
+        time.sleep(1)
+
+
+def write_page(manifest):
+    entries = manifest["entries"]
+    order = [c["name"] for c in json.load(open(RULES, encoding="utf-8"))["categories"]] + ["Uncategorised"]
+    counts = {c: sum(1 for e in entries if e["category"] == c) for c in order}
+    graphs = sum(1 + len(e["variantPaths"]) for e in entries)
+    out = [BEGIN, f'<p class="lib-summary">{len(entries)} entries from {graphs} graphs, rendered by <code>tools/graph-library.py</code> '
+                  f'on {html.escape(manifest["updated"])}.</p>',
+           '<div class="lib-controls"><input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">',
+           '<div class="lib-cats" role="group" aria-label="Categories"><button type="button" class="on" data-cat="">All '
+           f'<span>{len(entries)}</span></button>']
+    for c in order:
+        if counts[c]:
+            out.append(f'<button type="button" data-cat="{html.escape(c)}">{html.escape(c)} <span>{counts[c]}</span></button>')
+    out.append("</div></div>")
+    for c in order:
+        members = [e for e in entries if e["category"] == c]
+        if not members:
+            continue
+        out.append(f'<section class="lib-section" data-cat="{html.escape(c)}"><h2>{html.escape(c)} <span>{len(members)}</span></h2><div class="lib-grid">')
+        for e in members:
+            image = f'<img src="img/graph-library/{e["id"]}.jpg" alt="{html.escape(e["name"])}, rendered from its graph" loading="lazy" width="256" height="256">' \
+                if e.get("image") else '<div class="lib-none">no geometry</div>'
+            facts = []
+            if e.get("triangles"):
+                facts.append(f'{e["triangles"]:,} tris')
+            if e.get("manifold") in ("yes", "no"):
+                facts.append(f'<b class="lib-{"ok" if e["manifold"] == "yes" else "bad"}">{"manifold" if e["manifold"] == "yes" else "not manifold"}</b>')
+            if e.get("error"):
+                facts.append('<b class="lib-bad">error</b>')
+            variants = f'<small>{len(e["variants"])} variants: {html.escape(", ".join(e["variants"]))}</small>' if e["variants"] else ""
+            out.append(f'<figure class="lib-card" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" title="{html.escape(e["path"])}">'
+                       f'{image}<figcaption><strong>{html.escape(e["name"])}</strong>{variants}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
+        out.append("</div></section>")
+    out.append(END)
+    text = open(PAGE, encoding="utf-8").read()
+    if BEGIN not in text or END not in text:
+        sys.exit(f"{PAGE} has no {BEGIN} ... {END} markers")
+    head, _, rest = text.partition(BEGIN)
+    _, _, tail = rest.partition(END)
+    open(PAGE, "w", encoding="utf-8", newline="\n").write(head + "\n".join(out) + tail)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Render the graph library and rebuild its journal page")
+    parser.add_argument("--all", action="store_true", help="render every entry, not only changed ones")
+    parser.add_argument("--page-only", action="store_true", help="no editor: categories and page from the manifest as it is")
+    parser.add_argument("--batch", type=int, default=40, help="most graphs per locked batch")
+    parser.add_argument("--seconds", type=float, default=90, help="expected seconds of rendering per locked batch (from last run's times)")
+    parser.add_argument("--render-batch", type=float, default=0, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.render_batch:
+        render_batch(args.render_batch)
+
+    started = time.time()
+    rules = json.load(open(RULES, encoding="utf-8"))
+    old = {e["path"]: e for e in json.load(open(MANIFEST, encoding="utf-8"))["entries"]} if os.path.exists(MANIFEST) else {}
+    entries = group(scan(rules), rules)
+    manifold = manifold_status()
+    os.makedirs(THUMBS, exist_ok=True)
+    os.makedirs(WORK, exist_ok=True)
+    todo = []
+    for e in entries:
+        e["path"] = os.path.relpath(e.pop("path"), ROOT).replace("\\", "/")
+        e["id"] = slug(e["rel"])
+        e["category"] = categorise(e["rel"], rules)
+        e["hash"] = digest(os.path.join(ROOT, e["path"]))
+        before = old.get(e["path"], {})
+        for k in ("triangles", "parts", "objects", "instances", "size", "input", "image", "error", "manifold"):
+            if k in before:
+                e[k] = before[k]
+        e["renderSeconds"] = before.get("renderSeconds")
+        if manifold.get(e["path"]):
+            e["manifold"] = manifold[e["path"]]
+        thumb = os.path.join(THUMBS, e["id"] + ".jpg")
+        if args.all or before.get("hash") != e["hash"] or (before.get("image") and not os.path.exists(thumb)) or "triangles" not in before:
+            todo.append(e)
+
+    if not args.page_only and todo:
+        # Batches by count and by last run's render times, so a batch of heavy Landscape graphs holds the lock no longer than
+        # a batch of kit parts; each batch waits as long as its graphs should take, with room to spare
+        by_path = {e["path"]: e for e in entries}
+        batches, current, expected = [], [], 0.0
+        for e in todo:
+            cost = e.get("renderSeconds") or 1.0
+            if current and (len(current) >= args.batch or expected + cost > args.seconds):
+                batches.append((current, expected))
+                current, expected = [], 0.0
+            current.append(e)
+            expected += cost
+        if current:
+            batches.append((current, expected))
+        records = os.path.join(WORK, "records.jsonl")
+        progress = os.path.join(WORK, "progress.txt")
+        done = 0
+        for batch, expected in batches:
+            done += len(batch)
+            with open(os.path.join(WORK, "job.txt"), "w", encoding="utf-8") as f:
+                for e in batch:
+                    f.write(e["path"] + "\t" + os.path.join(THUMBS, e["id"] + ".jpg") + "\n")
+            label = f"graph library {done}/{len(todo)}"
+            wait = max(280.0, expected * 4 + 60)
+            result = subprocess.run([sys.executable, "tools/unity.py", "--who", "graph-library", "locked", label, "--",
+                                     sys.executable, "tools/graph-library.py", "--render-batch", str(wait)], cwd=ROOT, capture_output=True, text=True)
+            if result.returncode != 0:
+                # Cut short or refused: let a job still running in the editor finish before reading what it wrote
+                for _ in range(600):
+                    state = open(progress).read() if os.path.exists(progress) else ""
+                    if state.startswith("done") or state.startswith("stopped") or "playing" in result.stdout + result.stderr:
+                        break
+                    time.sleep(1)
+            if os.path.exists(records):
+                for line in open(records, encoding="utf-8"):
+                    if line.strip():
+                        r = json.loads(line)
+                        e = by_path.get(r["path"])
+                        if e:
+                            e.update({k: r.get(k) for k in ("triangles", "parts", "objects", "instances", "size", "input", "image", "error")})
+                            e["renderSeconds"] = r.get("seconds")
+            print(f"{label}: {(result.stdout + result.stderr).strip()[-160:]}", flush=True)
+            if "playing" in result.stdout + result.stderr:
+                print("stopped: the editor is playing; run again later to finish")
+                break
+
+    # Thumbnails of graphs that are gone
+    live = {e["id"] for e in entries}
+    for name in os.listdir(THUMBS):
+        if name.endswith(".jpg") and name[:-4] not in live:
+            os.remove(os.path.join(THUMBS, name))
+
+    manifest = {"updated": time.strftime("%Y-%m-%d %H:%M"), "entries": entries}
+    with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(manifest, f, indent=1)
+    write_page(manifest)
+
+    counts = {}
+    for e in entries:
+        counts[e["category"]] = counts.get(e["category"], 0) + 1
+    size = sum(os.path.getsize(os.path.join(THUMBS, n)) for n in os.listdir(THUMBS))
+    print(f"{len(entries)} entries ({sum(1 + len(e['variantPaths']) for e in entries)} graphs), {len(todo)} rendered or due, "
+          f"thumbnails {size / 1e6:.1f} MB, {time.time() - started:.0f} s")
+    for c, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+        print(f"  {n:4} {c}")
+    loose = [e["rel"] for e in entries if e["category"] == "Uncategorised"]
+    if loose:
+        print("Uncategorised (add patterns to tools/graph-library-rules.json):")
+        for rel in loose:
+            print("  " + rel)
+    failed = [e["rel"] for e in entries if e.get("error")]
+    if failed:
+        print(f"{len(failed)} graphs failed to build: " + ", ".join(failed[:12]))
+
+
+main()

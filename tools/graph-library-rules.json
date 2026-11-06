@@ -1,0 +1,26 @@
+{
+  "_about": "Rules for tools/graph-library.py. Paths are relative to Assets/GeometryNodes, lower case, without .asset; patterns use fnmatch (* and ?). The first category whose pattern matches wins; anything unmatched is listed as Uncategorised. A graph whose name differs from another in the same folder only by a variant word is one entry, its variants listed.",
+  "skipFolders": ["levels", "landscape/landscape.baked", "landscape/terrain"],
+  "variantWords": ["Light", "Lime", "Peat", "Rose", "Terracotta", "Umber", "Sage", "Clay", "Cream", "World"],
+  "folderAliases": { "examples/terrain": "examples" },
+  "categories": [
+    { "name": "The Landscape scene (Majeric's visual target)", "patterns": ["landscape/graphs/*"] },
+    { "name": "Examples", "patterns": ["examples/*"] },
+    { "name": "Props and street furniture", "patterns": ["props/*", "city/roof cafe", "city/fountain plaza", "landmarks/landing pad"] },
+    { "name": "Ship and shuttle", "patterns": ["*/ship*", "*/shuttle*"] },
+    { "name": "Bridges", "patterns": ["world/bridges/*"] },
+    { "name": "Rail", "patterns": ["world/rail/*", "city/tram*"] },
+    { "name": "Join tiles and paths", "patterns": ["world/tiles/*", "city/cycle lane", "city/skywalk"] },
+    { "name": "Walls, hedges and gates", "patterns": ["boundaries/*", "groups/fence post"] },
+    { "name": "Trees, bushes and wild plants", "patterns": ["trees/*", "bushes/*", "wild/*", "city/*tree", "city/garden gone wild", "village/lavender"] },
+    { "name": "Ruins and ancient sites", "patterns": ["landmarks/ruin*", "landmarks/standing stones", "landmarks/tower stump"] },
+    { "name": "Towers", "patterns": ["tower kit/*", "buildings/homes/*tower*", "buildings/homes/mid-rise", "buildings/homes/crown*", "buildings/homes/roof shrub"] },
+    { "name": "Buildings by province: farm forms", "patterns": ["world/crops/*", "buildings/homes/barn", "buildings/homes/farmhouse", "buildings/homes/silo", "buildings/homes/shed", "buildings/homes/greenhouse", "world/industry/sheepfold"] },
+    { "name": "Buildings by province: town and city forms", "patterns": ["world/dryfield/*", "world/saltmere/*", "world/thwaite/*", "world/carrowmoor/*", "world/appleforth/*", "world/wintermarch/*", "world/every/*", "buildings/town/*", "buildings/homes/*"] },
+    { "name": "Buildings by province: civic halls", "patterns": ["buildings/civic/*"] },
+    { "name": "Village and city kit parts", "patterns": ["village kit/*", "world/town kit/*", "village/*", "city/*"] },
+    { "name": "Industry and outposts", "patterns": ["world/industry/*"] },
+    { "name": "Landmarks and heroes", "patterns": ["landmarks/*"] },
+    { "name": "Water and terrain", "patterns": ["water/*"] }
+  ]
+}

@@ -217,6 +217,10 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
 - **Manifold:** solid graphs (buildings, bridges, kit parts) must build closed, manifold meshes (CLAUDE.md, Majeric
   2026-11-06). `python tools/manifold-report.py [graphs or folders]` runs `GeometryNodes.Editor.ManifoldCheck` under the
   editor lock and writes a report; `--no-plants` leaves trees and plants, which are exempt, out.
+- **What a graph looks like, without rendering it:** look it up in `docs/journal/graph-library.json` (category,
+  variants, triangles, parts, manifold) or its thumbnail in `docs/journal/img/graph-library/<id>.jpg`. After changing
+  graphs, refresh both with `python tools/graph-library.py` (only changed graphs are re-rendered, in locked batches;
+  `--all` after editing a node group). New folders go in `tools/graph-library-rules.json`, or they show as Uncategorised.
 - **Z-fighting:** Tools > Mesh Analysis > Z-Fighting Detector takes a graph (built with its defaults), a mesh, the
   selection or the scene, and lists duplicate, coplanar, nearly coplanar and shallow-crossing triangle pairs, shown red in
   the Scene View. From code: `MeshTriangleExtractor.FromGraph(graph)`, then `TriangleOverlapAnalyzer.Analyze(e.Set,

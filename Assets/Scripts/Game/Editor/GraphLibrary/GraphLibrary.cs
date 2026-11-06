@@ -1,0 +1,398 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using GeometryNodes;
+using Heliopause.GeometryNodes.Editor;
+using UnityEditor;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+using Object = UnityEngine.Object;
+
+/// The graph library's renders (Majeric, 2026-11-06: "a library of all the graph-based models we have"): each graph listed in
+/// Temp/graph-library/job.txt built with its defaults and drawn in a preview scene, so the open scene is never touched, from
+/// one three-quarter view framed on its bounds, under one sun on a neutral ground, in the Landscape scene's materials. Thumbnails are written as JPEG (no WebP
+/// encoder here), and a line of numbers a graph to records.jsonl. A few graphs a frame, stopping if play starts.
+/// tools/graph-library.py drives it, groups the variants, sorts them into categories and writes the journal's page;
+/// Tools &gt; Geometry Nodes &gt; Graph Library runs that driver
+public static class GraphLibrary
+{
+	private const string Folder = "Temp/graph-library";
+	private const string JobPath = Folder + "/job.txt";
+	private const string RecordsPath = Folder + "/records.jsonl";
+	private const string ProgressPath = Folder + "/progress.txt";
+
+	/// Drawn at twice the thumbnail's size, then averaged down, for clean edges without anti-aliasing
+	private const int RenderSize = 512;
+	private const int ThumbSize = 256;
+	private const int JpegQuality = 80;
+	/// How long a frame may spend rendering before handing the editor back (seconds)
+	private const double FrameBudget = 0.3;
+	private const float FieldOfView = 30;
+
+	private static readonly Color Sky = new Color(0.63f, 0.69f, 0.76f);
+	private static readonly Color GroundColour = new Color(0.56f, 0.56f, 0.53f);
+	/// Where the camera looks from: three-quarters, from the front left and above
+	private static readonly Vector3 ViewFrom = new Vector3(-1f, 0.8f, -1f).normalized;
+
+	private static List<(string Graph, string Thumb)> jobs;
+	private static int next;
+	private static PreviewRenderUtility rig;
+	private static Mesh ground;
+	private static Material[] materials;
+
+	[MenuItem("Tools/Geometry Nodes/Graph Library")]
+	private static void Menu()
+	{
+		string root = Directory.GetParent(Application.dataPath)!.FullName;
+		Directory.CreateDirectory(Path.Combine(root, Folder));
+		string log = Path.Combine(root, Folder, "driver.log");
+		ProcessStartInfo start = new ProcessStartInfo("cmd.exe", $"/c python tools/graph-library.py > \"{log}\" 2>&1")
+		{
+			WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true
+		};
+		Process.Start(start);
+		Debug.Log($"Graph library: rendering changed graphs and rebuilding docs/journal/graph-library.html in the background. Progress in {log}");
+	}
+
+	/// Called by the driver: renders the graphs the job file lists, a few each frame
+	public static string Start()
+	{
+		jobs = new List<(string, string)>();
+		foreach (string line in File.ReadAllLines(JobPath))
+		{
+			string[] parts = line.Split('\t');
+			if (parts.Length == 2)
+			{
+				jobs.Add((parts[0], parts[1]));
+			}
+		}
+
+		next = 0;
+		File.WriteAllText(RecordsPath, "");
+		File.WriteAllText(ProgressPath, $"0/{jobs.Count}");
+		EditorApplication.update -= Step;
+		EditorApplication.update += Step;
+		return $"queued {jobs.Count}";
+	}
+
+	private static void Step()
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode)
+		{
+			Finish($"stopped for play at {next}/{jobs.Count}");
+			return;
+		}
+
+		Stopwatch frame = Stopwatch.StartNew();
+		StringBuilder records = new StringBuilder();
+		while (next < jobs.Count && frame.Elapsed.TotalSeconds < FrameBudget)
+		{
+			(string graph, string thumb) = jobs[next++];
+			records.Append(RenderOne(graph, thumb)).Append('\n');
+		}
+
+		File.AppendAllText(RecordsPath, records.ToString());
+		File.WriteAllText(ProgressPath, $"{next}/{jobs.Count}");
+		if (next >= jobs.Count)
+		{
+			Finish($"done {jobs.Count}");
+		}
+	}
+
+	private static void Finish(string state)
+	{
+		EditorApplication.update -= Step;
+		rig?.Cleanup();
+		rig = null;
+		if (ground != null)
+		{
+			Object.DestroyImmediate(ground);
+		}
+
+		File.WriteAllText(ProgressPath, state);
+	}
+
+	private static string RenderOne(string path, string thumb)
+	{
+		Stopwatch watch = Stopwatch.StartNew();
+		List<Mesh> made = new List<Mesh>();
+		string given = "";
+		try
+		{
+			GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+			if (graph == null)
+			{
+				throw new FileNotFoundException("no graph at " + path);
+			}
+
+			GeometryOutput output = graph.Build(Inputs(graph, out given));
+			List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws = new List<(Mesh, Matrix4x4, int)>();
+			void AddParts(List<GeometryOutput.MeshPart> parts)
+			{
+				foreach (GeometryOutput.MeshPart part in parts)
+				{
+					if (part.Mesh != null && part.Level == 0)
+					{
+						draws.Add((part.Mesh, Matrix4x4.identity, part.Material));
+					}
+				}
+			}
+
+			AddParts(output.Meshes);
+			foreach ((string _, List<GeometryOutput.MeshPart> meshes) in output.Parts)
+			{
+				AddParts(meshes);
+			}
+
+			foreach ((string _, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in output.Objects)
+			{
+				AddParts(meshes);
+			}
+
+			foreach (GeometryOutput.Instance instance in output.Instances)
+			{
+				if (instance.Mesh != null)
+				{
+					draws.Add((instance.Mesh, instance.Transform, instance.Material));
+				}
+			}
+
+			HashSet<Mesh> seen = new HashSet<Mesh>();
+			long triangles = 0;
+			bool any = false;
+			Bounds bounds = default;
+			foreach ((Mesh mesh, Matrix4x4 matrix, int _) in draws)
+			{
+				if (seen.Add(mesh) && !AssetDatabase.Contains(mesh))
+				{
+					made.Add(mesh);
+				}
+
+				for (int sub = 0; sub < mesh.subMeshCount; sub++)
+				{
+					triangles += mesh.GetIndexCount(sub) / 3;
+				}
+
+				Bounds b = Transform(mesh.bounds, matrix);
+				if (any)
+				{
+					bounds.Encapsulate(b);
+				}
+				else
+				{
+					bounds = b;
+					any = true;
+				}
+			}
+
+			if (any && triangles > 0)
+			{
+				Render(draws, bounds, thumb);
+			}
+
+			string counts = $"\"triangles\": {triangles}, \"parts\": {output.Parts.Count}, \"objects\": {output.Objects.Count}, \"instances\": {output.Instances.Count}";
+			string size = any ? $"[{Number(bounds.size.x)}, {Number(bounds.size.y)}, {Number(bounds.size.z)}]" : "null";
+			return $"{{\"path\": {Quote(path)}, {counts}, \"size\": {size}, \"input\": {Quote(given)}, \"image\": {(any && triangles > 0 ? "true" : "false")}, " +
+			       $"\"seconds\": {Number(watch.Elapsed.TotalSeconds)}, \"error\": null}}";
+		}
+		catch (Exception e)
+		{
+			return $"{{\"path\": {Quote(path)}, \"triangles\": 0, \"input\": {Quote(given)}, \"image\": false, \"seconds\": {Number(watch.Elapsed.TotalSeconds)}, " +
+			       $"\"error\": {Quote(e.GetType().Name + ": " + e.Message)}}}";
+		}
+		finally
+		{
+			foreach (Mesh mesh in made)
+			{
+				Object.DestroyImmediate(mesh);
+			}
+		}
+	}
+
+	/// The defaults tools/manifold-report.py gives: a plot for a Region input (its own size where the town, civic or homes graphs
+	/// list one, else 14 x 11 m), an 8 x 6 m rectangle for a Footprint
+	private static Dictionary<string, object> Inputs(GeometryGraph graph, out string given)
+	{
+		Dictionary<string, object> inputs = new Dictionary<string, object>();
+		given = "";
+		string name = graph.name;
+		foreach (GraphParameter input in graph.inputs)
+		{
+			if (input.kind != ValueKind.Geometry)
+			{
+				continue;
+			}
+
+			if (input.name == "Region")
+			{
+				if (!TownGraphs.Plots.TryGetValue(name, out Vector2 plot) && !CivicGraphs.Plots.TryGetValue(name, out plot) && !HomesGraphs.PlotSizes.TryGetValue(name, out plot))
+				{
+					plot = new Vector2(14, 11);
+				}
+
+				inputs["Region"] = HomesGraphs.Plot(Vector3.zero, plot.x, plot.y);
+				given = $"plot {plot.x:0.#}x{plot.y:0.#}";
+			}
+			else if (input.name == "Footprint")
+			{
+				CurveData curves = new CurveData();
+				curves.AddSpline(new List<Vector3> { new Vector3(-4, 0, -3), new Vector3(4, 0, -3), new Vector3(4, 0, 3), new Vector3(-4, 0, 3) }, true);
+				inputs["Footprint"] = new Geometry { Curves = curves };
+				given = "footprint 8x6";
+			}
+		}
+
+		return inputs;
+	}
+
+	private static void Render(List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws, Bounds bounds, string thumb)
+	{
+		if (rig == null)
+		{
+			rig = new PreviewRenderUtility();
+			rig.camera.clearFlags = CameraClearFlags.SolidColor;
+			rig.camera.backgroundColor = Sky;
+			rig.camera.fieldOfView = FieldOfView;
+			// One sun, from the left and above, so the two faces the camera sees differ; the second preview light is off,
+			// and the ambient stands for the sky
+			rig.lights[0].type = LightType.Directional;
+			rig.lights[0].intensity = 1.25f;
+			rig.lights[0].color = new Color(1f, 0.96f, 0.9f);
+			rig.lights[0].transform.rotation = Quaternion.Euler(50, 70, 0);
+			rig.lights[1].intensity = 0;
+			rig.ambientColor = new Color(0.3f, 0.33f, 0.38f);
+			ground = Ground();
+			materials = Materials();
+		}
+
+		float radius = Mathf.Max(0.1f, bounds.extents.magnitude);
+		float distance = radius / Mathf.Sin(FieldOfView * 0.5f * Mathf.Deg2Rad) * 1.05f;
+		Camera camera = rig.camera;
+		camera.transform.position = bounds.center + ViewFrom * distance;
+		camera.transform.rotation = Quaternion.LookRotation(-ViewFrom);
+		camera.nearClipPlane = distance * 0.02f;
+		camera.farClipPlane = distance + radius * 6;
+
+		rig.BeginStaticPreview(new Rect(0, 0, RenderSize, RenderSize));
+		Matrix4x4 floor = Matrix4x4.TRS(new Vector3(bounds.center.x, bounds.min.y - radius * 0.002f, bounds.center.z), Quaternion.identity, Vector3.one * radius * 8);
+		rig.DrawMesh(ground, floor, GeometryOutput.DefaultMaterial, 0);
+		foreach ((Mesh mesh, Matrix4x4 matrix, int slot) in draws)
+		{
+			Material material = materials[Mathf.Clamp(slot, 0, materials.Length - 1)];
+			for (int sub = 0; sub < mesh.subMeshCount; sub++)
+			{
+				rig.DrawMesh(mesh, matrix, material, sub);
+			}
+		}
+
+		rig.Render(true, false);
+		Texture2D full = rig.EndStaticPreview();
+		Texture2D small = Shrink(full, ThumbSize);
+		Directory.CreateDirectory(Path.GetDirectoryName(thumb)!);
+		File.WriteAllBytes(thumb, small.EncodeToJPG(JpegQuality));
+		Object.DestroyImmediate(full);
+		Object.DestroyImmediate(small);
+	}
+
+	/// The Landscape scene's three materials by slot, as LandscapeBuilder gives its graphs: structure (vertex colours, glass),
+	/// then the dappled plants and earth. Graphs carry no materials of their own; these are the ones the target scene uses
+	private static Material[] Materials()
+	{
+		Material Load(string name) => AssetDatabase.LoadAssetAtPath<Material>($"Assets/GeometryNodes/Landscape/Terrain/{name}.mat");
+		Material[] set = { Load("Landscape Structure"), Load("Landscape Plants"), Load("Landscape Earth") };
+		for (int i = 0; i < set.Length; i++)
+		{
+			if (set[i] == null)
+			{
+				set[i] = GeometryOutput.DefaultMaterial;
+			}
+		}
+
+		return set;
+	}
+
+	/// A unit square on the ground, its corners grey, for the default material's vertex colours
+	private static Mesh Ground()
+	{
+		Mesh mesh = new Mesh { name = "Graph library ground", hideFlags = HideFlags.HideAndDontSave };
+		mesh.vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(-0.5f, 0, 0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(0.5f, 0, -0.5f) };
+		mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+		mesh.colors = new[] { GroundColour, GroundColour, GroundColour, GroundColour };
+		mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+		return mesh;
+	}
+
+	/// Averages blocks of pixels down to the size wanted (the preview may come back at the screen's scale)
+	private static Texture2D Shrink(Texture2D source, int size)
+	{
+		int step = Mathf.Max(1, source.width / size);
+		Color[] pixels = source.GetPixels();
+		int width = source.width;
+		Color[] result = new Color[size * size];
+		for (int y = 0; y < size; y++)
+		{
+			for (int x = 0; x < size; x++)
+			{
+				Color sum = Color.clear;
+				int count = 0;
+				for (int dy = 0; dy < step; dy++)
+				{
+					for (int dx = 0; dx < step; dx++)
+					{
+						int sx = x * step + dx, sy = y * step + dy;
+						if (sx < source.width && sy < source.height)
+						{
+							sum += pixels[sy * width + sx];
+							count++;
+						}
+					}
+				}
+
+				result[y * size + x] = count > 0 ? sum / count : Sky;
+			}
+		}
+
+		Texture2D small = new Texture2D(size, size, TextureFormat.RGB24, false);
+		small.SetPixels(result);
+		small.Apply();
+		return small;
+	}
+
+	private static Bounds Transform(Bounds b, Matrix4x4 m)
+	{
+		Vector3 centre = m.MultiplyPoint3x4(b.center);
+		Vector3 e = b.extents;
+		Vector3 extents = new Vector3(
+			Mathf.Abs(m.m00) * e.x + Mathf.Abs(m.m01) * e.y + Mathf.Abs(m.m02) * e.z,
+			Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z,
+			Mathf.Abs(m.m20) * e.x + Mathf.Abs(m.m21) * e.y + Mathf.Abs(m.m22) * e.z);
+		return new Bounds(centre, extents * 2);
+	}
+
+	private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+	private static string Quote(string text)
+	{
+		StringBuilder quoted = new StringBuilder("\"");
+		foreach (char ch in text ?? "")
+		{
+			if (ch == '"' || ch == '\\')
+			{
+				quoted.Append('\\').Append(ch);
+			}
+			else if (ch < ' ')
+			{
+				quoted.Append(' ');
+			}
+			else
+			{
+				quoted.Append(ch);
+			}
+		}
+
+		return quoted.Append('"').ToString();
+	}
+}
