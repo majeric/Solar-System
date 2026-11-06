@@ -221,6 +221,8 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
   variants, triangles, parts, manifold) or its thumbnail in `docs/journal/img/graph-library/<id>.jpg`. After changing
   graphs, refresh both with `python tools/graph-library.py` (only changed graphs are re-rendered, in locked batches;
   `--all` after editing a node group). New folders go in `tools/graph-library-rules.json`, or they show as Uncategorised.
+  Each entry's `status` says whether the game places it (in use), it's a reference (Landscape scene, examples), unused
+  for the future, or probably deprecated (`supersededBy`); check it before building on a graph.
 - **Z-fighting:** Tools > Mesh Analysis > Z-Fighting Detector takes a graph (built with its defaults), a mesh, the
   selection or the scene, and lists duplicate, coplanar, nearly coplanar and shallow-crossing triangle pairs, shown red in
   the Scene View. From code: `MeshTriangleExtractor.FromGraph(graph)`, then `TriangleOverlapAnalyzer.Analyze(e.Set,

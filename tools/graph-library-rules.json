@@ -1,26 +1,249 @@
 {
   "_about": "Rules for tools/graph-library.py. Paths are relative to Assets/GeometryNodes, lower case, without .asset; patterns use fnmatch (* and ?). The first category whose pattern matches wins; anything unmatched is listed as Uncategorised. A graph whose name differs from another in the same folder only by a variant word is one entry, its variants listed.",
-  "skipFolders": ["levels", "landscape/landscape.baked", "landscape/terrain"],
-  "variantWords": ["Light", "Lime", "Peat", "Rose", "Terracotta", "Umber", "Sage", "Clay", "Cream", "World"],
-  "folderAliases": { "examples/terrain": "examples" },
+  "skipFolders": [
+    "levels",
+    "landscape/landscape.baked",
+    "landscape/terrain"
+  ],
+  "variantWords": [
+    "Light",
+    "Lime",
+    "Peat",
+    "Rose",
+    "Terracotta",
+    "Umber",
+    "Sage",
+    "Clay",
+    "Cream",
+    "World"
+  ],
+  "folderAliases": {
+    "examples/terrain": "examples"
+  },
   "categories": [
-    { "name": "The Landscape scene (Majeric's visual target)", "patterns": ["landscape/graphs/*"] },
-    { "name": "Examples", "patterns": ["examples/*"] },
-    { "name": "Props and street furniture", "patterns": ["props/*", "city/roof cafe", "city/fountain plaza", "landmarks/landing pad"] },
-    { "name": "Ship and shuttle", "patterns": ["*/ship*", "*/shuttle*"] },
-    { "name": "Bridges", "patterns": ["world/bridges/*"] },
-    { "name": "Rail", "patterns": ["world/rail/*", "city/tram*"] },
-    { "name": "Join tiles and paths", "patterns": ["world/tiles/*", "city/cycle lane", "city/skywalk"] },
-    { "name": "Walls, hedges and gates", "patterns": ["boundaries/*", "groups/fence post"] },
-    { "name": "Trees, bushes and wild plants", "patterns": ["trees/*", "bushes/*", "wild/*", "city/*tree", "city/garden gone wild", "village/lavender"] },
-    { "name": "Ruins and ancient sites", "patterns": ["landmarks/ruin*", "landmarks/standing stones", "landmarks/tower stump"] },
-    { "name": "Towers", "patterns": ["tower kit/*", "buildings/homes/*tower*", "buildings/homes/mid-rise", "buildings/homes/crown*", "buildings/homes/roof shrub"] },
-    { "name": "Buildings by province: farm forms", "patterns": ["world/crops/*", "buildings/homes/barn", "buildings/homes/farmhouse", "buildings/homes/silo", "buildings/homes/shed", "buildings/homes/greenhouse", "world/industry/sheepfold"] },
-    { "name": "Buildings by province: town and city forms", "patterns": ["world/dryfield/*", "world/saltmere/*", "world/thwaite/*", "world/carrowmoor/*", "world/appleforth/*", "world/wintermarch/*", "world/every/*", "buildings/town/*", "buildings/homes/*"] },
-    { "name": "Buildings by province: civic halls", "patterns": ["buildings/civic/*"] },
-    { "name": "Village and city kit parts", "patterns": ["village kit/*", "world/town kit/*", "village/*", "city/*"] },
-    { "name": "Industry and outposts", "patterns": ["world/industry/*"] },
-    { "name": "Landmarks and heroes", "patterns": ["landmarks/*"] },
-    { "name": "Water and terrain", "patterns": ["water/*"] }
-  ]
+    {
+      "name": "The Landscape scene (Majeric's visual target)",
+      "patterns": [
+        "landscape/graphs/*"
+      ]
+    },
+    {
+      "name": "Examples",
+      "patterns": [
+        "examples/*"
+      ]
+    },
+    {
+      "name": "Props and street furniture",
+      "patterns": [
+        "props/*",
+        "city/roof cafe",
+        "city/fountain plaza",
+        "landmarks/landing pad"
+      ]
+    },
+    {
+      "name": "Ship and shuttle",
+      "patterns": [
+        "*/ship*",
+        "*/shuttle*"
+      ]
+    },
+    {
+      "name": "Bridges",
+      "patterns": [
+        "world/bridges/*"
+      ]
+    },
+    {
+      "name": "Rail",
+      "patterns": [
+        "world/rail/*",
+        "city/tram*"
+      ]
+    },
+    {
+      "name": "Join tiles and paths",
+      "patterns": [
+        "world/tiles/*",
+        "city/cycle lane",
+        "city/skywalk"
+      ]
+    },
+    {
+      "name": "Walls, hedges and gates",
+      "patterns": [
+        "boundaries/*",
+        "groups/fence post"
+      ]
+    },
+    {
+      "name": "Trees, bushes and wild plants",
+      "patterns": [
+        "trees/*",
+        "bushes/*",
+        "wild/*",
+        "city/*tree",
+        "city/garden gone wild",
+        "village/lavender"
+      ]
+    },
+    {
+      "name": "Ruins and ancient sites",
+      "patterns": [
+        "landmarks/ruin*",
+        "landmarks/standing stones",
+        "landmarks/tower stump"
+      ]
+    },
+    {
+      "name": "Towers",
+      "patterns": [
+        "tower kit/*",
+        "buildings/homes/*tower*",
+        "buildings/homes/mid-rise",
+        "buildings/homes/crown*",
+        "buildings/homes/roof shrub"
+      ]
+    },
+    {
+      "name": "Buildings by province: farm forms",
+      "patterns": [
+        "world/crops/*",
+        "buildings/homes/barn",
+        "buildings/homes/farmhouse",
+        "buildings/homes/silo",
+        "buildings/homes/shed",
+        "buildings/homes/greenhouse",
+        "world/industry/sheepfold"
+      ]
+    },
+    {
+      "name": "Buildings by province: town and city forms",
+      "patterns": [
+        "world/dryfield/*",
+        "world/saltmere/*",
+        "world/thwaite/*",
+        "world/carrowmoor/*",
+        "world/appleforth/*",
+        "world/wintermarch/*",
+        "world/every/*",
+        "buildings/town/*",
+        "buildings/homes/*"
+      ]
+    },
+    {
+      "name": "Buildings by province: civic halls",
+      "patterns": [
+        "buildings/civic/*"
+      ]
+    },
+    {
+      "name": "Village and city kit parts",
+      "patterns": [
+        "village kit/*",
+        "world/town kit/*",
+        "village/*",
+        "city/*"
+      ]
+    },
+    {
+      "name": "Industry and outposts",
+      "patterns": [
+        "world/industry/*"
+      ]
+    },
+    {
+      "name": "Landmarks and heroes",
+      "patterns": [
+        "landmarks/*"
+      ]
+    },
+    {
+      "name": "Water and terrain",
+      "patterns": [
+        "water/*"
+      ]
+    }
+  ],
+  "status": {
+    "_about": "reference: kept on purpose, not placed. places: whole places (a town, city, farm or landscape), by pattern or by spreading at least minSize metres across. superseded: unused entries matching patterns are probably deprecated, replaced by 'by'; an unused entry named like an in-use one elsewhere is also marked superseded by it. future: unused entries kept for later on purpose. Judgement calls (Majeric, 2026-11-06: 'take things as potentially deprecated if they aren't being used'); every 'deprecated' entry is listed for Majeric to confirm, and nothing is deleted.",
+    "reference": [
+      "landscape/graphs/*",
+      "examples/*",
+      "world/rail/rail demo"
+    ],
+    "places": {
+      "patterns": [
+        "*/city",
+        "*/town",
+        "*/village",
+        "*/farmland",
+        "*/landscape",
+        "*/district",
+        "*/garden city",
+        "*/hill town",
+        "*/abandoned town"
+      ],
+      "minSize": 120
+    },
+    "superseded": [
+      {
+        "patterns": [
+          "tower kit/*"
+        ],
+        "by": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
+      },
+      {
+        "patterns": [
+          "buildings/homes/crown*",
+          "buildings/homes/disc tower",
+          "buildings/homes/glass tower",
+          "buildings/homes/mid-rise"
+        ],
+        "by": "the village kit's tower parts, the city's towers"
+      },
+      {
+        "patterns": [
+          "buildings/homes/terrace row"
+        ],
+        "by": "the village kit's terrace parts (Bay and End storeys, bands and roofs)"
+      },
+      {
+        "patterns": [
+          "buildings/homes/silo"
+        ],
+        "by": "the provinces' farm forms (FarmForms)"
+      },
+      {
+        "patterns": [
+          "city/tram",
+          "city/tram stop",
+          "city/tram track"
+        ],
+        "by": "the rail kit (World/Rail) and its walk-in train"
+      },
+      {
+        "patterns": [
+          "world/rail/rail train"
+        ],
+        "by": "World/Rail/Rail Train Walk-in"
+      }
+    ],
+    "future": []
+  },
+  "usage": {
+    "_about": "How tools/graph-library.py finds what the game places: see in_use() in the script. ignoreCodeFiles: runtime files whose names don't place anything (KitCatalogue and WorldGraphs belong to the retired world builder: nothing live calls WorldGraphs.Find). ignoreCodePatterns: Geometry Nodes node classes, whose string literals are parameter names (\"Roof\", \"Terrace\"), not graphs.",
+    "skipAssetFolders": [
+      "Retired",
+      "Library"
+    ],
+    "ignoreCodeFiles": [
+      "KitCatalogue.cs",
+      "WorldGraphs.cs"
+    ],
+    "ignoreCodePatterns": [
+      "*Node.cs"
+    ]
+  }
 }

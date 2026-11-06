@@ -36,6 +36,7 @@ WORK = os.path.join(ROOT, "Temp", "graph-library")
 MANIFOLD = os.path.join(ROOT, "Temp", "manifold-report-all.tsv")
 GRAPH_SCRIPT = "guid: 78f302366a534e1bae185fee55487c0f"
 BEGIN, END = "<!-- library:begin -->", "<!-- library:end -->"
+STATUSES = [("in use", "In use"), ("reference", "Reference"), ("future", "Unused, for the future"), ("deprecated", "Probably deprecated")]
 
 
 def unity(*args, check=True):
@@ -152,9 +153,16 @@ def write_page(manifest):
     order = [c["name"] for c in json.load(open(RULES, encoding="utf-8"))["categories"]] + ["Uncategorised"]
     counts = {c: sum(1 for e in entries if e["category"] == c) for c in order}
     graphs = sum(1 + len(e["variantPaths"]) for e in entries)
+    by_status = {s: sum(1 for e in entries if e["status"] == s) for s, _ in STATUSES}
+    places = sum(1 for e in entries if e["place"])
     out = [BEGIN, f'<p class="lib-summary">{len(entries)} entries from {graphs} graphs, rendered by <code>tools/graph-library.py</code> '
-                  f'on {html.escape(manifest["updated"])}.</p>',
+                  f'on {html.escape(manifest["updated"])}: ' + ", ".join(f"{by_status[s]} {label.lower()}" for s, label in STATUSES)
+                  + f'. {places} build a whole place rather than a model.</p>',
            '<div class="lib-controls"><input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">',
+           '<div class="lib-cats lib-statuses" role="group" aria-label="Status">'
+           + "".join(f'<button type="button"{" class=\"on\"" if s == "in use" else ""} data-status="{s}">{label} <span>{by_status[s]}</span></button>'
+                     for s, label in STATUSES)
+           + f'<button type="button" data-status="">Any status <span>{len(entries)}</span></button></div>',
            '<div class="lib-cats" role="group" aria-label="Categories"><button type="button" class="on" data-cat="">All '
            f'<span>{len(entries)}</span></button>']
     for c in order:
@@ -177,8 +185,12 @@ def write_page(manifest):
             if e.get("error"):
                 facts.append('<b class="lib-bad">error</b>')
             variants = f'<small>{len(e["variants"])} variants: {html.escape(", ".join(e["variants"]))}</small>' if e["variants"] else ""
-            out.append(f'<figure class="lib-card" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" title="{html.escape(e["path"])}">'
-                       f'{image}<figcaption><strong>{html.escape(e["name"])}</strong>{variants}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
+            label = dict(STATUSES)[e["status"]]
+            badges = f'<span class="lib-badge lib-st-{e["status"].replace(" ", "-")}">{label}</span>' + ('<span class="lib-badge lib-place">Place</span>' if e["place"] else "")
+            replaced = f'<small>Superseded by {html.escape(e["supersededBy"])}</small>' if e.get("supersededBy") else ""
+            out.append(f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" '
+                       f'title="{html.escape(e["path"])}: {html.escape(e.get("why", ""))}">'
+                       f'{image}<figcaption>{badges}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
         out.append("</div></section>")
     out.append(END)
     text = open(PAGE, encoding="utf-8").read()
@@ -187,6 +199,185 @@ def write_page(manifest):
     head, _, rest = text.partition(BEGIN)
     _, _, tail = rest.partition(END)
     open(PAGE, "w", encoding="utf-8", newline="\n").write(head + "\n".join(out) + tail)
+
+
+GUID = re.compile(r"guid: ([0-9a-f]{32})")
+LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+
+
+def guid_of(path):
+    with open(path + ".meta", encoding="utf-8", errors="replace") as f:
+        match = GUID.search(f.read(400))
+    return match.group(1) if match else None
+
+
+def guids_in(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return set(GUID.findall(f.read()))
+
+
+def in_use(rules, reference):
+    """Which graph files the game places, by three static scans, each found graph with why:
+    1. assets: build scenes, every prefab and every non-graph asset under a Resources folder that references a graph's GUID
+       (the build's own catalogue, Resources/GameAssets.asset, lists every graph, so it's left out);
+    2. code: a graph's path, or its name as a whole string literal (or its name without its variant word), in the game's runtime
+       C# (not Editor, example or retired code, and only files whose class other game code names, so dead catalogues don't count).
+       A name several folders share counts only for the folders the same file names (a kit's Folder constant), or for all;
+    3. graphs: everything an in-use graph references by GUID (its node groups and instanced graphs), followed through.
+    Graphs under Assets/Resources (loaded by folder, such as the ruins) count as placed."""
+    usage = rules.get("usage", {})
+    files = {}
+    for folder, dirs, names in os.walk(os.path.join(ROOT, "Assets")):
+        for name in names:
+            if name.endswith(".asset"):
+                path = os.path.join(folder, name)
+                if (folder.startswith(GRAPHS) or os.sep + "Resources" + os.sep in path + os.sep) and is_graph(path):
+                    files[path] = guid_of(path)
+    by_guid = {g: p for p, g in files.items() if g}
+    found = {}
+
+    def mark(path, why):
+        if path not in found:
+            found[path] = why
+
+    # 1. Assets
+    sources = []
+    settings = open(os.path.join(ROOT, "ProjectSettings", "EditorBuildSettings.asset"), encoding="utf-8").read()
+    for enabled, scene in re.findall(r"enabled: (\d)\s+path: (\S+)", settings):
+        if enabled == "1":
+            sources.append(os.path.join(ROOT, scene))
+    skip_dirs = {d.lower() for d in usage.get("skipAssetFolders", [])}
+    for folder, dirs, names in os.walk(os.path.join(ROOT, "Assets")):
+        dirs[:] = [d for d in dirs if d.lower() not in skip_dirs]
+        for name in names:
+            path = os.path.join(folder, name)
+            resources = os.sep + "Resources" + os.sep in path
+            if name.endswith(".prefab") or (resources and name.endswith(".asset") and name != "GameAssets.asset" and path not in files):
+                sources.append(path)
+    for source in sources:
+        for g in guids_in(source):
+            if g in by_guid:
+                mark(by_guid[g], "referenced by " + os.path.relpath(source, ROOT).replace("\\", "/"))
+    for path in files:
+        if os.sep + "Resources" + os.sep in path:
+            mark(path, "loaded from Resources")
+
+    # 2. Code
+    code = []
+    for folder, dirs, names in os.walk(os.path.join(ROOT, "Assets", "Scripts")):
+        low = folder.replace("\\", "/").lower()
+        if "/editor" in low or "/examples" in low or "/retired" in low:
+            continue
+        for name in names:
+            if name.endswith(".cs"):
+                text = open(os.path.join(folder, name), encoding="utf-8", errors="replace").read()
+                code.append((name, set(LITERAL.findall(text)), text))
+    # By file name, and by the name with its variant word taken off ("Balcony" for "Balcony Lime"), as kits name a part once
+    # and add the earth or colour when loading it
+    words = set(rules["variantWords"])
+    graphs_by_name = {}
+    families = {}
+    for path in files:
+        if path.startswith(GRAPHS):
+            name = os.path.basename(path)[:-len(".asset")]
+            graphs_by_name.setdefault(name, []).append(path)
+            parts = name.split(" ")
+            if len(parts) > 1 and parts[-1] in words:
+                families.setdefault((os.path.dirname(path), " ".join(parts[:-1])), []).append(path)
+    for (_, base), members in families.items():
+        if len(members) > 1:
+            graphs_by_name.setdefault(base, []).extend(members)
+    # A file no other game code names (its class, by the file's name) is dead or editor-only: its names don't place anything
+    # (the old world builder's KitCatalogue and WorldGraphs, for instance). Listed ones in the rules are left out too.
+    ignored = {n.lower() for n in usage.get("ignoreCodeFiles", [])}
+    live = []
+    for name, literals, text in code:
+        stem = name[:-3].split(".")[0]
+        if name.lower() in ignored or any(fnmatch.fnmatch(name, pattern) for pattern in usage.get("ignoreCodePatterns", [])):
+            continue
+        word = re.compile(r"\b" + re.escape(stem) + r"\b")
+        if any(word.search(other) for other_name, _, other in code if other_name.split(".")[0] != stem):
+            live.append((name, literals, text))
+    # Paths relative to Assets/GeometryNodes without .asset, as tables of forms write them ("Buildings/Civic/Civic Hall")
+    by_rel = {os.path.relpath(p, GRAPHS).replace("\\", "/")[:-len(".asset")].lower(): p for p in files if p.startswith(GRAPHS)}
+    for name, literals, text in live:
+        for literal in literals:
+            if "/" in literal and literal.lower() in by_rel:
+                mark(by_rel[literal.lower()], f"named in {name}")
+            if "GeometryNodes/" in literal and literal.endswith(".asset"):
+                target = os.path.join(ROOT, literal.replace("/", os.sep))
+                if target in files:
+                    mark(target, f"named in {name}")
+            candidates = graphs_by_name.get(literal)
+            if not candidates:
+                continue
+            hinted = [p for p in candidates if os.path.relpath(os.path.dirname(p), GRAPHS).replace("\\", "/").split("/")[-1] in text]
+            # A one-word name ("Core", "Door", "Lamp") is too common to trust without its folder named in the same file
+            if not hinted and " " not in literal:
+                continue
+            for p in hinted or candidates:
+                mark(p, f'named in {name} ("{literal}")')
+
+    # 3. Graphs inside graphs
+    # Reference graphs (the Landscape scene, the examples) place nothing in the game, so what they hold isn't followed
+    def is_reference(path):
+        rel = os.path.relpath(path, GRAPHS).replace("\\", "/")[:-len(".asset")].lower()
+        return any(fnmatch.fnmatch(rel, p) for p in reference)
+    for path in [p for p in found if is_reference(p)]:
+        del found[path]
+    queue = list(found)
+    while queue:
+        path = queue.pop()
+        for g in guids_in(path):
+            inner = by_guid.get(g)
+            if inner and inner != path and inner not in found:
+                found[inner] = "used inside " + os.path.relpath(path, GRAPHS).replace("\\", "/")[:-len(".asset")]
+                queue.append(inner)
+    return found
+
+
+def assign_status(entries, rules):
+    """In use, reference, unused for the future, or unused and probably deprecated (with what superseded it); and whether an
+    entry builds a whole place"""
+    status = rules.get("status", {})
+    found = in_use(rules, status.get("reference", []))
+    by_path = {os.path.join(ROOT, e["path"].replace("/", os.sep)): e for e in entries}
+    for e in entries:
+        members = [e["path"]] + e["variantPaths"]
+        whys = [found[os.path.join(ROOT, p.replace("/", os.sep))] for p in members if os.path.join(ROOT, p.replace("/", os.sep)) in found]
+        low = e["rel"].lower()
+        e.pop("supersededBy", None)
+        if any(fnmatch.fnmatch(low, p) for p in status.get("reference", [])):
+            e["status"], e["why"] = "reference", "kept as a reference: " + e["category"]
+        elif whys:
+            e["status"], e["why"] = "in use", whys[0]
+        else:
+            e["status"], e["why"] = "future", "not placed; nothing replaces it"
+        size = e.get("size") or [0, 0, 0]
+        places = status.get("places", {})
+        e["place"] = bool(any(fnmatch.fnmatch(low, p) for p in places.get("patterns", []))
+                          or max(size[0], size[2]) >= places.get("minSize", 1e9))
+    # An unused entry named like an in-use one of the same category is taken as its older version
+    in_use_names = {}
+    for e in entries:
+        if e["status"] == "in use":
+            in_use_names.setdefault((e["category"], e["name"].lower()), e["rel"])
+    for e in entries:
+        if e["status"] != "future":
+            continue
+        low = e["rel"].lower()
+        for rule in status.get("superseded", []):
+            if any(fnmatch.fnmatch(low, p) for p in rule["patterns"]) and not any(fnmatch.fnmatch(low, p) for p in rule.get("except", [])):
+                e["status"], e["supersededBy"] = "deprecated", rule["by"]
+                break
+        else:
+            twin = in_use_names.get((e["category"], e["name"].lower()))
+            if twin and twin != e["rel"]:
+                e["status"], e["supersededBy"] = "deprecated", twin
+        if e["status"] == "deprecated":
+            e["why"] = "not placed; superseded by " + e["supersededBy"]
+        elif any(fnmatch.fnmatch(low, p) for p in status.get("future", [])):
+            e["why"] = "not placed; kept for later"
 
 
 def main():
@@ -276,6 +467,7 @@ def main():
         if name.endswith(".jpg") and name[:-4] not in live:
             os.remove(os.path.join(THUMBS, name))
 
+    assign_status(entries, rules)
     manifest = {"updated": time.strftime("%Y-%m-%d %H:%M"), "entries": entries}
     with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, indent=1)
@@ -289,6 +481,14 @@ def main():
           f"thumbnails {size / 1e6:.1f} MB, {time.time() - started:.0f} s")
     for c, n in sorted(counts.items(), key=lambda kv: -kv[1]):
         print(f"  {n:4} {c}")
+    statuses = {}
+    for e in entries:
+        statuses[e["status"]] = statuses.get(e["status"], 0) + 1
+    print("Status: " + ", ".join(f"{n} {s}" for s, n in sorted(statuses.items(), key=lambda kv: -kv[1]))
+          + f"; {sum(1 for e in entries if e['place'])} whole places")
+    for e in entries:
+        if e["status"] == "deprecated":
+            print(f"  probably deprecated: {e['rel']} (superseded by {e['supersededBy']})")
     loose = [e["rel"] for e in entries if e["category"] == "Uncategorised"]
     if loose:
         print("Uncategorised (add patterns to tools/graph-library-rules.json):")

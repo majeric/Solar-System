@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-06 09:09",
+ "updated": "2026-11-06 14:29",
  "entries": [
   {
    "rel": "Boundaries/Field Gate",
@@ -22,7 +22,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Boundaries/Field Wall",
@@ -45,7 +48,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Field Wall\")",
+   "place": false
   },
   {
    "rel": "Boundaries/Garden Wall",
@@ -68,7 +74,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Garden Wall\")",
+   "place": false
   },
   {
    "rel": "Boundaries/Gate",
@@ -91,7 +100,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Boundaries/Hedge Line",
@@ -114,7 +126,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Hedge Line\")",
+   "place": false
   },
   {
    "rel": "Boundaries/Hedge Run",
@@ -137,7 +152,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Boathouse",
@@ -161,7 +179,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Civic Hall",
@@ -185,7 +206,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.093
+   "renderSeconds": 0.093,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Civic Hall\")",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Fountain",
@@ -209,7 +233,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Fountain\")",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Goal",
@@ -233,7 +260,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Lab",
@@ -257,7 +287,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.048
+   "renderSeconds": 0.048,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Lookout",
@@ -281,7 +314,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Observatory",
@@ -305,7 +341,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Parts/Bush",
@@ -329,7 +368,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "used inside Buildings/Civic/Civic Hall",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Parts/Facet Dome",
@@ -353,7 +395,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "used inside Buildings/Civic/Pavilion",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Parts/Park Tree",
@@ -377,7 +422,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Parts/Vault",
@@ -401,7 +449,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "used inside Buildings/Civic/Boathouse",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Pavilion",
@@ -425,7 +476,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Playground",
@@ -449,7 +503,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/School",
@@ -473,7 +530,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.056
+   "renderSeconds": 0.056,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Sculpture",
@@ -497,7 +557,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Shelter",
@@ -521,7 +584,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in BuildingBrief.cs (\"Shelter\")",
+   "place": false
   },
   {
    "rel": "Buildings/Civic/Sports Stand",
@@ -545,7 +611,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Barn",
@@ -569,7 +638,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in FarmForms.cs",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Crown Disc",
@@ -589,7 +661,11 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.022
+   "renderSeconds": 0.022,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers"
   },
   {
    "rel": "Buildings/Homes/Crown Planted",
@@ -609,7 +685,11 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers"
   },
   {
    "rel": "Buildings/Homes/Crown Rings",
@@ -629,7 +709,11 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.024
+   "renderSeconds": 0.024,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers"
   },
   {
    "rel": "Buildings/Homes/Disc Tower",
@@ -653,7 +737,11 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.193
+   "renderSeconds": 0.193,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers"
   },
   {
    "rel": "Buildings/Homes/Farmhouse",
@@ -677,7 +765,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.049
+   "renderSeconds": 0.049,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Glass Tower",
@@ -701,7 +792,11 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.105
+   "renderSeconds": 0.105,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers"
   },
   {
    "rel": "Buildings/Homes/Greenhouse",
@@ -725,7 +820,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "in use",
+   "why": "used inside World/Crops/Field Greenhouse",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Mid-Rise",
@@ -749,7 +847,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.117
+   "renderSeconds": 0.117,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers"
   },
   {
    "rel": "Buildings/Homes/Roof Shrub",
@@ -773,7 +875,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "used inside Buildings/Homes/Greenhouse",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Shed",
@@ -797,7 +902,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Silo",
@@ -821,7 +929,11 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "deprecated",
+   "why": "not placed; superseded by the provinces' farm forms (FarmForms)",
+   "place": false,
+   "supersededBy": "the provinces' farm forms (FarmForms)"
   },
   {
    "rel": "Buildings/Homes/Summit Hut",
@@ -845,7 +957,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Homes/Terrace Row",
@@ -869,7 +984,11 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.071
+   "renderSeconds": 0.071,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's terrace parts (Bay and End storeys, bands and roofs)",
+   "place": false,
+   "supersededBy": "the village kit's terrace parts (Bay and End storeys, bands and roofs)"
   },
   {
    "rel": "Buildings/Town/Arcade",
@@ -893,7 +1012,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Arched Door",
@@ -917,7 +1039,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Bell Tower",
@@ -941,7 +1066,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.045
+   "renderSeconds": 0.045,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Corner House",
@@ -965,7 +1093,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.175
+   "renderSeconds": 0.175,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Earth Storey",
@@ -989,7 +1120,10 @@
    "image": true,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Market Stall",
@@ -1013,7 +1147,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Shop House",
@@ -1037,7 +1174,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.058
+   "renderSeconds": 0.058,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Shopfront",
@@ -1061,7 +1201,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Square Pergola",
@@ -1085,7 +1228,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Striped Awning",
@@ -1109,7 +1255,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Timber Balcony",
@@ -1133,7 +1282,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Town Hall",
@@ -1157,7 +1309,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.112
+   "renderSeconds": 0.112,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Town Roof",
@@ -1177,7 +1332,10 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.001
+   "renderSeconds": 0.001,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Town Terrace",
@@ -1201,7 +1359,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.135
+   "renderSeconds": 0.135,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Buildings/Town/Window Box",
@@ -1225,7 +1386,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Bushes/Arctic Willow",
@@ -1248,7 +1412,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Bushes/Bramble",
@@ -1271,7 +1438,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Bramble\")",
+   "place": false
   },
   {
    "rel": "Bushes/Broadleaf Shrub",
@@ -1294,7 +1464,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Bushes/Gorse",
@@ -1317,7 +1490,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Gorse\")",
+   "place": false
   },
   {
    "rel": "Bushes/Hawthorn",
@@ -1340,7 +1516,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Hawthorn\")",
+   "place": false
   },
   {
    "rel": "Bushes/Hazel",
@@ -1363,7 +1542,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Hazel\")",
+   "place": false
   },
   {
    "rel": "Bushes/Heather",
@@ -1386,7 +1568,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Heather\")",
+   "place": false
   },
   {
    "rel": "Bushes/Holly",
@@ -1409,7 +1594,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Holly\")",
+   "place": false
   },
   {
    "rel": "Bushes/Juniper",
@@ -1432,7 +1620,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.039
+   "renderSeconds": 0.039,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Juniper\")",
+   "place": false
   },
   {
    "rel": "Bushes/Lavender",
@@ -1455,7 +1646,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.042
+   "renderSeconds": 0.042,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Lavender\")",
+   "place": false
   },
   {
    "rel": "Bushes/Thornbush",
@@ -1478,7 +1672,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Thornbush\")",
+   "place": false
   },
   {
    "rel": "Bushes/Tropical Understorey",
@@ -1501,7 +1698,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Blossom Tree",
@@ -1525,7 +1725,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.084
+   "renderSeconds": 0.084,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Cycle Lane",
@@ -1549,7 +1752,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.068
+   "renderSeconds": 0.068,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Facade Vines",
@@ -1573,7 +1779,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Fountain Plaza",
@@ -1597,7 +1806,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.102
+   "renderSeconds": 0.102,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Garden Gone Wild",
@@ -1621,7 +1833,10 @@
    "image": true,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.084
+   "renderSeconds": 0.084,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Roof Cafe",
@@ -1645,7 +1860,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Roof Planting",
@@ -1665,7 +1883,10 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.009
+   "renderSeconds": 0.009,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Roof Solar Array",
@@ -1689,7 +1910,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "City/Skywalk",
@@ -1713,7 +1937,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Tram",
@@ -1737,7 +1964,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "deprecated",
+   "why": "not placed; superseded by the rail kit (World/Rail) and its walk-in train",
+   "place": false,
+   "supersededBy": "the rail kit (World/Rail) and its walk-in train"
   },
   {
    "rel": "City/Tram Stop",
@@ -1761,7 +1992,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "deprecated",
+   "why": "not placed; superseded by the rail kit (World/Rail) and its walk-in train",
+   "place": false,
+   "supersededBy": "the rail kit (World/Rail) and its walk-in train"
   },
   {
    "rel": "City/Tram Track",
@@ -1785,7 +2020,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "deprecated",
+   "why": "not placed; superseded by the rail kit (World/Rail) and its walk-in train",
+   "place": false,
+   "supersededBy": "the rail kit (World/Rail) and its walk-in train"
   },
   {
    "rel": "City/White Blossom Tree",
@@ -1809,7 +2048,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "City/Wind Turbine",
@@ -1833,7 +2075,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Examples/Abandoned Lane",
@@ -1856,7 +2101,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.051
+   "renderSeconds": 0.051,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Abandoned Town",
@@ -1879,7 +2127,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.275
+   "renderSeconds": 0.275,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": true
   },
   {
    "rel": "Examples/Along a Way",
@@ -1902,7 +2153,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.128
+   "renderSeconds": 0.128,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Buildings on a Slope",
@@ -1925,7 +2179,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.075
+   "renderSeconds": 0.075,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Civic Hall",
@@ -1948,7 +2205,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.203
+   "renderSeconds": 0.203,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Disc Tower",
@@ -1971,7 +2231,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.178
+   "renderSeconds": 0.178,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Doors",
@@ -1994,7 +2257,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.046
+   "renderSeconds": 0.046,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Farm",
@@ -2017,7 +2283,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.086
+   "renderSeconds": 0.086,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Fence",
@@ -2040,7 +2309,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Fence Grouped",
@@ -2063,7 +2335,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Garden City",
@@ -2086,7 +2361,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.058
+   "renderSeconds": 0.058,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": true
   },
   {
    "rel": "Examples/Grammar Forms",
@@ -2109,7 +2387,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.054
+   "renderSeconds": 0.054,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Hill Town",
@@ -2132,7 +2413,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.504
+   "renderSeconds": 0.504,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": true
   },
   {
    "rel": "Examples/Homes",
@@ -2155,7 +2439,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.228
+   "renderSeconds": 0.228,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Kerr Forest",
@@ -2178,7 +2465,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.23
+   "renderSeconds": 0.23,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Land Use",
@@ -2201,7 +2491,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.06
+   "renderSeconds": 0.06,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Landing Pad",
@@ -2224,7 +2517,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.228
+   "renderSeconds": 0.228,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Levels of Detail",
@@ -2247,7 +2543,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.725
+   "renderSeconds": 0.725,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Mid-Rise",
@@ -2270,7 +2569,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.172
+   "renderSeconds": 0.172,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Park",
@@ -2293,7 +2595,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.073
+   "renderSeconds": 0.073,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Plots Along a Way",
@@ -2316,7 +2621,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.055
+   "renderSeconds": 0.055,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Regions",
@@ -2339,7 +2647,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Rocks",
@@ -2362,7 +2673,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Roof Gardens and Crowns",
@@ -2385,7 +2699,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.067
+   "renderSeconds": 0.067,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Ruin and Walkways",
@@ -2408,7 +2725,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.066
+   "renderSeconds": 0.066,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Ruined Wall",
@@ -2431,7 +2751,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.067
+   "renderSeconds": 0.067,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Ruins",
@@ -2454,7 +2777,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.08
+   "renderSeconds": 0.08,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Scatter on Hills",
@@ -2477,7 +2803,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.048
+   "renderSeconds": 0.048,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/School",
@@ -2500,7 +2829,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.107
+   "renderSeconds": 0.107,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Ship",
@@ -2523,7 +2855,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.292
+   "renderSeconds": 0.292,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Solar Flower Array",
@@ -2546,7 +2881,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.068
+   "renderSeconds": 0.068,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Stairs",
@@ -2569,7 +2907,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Stewardship Post",
@@ -2592,7 +2933,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.464
+   "renderSeconds": 0.464,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Terraced Lamps",
@@ -2615,7 +2959,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Terraced Tower",
@@ -2638,7 +2985,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.068
+   "renderSeconds": 0.068,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Tower",
@@ -2661,7 +3011,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Town Style",
@@ -2684,7 +3037,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.398
+   "renderSeconds": 0.398,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Tram",
@@ -2707,7 +3063,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Village",
@@ -2730,7 +3089,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.45
+   "renderSeconds": 0.45,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": true
   },
   {
    "rel": "Examples/Ways",
@@ -2753,7 +3115,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.122
+   "renderSeconds": 0.122,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Examples/Winding Path",
@@ -2776,7 +3141,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": false
   },
   {
    "rel": "Groups/Fence Post",
@@ -2799,7 +3167,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Colonnade",
@@ -2823,7 +3194,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "used inside Landmarks/Ruin Site",
+   "place": false
   },
   {
    "rel": "Landmarks/Greenhouse Dome",
@@ -2847,7 +3221,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Harbour Light",
@@ -2870,7 +3247,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in Heroes.cs (\"Harbour Light\")",
+   "place": false
   },
   {
    "rel": "Landmarks/Landing Pad",
@@ -2894,7 +3274,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Ruin Foundation",
@@ -2918,7 +3301,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "used inside Landmarks/Ruin Site",
+   "place": false
   },
   {
    "rel": "Landmarks/Ruin Site",
@@ -2942,7 +3328,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.071
+   "renderSeconds": 0.071,
+   "status": "in use",
+   "why": "named in AncientSites.cs",
+   "place": false
   },
   {
    "rel": "Landmarks/Ruins",
@@ -2966,7 +3355,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.085
+   "renderSeconds": 0.085,
+   "status": "in use",
+   "why": "named in AncientSites.cs (\"Ruins\")",
+   "place": false
   },
   {
    "rel": "Landmarks/Seed Racks",
@@ -2990,7 +3382,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Seed Silo",
@@ -3014,7 +3409,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Seed Station",
@@ -3038,7 +3436,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.051
+   "renderSeconds": 0.051,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Solar Flower Array",
@@ -3062,7 +3463,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.062
+   "renderSeconds": 0.062,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Solar Flower Hub",
@@ -3086,7 +3490,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Solar Flower Hub\")",
+   "place": false
   },
   {
    "rel": "Landmarks/Solar Flower Petal",
@@ -3110,7 +3517,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "Landmarks/Solar Flower Stem",
@@ -3134,7 +3544,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "Landmarks/Solar Flower Truss",
@@ -3158,7 +3571,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Solar Flower Truss\")",
+   "place": false
   },
   {
    "rel": "Landmarks/Standing Stones",
@@ -3181,7 +3597,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in AncientSites.cs",
+   "place": false
   },
   {
    "rel": "Landmarks/Sunflower Head",
@@ -3205,7 +3624,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landmarks/Tower Stump",
@@ -3229,7 +3651,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "used inside Landmarks/Ruin Site",
+   "place": false
   },
   {
    "rel": "Landmarks/Weather Mast",
@@ -3253,7 +3678,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Barn",
@@ -3277,7 +3705,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Beach",
@@ -3300,7 +3731,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 1.615
+   "renderSeconds": 1.615,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Broadleaf",
@@ -3323,7 +3757,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Bush",
@@ -3346,7 +3783,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/City",
@@ -3369,7 +3809,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 31.061
+   "renderSeconds": 31.061,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/City Park",
@@ -3392,7 +3835,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 3.767
+   "renderSeconds": 3.767,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Conifer",
@@ -3415,7 +3861,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Crescent",
@@ -3438,7 +3887,10 @@
    "input": "plot 14x11",
    "image": true,
    "error": null,
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/District",
@@ -3457,7 +3909,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0.06
+   "renderSeconds": 0.06,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Dome",
@@ -3481,7 +3936,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Farmland",
@@ -3504,7 +3962,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 105.964
+   "renderSeconds": 105.964,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Flower",
@@ -3527,7 +3988,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Forest",
@@ -3550,7 +4014,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 100.266
+   "renderSeconds": 100.266,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Fruit Tree",
@@ -3573,7 +4040,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Grassland",
@@ -3596,7 +4066,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 7.017
+   "renderSeconds": 7.017,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Greenhouse",
@@ -3620,7 +4093,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Ice",
@@ -3643,7 +4119,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.328
+   "renderSeconds": 0.328,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Landscape",
@@ -3666,7 +4145,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 67.436
+   "renderSeconds": 67.436,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Log",
@@ -3689,7 +4171,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Marsh",
@@ -3712,7 +4197,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 10.615
+   "renderSeconds": 10.615,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Meadow",
@@ -3735,7 +4223,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 7.287
+   "renderSeconds": 7.287,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Mountain",
@@ -3758,7 +4249,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 7.017
+   "renderSeconds": 7.017,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Needle",
@@ -3781,7 +4275,10 @@
    "input": "plot 14x11",
    "image": true,
    "error": null,
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Orchard",
@@ -3804,7 +4301,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 35.533
+   "renderSeconds": 35.533,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Reeds",
@@ -3827,7 +4327,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Rock",
@@ -3850,7 +4353,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.213
+   "renderSeconds": 0.213,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Ruin",
@@ -3874,7 +4380,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Ruins",
@@ -3898,7 +4407,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.136
+   "renderSeconds": 0.136,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Scrub",
@@ -3921,7 +4433,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 1.908
+   "renderSeconds": 1.908,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Skywalk",
@@ -3941,7 +4456,10 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.001
+   "renderSeconds": 0.001,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Spokes",
@@ -3960,7 +4478,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0.001
+   "renderSeconds": 0.001,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Stewardship",
@@ -3984,7 +4505,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.638
+   "renderSeconds": 0.638,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Terraced Tower",
@@ -4008,7 +4532,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.065
+   "renderSeconds": 0.065,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Town",
@@ -4032,7 +4559,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 13.458
+   "renderSeconds": 13.458,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Tuft",
@@ -4055,7 +4585,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Tundra",
@@ -4078,7 +4611,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 4.6
+   "renderSeconds": 4.6,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Villa",
@@ -4102,7 +4638,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": false
   },
   {
    "rel": "Landscape/Graphs/Village",
@@ -4126,7 +4665,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 1.126
+   "renderSeconds": 1.126,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Landscape/Graphs/Waters",
@@ -4149,7 +4691,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 1.065
+   "renderSeconds": 1.065,
+   "status": "reference",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
+   "place": true
   },
   {
    "rel": "Props/Bench",
@@ -4172,7 +4717,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "Props/Bin",
@@ -4195,7 +4743,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Cafe Table",
@@ -4218,7 +4769,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Canopy",
@@ -4241,7 +4795,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Fingerpost",
@@ -4264,7 +4821,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "Props/Garden Retaining Wall",
@@ -4287,7 +4847,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Hedge",
@@ -4310,7 +4873,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Kiosk",
@@ -4333,7 +4899,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Lamp",
@@ -4356,7 +4925,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Parts/Boat Hull",
@@ -4379,7 +4951,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Parts/Unit Height",
@@ -4398,7 +4973,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0
+   "renderSeconds": 0,
+   "status": "in use",
+   "why": "used inside Wild/Reeds",
+   "place": false
   },
   {
    "rel": "Props/Picnic Table",
@@ -4421,7 +4999,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Planter",
@@ -4444,7 +5025,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Rowboat",
@@ -4467,7 +5051,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Sailboat",
@@ -4490,7 +5077,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Shuttle Stop",
@@ -4513,7 +5103,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Props/Terraced Planter Seat",
@@ -4536,7 +5129,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Tower Kit/Balcony Tower/Balcony",
@@ -4560,7 +5156,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Balcony Tower",
@@ -4584,7 +5184,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.108
+   "renderSeconds": 0.108,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Core",
@@ -4608,7 +5212,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.06
+   "renderSeconds": 0.06,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Flights",
@@ -4632,7 +5240,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.09
+   "renderSeconds": 0.09,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Landing",
@@ -4656,7 +5268,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Railing",
@@ -4680,7 +5296,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Stair",
@@ -4704,7 +5324,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.042
+   "renderSeconds": 0.042,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Stair Unit",
@@ -4728,7 +5352,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Storey",
@@ -4752,7 +5380,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Storeys",
@@ -4776,7 +5408,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.062
+   "renderSeconds": 0.062,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Balcony Tower/Top",
@@ -4800,7 +5436,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Bridge",
@@ -4824,7 +5464,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Core",
@@ -4848,7 +5492,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Dome",
@@ -4872,7 +5520,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Door",
@@ -4896,7 +5548,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Rail",
@@ -4920,7 +5576,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.214
+   "renderSeconds": 0.214,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Rail Planted",
@@ -4944,7 +5604,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Roof Garden",
@@ -4968,7 +5632,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Shrub",
@@ -4992,7 +5660,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Slab Clay",
@@ -5021,7 +5693,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Stair Flight",
@@ -5045,7 +5721,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Stair Landing",
@@ -5069,7 +5749,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Stair Rail",
@@ -5093,7 +5777,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Stair Turn",
@@ -5117,7 +5805,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Tower Kit/Window",
@@ -5141,7 +5833,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "deprecated",
+   "why": "not placed; superseded by the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)",
+   "place": false,
+   "supersededBy": "the village kit's tower parts, the city's towers (nothing in the game calls TowerKit)"
   },
   {
    "rel": "Trees/Acacia",
@@ -5164,7 +5860,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in TownPlanting.cs (\"Acacia\")",
+   "place": false
   },
   {
    "rel": "Trees/Beech",
@@ -5187,7 +5886,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in LaneSides.cs (\"Beech\")",
+   "place": false
   },
   {
    "rel": "Trees/Birch",
@@ -5210,7 +5912,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Birch\")",
+   "place": false
   },
   {
    "rel": "Trees/Cypress",
@@ -5233,7 +5938,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "in use",
+   "why": "named in LaneSides.cs (\"Cypress\")",
+   "place": false
   },
   {
    "rel": "Trees/Fruit Tree",
@@ -5256,7 +5964,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "Trees/Jacaranda",
@@ -5279,7 +5990,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.066
+   "renderSeconds": 0.066,
+   "status": "in use",
+   "why": "named in LaneSides.cs (\"Jacaranda\")",
+   "place": false
   },
   {
    "rel": "Trees/Larch",
@@ -5302,7 +6016,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.111
+   "renderSeconds": 0.111,
+   "status": "in use",
+   "why": "named in TownPlanting.cs (\"Larch\")",
+   "place": false
   },
   {
    "rel": "Trees/Maple",
@@ -5325,7 +6042,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in TownPlanting.cs (\"Maple\")",
+   "place": false
   },
   {
    "rel": "Trees/Oak",
@@ -5348,7 +6068,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in Heroes.cs",
+   "place": false
   },
   {
    "rel": "Trees/Palm",
@@ -5371,7 +6094,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in LaneSides.cs (\"Palm\")",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Conifer Tier",
@@ -5394,7 +6120,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "used inside Trees/Spruce",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Crown Shell",
@@ -5413,7 +6142,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0.001
+   "renderSeconds": 0.001,
+   "status": "in use",
+   "why": "used inside Trees/Jacaranda",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Disc Points",
@@ -5432,7 +6164,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0
+   "renderSeconds": 0,
+   "status": "in use",
+   "why": "used inside Trees/Beech",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Frond",
@@ -5455,7 +6190,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "used inside Trees/Palm",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Leaf Cluster",
@@ -5478,7 +6216,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "used inside Trees/Parts/Leaf Clusters",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Leaf Clusters",
@@ -5497,7 +6238,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0.002
+   "renderSeconds": 0.002,
+   "status": "in use",
+   "why": "used inside Trees/Cypress",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Limbs",
@@ -5516,7 +6260,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0.001
+   "renderSeconds": 0.001,
+   "status": "in use",
+   "why": "used inside Trees/Jacaranda",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Strand",
@@ -5539,7 +6286,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "used inside Bushes/Hazel",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Trunk",
@@ -5562,7 +6312,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in WildScatter.cs (\"Trunk\")",
+   "place": false
   },
   {
    "rel": "Trees/Parts/Unit Height",
@@ -5581,7 +6334,10 @@
    "input": "",
    "image": false,
    "error": null,
-   "renderSeconds": 0
+   "renderSeconds": 0,
+   "status": "in use",
+   "why": "used inside Trees/Cypress",
+   "place": false
   },
   {
    "rel": "Trees/Pine",
@@ -5604,7 +6360,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.043
+   "renderSeconds": 0.043,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Pine\")",
+   "place": false
   },
   {
    "rel": "Trees/Poplar",
@@ -5627,7 +6386,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Trees/Spruce",
@@ -5650,7 +6412,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "in use",
+   "why": "named in LaneSides.cs (\"Spruce\")",
+   "place": false
   },
   {
    "rel": "Trees/Umbrella Pine",
@@ -5673,7 +6438,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in LaneSides.cs (\"Umbrella Pine\")",
+   "place": false
   },
   {
    "rel": "Trees/Willow",
@@ -5696,7 +6464,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.042
+   "renderSeconds": 0.042,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Willow\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Awning",
@@ -5724,7 +6495,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Awning\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Balcony Light",
@@ -5760,7 +6534,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Balcony\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Bay Band Light",
@@ -5796,7 +6573,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Bay Band\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Bay Roof Light",
@@ -5832,7 +6612,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Bay Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Bay Storey Light",
@@ -5868,7 +6651,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Bay Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Column Light",
@@ -5904,7 +6690,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Column\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Dome Light",
@@ -5940,7 +6729,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Dome\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Eave Front Light",
@@ -5976,7 +6768,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Eave Front\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Eave Ring Light",
@@ -6012,7 +6807,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Eave Ring\")",
+   "place": false
   },
   {
    "rel": "Village Kit/End Band Light",
@@ -6048,7 +6846,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"End Band\")",
+   "place": false
   },
   {
    "rel": "Village Kit/End Roof Light",
@@ -6084,7 +6885,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"End Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/End Storey Light",
@@ -6120,7 +6924,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"End Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Entrance Light",
@@ -6157,7 +6964,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Entrance\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Fin End Storey Light",
@@ -6193,7 +7003,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Fin End Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Fin Light",
@@ -6229,7 +7042,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Fin\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Fin Storey Light",
@@ -6265,7 +7081,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Fin Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Foundation",
@@ -6288,7 +7107,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Foundation\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Fountain",
@@ -6311,7 +7133,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Fountain\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Garden Wall Light",
@@ -6348,7 +7173,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Garden Wall\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Glazed Storey Light",
@@ -6384,7 +7212,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.059
+   "renderSeconds": 0.059,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Glazed Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Glazing Light",
@@ -6421,7 +7252,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.086
+   "renderSeconds": 0.086,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Glazing\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Hip Roof Light",
@@ -6457,7 +7291,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Hip Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Home Front Light",
@@ -6493,7 +7330,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Home Front\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Lamp Post",
@@ -6516,7 +7356,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Lamp Post\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Lavender",
@@ -6540,7 +7383,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Lavender\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Ledge Light",
@@ -6576,7 +7422,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Ledge\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Lintel Light",
@@ -6612,7 +7461,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Lintel\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Pergola",
@@ -6636,7 +7488,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Pergola\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Pitch Roof Light",
@@ -6672,7 +7527,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Pitch Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Platform Light",
@@ -6708,7 +7566,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Platform\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Raised Bed",
@@ -6732,7 +7593,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Raised Bed\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Roof Light",
@@ -6769,7 +7633,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Round Ledge Light",
@@ -6805,7 +7672,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Round Ledge\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Round Roof Light",
@@ -6841,7 +7711,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Round Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Round Storey Light",
@@ -6877,7 +7750,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Round Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Shade Sail",
@@ -6901,7 +7777,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Shade Sail\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Shell Light",
@@ -6938,7 +7817,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Shell\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Shop Front Light",
@@ -6974,7 +7856,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Shop Front\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Shop Sign",
@@ -6997,7 +7882,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Shop Sign\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Small Tree",
@@ -7020,7 +7908,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Small Tree\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Solar Panel",
@@ -7044,7 +7935,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Solar Panel\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Stone Plinth",
@@ -7068,7 +7962,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Stone Plinth\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Storey Light",
@@ -7104,7 +8001,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Storey\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Terrace Light",
@@ -7140,7 +8040,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Terrace\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Tower Light",
@@ -7177,7 +8080,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Tower\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Tower Roof Light",
@@ -7213,7 +8119,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Tower Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Tray Light",
@@ -7249,7 +8158,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Tray\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Trough Light",
@@ -7285,7 +8197,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Trough\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Vault Roof Light",
@@ -7321,7 +8236,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Vault Roof\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Water Barrel",
@@ -7345,7 +8263,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Water Barrel\")",
+   "place": false
   },
   {
    "rel": "Village Kit/Workshop Front Light",
@@ -7381,7 +8302,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Workshop Front\")",
+   "place": false
   },
   {
    "rel": "Village/Cob Shell",
@@ -7405,7 +8329,10 @@
    "image": true,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "used inside Village/Earth House",
+   "place": false
   },
   {
    "rel": "Village/Earth House",
@@ -7429,7 +8356,10 @@
    "image": true,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.075
+   "renderSeconds": 0.075,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Earth House\")",
+   "place": false
   },
   {
    "rel": "Village/Entrance",
@@ -7453,7 +8383,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Entrance\")",
+   "place": false
   },
   {
    "rel": "Village/Garden Wall",
@@ -7477,7 +8410,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.059
+   "renderSeconds": 0.059,
+   "status": "in use",
+   "why": "named in VillageKit.cs (\"Garden Wall\")",
+   "place": false
   },
   {
    "rel": "Village/Glazed Front",
@@ -7501,7 +8437,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.186
+   "renderSeconds": 0.186,
+   "status": "in use",
+   "why": "used inside Village/Earth House",
+   "place": false
   },
   {
    "rel": "Village/Lavender",
@@ -7521,7 +8460,10 @@
    "image": false,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.001
+   "renderSeconds": 0.001,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Lavender\")",
+   "place": false
   },
   {
    "rel": "Village/Pergola",
@@ -7545,7 +8487,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Pergola\")",
+   "place": false
   },
   {
    "rel": "Village/Planted Roof",
@@ -7569,7 +8514,10 @@
    "image": true,
    "error": null,
    "manifold": "empty",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "used inside Village/Earth House",
+   "place": false
   },
   {
    "rel": "Village/Raised Bed",
@@ -7593,7 +8541,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Raised Bed\")",
+   "place": false
   },
   {
    "rel": "Village/Shade Sail",
@@ -7617,7 +8568,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.104
+   "renderSeconds": 0.104,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Shade Sail\")",
+   "place": false
   },
   {
    "rel": "Village/Solar Panel",
@@ -7641,7 +8595,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Solar Panel\")",
+   "place": false
   },
   {
    "rel": "Village/Water Barrel",
@@ -7665,7 +8622,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in CityComposer.cs (\"Water Barrel\")",
+   "place": false
   },
   {
    "rel": "Village/Wind Tower",
@@ -7689,7 +8649,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wind Tower\")",
+   "place": false
   },
   {
    "rel": "Water/Hedgerow",
@@ -7712,7 +8675,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.075
+   "renderSeconds": 0.075,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Water/Island",
@@ -7735,7 +8701,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.074
+   "renderSeconds": 0.074,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Water/Jetty",
@@ -7758,7 +8727,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Water/Marsh Boardwalk",
@@ -7781,7 +8753,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Water/Moored Boats",
@@ -7804,7 +8779,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Water/Shore Pebbles",
@@ -7827,7 +8805,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.077
+   "renderSeconds": 0.077,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Water/Waterfall",
@@ -7850,7 +8831,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Wild/Fern",
@@ -7873,7 +8857,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in PlanetLandUse.cs (\"Fern\")",
+   "place": false
   },
   {
    "rel": "Wild/Kale",
@@ -7896,7 +8883,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "Wild/Mossy Log",
@@ -7919,7 +8909,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "Wild/Mossy Rock",
@@ -7942,7 +8935,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "in use",
+   "why": "named in LayoutRivers.cs (\"Mossy Rock\")",
+   "place": false
   },
   {
    "rel": "Wild/Pumpkin",
@@ -7965,7 +8961,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "Wild/Reeds",
@@ -7988,7 +8987,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in LayoutRivers.cs (\"Reeds\")",
+   "place": false
   },
   {
    "rel": "Wild/Rock",
@@ -8011,7 +9013,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in WildGraph.cs (\"Rock\")",
+   "place": false
   },
   {
    "rel": "Wild/Stump",
@@ -8034,7 +9039,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Stump\")",
+   "place": false
   },
   {
    "rel": "Wild/Sunflower",
@@ -8057,7 +9065,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "Wild/Tomato",
@@ -8080,7 +9091,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "Wild/Tussock",
@@ -8103,7 +9117,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in WildCatalogue.cs (\"Tussock\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Cottage Pair",
@@ -8127,7 +9144,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.065
+   "renderSeconds": 0.065,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Cottage Pair\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Engawa House",
@@ -8151,7 +9171,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.046
+   "renderSeconds": 0.046,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Engawa House\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Farm/Gassho Farmhouse",
@@ -8175,7 +9198,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.12
+   "renderSeconds": 0.12,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Gassho Farmhouse\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Farm/Kura",
@@ -8199,7 +9225,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Kura\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Farm/Oast Barn",
@@ -8223,7 +9252,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Oast Barn\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Town/Cottage Pair",
@@ -8247,7 +9279,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Cottage Pair\")",
+   "place": false
   },
   {
    "rel": "World/Appleforth/Town/Engawa House",
@@ -8271,7 +9306,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Engawa House\")",
+   "place": false
   },
   {
    "rel": "World/Bridges/Bridge",
@@ -8294,7 +9332,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.039
+   "renderSeconds": 0.039,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "World/Bridges/Bridge Abutment",
@@ -8317,7 +9358,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in LayoutEdges.RailBridges.cs",
+   "place": false
   },
   {
    "rel": "World/Bridges/Bridge Girder Span",
@@ -8340,7 +9384,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in LayoutEdges.RailBridges.cs",
+   "place": false
   },
   {
    "rel": "World/Bridges/Bridge Pier",
@@ -8363,7 +9410,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Carrowmoor/Farm/Einhof",
@@ -8387,7 +9437,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.064
+   "renderSeconds": 0.064,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Einhof\")",
+   "place": false
   },
   {
    "rel": "World/Carrowmoor/Farm/Stadel",
@@ -8411,7 +9464,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.042
+   "renderSeconds": 0.042,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Stadel\")",
+   "place": false
   },
   {
    "rel": "World/Carrowmoor/Hill House",
@@ -8435,7 +9491,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Hill House\")",
+   "place": false
   },
   {
    "rel": "World/Carrowmoor/Town/Hill House",
@@ -8459,7 +9518,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Hill House\")",
+   "place": false
   },
   {
    "rel": "World/Carrowmoor/Town/Turf House",
@@ -8483,7 +9545,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.042
+   "renderSeconds": 0.042,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Turf House\")",
+   "place": false
   },
   {
    "rel": "World/Carrowmoor/Turf House",
@@ -8507,7 +9572,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.039
+   "renderSeconds": 0.039,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Turf House\")",
+   "place": false
   },
   {
    "rel": "World/Crops/Farm Block",
@@ -8531,7 +9599,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "World/Crops/Field Greenhouse",
@@ -8555,7 +9626,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in FarmPlanner.cs",
+   "place": false
   },
   {
    "rel": "World/Dryfield/Courtyard House",
@@ -8579,7 +9653,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.055
+   "renderSeconds": 0.055,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Courtyard House\")",
+   "place": false
   },
   {
    "rel": "World/Dryfield/Farm/Masseria",
@@ -8603,7 +9680,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.047
+   "renderSeconds": 0.047,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Masseria\")",
+   "place": false
   },
   {
    "rel": "World/Dryfield/Farm/Trullo Store",
@@ -8627,7 +9707,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.045
+   "renderSeconds": 0.045,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Trullo Store\")",
+   "place": false
   },
   {
    "rel": "World/Dryfield/Farm/Vault Byre",
@@ -8651,7 +9734,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Vault Byre\")",
+   "place": false
   },
   {
    "rel": "World/Dryfield/Wind Catcher",
@@ -8675,7 +9761,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "used inside World/Dryfield/Courtyard House",
+   "place": false
   },
   {
    "rel": "World/Every/Farm/Field Barn",
@@ -8699,7 +9788,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Field Barn\")",
+   "place": false
   },
   {
    "rel": "World/Industry/Brickworks",
@@ -8723,7 +9815,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Lighthouse",
@@ -8747,7 +9842,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Polar Mast",
@@ -8771,7 +9869,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Polar Station",
@@ -8795,7 +9896,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Polar Station Module",
@@ -8819,7 +9923,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.06
+   "renderSeconds": 0.06,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Quarry",
@@ -8843,7 +9950,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.081
+   "renderSeconds": 0.081,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Salt Pans",
@@ -8867,7 +9977,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Sheepfold",
@@ -8891,7 +10004,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Small Hydro",
@@ -8915,7 +10031,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Industry/Timber Yard",
@@ -8939,7 +10058,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.046
+   "renderSeconds": 0.046,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Lane Bridge",
@@ -8963,7 +10085,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Lane Bridge\")",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Block",
@@ -8986,7 +10111,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in LayoutEdges.RiverCrossings.cs (\"Rail Block\")",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Block Dark",
@@ -9009,7 +10137,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in LayoutEdges.RiverCrossings.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Bore",
@@ -9033,7 +10164,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Demo",
@@ -9057,7 +10191,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.284
+   "renderSeconds": 0.284,
+   "status": "reference",
+   "why": "kept as a reference: Rail",
+   "place": true
   },
   {
    "rel": "World/Rail/Rail Glass Tunnel",
@@ -9081,7 +10218,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.052
+   "renderSeconds": 0.052,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Hill Portal",
@@ -9105,7 +10245,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Rail Hill Portal\")",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Level Crossing",
@@ -9129,7 +10272,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Rail Level Crossing\")",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Mountain Portal",
@@ -9153,7 +10299,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.049
+   "renderSeconds": 0.049,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Pier",
@@ -9177,7 +10326,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Pier Head",
@@ -9201,7 +10353,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs (\"Rail Pier Head\")",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Shore Portal",
@@ -9225,7 +10380,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Station",
@@ -9249,7 +10407,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.054
+   "renderSeconds": 0.054,
+   "status": "in use",
+   "why": "named in RailNetwork.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Tall Pier",
@@ -9273,7 +10434,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.1
+   "renderSeconds": 0.1,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Track",
@@ -9297,7 +10461,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.039
+   "renderSeconds": 0.039,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Train",
@@ -9321,7 +10488,11 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "deprecated",
+   "why": "not placed; superseded by World/Rail/Rail Train Walk-in",
+   "place": false,
+   "supersededBy": "World/Rail/Rail Train Walk-in"
   },
   {
    "rel": "World/Rail/Rail Train Walk-in",
@@ -9345,7 +10516,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.165
+   "renderSeconds": 0.165,
+   "status": "in use",
+   "why": "named in RailTrain.cs",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Turnout 190 Left",
@@ -9369,7 +10543,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Turnout 190 Right",
@@ -9393,7 +10570,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.034
+   "renderSeconds": 0.034,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Turnout 300 Left",
@@ -9417,7 +10597,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Turnout 300 Right",
@@ -9441,7 +10624,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Viaduct",
@@ -9465,7 +10651,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.045
+   "renderSeconds": 0.045,
+   "status": "future",
+   "why": "not placed; nothing replaces it",
+   "place": false
   },
   {
    "rel": "World/Rail/Rail Viaduct Deck",
@@ -9489,7 +10678,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in LayoutEdges.cs",
+   "place": false
   },
   {
    "rel": "World/Saltmere/Canal Row",
@@ -9513,7 +10705,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.068
+   "renderSeconds": 0.068,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Canal Row\")",
+   "place": false
   },
   {
    "rel": "World/Saltmere/Farm/Hay Barrack",
@@ -9537,7 +10732,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.043
+   "renderSeconds": 0.043,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Hay Barrack\")",
+   "place": false
   },
   {
    "rel": "World/Saltmere/Farm/Stolp Farmhouse",
@@ -9561,7 +10759,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Stolp Farmhouse\")",
+   "place": false
   },
   {
    "rel": "World/Saltmere/Stilt House",
@@ -9585,7 +10786,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.05
+   "renderSeconds": 0.05,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Stilt House\")",
+   "place": false
   },
   {
    "rel": "World/Thwaite/Farm/Bale Tani",
@@ -9609,7 +10813,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.037
+   "renderSeconds": 0.037,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Bale Tani\")",
+   "place": false
   },
   {
    "rel": "World/Thwaite/Farm/Lumbung",
@@ -9633,7 +10840,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.039
+   "renderSeconds": 0.039,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Lumbung\")",
+   "place": false
   },
   {
    "rel": "World/Thwaite/Stilted Saddle House",
@@ -9657,7 +10867,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.047
+   "renderSeconds": 0.047,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Stilted Saddle House\")",
+   "place": false
   },
   {
    "rel": "World/Thwaite/Town/Stilted Saddle House",
@@ -9681,7 +10894,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Stilted Saddle House\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Channel Strip",
@@ -9704,7 +10920,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Channel Strip\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Crossroads 20",
@@ -9732,7 +10951,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Crossroads 20\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Crossroads 40",
@@ -9760,7 +10982,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Crossroads 40\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Dead End",
@@ -9788,7 +11013,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Dead End\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Ford",
@@ -9816,7 +11044,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.062
+   "renderSeconds": 0.062,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Ford\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Ground",
@@ -9839,7 +11070,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.089
+   "renderSeconds": 0.089,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Ground\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Lane Bridge",
@@ -9867,7 +11101,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Lane Bridge\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Level Crossing",
@@ -9895,7 +11132,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.042
+   "renderSeconds": 0.042,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Level Crossing\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Planter",
@@ -9918,7 +11158,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Planter\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Strip",
@@ -9941,7 +11184,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Strip\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile T Junction 20",
@@ -9969,7 +11215,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile T Junction 20\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile T Junction 40",
@@ -9997,7 +11246,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile T Junction 40\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Y Junction 20",
@@ -10025,7 +11277,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Y Junction 20\")",
+   "place": false
   },
   {
    "rel": "World/Tiles/Tile Yard",
@@ -10048,7 +11303,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.096
+   "renderSeconds": 0.096,
+   "status": "in use",
+   "why": "named in TileKit.cs (\"Tile Yard\")",
+   "place": true
   },
   {
    "rel": "World/Town Kit/Arch Door",
@@ -10072,7 +11330,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Arch Door\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Band Corner",
@@ -10096,7 +11357,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Band Corner\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Band Straight",
@@ -10120,7 +11384,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.033
+   "renderSeconds": 0.033,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Band Straight\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Bell Gable",
@@ -10144,7 +11411,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Bell Gable\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Boat Vault",
@@ -10168,7 +11438,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.031
+   "renderSeconds": 0.031,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Boat Vault\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Court Pool",
@@ -10192,7 +11465,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Court Pool\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Court Tree",
@@ -10216,7 +11492,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Court Tree\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Deck Floor",
@@ -10240,7 +11519,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Deck Floor\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Deck Stair",
@@ -10264,7 +11546,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Deck Stair\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Dome",
@@ -10288,7 +11573,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in TownKit.cs (\"Dome\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Foot Bed",
@@ -10312,7 +11600,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in BuildingBrief.cs (\"Foot Bed\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Pier",
@@ -10336,7 +11627,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownKit.cs (\"Pier\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Plinth",
@@ -10360,7 +11654,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownKit.cs (\"Plinth\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Rail Corner",
@@ -10384,7 +11681,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.027
+   "renderSeconds": 0.027,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Rail Corner\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Rail Straight",
@@ -10408,7 +11708,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Rail Straight\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Rim Corner",
@@ -10432,7 +11735,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Rim Corner\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Rim Straight",
@@ -10456,7 +11762,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Rim Straight\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Roof Tray",
@@ -10480,7 +11789,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Roof Tray\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Shrub Round",
@@ -10504,7 +11816,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.028
+   "renderSeconds": 0.028,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Shrub Round\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Shrub Tall",
@@ -10528,7 +11843,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Shrub Tall\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Slit Window",
@@ -10552,7 +11870,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Slit Window\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wall Corner",
@@ -10576,7 +11897,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.036
+   "renderSeconds": 0.036,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wall Corner\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wall Straight",
@@ -10600,7 +11924,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.032
+   "renderSeconds": 0.032,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wall Straight\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wash Corner",
@@ -10624,7 +11951,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.059
+   "renderSeconds": 0.059,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wash Corner\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wash Gable",
@@ -10648,7 +11978,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.078
+   "renderSeconds": 0.078,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wash Gable\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wash Straight",
@@ -10672,7 +12005,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wash Straight\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wind Head",
@@ -10696,7 +12032,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.029
+   "renderSeconds": 0.029,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wind Head\")",
+   "place": false
   },
   {
    "rel": "World/Town Kit/Wind Tower",
@@ -10720,7 +12059,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.03
+   "renderSeconds": 0.03,
+   "status": "in use",
+   "why": "named in TownComposer.cs (\"Wind Tower\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Farm/Burstabaer",
@@ -10744,7 +12086,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Burstabaer\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Farm/Njalla",
@@ -10768,7 +12113,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.038
+   "renderSeconds": 0.038,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Njalla\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Farm/Turf Byre",
@@ -10792,7 +12140,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.039
+   "renderSeconds": 0.039,
+   "status": "in use",
+   "why": "named in FarmForms.cs (\"Turf Byre\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Glasshouse",
@@ -10816,7 +12167,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.044
+   "renderSeconds": 0.044,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Glasshouse\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Long Hall",
@@ -10840,7 +12194,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.041
+   "renderSeconds": 0.041,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Long Hall\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Town/Glasshouse",
@@ -10864,7 +12221,10 @@
    "image": true,
    "error": null,
    "manifold": "yes",
-   "renderSeconds": 0.04
+   "renderSeconds": 0.04,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Glasshouse\")",
+   "place": false
   },
   {
    "rel": "World/Wintermarch/Town/Long Hall",
@@ -10888,7 +12248,10 @@
    "image": true,
    "error": null,
    "manifold": "no",
-   "renderSeconds": 0.035
+   "renderSeconds": 0.035,
+   "status": "in use",
+   "why": "named in TownForms.cs (\"Long Hall\")",
+   "place": false
   }
  ]
 }
