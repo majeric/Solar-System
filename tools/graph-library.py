@@ -101,7 +101,13 @@ def group(graphs, rules):
 
 
 def categorise(rel, rules):
+    """What the model is first (a tree is a tree in any folder), then where it lives"""
     low = rel.lower()
+    name = low.rpartition("/")[2]
+    by_name = not any(fnmatch.fnmatch(low, p) for p in rules.get("kindsSkip", []))
+    for kind in rules.get("kinds", []):
+        if any(fnmatch.fnmatch(low, p) for p in kind.get("paths", [])) or (by_name and any(fnmatch.fnmatch(name, p) for p in kind.get("names", []))):
+            return kind["name"]
     for category in rules["categories"]:
         if any(fnmatch.fnmatch(low, p) for p in category["patterns"]):
             return category["name"]
@@ -150,7 +156,11 @@ def render_batch(timeout):
 
 def write_page(manifest):
     entries = manifest["entries"]
-    order = [c["name"] for c in json.load(open(RULES, encoding="utf-8"))["categories"]] + ["Uncategorised"]
+    rules = json.load(open(RULES, encoding="utf-8"))
+    order = [c["name"] for c in rules["categories"]]
+    # Kinds after the places and examples, before the buildings
+    kinds = [k["name"] for k in rules.get("kinds", [])]
+    order = order[:2] + kinds + [c for c in order[2:] if c not in kinds] + ["Uncategorised"]
     counts = {c: sum(1 for e in entries if e["category"] == c) for c in order}
     graphs = sum(1 + len(e["variantPaths"]) for e in entries)
     by_status = {s: sum(1 for e in entries if e["status"] == s) for s, _ in STATUSES}
@@ -188,6 +198,8 @@ def write_page(manifest):
             label = dict(STATUSES)[e["status"]]
             badges = f'<span class="lib-badge lib-st-{e["status"].replace(" ", "-")}">{label}</span>' + ('<span class="lib-badge lib-place">Place</span>' if e["place"] else "")
             replaced = f'<small>Superseded by {html.escape(e["supersededBy"])}</small>' if e.get("supersededBy") else ""
+            source = html.escape(e["rel"].rpartition("/")[0])
+            facts.append(f'<span class="lib-src">{source}</span>')
             out.append(f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" '
                        f'title="{html.escape(e["path"])}: {html.escape(e.get("why", ""))}">'
                        f'{image}<figcaption>{badges}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')

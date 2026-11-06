@@ -34,15 +34,6 @@
       ]
     },
     {
-      "name": "Props and street furniture",
-      "patterns": [
-        "props/*",
-        "city/roof cafe",
-        "city/fountain plaza",
-        "landmarks/landing pad"
-      ]
-    },
-    {
       "name": "Ship and shuttle",
       "patterns": [
         "*/ship*",
@@ -68,24 +59,6 @@
         "world/tiles/*",
         "city/cycle lane",
         "city/skywalk"
-      ]
-    },
-    {
-      "name": "Walls, hedges and gates",
-      "patterns": [
-        "boundaries/*",
-        "groups/fence post"
-      ]
-    },
-    {
-      "name": "Trees, bushes and wild plants",
-      "patterns": [
-        "trees/*",
-        "bushes/*",
-        "wild/*",
-        "city/*tree",
-        "city/garden gone wild",
-        "village/lavender"
       ]
     },
     {
@@ -157,12 +130,6 @@
       "name": "Landmarks and heroes",
       "patterns": [
         "landmarks/*"
-      ]
-    },
-    {
-      "name": "Water and terrain",
-      "patterns": [
-        "water/*"
       ]
     }
   ],
@@ -245,5 +212,124 @@
     "ignoreCodePatterns": [
       "*Node.cs"
     ]
-  }
+  },
+  "kindsSkip": [
+    "examples/*",
+    "landmarks/*"
+  ],
+  "kinds": [
+    {
+      "name": "Trees",
+      "paths": [
+        "trees/*"
+      ],
+      "names": [
+        "*tree",
+        "broadleaf",
+        "conifer"
+      ]
+    },
+    {
+      "name": "Bushes and shrubs",
+      "paths": [
+        "bushes/*"
+      ],
+      "names": [
+        "bush",
+        "*shrub*",
+        "tuft"
+      ]
+    },
+    {
+      "name": "Rocks",
+      "paths": [],
+      "names": [
+        "rock",
+        "rocks",
+        "mossy rock"
+      ]
+    },
+    {
+      "name": "Wild plants and crops",
+      "paths": [
+        "wild/*"
+      ],
+      "names": [
+        "kale",
+        "pumpkin",
+        "tomato",
+        "sunflower",
+        "lavender",
+        "reeds",
+        "fern",
+        "tussock",
+        "flower",
+        "facade vines",
+        "garden gone wild",
+        "roof planting",
+        "log",
+        "mossy log",
+        "stump"
+      ]
+    },
+    {
+      "name": "Walls, hedges and gates",
+      "paths": [
+        "boundaries/*",
+        "groups/fence post"
+      ],
+      "names": [
+        "garden wall",
+        "field wall",
+        "garden retaining wall",
+        "hedge*",
+        "gate",
+        "field gate",
+        "fence*"
+      ]
+    },
+    {
+      "name": "Water features",
+      "paths": [
+        "water/*"
+      ],
+      "names": [
+        "jetty",
+        "waterfall",
+        "island",
+        "marsh boardwalk",
+        "moored boats",
+        "shore pebbles",
+        "rowboat",
+        "sailboat",
+        "boat hull"
+      ]
+    },
+    {
+      "name": "Props and street furniture",
+      "paths": [
+        "props/*",
+        "landmarks/landing pad"
+      ],
+      "names": [
+        "bench",
+        "bin",
+        "lamp",
+        "lamp post",
+        "planter",
+        "kiosk",
+        "cafe table",
+        "picnic table",
+        "fingerpost",
+        "canopy",
+        "water barrel",
+        "raised bed",
+        "shade sail",
+        "shop sign",
+        "roof cafe",
+        "fountain plaza"
+      ]
+    }
+  ],
+  "_aboutKinds": "kinds come first (Majeric, 2026-11-06: 'Can we actually group all trees together?'): a model goes in the category of what it is, by its name (names, fnmatch on the lower-case graph name) or its folder (paths), wherever its graph sits; in kindsSkip folders (examples, landmarks) only a kind's paths apply, not its names. Building categories then hold only buildings and their parts."
 }
