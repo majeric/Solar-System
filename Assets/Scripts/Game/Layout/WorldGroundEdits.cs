@@ -644,6 +644,15 @@ namespace Layout
 					height = Mathf.Lerp(height, pad.height, blend);
 				}
 			}
+			// (a pad planned as the game reads its cell, a farmyard, a greenhouse's bed, keeps its flat whatever another's blend did
+			// there: what stands on it is built at that level)
+			foreach (PadEdit pad in pads)
+			{
+				if (!pad.portal && pad.flat > 0 && Vector3.Distance(pad.centre, point) <= pad.flat)
+				{
+					height = pad.height;
+				}
+			}
 			// Rivers cut their channels (the lowest wins); then the nearest railway reaching the point sets its bed or side
 			float nearestRailway = float.PositiveInfinity;
 			float railwayHeight = float.NaN;

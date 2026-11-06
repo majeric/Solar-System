@@ -237,6 +237,23 @@ namespace Layout
 			return found;
 		}
 
+		/// Whether a point is on the flat of a pad planned as the game reads its cell (one with its own flat)
+		private static bool OnPlannedFlat(Vector3 point, List<PadEdit> cellPads)
+		{
+			if (cellPads == null)
+			{
+				return false;
+			}
+			foreach (PadEdit pad in cellPads)
+			{
+				if (!pad.portal && pad.flat > 0 && (pad.centre - point).sqrMagnitude <= pad.flat * pad.flat)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		/// The layout's edits on heights (multiples of the radius) at directions, in place; how many changed. Pure
 		/// arithmetic on what Load read, so it may run on a worker thread (LayoutEdges asks for the ground this way)
 		public int Edit(Vector3[] directions, float[] heights)
@@ -264,7 +281,9 @@ namespace Layout
 				float ground = (heights[i] - 1) * radius;
 				float level = benchFrames[c] != null ? WorldStreets.BenchGround(benchFrames[c], cells.Surface.ToLocal(cells.Seeds[c], point), ground, edits.Settings.SideSlope) : float.NaN;
 				float height = WorldGroundEdits.Edited(point, ground, level, float.IsNaN(level) ? 0 : 1, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
-				if (seats[c] != null)
+				// (a pad planned as the game reads its cell, a farmyard, an ancient site or a hero's, holds its flat against the way
+				// seats, made after it: its buildings stand on that level)
+				if (seats[c] != null && !OnPlannedFlat(point, pads[c]))
 				{
 					float seated = WaySeats.Apply(point, height, ground, seats[c]);
 					height = seated > height ? Mathf.Min(seated, Mathf.Max(height, WorldGroundEdits.BedLimit(point, lines[c] ?? noLines))) : seated;

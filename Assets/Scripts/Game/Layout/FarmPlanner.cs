@@ -345,7 +345,8 @@ namespace Layout
 		}
 
 		/// The yards' levels as ground edits, for LayoutGround: each flat out to its yard's edge and blended back to the ground past
-		/// that. A farmstead on a slope stands on a platform cut into the hill, the spoil taking up the fall on its low side
+		/// that. A farmstead on a slope stands on a platform cut into the hill, the spoil taking up the fall on its low side. A
+		/// greenhouse in the worked fields the same, on a level bed of its own (Majeric, 2026-11-06: "it might be the greenhouses")
 		public static List<PadEdit> YardPads(CellPack.Reader reader, ISurface surface, float padFlat)
 		{
 			List<PadEdit> pads = new List<PadEdit>();
@@ -356,16 +357,45 @@ namespace Layout
 				{
 					continue;
 				}
-				// (the farmsteads alone: a yard's place doesn't hang on its fields)
+				// (the farmsteads alone, a yard's place doesn't hang on its fields; the worked fields' whole plan for their greenhouse)
 				FarmPlan farm = new FarmPlan();
-				Farmsteads(plan, farm, RulesFor(plan.surface), HeightsFor(plan.surface), false);
+				if (plan.use == LandUse.Fields)
+				{
+					farm = Lay(plan, reader, false);
+				}
+				else
+				{
+					Farmsteads(plan, farm, RulesFor(plan.surface), HeightsFor(plan.surface), false);
+				}
+				foreach ((Vector2 centre, Vector2 along, float halfLength, float halfWidth) glass in farm.greenhouses)
+				{
+					pads.Add(GlassPad(plan, HeightsFor(plan.surface), glass, padFlat));
+				}
 				foreach (FarmYard yard in farm.yards)
 				{
-					float reach = Mathf.Min((yard.radius + 2) / padFlat, WorldStreets.FromEdge(plan.corners, yard.centre));
-					pads.Add(new PadEdit { centre = plan.ToWorld(yard.centre), radius = reach, flat = yard.radius + 1, height = yard.level });
+					// (flat out to the yard's corners, where its buildings stand, not only its sides: buildings and yard on one level)
+					float flat = Mathf.Max(yard.radius, yard.half * Mathf.Sqrt(2)) + 1;
+					float reach = Mathf.Max(flat + 1, Mathf.Min((yard.radius + 2) / padFlat, WorldStreets.FromEdge(plan.corners, yard.centre)));
+					pads.Add(new PadEdit { centre = plan.ToWorld(yard.centre), radius = reach, flat = flat, height = yard.level });
 				}
 			}
 			return pads;
+		}
+
+		/// A greenhouse's bed as a ground edit: level at the mean of the ground under its middle and corners, flat out to its corners
+		/// and blended back past them, so neither end stands in the air or in the hill
+		private static PadEdit GlassPad(CellPlan plan, WorldHeights heights, (Vector2 centre, Vector2 along, float halfLength, float halfWidth) glass, float padFlat)
+		{
+			Vector2 across = new Vector2(-glass.along.y, glass.along.x);
+			float sum = heights.HeightAt(plan.ToWorld(glass.centre));
+			for (int k = 0; k < 4; k++)
+			{
+				Vector2 corner = glass.centre + glass.along * (k < 2 ? glass.halfLength : -glass.halfLength) + across * (k % 2 == 0 ? glass.halfWidth : -glass.halfWidth);
+				sum += heights.HeightAt(plan.ToWorld(corner));
+			}
+			float flat = new Vector2(glass.halfLength, glass.halfWidth).magnitude;
+			float reach = Mathf.Max(flat + 1, Mathf.Min((flat + 2) / padFlat, WorldStreets.FromEdge(plan.corners, glass.centre)));
+			return new PadEdit { centre = plan.ToWorld(glass.centre), radius = reach, flat = flat, height = sum / 5 };
 		}
 
 		private static FarmPlan Lay(CellPlan plan, CellPack.Reader reader, bool features)
@@ -489,7 +519,7 @@ namespace Layout
 								continue;
 							}
 							float cost = Seat(plan, heights, centre, room, inward, out float level) + depth * 0.02f + Hash(plan.cell, 2, Mathf.RoundToInt(share * 100 + depth)) * 0.01f;
-							if (cost < lowest)
+							if (cost < lowest && Clear(plan, rules, centre, along, room * YardSide + HedgeOut, room * YardSide + HedgeOut))
 							{
 								lowest = cost;
 								best = new FarmYard
@@ -514,6 +544,32 @@ namespace Layout
 				}
 			}
 		}
+
+		/// Whether a rectangle (a yard's hedged square, a greenhouse's bed) is clear of everything a building keeps off, a river's
+		/// channel and banks and a railway's earthworks above all: those edit the ground after the yard or bed is levelled
+		/// (WorldGroundEdits.Edited), so one crossing it cut a gully under its buildings (Majeric, 2026-11-06: barns "floating in the
+		/// air"). Nine points let a river slip between them; this looks every few metres, closer than the narrowest claim is wide
+		private static bool Clear(CellPlan plan, ClaimRules rules, Vector2 centre, Vector2 along, float halfAlong, float halfAcross)
+		{
+			Vector2 across = new Vector2(-along.y, along.x);
+			int n = Mathf.CeilToInt(2 * halfAlong / YardLook), m = Mathf.CeilToInt(2 * halfAcross / YardLook);
+			for (int i = 0; i <= n; i++)
+			{
+				for (int j = 0; j <= m; j++)
+				{
+					Vector2 p = centre + along * (halfAlong * (2f * i / n - 1)) + across * (halfAcross * (2f * j / m - 1));
+					if (!rules.Allows(plan, p, Occupant.Building))
+					{
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+
+		/// How far apart Clear looks (m): a claim at least this wide times the square root of two (a narrow stream's channel and
+		/// its banks, 9 m) holds one of its points, at any angle
+		private const float YardLook = 4;
 
 		/// Half the Landscape Farmland's greenhouse (Field Greenhouse: a 20 by 8 m ribbed vault and the bed round it) along and across
 		/// with a metre to spare, and the room it keeps from the yard and the track (m)
@@ -614,23 +670,9 @@ namespace Layout
 			}
 		}
 
-		/// Whether a greenhouse running along a way fits at a point: its corners, its sides' middles and its own middle all on ground a
-		/// building may stand on (a river or a railway beside it reaches in from its side, not only under its middle)
-		private static bool GlassFits(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 along)
-		{
-			Vector2 across = new Vector2(-along.y, along.x);
-			for (int u = -1; u <= 1; u++)
-			{
-				for (int v = -1; v <= 1; v++)
-				{
-					if (!rules.Allows(plan, at + along * (u * GlassHalfLength) + across * (v * GlassHalfWidth), Occupant.Building))
-					{
-						return false;
-					}
-				}
-			}
-			return true;
-		}
+		/// Whether a greenhouse running along a way fits at a point: its whole bed on ground a building may stand on (a river or a
+		/// railway beside it reaches in from its side, not only under its middle)
+		private static bool GlassFits(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 along) => Clear(plan, rules, at, along, GlassHalfLength, GlassHalfWidth);
 
 		/// A hedge round each yard, a little out from it, with the gate its track leaves by: the fields meet the farmyard along it
 		private static void YardHedges(CellPlan plan, FarmPlan farm, ClaimRules rules)
