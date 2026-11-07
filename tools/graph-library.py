@@ -45,6 +45,10 @@ MODELS = os.path.join(ROOT, "docs", "journal", "models")
 MANIFOLD = os.path.join(ROOT, "Temp", "manifold-report-all.tsv")
 GRAPH_SCRIPT = "guid: 78f302366a534e1bae185fee55487c0f"
 BEGIN, END = "<!-- library:begin -->", "<!-- library:end -->"
+# The audit's filters (Majeric, 2026-11-07: "make this interactive so that I can audit the models"): verdicts kept in the
+# published page's store, see the audit script in the page
+AUDIT_FILTERS = [("", "Any verdict"), ("none", "Not audited"), ("improve", "Needs work"), ("add", "To add"), ("deprecate", "To deprecate"),
+                 ("fine", "Fine")]
 STATUSES = [("in use", "In use"), ("reference", "Reference"), ("future", "Unused, for the future"), ("deprecated", "Probably deprecated")]
 
 
@@ -181,10 +185,11 @@ def card(e, notes):
     note = f'<small class="lib-note">{html.escape(note)}</small>' if note else ""
     facts.append(f'<span class="lib-src">{html.escape(e["rel"].rpartition("/")[0])}</span>')
     # A card with a model opens the 3D viewer
-    model = (f' data-model="{html.escape(e["model"])}" data-id="{e["id"]}" data-tris="{e.get("triangles") or 0}" tabindex="0" role="button" '
+    model = (f' data-model="{html.escape(e["model"])}" tabindex="0" role="button" '
              f'aria-label="{html.escape(e["name"])}: view in 3D"') if e.get("model") else ""
     view = '<span class="lib-badge lib-3d">3D</span>' if e.get("model") else ""
-    return (f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}"{model} '
+    return (f'<figure class="lib-card" data-id="{e["id"]}" data-path="{html.escape(e["path"])}" data-tris="{e.get("triangles") or 0}" data-status="{e["status"]}" '
+            f'data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}"{model} '
             f'title="{html.escape(e["path"])}: {html.escape(e.get("why", ""))}">'
             f'{image}<figcaption>{badges}{view}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}{note}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
 
@@ -223,7 +228,11 @@ def write_page(manifest):
             n = sum(1 for e in entries if e["_group"] == v and e["category"] == c)
             if n:
                 out.append(f'<button type="button" data-view="{v}" data-cat="{html.escape(c)}">{html.escape(c)} <span>{n}</span></button>')
-    out.append("</div></div>")
+    out.append("</div>")
+    out.append('<div class="lib-cats lib-audits" role="group" aria-label="Audit" hidden>'
+               + "".join(f'<button type="button"{" class=\"on\"" if key == "" else ""} data-audit="{key}">{label} <span></span></button>'
+                         for key, label in AUDIT_FILTERS)
+               + '<small class="lib-audit-progress"></small></div></div>')
     if groups.get("referenceIntro"):
         out.append(f'<p class="lib-intro" data-view="reference">{html.escape(groups["referenceIntro"])}</p>')
     for v, _ in views:

@@ -224,6 +224,9 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
   page holds 511 files) and their total under about 20 MB; the run prints it.
   Artifacts refuse .glb: `--page-only --artifact <folder>` writes the page, thumbnails and bundles as embedded
   `.gltf.json` (about 26 MB) into a folder ready to publish.
+  The published page's audit (2026-11-07) keeps Majeric's verdicts in its `db` at `audit/<entry id>`
+  ({verdict: fine|improve|add|deprecate|delete, note, path, updated, by}); publish with
+  `capabilities: {db: {rules: [{path: "audit", read: "view", write: "admin"}]}, user: {}}` and read them with ArtifactData.
 - **Where graphs live** (since 2026-11-06): folders by what a model is (Trees, Bushes, Wild Plants and Crops, Rocks, Props,
   Boundaries, Water, Buildings/<province, Shared, Farm, Civic, Industry>, Kit Parts, Towers, Bridges, Join Tiles and Paths,
   Rail, Landmarks, Ruins). Whole places and references (the Landscape scene, the examples, demos such as Rail
