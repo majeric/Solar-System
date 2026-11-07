@@ -27,6 +27,12 @@ import sys
 import struct
 import time
 
+# The use scan walks sets of names, whose order changes with Python's hash seed: a fixed seed gives the same reasons ("named
+# in", "used inside") every run, so the manifest only changes when the graphs do
+if os.environ.get("PYTHONHASHSEED") != "0":
+    os.environ["PYTHONHASHSEED"] = "0"
+    sys.exit(subprocess.run([sys.executable] + sys.argv).returncode)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GRAPHS = os.path.join(ROOT, "Assets", "GeometryNodes")
 RULES = os.path.join(ROOT, "tools", "graph-library-rules.json")
@@ -413,7 +419,7 @@ def in_use(rules, reference):
     queue = list(found)
     while queue:
         path = queue.pop()
-        for g in guids_in(path):
+        for g in sorted(guids_in(path)):
             inner = by_guid.get(g)
             if inner and inner != path and inner not in found:
                 found[inner] = "used inside " + os.path.relpath(path, GRAPHS).replace("\\", "/")[:-len(".asset")]
@@ -600,6 +606,41 @@ def bundle(entries, rules):
     return sum(os.path.getsize(os.path.join(MODELS, n)) for n in written), len(written)
 
 
+def export_artifact(folder):
+    """The page ready to publish as a claude.ai artifact, which serves no .glb: the page, its stylesheet and script, the
+    thumbnails, and each bundle as glTF JSON with its buffer embedded (models/<name>.gltf.json), the page pointed at those"""
+    import base64
+    import shutil
+    folder = os.path.abspath(folder)
+    for sub in ("models", os.path.join("img", "graph-library")):
+        os.makedirs(os.path.join(folder, sub), exist_ok=True)
+    journal = os.path.dirname(PAGE)
+    page = open(PAGE, encoding="utf-8").read()
+    page = re.sub(r'data-model="models/([^"]+)\.glb"', r'data-model="models/\1.gltf.json"', page)
+    open(os.path.join(folder, "graph-library.html"), "w", encoding="utf-8", newline="\n").write(page)
+    for name in ("journal.css", "journal.js"):
+        shutil.copyfile(os.path.join(journal, name), os.path.join(folder, name))
+    for name in os.listdir(THUMBS):
+        if name.endswith(".jpg"):
+            shutil.copyfile(os.path.join(THUMBS, name), os.path.join(folder, "img", "graph-library", name))
+    total = 0
+    for name in sorted(os.listdir(MODELS)):
+        if not name.endswith(".glb"):
+            continue
+        data = open(os.path.join(MODELS, name), "rb").read()
+        size, = struct.unpack_from("<I", data, 12)
+        gltf = json.loads(data[20:20 + size])
+        at = 20 + size
+        length, = struct.unpack_from("<I", data, at)
+        gltf["buffers"][0]["uri"] = "data:application/octet-stream;base64," + base64.b64encode(data[at + 8:at + 8 + length]).decode()
+        out = os.path.join(folder, "models", name[:-4] + ".gltf.json")
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(gltf, f, separators=(",", ":"))
+        total += os.path.getsize(out)
+    files = sum(len(fs) for _, _, fs in os.walk(folder))
+    print(f"artifact: {folder}, {files} files, models {total / 1e6:.1f} MB as glTF JSON")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Render the graph library and rebuild its journal page")
     parser.add_argument("--all", action="store_true", help="render every entry, not only changed ones")
@@ -607,6 +648,8 @@ def main():
     parser.add_argument("--batch", type=int, default=40, help="most graphs per locked batch")
     parser.add_argument("--seconds", type=float, default=90, help="expected seconds of rendering per locked batch (from last run's times)")
     parser.add_argument("--render-batch", type=float, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--artifact", metavar="FOLDER", help="also write the page ready to publish as a claude.ai artifact into FOLDER "
+                                                             "(bundles as .gltf.json, which artifacts serve; .glb they refuse)")
     args = parser.parse_args()
     if args.render_batch:
         render_batch(args.render_batch)
@@ -744,6 +787,8 @@ def main():
         print("Uncategorised (add patterns to tools/graph-library-rules.json):")
         for rel in loose:
             print("  " + rel)
+    if args.artifact:
+        export_artifact(args.artifact)
     failed = [e["rel"] for e in entries if e.get("error")]
     if failed:
         print(f"{len(failed)} graphs failed to build: " + ", ".join(failed[:12]))

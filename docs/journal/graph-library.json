@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-06 17:27",
+ "updated": "2026-11-06 17:33",
  "entries": [
   {
    "rel": "Boundaries/Field Gate",
@@ -7854,7 +7854,7 @@
    "model": "models/landmarks-and-heroes.glb",
    "renderSeconds": 0.01,
    "status": "in use",
-   "why": "named in Heroes.cs (\"Harbour Light\")",
+   "why": "named in Heroes.cs",
    "place": false
   },
   {
@@ -9247,7 +9247,7 @@
    "model": "models/props-and-street-furniture.glb",
    "renderSeconds": 0.004,
    "status": "in use",
-   "why": "named in LayoutEdges.cs",
+   "why": "named in LayoutEdges.cs (\"Bench\")",
    "place": false
   },
   {
@@ -9954,7 +9954,7 @@
    "model": "models/rail.glb",
    "renderSeconds": 0.001,
    "status": "in use",
-   "why": "named in LayoutEdges.RiverCrossings.cs",
+   "why": "named in LayoutEdges.RiverCrossings.cs (\"Rail Block Dark\")",
    "place": false
   },
   {
@@ -10041,7 +10041,7 @@
    "model": "models/rail.glb",
    "renderSeconds": 0.019,
    "status": "in use",
-   "why": "named in LayoutEdges.cs",
+   "why": "named in LayoutEdges.cs (\"Rail Hill Portal\")",
    "place": false
   },
   {
@@ -10128,7 +10128,7 @@
    "model": "models/rail.glb",
    "renderSeconds": 0.002,
    "status": "in use",
-   "why": "named in LayoutEdges.cs",
+   "why": "named in LayoutEdges.cs (\"Rail Pier\")",
    "place": false
   },
   {
@@ -10157,7 +10157,7 @@
    "model": "models/rail.glb",
    "renderSeconds": 0.001,
    "status": "in use",
-   "why": "named in LayoutEdges.cs",
+   "why": "named in LayoutEdges.cs (\"Rail Pier Head\")",
    "place": false
   },
   {
@@ -10244,7 +10244,7 @@
    "model": "models/rail.glb",
    "renderSeconds": 0.002,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Rail Tall Pier\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -12155,7 +12155,7 @@
    "model": "models/trees.glb",
    "renderSeconds": 0.003,
    "status": "in use",
-   "why": "used inside Trees/Parts/Leaf Clusters",
+   "why": "used inside Trees/Palm",
    "place": false
   },
   {
@@ -12201,7 +12201,7 @@
    "modelSkipped": "no geometry",
    "renderSeconds": 0.001,
    "status": "in use",
-   "why": "used inside Trees/Jacaranda",
+   "why": "used inside Trees/Umbrella Pine",
    "place": false
   },
   {
@@ -12309,7 +12309,7 @@
    "modelSkipped": "no geometry",
    "renderSeconds": 0,
    "status": "in use",
-   "why": "used inside Trees/Spruce",
+   "why": "used inside Trees/Palm",
    "place": false
   },
   {
