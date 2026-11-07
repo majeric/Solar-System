@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import struct
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +34,8 @@ MANIFEST = os.path.join(ROOT, "docs", "journal", "graph-library.json")
 PAGE = os.path.join(ROOT, "docs", "journal", "graph-library.html")
 THUMBS = os.path.join(ROOT, "docs", "journal", "img", "graph-library")
 WORK = os.path.join(ROOT, "Temp", "graph-library")
+MESHES = os.path.join(WORK, "mesh")
+MODELS = os.path.join(ROOT, "docs", "journal", "models")
 MANIFOLD = os.path.join(ROOT, "Temp", "manifold-report-all.tsv")
 GRAPH_SCRIPT = "guid: 78f302366a534e1bae185fee55487c0f"
 BEGIN, END = "<!-- library:begin -->", "<!-- library:end -->"
@@ -171,9 +174,13 @@ def card(e, notes):
     note = notes.get(e["rel"].lower())
     note = f'<small class="lib-note">{html.escape(note)}</small>' if note else ""
     facts.append(f'<span class="lib-src">{html.escape(e["rel"].rpartition("/")[0])}</span>')
-    return (f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" '
+    # A card with a model opens the 3D viewer
+    model = (f' data-model="{html.escape(e["model"])}" data-id="{e["id"]}" data-tris="{e.get("triangles") or 0}" tabindex="0" role="button" '
+             f'aria-label="{html.escape(e["name"])}: view in 3D"') if e.get("model") else ""
+    view = '<span class="lib-badge lib-3d">3D</span>' if e.get("model") else ""
+    return (f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}"{model} '
             f'title="{html.escape(e["path"])}: {html.escape(e.get("why", ""))}">'
-            f'{image}<figcaption>{badges}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}{note}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
+            f'{image}<figcaption>{badges}{view}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}{note}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
 
 
 def write_page(manifest):
@@ -458,6 +465,141 @@ def assign_status(entries, rules):
             e["why"] = "not placed; kept for later"
 
 
+def read_mesh(path):
+    """A model the editor exported (GraphLibrary.Export): positions (n, 3) float32, colours (n, 4) uint8, triangles (m, 3)"""
+    import numpy as np
+    data = open(path, "rb").read()
+    if data[:4] != b"GLM1":
+        raise ValueError(f"{path} is not a GLM1 mesh")
+    n, i = struct.unpack_from("<ii", data, 4)
+    at = 12
+    positions = np.frombuffer(data, "<f4", n * 3, at).reshape(n, 3)
+    at += n * 12
+    colours = np.frombuffer(data, "u1", n * 4, at).reshape(n, 4)
+    at += n * 4
+    triangles = np.frombuffer(data, "<i4", i, at).reshape(-1, 3)
+    return positions, colours, triangles
+
+
+def quantise(positions, colours, triangles):
+    """Positions as 16-bit integers across the model's bounds (KHR_mesh_quantization; the node's translation and scale undo
+    it), then vertices with the same place and colour welded: the viewer shades flat from the faces, so no normals are kept"""
+    import numpy as np
+    # A few graphs leave vertices that aren't numbers (the rail's glass): they and their triangles are left out
+    finite = np.isfinite(positions).all(1)
+    if not finite.all():
+        triangles = triangles[finite[triangles].all(1)]
+        positions = np.where(finite[:, None], positions, 0)
+    lo, hi = positions[finite].min(0), positions[finite].max(0)
+    centre = (lo + hi) / 2
+    half = np.maximum((hi - lo) / 2, 1e-4)
+    q = np.round((positions - centre) / half * 32767).astype(np.int32)
+    keys = np.concatenate([q, colours.astype(np.int32)], 1)
+    unique, inverse = np.unique(keys, axis=0, return_inverse=True)
+    tris = inverse.reshape(-1)[triangles]
+    tris = tris[(tris[:, 0] != tris[:, 1]) & (tris[:, 1] != tris[:, 2]) & (tris[:, 0] != tris[:, 2])]
+    return unique[:, :3].astype(np.int16), unique[:, 3:].astype(np.uint8), tris, centre, half
+
+
+def write_glb(path, models):
+    """One glTF binary holding several models, a node each named by its entry's id, colours in vertex colours (sRGB values,
+    as the game's gamma colour space uses them)"""
+    import numpy as np
+    blob = bytearray()
+    views, accessors, meshes, nodes = [], [], [], []
+
+    def view(data, target, stride=None):
+        while len(blob) % 4:
+            blob.append(0)
+        v = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target}
+        if stride:
+            v["byteStride"] = stride
+        blob.extend(data)
+        views.append(v)
+        return len(views) - 1
+
+    for name, (q, colours, tris, centre, half) in models:
+        padded = np.zeros((len(q), 4), np.int16)
+        padded[:, :3] = q
+        position = len(accessors)
+        accessors.append({"bufferView": view(padded.tobytes(), 34962, 8), "componentType": 5122, "normalized": True, "count": len(q), "type": "VEC3",
+                          "min": q.min(0).tolist(), "max": q.max(0).tolist()})
+        colour = len(accessors)
+        accessors.append({"bufferView": view(colours.tobytes(), 34962), "componentType": 5121, "normalized": True, "count": len(q), "type": "VEC4"})
+        small = len(q) < 65536
+        index = len(accessors)
+        accessors.append({"bufferView": view(tris.astype(np.uint16 if small else np.uint32).tobytes(), 34963),
+                          "componentType": 5123 if small else 5125, "count": tris.size, "type": "SCALAR"})
+        meshes.append({"name": name, "primitives": [{"attributes": {"POSITION": position, "COLOR_0": colour}, "indices": index, "material": 0}]})
+        nodes.append({"name": name, "mesh": len(meshes) - 1, "translation": [round(float(x), 5) for x in centre],
+                      "scale": [round(float(x), 6) for x in half]})
+    while len(blob) % 4:
+        blob.append(0)
+    gltf = {"asset": {"version": "2.0", "generator": "tools/graph-library.py", "extras": {"colours": "sRGB, as the game's gamma colour space uses them"}},
+            "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"],
+            "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes,
+            "materials": [{"name": "Vertex colours", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 1}, "doubleSided": True}],
+            "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    text = json.dumps(gltf, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(text) + 8 + len(blob)))
+        f.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
+        f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
+
+
+def bundle(entries, rules):
+    """The 3D viewer's models: every entry exported at level 0 and small enough, bundled per category into a few GLB files
+    (the published page may hold 511 files, and the thumbnails take most), each split when it passes bundleBytes"""
+    viewer = rules.get("viewer", {})
+    cap = viewer.get("maxTriangles", 100000)
+    limit = viewer.get("bundleBytes", 4000000)
+    os.makedirs(MODELS, exist_ok=True)
+    written = set()
+    by_category = {}
+    for e in entries:
+        e.pop("model", None)
+        e.pop("modelSkipped", None)
+        mesh = os.path.join(MESHES, e["id"] + ".bin")
+        if not e.get("image"):
+            e["modelSkipped"] = "no geometry"
+        elif (e.get("triangles") or 0) > cap:
+            e["modelSkipped"] = f"over {cap:,} triangles: thumbnail only"
+        elif not os.path.exists(mesh) or e.get("meshHash") != e["hash"]:
+            e["modelSkipped"] = "not exported"
+        else:
+            by_category.setdefault(e["category"], []).append(e)
+    for category, members in by_category.items():
+        stem = slug(category)[:40].strip("-")
+        part, models, size = 1, [], 0
+
+        def flush():
+            name = f"{stem}.glb" if part == 1 else f"{stem}-{part}.glb"
+            write_glb(os.path.join(MODELS, name), models)
+            written.add(name)
+            return name
+        pending = []
+        for e in members:
+            model = quantise(*read_mesh(os.path.join(MESHES, e["id"] + ".bin")))
+            cost = len(model[0]) * 12 + model[2].size * (2 if len(model[0]) < 65536 else 4)
+            if models and size + cost > limit:
+                name = flush()
+                for p in pending:
+                    p["model"] = "models/" + name
+                part, models, size, pending = part + 1, [], 0, []
+            models.append((e["id"], model))
+            pending.append(e)
+            size += cost
+        if models:
+            name = flush()
+            for p in pending:
+                p["model"] = "models/" + name
+    for name in os.listdir(MODELS):
+        if name.endswith(".glb") and name not in written:
+            os.remove(os.path.join(MODELS, name))
+    return sum(os.path.getsize(os.path.join(MODELS, n)) for n in written), len(written)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Render the graph library and rebuild its journal page")
     parser.add_argument("--all", action="store_true", help="render every entry, not only changed ones")
@@ -477,6 +619,8 @@ def main():
     manifold = manifold_status()
     os.makedirs(THUMBS, exist_ok=True)
     os.makedirs(WORK, exist_ok=True)
+    os.makedirs(MESHES, exist_ok=True)
+    cap = rules.get("viewer", {}).get("maxTriangles", 100000)
     todo = []
     for e in entries:
         e["path"] = os.path.relpath(e.pop("path"), ROOT).replace("\\", "/")
@@ -490,15 +634,23 @@ def main():
             moved_to = os.path.join(THUMBS, e["id"] + ".jpg")
             if os.path.exists(moved_from) and not os.path.exists(moved_to):
                 os.replace(moved_from, moved_to)
+            moved_from = os.path.join(MESHES, before["id"] + ".bin")
+            moved_to = os.path.join(MESHES, e["id"] + ".bin")
+            if os.path.exists(moved_from) and not os.path.exists(moved_to):
+                os.replace(moved_from, moved_to)
             before = dict(before, path=e["path"])
-        for k in ("triangles", "parts", "objects", "instances", "size", "input", "image", "error", "manifold"):
+        for k in ("triangles", "parts", "objects", "instances", "size", "input", "image", "error", "manifold", "meshHash", "model", "modelSkipped"):
             if k in before:
                 e[k] = before[k]
         e["renderSeconds"] = before.get("renderSeconds")
         if manifold.get(e["path"]):
             e["manifold"] = manifold[e["path"]]
         thumb = os.path.join(THUMBS, e["id"] + ".jpg")
-        if args.all or before.get("hash") != e["hash"] or (before.get("image") and not os.path.exists(thumb)) or "triangles" not in before:
+        e["_thumb"] = args.all or before.get("hash") != e["hash"] or (before.get("image") and not os.path.exists(thumb)) or "triangles" not in before
+        # The 3D viewer's mesh: wanted unless the graph is known to be too big; exported again when the graph changed
+        e["_mesh"] = (e.get("triangles") or 0) <= cap and bool(e["_thumb"] or (e.get("image") and (e.get("meshHash") != e["hash"]
+                     or not os.path.exists(os.path.join(MESHES, e["id"] + ".bin")))))
+        if e["_thumb"] or e["_mesh"]:
             todo.append(e)
 
     if not args.page_only and todo:
@@ -522,7 +674,9 @@ def main():
             done += len(batch)
             with open(os.path.join(WORK, "job.txt"), "w", encoding="utf-8") as f:
                 for e in batch:
-                    f.write(e["path"] + "\t" + os.path.join(THUMBS, e["id"] + ".jpg") + "\n")
+                    thumb = os.path.join(THUMBS, e["id"] + ".jpg") if e["_thumb"] else ""
+                    mesh = os.path.join(MESHES, e["id"] + ".bin") if e["_mesh"] else ""
+                    f.write(e["path"] + "\t" + thumb + "\t" + mesh + "\n")
             label = f"graph library {done}/{len(todo)}"
             wait = max(280.0, expected * 4 + 60)
             result = subprocess.run([sys.executable, "tools/unity.py", "--who", "graph-library", "locked", label, "--",
@@ -542,6 +696,8 @@ def main():
                         if e:
                             e.update({k: r.get(k) for k in ("triangles", "parts", "objects", "instances", "size", "input", "image", "error")})
                             e["renderSeconds"] = r.get("seconds")
+                            if r.get("mesh"):
+                                e["meshHash"] = e["hash"]
             print(f"{label}: {(result.stdout + result.stderr).strip()[-160:]}", flush=True)
             if "playing" in result.stdout + result.stderr:
                 print("stopped: the editor is playing; run again later to finish")
@@ -553,6 +709,10 @@ def main():
         if name.endswith(".jpg") and name[:-4] not in live:
             os.remove(os.path.join(THUMBS, name))
 
+    for e in entries:
+        e.pop("_thumb", None)
+        e.pop("_mesh", None)
+    models = bundle(entries, rules) if not args.page_only else None
     assign_status(entries, rules)
     manifest = {"updated": time.strftime("%Y-%m-%d %H:%M"), "entries": entries}
     with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
@@ -565,6 +725,10 @@ def main():
     size = sum(os.path.getsize(os.path.join(THUMBS, n)) for n in os.listdir(THUMBS))
     print(f"{len(entries)} entries ({sum(1 + len(e['variantPaths']) for e in entries)} graphs), {len(todo)} rendered or due, "
           f"thumbnails {size / 1e6:.1f} MB, {time.time() - started:.0f} s")
+    if models:
+        skipped = [e for e in entries if e.get("modelSkipped") and e["modelSkipped"] != "no geometry"]
+        print(f"3D models: {sum(1 for e in entries if e.get('model'))} in {models[1]} bundles, {models[0] / 1e6:.1f} MB; "
+              f"{len(skipped)} without (besides those with no geometry): " + ", ".join(f"{e['rel']} ({e['modelSkipped']})" for e in skipped))
     for c, n in sorted(counts.items(), key=lambda kv: -kv[1]):
         print(f"  {n:4} {c}")
     statuses = {}

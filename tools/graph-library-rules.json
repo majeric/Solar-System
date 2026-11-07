@@ -321,5 +321,10 @@
     "models": "Game models",
     "reference": "Places and references",
     "referenceIntro": "The Landscape scene is Majeric's visual target, the look the game's builder is made to match; the examples are demos of the node system. Neither is placed by the game: these are whole places and references, kept apart from the game's models."
+  },
+  "viewer": {
+    "_about": "The page's 3D viewer (Majeric, 2026-11-07: 'select the model in question and it loads it into a 3D web interface'): each entry's level-0 model, bundled per category into docs/journal/models/*.glb, a bundle split when it passes bundleBytes. Graphs over maxTriangles (the Landscape scene's whole places) show their thumbnail only",
+    "maxTriangles": 100000,
+    "bundleBytes": 4000000
   }
 }

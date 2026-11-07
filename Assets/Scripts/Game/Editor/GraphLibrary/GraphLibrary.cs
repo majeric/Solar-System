@@ -37,7 +37,7 @@ public static class GraphLibrary
 	/// Where the camera looks from: three-quarters, from the front left and above
 	private static readonly Vector3 ViewFrom = new Vector3(-1f, 0.8f, -1f).normalized;
 
-	private static List<(string Graph, string Thumb)> jobs;
+	private static List<(string Graph, string Thumb, string Mesh)> jobs;
 	private static int next;
 	private static PreviewRenderUtility rig;
 	private static Mesh ground;
@@ -60,13 +60,14 @@ public static class GraphLibrary
 	/// Called by the driver: renders the graphs the job file lists, a few each frame
 	public static string Start()
 	{
-		jobs = new List<(string, string)>();
+		// Each line: the graph, its thumbnail (empty: none wanted) and, optionally, where its mesh goes for the page's 3D viewer
+		jobs = new List<(string, string, string)>();
 		foreach (string line in File.ReadAllLines(JobPath))
 		{
 			string[] parts = line.Split('\t');
-			if (parts.Length == 2)
+			if (parts.Length >= 2)
 			{
-				jobs.Add((parts[0], parts[1]));
+				jobs.Add((parts[0], parts[1], parts.Length > 2 ? parts[2] : ""));
 			}
 		}
 
@@ -90,8 +91,8 @@ public static class GraphLibrary
 		StringBuilder records = new StringBuilder();
 		while (next < jobs.Count && frame.Elapsed.TotalSeconds < FrameBudget)
 		{
-			(string graph, string thumb) = jobs[next++];
-			records.Append(RenderOne(graph, thumb)).Append('\n');
+			(string graph, string thumb, string mesh) = jobs[next++];
+			records.Append(RenderOne(graph, thumb, mesh)).Append('\n');
 		}
 
 		File.AppendAllText(RecordsPath, records.ToString());
@@ -115,7 +116,7 @@ public static class GraphLibrary
 		File.WriteAllText(ProgressPath, state);
 	}
 
-	private static string RenderOne(string path, string thumb)
+	private static string RenderOne(string path, string thumb, string meshPath)
 	{
 		Stopwatch watch = Stopwatch.StartNew();
 		List<Mesh> made = new List<Mesh>();
@@ -188,12 +189,14 @@ public static class GraphLibrary
 				}
 			}
 
-			if (any && triangles > 0)
+			if (any && triangles > 0 && !string.IsNullOrEmpty(thumb))
 			{
 				Render(draws, bounds, thumb);
 			}
 
-			string counts = $"\"triangles\": {triangles}, \"parts\": {output.Parts.Count}, \"objects\": {output.Objects.Count}, \"instances\": {output.Instances.Count}";
+			bool exported = any && triangles > 0 && !string.IsNullOrEmpty(meshPath) && Export(draws, meshPath);
+			string counts = $"\"triangles\": {triangles}, \"parts\": {output.Parts.Count}, \"objects\": {output.Objects.Count}, \"instances\": {output.Instances.Count}, " +
+			                $"\"mesh\": {(exported ? "true" : "false")}";
 			string size = any ? $"[{Number(bounds.size.x)}, {Number(bounds.size.y)}, {Number(bounds.size.z)}]" : "null";
 			return $"{{\"path\": {Quote(path)}, {counts}, \"size\": {size}, \"input\": {Quote(given)}, \"image\": {(any && triangles > 0 ? "true" : "false")}, " +
 			       $"\"seconds\": {Number(watch.Elapsed.TotalSeconds)}, \"error\": null}}";
@@ -295,6 +298,81 @@ public static class GraphLibrary
 		File.WriteAllBytes(thumb, small.EncodeToJPG(JpegQuality));
 		Object.DestroyImmediate(full);
 		Object.DestroyImmediate(small);
+	}
+
+	/// The level-0 model as one triangle list for the page's 3D viewer: every part and instance in place, coloured by its vertex
+	/// colours (the Landscape materials have no colour of their own), mirrored instances turned back the right way out. Written
+	/// raw, as tools/graph-library.py reads it: "GLM1", the vertex and index counts (int32), then positions (float32 x, y, z),
+	/// colours (bytes r, g, b, a) and indices (int32). The driver welds, quantises and bundles them into glTF
+	private static bool Export(List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws, string meshPath)
+	{
+		List<Vector3> positions = new List<Vector3>();
+		List<Color32> colours = new List<Color32>();
+		List<int> indices = new List<int>();
+		Color32 plain = new Color32(200, 200, 196, 255);
+		List<Vector3> vertices = new List<Vector3>();
+		List<Color32> tints = new List<Color32>();
+		List<int> sub = new List<int>();
+		foreach ((Mesh mesh, Matrix4x4 matrix, int _) in draws)
+		{
+			mesh.GetVertices(vertices);
+			mesh.GetColors(tints);
+			int start = positions.Count;
+			for (int i = 0; i < vertices.Count; i++)
+			{
+				positions.Add(matrix.MultiplyPoint3x4(vertices[i]));
+				colours.Add(tints.Count == vertices.Count ? tints[i] : plain);
+			}
+
+			bool mirrored = matrix.determinant < 0;
+			for (int s = 0; s < mesh.subMeshCount; s++)
+			{
+				if (mesh.GetTopology(s) != MeshTopology.Triangles)
+				{
+					continue;
+				}
+
+				mesh.GetIndices(sub, s);
+				for (int i = 0; i + 2 < sub.Count; i += 3)
+				{
+					indices.Add(start + sub[i]);
+					indices.Add(start + sub[mirrored ? i + 2 : i + 1]);
+					indices.Add(start + sub[mirrored ? i + 1 : i + 2]);
+				}
+			}
+		}
+
+		if (indices.Count == 0)
+		{
+			return false;
+		}
+
+		Directory.CreateDirectory(Path.GetDirectoryName(meshPath)!);
+		using BinaryWriter writer = new BinaryWriter(File.Create(meshPath));
+		writer.Write(Encoding.ASCII.GetBytes("GLM1"));
+		writer.Write(positions.Count);
+		writer.Write(indices.Count);
+		foreach (Vector3 p in positions)
+		{
+			writer.Write(p.x);
+			writer.Write(p.y);
+			writer.Write(p.z);
+		}
+
+		foreach (Color32 c in colours)
+		{
+			writer.Write(c.r);
+			writer.Write(c.g);
+			writer.Write(c.b);
+			writer.Write(c.a);
+		}
+
+		foreach (int index in indices)
+		{
+			writer.Write(index);
+		}
+
+		return true;
 	}
 
 	/// The Landscape scene's three materials by slot, as LandscapeBuilder gives its graphs: structure (vertex colours, glass),

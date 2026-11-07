@@ -217,6 +217,11 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
 - **Manifold:** solid graphs (buildings, bridges, kit parts) must build closed, manifold meshes (CLAUDE.md, Majeric
   2026-11-06). `python tools/manifold-report.py [graphs or folders]` runs `GeometryNodes.Editor.ManifoldCheck` under the
   editor lock and writes a report; `--no-plants` leaves trees and plants, which are exempt, out.
+- **The library's 3D viewer** (2026-11-07): `tools/graph-library.py` also exports each entry's level-0 model (GraphLibrary.Export, raw in
+  `Temp/graph-library/mesh`), welds and quantises it (KHR_mesh_quantization, no normals: the viewer shades flat) and bundles
+  them per category into `docs/journal/models/*.glb` (split at `viewer.bundleBytes`; over `viewer.maxTriangles` thumbnail only).
+  The page loads three.js 0.160.0 from jsdelivr and a bundle only when a card is opened. Keep the bundles few (the published
+  page holds 511 files) and their total under about 20 MB; the run prints it.
 - **Where graphs live** (since 2026-11-06): folders by what a model is (Trees, Bushes, Wild Plants and Crops, Rocks, Props,
   Boundaries, Water, Buildings/<province, Shared, Farm, Civic, Industry>, Kit Parts, Towers, Bridges, Join Tiles and Paths,
   Rail, Landmarks, Ruins). Whole places and references (the Landscape scene, the examples, demos such as Rail
