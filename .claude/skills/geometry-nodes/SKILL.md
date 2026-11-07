@@ -219,7 +219,9 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
   editor lock and writes a report; `--no-plants` leaves trees and plants, which are exempt, out.
 - **Where graphs live** (since 2026-11-06): folders by what a model is (Trees, Bushes, Wild Plants and Crops, Rocks, Props,
   Boundaries, Water, Buildings/<province, Shared, Farm, Civic, Industry>, Kit Parts, Towers, Bridges, Join Tiles and Paths,
-  Rail, Landmarks, Ruins; Landscape and Examples as they were). Older code names graphs by their old folders
+  Rail, Landmarks, Ruins). Whole places and references (the Landscape scene, the examples, demos such as Rail
+  Demo) go in Landscape or Examples, never among the models (Majeric, 2026-11-07); the one exception is the Tile Yard, which
+  the game places, so it stays in Join Tiles and Paths. Older code names graphs by their old folders
   ("World/Rail/..."); `GeometryNodes.GraphFolders.Resolve` maps those to the new places, and every load
   (`GameAssets.Load`) and builder save (`CreateGraphAt`) goes through it. Name new graphs by their real path. To move
   graphs again: add the mapping to `GraphFolders`, list the files in `Temp/graph-move/moves.tsv` and run

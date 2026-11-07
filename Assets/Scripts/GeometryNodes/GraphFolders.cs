@@ -95,6 +95,8 @@ namespace GeometryNodes
 			{ "Wild/Mossy Rock", "Rocks" },
 			{ "Wild/Rock", "Rocks" },
 			{ "World/Industry/Sheepfold", "Buildings/Farm" },
+			// A demo of the rail kit, not placed: kept with the examples, apart from the game's models (2026-11-07)
+			{ "World/Rail/Rail Demo", "Examples" },
 			{ "World/Town Kit/Court Tree", "Trees" },
 			{ "World/Town Kit/Shrub Round", "Bushes" },
 			{ "World/Town Kit/Shrub Tall", "Bushes" },

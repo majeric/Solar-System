@@ -154,6 +154,28 @@ def render_batch(timeout):
         time.sleep(1)
 
 
+def card(e, notes):
+    image = f'<img src="img/graph-library/{e["id"]}.jpg" alt="{html.escape(e["name"])}, rendered from its graph" loading="lazy" width="256" height="256">' \
+        if e.get("image") else '<div class="lib-none">no geometry</div>'
+    facts = []
+    if e.get("triangles"):
+        facts.append(f'{e["triangles"]:,} tris')
+    if e.get("manifold") in ("yes", "no"):
+        facts.append(f'<b class="lib-{"ok" if e["manifold"] == "yes" else "bad"}">{"manifold" if e["manifold"] == "yes" else "not manifold"}</b>')
+    if e.get("error"):
+        facts.append('<b class="lib-bad">error</b>')
+    variants = f'<small>{len(e["variants"])} variants: {html.escape(", ".join(e["variants"]))}</small>' if e["variants"] else ""
+    label = dict(STATUSES)[e["status"]]
+    badges = f'<span class="lib-badge lib-st-{e["status"].replace(" ", "-")}">{label}</span>' + ('<span class="lib-badge lib-place">Place</span>' if e["place"] else "")
+    replaced = f'<small>Superseded by {html.escape(e["supersededBy"])}</small>' if e.get("supersededBy") else ""
+    note = notes.get(e["rel"].lower())
+    note = f'<small class="lib-note">{html.escape(note)}</small>' if note else ""
+    facts.append(f'<span class="lib-src">{html.escape(e["rel"].rpartition("/")[0])}</span>')
+    return (f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" '
+            f'title="{html.escape(e["path"])}: {html.escape(e.get("why", ""))}">'
+            f'{image}<figcaption>{badges}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}{note}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
+
+
 def write_page(manifest):
     entries = manifest["entries"]
     rules = json.load(open(RULES, encoding="utf-8"))
@@ -161,49 +183,47 @@ def write_page(manifest):
     # Kinds after the places and examples, before the buildings
     kinds = [k["name"] for k in rules.get("kinds", [])]
     order = order[:2] + kinds + [c for c in order[2:] if c not in kinds] + ["Uncategorised"]
-    counts = {c: sum(1 for e in entries if e["category"] == c) for c in order}
+    # Two views: the game's models, and the places and references (the Landscape scene, the examples), never mixed
+    groups = rules.get("groups", {})
+    views = [("models", groups.get("models", "Game models")), ("reference", groups.get("reference", "Places and references"))]
+    notes = {k: v for k, v in rules.get("notes", {}).items() if not k.startswith("_")}
+    for e in entries:
+        e["_group"] = "reference" if e["status"] == "reference" else "models"
     graphs = sum(1 + len(e["variantPaths"]) for e in entries)
     by_status = {s: sum(1 for e in entries if e["status"] == s) for s, _ in STATUSES}
+    by_view = {v: sum(1 for e in entries if e["_group"] == v) for v, _ in views}
     places = sum(1 for e in entries if e["place"])
     out = [BEGIN, f'<p class="lib-summary">{len(entries)} entries from {graphs} graphs, rendered by <code>tools/graph-library.py</code> '
                   f'on {html.escape(manifest["updated"])}: ' + ", ".join(f"{by_status[s]} {label.lower()}" for s, label in STATUSES)
                   + f'. {places} build a whole place rather than a model.</p>',
-           '<div class="lib-controls"><input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">',
-           '<div class="lib-cats lib-statuses" role="group" aria-label="Status">'
+           '<div class="lib-controls"><div class="lib-cats lib-views" role="tablist" aria-label="Views">'
+           + "".join(f'<button type="button" role="tab"{" class=\"on\"" if v == "models" else ""} data-view="{v}">{html.escape(label)} <span>{by_view[v]}</span></button>'
+                     for v, label in views) + '</div>',
+           '<input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">',
+           '<div class="lib-cats lib-statuses" data-view="models" role="group" aria-label="Status">'
            + "".join(f'<button type="button"{" class=\"on\"" if s == "in use" else ""} data-status="{s}">{label} <span>{by_status[s]}</span></button>'
-                     for s, label in STATUSES)
-           + f'<button type="button" data-status="">Any status <span>{len(entries)}</span></button></div>',
-           '<div class="lib-cats" role="group" aria-label="Categories"><button type="button" class="on" data-cat="">All '
-           f'<span>{len(entries)}</span></button>']
-    for c in order:
-        if counts[c]:
-            out.append(f'<button type="button" data-cat="{html.escape(c)}">{html.escape(c)} <span>{counts[c]}</span></button>')
+                     for s, label in STATUSES if s != "reference")
+           + f'<button type="button" data-status="">Any status <span>{by_view["models"]}</span></button></div>',
+           '<div class="lib-cats lib-categories" role="group" aria-label="Categories"><button type="button" class="on" data-cat="">All</button>']
+    for v, _ in views:
+        for c in order:
+            n = sum(1 for e in entries if e["_group"] == v and e["category"] == c)
+            if n:
+                out.append(f'<button type="button" data-view="{v}" data-cat="{html.escape(c)}">{html.escape(c)} <span>{n}</span></button>')
     out.append("</div></div>")
-    for c in order:
-        members = [e for e in entries if e["category"] == c]
-        if not members:
-            continue
-        out.append(f'<section class="lib-section" data-cat="{html.escape(c)}"><h2>{html.escape(c)} <span>{len(members)}</span></h2><div class="lib-grid">')
-        for e in members:
-            image = f'<img src="img/graph-library/{e["id"]}.jpg" alt="{html.escape(e["name"])}, rendered from its graph" loading="lazy" width="256" height="256">' \
-                if e.get("image") else '<div class="lib-none">no geometry</div>'
-            facts = []
-            if e.get("triangles"):
-                facts.append(f'{e["triangles"]:,} tris')
-            if e.get("manifold") in ("yes", "no"):
-                facts.append(f'<b class="lib-{"ok" if e["manifold"] == "yes" else "bad"}">{"manifold" if e["manifold"] == "yes" else "not manifold"}</b>')
-            if e.get("error"):
-                facts.append('<b class="lib-bad">error</b>')
-            variants = f'<small>{len(e["variants"])} variants: {html.escape(", ".join(e["variants"]))}</small>' if e["variants"] else ""
-            label = dict(STATUSES)[e["status"]]
-            badges = f'<span class="lib-badge lib-st-{e["status"].replace(" ", "-")}">{label}</span>' + ('<span class="lib-badge lib-place">Place</span>' if e["place"] else "")
-            replaced = f'<small>Superseded by {html.escape(e["supersededBy"])}</small>' if e.get("supersededBy") else ""
-            source = html.escape(e["rel"].rpartition("/")[0])
-            facts.append(f'<span class="lib-src">{source}</span>')
-            out.append(f'<figure class="lib-card" data-status="{e["status"]}" data-name="{html.escape(e["name"].lower())} {html.escape(e["rel"].lower())}" '
-                       f'title="{html.escape(e["path"])}: {html.escape(e.get("why", ""))}">'
-                       f'{image}<figcaption>{badges}<strong>{html.escape(e["name"])}</strong>{variants}{replaced}<small>{" &middot; ".join(facts)}</small></figcaption></figure>')
-        out.append("</div></section>")
+    if groups.get("referenceIntro"):
+        out.append(f'<p class="lib-intro" data-view="reference">{html.escape(groups["referenceIntro"])}</p>')
+    for v, _ in views:
+        for c in order:
+            members = [e for e in entries if e["_group"] == v and e["category"] == c]
+            if not members:
+                continue
+            out.append(f'<section class="lib-section" data-view="{v}" data-cat="{html.escape(c)}"><h2>{html.escape(c)} <span>{len(members)}</span></h2><div class="lib-grid">')
+            for e in members:
+                out.append(card(e, notes))
+            out.append("</div></section>")
+    for e in entries:
+        del e["_group"]
     out.append(END)
     text = open(PAGE, encoding="utf-8").read()
     if BEGIN not in text or END not in text:

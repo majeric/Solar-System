@@ -112,8 +112,7 @@
     "_about": "reference: kept on purpose, not placed. places: whole places (a town, city, farm or landscape), by pattern or by spreading at least minSize metres across. superseded: unused entries matching patterns are probably deprecated, replaced by 'by'; an unused entry named like an in-use one elsewhere is also marked superseded by it. future: unused entries kept for later on purpose. Judgement calls (Majeric, 2026-11-06: 'take things as potentially deprecated if they aren't being used'); every 'deprecated' entry is listed for Majeric to confirm, and nothing is deleted.",
     "reference": [
       "landscape/graphs/*",
-      "examples/*",
-      "rail/rail demo"
+      "examples/*"
     ],
     "places": {
       "patterns": [
@@ -193,6 +192,7 @@
     ]
   },
   "kindsSkip": [
+    "landscape/graphs/*",
     "examples/*",
     "landmarks/*"
   ],
@@ -311,5 +311,15 @@
       ]
     }
   ],
-  "_aboutKinds": "kinds come first (Majeric, 2026-11-06: 'Can we actually group all trees together?'): a model goes in the category of what it is, by its name (names, fnmatch on the lower-case graph name) or its folder (paths), wherever its graph sits; in kindsSkip folders (examples, landmarks) only a kind's paths apply, not its names. Building categories then hold only buildings and their parts."
+  "_aboutKinds": "kinds come first (Majeric, 2026-11-06: 'Can we actually group all trees together?'): a model goes in the category of what it is, by its name (names, fnmatch on the lower-case graph name) or its folder (paths), wherever its graph sits; in kindsSkip folders (the Landscape scene, examples, landmarks) only a kind's paths apply, not its names. Building categories then hold only buildings and their parts.",
+  "notes": {
+    "_about": "A line shown on a graph's card, by its path",
+    "join tiles and paths/tile yard": "The join tiles' test yard, laid out in play by TileYard: the one whole place the game places, so it stays with the join tiles rather than with the places and references"
+  },
+  "groups": {
+    "_about": "The page's two views (Majeric, 2026-11-07: 'Make them clearly that they are seperate from the game models'): entries with reference status are Places and references, the rest Game models",
+    "models": "Game models",
+    "reference": "Places and references",
+    "referenceIntro": "The Landscape scene is Majeric's visual target, the look the game's builder is made to match; the examples are demos of the node system. Neither is placed by the game: these are whole places and references, kept apart from the game's models."
+  }
 }

@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-06 16:29",
+ "updated": "2026-11-06 17:08",
  "entries": [
   {
    "rel": "Boundaries/Field Gate",
@@ -3600,6 +3600,33 @@
    "place": false
   },
   {
+   "rel": "Examples/Rail Demo",
+   "name": "Rail Demo",
+   "variants": [],
+   "variantPaths": [],
+   "path": "Assets/GeometryNodes/Examples/Rail Demo.asset",
+   "id": "examples-rail-demo",
+   "category": "Examples",
+   "hash": "00806b81703801ea3b8baaecd6e970bd",
+   "triangles": 44688,
+   "parts": 54,
+   "objects": 0,
+   "instances": 0,
+   "size": [
+    801.583,
+    18.651,
+    57.632
+   ],
+   "input": "",
+   "image": true,
+   "error": null,
+   "manifold": "yes",
+   "renderSeconds": 0.284,
+   "status": "reference",
+   "why": "kept as a reference: Examples",
+   "place": true
+  },
+  {
    "rel": "Examples/Regions",
    "name": "Regions",
    "variants": [],
@@ -5363,8 +5390,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.034,
    "manifold": "no",
+   "renderSeconds": 0.034,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Awning\")",
    "place": false
@@ -5403,8 +5430,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "no",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Balcony\")",
    "place": false
@@ -5443,8 +5470,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Bay Band\")",
    "place": false
@@ -5483,8 +5510,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "no",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Bay Roof\")",
    "place": false
@@ -5523,8 +5550,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Bay Storey\")",
    "place": false
@@ -5563,8 +5590,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.027,
    "manifold": "no",
+   "renderSeconds": 0.027,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Column\")",
    "place": false
@@ -5603,8 +5630,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "no",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Dome\")",
    "place": false
@@ -5643,8 +5670,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.027,
    "manifold": "no",
+   "renderSeconds": 0.027,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Eave Front\")",
    "place": false
@@ -5683,8 +5710,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "no",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Eave Ring\")",
    "place": false
@@ -5723,8 +5750,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03,
    "manifold": "yes",
+   "renderSeconds": 0.03,
    "status": "in use",
    "why": "named in VillageKit.cs (\"End Band\")",
    "place": false
@@ -5763,8 +5790,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "no",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"End Roof\")",
    "place": false
@@ -5803,8 +5830,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "yes",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"End Storey\")",
    "place": false
@@ -5883,8 +5910,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Fin End Storey\")",
    "place": false
@@ -5923,8 +5950,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "yes",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Fin\")",
    "place": false
@@ -5963,8 +5990,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Fin Storey\")",
    "place": false
@@ -5990,8 +6017,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Foundation\")",
    "place": false
@@ -6017,8 +6044,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "no",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Fountain\")",
    "place": false
@@ -6097,8 +6124,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.059,
    "manifold": "yes",
+   "renderSeconds": 0.059,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Glazed Storey\")",
    "place": false
@@ -6177,8 +6204,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031,
    "manifold": "yes",
+   "renderSeconds": 0.031,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Hip Roof\")",
    "place": false
@@ -6217,8 +6244,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.031,
    "manifold": "no",
+   "renderSeconds": 0.031,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Home Front\")",
    "place": false
@@ -6257,8 +6284,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03,
    "manifold": "yes",
+   "renderSeconds": 0.03,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Ledge\")",
    "place": false
@@ -6297,8 +6324,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Lintel\")",
    "place": false
@@ -6364,8 +6391,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "no",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Pitch Roof\")",
    "place": false
@@ -6404,8 +6431,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03,
    "manifold": "yes",
+   "renderSeconds": 0.03,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Platform\")",
    "place": false
@@ -6484,8 +6511,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Round Ledge\")",
    "place": false
@@ -6524,8 +6551,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Round Roof\")",
    "place": false
@@ -6564,8 +6591,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.037,
    "manifold": "yes",
+   "renderSeconds": 0.037,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Round Storey\")",
    "place": false
@@ -6644,8 +6671,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "no",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Shop Front\")",
    "place": false
@@ -6738,8 +6765,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "yes",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Storey\")",
    "place": false
@@ -6778,8 +6805,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Terrace\")",
    "place": false
@@ -6858,8 +6885,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Tower Roof\")",
    "place": false
@@ -6898,8 +6925,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Tray\")",
    "place": false
@@ -6938,8 +6965,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "yes",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Trough\")",
    "place": false
@@ -6978,8 +7005,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.032,
    "manifold": "no",
+   "renderSeconds": 0.032,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Vault Roof\")",
    "place": false
@@ -7018,8 +7045,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03,
    "manifold": "no",
+   "renderSeconds": 0.03,
    "status": "in use",
    "why": "named in VillageKit.cs (\"Workshop Front\")",
    "place": false
@@ -7315,10 +7342,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.03,
    "manifold": "yes",
+   "renderSeconds": 0.03,
    "status": "in use",
-   "why": "named in Heroes.cs (\"Harbour Light\")",
+   "why": "named in Heroes.cs",
    "place": false
   },
   {
@@ -7651,7 +7678,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Broadleaf.asset",
    "id": "landscape-graphs-broadleaf",
-   "category": "Trees",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "c91346bd427023060cae3fa0dfeda572",
    "triangles": 260,
    "parts": 0,
@@ -7667,7 +7694,7 @@
    "error": null,
    "renderSeconds": 0.029,
    "status": "reference",
-   "why": "kept as a reference: Trees",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -7677,7 +7704,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Bush.asset",
    "id": "landscape-graphs-bush",
-   "category": "Bushes and shrubs",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "4d0ef8282a627c414528d657ac98fe80",
    "triangles": 160,
    "parts": 0,
@@ -7693,7 +7720,7 @@
    "error": null,
    "renderSeconds": 0.028,
    "status": "reference",
-   "why": "kept as a reference: Bushes and shrubs",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -7755,7 +7782,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Conifer.asset",
    "id": "landscape-graphs-conifer",
-   "category": "Trees",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "4a296d17b81e4658701c39587726f7e3",
    "triangles": 56,
    "parts": 0,
@@ -7771,7 +7798,7 @@
    "error": null,
    "renderSeconds": 0.032,
    "status": "reference",
-   "why": "kept as a reference: Trees",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -7882,7 +7909,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Flower.asset",
    "id": "landscape-graphs-flower",
-   "category": "Wild plants and crops",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "c3516a44e8ce006e04a2003b045116a7",
    "triangles": 92,
    "parts": 0,
@@ -7898,7 +7925,7 @@
    "error": null,
    "renderSeconds": 0.033,
    "status": "reference",
-   "why": "kept as a reference: Wild plants and crops",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -7934,7 +7961,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Fruit Tree.asset",
    "id": "landscape-graphs-fruit-tree",
-   "category": "Trees",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "b063a5e5d6b1341041ea83b5cabe7809",
    "triangles": 340,
    "parts": 0,
@@ -7950,7 +7977,7 @@
    "error": null,
    "renderSeconds": 0.032,
    "status": "reference",
-   "why": "kept as a reference: Trees",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -8065,7 +8092,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Log.asset",
    "id": "landscape-graphs-log",
-   "category": "Wild plants and crops",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "8e7fa4a3e80aa05e4e2e87b39f9a72db",
    "triangles": 24,
    "parts": 0,
@@ -8081,7 +8108,7 @@
    "error": null,
    "renderSeconds": 0.029,
    "status": "reference",
-   "why": "kept as a reference: Wild plants and crops",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -8221,7 +8248,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Reeds.asset",
    "id": "landscape-graphs-reeds",
-   "category": "Wild plants and crops",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "19ebfba5b9c65833e25407e92bea5189",
    "triangles": 88,
    "parts": 0,
@@ -8237,7 +8264,7 @@
    "error": null,
    "renderSeconds": 0.03,
    "status": "reference",
-   "why": "kept as a reference: Wild plants and crops",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -8247,7 +8274,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Rock.asset",
    "id": "landscape-graphs-rock",
-   "category": "Rocks",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "5ac2a2ec05fdb3c2494a6b982756ed5f",
    "triangles": 80,
    "parts": 0,
@@ -8263,7 +8290,7 @@
    "error": null,
    "renderSeconds": 0.213,
    "status": "reference",
-   "why": "kept as a reference: Rocks",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -8479,7 +8506,7 @@
    "variantPaths": [],
    "path": "Assets/GeometryNodes/Landscape/Graphs/Tuft.asset",
    "id": "landscape-graphs-tuft",
-   "category": "Bushes and shrubs",
+   "category": "The Landscape scene (Majeric's visual target)",
    "hash": "877dcc29ed3ba0f0cd54cfb66581cdd3",
    "triangles": 18,
    "parts": 0,
@@ -8495,7 +8522,7 @@
    "error": null,
    "renderSeconds": 0.029,
    "status": "reference",
-   "why": "kept as a reference: Bushes and shrubs",
+   "why": "kept as a reference: The Landscape scene (Majeric's visual target)",
    "place": false
   },
   {
@@ -8627,7 +8654,7 @@
    "error": null,
    "renderSeconds": 0.032,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Bench\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -9255,8 +9282,8 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "yes",
+   "renderSeconds": 0.028,
    "status": "in use",
    "why": "named in LayoutEdges.RiverCrossings.cs (\"Rail Block\")",
    "place": false
@@ -9282,10 +9309,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.028,
    "manifold": "yes",
+   "renderSeconds": 0.028,
    "status": "in use",
-   "why": "named in LayoutEdges.RiverCrossings.cs (\"Rail Block Dark\")",
+   "why": "named in LayoutEdges.RiverCrossings.cs",
    "place": false
   },
   {
@@ -9314,33 +9341,6 @@
    "status": "in use",
    "why": "named in LayoutEdges.cs",
    "place": false
-  },
-  {
-   "rel": "Rail/Rail Demo",
-   "name": "Rail Demo",
-   "variants": [],
-   "variantPaths": [],
-   "path": "Assets/GeometryNodes/Rail/Rail Demo.asset",
-   "id": "rail-rail-demo",
-   "category": "Rail",
-   "hash": "00806b81703801ea3b8baaecd6e970bd",
-   "triangles": 44688,
-   "parts": 54,
-   "objects": 0,
-   "instances": 0,
-   "size": [
-    801.583,
-    18.651,
-    57.632
-   ],
-   "input": "",
-   "image": true,
-   "error": null,
-   "manifold": "yes",
-   "renderSeconds": 0.284,
-   "status": "reference",
-   "why": "kept as a reference: Rail",
-   "place": true
   },
   {
    "rel": "Rail/Rail Glass Tunnel",
@@ -9393,7 +9393,7 @@
    "manifold": "yes",
    "renderSeconds": 0.037,
    "status": "in use",
-   "why": "named in LayoutEdges.cs",
+   "why": "named in LayoutEdges.cs (\"Rail Hill Portal\")",
    "place": false
   },
   {
@@ -9501,7 +9501,7 @@
    "manifold": "yes",
    "renderSeconds": 0.028,
    "status": "in use",
-   "why": "named in LayoutEdges.cs (\"Rail Pier Head\")",
+   "why": "named in LayoutEdges.cs",
    "place": false
   },
   {
@@ -10067,10 +10067,10 @@
    "input": "",
    "image": true,
    "error": null,
-   "renderSeconds": 0.029,
    "manifold": "yes",
+   "renderSeconds": 0.029,
    "status": "in use",
-   "why": "named in AncientSites.cs",
+   "why": "named in AncientSites.cs (\"Standing Stones\")",
    "place": false
   },
   {
@@ -11366,7 +11366,7 @@
    "error": null,
    "renderSeconds": 0.029,
    "status": "in use",
-   "why": "used inside Trees/Palm",
+   "why": "used inside Trees/Parts/Leaf Clusters",
    "place": false
   },
   {
@@ -11388,7 +11388,7 @@
    "error": null,
    "renderSeconds": 0.002,
    "status": "in use",
-   "why": "used inside Trees/Beech",
+   "why": "used inside Trees/Jacaranda",
    "place": false
   },
   {
@@ -11410,7 +11410,7 @@
    "error": null,
    "renderSeconds": 0.001,
    "status": "in use",
-   "why": "used inside Trees/Beech",
+   "why": "used inside Trees/Jacaranda",
    "place": false
   },
   {
@@ -11511,7 +11511,7 @@
    "error": null,
    "renderSeconds": 0,
    "status": "in use",
-   "why": "used inside Trees/Palm",
+   "why": "used inside Trees/Jacaranda",
    "place": false
   },
   {
