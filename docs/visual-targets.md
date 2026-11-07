@@ -302,7 +302,7 @@ Walk-in Train).
 **Target:** the Geometry Nodes graph ship is the one we build on (Majeric, 2026-11-03):
 `Assets/Scripts/Game/GeometryNodes/Ship/ShipGraph.cs`, built by Tools > Ship > Build Geometry Nodes ship prefab. The
 Blender model (`Assets/Graphics/Models/Ship/Ship.fbx`, Lague's ship, and the `ship-model` skill) is the older source.
-The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of Majeric's that isn't in the repo
+The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of Majeric's, `docs/visual-targets/shuttle-reference.webp` (given 2026-10-05)
 (`docs/journal/shuttle.html`).
 
 - **Cramped for four.** "The ship should feel cramped with 4 players"; iris door, tucked gangplank, a cats' shelf in
