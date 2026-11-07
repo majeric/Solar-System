@@ -48,7 +48,7 @@ BEGIN, END = "<!-- library:begin -->", "<!-- library:end -->"
 # The audit's filters (Majeric, 2026-11-07: "make this interactive so that I can audit the models"): verdicts kept in the
 # published page's store, see the audit script in the page
 AUDIT_FILTERS = [("", "Any verdict"), ("none", "Not audited"), ("improve", "Needs work"), ("add", "To add"), ("deprecate", "To deprecate"),
-                 ("fine", "Fine")]
+                 ("fine", "Fine"), ("note", "Has a note")]
 STATUSES = [("in use", "In use"), ("reference", "Reference"), ("future", "Unused, for the future"), ("deprecated", "Probably deprecated")]
 
 

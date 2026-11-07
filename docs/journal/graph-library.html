@@ -16,7 +16,7 @@
   .lib-cats button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .lib-section h2 span { color: var(--muted); font-weight: 500; font-size: 0.8em; }
   .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.8rem; }
-  .lib-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lib-card { position: relative; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .lib-card img, .lib-none { display: block; width: 100%; height: auto; aspect-ratio: 1; }
   .lib-none { display: grid; place-items: center; color: var(--muted); font-size: 0.8rem; background: var(--faint); }
   .lib-card figcaption { padding: 0.45rem 0.55rem 0.55rem; font-size: 0.8rem; line-height: 1.35; }
@@ -45,6 +45,8 @@
   .lib-panel-foot { display: flex; align-items: center; gap: 0.6rem; }
   .lib-panel-foot small { color: var(--muted); flex: 1; min-width: 0; }
   .lib-panel button:disabled, .lib-panel textarea:disabled { opacity: 0.6; cursor: default; }
+  .lib-notemark { position: absolute; top: 6px; right: 6px; display: flex; width: 26px; height: 26px; align-items: center; justify-content: center; color: var(--ink); background: var(--bg, var(--surface)); border: 1px solid var(--line); border-radius: 50%; box-shadow: var(--shadow, none); }
+  .lib-notemark svg { width: 15px; height: 15px; }
   .lib-no3d { color: var(--muted); font-style: italic; }
   .lib-3d { color: var(--accent-ink, var(--accent)); border-color: var(--accent); }
   .lib-viewer { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
@@ -168,7 +170,7 @@
 
     <h2>The library</h2>
 <!-- library:begin -->
-<p class="lib-summary">442 entries from 643 graphs, rendered by <code>tools/graph-library.py</code> on 2026-11-06 18:28: 238 in use, 81 reference, 86 unused, for the future, 37 probably deprecated. 25 build a whole place rather than a model.</p>
+<p class="lib-summary">442 entries from 643 graphs, rendered by <code>tools/graph-library.py</code> on 2026-11-06 18:40: 238 in use, 81 reference, 86 unused, for the future, 37 probably deprecated. 25 build a whole place rather than a model.</p>
 <div class="lib-controls"><div class="lib-cats lib-views" role="tablist" aria-label="Views"><button type="button" role="tab" class="on" data-view="models">Game models <span>361</span></button><button type="button" role="tab" data-view="reference">Places and references <span>81</span></button></div>
 <input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">
 <div class="lib-cats lib-statuses" data-view="models" role="group" aria-label="Status"><button type="button" class="on" data-status="in use">In use <span>238</span></button><button type="button" data-status="future">Unused, for the future <span>86</span></button><button type="button" data-status="deprecated">Probably deprecated <span>37</span></button><button type="button" data-status="">Any status <span>361</span></button></div>
@@ -194,7 +196,7 @@
 <button type="button" data-view="reference" data-cat="The Landscape scene (Majeric&#x27;s visual target)">The Landscape scene (Majeric&#x27;s visual target) <span>39</span></button>
 <button type="button" data-view="reference" data-cat="Examples">Examples <span>42</span></button>
 </div>
-<div class="lib-cats lib-audits" role="group" aria-label="Audit" hidden><button type="button" class="on" data-audit="">Any verdict <span></span></button><button type="button" data-audit="none">Not audited <span></span></button><button type="button" data-audit="improve">Needs work <span></span></button><button type="button" data-audit="add">To add <span></span></button><button type="button" data-audit="deprecate">To deprecate <span></span></button><button type="button" data-audit="fine">Fine <span></span></button><small class="lib-audit-progress"></small></div></div>
+<div class="lib-cats lib-audits" role="group" aria-label="Audit" hidden><button type="button" class="on" data-audit="">Any verdict <span></span></button><button type="button" data-audit="none">Not audited <span></span></button><button type="button" data-audit="improve">Needs work <span></span></button><button type="button" data-audit="add">To add <span></span></button><button type="button" data-audit="deprecate">To deprecate <span></span></button><button type="button" data-audit="fine">Fine <span></span></button><button type="button" data-audit="note">Has a note <span></span></button><small class="lib-audit-progress"></small></div></div>
 <p class="lib-intro" data-view="reference">The Landscape scene is Majeric&#x27;s visual target, the look the game&#x27;s builder is made to match; the examples are demos of the node system. Neither is placed by the game: these are whole places and references, kept apart from the game&#x27;s models.</p>
 <section class="lib-section" data-view="models" data-cat="Trees"><h2>Trees <span>30</span></h2><div class="lib-grid">
 <figure class="lib-card" data-id="trees-acacia" data-path="Assets/GeometryNodes/Trees/Acacia.asset" data-tris="1130" data-status="in use" data-name="acacia trees/acacia" data-model="models/trees.glb" tabindex="0" role="button" aria-label="Acacia: view in 3D" title="Assets/GeometryNodes/Trees/Acacia.asset: named in TownPlanting.cs (&quot;Acacia&quot;)"><img src="img/graph-library/trees-acacia.jpg" alt="Acacia, rendered from its graph" loading="lazy" width="256" height="256"><figcaption><span class="lib-badge lib-st-in-use">In use</span><span class="lib-badge lib-3d">3D</span><strong>Acacia</strong><small>1,130 tris &middot; <span class="lib-src">Trees</span></small></figcaption></figure>
@@ -725,7 +727,8 @@
         section.querySelectorAll(".lib-card").forEach(function (card) {
           var verdict = card.getAttribute("data-audit") || "none";
           var match = visible && (!byStatus || card.getAttribute("data-status") === byStatus)
-            && (!audit || verdict === audit || (audit === "deprecate" && verdict === "delete"))
+            && (!audit || verdict === audit || (audit === "deprecate" && verdict === "delete")
+              || (audit === "note" && card.hasAttribute("data-note")))
             && (!q || card.getAttribute("data-name").indexOf(q) >= 0);
           card.classList.toggle("lib-hidden", !match);
           if (match) { shown++; }
@@ -1015,6 +1018,22 @@
 
     function mark(c) {
       var a = audits[c.getAttribute("data-id")];
+      var text = a && typeof a.note === "string" ? a.note.trim() : "";
+      var bubble = c.querySelector(".lib-notemark");
+      if (text) {
+        c.setAttribute("data-note", "");
+        if (!bubble) {
+          bubble = document.createElement("span");
+          bubble.className = "lib-notemark";
+          bubble.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+          c.appendChild(bubble);
+        }
+        bubble.title = text;
+        bubble.setAttribute("aria-label", "Note: " + text);
+      } else {
+        c.removeAttribute("data-note");
+        if (bubble) { bubble.remove(); }
+      }
       var verdict = a && LABELS[a.verdict] ? a.verdict : "";
       if (verdict) { c.setAttribute("data-audit", verdict); } else { c.removeAttribute("data-audit"); }
       var badge = c.querySelector(".lib-audit");
@@ -1030,10 +1049,11 @@
 
     function counts() {
       var cards = document.querySelectorAll(".lib-card");
-      var n = { "": cards.length, none: 0, improve: 0, add: 0, deprecate: 0, fine: 0 };
+      var n = { "": cards.length, none: 0, improve: 0, add: 0, deprecate: 0, fine: 0, note: 0 };
       cards.forEach(function (c) {
         var v = c.getAttribute("data-audit") || "none";
         n[v === "delete" ? "deprecate" : v]++;
+        if (c.hasAttribute("data-note")) { n.note++; }
       });
       bar.querySelectorAll("button").forEach(function (b) { b.querySelector("span").textContent = n[b.getAttribute("data-audit")]; });
       progress.textContent = "Audited " + (n[""] - n.none) + " of " + n[""];
