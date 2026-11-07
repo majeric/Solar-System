@@ -31,6 +31,7 @@
   .lib-note { font-style: italic; }
   .lib-card[data-model] { cursor: pointer; }
   .lib-card[data-model]:hover, .lib-card[data-model]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .lib-no3d { color: var(--muted); font-style: italic; }
   .lib-3d { color: var(--accent-ink, var(--accent)); border-color: var(--accent); }
   .lib-viewer { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
   .lib-viewer[hidden] { display: none; }
@@ -149,7 +150,7 @@
 
     <h2>The library</h2>
 <!-- library:begin -->
-<p class="lib-summary">442 entries from 643 graphs, rendered by <code>tools/graph-library.py</code> on 2026-11-06 17:38: 238 in use, 81 reference, 86 unused, for the future, 37 probably deprecated. 25 build a whole place rather than a model.</p>
+<p class="lib-summary">442 entries from 643 graphs, rendered by <code>tools/graph-library.py</code> on 2026-11-06 18:00: 238 in use, 81 reference, 86 unused, for the future, 37 probably deprecated. 25 build a whole place rather than a model.</p>
 <div class="lib-controls"><div class="lib-cats lib-views" role="tablist" aria-label="Views"><button type="button" role="tab" class="on" data-view="models">Game models <span>361</span></button><button type="button" role="tab" data-view="reference">Places and references <span>81</span></button></div>
 <input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">
 <div class="lib-cats lib-statuses" data-view="models" role="group" aria-label="Status"><button type="button" class="on" data-status="in use">In use <span>238</span></button><button type="button" data-status="future">Unused, for the future <span>86</span></button><button type="button" data-status="deprecated">Probably deprecated <span>37</span></button><button type="button" data-status="">Any status <span>361</span></button></div>
@@ -918,10 +919,21 @@
       if (shown) { shown.focus(); shown = null; }
     }
 
+    // A card's picture opens its model, not the enlarged picture journal.js gives other figures: caught on the way down,
+    // before the picture's own listener. A card with no model says so
     document.addEventListener("click", function (e) {
-      var card = e.target.closest && e.target.closest(".lib-card[data-model]");
-      if (card) { open(card); }
-    });
+      var card = e.target.closest && e.target.closest(".lib-card");
+      if (!card) { return; }
+      e.stopPropagation();
+      if (card.hasAttribute("data-model")) {
+        open(card);
+      } else if (!card.querySelector(".lib-no3d")) {
+        var note = document.createElement("small");
+        note.className = "lib-no3d";
+        note.textContent = "No 3D view for this one";
+        card.querySelector("figcaption").appendChild(note);
+      }
+    }, true);
     document.addEventListener("keydown", function (e) {
       if (!box.hidden && e.key === "Escape") { close(); return; }
       var card = e.target.closest && e.target.closest(".lib-card[data-model]");
