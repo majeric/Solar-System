@@ -149,7 +149,7 @@
 
     <h2>The library</h2>
 <!-- library:begin -->
-<p class="lib-summary">442 entries from 643 graphs, rendered by <code>tools/graph-library.py</code> on 2026-11-06 17:33: 238 in use, 81 reference, 86 unused, for the future, 37 probably deprecated. 25 build a whole place rather than a model.</p>
+<p class="lib-summary">442 entries from 643 graphs, rendered by <code>tools/graph-library.py</code> on 2026-11-06 17:38: 238 in use, 81 reference, 86 unused, for the future, 37 probably deprecated. 25 build a whole place rather than a model.</p>
 <div class="lib-controls"><div class="lib-cats lib-views" role="tablist" aria-label="Views"><button type="button" role="tab" class="on" data-view="models">Game models <span>361</span></button><button type="button" role="tab" data-view="reference">Places and references <span>81</span></button></div>
 <input type="search" id="lib-search" placeholder="Search names" aria-label="Search the library">
 <div class="lib-cats lib-statuses" data-view="models" role="group" aria-label="Status"><button type="button" class="on" data-status="in use">In use <span>238</span></button><button type="button" data-status="future">Unused, for the future <span>86</span></button><button type="button" data-status="deprecated">Probably deprecated <span>37</span></button><button type="button" data-status="">Any status <span>361</span></button></div>
@@ -844,6 +844,41 @@
       view.scene.background = new THREE.Color(colour("--faint", "#a1b0c2"));
     }
 
+    // A bundle fetched as the page's own file and parsed here, so the loader never fetches anything itself: a published
+    // artifact allows fetching only its own files, not data: URIs. A .gltf.json bundle (the artifact's copy, its buffer
+    // embedded as base64) is rebuilt as a GLB in memory first
+    function fetchBundle(url) {
+      return fetch(url).then(function (response) {
+        if (!response.ok) { throw new Error("HTTP " + response.status + " for " + url); }
+        return response.arrayBuffer();
+      }).then(function (data) {
+        if (/\.gltf\.json$/.test(url)) { data = toGlb(JSON.parse(new TextDecoder().decode(data))); }
+        return new Promise(function (resolve, reject) { view.loader.parse(data, "", resolve, reject); });
+      });
+    }
+
+    function toGlb(gltf) {
+      var uri = gltf.buffers[0].uri;
+      var text = atob(uri.slice(uri.indexOf(",") + 1));
+      delete gltf.buffers[0].uri;
+      var json = new TextEncoder().encode(JSON.stringify(gltf));
+      var jsonLength = Math.ceil(json.length / 4) * 4, binLength = Math.ceil(text.length / 4) * 4;
+      var glb = new Uint8Array(12 + 8 + jsonLength + 8 + binLength);
+      var head = new DataView(glb.buffer);
+      head.setUint32(0, 0x46546C67, true);
+      head.setUint32(4, 2, true);
+      head.setUint32(8, glb.length, true);
+      head.setUint32(12, jsonLength, true);
+      head.setUint32(16, 0x4E4F534A, true);
+      glb.fill(0x20, 20, 20 + jsonLength);
+      glb.set(json, 20);
+      var at = 20 + jsonLength;
+      head.setUint32(at, binLength, true);
+      head.setUint32(at + 4, 0x004E4942, true);
+      for (var i = 0; i < text.length; i++) { glb[at + 8 + i] = text.charCodeAt(i); }
+      return glb.buffer;
+    }
+
     function open(card) {
       var mine = ++token;
       shown = card;
@@ -857,7 +892,10 @@
       var url = card.getAttribute("data-model"), id = card.getAttribute("data-id");
       (view ? Promise.resolve(view) : setUp()).then(function () {
         resize();
-        if (!bundles[url]) { bundles[url] = view.loader.loadAsync(url); }
+        if (!bundles[url]) {
+          bundles[url] = fetchBundle(url);
+          bundles[url].catch(function () { delete bundles[url]; });
+        }
         return bundles[url];
       }).then(function (gltf) {
         if (mine !== token) { return; }
@@ -867,7 +905,9 @@
         message.textContent = "";
         if (!view.running) { view.running = true; loop(); }
       }).catch(function (e) {
-        if (mine === token) { message.textContent = "Couldn't load the model: " + e.message; }
+        // The details go to the console, shortened: an error can carry a whole bundle's text
+        console.error("Graph library viewer: " + String(e && e.message || e).slice(0, 300));
+        if (mine === token) { message.textContent = "Couldn't load this model."; }
       });
     }
 
