@@ -1351,7 +1351,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     view. Awaiting Majeric's look 2026-11-11, measured in the built game by day (Majeric: 'Yes, run it'): the walk
     2.59 to 1.26 ms at the low hold over cell 6776 (11,606 tiles), 1.36 to 0.75 ms at 150 m; the frame 10.6 to 9.6 ms.
     LayoutTiles.Legacy = true in play brings the old walk back for comparing if something looks wrong; it goes once
-    this is checked. Awaiting Majeric's look
+    this is checked. Awaiting Majeric's look 2026-11-11: in the built game's picture of the capital facing south
+    (session notes, perf-capital2/capital-look-south.png) the nearest tower has a dithered second outline beside its
+    upper part. Probably a far level or stand-in mid-dissolve from the distance rules, but the new walk isn't ruled
+    out: when looking, set LayoutTiles.Legacy = true and see whether the outline stays. Awaiting Majeric's look
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.

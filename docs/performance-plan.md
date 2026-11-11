@@ -101,12 +101,17 @@ clear ground, and the logger now gives up on a place after half a minute.
 
 | View | Frame mean (95th, worst) | Main thread | GPU | Draws | Triangles | Tiles |
 |---|---|---|---|---|---|---|
-| Street level, terraces ahead | 9.1 ms (10.0, 18) | 9.0 | 6.4 | 650 | 3.12M | 9,934 |
+| The low hold: 3 m over the elevator base's roof (it stands at cell 10047's middle), terraces ahead | 9.1 ms (10.0, 18) | 9.0 | 6.4 | 650 | 3.12M | 9,934 |
 | 150 m up, over the city | 8.4 ms (9.1, 10) | 8.2 | 6.0 | 504 | 2.91M | 9,041 |
 | Flying 12 s over the city at 60 m/s | 11.6 ms (17.6, 73) | 11.5 | 6.2 | 533 | 3.46M | |
 
 - **The towers draw in a built game**: the picture facing south shows them. That settles the doubt from the 6776 runs.
 - **Standing still, the city holds 60 fps with room**, even in a development build.
+- The low hold stood on the elevator base's roof and ramp, not in a street (landscaping: the base is a landmark of its
+  own, outside the cell plan). A true street-level view between terraces is still unmeasured.
+- In the picture facing south the nearest tower has a dithered second outline beside its upper part. Not explained: it
+  may be a far level or stand-in mid-dissolve (rendering's distance rules), and the tiles' new walk isn't ruled out
+  until it is compared with `LayoutTiles.Legacy` on.
 - **Flying, the slow frames have several owners, not one.** Of the 30 frames over 20 ms in the recording (`SlowFrames`):
 
 | What led the frame | Frames | Size |
