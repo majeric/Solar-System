@@ -517,14 +517,34 @@ namespace Layout
 				{
 					Debug.LogWarning($"Layout cell ground: the border cells couldn't be worked out on a worker: {bordering.Exception?.GetBaseException().Message}");
 				}
+				// Their colliders are baked on jobs, as a fine cell's is (baked in place, each held the main thread about 4 ms), and
+				// a cell's objects are made once its own is done
+				List<(Piece piece, JobHandle bake)> baking = new List<(Piece, JobHandle)>();
 				for (int i = 0; i < toMake.Count; i++)
 				{
 					(int b, string around) = toMake[i];
 					lastStep = $"border cell {b}";
 					using (BorderMarker.Auto())
 					{
-						newBorder[b] = MakeBorder(b, around, bordering.IsFaulted ? BorderArrays(b, wantFine) : bordering.Result[i]);
+						baking.Add(BorderMeshes(b, around, bordering.IsFaulted ? BorderArrays(b, wantFine) : bordering.Result[i]));
 					}
+					JobHandle.ScheduleBatchedJobs();
+					yield return null;
+				}
+				foreach ((Piece piece, JobHandle bake) in baking)
+				{
+					lastStep = $"border cell {piece.cell}'s collider baking";
+					while (!bake.IsCompleted)
+					{
+						yield return FrameBudget.Wait;
+					}
+					bake.Complete();
+					lastStep = $"border cell {piece.cell}'s objects";
+					using (BorderMarker.Auto())
+					{
+						MakeObjects(piece, $"Cell {piece.cell} Border Ground");
+					}
+					newBorder[piece.cell] = piece;
 					yield return null;
 				}
 			}
@@ -2216,19 +2236,19 @@ namespace Layout
 			public Bounds bounds;
 		}
 
-		/// A border cell's meshes and objects, from its arrays
-		private Piece MakeBorder(int cell, string around, BorderData arrays)
+		/// A border cell's meshes from its arrays, and its collider's bake started on a job: its objects are made when that is
+		/// done (MakeObjects), so the collider takes a mesh already baked
+		private (Piece piece, JobHandle bake) BorderMeshes(int cell, string around, BorderData arrays)
 		{
 			Piece piece = new Piece { cell = cell, fine = false, around = around };
 			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", arrays.render, RenderLayout, arrays.indices, arrays.bounds);
+			JobHandle bake = default;
 			if (near.FineColliders)
 			{
 				piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", arrays.collider, ColliderLayout, arrays.indices, arrays.bounds);
-				// (a few hundred triangles: baked in place)
-				Physics.BakeMesh(piece.colliderMesh.GetEntityId(), false);
+				bake = new BakeJob(piece.colliderMesh.GetInstanceID()).Schedule();
 			}
-			MakeObjects(piece, $"Cell {cell} Border Ground");
-			return piece;
+			return (piece, bake);
 		}
 
 		/// The render and collider objects under the generator (its unit space), off until the swap
