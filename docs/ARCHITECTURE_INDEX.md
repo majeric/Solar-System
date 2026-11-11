@@ -28,6 +28,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | Debug, test sites, editor tools | `Game/Debug`, `Game/Editor`, `tools/` | skills `unity-editor-ops`, `bug-hunting`; `docs/test-plan.md` | Live; no automated tests exist (2026-10-31) |
 | Z-fighting detector | `MeshAnalysis` (asmdef) | `docs/z-fighting-detector.md` | Live |
 | Graph folders (where graphs live) | `GeometryNodes/GraphFolders.cs`, `Game/Editor/GraphLibrary/GraphMove.cs` | the `geometry-nodes` skill, "Where graphs live" | Live 2026-11-06: graphs filed by category; old folder names in code resolve through GraphFolders |
+| Ada3D graph engine (trial, beside Geometry Nodes) | package `com.ada3d.graph` (by path, `Packages/manifest.json`), graphs in `Assets/Ada3D` | `docs/geometry-nodes/ada3d-engine-handoff.md` (a copy; the original is in Ada3D, `Unity/HELIOPAUSE_HANDOFF.md`) | Trial 2026-11-10: the package resolves and compiles here, one example graph (Turned Vase) is in; nothing in the game uses it. Unseen in a scene, on URP and in a build. Heliopause's own nodes and graphs are unchanged; their future is Majeric's to decide |
 | Graph library (thumbnails of every graph) | `tools/graph-library.py`, `tools/graph-library-rules.json`, `Game/Editor/GraphLibrary` | `docs/journal/graph-library.html`, `docs/journal/graph-library.json` | Live 2026-11-06; Tools > Geometry Nodes > Graph Library |
 | Retired code | — | — | Deleted 2026-11-05 (`8d99fd98`), with `tools/perf-survey.py`; in git before that |
 

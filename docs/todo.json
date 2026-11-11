@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-06",
+  "updated": "2026-11-10",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -3285,6 +3285,25 @@
           "project": "humble-abode",
           "date": "2026-11-05",
           "body": "City 8's squares have lamp posts (TerraceParts.LampPost, placed by CityComposer.Plaza) with plain glass lanterns: nothing lights them at night yet. Give the nearest few real point lights when it's dark, as the bores' lamps do (BoreLamps: the nearest as Lights, a stand-in further out), and only then let the lanterns glow (only real light sources). Found 2026-11-06 building city 8's civic plaza."
+        },
+        {
+          "id": "test-geometry-nodes",
+          "title": "To test: Geometry Nodes",
+          "status": "todo",
+          "project": "geometry-nodes",
+          "requestedBy": "Claude",
+          "date": "2026-11-10",
+          "body": "Things for Majeric to try in Geometry Nodes and the Ada3D graph engine.",
+          "children": [
+            {
+              "id": "test-ada3d-first-graph",
+              "title": "Ada3D graph engine: the first graph in a scene",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-10",
+              "body": "The Ada3D package (com.ada3d.graph) is in the project by path and compiles. In any scratch scene: make an empty GameObject, Add Component > Ada3D > Ada3D Graph, and give it Assets/Ada3D/Turned Vase.ada3dgraph. Look for: the vase appears without entering play; its two inputs show in the Inspector and dragging one reshapes it; how its material looks on URP (it uses URP's default Lit with a colour per slot, not Heliopause's vertex-colour material); no errors in the Console. Not checked by an agent: only the compile. Awaiting Majeric's look"
+            }
+          ]
         }
       ]
     },

@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.ada3d.graph": "file:D:/Development/AdaSuite/Ada3D/Unity/com.ada3d.graph",
     "com.adrenak.univoice": "4.12.0",
     "com.firstgeargames.fishnet": "https://github.com/FirstGearGames/FishNet.git?path=Assets/FishNet",
     "com.hfsmopus.hfsm": "https://github.com/majeric/HFSMOpus.git?path=/Packages/com.hfsmopus.hfsm",

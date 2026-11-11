@@ -2073,6 +2073,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
     stand-in further out), and only then let the lanterns glow (only real light sources). Found 2026-11-06 building
     city 8's civic plaza.
 
+- *Geometry Nodes:* **To test: Geometry Nodes** (Claude's suggestion, 2026-11-10): Things for Majeric to try in
+  Geometry Nodes and the Ada3D graph engine.
+  - **test-ada3d-first-graph. Ada3D graph engine: the first graph in a scene** [look] (Claude's suggestion,
+    2026-11-10): The Ada3D package (com.ada3d.graph) is in the project by path and compiles. In any scratch scene:
+    make an empty GameObject, Add Component > Ada3D > Ada3D Graph, and give it Assets/Ada3D/Turned Vase.ada3dgraph.
+    Look for: the vase appears without entering play; its two inputs show in the Inspector and dragging one reshapes
+    it; how its material looks on URP (it uses URP's default Lit with a colour per slot, not Heliopause's
+    vertex-colour material); no errors in the Console. Not checked by an agent: only the compile. Awaiting Majeric's
+    look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
