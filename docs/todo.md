@@ -2101,6 +2101,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Majeric's look 2026-11-10, Majeric: "Yes, flat". The Ada3D barrel is now flat shaded by the Heliopause Look
     component (a tick on it, on by default) and measures the same as the original: 240 vertices, 144 triangles, bounds
     and colours. So the two should now look alike; any difference left is worth reporting. Awaiting Majeric's look
+  - **test-ada3d-asymmetric-props. Ada3D graph engine: Shade Sail and Stair Turn, and the sail's inputs** [look]
+    (Claude's suggestion, 2026-11-10): Majeric (2026-11-10): "Yes, next prop". In Assets/Scenes/Ada3DTrial.unity,
+    behind the barrels: Shade Sail (z = 10) and Stair Turn (z = 20), each with the original on the left and Ada3D's
+    engine on the right. Measured the same as their originals in every vertex, normal and colour, and neither is
+    mirrored. To look at: that each pair reads alike from all round, and the one thing not tried: select the Ada3D
+    Shade Sail and drag its three inputs in the Inspector; the sail should reshape, stay flat shaded and keep its
+    colours. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
