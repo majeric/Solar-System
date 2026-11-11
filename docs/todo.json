@@ -5005,6 +5005,14 @@
           "project": "performance",
           "date": "2026-11-10",
           "body": "2026-11-10, M1 at city cell 6776: after a 40 s wait at 20 times speed the sun stood at -0.72, where a 600 s day should have passed in 30 s. The same happened at cell 3849 on 2026-11-03 (rendering review, 6a). Likely cause, read not measured: Maximum Allowed Timestep (0.333 s) caps how much game time one frame may run, so at 20 times speed the clock advances at most a third of a second a frame, far short of 20 times. Until fixed, day numbers at a chosen cell need a longer wait or the clock set directly. Also seen: the HUD read 'sunset in 1:22' with the sun well down."
+        },
+        {
+          "id": "bug-hud-sunrise-sunset-swapped",
+          "title": "HUD's planet box reads 'sunrise in' by day and 'sunset in' by night",
+          "status": "bug",
+          "project": "ui",
+          "date": "2026-11-11",
+          "body": "2026-11-11, built game, camera held over cell 6776 on Humble Abode (the performance runs' pictures, session notes perf-m1 and perf-m1day): in full daylight the box read 'sunrise in 2:22'; the night before, with the sun at -0.72, it read 'sunset in 1:22'. Either the two words are swapped or it is worked out for somewhere other than where the camera is held (the ship was 1.5 Mm away). Not looked into"
         }
       ]
     },

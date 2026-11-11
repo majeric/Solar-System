@@ -2957,6 +2957,16 @@ The ring habitat's garden city.
   lanes and ground edits. The ring's own bake (StripPlaces, then CutPlans) restored it. The ring's land use comes from
   StripPlaces, not WorldLandUse.Work. Bake-all should either work on the ring or refuse it before writing anything.
 
+### Menus, HUD and audio
+
+The frontend, the HUD, music and sound.
+
+- **HUD's planet box reads 'sunrise in' by day and 'sunset in' by night** [bug] (2026-11-11): 2026-11-11, built game,
+  camera held over cell 6776 on Humble Abode (the performance runs' pictures, session notes perf-m1 and perf-m1day):
+  in full daylight the box read 'sunrise in 2:22'; the night before, with the sun at -0.72, it read 'sunset in 1:22'.
+  Either the two words are swapped or it is worked out for somewhere other than where the camera is held (the ship was
+  1.5 Mm away). Not looked into
+
 ### Tools, tests and housekeeping
 
 The editor tools, the test suites, the to-do window, tidying.
