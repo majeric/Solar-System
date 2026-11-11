@@ -595,7 +595,7 @@ namespace Layout
 		}
 
 		/// Last frame's tiles and their instanced draws, for reports
-		public string TileReport => tiles == null ? "" : $"{tiles.Drawn} tiles, {tiles.DrawCalls} draws";
+		public string TileReport => tiles == null ? "" : $"{tiles.Drawn} tiles, {tiles.DrawCalls} draws, walk {LayoutTiles.WalkMs:F2} ms (the main camera, every body's tiles)";
 
 		/// The cells within reach of a direction, nearest first: those not built go in line, those built and out of reach
 		/// come down

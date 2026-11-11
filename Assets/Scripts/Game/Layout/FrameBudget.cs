@@ -75,6 +75,9 @@ namespace Layout
 			}
 		}
 
+		/// What a builder has spent in the frame last counted (ms), for reports: read before the builders' turn, it is the frame before's
+		public static double SpentBy(Builder who) => Spent[(int)who];
+
 		/// A builder starts its turn this frame (it has work to do)
 		public static void Begin(Builder who)
 		{

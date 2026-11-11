@@ -10,7 +10,9 @@ using UnityEngine;
 /// and render counters written a row a frame. Standalone: run the player with
 ///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeCell n] [-spikeOut folder]
 ///   [-spikeHeight 150] [-spikePitch 15] (where the camera holds before the fly-over: 20 and 15 for a farm yard)
-///   [-spikeSecondHeight 150] [-spikeSecondPitch 15] (a second hold after the first) [-spikeSunWant 0.4] (the sun's height to start at)
+///   [-spikeSecondHeight 150] [-spikeSecondPitch 15] (a second hold after the first) [-spikeSunWant 0.25] (start once the sun
+///   stands this high or higher) [-spikeHoldSeconds 15] [-spikeSettle 60] [-spikeNoPads] (no pictures from 150 and 25 m first)
+///   [-spikeCompare] (each hold again with the tiles' walk as it was, LayoutTiles.Legacy, as phases hold-old and hold2-old)
 ///   [-spikeSunWait 120] [-spikeFill 200] (the most it waits for the sun, which never rises at some cells in some seasons,
 ///   and for the world to settle round the camera, which the loading screen now mostly does: seconds)
 /// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
@@ -33,8 +35,11 @@ public class SpikeFlight : MonoBehaviour
 	private float _sunWait = 120, _fillWait = 200;
 	/// A second hold after the first (-1: none): metres up, degrees down
 	private float _secondHeight = -1, _secondPitch = 15;
-	/// The sun's height to start at, on its way down (not a number: 0.75 by day, -0.7 by night)
+	/// The sun's height to start at or above (not a number: on its way down through 0.75 by day, -0.7 by night)
 	private float _sunWant = float.NaN;
+	/// How long each hold records and the most the end waits for the builders (s)
+	private float _holdSeconds = 15, _settle = 60;
+	private bool _pads = true, _compare;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -110,6 +115,18 @@ public class SpikeFlight : MonoBehaviour
 		{
 			run._sunWant = float.Parse(args[i + 1]);
 		}
+		i = System.Array.IndexOf(args, "-spikeHoldSeconds");
+		if (i >= 0)
+		{
+			run._holdSeconds = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeSettle");
+		if (i >= 0)
+		{
+			run._settle = float.Parse(args[i + 1]);
+		}
+		run._pads = System.Array.IndexOf(args, "-spikeNoPads") < 0;
+		run._compare = System.Array.IndexOf(args, "-spikeCompare") >= 0;
 		i = System.Array.IndexOf(args, "-spikeOut");
 		if (i >= 0)
 		{
@@ -207,7 +224,10 @@ public class SpikeFlight : MonoBehaviour
 			Bare();
 		}
 
-		// The same sun at the same moment of the turn: on its way down through 0.75 by day, 0.55 of the way to midnight by night
+		// The same sun at the same moment of the turn: on its way down through 0.75 by day, 0.55 of the way to midnight by night.
+		// Or, with a height asked for, as soon as the sun stands that high: the clock runs well short of 20 times here (a frame
+		// may only run a third of a second of physics, Maximum Allowed Timestep), so a wait for one moment of the day can pass
+		// its limit at night, as it did at cells 3849 and 6776
 		Say("waiting for the sun");
 		Time.timeScale = 20;
 		float want = !float.IsNaN(_sunWant) ? _sunWant : _night ? -0.7f : 0.75f;
@@ -217,7 +237,7 @@ public class SpikeFlight : MonoBehaviour
 		{
 			yield return null;
 			float now = SunHere();
-			if (last >= want && now < want)
+			if (!float.IsNaN(_sunWant) ? now >= want : last >= want && now < want)
 			{
 				break;
 			}
@@ -243,36 +263,61 @@ public class SpikeFlight : MonoBehaviour
 			Lamps(_lamps);
 			yield return new WaitForSecondsRealtime(1);
 		}
-		Shot("pad-150m");
-		yield return new WaitForSecondsRealtime(1);
-		Above(25, 0, 8);
-		yield return new WaitForSecondsRealtime(2);
-		Shot("pad-25m");
-		yield return new WaitForSecondsRealtime(1);
+		if (_pads)
+		{
+			Shot("pad-150m");
+			yield return new WaitForSecondsRealtime(1);
+			Above(25, 0, 8);
+			yield return new WaitForSecondsRealtime(2);
+			Shot("pad-25m");
+			yield return new WaitForSecondsRealtime(1);
+		}
 		Above(_holdHeight, 0, _holdPitch);
 		yield return new WaitForSecondsRealtime(3);
 
 		_phase = "hold";
 		Say("holding");
-		yield return new WaitForSecondsRealtime(15);
+		yield return new WaitForSecondsRealtime(_holdSeconds);
 		_phase = "-";
 		// Written after each stretch, so a run cut short at its time limit still leaves what it had
 		Say("hold: " + Counts());
 		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
 		Shot("hold");
 		yield return new WaitForSecondsRealtime(1);
+		if (_compare)
+		{
+			Layout.LayoutTiles.Legacy = true;
+			yield return new WaitForSecondsRealtime(2);
+			_phase = "hold-old";
+			yield return new WaitForSecondsRealtime(_holdSeconds);
+			_phase = "-";
+			Say("hold-old: " + Counts());
+			Layout.LayoutTiles.Legacy = false;
+			File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
+		}
 		if (_secondHeight >= 0)
 		{
 			Above(_secondHeight, 0, _secondPitch);
 			yield return new WaitForSecondsRealtime(4);
 			_phase = "hold2";
 			Say("holding again");
-			yield return new WaitForSecondsRealtime(12);
+			yield return new WaitForSecondsRealtime(_holdSeconds);
 			_phase = "-";
 			Say("hold2: " + Counts());
 			File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
 			Shot("hold2");
 			yield return new WaitForSecondsRealtime(1);
+			if (_compare)
+			{
+				Layout.LayoutTiles.Legacy = true;
+				yield return new WaitForSecondsRealtime(2);
+				_phase = "hold2-old";
+				yield return new WaitForSecondsRealtime(_holdSeconds);
+				_phase = "-";
+				Say("hold2-old: " + Counts());
+				Layout.LayoutTiles.Legacy = false;
+				File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
+			}
 		}
 
 		_phase = "fly";
@@ -288,7 +333,7 @@ public class SpikeFlight : MonoBehaviour
 
 		Say("settling");
 		float t1 = Time.realtimeSinceStartup;
-		while (Time.realtimeSinceStartup - t1 < 60 && !Settled())
+		while (Time.realtimeSinceStartup - t1 < _settle && !Settled())
 		{
 			yield return new WaitForSecondsRealtime(0.5f);
 		}
@@ -297,7 +342,7 @@ public class SpikeFlight : MonoBehaviour
 		yield return new WaitForSecondsRealtime(1);
 
 		DumpShaders();
-		string head = "frame\tphase\tdt_ms\tcpu_main_ms\tcpu_present_wait_ms\tcpu_render_ms\tgpu_ms\tloop_ms\tdraws\tsetpass\tbatches\ttris\tshadow_casters\n";
+		string head = "frame\tphase\tdt_ms\tcpu_main_ms\tcpu_present_wait_ms\tcpu_render_ms\tgpu_ms\tloop_ms\tdraws\tsetpass\tbatches\ttris\tshadow_casters\ttiles_walk_ms\tground_ms\tedges_ms\trivers_ms\twoods_ms\tfixed_steps\n";
 		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), head + _rows);
 		int lights = 0, near = 0;
 		foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -357,7 +402,22 @@ public class SpikeFlight : MonoBehaviour
 			.Append(_setPass.Valid ? _setPass.LastValue : 0).Append('\t')
 			.Append(_batches.Valid ? _batches.LastValue : 0).Append('\t')
 			.Append(_triangles.Valid ? _triangles.LastValue : 0).Append('\t')
-			.Append(_shadowCasters.Valid ? _shadowCasters.LastValue : 0).Append('\n');
+			.Append(_shadowCasters.Valid ? _shadowCasters.LastValue : 0).Append('\t')
+			.Append(Layout.LayoutTiles.WalkMs.ToString("F3")).Append('\t')
+			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Ground).ToString("F2")).Append('\t')
+			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Edges).ToString("F2")).Append('\t')
+			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Rivers).ToString("F2")).Append('\t')
+			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Woods).ToString("F2")).Append('\t')
+			.Append(_fixedSteps).Append('\n');
+		_fixedSteps = 0;
+	}
+
+	/// Physics steps since the last row
+	private int _fixedSteps;
+
+	private void FixedUpdate()
+	{
+		_fixedSteps++;
 	}
 
 	/// What the cells' builders say they hold and drew last frame, each body's

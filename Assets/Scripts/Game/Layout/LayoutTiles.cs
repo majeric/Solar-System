@@ -78,6 +78,17 @@ namespace Layout
 		/// Those asked to draw this frame, which each camera then draws
 		private static readonly List<LayoutTiles> Live = new List<LayoutTiles>();
 
+		/// The walk as it was before each cell kept its matrices side by side: a tile object at a time. Only for measuring one
+		/// against the other in the same view (SpikeFlight); to go once that is done
+		public static bool Legacy;
+
+		/// How long the main camera's walk took last frame (ms), every body's tiles together: the cells passed over, the tiles
+		/// gathered and their calls handed on. A stopwatch, so a built game can read it
+		public static double WalkMs { get; private set; }
+
+		private static double walkSum;
+		private static int walkFrame = -1;
+
 		private class Kit
 		{
 			/// Each pass's meshes with their materials, or null for the default (the lanes' trees, the tiles, the town kit)
@@ -114,21 +125,62 @@ namespace Layout
 		}
 
 		/// A kind's tiles in one cell, and a sphere round them in the body's frame
-		private class Group
+		internal class Group
 		{
 			public int cell;
 			public readonly List<Placed> tiles = new List<Placed>();
+
+			/// The tiles' places in the body's frame and when each was added, side by side (count of them), so the walk reads
+			/// straight through them without visiting each tile
+			public Matrix4x4[] locals = new Matrix4x4[4];
+			public float[] born = new float[4];
+			public int count;
+
+			/// Until when (Time.time) one of them may still be dissolving in, worked out again when a time has been written
+			/// (bornChanged): a town's parts and the crops are given no dissolve straight after they are added
+			public float fadesUntil = float.NegativeInfinity;
+			public bool bornChanged = true;
 			public Vector3 centre;
 			public float radius;
 			public bool changed = true;
 		}
 
-		/// A class, so that what moves (SolarFlowers) can keep hold of its own
+		/// A class, so that what moves (SolarFlowers) can keep hold of its own. Its place and its time are kept in its group's
+		/// lists as well, which the walk reads
 		public class Placed
 		{
 			public int cell;
-			public Matrix4x4 local;
-			public float born;
+			internal Group group;
+			internal int index;
+			private Matrix4x4 own;
+			private float ownBorn;
+
+			public Matrix4x4 local
+			{
+				get => own;
+				set
+				{
+					own = value;
+					if (group != null)
+					{
+						group.locals[index] = value;
+					}
+				}
+			}
+
+			public float born
+			{
+				get => ownBorn;
+				set
+				{
+					ownBorn = value;
+					if (group != null)
+					{
+						group.born[index] = value;
+						group.bornChanged = true;
+					}
+				}
+			}
 		}
 
 		private readonly List<Kit> kits = new List<Kit>();
@@ -144,6 +196,9 @@ namespace Layout
 		private readonly int layer;
 		private readonly Transform holder;
 		private Matrix4x4 bodyToWorld;
+
+		/// The body's frame to the world's as its twelve numbers, and the time, read once a camera for the walk
+		private float b00, b01, b02, b03, b10, b11, b12, b13, b20, b21, b22, b23, now;
 		private int drawnFrame = -1;
 		private bool listed;
 		private int calls, drawn;
@@ -370,7 +425,14 @@ namespace Layout
 				kit.byCell.Add(cell, group);
 				kit.groups.Add(group);
 			}
-			Placed tile = new Placed { cell = cell, local = local, born = Time.time };
+			if (group.count == group.locals.Length)
+			{
+				System.Array.Resize(ref group.locals, group.count * 2);
+				System.Array.Resize(ref group.born, group.count * 2);
+			}
+			Placed tile = new Placed { cell = cell, group = group, index = group.count++ };
+			tile.local = local;
+			tile.born = Time.time;
 			group.tiles.Add(tile);
 			group.changed = true;
 			return tile;
@@ -428,9 +490,9 @@ namespace Layout
 		private static void Fit(Group group)
 		{
 			Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
-			foreach (Placed tile in group.tiles)
+			for (int i = 0; i < group.count; i++)
 			{
-				Vector3 at = tile.local.GetColumn(3);
+				Vector3 at = group.locals[i].GetColumn(3);
 				min = Vector3.Min(min, at);
 				max = Vector3.Max(max, at);
 			}
@@ -456,9 +518,20 @@ namespace Layout
 					Live.RemoveAt(i);
 					continue;
 				}
+				long began = System.Diagnostics.Stopwatch.GetTimestamp();
 				using (DrawMarker.Auto())
 				{
 					tiles.DrawFor(cam);
+				}
+				if (cam == Camera.main)
+				{
+					if (walkFrame != Time.frameCount)
+					{
+						WalkMs = walkSum;
+						walkSum = 0;
+						walkFrame = Time.frameCount;
+					}
+					walkSum += (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
 				}
 			}
 		}
@@ -466,6 +539,19 @@ namespace Layout
 		private void DrawFor(Camera cam)
 		{
 			calls = drawn = 0;
+			now = Time.time;
+			b00 = bodyToWorld.m00;
+			b01 = bodyToWorld.m01;
+			b02 = bodyToWorld.m02;
+			b03 = bodyToWorld.m03;
+			b10 = bodyToWorld.m10;
+			b11 = bodyToWorld.m11;
+			b12 = bodyToWorld.m12;
+			b13 = bodyToWorld.m13;
+			b20 = bodyToWorld.m20;
+			b21 = bodyToWorld.m21;
+			b22 = bodyToWorld.m22;
+			b23 = bodyToWorld.m23;
 			Vector3 eye = cam.transform.position;
 			GeometryUtility.CalculateFrustumPlanes(cam, planes);
 			Material material = GeometryOutput.DefaultMaterial;
@@ -525,13 +611,13 @@ namespace Layout
 					}
 					castBounds = casts == 0 ? bounds : Union(castBounds, bounds);
 					solid.worldBounds = castBounds;
-					casts = Gather(kit, pass, group, eye, solid, casting, castingLeft, casts);
+					casts = Legacy ? GatherLegacy(kit, pass, group, eye, solid, casting, castingLeft, casts) : Gather(kit, pass, group, eye, distance + group.radius <= DrawReach, solid, casting, castingLeft, casts);
 				}
 				else if (InView(centre, group.radius))
 				{
 					plainBounds = others == 0 ? bounds : Union(plainBounds, bounds);
 					unshadowed.worldBounds = plainBounds;
-					others = Gather(kit, pass, group, eye, unshadowed, plain, plainLeft, others);
+					others = Legacy ? GatherLegacy(kit, pass, group, eye, unshadowed, plain, plainLeft, others) : Gather(kit, pass, group, eye, distance + group.radius <= DrawReach, unshadowed, plain, plainLeft, others);
 				}
 			}
 			Flush(kit, pass, solid, casting, castingLeft, casts);
@@ -563,8 +649,129 @@ namespace Layout
 		}
 
 		/// A cell's tiles added to the call being filled (worlds, and how much of each is still to dissolve in, lefts; count of
-		/// them so far), drawing it whenever it is full. Returns the new count
-		private int Gather(Kit kit, int pass, Group group, Vector3 eye, RenderParams rp, Matrix4x4[] worlds, float[] lefts, int count)
+		/// them so far), drawing it whenever it is full. Returns the new count. The cell's matrices are carried from the body's
+		/// frame into the world a run at a time, and the dissolve is only worked out while the cell has a tile inside its
+		/// AppearSeconds. within: the whole cell is inside the reach; one across it has each tile cut at the reach by its own
+		/// distance, as ever
+		private int Gather(Kit kit, int pass, Group group, Vector3 eye, bool within, RenderParams rp, Matrix4x4[] worlds, float[] lefts, int count)
+		{
+			if (group.bornChanged)
+			{
+				float latest = float.NegativeInfinity;
+				for (int i = 0; i < group.count; i++)
+				{
+					latest = Mathf.Max(latest, group.born[i]);
+				}
+				group.fadesUntil = latest + AppearSeconds;
+				group.bornChanged = false;
+			}
+			bool fading = group.fadesUntil > now;
+			if (!within)
+			{
+				const float drawSq = DrawReach * DrawReach;
+				for (int i = 0; i < group.count; i++)
+				{
+					ToWorld(group.locals, i, worlds, count, 1);
+					ref Matrix4x4 w = ref worlds[count];
+					float x = w.m03 - eye.x, y = w.m13 - eye.y, z = w.m23 - eye.z;
+					if (x * x + y * y + z * z > drawSq)
+					{
+						continue;
+					}
+					drawn++;
+					lefts[count++] = fading ? Mathf.Max(0, 1 - (now - group.born[i]) / AppearSeconds) : 0;
+					if (count == BatchSize)
+					{
+						Flush(kit, pass, rp, worlds, lefts, count);
+						count = 0;
+					}
+				}
+				return count;
+			}
+			int at = 0;
+			while (at < group.count)
+			{
+				int run = Mathf.Min(group.count - at, BatchSize - count);
+				ToWorld(group.locals, at, worlds, count, run);
+				if (fading)
+				{
+					for (int i = 0; i < run; i++)
+					{
+						lefts[count + i] = Mathf.Max(0, 1 - (now - group.born[at + i]) / AppearSeconds);
+					}
+				}
+				else
+				{
+					System.Array.Clear(lefts, count, run);
+				}
+				drawn += run;
+				count += run;
+				at += run;
+				if (count == BatchSize)
+				{
+					Flush(kit, pass, rp, worlds, lefts, count);
+					count = 0;
+				}
+			}
+			return count;
+		}
+
+		/// A run of matrices from the body's frame into the world: the product written out, as both are rigid placings with a
+		/// last row of 0, 0, 0, 1 (a general product a tile at a time was most of the walk)
+		private void ToWorld(Matrix4x4[] locals, int from, Matrix4x4[] worlds, int to, int run)
+		{
+			for (int i = 0; i < run; i++)
+			{
+				ref Matrix4x4 l = ref locals[from + i];
+				ref Matrix4x4 w = ref worlds[to + i];
+				w.m00 = b00 * l.m00 + b01 * l.m10 + b02 * l.m20;
+				w.m01 = b00 * l.m01 + b01 * l.m11 + b02 * l.m21;
+				w.m02 = b00 * l.m02 + b01 * l.m12 + b02 * l.m22;
+				w.m03 = b00 * l.m03 + b01 * l.m13 + b02 * l.m23 + b03;
+				w.m10 = b10 * l.m00 + b11 * l.m10 + b12 * l.m20;
+				w.m11 = b10 * l.m01 + b11 * l.m11 + b12 * l.m21;
+				w.m12 = b10 * l.m02 + b11 * l.m12 + b12 * l.m22;
+				w.m13 = b10 * l.m03 + b11 * l.m13 + b12 * l.m23 + b13;
+				w.m20 = b20 * l.m00 + b21 * l.m10 + b22 * l.m20;
+				w.m21 = b20 * l.m01 + b21 * l.m11 + b22 * l.m21;
+				w.m22 = b20 * l.m02 + b21 * l.m12 + b22 * l.m22;
+				w.m23 = b20 * l.m03 + b21 * l.m13 + b22 * l.m23 + b23;
+				w.m30 = 0;
+				w.m31 = 0;
+				w.m32 = 0;
+				w.m33 = 1;
+			}
+		}
+
+		/// A shared part's copies for a run of tiles: each tile's matrix times the part's place in the tile, written out as
+		/// ToWorld's is
+		private static void Times(Matrix4x4[] worlds, int run, in Matrix4x4 part, Matrix4x4[] copies, int to)
+		{
+			for (int i = 0; i < run; i++)
+			{
+				ref Matrix4x4 a = ref worlds[i];
+				ref Matrix4x4 w = ref copies[to + i];
+				w.m00 = a.m00 * part.m00 + a.m01 * part.m10 + a.m02 * part.m20;
+				w.m01 = a.m00 * part.m01 + a.m01 * part.m11 + a.m02 * part.m21;
+				w.m02 = a.m00 * part.m02 + a.m01 * part.m12 + a.m02 * part.m22;
+				w.m03 = a.m00 * part.m03 + a.m01 * part.m13 + a.m02 * part.m23 + a.m03;
+				w.m10 = a.m10 * part.m00 + a.m11 * part.m10 + a.m12 * part.m20;
+				w.m11 = a.m10 * part.m01 + a.m11 * part.m11 + a.m12 * part.m21;
+				w.m12 = a.m10 * part.m02 + a.m11 * part.m12 + a.m12 * part.m22;
+				w.m13 = a.m10 * part.m03 + a.m11 * part.m13 + a.m12 * part.m23 + a.m13;
+				w.m20 = a.m20 * part.m00 + a.m21 * part.m10 + a.m22 * part.m20;
+				w.m21 = a.m20 * part.m01 + a.m21 * part.m11 + a.m22 * part.m21;
+				w.m22 = a.m20 * part.m02 + a.m21 * part.m12 + a.m22 * part.m22;
+				w.m23 = a.m20 * part.m03 + a.m21 * part.m13 + a.m22 * part.m23 + a.m23;
+				w.m30 = 0;
+				w.m31 = 0;
+				w.m32 = 0;
+				w.m33 = 1;
+			}
+		}
+
+		/// The walk as it was (Legacy): a tile object at a time, a general product each
+		private int GatherLegacy(Kit kit, int pass, Group group, Vector3 eye, RenderParams rp, Matrix4x4[] worlds, float[] lefts, int count)
 		{
 			const float drawSq = DrawReach * DrawReach;
 			foreach (Placed tile in group.tiles)
@@ -629,10 +836,19 @@ namespace Layout
 					current = mesh;
 					filled = 0;
 				}
-				for (int i = 0; i < count; i++)
+				if (Legacy)
 				{
-					buffer[filled] = worlds[i] * local;
-					bufferLeft[filled++] = lefts[i];
+					for (int i = 0; i < count; i++)
+					{
+						buffer[filled] = worlds[i] * local;
+						bufferLeft[filled++] = lefts[i];
+					}
+				}
+				else
+				{
+					Times(worlds, count, local, buffer, filled);
+					System.Array.Copy(lefts, 0, bufferLeft, filled, count);
+					filled += count;
 				}
 			}
 			if (filled > 0)

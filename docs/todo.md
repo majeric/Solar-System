@@ -1333,6 +1333,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     towers and bridges still standing out to 1 km, and the towers never vanishing on the way; hedges and walls fading
     out near 540 to 585 m and fences near 470 m, dissolving rather than popping; nothing popping as you pass 990 m;
     the frame rate at each distance. Awaiting Majeric's look.
+  - **test-rendering-tile-walk. Tiles' faster walk: nothing should look different** [look] (2026-11-10): The per-frame
+    walk over buildings, crops, lane trees and join tiles now reads each cell's matrices from one list (LayoutTiles;
+    performance-plan.md change 8, first half). Nothing should look different. In play, at a farm and in a city (F7
+    cells 3849 and 6776), look for: new cells' signposts, lane trees and join tiles still dissolving in over 1.5 s
+    while town parts and crops appear at once; solar flowers still turning and opening; buildings and lane trees still
+    there out to 1 km and dissolving, not popping, at the edge; shadows of things just off screen still falling in
+    view. Awaiting Majeric's look
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.
