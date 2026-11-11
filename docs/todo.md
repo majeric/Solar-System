@@ -2047,6 +2047,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     it in the Cell Inspector. Then choose a cell in the Cell Inspector (type 10335): the Scene view should turn to
     look down on it, north up. Things to tell me: whether the map lines up with the land, whether the pink outline
     sits on the right cell, and whether picking gets in the way of orbiting. Awaiting Majeric's look
+  - **test-planet-workshop-window. The Planet Workshop window** [look] (Majeric, 2026-11-11): In the PlanetWorkshop
+    scene (not playing), open Heliopause > Planet Workshop and dock it. With nothing selected: untick Atmosphere and
+    each cloud layer, and the haze and clouds should go from the planet in the Scene and Game views; Show All brings
+    them back. The bake's layer, opacity and Pick cells should work from here as they do in the workshop's inspector,
+    and picking should now work whatever is selected. Settings selects the workshop for everything else. Awaiting
+    Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2169,8 +2175,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and E)
     isn't checked yet for how close it gets.
   - **workshop-atmosphere-cloud-toggles. Workshop: turn the atmosphere and cloud layers on and off from an editor
-    window** (Majeric, 2026-11-11): Majeric, 2026-11-11: "With an editor window, I want to be able to turn on and off
-    the atmosphere and cloud layers." So the surface and the bake can be seen without haze or cloud over them.
+    window** [look] (Majeric, 2026-11-11): Majeric, 2026-11-11: "With an editor window, I want to be able to turn on
+    and off the atmosphere and cloud layers." So the surface and the bake can be seen without haze or cloud over them.
+    2026-11-11: the switches already existed, in the Planet Workshop object's inspector under Render Layers
+    (PlanetRenderLayers: surface, ocean, each cloud layer, atmosphere, rings), seen only while that object is
+    selected. Built: Heliopause > Planet Workshop, a window with those switches and the bake's controls, needing
+    nothing selected; picking cells in the Scene view now works whatever is selected too. Compiles; unseen. Awaiting
+    Majeric's look
   - **workshop-explorer-view. Workshop: toggle between the top-down view and a simple first-person explorer on the
     surface** (Majeric, 2026-11-11): Majeric, 2026-11-11: "I want to be able to toggle between the top down view and a
     simple FPS explorer view that drops me to the surface of the planet where I can inspect it from different angles."

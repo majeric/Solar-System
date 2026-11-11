@@ -41,6 +41,38 @@ public static class WorkshopBakeOverlay
 	{
 		Layout.CellInspectorWindow.Selected -= TurnTo;
 		Layout.CellInspectorWindow.Selected += TurnTo;
+		SceneView.duringSceneGui -= Scene;
+		SceneView.duringSceneGui += Scene;
+		// An overlay left from before the scripts were loaded again, which this no longer knows of
+		foreach (GameObject left in Resources.FindObjectsOfTypeAll<GameObject>())
+		{
+			if (left.name == OverlayName && left.hideFlags == HideFlags.HideAndDontSave)
+			{
+				Object.DestroyImmediate(left);
+			}
+		}
+	}
+
+	private const string OverlayName = "Workshop Bake Overlay";
+
+	/// Whether cells are being picked on this workshop's globe, when it leaves its own Scene view handles out
+	public static bool Picking(PlanetWorkshop workshop)
+	{
+		return Pick && workshop && workshop.planet && workshop.Current != null && !Application.isPlaying && Layers(workshop.Current.name).Count > 1;
+	}
+
+	/// In any Scene view, whatever is selected (the Planet Workshop window needs nothing selected)
+	private static void Scene(SceneView view)
+	{
+		if (!Pick || Application.isPlaying)
+		{
+			return;
+		}
+		PlanetWorkshop workshop = Object.FindFirstObjectByType<PlanetWorkshop>();
+		if (Picking(workshop))
+		{
+			OnScene(workshop.planet, workshop.Current.name);
+		}
 	}
 
 	/// A cell chosen in the Cell Inspector (Majeric, 2026-11-11: "select a cell in the cell inspector and have the planet move
@@ -179,7 +211,7 @@ public static class WorkshopBakeOverlay
 		}
 		if (!overlay)
 		{
-			overlay = new GameObject("Bake Overlay") { hideFlags = HideFlags.HideAndDontSave };
+			overlay = new GameObject(OverlayName) { hideFlags = HideFlags.HideAndDontSave };
 			overlay.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
 			MeshRenderer renderer = overlay.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = material;
@@ -244,13 +276,12 @@ public static class WorkshopBakeOverlay
 		return hovered;
 	}
 
-	/// In the Scene view with picking on: the cell under the pointer outlined and named, and opened by a click. True while
-	/// picking, when the workshop leaves its own handles out
-	public static bool OnScene(CelestialBody planet, string body)
+	/// In the Scene view with picking on: the cell under the pointer outlined and named, and opened by a click
+	private static void OnScene(CelestialBody planet, string body)
 	{
-		if (!Pick || !planet || Application.isPlaying || Layers(body).Count < 2 || !LoadCells(body))
+		if (!LoadCells(body))
 		{
-			return false;
+			return;
 		}
 		Event e = Event.current;
 		if (SceneView.currentDrawingSceneView)
@@ -274,14 +305,14 @@ public static class WorkshopBakeOverlay
 		double inside = along * along - ((double)origin.sqrMagnitude - (double)radius * radius);
 		if (inside < 0 || -along - System.Math.Sqrt(inside) < 0)
 		{
-			return true;
+			return;
 		}
 		Vector3 hit = origin + direction * (float)(-along - System.Math.Sqrt(inside));
 		int cell = cells.CellAt(hit.normalized * radius);
 		Layout.CellPlan plan = cell >= 0 ? Plan(body, cell) : null;
 		if (plan == null)
 		{
-			return true;
+			return;
 		}
 		if (e.type == EventType.Repaint)
 		{
@@ -311,6 +342,5 @@ public static class WorkshopBakeOverlay
 			}
 			e.Use();
 		}
-		return true;
 	}
 }

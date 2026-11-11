@@ -206,7 +206,7 @@ public class PlanetWorkshopEditor : Editor
 	}
 
 	// Switch the parts of the planet's rendering on and off, to look at each on its own
-	private void DrawRenderLayers(PlanetWorkshop workshop)
+	internal static void DrawRenderLayers(PlanetWorkshop workshop)
 	{
 		PlanetRenderLayers layers = workshop.RenderLayers;
 		CelestialBodyShading shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
@@ -354,7 +354,7 @@ public class PlanetWorkshopEditor : Editor
 		}
 
 		// (picking the bake's cells takes the clicks the sun's gimbal would)
-		if (workshop.Current != null && WorkshopBakeOverlay.OnScene(workshop.planet, workshop.Current.name))
+		if (WorkshopBakeOverlay.Picking(workshop))
 		{
 			return;
 		}
