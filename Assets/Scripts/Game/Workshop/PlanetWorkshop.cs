@@ -72,6 +72,12 @@ public class PlanetWorkshop : MonoBehaviour
 	public float sunDistance = 400;
 	[Tooltip("Degrees per second the sun orbits the planet (play mode), to check day, dusk and night")]
 	public float sunOrbitSpeed;
+	[Tooltip("The sun stands over whatever the view is over, so the ground looked at is always in daylight. Off, and while the sun goes round (L), the sun stays where Sun Angle and Sun Elevation put it")]
+	public bool sunFollowsView = true;
+	[Tooltip("How far from straight overhead the following sun stands (degrees): some slant, so the land's shape and the buildings show")]
+	[Range(0, 85)] public float sunFollowTilt = 35;
+	[Tooltip("Which way from the ground looked at the following sun stands, clockwise from north (degrees): 90 is east")]
+	[Range(-180, 180)] public float sunFollowBearing = 90;
 
 	[Header("View")]
 	[Range(-180, 180)] public float viewYaw = -20;
@@ -121,6 +127,7 @@ public class PlanetWorkshop : MonoBehaviour
 		"Wheel   zoom             Shift   faster\n" +
 		"[  ]   body                 PgUp PgDn   system\n" +
 		"Middle-drag, or Shift + right-drag   sun\n" +
+		"K   sun follows the view, or stays put\n" +
 		"R   spin the planet    L   sun goes round\n" +
 		"F   walk on the surface\n" +
 		"H   hide this";
@@ -157,6 +164,10 @@ public class PlanetWorkshop : MonoBehaviour
 			viewDistance = 1 + Mathf.Clamp(value, EyeHeight, radius * 50) / radius;
 		}
 	}
+
+	/// Whether the sun is following the view now (Majeric, 2026-11-11: "so that it's always daylight on the cell that I'm
+	/// looking at"): not while it is set going round, which is for watching dusk and night come
+	public bool SunFollowing => sunFollowsView && sunOrbitSpeed == 0 && planet;
 
 	/// The direction from the planet's centre to the ground the view is over: under the view from above, or where the
 	/// explorer stands
@@ -504,6 +515,10 @@ public class PlanetWorkshop : MonoBehaviour
 		{
 			Explore(!exploring);
 		}
+		if (Input.GetKeyDown(KeyCode.K))
+		{
+			sunFollowsView = !sunFollowsView;
+		}
 
 		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 		// Shift only ever makes things faster. The sun stays on the middle button and on Shift + right-drag, so
@@ -522,8 +537,17 @@ public class PlanetWorkshop : MonoBehaviour
 		bool turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && shift);
 		if (turnSun)
 		{
-			sunAngle = Mathf.Repeat(sunAngle + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
-			sunElevation = Mathf.Clamp(sunElevation + Input.GetAxis("Mouse Y") * 3, -85, 85);
+			if (SunFollowing)
+			{
+				// (following, the drag swings it round the ground looked at and raises or lowers it)
+				sunFollowBearing = Mathf.Repeat(sunFollowBearing + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
+				sunFollowTilt = Mathf.Clamp(sunFollowTilt - Input.GetAxis("Mouse Y") * 3, 0, 85);
+			}
+			else
+			{
+				sunAngle = Mathf.Repeat(sunAngle + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
+				sunElevation = Mathf.Clamp(sunElevation + Input.GetAxis("Mouse Y") * 3, -85, 85);
+			}
 		}
 		else if ((Input.GetMouseButton(0) || Input.GetMouseButton(1)) && GUIUtility.hotControl == 0)
 		{
@@ -679,6 +703,18 @@ public class PlanetWorkshop : MonoBehaviour
 
 		if (sun)
 		{
+			if (SunFollowing)
+			{
+				// Over the ground looked at, leant towards its bearing; the angle and elevation are kept in step, so the
+				// Scene view's marker stands where the sun does and nothing jumps when following is switched off
+				Vector3 over = ViewDirection.normalized;
+				Vector3 north = Vector3.ProjectOnPlane(planet.transform.up, over);
+				north = north.sqrMagnitude > 1e-6f ? north.normalized : Vector3.ProjectOnPlane(planet.transform.forward, over).normalized;
+				Vector3 towards = Quaternion.AngleAxis(sunFollowBearing, over) * north;
+				Vector3 leant = Quaternion.AngleAxis(sunFollowTilt, Vector3.Cross(over, towards)) * over;
+				sunElevation = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(leant.y, -1, 1)) * Mathf.Rad2Deg, -85, 85);
+				sunAngle = Mathf.Atan2(leant.x, leant.z) * Mathf.Rad2Deg;
+			}
 			Vector3 toSun = Quaternion.Euler(-sunElevation, sunAngle, 0) * Vector3.forward;
 			sun.position = centre + toSun * radius * sunDistance;
 			sun.rotation = Quaternion.LookRotation(-toSun);

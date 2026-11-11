@@ -86,6 +86,7 @@ public class PlanetWorkshopWindow : EditorWindow
 				}
 			}
 		}
+		DrawSun(workshop);
 		using (new EditorGUI.DisabledScope(!Application.isPlaying))
 		{
 			bool exploring = GUILayout.Toggle(workshop.Exploring, new GUIContent("Explorer: walk on the surface", "In play: drops to the ground under the middle of the view. " +
@@ -98,6 +99,36 @@ public class PlanetWorkshopWindow : EditorWindow
 		if (!Application.isPlaying)
 		{
 			EditorGUILayout.LabelField("The explorer needs play mode (F there, or the button here).", EditorStyles.miniLabel);
+		}
+	}
+
+	/// The sun over whatever the view is over, so the ground looked at is in daylight; how far it leans from overhead and
+	/// which way. With it off the sun stays where the workshop's own Sun Angle and Sun Elevation put it
+	private static void DrawSun(PlanetWorkshop workshop)
+	{
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		{
+			bool follows = EditorGUILayout.Toggle(new GUIContent("Sun follows the view", "Always daylight on the ground looked at (K in play). Not while the sun is set going round (L)"), workshop.sunFollowsView);
+			float tilt = workshop.sunFollowTilt, bearing = workshop.sunFollowBearing;
+			using (new EditorGUI.DisabledScope(!follows))
+			using (new EditorGUI.IndentLevelScope())
+			{
+				tilt = EditorGUILayout.Slider(new GUIContent("From overhead", "Degrees from straight overhead: 0 is noon, more is a lower sun and longer shadows"), tilt, 0, 85);
+				bearing = EditorGUILayout.Slider(new GUIContent("Bearing", "Where the sun stands, clockwise from north: 90 is east"), bearing, -180, 180);
+			}
+			if (check.changed)
+			{
+				if (!Application.isPlaying)
+				{
+					Undo.RecordObject(workshop, "Sun Follows the View");
+				}
+				workshop.sunFollowsView = follows;
+				workshop.sunFollowTilt = tilt;
+				workshop.sunFollowBearing = bearing;
+				EditorUtility.SetDirty(workshop);
+				EditorApplication.QueuePlayerLoopUpdate();
+				SceneView.RepaintAll();
+			}
 		}
 	}
 
