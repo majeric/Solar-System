@@ -475,20 +475,39 @@ namespace Layout
 		}
 
 		/// Everything the plan holds, as text
-		private string Describe()
+		private string Describe() => Describe(plan, size);
+
+		/// A cell's text without the window, so an agent reads what the window shows, from an eval:
+		/// return Layout.CellInspectorWindow.Text("Humble Abode", 10335);
+		public static string Text(string body, int number)
+		{
+			string path = CellPackBaker.PathFor(body);
+			if (!System.IO.File.Exists(path))
+			{
+				return "No cell plans yet: write them from the World Layout window.";
+			}
+			using CellPack.Reader reader = new CellPack.Reader(path, LayoutSurfaces.For(body));
+			if (number < 0 || number >= reader.Count)
+			{
+				return $"No cell {number}: 0 to {reader.Count - 1}";
+			}
+			return Describe(reader.Read(number), reader.Size(number));
+		}
+
+		private static string Describe(CellPlan of, long bytes)
 		{
 			StringBuilder text = new StringBuilder();
-			text.AppendLine($"Cell {plan.cell}: {size} bytes in the pack, {plan.corners.Length} corners, {WorldStreets.Area(plan.corners) / 10000:F2} ha");
-			text.AppendLine($"Use {plan.use}, cover {plan.cover}, shore {plan.shore}, climate {plan.band} (wetness {plan.wetness:F2}), usable {plan.usable:P0}");
-			text.AppendLine($"Region {plan.region}, settlement {(plan.settlement >= 0 ? $"{plan.settlement}, ring {plan.ring}" : "none")}" +
-			                (plan.station ? ", its railway station" : "") + (plan.terraceStep > 0 ? $", terraced (step {plan.terraceStep:F2} m)" : ""));
+			text.AppendLine($"Cell {of.cell}: {bytes} bytes in the pack, {of.corners.Length} corners, {WorldStreets.Area(of.corners) / 10000:F2} ha");
+			text.AppendLine($"Use {of.use}, cover {of.cover}, shore {of.shore}, climate {of.band} (wetness {of.wetness:F2}), usable {of.usable:P0}");
+			text.AppendLine($"Region {of.region}, settlement {(of.settlement >= 0 ? $"{of.settlement}, ring {of.ring}" : "none")}" +
+			                (of.station ? ", its railway station" : "") + (of.terraceStep > 0 ? $", terraced (step {of.terraceStep:F2} m)" : ""));
 			Dictionary<string, int> edges = new Dictionary<string, int>();
-			foreach (EdgeKind edge in plan.edges)
+			foreach (EdgeKind edge in of.edges)
 			{
 				edges[edge.ToString()] = edges.TryGetValue(edge.ToString(), out int n) ? n + 1 : 1;
 			}
 			text.AppendLine("Edges: " + string.Join(", ", Counted(edges)));
-			foreach (CellPiece piece in plan.pieces)
+			foreach (CellPiece piece in of.pieces)
 			{
 				float low = float.PositiveInfinity;
 				float high = float.NegativeInfinity;
@@ -511,45 +530,45 @@ namespace Layout
 				}
 				text.AppendLine();
 			}
-			foreach (CellSpot spot in plan.spots)
+			foreach (CellSpot spot in of.spots)
 			{
 				text.AppendLine($"{spot.kind} at ({spot.centre.x:F0}, {spot.centre.y:F0}), radius {spot.radius:F0} m" + (float.IsNaN(spot.level) ? "" : $", pad at {spot.level:F1} m"));
 			}
-			foreach (CellSpecial special in plan.specials)
+			foreach (CellSpecial special in of.specials)
 			{
 				text.AppendLine($"Special place: {special.kind}{(WorldSpecialPlaces.IsHero(special.kind) ? " (hero)" : "")}");
 			}
-			if (plan.paths.Count > 0)
+			if (of.paths.Count > 0)
 			{
 				Dictionary<string, int> paths = new Dictionary<string, int>();
-				foreach (CellPath path in plan.paths)
+				foreach (CellPath path in of.paths)
 				{
 					paths[path.kind.ToString()] = paths.TryGetValue(path.kind.ToString(), out int n) ? n + 1 : 1;
 				}
 				text.AppendLine("Paths: " + string.Join(", ", Counted(paths)));
 			}
-			if (plan.plots.Count > 0)
+			if (of.plots.Count > 0)
 			{
 				float smallest = float.PositiveInfinity;
 				float largest = 0;
-				foreach (CellPlot plot in plan.plots)
+				foreach (CellPlot plot in of.plots)
 				{
 					float area = WorldStreets.Area(plot.corners);
 					smallest = Mathf.Min(smallest, area);
 					largest = Mathf.Max(largest, area);
 				}
-				text.AppendLine($"Plots: {plan.plots.Count}, {smallest:F0} to {largest:F0} m²");
+				text.AppendLine($"Plots: {of.plots.Count}, {smallest:F0} to {largest:F0} m²");
 			}
-			if (plan.benches.Count > 0)
+			if (of.benches.Count > 0)
 			{
 				float low = float.PositiveInfinity;
 				float high = float.NegativeInfinity;
-				foreach (CellBench bench in plan.benches)
+				foreach (CellBench bench in of.benches)
 				{
 					low = Mathf.Min(low, bench.level);
 					high = Mathf.Max(high, bench.level);
 				}
-				text.AppendLine($"Benches: {plan.benches.Count}, levels {low:F1} to {high:F1} m");
+				text.AppendLine($"Benches: {of.benches.Count}, levels {low:F1} to {high:F1} m");
 			}
 			return text.ToString().TrimEnd();
 		}

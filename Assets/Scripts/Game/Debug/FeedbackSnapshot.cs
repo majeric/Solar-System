@@ -1,17 +1,18 @@
-#if UNITY_EDITOR
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
 
-/// Press F8 while playing in the editor to save where you are, for a report like "this looks wrong here": a text
+/// Press F8 while playing to save where you are, for a report like "this looks wrong here": a text
 /// file with the position (relative to the nearest body, and in Fair Weather's ring coordinates when on it), the
 /// velocity against that body, where the camera looks, the ship's state and what's targeted, and a screenshot of the
 /// game view beside it. Saved in the project's Snapshots folder (not in Assets, and ignored by git), so they can be
 /// read back and the spot reproduced exactly. Each has a short ID (Majeric, 2026-10-31: "so that I can tell you which
 /// screenshot I'm referring to"), shown in the HUD as it's saved and on the end of its file names: Snapshots/*_K7QM.*
 /// F9 does the same with the picture taken from straight above the Voronoi cell the player is in (Majeric, 2026-10-31).
+/// In a build too (Majeric, 2026-11-11), with the debug tools on, as F7 is: a build can't know the project, so its
+/// snapshots go to a Snapshots folder in the game's own data folder (Folder), and F9's render needs the editor.
 public class FeedbackSnapshot : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F8;
@@ -37,19 +38,35 @@ public class FeedbackSnapshot : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
+		// (a build starts in the frontend's scene, with no astronaut in it: the game's scene comes later)
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+		InstallInScene();
+	}
+
+	private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => InstallInScene();
+
+	private static void InstallInScene()
+	{
 		if (GameWorld.CurrentOrScene.Player && !FindFirstObjectByType<FeedbackSnapshot>())
 		{
 			new GameObject("Feedback Snapshot").AddComponent<FeedbackSnapshot>();
 		}
 	}
 
+	/// Where snapshots are saved: the project's Snapshots folder from the editor, the game's own data folder from a build
+	/// (on Windows, AppData/LocalLow/DefaultCompany/Heliopause/Snapshots), which a build can always write to
+	public static string Folder => Application.isEditor
+		? Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Snapshots")
+		: Path.Combine(Application.persistentDataPath, "Snapshots");
+
 	private void Update()
 	{
-		if (Input.GetKeyDown(Key))
+		if (GameConsole.Listening && Input.GetKeyDown(Key))
 		{
 			Save();
 		}
-		if (Input.GetKeyDown(CellKey))
+		if (GameConsole.Listening && Input.GetKeyDown(CellKey))
 		{
 			SaveCell();
 		}
@@ -66,13 +83,13 @@ public class FeedbackSnapshot : MonoBehaviour
 
 	private void Save()
 	{
-		var folder = Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Snapshots");
+		string folder = Folder;
 		Directory.CreateDirectory(folder);
 		string id = NewId(folder);
 		string name = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) + "_" + id;
 		File.WriteAllText(Path.Combine(folder, name + ".txt"), Describe(id));
 		ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
-		Debug.Log($"Feedback snapshot {id} saved: Snapshots/{name}.txt and .png");
+		Debug.Log($"Feedback snapshot {id} saved: {folder}/{name}.txt and .png");
 		_savedAt = Time.unscaledTime;
 		_caption = $"Snapshot {id}";
 	}
@@ -81,13 +98,18 @@ public class FeedbackSnapshot : MonoBehaviour
 	private void SaveCell()
 	{
 		_savedAt = Time.unscaledTime;
-		if (RenderView == null || !TestCamera.AbovePlayersCell(CellFieldOfView, out int cell, out Vector3 eye, out Quaternion look))
+		if (RenderView == null)
+		{
+			_caption = "No cell capture: its render needs the editor";
+			return;
+		}
+		if (!TestCamera.AbovePlayersCell(CellFieldOfView, out int cell, out Vector3 eye, out Quaternion look))
 		{
 			_caption = $"No cell capture: {TestCamera.Report}";
 			return;
 		}
 		string about = TestCamera.Report;
-		string folder = Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Snapshots");
+		string folder = Folder;
 		Directory.CreateDirectory(folder);
 		string id = NewId(folder);
 		string name = $"{System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)}_cell-{cell}_{id}";
@@ -175,4 +197,3 @@ public class FeedbackSnapshot : MonoBehaviour
 		return sb.ToString();
 	}
 }
-#endif

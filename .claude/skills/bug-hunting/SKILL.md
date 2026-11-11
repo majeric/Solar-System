@@ -15,7 +15,11 @@ distance-dependent cause. If a quick check in play would settle it, ask them to 
 
 - **F8** in the game saves `Snapshots/<date>_<ID>.txt` (position, body, target, state) and a screenshot, and shows a
   4-character ID in the HUD. When Majeric quotes an ID, the files are `Snapshots/*_<ID>.*`. Ask for one when
-  a bug depends on where it happens.
+  a bug depends on where it happens. From a build (debug tools on in its settings, as for F7) they are in
+  `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Heliopause\Snapshots` instead: look there if the ID isn't in the project.
+- **The cell's plan**, as Majeric sees it in Heliopause > Cell Inspector:
+  `python tools/unity.py eval 'return Layout.CellInspectorWindow.Text("Humble Abode", 10335);'`. Look for an existing
+  window like this before writing a reader of your own.
 - The editor log: `%LOCALAPPDATA%\Unity\Editor\Editor.log`. `PerfProbe` logs frame times.
 - Measure in play with eval (positions, velocities, contacts) before changing code.
 

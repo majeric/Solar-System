@@ -59,6 +59,16 @@ public class CellJump : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
+		// (a build starts in the frontend's scene, with no astronaut in it: the game's scene comes later)
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+		InstallInScene();
+	}
+
+	private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => InstallInScene();
+
+	private static void InstallInScene()
+	{
 		if (!GameWorld.CurrentOrScene.Player || FindFirstObjectByType<CellJump>())
 		{
 			return;

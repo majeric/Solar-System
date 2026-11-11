@@ -89,6 +89,9 @@ def build(name, project, sources, extra_refs, out_dll):
             refs.append(path)
     refs += extra_refs
     defines = re.search(r"<DefineConstants>([^<]+)</DefineConstants>", text).group(1)
+    if PLAYER:
+        # As a build compiles it: nothing inside #if UNITY_EDITOR, so code that only the editor has shows as an error
+        defines = ";".join(d for d in defines.split(";") if not d.startswith("UNITY_EDITOR"))
     rsp = out_dll.replace(".dll", ".rsp")
     with open(rsp, "w", encoding="utf-8") as f:
         f.write(f"-nologo -noconfig -nostdlib -target:library -langversion:9.0 -nowarn:{NOWARN}\n")
@@ -145,9 +148,15 @@ def build_all(temp, runtime_only=False, keep_going=False):
     return None if broken else list(built.values())
 
 
+PLAYER = False
+
+
 def main():
+    global PLAYER
     args = sys.argv[1:]
-    built = build_all(tempfile.mkdtemp(prefix="typecheck-"), "runtime" in args, "keep-going" in args)
+    # player: the runtime assemblies without the editor's defines, as a build has them (python tools/typecheck.py player)
+    PLAYER = "player" in args
+    built = build_all(tempfile.mkdtemp(prefix="typecheck-"), "runtime" in args or PLAYER, "keep-going" in args)
     sys.exit(0 if built is not None else 1)
 
 

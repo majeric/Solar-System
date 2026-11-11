@@ -2032,6 +2032,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     To-do. Along the bottom: a coloured tag per status with its count (To do, Now, Checked and so on; statuses with
     none left out), and the total on the right. Type in the search box or turn on Waiting on me: the counts should
     follow what's shown and the total read 'N of M items'. Awaiting Majeric's look
+  - **test-f7-f8-in-a-build. F7 and F8 in a build** [look] (Majeric, 2026-11-11): Build and Run, then in the build's
+    Settings tick Debug tools (once; it's remembered). Start the game. F8 should show "Snapshot XXXX" and save a .txt
+    and .png in %USERPROFILE%\AppData\LocalLow\DefaultCompany\Heliopause\Snapshots. F7 should open the jump box; a
+    cell number and Enter should take you there. F9 should say its render needs the editor. In the editor all three
+    should work as before, saving to the project's Snapshots folder. Cause: a build starts in the Frontend scene,
+    where neither tool found an astronaut to install for, and F8 was compiled out of builds. Compiled and type-checked
+    as a build; no build made. Awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2253,7 +2260,10 @@ The home planet: the wild, the towns, the space elevator.
   stream, so two culverts in one place 11 m high, with both river walks running through them. The gaps are listed in
   docs/world-plan.md, "Four layers, one claims map". First step: a table of every generator, what it places, whether
   it asks the claims and whether it records one, to size the work. Then one conversion at a time, each with its bake.
-  Needs an answer for a meeting that may be yes at a cost, not only keep off.
+  Needs an answer for a meeting that may be yes at a cost, not only keep off. Majeric, 2026-11-11: "It shouldn't just
+  be in the rules or documentation. It should be a function of the code." So the rule is enforced by the code's shape,
+  not by agents remembering it: a generator can only place by holding a reservation the claims granted, and a builder
+  builds a meeting only from one recorded in the plan, never one it finds by geometry itself.
 
 ### Fair Weather
 
