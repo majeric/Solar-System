@@ -165,6 +165,13 @@ below and in skills that call for them no longer apply: they describe how to set
 Compiling and `python tools/typecheck.py` are not tests. Agents may run `python tools/layer-scan.py` freely, without asking
 (Majeric, 2026-10-31): it's read-only and takes seconds.
 
+**What the rule is for, and what it doesn't stop** (Majeric, 2026-11-11): "My issue with you testing and why I created the
+rule was that you weren't testing proportional to the change." And: "The testing rule doesn't prevent you from looking at
+prefabs or scenes." So looking is not testing: open a scene or a prefab, read what's in it, read the baked data, look at
+what a window shows. Don't build for hours blind and then say the rule stopped you looking; that has happened, and it
+annoyed Majeric as much as the long test runs did. Where a check is wanted, size it to the change and say what it is and
+how long.
+
 **Asking Majeric to test** (Majeric, 2026-10-31: "When an agent wants me to test something, it should add it to a new
 subcategory in the todo list associated with it's area."): each area has one parent item, id `test-<area>`, titled "To test:
 <area>". Each thing to test is a sub-item under it (`--parent test-<area>`) saying what to do and what to look for. See the
