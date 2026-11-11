@@ -14,7 +14,7 @@ public static class WaterCharacter
 	private static readonly ClimateSettings DefaultClimate = new ClimateSettings();
 
 	/// The climate table in use
-	public static ClimateSettings Settings => WildScatter.Instance ? WildScatter.Instance.climate : DefaultClimate;
+	public static ClimateSettings Settings => DefaultClimate;
 
 	/// x and y of the square at a direction in the planet's frame, height metres above the sea
 	public static Vector2 At(Vector3 direction, float heightAboveSea)

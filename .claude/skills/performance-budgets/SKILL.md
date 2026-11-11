@@ -1,6 +1,6 @@
 ---
 name: performance-budgets
-description: Keep Heliopause within its rendering budgets - draw calls and triangles in view, levels of detail, GPU instancing, the budget reports (FairWeatherBudget, WildScatter's counters, PerfProbe), and hitches from main-thread work. Use when adding many objects, scattering, building towns, or when something stutters.
+description: Keep Heliopause within its rendering budgets - draw calls and triangles in view, levels of detail, GPU instancing, the budget reports (FairWeatherBudget, PerfProbe), and hitches from main-thread work. Use when adding many objects, scattering, building towns, or when something stutters.
 ---
 
 # Budgets
@@ -24,7 +24,6 @@ far. The wild on Humble Abode adds about 0.3M standing, 45 draw calls.
 ## Tools
 
 - `FairWeatherBudget`: triangles per chunk, near and far, the busiest chunk, a table.
-- `WildScatter.DrawnInstances / DrawCalls / DrawnTriangles`, and `settings.logBudget`.
 - `PerfProbe`: frame times, hitches, GC per frame, origin shifts (in the editor log).
 - `FrameProfile` (`Assets/Scripts/Game/Debug/FrameProfile.cs`, editor only): records a stretch of play and writes
   where the frame goes. In play: `FrameProfile.Begin("label", 200)`, then read `Temp/frameprofile-label.txt` (main,

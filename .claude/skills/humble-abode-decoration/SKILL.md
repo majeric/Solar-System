@@ -35,7 +35,7 @@ before it places a thing, whatever was planned first:
 - **Reserved ground:** `Layout/Editor/ReservedSpots.cs` lists what holds its own ground: each lake's real water as discs
   (`WorldLakes.WaterDiscs`, not the cells marked lake) and the elevator's site. Lanes refuse edges reaching them,
   streets are left out, and the spots go to the claims and cell plans. Ways are an occupant too (`Occupant.Way`).
-- **Not yet covered:** `WildScatter` (off in the layout world), and the cell plan holds no hedge widths, so the in-game
+- **Not yet covered:** (the old `WildScatter` was removed 2026-11-11), and the cell plan holds no hedge widths, so the in-game
   query can't see those (to-do `claim-rules-more-placers`).
 
 **Crossings seam in the ground, not the meshes** (`Layout/WaySeats.cs`, baked after the cell plans, made last on the
@@ -84,7 +84,7 @@ the hill. Go there with `TestSites.Place("tunnel-portal-N")`; `PortalViews.Shots
   9 real lamps). It still re-transforms ring coordinates; new code uses `TownGrammar.Build(b, origin, x, y, z)`.
 - **Climate** (`Climate.cs`): bands at 15/35/55/66 degrees from the spin axis, 6 degrees colder per 100 m, wetness
   from distance to the sea, blended edges with noise.
-- **WildScatter:** trees, bushes, rocks and ground plants in ~100 m cube-sphere cells near the camera, the same every
+- **WildScatter (removed 2026-11-11, at Majeric's word; what follows is how it worked):** trees, bushes, rocks and ground plants in ~100 m cube-sphere cells near the camera, the same every
   visit from a seed per cell; trees on a jittered grid a crown apart; raycast onto the planet's collider (so nothing
   grows in holes); `Exclusions` for clearings (the elevator's base measures its own reach plus 20 m). Budget about
   0.3M triangles standing. `InstallOnLoad` switches it on.
@@ -231,7 +231,7 @@ in holes or on separate ground patches. Terrain holes stay for ground finer than
   from the climate's coldness). Shared pieces in `RuinParts` (Hexa from eight corners, battered wall Pieces, Slope
   colliders, Flight: even steps between two heights with one sloping collider through the nosings, Shell).
 - **Choosing by climate:** the planners get `climate(direction, aboveSea)` (Climate.Sample with the planet's settings)
-  and the land use's wood (`WildScatter.WoodOf`), so a kind can want a band (the pyramid tropical and wooded, the
+  and the land use's wood (`WildCover.WoodOf`), so a kind can want a band (the pyramid tropical and wooded, the
   temple boreal or polar, the castle temperate).
 - **Walkable checks in play:** a stair is one sloping box per flight through its nosings (keep it under 45 degrees;
   the astronaut's limit is 50). To walk one in play, start a coroutine from an eval that sets

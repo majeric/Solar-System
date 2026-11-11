@@ -8,7 +8,7 @@ namespace HumbleAbode
 {
 	/// Humble Abode's ground for the Geometry Nodes graphs (Terrain/Planet Cells, PlanetSurface): the planet's own shape
 	/// read back on the GPU for a whole grid at once (as PatchGround's true heights are), its sea, the wild's share of
-	/// woods from the land-use map (WildScatter.WoodOf), the climate as the wild feels it (Climate.Sample with the
+	/// woods from the land-use map (WildCover.WoodOf), the climate as the wild feels it (Climate.Sample with the
 	/// wild's settings), and the wild's own plants (its catalogue, drawn with Fair Weather's models, copied once into
 	/// vertex-coloured graph shapes: their meshes need Read/Write for a built game). Works in play (the generator's shape and sea) and in edit
 	/// mode, before the spawner has made the generator (the placeholder's settings at the body's radius; the sea there
@@ -62,12 +62,12 @@ namespace HumbleAbode
 		public float WoodAt(Vector3 direction)
 		{
 			LandUseMap map = Map();
-			return map == null ? 0.5f : WildScatter.WoodOf(map.At(direction).Use);
+			return map == null ? 0.5f : WildCover.WoodOf(map.At(direction).Use);
 		}
 
 		public float Density(Vector3 direction, int band, string kind)
 		{
-			WildCatalogue catalogue = WildScatter.Instance ? WildScatter.Instance.catalogue : WildCatalogue.Default();
+			WildCatalogue catalogue = WildCatalogue.Default();
 			WildBand wild = catalogue[(ClimateBand)Mathf.Clamp(band, 0, ClimateSample.Bands - 1)];
 			if (wild == null || !System.Enum.TryParse(kind, true, out WildKind wanted))
 			{
@@ -80,7 +80,7 @@ namespace HumbleAbode
 			{
 				use = LandUse.Meadow;
 			}
-			return wild.Density(wanted) * WildScatter.ShareOf(use, wanted);
+			return wild.Density(wanted) * WildCover.ShareOf(use, wanted);
 		}
 
 		private LandUseMap Map()
@@ -95,7 +95,7 @@ namespace HumbleAbode
 
 		public int Band(Vector3 direction, float heightAboveSea, float draw, out float wetness)
 		{
-			ClimateSettings settings = WildScatter.Instance ? WildScatter.Instance.climate : DefaultClimate;
+			ClimateSettings settings = DefaultClimate;
 			settings.planetRadius = SeaRadius > 0 ? SeaRadius : _body.radius;
 			// The sea's damp on top of the latitude's own rain, from the baked field; without it a place gets its rain
 			// alone, and a shore inside the dry belt would read as desert while the ground beside it reads green
@@ -126,7 +126,7 @@ namespace HumbleAbode
 			}
 			found = new List<PlanetPlant>();
 			_plants[(band, kind)] = found;
-			WildCatalogue catalogue = WildScatter.Instance ? WildScatter.Instance.catalogue : WildCatalogue.Default();
+			WildCatalogue catalogue = WildCatalogue.Default();
 			InstancePrototypes library = Library();
 			WildBand wild = catalogue[(ClimateBand)Mathf.Clamp(band, 0, ClimateSample.Bands - 1)];
 			if (wild == null || !library || !System.Enum.TryParse(kind, true, out WildKind wanted))
@@ -156,13 +156,9 @@ namespace HumbleAbode
 			return found;
 		}
 
-		/// Fair Weather's prototype library: the wild's own, else any loaded (the scene's Fair Weather holds it)
+		/// Fair Weather's prototype library: any loaded (the scene's Fair Weather holds it)
 		private static InstancePrototypes Library()
 		{
-			if (WildScatter.Instance && WildScatter.Instance.prototypes)
-			{
-				return WildScatter.Instance.prototypes;
-			}
 			InstancePrototypes[] loaded = Resources.FindObjectsOfTypeAll<InstancePrototypes>();
 			return loaded.Length > 0 ? loaded[0] : null;
 		}

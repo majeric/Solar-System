@@ -94,7 +94,6 @@ namespace HumbleAbode
 		private IEnumerator _job;
 		private Landmark _jobFor;
 		private readonly Stopwatch _slice = new();
-		private bool _excluding;
 		private readonly List<Object> _owned = new();
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -250,30 +249,6 @@ namespace HumbleAbode
 					yield return null;
 				}
 			}
-
-			if (!_excluding)
-			{
-				_excluding = true;
-				WildScatter.Exclusions.Add(Clearing);
-				if (WildScatter.Instance)
-				{
-					WildScatter.Instance.Refresh();
-				}
-			}
-		}
-
-		/// The wild keeps clear of the posts
-		private bool Clearing(Vector3 point)
-		{
-			foreach (Landmark l in Landmarks)
-			{
-				if (!l.Ruin && l.Found && (point - l.Spot).sqrMagnitude < l.Clearing * l.Clearing)
-				{
-					return true;
-				}
-			}
-
-			return false;
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
@@ -671,10 +646,6 @@ namespace HumbleAbode
 
 		private void OnDestroy()
 		{
-			if (_excluding)
-			{
-				WildScatter.Exclusions.Remove(Clearing);
-			}
 			foreach (Landmark l in Landmarks)
 			{
 				Drop(l);

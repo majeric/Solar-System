@@ -7,7 +7,7 @@ namespace Heliopause.GeometryNodes
 	/// lower edge trees open to the wind, a belt of shrubs, a fringe of taller herbs in their shelter, and at last open
 	/// meadow. All of it goes by one number, how many cells a cell lies from the wood's edge: positive into the wood
 	/// (1 the last cells with trees, counting up into its body), negative out in the open (-1 the first cells without).
-	/// The bake (WildMapBaker) and the game (WildScatter) read the band through this one class, so the two agree.
+	/// The bake (WildMapBaker) reads the band through this one class.
 	public static class WoodlandEdge
 	{
 		/// How far the band is followed either side of the edge, in cells (depths are capped here)

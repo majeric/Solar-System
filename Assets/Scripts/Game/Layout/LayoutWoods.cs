@@ -465,7 +465,7 @@ namespace Layout
 			return list.ToArray();
 		}
 
-		/// A vertex-coloured stand-in in the wild's palette, as WildScatter does: a copy made once per family
+		/// A vertex-coloured stand-in in the wild's palette: a copy made once per family
 		private Mesh Recoloured(Mesh mesh, Material material, string family)
 		{
 			if (!VertexColoured(material) || !mesh.isReadable || family.StartsWith("WildBush") || family.StartsWith("WildTree"))

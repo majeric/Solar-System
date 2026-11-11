@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FairWeather
 {
 	/// Holds the plant library on Fair Weather's prefab, which keeps it in the build, and finds it for whatever draws plants
-	/// on any body (LayoutWoods, WildScatter, the settlements)
+	/// on any body (LayoutWoods, the settlements)
 	public class PlantLibrary : MonoBehaviour
 	{
 		public InstancePrototypes prototypes;

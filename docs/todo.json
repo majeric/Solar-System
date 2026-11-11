@@ -6263,6 +6263,16 @@
       "title": "Done",
       "items": [
         {
+          "id": "old-wild-scatter-removed",
+          "title": "The old wild scatter is removed",
+          "status": "look",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "completed": "2026-11-11",
+          "body": "Majeric, 2026-11-11: \"Remove the old landscaping. Don't turn it off remove it.\" WildScatter (1,693 lines: the old world's trees, bushes and rocks scattered round the camera) is deleted, with its OldSystems switch, the workshop's code that installed it, and the exclusions the landmarks, ruins and settlements registered with it. The game never installed it; only the Planet Workshop did, so the workshop no longer shows trees and rocks the solar system doesn't. Its two land-use tables, which the ground's shading and the wild map's bake still read, are kept as WildCover. Compiles, type-checks as a build; unseen. Still switched off, not removed: the old settlements and ruins (SettlementStreamer, RuinStreamer), which test sites and the landing pads still lean on. Awaiting Majeric's look"
+        },
+        {
           "id": "world-builder-world-plan-teaksides",
           "title": "World plan: Teakside's elevator site is smaller than the elevator's base",
           "status": "done",

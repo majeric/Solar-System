@@ -737,27 +737,6 @@ public class PlanetWorkshop : MonoBehaviour
 		Show<HumbleAbode.SettlementStreamer>(wanted);
 		Show<HumbleAbode.RuinStreamer>(wanted);
 		Show<HumbleAbode.LandmarkBuilder>(wanted);
-
-		// The wild draws Fair Weather's models, and switches itself off when it cannot find the library (there is no
-		// Fair Weather in this scene to take it from). Hand it the asset before it looks.
-		HumbleAbode.WildScatter wild = FindFirstObjectByType<HumbleAbode.WildScatter>(FindObjectsInactive.Include);
-		if (wanted && !wild)
-		{
-			wild = HumbleAbode.WildScatter.Install(HumbleAbodeName);
-		}
-
-		if (!wild)
-		{
-			return;
-		}
-
-		if (!wild.prototypes)
-		{
-			wild.prototypes = wildPrototypes;
-		}
-
-		wild.gameObject.SetActive(wanted);
-		wild.enabled = wanted && wild.prototypes;
 	}
 
 	/// Puts a streamer's own object away, or brings it back; it keeps its place in the scene either way

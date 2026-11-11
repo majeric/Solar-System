@@ -13,11 +13,11 @@ namespace HumbleAbode
 	/// Bakes the wild over the whole of Humble Abode once into the WildMap the game reads (Majeric, 2026-10-07: bake the
 	/// layout instead of growing it round the player, 16 bits a cell): on a cube-sphere grid of 7 m cells, each cell's
 	/// climate band (Climate.Sample, drawn across the bands' blended edges), its understorey's share and whether a rock
-	/// or log lies there (the band's densities as its land use shares them out: WildScatter.ShareOf), which of the band's
+	/// or log lies there (the band's densities as its land use shares them out: WildCover.ShareOf), which of the band's
 	/// trees would suit it (wetness, height over the sea, slope; wetness is the rain the latitude brings with the sea's
 	/// damp from the CoastMap on top), and the trees themselves grown by Kerr's seeding
 	/// (KerrSeedingNode.GrowGrid) where a tree can grow: above the sea, gentle, a tree of the band suits it, and in woods
-	/// as often as its land-use region has them (WildScatter.WoodOf). Draws a picture of the six faces for review.
+	/// as often as its land-use region has them (WildCover.WoodOf). Draws a picture of the six faces for review.
 	public static class WildMapBaker
 	{
 		public const string Output = "Assets/Resources/" + WildMap.ResourcePath + ".bytes";
@@ -241,15 +241,15 @@ namespace HumbleAbode
 						// The ground plants' share, in patches (Majeric, 2026-10-07: scattered evenly over open ground they
 						// looked random): gathered about 25 m across with open ground between
 						float thicket = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.05f, 0.2f, ClimateNoise.Fbm(directions[k] * (radius / ThicketSize), Seed + 31, 2)));
-						float share = (WildScatter.ShareOf(use, WildKind.Bush) + WildScatter.ShareOf(use, WildKind.Ground)) / 2 * Mathf.Lerp(0.15f, 2.2f, thicket);
+						float share = (WildCover.ShareOf(use, WildKind.Bush) + WildCover.ShareOf(use, WildKind.Ground)) / 2 * Mathf.Lerp(0.15f, 2.2f, thicket);
 						int groundShare = Mathf.Clamp(Mathf.RoundToInt(share / 2 * WildMap.MaxGround), 0, WildMap.MaxGround);
 						// Where a bush could stand (Kerr's thickets grow on these): gentle ground, as much as the land has bushes
 						// (how many do is decided by the distance from the woods, after the trees)
-						bushShare[cell] = wild != null && wild.Density(WildKind.Bush) > 0 && slope < 38 ? WildScatter.ShareOf(use, WildKind.Bush) : 0;
+						bushShare[cell] = wild != null && wild.Density(WildKind.Bush) > 0 && slope < 38 ? WildCover.ShareOf(use, WildKind.Bush) : 0;
 						// The rocks come from the ground's geology, after the face (below): here only its slope, and how
 						// stony the band and the land are (a band's ordinary share 1)
 						faceSlope[k] = slope;
-						rockDensity[k] = wild != null ? wild.Density(WildKind.Rock) * WildScatter.ShareOf(use, WildKind.Rock) / RockReference : 0;
+						rockDensity[k] = wild != null ? wild.Density(WildKind.Rock) * WildCover.ShareOf(use, WildKind.Rock) / RockReference : 0;
 
 						// The band's tree that would stand here, if any suits, by their shares as the region's theme weights
 						// them (Majeric, 2026-10-07: regions you know again from the air)
@@ -283,7 +283,7 @@ namespace HumbleAbode
 						// (Suits, above); this is what decides whether any tree stands there at all, which is why the dry
 						// belt kept its forests when only the species choice read the rain
 						float rain = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(DriestWood, WoodedWetness, here.wetness));
-						float wood = WildScatter.WoodOf(region.Use) * tidy * rain;
+						float wood = WildCover.WoodOf(region.Use) * tidy * rain;
 						bushShare[cell] *= tidy;
 						groundShare = Mathf.RoundToInt(groundShare * tidy);
 						fertile[cell] = tree >= 0 && slope < SteepestSlope && GeoRandom.Value(cell, Seed, 7) < wood;

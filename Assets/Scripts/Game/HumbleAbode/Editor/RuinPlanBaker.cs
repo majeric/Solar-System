@@ -151,7 +151,7 @@ namespace HumbleAbode
 				() => PlanGantry(grid, gridHeights, n, heights, sea, radius, Clear, keep, plans.log),
 				() => PlanArcology(grid, gridHeights, n, heights, sea, radius, Clear, plans.log),
 				() => PlanCastle(grid, gridHeights, n, heights, sea, radius, Clear, climate, plans.log),
-				() => PlanPyramid(grid, gridHeights, n, heights, sea, radius, Clear, climate, direction => WildScatter.WoodOf(map.regions[map.RegionAt(direction)].Use), plans.log),
+				() => PlanPyramid(grid, gridHeights, n, heights, sea, radius, Clear, climate, direction => WildCover.WoodOf(map.regions[map.RegionAt(direction)].Use), plans.log),
 				() => PlanTemple(grid, gridHeights, n, heights, sea, radius, Clear, climate, plans.log),
 			};
 			foreach (System.Func<PlannedRuin> plan in planners)

@@ -38,7 +38,6 @@ namespace HumbleAbode
 		private CelestialBody _body;
 		private Material[] _materials;
 		private readonly List<Material> _owned = new();
-		private System.Func<Vector3, bool> _exclusion;
 		private float _nextCheck;
 
 		/// One ruin in the world: its plan, its object, and what its build cost
@@ -111,22 +110,6 @@ namespace HumbleAbode
 				NavTargets.Registered.Add(target);
 			}
 
-			_exclusion = point =>
-			{
-				foreach (PlannedRuin plan in Plans.ruins)
-				{
-					if (plan.Clears(point))
-					{
-						return true;
-					}
-				}
-				return false;
-			};
-			WildScatter.Exclusions.Add(_exclusion);
-			if (WildScatter.Instance)
-			{
-				WildScatter.Instance.Refresh();
-			}
 			Debug.Log($"Ruins: {Plans.ruins.Count} planned: " + string.Join(", ", Plans.ruins.ConvertAll(r => r.name)));
 			Ready = true;
 		}
@@ -375,10 +358,6 @@ namespace HumbleAbode
 			foreach (RuinTarget target in Targets)
 			{
 				NavTargets.Registered.Remove(target);
-			}
-			if (_exclusion != null)
-			{
-				WildScatter.Exclusions.Remove(_exclusion);
 			}
 			foreach (Ruin ruin in Live.Values)
 			{

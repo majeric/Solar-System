@@ -7097,6 +7097,14 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-11: **The old wild scatter is removed** (Majeric, 2026-11-11): Majeric, 2026-11-11: "Remove the old
+  landscaping. Don't turn it off remove it." WildScatter (1,693 lines: the old world's trees, bushes and rocks
+  scattered round the camera) is deleted, with its OldSystems switch, the workshop's code that installed it, and the
+  exclusions the landmarks, ruins and settlements registered with it. The game never installed it; only the Planet
+  Workshop did, so the workshop no longer shows trees and rocks the solar system doesn't. Its two land-use tables,
+  which the ground's shading and the wild map's bake still read, are kept as WildCover. Compiles, type-checks as a
+  build; unseen. Still switched off, not removed: the old settlements and ruins (SettlementStreamer, RuinStreamer),
+  which test sites and the landing pads still lean on. Awaiting Majeric's look
 - 2026-11-04: [awaiting your look] **Two train lines ran through each other out of a station** (2026-10-31): Majeric
   2026-10-31, snapshot 2026-10-31_22-33-05: two viaducts over the sea crossing with no bridge. Lines 261 and 262 left
   one station on the same side, and 262 swung round across 261 318 m out, because they parted in the wrong order.

@@ -51,7 +51,6 @@ namespace HumbleAbode
 		private readonly List<Object> _owned = new();
 		private readonly List<Light> _lamps = new();
 		private readonly List<Transform> _towns = new();
-		private System.Func<Vector3, bool> _exclusion;
 		private Material _structure;
 		private bool _holesAdded;
 
@@ -346,20 +345,6 @@ namespace HumbleAbode
 				frames.Add((data.patch.frame, new Rect(h.xMin - 10, h.yMin - 10, h.width + 20, h.height + 20)));
 			}
 
-			_exclusion = point =>
-			{
-				Vector3 d = point.normalized;
-				foreach ((PatchFrame frame, Rect rect) in frames)
-				{
-					if (Vector3.Dot(d, frame.Centre) > 0.9f && rect.Contains(frame.ToMap(d)))
-					{
-						return true;
-					}
-				}
-
-				return false;
-			};
-			WildScatter.Exclusions.Add(_exclusion);
 			Physics.SyncTransforms();
 			Mark("holes");
 
@@ -1052,10 +1037,6 @@ namespace HumbleAbode
 			if (_holesAdded && _body)
 			{
 				TerrainHoles.RemoveRange(_body, _holes);
-			}
-			if (_exclusion != null)
-			{
-				WildScatter.Exclusions.Remove(_exclusion);
 			}
 			foreach (Object o in _owned)
 			{

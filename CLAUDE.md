@@ -246,7 +246,7 @@ subcategory in the todo list associated with it's area."): each area has one par
 - **Build models modularly** (Majeric, 2026-10-28): look for ways to make a model from a kit of shared parts that are
   mixed, scaled and turned — tree variants on the same trunk, buildings from blocks mixed and matched — rather than a
   one-off mesh each. Batched drawing costs by the number of distinct parts in view, not of objects, so variety stays
-  cheap. Keep the parts as instances drawn in batches per area (as `WildScatter` does), not a GameObject per part.
+  cheap. Keep the parts as instances drawn in batches per area (as `LayoutWoods` does), not a GameObject per part.
 - **Solid models are closed and manifold** (Majeric, 2026-11-06): buildings, bridges and every other solid kit part
   have no open edges, flipped faces or faces passing through each other, and parts that meet (stacked tiers, joined
   rows) meet on shared edges rather than overlapping. Check with `python tools/manifold-report.py` (under the editor
