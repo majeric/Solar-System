@@ -64,6 +64,14 @@ public class CelestialBody : GravityObject
 	{
 
 		_rb = GetComponent<Rigidbody>();
+		// A body is moved by hand (MovePosition, and a turning one's MoveRotation), never by forces, so its mass and inertia
+		// are never used. Left automatic, they are worked out again from every collider under it whenever one joins or
+		// leaves, and every streamed cell's colliders hang under a planet
+		if (_rb && _rb.isKinematic)
+		{
+			_rb.automaticCenterOfMass = false;
+			_rb.automaticInertiaTensor = false;
+		}
 		SimPosition = new Vector3d(transform.position);
 		SimVelocity = new Vector3d(initialVelocity);
 		RecalculateMass();
