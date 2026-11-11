@@ -1316,6 +1316,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
     benches, signposts and roof solar arrays dissolve away at about 120 m with no pop; the field rows in the ground
     stay, and lanes, junctions, hedges and walls stay. Awaiting Majeric's look. Majeric (2026-11-04): verified ('mark
     all the current look items as verified').
+  - **test-rendering-distance-rule. Distance rule: buildings to 1 km** [look] (2026-11-06): Ride the train past a city
+    and a farm (or fly at 150 m) and look back at 300 m, 800 m and 1 km. Look for: buildings, farm buildings,
+    greenhouses, turbines and lane trees still standing out to 1 km, as their far levels (fa6e9261); walls, hedges and
+    fences dissolving out at about 540, 585 and 470 m, not popping; benches by 430 m; crops gone at 120 m with the
+    rows painted on; city towers never vanishing between 600 m and 1.2 km (their stand-ins from 990 m). Note the frame
+    rate at each. Awaiting Majeric's look. *2026-11-06:* Where to look (F7): city 8, cell 6776, its centre; farm cell
+    3849. Ride the train or fly out from each and look back at 300 m, 800 m and 1 km. Watch for: buildings, city
+    towers and bridges still standing out to 1 km, and the towers never vanishing on the way; hedges and walls fading
+    out near 540 to 585 m and fences near 470 m, dissolving rather than popping; nothing popping as you pass 990 m;
+    the frame rate at each distance. Awaiting Majeric's look.
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.
@@ -1623,7 +1633,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and squares level, nothing floating; trees clear of paths and the river; the paths through the green joining up;
     frame rate in the city (budget: about 6 ms over the farm-yard frame). Known rough: no skybridges yet, no quays on
     the river, the towers stand close (48 m apart), squares have no hero, the civic square has no hall yet. Awaiting
-    Majeric's look.
+    Majeric's look. Majeric (2026-11-05), after steps 1 to 3: "It's workable." Rolled out to every city next.
   - **test-stacked-manifold. Stacked buildings as one solid (sky towers, pebble towers, terrace steps)** [look]
     (2026-11-04): Humble Abode in daylight, Saltmere's city 8 (cell 6776 for the sky towers, the quarter squares 6865,
     6454, 6975, 7441 for pebble towers, terrace steps and town house pairs). Walk up to a tower and look up at the
@@ -2046,7 +2056,22 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Majeric (2026-11-04), after the buildings-by-region broadsheet: 'Build the settlesments'. Each province has 1-2 town
   forms and nothing for cities; all tall buildings are shared blue-and-white towers. Needs a regional set per province
   (city centre towers, mid-rise blocks, high street, houses) from Majeric's city pictures (docs/visual-targets.md,
-  Towns and cities; 25 and 35 closest), then towns and cities laid out. The ring has no buildings of its own.
+  Towns and cities; 25 and 35 closest), then towns and cities laid out. The ring has no buildings of its own. Majeric
+  (2026-11-05): city 8's design rolled out to every city's layout; each province gets its own building family
+  (concepts per province, Majeric picks), Saltmere's style only in Saltmere.
+
+- *Humble Abode:* **Fit the bridge kit's style B to the railway's river bridges** (Majeric, 2026-11-05): Majeric's
+  rule (2026-11-05): rail bridges are style B, a white girder on round white piers. The landscaping session's kit
+  (cb36ee8a, Assets/GeometryNodes/World/Bridges: Bridge Girder Span, Bridge Pier, Bridge Abutment, Bridge with
+  Style=1) is ready. Replace the viaduct deck at the 11 river bridges (NodeKind.Bridge) with it: span over the river
+  and its banks, abutments 2 m each end, internal pier pairs over 30 m kept off the channel (RailStructure), keeping
+  the viaducts elsewhere. Trains session.
+
+93. *Humble Abode:* **Real lights for the city's square lamps** (2026-11-05): City 8's squares have lamp posts
+    (TerraceParts.LampPost, placed by CityComposer.Plaza) with plain glass lanterns: nothing lights them at night yet.
+    Give the nearest few real point lights when it's dark, as the bores' lamps do (BoreLamps: the nearest as Lights, a
+    stand-in further out), and only then let the lanterns glow (only real light sources). Found 2026-11-06 building
+    city 8's civic plaza.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2837,6 +2862,23 @@ The home planet: the wild, the towns, the space elevator.
   until a domain reload. It made a before-and-after count of city 8 read 183 and 183 instead of 183 and 179, and one
   plan checksum differ in 14 of city 8's cells. Fix: stamp with the plots' corners too (or clear Known when the pack
   is rewritten).
+- **Carrowmoor's street bridge: planned 6 m over its ground** [bug] (2026-11-05): In the edit-mode preview near
+  @-3215.67,-18.20,-5065.48 (cell 10000, Carrowmoor), the 14 m street bridge's way is planned at 8.4 m while the
+  edited ground under its ends is 2.0 and -1.0 m. The game lays the deck and strips on the same ground, so they should
+  meet; whether that ground stands 6 m high there (a mound) needs a look in play. Found 2026-11-05 checking bridge
+  approaches.
+- **Barns and greenhouses floating, or on tall foundations, again** [fixed] [high priority] (Majeric, 2026-11-05):
+  Majeric, 2026-11-06: barns back to floating or on ridiculously tall foundations; then 'it might be the greenhouses
+  this time'. Count: 20 of 1,430 farm buildings had a corner 1 m or more below their level (10 over 3 m, worst 11.8 m
+  in cell 18407), and 34 of 274 greenhouses (worst 6.4 m, cell 9339), with 32 more buried at one end. *2026-11-05:*
+  Cause: a farmyard's place was checked at nine points, so a river slipped between them across the yard, and the
+  river's channel and banks, cut after the yard's level, made a gully under the buildings; way seats cut two yards'
+  edges; greenhouses stood on the raw slope; and a yard's blend, made after a greenhouse's bed, tipped it. Fix
+  (FarmPlanner, LayoutGround, WorldGroundEdits): yards and greenhouse beds are checked every 4 m against what a
+  building keeps off; a yard's pad is flat to its corners; each greenhouse has a level bed of its own; a planned pad's
+  flat keeps its level against other pads' blends and the way seats. After: all 1,388 farm buildings and 274
+  greenhouses within 1 m of their ground (42 buildings fewer: a few farms found no spot clear of rivers). Read-time
+  only, no rebake; plan checksum baseline retaken. Awaiting Majeric's look
 
 ### Fair Weather
 
@@ -3334,6 +3376,25 @@ The home planet: the wild, the towns, the space elevator.
   where a viaduct runs along the lane and leaving them out would span too far (RailPierCheck, Heliopause > World >
   Check Viaduct Piers). If the lane routing (WorldLanes) kept a lane a few metres off a viaduct it runs along, the
   piers could stand. Landscape's to do; tell the trains session when it lands so it recounts.
+- **Every building has a foundation sunk through the ground** [look] [high priority] (Majeric, 2026-11-05): Majeric,
+  2026-11-06: 'all buildings should have a foundation that can be sunk through the terrain. It ensures continuity.'
+  Every building (farm, greenhouse, village, city, hero, ancient site) gets a foundation reaching below its lowest
+  ground, so no gap shows on a slope. *2026-11-05:* Built, not validated (Majeric asked to just update the models): a
+  stone foundation 3 m deep (VillageKit.FoundationDepth) under every farm building (FarmFormGraphs), the field
+  greenhouse (FieldGraphs), the village houses' stone plinth (now 3 m deep), and every city building
+  (CityComposer.Foot, a new kit part Foundation, under terraces, halls and towers; the older shell forms on the
+  plinth). Heroes and ancient sites keep their levelled pads. Awaiting Majeric's look
+- **Painted far ground to 3 km** [won't do] (2026-11-06): Majeric's distance rules (2026-11-05): past the built cells
+  (1 km) a cell's mass (woods, towns, fields) should hand over to the painted ground, so a place never just vanishes.
+  Today nothing past 1 km but woods' stand-ins (to 1,650 m) and city towers. The planet's ground shader would paint
+  each cell from its plan (fields, built-up areas, woods' tone) out to 3 km. Rendering review section 8.
+- **Orchard trees need a levels graph** [won't do] (2026-11-06): Orchard trees (Landscape/Graphs/Fruit Tree, about 4 m
+  as placed) count as 3 m and up, so since fa6e9261 they draw to 1 km, but at full detail: the graph has no levels,
+  unlike the lane trees (Trees/Levels). A levels graph (LodGraphs.TreeWithLevels) would give them the stand-in past
+  220 m. Landscaping's kit; rendering review section 8.
+- **Wild plants past 120 m have no paint** [won't do] (2026-11-06): Wild plants (WildPlanting) are drawn to 120 m
+  (LayoutTiles.PaintedReach), as the crops are, but unlike the crops' rows nothing in the ground's colour carries them
+  on past that. Majeric's rule wants small plentiful things painted beyond their range. Rendering review section 8.
 
 ### Fair Weather
 
