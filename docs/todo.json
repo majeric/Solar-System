@@ -3198,6 +3198,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "Build and Run, then in the build's Settings tick Debug tools (once; it's remembered). Start the game. F8 should show \"Snapshot XXXX\" and save a .txt and .png in %USERPROFILE%\\AppData\\LocalLow\\DefaultCompany\\Heliopause\\Snapshots. F7 should open the jump box; a cell number and Enter should take you there. F9 should say its render needs the editor. In the editor all three should work as before, saving to the project's Snapshots folder. Cause: a build starts in the Frontend scene, where neither tool found an astronaut to install for, and F8 was compiled out of builds. Compiled and type-checked as a build; no build made. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-workshop-bake-on-globe",
+              "title": "The bake on the Planet Workshop's globe",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "Open Assets/Scenes/PlanetWorkshop.unity (not playing), put Humble Abode on the stand and select the Planet Workshop object. At the foot of its inspector, under \"Humble Abode's bake\": pick a layer (Claims, Rivers, Settlements...) and the map should lie over the globe in the Scene view, lined up with the coasts; Opacity fades it. Tick Pick cells in the Scene view: the cell under the pointer should be outlined in pink and named, and a click should open it in the Cell Inspector. Then choose a cell in the Cell Inspector (type 10335): the Scene view should turn to look down on it, north up. Things to tell me: whether the map lines up with the land, whether the pink outline sits on the right cell, and whether picking gets in the way of orbiting. Awaiting Majeric's look"
             }
           ]
         },
@@ -3381,6 +3389,57 @@
               "requestedBy": "Claude",
               "date": "2026-11-10",
               "body": "Majeric (2026-11-10): \"Yes, next prop\". In Assets/Scenes/Ada3DTrial.unity, behind the barrels: Shade Sail (z = 10) and Stair Turn (z = 20), each with the original on the left and Ada3D's engine on the right. Measured the same as their originals in every vertex, normal and colour, and neither is mirrored. To look at: that each pair reads alike from all round, and the one thing not tried: select the Ada3D Shade Sail and drag its three inputs in the Inspector; the sail should reshape, stay flat shaded and keep its colours. Awaiting Majeric's look"
+            }
+          ]
+        },
+        {
+          "id": "planet-workshop-inspects-bake",
+          "title": "Planet Workshop: inspect Humble Abode's bake",
+          "status": "look",
+          "priority": "high",
+          "project": "tools",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "updated": "2026-11-11",
+          "body": "Majeric, 2026-11-11: \"I know I've said this in the past and I think you've ignored me. I want the planet workshop window to allow me to inspect Humble Abode's bake.\" No earlier item recorded it. As found 2026-11-11: in play the workshop shows Humble Abode with the old world's streamers (SettlementStreamer, RuinStreamer, LandmarkBuilder, WildScatter: PlanetWorkshop.SetUpDecorations), not the layout bake (the cells, claims, rivers, railways, lanes and towns of Assets/Generated/Layout). The Cell Inspector (Heliopause > Cell Inspector) reads the bake a cell at a time in its own window, with its own maps for picking. Open: what inspecting means here (the bake built on the planet, its data drawn over the globe with a click through to a cell, or both): asked.",
+          "notes": [
+            {
+              "date": "2026-11-11",
+              "text": "2026-11-11: Majeric chose the bake's data on the globe first. Built, in edit mode: the workshop's inspector has a bake section (a layer from the bake's 13 whole-planet maps laid over the globe, opacity, Pick cells in the Scene view: the cell under the pointer outlined and named, a click opens it in the Cell Inspector), and choosing a cell in the Cell Inspector turns the Scene view to look down on it (WorkshopBakeOverlay, CellInspectorWindow.Selected). Compiles; unseen. Majeric's further wants the same day are the sub-items. Awaiting Majeric's look"
+            }
+          ],
+          "children": [
+            {
+              "id": "workshop-zoom-to-surface",
+              "title": "Workshop: zoom in and out to the planet's surface",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "Majeric, 2026-11-11: \"I want to zoom in and zoom out to the planet's surface.\" In edit mode the Scene view's own zoom reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and E) isn't checked yet for how close it gets."
+            },
+            {
+              "id": "workshop-atmosphere-cloud-toggles",
+              "title": "Workshop: turn the atmosphere and cloud layers on and off from an editor window",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "Majeric, 2026-11-11: \"With an editor window, I want to be able to turn on and off the atmosphere and cloud layers.\" So the surface and the bake can be seen without haze or cloud over them."
+            },
+            {
+              "id": "workshop-explorer-view",
+              "title": "Workshop: toggle between the top-down view and a simple first-person explorer on the surface",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "Majeric, 2026-11-11: \"I want to be able to toggle between the top down view and a simple FPS explorer view that drops me to the surface of the planet where I can inspect it from different angles.\""
+            },
+            {
+              "id": "workshop-fixes-show-in-system",
+              "title": "Workshop: tune and fix there, and see it in the solar system view",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "Majeric, 2026-11-11: \"I want the ability to tune and fix things in workshop and have those fixes show up in the solar system view.\" A planet's settings already work this way (the workshop loads the same assets the solar system scenes use). The bake doesn't yet: the workshop shows the old world's streamers in play, not the layout bake built on the planet, so there is nothing of the bake to tune there. Needs the bake built in the workshop first (the second option Majeric was offered), then the tuning controls (Live Tuning rebuilds one kind of thing today)."
             }
           ]
         }

@@ -63,9 +63,13 @@ namespace Layout
 			wantsMouseMove = true;
 			if (plan == null)
 			{
-				Load(EditorPrefs.GetInt(CellPref, 0));
+				Load(EditorPrefs.GetInt(CellPref, 0), false);
 			}
 		}
+
+		/// A cell was chosen here (its body and plan), for a view that follows the inspector: the Planet Workshop turns to it.
+		/// Not raised for the cell the window opens on again
+		public static event System.Action<string, CellPlan> Selected;
 
 		private void OnDisable()
 		{
@@ -78,7 +82,7 @@ namespace Layout
 			}
 		}
 
-		private void Load(int wanted)
+		private void Load(int wanted, bool announce = true)
 		{
 			error = null;
 			string path = CellPackBaker.PathFor(bodyName);
@@ -113,6 +117,10 @@ namespace Layout
 			else if (areaMap)
 			{
 				DrawArea(areaCentre);
+			}
+			if (announce)
+			{
+				Selected?.Invoke(bodyName, plan);
 			}
 		}
 

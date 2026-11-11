@@ -331,6 +331,16 @@ public class PlanetWorkshopEditor : Editor
 				Rescan(workshop);
 			}
 		}
+
+		// The layout bake of the body on the stand, where it has one (Humble Abode): a map on the globe, cells to pick
+		if (entry != null)
+		{
+			WorkshopBakeOverlay.Inspector(workshop.planet, entry.name);
+		}
+		else
+		{
+			WorkshopBakeOverlay.Hide();
+		}
 	}
 
 	// Lighting gimbal in the Scene view: rotation rings at the planet's centre turn the sun around the planet, and
@@ -339,6 +349,12 @@ public class PlanetWorkshopEditor : Editor
 	{
 		PlanetWorkshop workshop = (PlanetWorkshop)target;
 		if (!workshop.planet)
+		{
+			return;
+		}
+
+		// (picking the bake's cells takes the clicks the sun's gimbal would)
+		if (workshop.Current != null && WorkshopBakeOverlay.OnScene(workshop.planet, workshop.Current.name))
 		{
 			return;
 		}

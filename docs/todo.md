@@ -2039,6 +2039,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     should work as before, saving to the project's Snapshots folder. Cause: a build starts in the Frontend scene,
     where neither tool found an astronaut to install for, and F8 was compiled out of builds. Compiled and type-checked
     as a build; no build made. Awaiting Majeric's look
+  - **test-workshop-bake-on-globe. The bake on the Planet Workshop's globe** [look] (Majeric, 2026-11-11): Open
+    Assets/Scenes/PlanetWorkshop.unity (not playing), put Humble Abode on the stand and select the Planet Workshop
+    object. At the foot of its inspector, under "Humble Abode's bake": pick a layer (Claims, Rivers, Settlements...)
+    and the map should lie over the globe in the Scene view, lined up with the coasts; Opacity fades it. Tick Pick
+    cells in the Scene view: the cell under the pointer should be outlined in pink and named, and a click should open
+    it in the Cell Inspector. Then choose a cell in the Cell Inspector (type 10335): the Scene view should turn to
+    look down on it, north up. Things to tell me: whether the map lines up with the land, whether the pink outline
+    sits on the right cell, and whether picking gets in the way of orbiting. Awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2141,6 +2149,38 @@ top. Order is by priority (the user can move anything up). Done items move to th
     mirrored. To look at: that each pair reads alike from all round, and the one thing not tried: select the Ada3D
     Shade Sail and drag its three inputs in the Inspector; the sail should reshape, stay flat shaded and keep its
     colours. Awaiting Majeric's look
+
+- *Tools, tests and housekeeping:* **Planet Workshop: inspect Humble Abode's bake** [look] [high priority] (Majeric,
+  2026-11-11): Majeric, 2026-11-11: "I know I've said this in the past and I think you've ignored me. I want the
+  planet workshop window to allow me to inspect Humble Abode's bake." No earlier item recorded it. As found
+  2026-11-11: in play the workshop shows Humble Abode with the old world's streamers (SettlementStreamer,
+  RuinStreamer, LandmarkBuilder, WildScatter: PlanetWorkshop.SetUpDecorations), not the layout bake (the cells,
+  claims, rivers, railways, lanes and towns of Assets/Generated/Layout). The Cell Inspector (Heliopause > Cell
+  Inspector) reads the bake a cell at a time in its own window, with its own maps for picking. Open: what inspecting
+  means here (the bake built on the planet, its data drawn over the globe with a click through to a cell, or both):
+  asked. 2026-11-11: Majeric chose the bake's data on the globe first. Built, in edit mode: the workshop's inspector
+  has a bake section (a layer from the bake's 13 whole-planet maps laid over the globe, opacity, Pick cells in the
+  Scene view: the cell under the pointer outlined and named, a click opens it in the Cell Inspector), and choosing a
+  cell in the Cell Inspector turns the Scene view to look down on it (WorkshopBakeOverlay,
+  CellInspectorWindow.Selected). Compiles; unseen. Majeric's further wants the same day are the sub-items. Awaiting
+  Majeric's look
+  - **workshop-zoom-to-surface. Workshop: zoom in and out to the planet's surface** (Majeric, 2026-11-11): Majeric,
+    2026-11-11: "I want to zoom in and zoom out to the planet's surface." In edit mode the Scene view's own zoom
+    reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and E)
+    isn't checked yet for how close it gets.
+  - **workshop-atmosphere-cloud-toggles. Workshop: turn the atmosphere and cloud layers on and off from an editor
+    window** (Majeric, 2026-11-11): Majeric, 2026-11-11: "With an editor window, I want to be able to turn on and off
+    the atmosphere and cloud layers." So the surface and the bake can be seen without haze or cloud over them.
+  - **workshop-explorer-view. Workshop: toggle between the top-down view and a simple first-person explorer on the
+    surface** (Majeric, 2026-11-11): Majeric, 2026-11-11: "I want to be able to toggle between the top down view and a
+    simple FPS explorer view that drops me to the surface of the planet where I can inspect it from different angles."
+  - **workshop-fixes-show-in-system. Workshop: tune and fix there, and see it in the solar system view** (Majeric,
+    2026-11-11): Majeric, 2026-11-11: "I want the ability to tune and fix things in workshop and have those fixes show
+    up in the solar system view." A planet's settings already work this way (the workshop loads the same assets the
+    solar system scenes use). The bake doesn't yet: the workshop shows the old world's streamers in play, not the
+    layout bake built on the planet, so there is nothing of the bake to tune there. Needs the bake built in the
+    workshop first (the second option Majeric was offered), then the tuning controls (Live Tuning rebuilds one kind of
+    thing today).
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
