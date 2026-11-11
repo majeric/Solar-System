@@ -43,6 +43,7 @@ public static class WorkshopBakeOverlay
 		Layout.CellInspectorWindow.Selected += TurnTo;
 		SceneView.duringSceneGui -= Scene;
 		SceneView.duringSceneGui += Scene;
+		PlanetWorkshop.SceneLook = SceneLook;
 		// An overlay left from before the scripts were loaded again, which this no longer knows of
 		foreach (GameObject left in Resources.FindObjectsOfTypeAll<GameObject>())
 		{
@@ -51,6 +52,40 @@ public static class WorkshopBakeOverlay
 				Object.DestroyImmediate(left);
 			}
 		}
+	}
+
+	/// Whether the Scene view, and not the Game view, was the one last looked through: kept while other windows have the focus
+	private static bool sceneViewLast = true;
+
+	/// For the workshop's sun (PlanetWorkshop.SceneLook): where the middle of the Scene view meets the planet, or the Scene
+	/// camera's own place when it looks past the planet, so the side seen is the side lit; null while the Game view is the
+	/// one in use
+	private static Vector3? SceneLook(Vector3 centre, float radius)
+	{
+		EditorWindow focused = EditorWindow.focusedWindow;
+		if (focused is SceneView)
+		{
+			sceneViewLast = true;
+		}
+		else if (focused && focused.GetType().Name == "GameView")
+		{
+			sceneViewLast = false;
+		}
+		SceneView view = SceneView.lastActiveSceneView;
+		if (!sceneViewLast || !view || !view.camera)
+		{
+			return null;
+		}
+		Vector3 eye = view.camera.transform.position;
+		Vector3 origin = eye - centre;
+		Vector3 direction = view.camera.transform.forward;
+		double along = Vector3.Dot(origin, direction);
+		double inside = along * along - ((double)origin.sqrMagnitude - (double)radius * radius);
+		if (inside < 0 || -along - System.Math.Sqrt(inside) < 0)
+		{
+			return eye;
+		}
+		return eye + direction * (float)(-along - System.Math.Sqrt(inside));
 	}
 
 	private const string OverlayName = "Workshop Bake Overlay";

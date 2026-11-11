@@ -165,6 +165,10 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 	}
 
+	/// Where the Scene view looks on a planet (its centre and radius given), when it was the view last looked through and
+	/// not the Game view; null otherwise. Set by the editor (WorkshopBakeOverlay), as this can't ask the Scene view itself
+	public static System.Func<Vector3, float, Vector3?> SceneLook;
+
 	/// Whether the sun is following the view now (Majeric, 2026-11-11: "so that it's always daylight on the cell that I'm
 	/// looking at"): not while it is set going round, which is for watching dusk and night come
 	public bool SunFollowing => sunFollowsView && sunOrbitSpeed == 0 && planet;
@@ -708,6 +712,13 @@ public class PlanetWorkshop : MonoBehaviour
 				// Over the ground looked at, leant towards its bearing; the angle and elevation are kept in step, so the
 				// Scene view's marker stands where the sun does and nothing jumps when following is switched off
 				Vector3 over = ViewDirection.normalized;
+				// (not playing, the planet is looked at through the Scene view as often as through the workshop's own: the
+				// sun follows whichever was looked through last)
+				Vector3? looked = Application.isPlaying ? null : SceneLook?.Invoke(centre, radius);
+				if (looked.HasValue && (looked.Value - centre).sqrMagnitude > 1e-6f)
+				{
+					over = (looked.Value - centre).normalized;
+				}
 				Vector3 north = Vector3.ProjectOnPlane(planet.transform.up, over);
 				north = north.sqrMagnitude > 1e-6f ? north.normalized : Vector3.ProjectOnPlane(planet.transform.forward, over).normalized;
 				Vector3 towards = Quaternion.AngleAxis(sunFollowBearing, over) * north;
