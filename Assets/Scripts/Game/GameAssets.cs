@@ -17,6 +17,7 @@ public class GameAssets : ScriptableObject
 	private static string _streamingRoot;
 #if !UNITY_EDITOR
 	private static Dictionary<string, UnityEngine.Object> _byPath;
+	private static readonly HashSet<string> _warned = new HashSet<string>();
 #endif
 
 	/// Asked for once on the main thread: file paths are also wanted from workers
@@ -53,7 +54,11 @@ public class GameAssets : ScriptableObject
 			return found as T;
 		}
 
-		Debug.LogWarning("Game assets: not in the catalogue: " + path);
+		// (once a path: a thing asked for whenever it is wanted warned 28,936 times in a five minute run)
+		if (_warned.Add(path))
+		{
+			Debug.LogWarning("Game assets: not in the catalogue: " + path);
+		}
 		return null;
 #endif
 	}

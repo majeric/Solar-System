@@ -61,7 +61,8 @@ public class GameAssetsBuildStep : IPreprocessBuildWithReport, IPostprocessBuild
 	{
 		string[] graphs = AssetDatabase.FindAssets("t:GeometryGraph", new[] { "Assets/GeometryNodes", "Assets/Resources/HumbleAbode/Ruins" })
 			.Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("/Examples/")).ToArray();
-		string[] materials = AssetDatabase.FindAssets("t:Material", new[] { RailFolder, LandscapeMaterials }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+		// (and the paths' own material, asked for by its path: left out, a built game drew every path in the default and warned at each ask)
+		string[] materials = AssetDatabase.FindAssets("t:Material", new[] { RailFolder, LandscapeMaterials }).Select(AssetDatabase.GUIDToAssetPath).Append(Layout.LayoutEdges.PathMaterialPath).ToArray();
 		List<string> paths = graphs.Concat(materials).Distinct().OrderBy(p => p, System.StringComparer.Ordinal).ToList();
 
 		List<string> missing = World.KitCatalogue.All.Where(k => k.Source == World.KitSource.GraphAsset && !paths.Contains(k.Path)).Select(k => k.Path).ToList();
