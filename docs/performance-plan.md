@@ -77,7 +77,9 @@ view was held with the new walk, then with the old one (`LayoutTiles.Legacy`), s
 - **Which place this is, I can't confirm.** The pictures show open country with a hamlet from well above the ground at
   both holds: no towers in frame, and the "3 m" hold is not at street level (it may be standing on the tallest tower's
   roof, looking out of the city). The tile counts match the night run's, so both runs measured the same views.
-  Majeric to say whether this is city 8. A true street-level city view is still unmeasured.
+  The landscaping session has since checked the plan: 6776 is city 8's tower park, with five sky towers. So both runs
+  most likely looked north out of the park with the towers beside or behind the camera, which means **the heaviest view,
+  towers in frame, is still unmeasured**, as is a true street-level one. The next run takes pictures facing each way.
 - **Flying: 42 of 1,593 frames (2.6%) over 16.7 ms, 2 over 33 ms, the worst 47 ms.** The night run had 4%, 9 and 114 ms,
   with 28,936 warnings on the main thread; this run logged none.
 - **The slow flying frames are not the builders' budgeted steps.** Each is 22 to 47 ms of main thread with the four
