@@ -1098,7 +1098,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (2.59 to 1.26 ms), frame 10.6 to 9.6 ms at the low hold by day with 4.4M triangles; flying 9.4 ms with 2.6% of
   frames over 16.7 ms, worst 47 ms. The slow flying frames are main-thread stalls outside the builders' budget, just
   before each ground swap: next, one profiled flight to name them. The pictures show open country, not towers: whether
-  cell 6776's holds show city 8 is for Majeric to say. Detail in docs/performance-plan.md
+  cell 6776's holds show city 8 is for Majeric to say. Detail in docs/performance-plan.md 2026-11-11, the capital
+  (Majeric: 'The city around the space elevator base is a pretty good test location'), development build with the
+  flight profiled, camera over park cell 10047 facing 212: street level 9.1 ms, 150 m up 8.4 ms, flying 11.6 ms. Of 30
+  flying frames over 20 ms: physics steps of 10 to 18 ms led 8, garbage collection 6, a builder step past its budget
+  4, a wait on a job 2, the rest one-offs or spread. The towers draw in a built game. Next: what makes the physics
+  step jump. Detail in docs/performance-plan.md
 
 68. *Humble Abode:* **Fine ground: ease in instead of popping (geomorphing)** (2026-10-26): Majeric, 2026-10-26: 'I
     really don't like how the detailed land pops in. Would it be really bad if it were just the default land?'
@@ -3079,7 +3084,10 @@ The editor tools, the test suites, the to-do window, tidying.
   150 s fly-over of 10,414 frames still has builder frames over 4 ms: ground 85 (mostly 4-7 ms, a border cell's
   Physics.BakeMesh about 4 ms), edges 12, rivers 19. The worst are the swap at 14-16 ms (GameObject.Activate of many
   pieces), an edges step at 18-20 ms, and CombineMeshes at about 5 ms. A step can't be cut short, so each needs
-  splitting: the swap's activations over frames, the border bake on a job.
+  splitting: the swap's activations over frames, the border bake on a job. 2026-11-11, a profiled flight over the
+  capital in a built game (docs/performance-plan.md): LayoutEdges.Step ran 20 and 22 ms in two frames of a 12 s
+  flight, and the main thread waited 10 and 25 ms on a job (WaitForJobGroupID) in two more; the ground swap itself was
+  small (under 2 ms) in this flight
 - **The same cells build slightly differently from one play to the next** [bug] (2026-10-30): Found proving the frame
   budget changed nothing: two plays of the same code at pad-tansyport differ. Merged edge meshes with shadows move by
   up to 0.215 (body units), river meshes by about 0.003, and River Grass and Gravel's vertex counts change in about 7

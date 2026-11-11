@@ -91,6 +91,39 @@ view was held with the new walk, then with the old one (`LayoutTiles.Legacy`), s
 
 Files: session notes folder, `perf-m1day` (`m1day.tsv`, two pictures, `player.log`).
 
+## Measured: the capital, with the flight profiled (2026-11-11)
+
+Majeric: "The city around the space elevator base is a pretty good test location." One run, 232 s, a development build
+with the Profiler recording the flight, so its frame times run higher than a normal build's and are not for comparing
+with the runs above. Camera over park cell 10047 (126 m from the elevator's base), facing 212 degrees, sun near noon.
+The first try, at the `elevator-base` test site, was cut at 5 minutes with nothing recorded: the site found no flat,
+clear ground, and the logger now gives up on a place after half a minute.
+
+| View | Frame mean (95th, worst) | Main thread | GPU | Draws | Triangles | Tiles |
+|---|---|---|---|---|---|---|
+| Street level, terraces ahead | 9.1 ms (10.0, 18) | 9.0 | 6.4 | 650 | 3.12M | 9,934 |
+| 150 m up, over the city | 8.4 ms (9.1, 10) | 8.2 | 6.0 | 504 | 2.91M | 9,041 |
+| Flying 12 s over the city at 60 m/s | 11.6 ms (17.6, 73) | 11.5 | 6.2 | 533 | 3.46M | |
+
+- **The towers draw in a built game**: the picture facing south shows them. That settles the doubt from the 6776 runs.
+- **Standing still, the city holds 60 fps with room**, even in a development build.
+- **Flying, the slow frames have several owners, not one.** Of the 30 frames over 20 ms in the recording (`SlowFrames`):
+
+| What led the frame | Frames | Size |
+|---|---|---|
+| Physics (`PxScene.simulate`) | 8 | 10 to 18 ms each, where a usual frame spends 0.6 ms |
+| Garbage collection | 6 | 5 to 8 ms |
+| A builder step past its budget (`LayoutEdges.Step`) | 4 | two of 20 and 22 ms |
+| The main thread waiting on a job (`WaitForJobGroupID`) | 2 | 10 and 25 ms |
+| One-offs: the tile walk (15 ms, once), a tile dissolve-in (8 ms), the clouds (7 ms), the origin shift (4 ms) | 5 | |
+| No single cause over 3 ms | 5 | |
+
+- **Physics is the largest single owner**, and it is outside the builders' budget, which is why the earlier run showed
+  slow frames with the builders idle. What makes the physics step jump is not yet known; the likely cause is new cells'
+  colliders joining the scene (inferred).
+
+Files: session notes folder, `perf-capital2` (`capital.tsv`, `slowframes-capital.txt`, seven pictures, `capital-fly.raw`).
+
 ## Built so far
 
 | Date | Change | State |
@@ -98,8 +131,8 @@ Files: session notes folder, `perf-m1day` (`m1day.tsv`, two pictures, `player.lo
 | 2026-11-10 | Change 8, first half (`d3d19993`): the tiles' walk reads each cell's matrices from one list, with the product written out, the time read once and the dissolve worked out only for a cell still inside its 1.5 s. The second half, one planet matrix applied in the shaders as the woods do, waits on what this leaves: it would touch every shader a kit draws with | Measured 2026-11-11: the walk 2.59 to 1.26 ms, the frame 10.6 to 9.6 ms. `LayoutTiles.Legacy` stays until Majeric has looked (to-do `test-rendering-tile-walk`): it switches the old walk back on in play if something looks wrong, then goes |
 | 2026-11-10 | Built games (`6ee62d98`): the paths' material was missing from the build's catalogue, so a built game drew every path in the default material and logged a warning at each ask, 28,936 times in M1's five minutes, on the main thread while cells were built | Confirmed in the day run's log: no warnings. The paths' look in a build is still for Majeric's eye |
 
-Next measuring run (needs Majeric's OK, under 5 minutes): one profiled flight to name the stalls before each ground
-swap.
+Next: find what makes the physics step jump when flying (what joins the physics scene in those frames), then the
+garbage and the builder steps past their budget.
 
 ## What costs the frame
 
