@@ -1982,7 +1982,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Flight can cross that distance in seconds, and a teleport or TestSites placement arrives before any collider is
   rebuilt, so it can't be guaranteed. It would also change LayoutCellGround.cs, where the ships session has work. A
   safe version needs a lookahead per moving body and a fallback. Majeric set this aside on 2026-11-01. Nothing was
-  built for it.
+  built for it. 2026-11-11: Majeric has reopened the idea with a design ("Do we care about collision for terrain we
+  aren't over or terrain we aren't traveling towards?"): ground collision only under and ahead of what can collide,
+  the planet's tile under a fine cell left whole until that cell's own collider is in, so nothing can fall through.
+  Written up as stage B4 of docs/performance-plan.md, "The flying stalls"; plans in the session notes,
+  perf-colliders-plan.md and perf-swaps-plan.md. Not built; awaiting Majeric's word
 
 - *Tools, tests and housekeeping:* **To test: tools** (2026-11-01): What the tools session wants Majeric to try.
   - **test-bake-progress. Bake Progress window: does it move during a bake?** [checked] (2026-11-01): Open Heliopause
@@ -3129,6 +3133,15 @@ The editor tools, the test suites, the to-do window, tidying.
   Allowed Timestep (0.333 s) caps how much game time one frame may run, so at 20 times speed the clock advances at
   most a third of a second a frame, far short of 20 times. Until fixed, day numbers at a chosen cell need a longer
   wait or the clock set directly. Also seen: the HUD read 'sunset in 1:22' with the sun well down.
+- **Towers show a dithered dark shell where their levels cross at 300 m** [bug] (2026-11-11): Seen in the performance
+  session's capital picture (notes folder perf-capital2/capital-look-south.png, 150 m over cell 10047 looking south at
+  Teakside's towers in cell 10424). The upper part of the nearest tower has a dotted dark outline beside it. Its upper
+  storeys stand about 300 m from the camera, where a building part's near level dissolves into its far level, each
+  part by its own distance over 20 m (LayoutTiles, LodGraphs: far level = 2 m vertex clustering). The far level is
+  bulkier and darker than the near, so half of each shows as a shell while the camera holds there. The 300 m change
+  dates from phase 1 and acb770e; fa6e9261 didn't move it. Options: switch a whole building's parts by the building's
+  distance rather than each part's; make the far level keep the near silhouette and normals (a coarser grid bulges and
+  darkens); or draw tall towers' near level further. Rendering's.
 
 ## Backlog: retired, won't do
 

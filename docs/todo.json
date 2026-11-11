@@ -3094,12 +3094,16 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-01",
-          "updated": "2026-11-01",
+          "updated": "2026-11-11",
           "body": "Majeric, 2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so the only large case left is the fine ground's mesh colliders, to 1,000 m. Those replace the planet's own collider inside their holes, so a ship, shuttle or train reaching a cell whose collider has been dropped would fall through. Flight can cross that distance in seconds, and a teleport or TestSites placement arrives before any collider is rebuilt, so it can't be guaranteed. It would also change LayoutCellGround.cs, where the ships session has work. A safe version needs a lookahead per moving body and a fallback.",
           "notes": [
             {
               "date": "2026-11-01",
               "text": "Majeric set this aside on 2026-11-01. Nothing was built for it."
+            },
+            {
+              "date": "2026-11-11",
+              "text": "2026-11-11: Majeric has reopened the idea with a design (\"Do we care about collision for terrain we aren't over or terrain we aren't traveling towards?\"): ground collision only under and ahead of what can collide, the planet's tile under a fine cell left whole until that cell's own collider is in, so nothing can fall through. Written up as stage B4 of docs/performance-plan.md, \"The flying stalls\"; plans in the session notes, perf-colliders-plan.md and perf-swaps-plan.md. Not built; awaiting Majeric's word"
             }
           ]
         },
@@ -5028,6 +5032,14 @@
           "project": "ui",
           "date": "2026-11-11",
           "body": "2026-11-11, built game, camera held over cell 6776 on Humble Abode (the performance runs' pictures, session notes perf-m1 and perf-m1day): in full daylight the box read 'sunrise in 2:22'; the night before, with the sun at -0.72, it read 'sunset in 1:22'. Either the two words are swapped or it is worked out for somewhere other than where the camera is held (the ship was 1.5 Mm away). Not looked into"
+        },
+        {
+          "id": "bug-tower-level-shell",
+          "title": "Towers show a dithered dark shell where their levels cross at 300 m",
+          "status": "bug",
+          "project": "performance",
+          "date": "2026-11-11",
+          "body": "Seen in the performance session's capital picture (notes folder perf-capital2/capital-look-south.png, 150 m over cell 10047 looking south at Teakside's towers in cell 10424). The upper part of the nearest tower has a dotted dark outline beside it. Its upper storeys stand about 300 m from the camera, where a building part's near level dissolves into its far level, each part by its own distance over 20 m (LayoutTiles, LodGraphs: far level = 2 m vertex clustering). The far level is bulkier and darker than the near, so half of each shows as a shell while the camera holds there. The 300 m change dates from phase 1 and acb770e; fa6e9261 didn't move it. Options: switch a whole building's parts by the building's distance rather than each part's; make the far level keep the near silhouette and normals (a coarser grid bulges and darkens); or draw tall towers' near level further. Rendering's."
         }
       ]
     },

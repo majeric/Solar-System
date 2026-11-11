@@ -42,6 +42,86 @@ public static class SlowFrames
 		return "queued";
 	}
 
+	/// Every thread's largest markers in the frames where one marker took the main thread at least so long (a physics step that
+	/// jumps, say): what the workers were doing then says what the step was waiting on. Written to output, later, as Queue's is
+	public static string QueueThreads(string profile, string marker, float atLeastMs, string output)
+	{
+		EditorApplication.CallbackFunction job = null;
+		job = () =>
+		{
+			EditorApplication.update -= job;
+			string text;
+			try
+			{
+				text = Threads(profile, marker, atLeastMs);
+			}
+			catch (System.Exception e)
+			{
+				text = "error " + e;
+			}
+			System.IO.File.WriteAllText(output, text);
+		};
+		EditorApplication.update += job;
+		EditorApplication.QueuePlayerLoopUpdate();
+		return "queued";
+	}
+
+	public static string Threads(string profile, string marker, float atLeastMs)
+	{
+		System.Reflection.PropertyInfo keep = typeof(ProfilerDriver).Assembly.GetType("UnityEditor.Profiling.ProfilerUserSettings")?.GetProperty("frameCount", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+		object kept = keep?.GetValue(null);
+		keep?.SetValue(null, 2000);
+		try
+		{
+			if (!ProfilerDriver.LoadProfile(profile, false))
+			{
+				return "could not load " + profile;
+			}
+			StringBuilder sb = new StringBuilder();
+			List<int> buffer = new List<int>();
+			int found = 0;
+			for (int f = ProfilerDriver.firstFrameIndex; f <= ProfilerDriver.lastFrameIndex && found < 12; f++)
+			{
+				Frame main = new Frame { index = f };
+				using (HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false))
+				{
+					if (view == null || !view.valid)
+					{
+						continue;
+					}
+					main.ms = view.frameTimeMs;
+					Walk(view, view.GetRootItemID(), main, buffer);
+				}
+				if (!main.total.TryGetValue(marker, out float took) || took < atLeastMs)
+				{
+					continue;
+				}
+				found++;
+				sb.AppendLine($"frame {f}: {main.ms:F1} ms, {marker} {took:F1} ms");
+				for (int thread = 0; thread < 64; thread++)
+				{
+					using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, thread, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false);
+					if (view == null || !view.valid)
+					{
+						break;
+					}
+					Frame frame = new Frame { index = f };
+					Walk(view, view.GetRootItemID(), frame, buffer);
+					List<KeyValuePair<string, float>> top = frame.self.Where(s => s.Value >= 0.3f && s.Key != "Idle").OrderByDescending(s => s.Value).Take(8).ToList();
+					if (top.Count > 0)
+					{
+						sb.AppendLine($"  {view.threadGroupName} {view.threadName}: " + string.Join("; ", top.Select(s => $"{s.Key} {s.Value:F1}")));
+					}
+				}
+			}
+			return found == 0 ? $"no frame with {marker} at {atLeastMs} ms or more" : sb.ToString();
+		}
+		finally
+		{
+			keep?.SetValue(null, kept);
+		}
+	}
+
 	public static string Report(string profile, float slowMs)
 	{
 		// (the Profiler keeps 300 frames unless told: its setting isn't public here, so it is reached by name)

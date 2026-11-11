@@ -129,6 +129,62 @@ clear ground, and the logger now gives up on a place after half a minute.
 
 Files: session notes folder, `perf-capital2` (`capital.tsv`, `slowframes-capital.txt`, seven pictures, `capital-fly.raw`).
 
+## The flying stalls: what they are and the proposed order (2026-11-11)
+
+From two read-only investigations (Majeric: "Can you do both with 2 agents?"), one on which colliders exist and when, one
+on how a round of cells is built and shown, and from the capital flight's recording. Nothing was changed for this. Their
+full plans are in the session notes folder: `perf-colliders-plan.md` and `perf-swaps-plan.md`.
+
+**Findings**
+
+1. **The swap itself is small.** Under 2 ms over the capital, 3.2 ms median in the editor. The slow frames come about one
+   per fine cell while a round builds, with the ground builder at 0.2 ms in them. The cost is work outside the builders'
+   budget.
+2. **Every streamed collider is a shape on one moving body, the planet** (it is moved and turned every physics step:
+   `CelestialBody.cs:94`, `PlanetRotation.cs:89`). When a cell's colliders come in together, the next physics step pays:
+   10 to 18 ms in 8 frames of the flight. In those frames the worker threads were idle, so it is the main thread's own
+   work inside the step. What exactly it does there is inferred, not proven.
+3. **Garbage collection**, 5 to 8 ms in 6 frames: the cells' worker threads allocate 6 to 10 MB a cell.
+4. **The planet re-cuts whole collider tiles after every swap** (24 tiles, each a twenty-fourth of the planet), their
+   meshes made on the main thread: 1 to 2.7 ms a frame, several frames.
+5. **Border cells' colliders are baked on the main thread**, about 4 ms each; edge colliders are cooked as they are
+   added, the likely cause of the two builder steps of 20 and 22 ms.
+6. **The main thread waited 10 and 25 ms on a job in two frames** with no worker showing work. Not named; it fits a
+   collection stopping every thread.
+7. **Colliders today:** about 140 fine-cell ground colliders out to 1 km and about 50 border cells; everything standing
+   within 300 m has its collider (a farm cell roughly 20 to 150, a city cell roughly 100 to 400, an estimate); 48 trunk
+   capsules within 40 m of the player and the crew ship.
+
+**Proposed order, one change at a time, each measured with the capital flight**
+
+Stage A changes no behaviour:
+
+| # | Change | Saves (estimate unless said) | Whose | Check |
+|---|---|---|---|---|
+| A1 | Border cells' colliders baked on a job, as fine cells' are | About 4 ms a border cell (measured) | Shared builder | The flight |
+| A2 | Automatic mass and inertia off on the planets' bodies, which are moved by hand and never need them | Perhaps the 10 to 18 ms physics jumps; perhaps nothing | Planets | Stand at a town, land at a pad |
+| A3 | Colliders brought in a slice a frame, nearest first, not a cell's worth at once; the edges' gather after a swap spread the same way | The rest of the physics jumps | Shared builder | The flight |
+| A4 | Less garbage: the cells' workers reuse their arrays; log strings built only when logging | The 5 to 8 ms collections | Shared builder | The flight |
+| A5 | The planet swaps one re-cut tile a frame, its mesh made on the worker; later 96 tiles in place of 24 | 1 to 2.7 ms a frame, then about a quarter of each re-bake | Planets | Park across a tile seam |
+| A6 | Edge colliders baked on jobs | The 20 ms builder steps | Shared builder, Geometry Nodes output | The flight |
+
+Stage B is Majeric's collider rules (2026-11-11), a change in behaviour, so each step names its physics checks:
+
+| # | Change | Notes |
+|---|---|---|
+| B1 | Every collider tagged large or small (3 m, the distance rules' class) | No behaviour change on its own |
+| B2 | Flying: only large colliders, within 300 m of the craft. On foot: small ones within 250 m | Proposed switch: flying is over 30 m up or over 25 m/s; everything comes back under 20 m and 20 m/s, or with the gear out |
+| B3 | Flying: a capsule on each trunk within 150 m of every craft | Today 48 capsules within 40 m of the player and crew ship only |
+| B4 | Ground collision only under, and a few seconds ahead of, what can collide. Other fine cells are drawn while the planet's tile under them does the colliding; the collider and its hole go in together when something comes near | Reopens `perf-near-colliders` (set aside 2026-11-01) on a design where nothing can fall through: the tile under a cell stays whole until the cell's own collider is in. A floor that catches falls goes in first. Trains run on rails by sums and never touch the ground, so they could be left out of the look-ahead: Majeric's call |
+
+Stage C, last and Majeric's call: capping physics catch-up. Not on its own. Machines in multiplayer agree by taking the
+same number of physics steps (`docs/multiplayer-physics-strategy.md`), so a cap must let the step clock recover the missed
+steps over the next second or two, never drop them.
+
+**Multiplayer and stage B:** each machine would build colliders round its own player and craft. A remote player's craft
+is simulated on its owner's machine, with that machine's colliders, so step counts still agree; what a remote craft
+collides with on this machine is to be settled in B4's design.
+
 ## Built so far
 
 | Date | Change | State |
@@ -136,8 +192,7 @@ Files: session notes folder, `perf-capital2` (`capital.tsv`, `slowframes-capital
 | 2026-11-10 | Change 8, first half (`d3d19993`): the tiles' walk reads each cell's matrices from one list, with the product written out, the time read once and the dissolve worked out only for a cell still inside its 1.5 s. The second half, one planet matrix applied in the shaders as the woods do, waits on what this leaves: it would touch every shader a kit draws with | Measured 2026-11-11: the walk 2.59 to 1.26 ms, the frame 10.6 to 9.6 ms. `LayoutTiles.Legacy` stays until Majeric has looked (to-do `test-rendering-tile-walk`): it switches the old walk back on in play if something looks wrong, then goes |
 | 2026-11-10 | Built games (`6ee62d98`): the paths' material was missing from the build's catalogue, so a built game drew every path in the default material and logged a warning at each ask, 28,936 times in M1's five minutes, on the main thread while cells were built | Confirmed in the day run's log: no warnings. The paths' look in a build is still for Majeric's eye |
 
-Next: find what makes the physics step jump when flying (what joins the physics scene in those frames), then the
-garbage and the builder steps past their budget.
+Next: stage A of "The flying stalls" above, on Majeric's word.
 
 ## What costs the frame
 
