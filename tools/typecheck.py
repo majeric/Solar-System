@@ -81,6 +81,12 @@ def build(name, project, sources, extra_refs, out_dll):
         path = os.path.join(ROOT, "Library", "ScriptAssemblies", dll)
         if os.path.exists(path):
             refs.append(path)
+    # A package kept as sources (one referenced by path, like Ada3D's) is a project to Unity, not a dll: take Unity's
+    # build of it, since nothing here compiles packages
+    for other in re.findall(r'<ProjectReference Include="([^"]+)\.csproj"', text):
+        path = os.path.join(ROOT, "Library", "ScriptAssemblies", other + ".dll")
+        if other + ".dll" not in ours and os.path.exists(path):
+            refs.append(path)
     refs += extra_refs
     defines = re.search(r"<DefineConstants>([^<]+)</DefineConstants>", text).group(1)
     rsp = out_dll.replace(".dll", ".rsp")
