@@ -302,7 +302,7 @@ namespace Asteroids
 		internal void Pull(Vector3 centre, float radius)
 		{
 			var settings = _belt.settings;
-			var surfaceGravity = settings.gravityPerMetre * radius;
+			var surfaceGravity = settings.gravityPerMetre * radius * global::Gravity.CraftScale;
 			for (var f = 0; f < _focusCount; f++)
 			{
 				var body = _focus[f];

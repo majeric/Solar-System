@@ -388,7 +388,7 @@ public class Ship : GravityObject
 		}
 		ForgetStaleTouches();
 		// Gravity
-		Vector3 gravity = NBodySimulation.CalculateAcceleration(_rb.position);
+		Vector3 gravity = NBodySimulation.CraftAcceleration(_rb.position);
 		_rb.AddForce(gravity, ForceMode.Acceleration);
 		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
 		_rb.AddForce(AirDrag(), ForceMode.Acceleration);

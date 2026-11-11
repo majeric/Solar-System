@@ -2239,6 +2239,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
     woods and structures taken down and built again from its plan with the code as it is now). That covers faults in
     how a cell is built; a fault in the plan itself still needs a bake. Compiles; unseen. Awaiting Majeric's look
 
+- *Ship, crew and flight:* **To test: flight** (Majeric, 2026-11-11): Things for Majeric to try in the ship, on foot
+  and in flight; each a sub-item saying what to do and what to look for.
+  - **test-craft-gravity. A quarter more gravity, and the jetpack at 18** [look] (Majeric, 2026-11-11): On Humble
+    Abode: walk, jump (it should reach about 2.1 m where it reached 2.7) and hold Space in the air for the jetpack (it
+    should now lift you clearly, at about 3 m/s2, for its 5 s). In the ship: lift off from the elevator's pad (more
+    sluggish: 5 m/s2 to spare where there was 8), fly a low orbit and watch that the predicted path on the navigation
+    hologram is the one flown, and dock at the elevator's top (the ship falls away from the station about twice as
+    fast before the airlock takes it). Tell me if any of it is now too hard or too heavy: it is one number
+    (Gravity.CraftScale) and the jetpack's thrust on the prefab. Awaiting Majeric's look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -6125,6 +6135,19 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- 2026-11-11: **The astronaut and ship feel a quarter more gravity; the jetpack's thrust is 18** (Majeric,
+  2026-11-11): Majeric, 2026-11-11, choosing "Astronaut and ship" for a 25 per cent increase, and 18 for the jetpack:
+  "we could change the gravity for the player without having to change the physics of the n-body gravity system". One
+  number, Gravity.CraftScale = 1.25, scales the pull on the astronaut and the ship everywhere it is worked out (15
+  places: their pull each step, the time warp's coasting, the trajectory predictor's ship and the mu it hands the
+  navigation, the nav ball's orbit, the orbit jump, buoyancy, the asteroid hills' pull, the elevator's dock pull and
+  the gravity read-outs). The bodies' own orbits don't read it. Humble Abode is now 15 m/s2 at the sea (1.53 g) for a
+  craft; a low orbit is 12 per cent faster (237 m/s where it was 212); the pull away from the elevator's dock is about
+  double. The jetpack's thrust on the astronaut's prefab went from 12 to 18. Fair Weather's spin gravity is not scaled
+  (it comes from the floor). Checked in one flight (198 s, with the solar system scene's first play since the old
+  world's removal: world ready, no exceptions): coasting 61 s in low orbit the ship was 0.31 m from the predictor's
+  path, where unequal pulls would have parted them by 5 km. Not checked: how walking, jumping, the jetpack, lift-off
+  and docking feel. Awaiting Majeric's look
 - 2026-11-04: [awaiting your look] **Ship passed a non-unit rotation to MoveRotation** (2026-11-01): Ship.cs passed
   _smoothedRot straight to MoveRotation: 366 warnings in one flight's log on the built-in pipeline. It's turned with
   the frame step after step, so rounding builds up. Now normalised at the call. Awaiting Majeric's look: the warning

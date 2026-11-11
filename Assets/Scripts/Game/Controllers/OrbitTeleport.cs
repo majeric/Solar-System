@@ -259,7 +259,7 @@ public class OrbitTeleport : MonoBehaviour
 			// Start on the sunlit side of the body (for the sun itself, any direction in the plane)
 			Vector3 toSun = target == root ? Vector3.Cross(normal, Vector3.right) : positions[root] - positions[target];
 			Vector3 radial = Vector3.ProjectOnPlane(toSun, normal).normalized;
-			float speed = Gravity.CircularSpeed(Gravity.Mu(masses[target]), radius);
+			float speed = Gravity.CircularSpeed(Gravity.CraftMu(masses[target]), radius);
 			orbitPosition = positions[target] + radial * radius;
 			orbitVelocity = velocities[target] + Vector3.Cross(normal, radial) * speed;
 			up = radial;

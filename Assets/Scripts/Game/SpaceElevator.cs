@@ -209,7 +209,9 @@ public class SpaceElevator : MonoBehaviour
 		_top = _geo * (1 + counterweightBeyond);
 		_dock = _geo - dockBelow;
 		float floorRadius = _dock + FloorAbove;
-		DockPull = mu / (floorRadius * floorRadius) - rotation.AngularSpeed * rotation.AngularSpeed * floorRadius;
+		// (what a ship feels there: the planet's pull as a craft has it, Gravity.CraftScale, less the turning. The height
+		// itself is the planet's own, where the bodies' gravity and the turning cancel)
+		DockPull = mu * Gravity.CraftScale / (floorRadius * floorRadius) - rotation.AngularSpeed * rotation.AngularSpeed * floorRadius;
 		if (!FindSite())
 		{
 			yield break;

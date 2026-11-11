@@ -312,7 +312,7 @@ public class TimeWarp : MonoBehaviour
 		Vector3d a = new Vector3d();
 		foreach (CelestialBody body in bodies)
 		{
-			a += Gravity.Pull(body.SimPosition - at, Gravity.Mu((double)body.Mass));
+			a += Gravity.Pull(body.SimPosition - at, Gravity.CraftMu((double)body.Mass));
 		}
 
 		return a;

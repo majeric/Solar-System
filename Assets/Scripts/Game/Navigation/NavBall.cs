@@ -292,7 +292,7 @@ public class NavBall : MonoBehaviour
 	private static string Orbit(CelestialBody body, Vector3 r, Vector3 v, TextMemo memo, out bool low)
 	{
 		low = false;
-		float mu = Gravity.Mu(body.Mass);
+		float mu = Gravity.CraftMu(body.Mass);
 		if (mu <= 0)
 		{
 			return null;

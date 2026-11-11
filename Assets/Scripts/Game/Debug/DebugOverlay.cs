@@ -343,7 +343,7 @@ public class DebugOverlay : MonoBehaviour
 			{
 				continue;
 			}
-			_pulls.Add((Gravity.Acceleration(body.Mass, sqrDistance), body.gameObject.name));
+			_pulls.Add((Gravity.Acceleration(body.Mass, sqrDistance) * Gravity.CraftScale, body.gameObject.name));
 		}
 
 		_pulls.Sort((a, b) => b.acceleration.CompareTo(a.acceleration));

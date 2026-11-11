@@ -515,7 +515,7 @@ public class Hud : MonoBehaviour
 		{
 			rows.Add((Number(_mDrag, "Air drag  ", drag, 100, "F2", " m/s²"), false));
 		}
-		rows.Add((Number(_mGravity, "Gravity  ", NBodySimulation.CalculateAcceleration(position).magnitude, 100, "F2", " m/s²"), false));
+		rows.Add((Number(_mGravity, "Gravity  ", NBodySimulation.CraftAcceleration(position).magnitude, 100, "F2", " m/s²"), false));
 
 		rows.Add(("", false));
 		int engineState = _ship.AutoFiring ? 2 : _ship.ThrusterInput != Vector3.zero ? 1 : 0;
@@ -630,7 +630,7 @@ public class Hud : MonoBehaviour
 			else if (body)
 			{
 				float r = (position - body.Position).magnitude;
-				gravity = Universe.gravitationalConstant * body.Mass / (r * r) / 9.81f;
+				gravity = Gravity.CraftMu(body.Mass) / (r * r) / 9.81f;
 			}
 			IRotatingFrame turning = habitat ? habitat : RotatingFrame.Of(body);
 			float next = -1;
@@ -1467,7 +1467,7 @@ public class Hud : MonoBehaviour
 		{
 			return t.Kind == NavTargetKind.Rock ? $"{FormatDistance(t.Radius * 2)} across" : null;
 		}
-		string gravity = body.TryGetComponent(out SpinHabitat spin) ? $"{spin.spinGravity / 9.81f:F2} g spin" : $"{body.surfaceGravity / 9.81f:F2} g";
+		string gravity = body.TryGetComponent(out SpinHabitat spin) ? $"{spin.spinGravity / 9.81f:F2} g spin" : $"{body.surfaceGravity * Gravity.CraftScale / 9.81f:F2} g";
 		return body.TryGetComponent(out PlanetRotation rotation) && !float.IsInfinity(rotation.Period)
 			? $"{gravity}   day {FormatTime(Mathf.Abs(rotation.Period))}"
 			: gravity;

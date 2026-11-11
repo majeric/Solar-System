@@ -88,6 +88,15 @@ public class NBodySimulation : MonoBehaviour
 		}
 	}
 
+	/// The bodies' pull on a craft at a point (the astronaut, the ship): the field below, a quarter stronger
+	/// (Gravity.CraftScale). A body's own acceleration, and anything moving with a body, takes CalculateAcceleration
+	public static Vector3 CraftAcceleration(Vector3 point)
+	{
+		return CalculateAcceleration(point) * Gravity.CraftScale;
+	}
+
+	/// The bodies' pull at a point as they pull each other: for a body's own acceleration (pass it as ignoreBody) and
+	/// whatever is carried with one. What a craft feels is CraftAcceleration
 	public static Vector3 CalculateAcceleration(Vector3 point, CelestialBody ignoreBody = null)
 	{
 		Vector3 acceleration = Vector3.zero;

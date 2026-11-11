@@ -231,7 +231,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2a0830d1f8e1c4c019b5757c93f3297a, type: 2}
   - {fileID: 11400000, guid: 84b638ca20bd24edf9d42d3686bb3b4d, type: 2}
   - {fileID: 11400000, guid: 9670340ab10df4930aaaeecbce049971, type: 2}
-  debugOceanMask: 0
 --- !u!114 &607764684488597912
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -306,7 +305,7 @@ MonoBehaviour:
   stepHeight: 0.6
   airAcceleration: 10
   climbSpeed: 2.5
-  jetpackForce: 12
+  jetpackForce: 18
   jetpackDuration: 5
   jetpackRefuelTime: 2
   jetpackRefuelDelay: 2

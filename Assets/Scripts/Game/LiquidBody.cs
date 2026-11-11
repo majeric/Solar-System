@@ -125,7 +125,8 @@ public class LiquidBody : MonoBehaviour
 			}
 
 			float immersion = Mathf.Clamp01(depth / liquid.immersionDepth);
-			float gravity = Gravity.Acceleration(liquid.body.Mass, distance * distance);
+			// (a craft's weight, so what floats still floats: Gravity.CraftScale)
+			float gravity = Gravity.Acceleration(liquid.body.Mass, distance * distance) * Gravity.CraftScale;
 			acceleration += offset / distance * (gravity * liquid.buoyancy * immersion);
 			acceleration -= (velocity - liquid.body.VelocityAt(position)) * (liquid.drag * immersion);
 		}

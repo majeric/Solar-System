@@ -287,7 +287,7 @@ public static partial class TrajectoryPredictor
 				Bodies = s.Bodies,
 				StartTime = s.StartTime,
 				Seconds = s.Seconds,
-				Mu = s.Mu,
+				Mu = CraftMu(s.Mu),
 				SurfaceRadius = s.Surface,
 				SphereOfInfluence = _sphere,
 				Primary = _primary,
@@ -627,6 +627,18 @@ public static partial class TrajectoryPredictor
 			return _v[a] * (2 * u3 - 3 * u2 + 1) + _a[a] * ((u3 - 2 * u2 + u) * _bodyStep) + _v[b] * (3 * u2 - 2 * u3) + _a[b] * ((u3 - u2) * _bodyStep);
 		}
 
+		/// The bodies' G M as the ship feels them (Gravity.CraftScale), for the navigation that reads a trajectory's Mu: the
+		/// ship's apsides, circular speeds and transfer times. The bodies' own paths above use the plain ones
+		private static double[] CraftMu(double[] mu)
+		{
+			double[] felt = new double[mu.Length];
+			for (int i = 0; i < mu.Length; i++)
+			{
+				felt[i] = mu[i] * Gravity.CraftScale;
+			}
+			return felt;
+		}
+
 		/// The ship's acceleration: every body's gravity as the ship feels it (Ship, NBodySimulation.CalculateAcceleration:
 		/// weakening inside a body), and the air's drag towards the ground's speed (Ship.AirDrag)
 		private Vector3d Acceleration(double t, Vector3d[] bodies, Vector3d x, Vector3d v)
@@ -635,7 +647,7 @@ public static partial class TrajectoryPredictor
 			for (int i = 0; i < _n; i++)
 			{
 				Vector3d d = bodies[i] - x;
-				a += Gravity.Pull(d, _s.Mu[i], _s.Radius[i]);
+				a += Gravity.Pull(d, _s.Mu[i] * Gravity.CraftScale, _s.Radius[i]);
 
 				float[] air = _s.Air[i];
 				if (air == null || !_s.ShipFree || _s.AirDamping <= 0)
@@ -680,7 +692,7 @@ public static partial class TrajectoryPredictor
 				Vector3d d = x - _b0[i];
 				double r2 = d.SqrMagnitude;
 				double r = Math.Sqrt(r2);
-				tau = Math.Min(tau, Math.Sqrt(r2 * r / _s.Mu[i]));
+				tau = Math.Min(tau, Math.Sqrt(r2 * r / (_s.Mu[i] * Gravity.CraftScale)));
 				double w = (v - _vb0[i]).SqrMagnitude;
 				if (w > 0)
 				{

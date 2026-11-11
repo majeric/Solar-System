@@ -23,11 +23,19 @@ description: Use and change Heliopause's trajectory predictor (TrajectoryPredict
   stretch under one dominant body after the last burn. `ImpactIndex` / `ImpactBody`: the first point at a surface
   (the prediction stops there).
 
+## The ship's pull is not the bodies'
+
+Since 2026-11-11 the ship (and the astronaut) is pulled a quarter harder than the bodies pull each other: `Gravity.CraftScale`.
+The solver steps the bodies with their plain `Mu` and the ship with the scaled one, and the `Mu` a `Trajectory` hands out is the
+scaled one, since the navigation uses it for the ship's apsides, circular speeds and transfers. For the pull on the ship use
+`NBodySimulation.CraftAcceleration`; for a body's own acceleration, `CalculateAcceleration(body.Position, body)` as before.
+Checked 2026-11-11: coasting 61 s in low orbit, the ship was 0.31 m from its prediction.
+
 ## The half-step rule (the one that bites)
 
 The game steps semi-implicit Euler (velocity first, then position): a rigidbody's or body's velocity trails its
 position by half a step. Bring it forward before using it with a position: `v + a * dt / 2` for the ship
-(`NBodySimulation.CalculateAcceleration(rb.position)`) **and** for the body (`CalculateAcceleration(body.Position,
+(`NBodySimulation.CraftAcceleration(rb.position)`) **and** for the body (`CalculateAcceleration(body.Position,
 body)` on `SimVelocity`). The predictor's `Capture` does it. Forgotten, a burn worked out from the real ship pointed
 0.006° off and the flights parted 1.5 m in two minutes; done, they agree to 0.08 m. The pattern is in
 `TrajectoryTests.BurnMatches`.

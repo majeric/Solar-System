@@ -461,7 +461,7 @@ public class PlayerController : GravityObject
 		{
 			float sqrDst = (body.Position - _rb.position).sqrMagnitude;
 			Vector3 forceDir = (body.Position - _rb.position).normalized;
-			Vector3 acceleration = forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
+			Vector3 acceleration = forceDir * (Universe.gravitationalConstant * Gravity.CraftScale) * body.Mass / sqrDst;
 			_rb.AddForce(acceleration, ForceMode.Acceleration);
 			applied += acceleration;
 			pull += acceleration;
@@ -1165,7 +1165,7 @@ public class PlayerController : GravityObject
 			Vector3 velocity = ship.Velocity;
 			if (_shipFeltValid)
 			{
-				Vector3 felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CalculateAcceleration(ship.Rigidbody.position);
+				Vector3 felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CraftAcceleration(ship.Rigidbody.position);
 				_shipFelt = Vector3.Lerp(_shipFelt, felt, Mathf.Clamp01(Time.fixedDeltaTime / 0.2f));
 			}
 			else

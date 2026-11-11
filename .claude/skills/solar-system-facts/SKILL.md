@@ -28,13 +28,19 @@ compact for its sizes.
 
 ## Humble Abode
 
-Sea at exactly 6,000 m; ground near the elevator 6,220-6,302 m; gravity 12 m/s²; day 600 s; axial tilt 23° (LargeSolarSystem.unity; the `PlanetRotation` script's default of 15 is not used here); ice caps from
+Sea at exactly 6,000 m; ground near the elevator 6,220-6,302 m; gravity 12 m/s² between bodies, 15 m/s² as the astronaut and ship feel it (see below); day 600 s; axial tilt 23° (LargeSolarSystem.unity; the `PlanetRotation` script's default of 15 is not used here); ice caps from
 66°; surface 452 km²; horizon 155 m standing, 1.1 km from 100 m up.
 
 ## Fair Weather
 
 Ring radius 1,500 m, floor 400 m wide (canal 44 m, banks to the walls), 96 chunks of about 98 m, circumference
 9.4 km, spin gravity.
+
+**Craft gravity** (Majeric, 2026-11-11): the astronaut and the ship are pulled a quarter harder than the bodies pull each other
+(`Gravity.CraftScale` = 1.25), the n-body system left alone. So a surface gravity of g m/s² in a body's settings is felt as 1.25 g,
+a craft's circular speed is 12% faster than `sqrt(G M / r)`, and the jetpack's thrust is 18 m/s² (the astronaut's prefab). Spin
+gravity (Fair Weather) comes from the floor, not from a pull, and isn't scaled. Use `Gravity.CraftMu` and
+`NBodySimulation.CraftAcceleration` for anything a craft feels or flies.
 
 ## The asteroid belt
 

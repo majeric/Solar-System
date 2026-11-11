@@ -6,6 +6,25 @@
 /// are unchanged.
 public static class Gravity
 {
+	/// How much harder the small things (the astronaut, the ship) are pulled than the bodies pull each other (Majeric,
+	/// 2026-11-11: a quarter more, the n-body system left as it is). The bodies' own orbits never read it. Everything that
+	/// works out what a craft feels, or the orbit it will fly, does: its pull each step (NBodySimulation.CraftAcceleration,
+	/// the astronaut's own sum, the time warp's coasting), the trajectory predictor's ship and the mu it hands the
+	/// navigation, the nav ball's orbit, buoyancy, and the gravity read-outs. A place that forgets it disagrees with the
+	/// flight: the first sign is a predicted path the ship doesn't follow
+	public const float CraftScale = 1.25f;
+
+	/// G M as a craft feels it: for its orbit's speed, period and apsides
+	public static float CraftMu(float mass)
+	{
+		return Universe.gravitationalConstant * mass * CraftScale;
+	}
+
+	public static double CraftMu(double mass)
+	{
+		return Universe.gravitationalConstant * mass * CraftScale;
+	}
+
 	/// G M, the gravitational parameter
 	public static float Mu(float mass)
 	{
