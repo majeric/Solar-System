@@ -13,6 +13,9 @@ using UnityEngine;
 ///   [-spikeSecondHeight 150] [-spikeSecondPitch 15] (a second hold after the first) [-spikeSunWant 0.25] (start once the sun
 ///   stands this high or higher) [-spikeHoldSeconds 15] [-spikeSettle 60] [-spikeNoPads] (no pictures from 150 and 25 m first)
 ///   [-spikeCompare] (each hold again with the tiles' walk as it was, LayoutTiles.Legacy, as phases hold-old and hold2-old)
+///   [-spikeHeading 0] (which way the holds face, degrees from north) [-spikeLook] (pictures facing north, east, south and west
+///   from 150 m first) [-spikeProfile] (a development build records the Profiler over the flight into label-fly.raw, for
+///   SlowFrames in the editor to say what the slow frames were made of)
 ///   [-spikeSunWait 120] [-spikeFill 200] (the most it waits for the sun, which never rises at some cells in some seasons,
 ///   and for the world to settle round the camera, which the loading screen now mostly does: seconds)
 /// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
@@ -39,7 +42,8 @@ public class SpikeFlight : MonoBehaviour
 	private float _sunWant = float.NaN;
 	/// How long each hold records and the most the end waits for the builders (s)
 	private float _holdSeconds = 15, _settle = 60;
-	private bool _pads = true, _compare;
+	private bool _pads = true, _compare, _look, _profile;
+	private float _holdHeading;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -127,6 +131,13 @@ public class SpikeFlight : MonoBehaviour
 		}
 		run._pads = System.Array.IndexOf(args, "-spikeNoPads") < 0;
 		run._compare = System.Array.IndexOf(args, "-spikeCompare") >= 0;
+		run._look = System.Array.IndexOf(args, "-spikeLook") >= 0;
+		run._profile = System.Array.IndexOf(args, "-spikeProfile") >= 0;
+		i = System.Array.IndexOf(args, "-spikeHeading");
+		if (i >= 0)
+		{
+			run._holdHeading = float.Parse(args[i + 1]);
+		}
 		i = System.Array.IndexOf(args, "-spikeOut");
 		if (i >= 0)
 		{
@@ -202,21 +213,31 @@ public class SpikeFlight : MonoBehaviour
 		yield return new WaitForSecondsRealtime(5);
 
 		Say("placing");
-		if (_cell >= 0)
+		// (a place that refuses is given half a minute, then the run ends there: at the elevator's base two minutes of asking
+		// left a five minute run nothing to record)
+		bool placed = false;
+		for (int i = 0; i < 10 && !placed; i++)
 		{
-			for (int i = 0; i < 40 && !TestCamera.AboveCell(_cell, 150, 0, 15); i++)
+			placed = _cell >= 0 ? TestCamera.AboveCell(_cell, 150, 0, 15) : TestSites.Place(_site);
+			if (!placed)
 			{
 				yield return new WaitForSecondsRealtime(3);
 			}
-			Say(TestCamera.Report);
 		}
-		else
+		Say(_cell >= 0 ? TestCamera.Report : TestSites.Report);
+		if (!placed)
 		{
-			for (int i = 0; i < 40 && !TestSites.Place(_site); i++)
+			Say("not placed, so nothing to record");
+			File.WriteAllText(Path.Combine(_folder, _label + ".txt"), $"label {_label}
+not placed: {(_cell >= 0 ? TestCamera.Report : TestSites.Report)}
+");
+			Done = true;
+			if (_standalone)
 			{
-				yield return new WaitForSecondsRealtime(3);
+				Application.Quit();
 			}
-			Say(TestSites.Report);
+			Destroy(gameObject);
+			yield break;
 		}
 
 		if (_bare)
@@ -272,7 +293,18 @@ public class SpikeFlight : MonoBehaviour
 			Shot("pad-25m");
 			yield return new WaitForSecondsRealtime(1);
 		}
-		Above(_holdHeight, 0, _holdPitch);
+		if (_look)
+		{
+			string[] ways = { "north", "east", "south", "west" };
+			for (int k = 0; k < ways.Length; k++)
+			{
+				Above(150, k * 90, 15);
+				yield return new WaitForSecondsRealtime(1.5f);
+				Shot("look-" + ways[k]);
+				yield return new WaitForSecondsRealtime(0.5f);
+			}
+		}
+		Above(_holdHeight, _holdHeading, _holdPitch);
 		yield return new WaitForSecondsRealtime(3);
 
 		_phase = "hold";
@@ -297,7 +329,7 @@ public class SpikeFlight : MonoBehaviour
 		}
 		if (_secondHeight >= 0)
 		{
-			Above(_secondHeight, 0, _secondPitch);
+			Above(_secondHeight, _holdHeading, _secondPitch);
 			yield return new WaitForSecondsRealtime(4);
 			_phase = "hold2";
 			Say("holding again");
@@ -320,6 +352,20 @@ public class SpikeFlight : MonoBehaviour
 			}
 		}
 
+		if (_profile)
+		{
+			if (Debug.isDebugBuild)
+			{
+				UnityEngine.Profiling.Profiler.maxUsedMemory = 512 * 1024 * 1024;
+				UnityEngine.Profiling.Profiler.logFile = Path.GetFullPath(Path.Combine(_folder, _label + "-fly"));
+				UnityEngine.Profiling.Profiler.enableBinaryLog = true;
+				UnityEngine.Profiling.Profiler.enabled = true;
+			}
+			else
+			{
+				Say("no profile: this isn't a development build");
+			}
+		}
 		_phase = "fly";
 		Say("flying");
 		TestCamera.Fly(0, _seconds * 60, 60, 150, 15);
@@ -328,6 +374,11 @@ public class SpikeFlight : MonoBehaviour
 			yield return null;
 		}
 		_phase = "-";
+		if (_profile && Debug.isDebugBuild)
+		{
+			UnityEngine.Profiling.Profiler.enabled = false;
+			UnityEngine.Profiling.Profiler.logFile = "";
+		}
 		// Written now as well, so a run cut short at its time limit still leaves the flight
 		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
 
@@ -386,6 +437,7 @@ public class SpikeFlight : MonoBehaviour
 	{
 		if (_phase == "-")
 		{
+			_fixedSteps = 0;
 			return;
 		}
 		FrameTimingManager.CaptureFrameTimings();
