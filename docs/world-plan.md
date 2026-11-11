@@ -592,6 +592,27 @@ layers, each decided by something different, each claiming its strip in turn and
 One shared claims map: a later layer never takes a place from an earlier one, and every meeting between two layers is a
 join tile (below). "Settlements" means villages, towns and cities.
 
+**Every generator asks and reserves** (Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation
+system"; "the train track planner would ask if they can put a split at location x.y and the land manager would say
+'There's a river there, no' find a different location", and whether placing it "required compensation"). So the rule
+is wider than later-yields-to-earlier: anything a generator places asks the claims first, reserves its own space so
+others can see it, and a meeting of two things is decided once by one owner, with an answer that may be yes, no, or
+yes at a cost (a bridge, a way under a deck).
+
+Where the code doesn't do this yet, found from snapshot YJFY (cells 10335, 10424, 10191; to-do
+`reservation-everywhere`):
+
+- The first layers place without asking. A turnout is set by distance from its station (`RailAlignment.MarkTurnouts`)
+  and makes no claim (`WorldClaims`: "a turnout stands on its lines' own strips"). At YJFY one stands 44 m from a
+  stream, so two lines cross it 5.7 m apart.
+- A railway's meeting with a river is found afterwards and built per pair of rail piece and river
+  (`LayoutEdges.RiverCrossings`): two lines give two culverts in one place, at whatever height the track is (11 m
+  there, for a design of 3.5 m).
+- A way is cut only by claims that keep ways off, and the railways' rows don't (`ClaimRules.DefaultRows`,
+  `WorldClaims.WayPieces`). Streets have their own check (`WorldStreets.OverRailBridge`); river walks don't call it,
+  and a river walk meets every rail crossing of its river.
+- A claim answers keep off or not; there is no answer with a cost.
+
 ### The path types
 
 Each type has one **socket**: its cross-section (way width, verges, surface height, how the ground meets it) and its

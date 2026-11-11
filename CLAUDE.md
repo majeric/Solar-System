@@ -234,6 +234,10 @@ subcategory in the todo list associated with it's area."): each area has one par
   Name what a thing is and group it under what made it (City > Core > Lamps > Lamp 3), so the hierarchy reads like
   the place.
 
+- **Every generator asks and reserves** (Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation
+  system"). Anything a generator places in the world asks the claims first (`WorldClaims`, `ClaimRules`) whether it may
+  stand there, and records its own claim so others see it; nothing is placed by its own arithmetic alone. Where two
+  things share a place, one owner decides that meeting. See `docs/world-plan.md`, "Four layers, one claims map".
 - **Graphs stay small and grouped** (Majeric, 2026-10-11): every Geometry Nodes graph must be well organised and
   readable. A graph of more than about **25 nodes** (one screen) gets split into named node groups, nested as deep
   as needed, each a meaningful part (Shuttle > Engine > Cowl and Intake). Build them with a `Part(b, name, build)`

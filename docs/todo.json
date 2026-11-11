@@ -3720,6 +3720,16 @@
           "requestedBy": "Majeric",
           "date": "2026-11-05",
           "body": "Majeric (2026-11-05): shop, workshop and home told apart at street level by simple cues: a contrasting ground floor, an awning, a recessed or wide door, signs. Each quarter differs in density, setbacks, building proportions and planting, so you know where you are without a map. Built signs of use only (awnings, balconies, benches, gardens), no clutter, people or vehicles (Majeric 2026-10-22: clean, pristine, empty)."
+        },
+        {
+          "id": "reservation-everywhere",
+          "title": "Every generator asks and reserves: bring the first layers under the claims",
+          "status": "idea",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "body": "Majeric, 2026-11-11: \"Every procedural gen system needs to use the reservation system.\" The claims are consulted by the later layers only (streets, plots, lanes, plants); rivers, railways and turnouts place without asking, and a turnout makes no claim. Found from snapshot YJFY (cells 10335, 10424, 10191): a turnout 44 m from a stream, so two culverts in one place 11 m high, with both river walks running through them. The gaps are listed in docs/world-plan.md, \"Four layers, one claims map\". First step: a table of every generator, what it places, whether it asks the claims and whether it records one, to size the work. Then one conversion at a time, each with its bake. Needs an answer for a meeting that may be yes at a cost, not only keep off."
         }
       ]
     },
@@ -5040,6 +5050,15 @@
           "project": "performance",
           "date": "2026-11-11",
           "body": "Seen in the performance session's capital picture (notes folder perf-capital2/capital-look-south.png, 150 m over cell 10047 looking south at Teakside's towers in cell 10424). The upper part of the nearest tower has a dotted dark outline beside it. Its upper storeys stand about 300 m from the camera, where a building part's near level dissolves into its far level, each part by its own distance over 20 m (LayoutTiles, LodGraphs: far level = 2 m vertex clustering). The far level is bulkier and darker than the near, so half of each shows as a shell while the camera holds there. The 300 m change dates from phase 1 and acb770e; fa6e9261 didn't move it. Options: switch a whole building's parts by the building's distance rather than each part's; make the far level keep the near silhouette and normals (a coarser grid bulges and darkens); or draw tall towers' near level further. Rendering's."
+        },
+        {
+          "id": "bug-layerscanpy-cant-read-todays-cell",
+          "title": "layer-scan.py can't read today's cell plan pack",
+          "status": "bug",
+          "project": "tools",
+          "requestedBy": "Claude",
+          "date": "2026-11-11",
+          "body": "tools/layer-scan.py reads cell plan pack versions 17 and 18; the baked pack is version 22 (CellPack.Version), so the scan exits with a version error and finds nothing. Its read_plan needs bringing up to CellPlan.Read (pieces gained firstPoint and two-sided earthworks, paths their sockets, junctions their kind, tiles their arms and depth). Found 2026-11-11 while reading the cells round snapshot YJFY."
         }
       ]
     },

@@ -2246,6 +2246,14 @@ The home planet: the wild, the towns, the space elevator.
   or wide door, signs. Each quarter differs in density, setbacks, building proportions and planting, so you know where
   you are without a map. Built signs of use only (awnings, balconies, benches, gardens), no clutter, people or
   vehicles (Majeric 2026-10-22: clean, pristine, empty).
+- **Every generator asks and reserves: bring the first layers under the claims** [high priority] (Majeric,
+  2026-11-11): Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation system." The claims are
+  consulted by the later layers only (streets, plots, lanes, plants); rivers, railways and turnouts place without
+  asking, and a turnout makes no claim. Found from snapshot YJFY (cells 10335, 10424, 10191): a turnout 44 m from a
+  stream, so two culverts in one place 11 m high, with both river walks running through them. The gaps are listed in
+  docs/world-plan.md, "Four layers, one claims map". First step: a table of every generator, what it places, whether
+  it asks the claims and whether it records one, to size the work. Then one conversion at a time, each with its bake.
+  Needs an answer for a meeting that may be yes at a cost, not only keep off.
 
 ### Fair Weather
 
@@ -3075,6 +3083,11 @@ The editor tools, the test suites, the to-do window, tidying.
   site', so the farm-yard profile ran at the elevator pad instead. Probably the farm's crop plants, hedges and yard
   pad leave no clear spot, so test sites can't reach farm cells. Also: the daylight check reads the sun only while the
   test camera is held.
+- **layer-scan.py can't read today's cell plan pack** [bug] (Claude's suggestion, 2026-11-11): tools/layer-scan.py
+  reads cell plan pack versions 17 and 18; the baked pack is version 22 (CellPack.Version), so the scan exits with a
+  version error and finds nothing. Its read_plan needs bringing up to CellPlan.Read (pieces gained firstPoint and
+  two-sided earthworks, paths their sockets, junctions their kind, tiles their arms and depth). Found 2026-11-11 while
+  reading the cells round snapshot YJFY.
 
 ### Performance
 
