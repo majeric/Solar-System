@@ -2098,7 +2098,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     colours and the Structure material. Compare: shape and size (measured the same: 144 triangles, the same bounds),
     the two colours (measured the same), and the shading: the Ada3D barrel's sides come out smooth where Heliopause's
     are flat, which is the one visible difference. Also look for errors in the Console on opening the scene. Awaiting
-    Majeric's look
+    Majeric's look 2026-11-10, Majeric: "Yes, flat". The Ada3D barrel is now flat shaded by the Heliopause Look
+    component (a tick on it, on by default) and measures the same as the original: 240 vertices, 144 triangles, bounds
+    and colours. So the two should now look alike; any difference left is worth reporting. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
