@@ -1087,7 +1087,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   planet's near mesh, 2.9M for the whole sphere: to measure). Wins named: the cabin's surroundings (done,
   perf-shipcabin-update), the HUD repainting every frame (about 2 ms), physics stepping 2.3 times a frame at 0.01 s
   (1.4 ms; a physics change, Majeric's call), draw-call submission (about 3 ms for 1,000-1,300 a view). First: measure
-  in a build, and a profile with the Scene view closed.
+  in a build, and a profile with the Scene view closed. 2026-11-10, deep dive (Majeric: 'I want you do a deep dive
+  into finding ways of improving this game so that I can get a solid consistent 60fps'): six read-only research passes
+  merged into docs/performance-plan.md, a staged plan (measure; remove waste: horizon culling, shadow casters, swap
+  and collider-bake hitches; tile matrices once per cell as the woods do; pixel options; far proxies last). Nothing
+  was run; every saving is an estimate until stage 0 is measured, which awaits Majeric's OK
 
 68. *Humble Abode:* **Fine ground: ease in instead of popping (geomorphing)** (2026-10-26): Majeric, 2026-10-26: 'I
     really don't like how the detailed land pops in. Would it be really bad if it were just the default land?'

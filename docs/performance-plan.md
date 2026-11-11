@@ -1,0 +1,135 @@
+# Performance plan: a solid 60 fps (2026-11-10)
+
+Majeric, 2026-11-10: "I shouldn't be hitting these rendering performance walls... I want you do a deep dive into finding
+ways of improving this game so that I can get a solid consistent 60fps out of the game."
+
+This is the result of that deep dive: six research passes (the draw path, the GPU's frame, the main thread and hitches,
+other games, Unity 6, and the project's own history), merged and checked. **Nothing was run for it**: no play, no
+profile, no build. Every saving is an estimate unless it carries a date, when it is an earlier measurement. The detail
+behind each line is in the session notes folder, files `perf-deep-A` to `perf-deep-F`.
+
+It sits beside `docs/rendering-architecture-review.md`, which stays the authority for how things are drawn. This plan
+orders the work across rendering, the main thread and settings.
+
+## Results
+
+1. **Why a game like WoW doesn't hit these walls.** Its world is fixed and prepared ahead of time: the models, their
+   far levels and what can be seen from where are all worked out before the game ships, so each frame does very little
+   thinking. Heliopause builds its world as you move, and then works much of it out again every frame. The fix is one
+   habit applied everywhere: **work a thing out once when a cell is built, not once every frame.**
+2. **Part of the wall is the editor, not the game.** The editor ran 20.1 ms where the built game ran 10.9 ms at the
+   same view (2026-11-03). In the editor's dips over the last three days, the main thread was the limit in 305 of 307
+   captures. With the Scene view showing, the editor also walks and draws the landscape a second time (inferred from a
+   profile's call counts).
+3. **The built game was inside 60 fps when last measured** (8.9 and 10.9 ms at a farm, 2026-11-03, held by the graphics
+   card). Nothing since is measured: not the 1 km rule, not a city, not the towers. A city centre is my estimate of the
+   worst place, at 3 to 4 million triangles.
+4. **There is real waste to remove, most of it cheap.** The ten changes in stages 1 and 2 need no change to the look
+   and no new technology. The costly options (GPU-driven drawing, far proxies) come last and may not be needed.
+5. **"Consistent" needs its own work.** Hitches are separate from the average: cell swaps of 24, 30, 55 and 408 ms were
+   logged, and physics spikes to 45 ms.
+
+## What costs the frame
+
+| Kind | What happens | Evidence |
+|---|---|---|
+| Worked out every frame | Every building piece in reach gets its position matrix recomputed each frame, and each shared part again (`LayoutTiles.cs:572, 634`). Only the planet's own matrix changes. The woods already avoid this | Measured 1.9 to 3.3 ms in the editor at a 600 m reach (2026-11-03); about 2.8 times the cells now |
+| Worked out every frame | Physics steps at 100 times a second (`NBodySimulation` sets 0.01 s), so most frames run two steps | Measured 3.6 ms median in the editor's dips, spikes to 45 ms |
+| Worked out every frame | The HUD repaints its whole surface every frame, in five panels, each line stroked three times | About 1 to 2 ms in the editor; not measured in a build |
+| Worked out every frame | The woods' draw lists are rebuilt from every plant after 15 m or 12 degrees of camera movement | Read in code; a periodic spike when flying |
+| Drawn but unseeable | Nothing is culled by the horizon. On a planet 6 km in radius the horizon is 155 m away at eye height: a 10 m building is hidden past about 500 m | Read in code; arithmetic |
+| Drawn but unseeable | Everything within 150 m casts shadows, in view or not, in calls up to 100 m wide, so the nearest shadow cascade (about 22 m) is sent it all | Shadows measured at 1.5 ms of GPU at a bare pad (2026-11-03); more near towers |
+| Full price per pixel | MSAA 2x on a 64-bit HDR picture at full resolution; the atmosphere reads about 50 texture samples per pixel across the screen | Read in settings and shaders; unmeasured |
+| Hitches | A cell swap switches many objects on in one frame; border cells bake their colliders on the main thread (about 4 ms each); merged meshes are built on the main thread | Swaps measured: median 3.2 ms, worst 408 ms |
+| Hitches | A slow frame lets physics run up to a third of a second of steps to catch up (Maximum Allowed Timestep 0.333 s) | Read in settings |
+| Foundations | The built game runs on Mono; IL2CPP is usually faster for maths-heavy code. Burst is installed and unused. Frame timing is off in the player settings, so a build can't report its CPU and GPU split | Read in settings |
+
+## The plan
+
+Each change is one step, shown to Majeric with before and after numbers. Sizes: S is under a day, M a few days, L a
+week or more. `LayoutTiles` and the far drawing belong to the rendering session, the kits and planners to landscaping;
+each change in their files is agreed with them first.
+
+### Stage 0: measure (needs Majeric's OK; about 15 minutes of the machine, each run under 5)
+
+| Run | What it settles |
+|---|---|
+| Built game at city 8's tower park (F7 cell 6776): standing, at 150 m, flying | Whether the game is inside 16.7 ms at its worst place, and whether the CPU or the graphics card is the limit there |
+| The same at farm cell 3849 | The cost of the 1 km rule, against the 8.9 ms of 2026-11-03 |
+| One of those again at half render scale | Whether the graphics card's time goes on triangles or on pixels, which decides stage 3 |
+
+It needs frame timing switched on in the player settings first (one setting). The tool is `SpikeFlight` in a player
+build (`-spikeCell`), not the stale `tools/perf-flight/run_player.py`.
+
+### Stage 1: remove waste (no change to the look)
+
+| # | Change | Saves (estimate) | Size |
+|---|---|---|---|
+| 1 | Cull tiles and woods by the horizon, per cell, by each kind's height | On the ground, about three quarters of the far cells for 4 to 10 m kinds; nothing at 150 m up | S |
+| 2 | Shadows: send only what can reach the shadowed ground (by height and the sun's angle), in tighter calls; draw what is out of view into the shadow pass only | Part of the 1.5 ms, more in cities | S to M |
+| 3 | Border cells' colliders baked on a job, as the other cells' already are | A 4 ms spike per border cell | S |
+| 4 | Cell swaps spread over frames, nearest first | The 24 to 408 ms spikes | M |
+| 5 | Cap physics catch-up (Maximum Allowed Timestep from 0.333 s to about 0.05 to 0.1 s) | Stops slow frames snowballing. **Majeric's call**: under heavy load the game slows a little in place of stuttering | S |
+| 6 | Ship lights and street lamps updated on change, not every frame; one camera turn per frame in `LODHandler` | About 1 ms | S |
+| 7 | Try the built game on IL2CPP | Perhaps 10 to 40% of script time; longer builds; the network libraries need checking | S to try |
+
+### Stage 2: once per cell, not once per frame
+
+| # | Change | Saves (estimate) | Size |
+|---|---|---|---|
+| 8 | Tiles keep their matrices in the planet's frame and the shader applies one planet-to-world matrix, as the woods do (`_HabitatToWorld`, `FairWeatherInstanced.shader`) | The tile walk from 2 to 5 ms down to under 1 ms in the editor. It also makes a longer reach affordable | S to M |
+| 9 | Woods' plants sorted once when a cell is built, so the lists need no rebuild | The periodic spike when flying | S to M |
+| 10 | The HUD repaints what changed: fewer panels, fixed parts drawn once | About 1 ms | M |
+| 11 | Physics at 60 steps a second with the n-body sums sub-stepped | About half of physics' 3.6 ms. **Majeric's call**: it touches how physics behaves, so it needs the physics checks | M |
+
+### Stage 3: the graphics card's pixels (each changes the picture slightly; Majeric judges each by eye)
+
+Only worth doing if stage 0 shows pixels, not triangles, are the cost.
+
+| # | Change | Saves (estimate) | What it costs the picture |
+|---|---|---|---|
+| 12 | MSAA 2x off, SMAA or FXAA in its place | 0.5 to 1.5 ms | A little more shimmer on thin edges |
+| 13 | Render scale 0.85 with FSR sharpening | 1 to 2 ms, far more on a 4K screen | A slightly softer picture |
+| 14 | The atmosphere drawn at half resolution | 0.2 to 0.7 ms | Should be invisible; soft by nature |
+
+### Stage 4: far geometry (only if triangles at range still lead after stages 1 to 3)
+
+- **Far proxies per block of cells** (the rendering review's phase 2): past the near rings, a block's far levels merged
+  into one mesh per material. Size M to L.
+- **Majeric's ground paint for far cells** (to-do `ground-painting-lod`, a live goal): the far ground painted from the
+  plan, real things fading in nearer.
+- **Towers:** what their far level weighs, and whether they can cast shadows from it.
+
+### Stage 5: only if the main thread is still the limit
+
+GPU-held instance lists with culling on the graphics card (`RenderMeshIndirect`, as the asteroid belt already uses).
+Size L. Change 8 gets most of the same saving for a fraction of the work, so this waits on a measurement.
+
+## Not proposed, and why
+
+| Idea | Why not |
+|---|---|
+| One camera in place of the near and far pair | Tested 2026-11-02; Majeric kept the split |
+| Unity's GPU Resident Drawer, GPU occlusion culling, BatchRendererGroup | Tried: no gain, and it hid the ground. They suit scenes of ordinary objects, not ours |
+| Nanite-style geometry, Unity's Mesh LOD | For dense, pre-made models; ours are light and built as you play |
+| Impostor cards for trees and the middle range | Majeric replaced that tier on 2026-11-03; the style has no textures |
+| Colliders near the player only | Set aside by Majeric, 2026-11-01 |
+| Painting lanes into the ground | "Keep the strips" |
+| STP upscaling, deferred rendering, D3D12 | STP needs motion data we don't have; deferred loses MSAA; D3D12 has reported stalls with two cameras on 6000.3 |
+
+## Something to do today
+
+Play with the Game view maximised, so the Scene view isn't drawn. The editor then walks and draws the landscape once a
+frame, not twice. For a true reading of the frame rate, judge it in a build: the editor adds 8 to 10 ms of its own.
+
+## Not known
+
+- Every saving above, until stage 0 is run.
+- How much hills reduce the horizon saving.
+- The screen resolution the built game runs at.
+- Which builder step is the 18 to 20 ms one, and what causes three editor hitches of 104 to 248 ms with no builder
+  running.
+- Whether drawing 1,023 tiles a call is being split in two by the engine (the kit shader lacks the uniform-scaling
+  option the woods' shader has). A small check.
+- One research note said tower cells may be culled wrongly because a cell's bounds allow 40 m of height. I read the
+  code and think the bounds do cover towers, since their pieces are placed up the tower. Not confirmed either way.
