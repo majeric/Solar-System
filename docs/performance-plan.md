@@ -37,7 +37,7 @@ these numbers. The pictures are too dark to show the city; the tile counts say i
 
 | View | Frame mean (95th, worst) | Main thread | GPU | Draws | Triangles | Tiles drawn |
 |---|---|---|---|---|---|---|
-| Standing, 3 m up, level | 10.5 ms (12.0, 33) | 9.9 | 7.9 | 433 | 3.31M | 11,620 in 511 calls |
+| The low hold (asked for 3 m up; the day run's picture shows it far higher, see below) | 10.5 ms (12.0, 33) | 9.9 | 7.9 | 433 | 3.31M | 11,620 in 511 calls |
 | 150 m up, 15 degrees down | 8.7 ms (9.8, 12) | 7.7 | 4.9 | 316 | 3.05M | 5,467 in 178 calls |
 | Flying 20 s at 60 m/s | 10.8 ms (15.8, 114) | 9.7 | 6.8 | 373 | 2.41M | |
 
@@ -55,16 +55,49 @@ these numbers. The pictures are too dark to show the city; the tile counts say i
 
 Files: session notes folder, `perf-m1` (`m1.tsv` a row per frame, `player.log`).
 
+## Measured: the same run by day, the old walk against the new (2026-11-11)
+
+One run with Majeric's OK, 269 s, not cut. Built game, 1920x1080, vSync off, over cell 6776, sun 0.28 and daylight. Each
+view was held with the new walk, then with the old one (`LayoutTiles.Legacy`), so the pairs share the place and the sun.
+
+| View | Walk | Frame mean (95th) | Main thread | GPU | Draws | Triangles | Tiles |
+|---|---|---|---|---|---|---|---|
+| Low hold | old | 10.6 ms (11.9) | 9.5 | 9.1 | 684 | 4.42M | 11,606 |
+| Low hold | new | 9.6 ms (10.9) | 7.7 | 8.2 | 684 | 4.43M | 11,606 |
+| 150 m up | old | 8.6 ms (9.5) | 7.3 | 4.9 | 355 | 3.44M | 5,497 |
+| 150 m up | new | 8.2 ms (9.0) | 6.5 | 5.7 | 358 | 3.48M | 5,497 |
+| Flying 15 s at 60 m/s | new | 9.4 ms (13.2; 99th 25; worst 47) | 8.4 | 6.2 | 439 | 2.88M | |
+
+- **The walk itself: 2.59 ms down to 1.26 ms at the low hold, and 1.36 down to 0.75 ms at 150 m** (the stopwatch,
+  `LayoutTiles.WalkMs`). The frame followed: 10.6 to 9.6 ms, and 8.6 to 8.2 ms. What is left of the walk is not the
+  per-tile sums but about 500 calls handed to the engine, each copying its matrices (inferred). The shader route would
+  not remove those calls either; fewer, larger calls or lists kept on the graphics card would.
+- **By day the low hold draws 4.4M triangles**, over the 3M budget, against 3.3M at night: the sun's shadow pass adds
+  about 1.1M triangles and 250 draws. The frame still holds: 9.6 ms.
+- **Which place this is, I can't confirm.** The pictures show open country with a hamlet from well above the ground at
+  both holds: no towers in frame, and the "3 m" hold is not at street level (it may be standing on the tallest tower's
+  roof, looking out of the city). The tile counts match the night run's, so both runs measured the same views.
+  Majeric to say whether this is city 8. A true street-level city view is still unmeasured.
+- **Flying: 42 of 1,593 frames (2.6%) over 16.7 ms, 2 over 33 ms, the worst 47 ms.** The night run had 4%, 9 and 114 ms,
+  with 28,936 warnings on the main thread; this run logged none.
+- **The slow flying frames are not the builders' budgeted steps.** Each is 22 to 47 ms of main thread with the four
+  builders' own time near nothing in that frame. They come two to four together, a few frames apart, in the second or so
+  before each ground swap, about every 100 m flown. Something the ground's round sets going runs outside the budget's
+  count. Not yet named: it needs one profiled flight.
+- The builders' own report: 13.4 ms a cell on average (16.3 at night with the warnings), walls still the largest part
+  (5.5 ms); slowest single step 30 ms (a rail bore), where the night run had one of 227 ms.
+
+Files: session notes folder, `perf-m1day` (`m1day.tsv`, two pictures, `player.log`).
+
 ## Built so far
 
 | Date | Change | State |
 |---|---|---|
-| 2026-11-10 | Change 8, first half (`d3d19993`): the tiles' walk reads each cell's matrices from one list, with the product written out, the time read once and the dissolve worked out only for a cell still inside its 1.5 s. The second half, one planet matrix applied in the shaders as the woods do, waits on what this leaves: it would touch every shader a kit draws with | Compiles; not yet run. `LayoutTiles.Legacy` keeps the old walk for one same-view comparison, then goes. Majeric's look: to-do `test-rendering-tile-walk` |
-| 2026-11-10 | Built games (`6ee62d98`): the paths' material was missing from the build's catalogue, so a built game drew every path in the default material and logged a warning at each ask, 28,936 times in M1's five minutes, on the main thread while cells were built | Not yet seen in a build |
+| 2026-11-10 | Change 8, first half (`d3d19993`): the tiles' walk reads each cell's matrices from one list, with the product written out, the time read once and the dissolve worked out only for a cell still inside its 1.5 s. The second half, one planet matrix applied in the shaders as the woods do, waits on what this leaves: it would touch every shader a kit draws with | Measured 2026-11-11: the walk 2.59 to 1.26 ms, the frame 10.6 to 9.6 ms. `LayoutTiles.Legacy` stays until Majeric has looked (to-do `test-rendering-tile-walk`): it switches the old walk back on in play if something looks wrong, then goes |
+| 2026-11-10 | Built games (`6ee62d98`): the paths' material was missing from the build's catalogue, so a built game drew every path in the default material and logged a warning at each ask, 28,936 times in M1's five minutes, on the main thread while cells were built | Confirmed in the day run's log: no warnings. The paths' look in a build is still for Majeric's eye |
 
-Next measuring run (needs Majeric's OK, under 5 minutes): M1 again by day with the logger's new columns. It holds each
-view with the new walk and the old, for a true before and after, and names which builder owns each slow frame when
-flying.
+Next measuring run (needs Majeric's OK, under 5 minutes): one profiled flight to name the stalls before each ground
+swap.
 
 ## What costs the frame
 

@@ -1094,7 +1094,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   was run; every saving is an estimate until stage 0 is measured, which awaits Majeric's OK 2026-11-10, M1 (Majeric:
   'Yes, run M1'): built game at city 8 (cell 6776), at night. Standing 10.5 ms (main thread 9.9, GPU 7.9; 3.31M
   triangles, 11,620 tiles), 150 m up 8.7 ms, flying 10.8 ms with 4% of frames over 16.7 ms and a worst of 114 ms. The
-  main thread is now the limit. Detail in docs/performance-plan.md
+  main thread is now the limit. Detail in docs/performance-plan.md 2026-11-11, the day run: the tiles' walk halved
+  (2.59 to 1.26 ms), frame 10.6 to 9.6 ms at the low hold by day with 4.4M triangles; flying 9.4 ms with 2.6% of
+  frames over 16.7 ms, worst 47 ms. The slow flying frames are main-thread stalls outside the builders' budget, just
+  before each ground swap: next, one profiled flight to name them. The pictures show open country, not towers: whether
+  cell 6776's holds show city 8 is for Majeric to say. Detail in docs/performance-plan.md
 
 68. *Humble Abode:* **Fine ground: ease in instead of popping (geomorphing)** (2026-10-26): Majeric, 2026-10-26: 'I
     really don't like how the detailed land pops in. Would it be really bad if it were just the default land?'
@@ -1339,7 +1343,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     cells 3849 and 6776), look for: new cells' signposts, lane trees and join tiles still dissolving in over 1.5 s
     while town parts and crops appear at once; solar flowers still turning and opening; buildings and lane trees still
     there out to 1 km and dissolving, not popping, at the edge; shadows of things just off screen still falling in
-    view. Awaiting Majeric's look
+    view. Awaiting Majeric's look 2026-11-11, measured in the built game by day (Majeric: 'Yes, run it'): the walk
+    2.59 to 1.26 ms at the low hold over cell 6776 (11,606 tiles), 1.36 to 0.75 ms at 150 m; the frame 10.6 to 9.6 ms.
+    LayoutTiles.Legacy = true in play brings the old walk back for comparing if something looks wrong; it goes once
+    this is checked. Awaiting Majeric's look
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.

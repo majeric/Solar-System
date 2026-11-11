@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-10",
+  "updated": "2026-11-11",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -1439,7 +1439,7 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-10-26",
-          "updated": "2026-11-10",
+          "updated": "2026-11-11",
           "body": "Majeric, 2026-10-26: 'My target is 60fps', and to keep monitoring and expanding the profiling. The frame profile (FrameProfile, 2026-10-26, editor play at elevator-base and layout-cell-8727): 47-53 fps in the editor with the Scene view open; the game's own main thread 10.4-11.8 ms, render thread 1.4, GPU about 4; 8-10 ms of each frame the editor's (Scene view, gizmos, windows). Triangles in the Game view's stats 5.9 million idle (both cameras and the shadow passes; likely mostly the planet's near mesh, 2.9M for the whole sphere: to measure). Wins named: the cabin's surroundings (done, perf-shipcabin-update), the HUD repainting every frame (about 2 ms), physics stepping 2.3 times a frame at 0.01 s (1.4 ms; a physics change, Majeric's call), draw-call submission (about 3 ms for 1,000-1,300 a view). First: measure in a build, and a profile with the Scene view closed.",
           "notes": [
             {
@@ -1449,6 +1449,10 @@
             {
               "date": "2026-11-10",
               "text": "2026-11-10, M1 (Majeric: 'Yes, run M1'): built game at city 8 (cell 6776), at night. Standing 10.5 ms (main thread 9.9, GPU 7.9; 3.31M triangles, 11,620 tiles), 150 m up 8.7 ms, flying 10.8 ms with 4% of frames over 16.7 ms and a worst of 114 ms. The main thread is now the limit. Detail in docs/performance-plan.md"
+            },
+            {
+              "date": "2026-11-11",
+              "text": "2026-11-11, the day run: the tiles' walk halved (2.59 to 1.26 ms), frame 10.6 to 9.6 ms at the low hold by day with 4.4M triangles; flying 9.4 ms with 2.6% of frames over 16.7 ms, worst 47 ms. The slow flying frames are main-thread stalls outside the builders' budget, just before each ground swap: next, one profiled flight to name them. The pictures show open country, not towers: whether cell 6776's holds show city 8 is for Majeric to say. Detail in docs/performance-plan.md"
             }
           ]
         },
@@ -1828,7 +1832,14 @@
               "title": "Tiles' faster walk: nothing should look different",
               "status": "look",
               "date": "2026-11-10",
-              "body": "The per-frame walk over buildings, crops, lane trees and join tiles now reads each cell's matrices from one list (LayoutTiles; performance-plan.md change 8, first half). Nothing should look different. In play, at a farm and in a city (F7 cells 3849 and 6776), look for: new cells' signposts, lane trees and join tiles still dissolving in over 1.5 s while town parts and crops appear at once; solar flowers still turning and opening; buildings and lane trees still there out to 1 km and dissolving, not popping, at the edge; shadows of things just off screen still falling in view. Awaiting Majeric's look"
+              "updated": "2026-11-11",
+              "body": "The per-frame walk over buildings, crops, lane trees and join tiles now reads each cell's matrices from one list (LayoutTiles; performance-plan.md change 8, first half). Nothing should look different. In play, at a farm and in a city (F7 cells 3849 and 6776), look for: new cells' signposts, lane trees and join tiles still dissolving in over 1.5 s while town parts and crops appear at once; solar flowers still turning and opening; buildings and lane trees still there out to 1 km and dissolving, not popping, at the edge; shadows of things just off screen still falling in view. Awaiting Majeric's look",
+              "notes": [
+                {
+                  "date": "2026-11-11",
+                  "text": "2026-11-11, measured in the built game by day (Majeric: 'Yes, run it'): the walk 2.59 to 1.26 ms at the low hold over cell 6776 (11,606 tiles), 1.36 to 0.75 ms at 150 m; the frame 10.6 to 9.6 ms. LayoutTiles.Legacy = true in play brings the old walk back for comparing if something looks wrong; it goes once this is checked. Awaiting Majeric's look"
+                }
+              ]
             }
           ]
         },
