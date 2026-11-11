@@ -80,14 +80,21 @@ public static class WorkshopBakeOverlay
 	private static void TurnTo(string body, Layout.CellPlan plan)
 	{
 		PlanetWorkshop workshop = Object.FindFirstObjectByType<PlanetWorkshop>();
-		SceneView view = SceneView.lastActiveSceneView;
-		if (picking || plan == null || !workshop || !workshop.planet || !view || Application.isPlaying || workshop.Current == null || workshop.Current.name != body)
+		if (picking || plan == null || !workshop || !workshop.planet || workshop.Current == null || workshop.Current.name != body)
 		{
 			return;
 		}
 		Transform planet = workshop.planet.transform;
 		Vector3 at = planet.TransformPoint(plan.seed);
 		Vector3 up = (at - planet.position).normalized;
+		// The workshop's own view (the Game view), in play too: from above it looks down on the cell, on foot it stands there
+		workshop.GoTo(up);
+		SceneView view = SceneView.lastActiveSceneView;
+		if (Application.isPlaying || !view)
+		{
+			return;
+		}
+		EditorApplication.QueuePlayerLoopUpdate();
 		Vector3 north = Vector3.ProjectOnPlane(planet.up, up);
 		view.LookAt(at, Quaternion.LookRotation(-up, north.sqrMagnitude > 1e-6f ? north.normalized : planet.forward), CellView * planet.lossyScale.x);
 	}

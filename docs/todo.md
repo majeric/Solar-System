@@ -2053,6 +2053,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     them back. The bake's layer, opacity and Pick cells should work from here as they do in the workshop's inspector,
     and picking should now work whatever is selected. Settings selects the workshop for everything else. Awaiting
     Majeric's look
+  - **test-workshop-zoom-and-explorer. The workshop's height slider and explorer view** [look] (Majeric, 2026-11-11):
+    In the PlanetWorkshop scene with Heliopause > Planet Workshop open. Not playing: drag Height over the ground and
+    try On the ground, 500 m and Whole planet; the Game view should move between standing height and the whole planet.
+    Choose a cell in the Cell Inspector: the Game view should turn to look down on it. Playing: press F (or the
+    window's Explorer button): you should drop to the ground under the middle of the view, facing north; mouse looks,
+    W A S D walk, Q and E down and up, Shift faster; F again returns to the view from above, over where you stood.
+    Things to tell me: whether walking speed feels right, whether you sink into or float over the ground, and what is
+    built round you (old towns, the bake's lanes and rivers, or bare ground). Awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2170,10 +2178,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
   cell in the Cell Inspector turns the Scene view to look down on it (WorkshopBakeOverlay,
   CellInspectorWindow.Selected). Compiles; unseen. Majeric's further wants the same day are the sub-items. Awaiting
   Majeric's look
-  - **workshop-zoom-to-surface. Workshop: zoom in and out to the planet's surface** (Majeric, 2026-11-11): Majeric,
-    2026-11-11: "I want to zoom in and zoom out to the planet's surface." In edit mode the Scene view's own zoom
-    reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and E)
-    isn't checked yet for how close it gets.
+  - **workshop-zoom-to-surface. Workshop: zoom in and out to the planet's surface** [look] (Majeric, 2026-11-11):
+    Majeric, 2026-11-11: "I want to zoom in and zoom out to the planet's surface." In edit mode the Scene view's own
+    zoom reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and
+    E) isn't checked yet for how close it gets. 2026-11-11: the workshop's play-mode view already zoomed to standing
+    height (the wheel, Q and E), but only there. Built: the Planet Workshop window has a Height over the ground slider
+    (the last metres get as much room as the first thousand kilometres) and On the ground, 500 m and Whole planet
+    buttons, working in edit mode and in play; and a cell chosen in the Cell Inspector now turns the workshop's own
+    view (the Game view) to look down on it, in play too. Compiles; unseen. Awaiting Majeric's look
   - **workshop-atmosphere-cloud-toggles. Workshop: turn the atmosphere and cloud layers on and off from an editor
     window** [look] (Majeric, 2026-11-11): Majeric, 2026-11-11: "With an editor window, I want to be able to turn on
     and off the atmosphere and cloud layers." So the surface and the bake can be seen without haze or cloud over them.
@@ -2183,8 +2195,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
     nothing selected; picking cells in the Scene view now works whatever is selected too. Compiles; unseen. Awaiting
     Majeric's look
   - **workshop-explorer-view. Workshop: toggle between the top-down view and a simple first-person explorer on the
-    surface** (Majeric, 2026-11-11): Majeric, 2026-11-11: "I want to be able to toggle between the top down view and a
-    simple FPS explorer view that drops me to the surface of the planet where I can inspect it from different angles."
+    surface** [look] (Majeric, 2026-11-11): Majeric, 2026-11-11: "I want to be able to toggle between the top down
+    view and a simple FPS explorer view that drops me to the surface of the planet where I can inspect it from
+    different angles." 2026-11-11: built, in play mode: F (or the window's Explorer button) drops to the ground under
+    the middle of the view from above, facing north. The mouse looks, W A S D walk over the ground at standing height,
+    Q and E sink and rise, Shift is faster, and height off the ground speeds it up. F again goes back to the view from
+    above, over where you stood. No physics: it follows the planet's collider, so it will stand on anything with a
+    collider. Not checked: what of the bake is built round it in the workshop (the workshop shows the old world's
+    streamers in play; whether the layout world installs there too is unseen). Compiles; unseen. Awaiting Majeric's
+    look
   - **workshop-fixes-show-in-system. Workshop: tune and fix there, and see it in the solar system view** (Majeric,
     2026-11-11): Majeric, 2026-11-11: "I want the ability to tune and fix things in workshop and have those fixes show
     up in the solar system view." A planet's settings already work this way (the workshop loads the same assets the

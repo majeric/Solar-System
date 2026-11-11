@@ -81,6 +81,8 @@ public class PlanetWorkshop : MonoBehaviour
 	public float keyZoomSpeed = 6;
 	[Tooltip("How much faster Shift makes turning and zooming")]
 	public float shiftMultiplier = 5;
+	[Tooltip("Metres per second on foot in the explorer view (F in play mode). Shift makes it faster, and so does height off the ground")]
+	public float walkSpeed = 8;
 	[Tooltip("Show the keys and the list of bodies over the view")]
 	public bool showOverlay = true;
 	[Tooltip("Stream the wild, the settlements and the ruins round the view while Humble Abode is on the stand")]
@@ -114,7 +116,115 @@ public class PlanetWorkshop : MonoBehaviour
 		"[  ]   body                 PgUp PgDn   system\n" +
 		"Middle-drag, or Shift + right-drag   sun\n" +
 		"R   spin the planet    L   sun goes round\n" +
+		"F   walk on the surface\n" +
 		"H   hide this";
+
+	private const string ExplorerKeys =
+		"Mouse   look round\n" +
+		"W A S D   walk          Q E   down / up\n" +
+		"Shift   faster\n" +
+		"F   back to the view from above\n" +
+		"H   hide this";
+
+	/// The explorer's eye over the ground it stands on (m)
+	private const float EyeHeight = 1.7f;
+
+	// The explorer (Majeric, 2026-11-11: "a simple FPS explorer view that drops me to the surface of the planet where I can
+	// inspect it from different angles"): where it stands, as a direction in the planet's own frame so a spinning planet
+	// carries it; which way it looks, from north and from level; and its eye's height over the ground
+	private bool exploring;
+	private Vector3 exploreAt = Vector3.back;
+	private float exploreYaw;
+	private float explorePitch;
+	private float exploreLift = EyeHeight;
+
+	/// Whether the view is the explorer's, on foot on the surface, and not the one looking straight down (play mode)
+	public bool Exploring => exploring;
+
+	/// The view's height over the ground under it (m), from standing height to fifty radii
+	public float ViewAltitude
+	{
+		get => (viewDistance - 1) * Mathf.Max(1, planet ? planet.radius : 1);
+		set
+		{
+			float radius = Mathf.Max(1, planet ? planet.radius : 1);
+			viewDistance = 1 + Mathf.Clamp(value, EyeHeight, radius * 50) / radius;
+		}
+	}
+
+	/// Turns the view from above to look straight down on the ground in a direction from the planet's centre
+	public void LookDownOn(Vector3 worldDirection)
+	{
+		Vector3 d = worldDirection.normalized;
+		viewPitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(d.y, -1, 1)) * Mathf.Rad2Deg, -89, 89);
+		viewYaw = Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg;
+	}
+
+	/// Takes the view to the ground in a direction from the planet's centre: the view from above looks down on it, and the
+	/// explorer, when out, stands there
+	public void GoTo(Vector3 worldDirection)
+	{
+		LookDownOn(worldDirection);
+		if (exploring && planet)
+		{
+			exploreAt = planet.transform.InverseTransformDirection(worldDirection.normalized);
+		}
+	}
+
+	/// Into the explorer's view, down on the ground under the middle of the view from above and facing north, or back out
+	/// of it to look down on where the explorer stood
+	public void Explore(bool on)
+	{
+		if (!planet || on == exploring)
+		{
+			return;
+		}
+		if (on)
+		{
+			exploreAt = planet.transform.InverseTransformDirection(Quaternion.Euler(viewPitch, viewYaw, 0) * Vector3.back);
+			exploreYaw = 0;
+			explorePitch = 0;
+			exploreLift = EyeHeight;
+		}
+		else
+		{
+			LookDownOn(planet.transform.TransformDirection(exploreAt));
+		}
+		exploring = on;
+		if (Application.isPlaying)
+		{
+			Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None;
+			Cursor.visible = !on;
+		}
+	}
+
+	/// The explorer's up, and the way it faces along the ground: its bearing turned from north about that up
+	private void ExplorerFrame(out Vector3 up, out Vector3 heading)
+	{
+		up = planet.transform.TransformDirection(exploreAt).normalized;
+		Vector3 north = Vector3.ProjectOnPlane(planet.transform.up, up);
+		north = north.sqrMagnitude > 1e-6f ? north.normalized : Vector3.ProjectOnPlane(planet.transform.forward, up).normalized;
+		heading = Quaternion.AngleAxis(exploreYaw, up) * north;
+	}
+
+	/// The explorer's controls: the mouse looks, W A S D walk over the ground, Q and E sink and rise (never below standing
+	/// height). The higher it is, the faster it goes, so a rise gives a quick way across country
+	private void Walk(float fast, float step)
+	{
+		exploreYaw = Mathf.Repeat(exploreYaw + Input.GetAxis("Mouse X") * 2, 360);
+		explorePitch = Mathf.Clamp(explorePitch + Input.GetAxis("Mouse Y") * 2, -85, 85);
+		float forward = (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0);
+		float across = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
+		float rise = (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0);
+		float pace = walkSpeed * fast * step * Mathf.Max(1, exploreLift / 10);
+		exploreLift = Mathf.Max(EyeHeight, exploreLift + rise * pace);
+		if (forward != 0 || across != 0)
+		{
+			ExplorerFrame(out Vector3 up, out Vector3 heading);
+			Vector3 move = (heading * forward + Vector3.Cross(up, heading) * across).normalized * pace;
+			exploreAt = planet.transform.InverseTransformDirection((up * Mathf.Max(1, planet.radius) + move).normalized);
+		}
+	}
 
 	public SystemEntry CurrentSystem => systemIndex >= 0 && systemIndex < systems.Count ? systems[systemIndex] : null;
 
@@ -173,6 +283,13 @@ public class PlanetWorkshop : MonoBehaviour
 #if UNITY_EDITOR
 		UnityEditor.EditorApplication.update -= EditorTick;
 #endif
+		// (the explorer holds the pointer: let it go, whatever has become of the planet)
+		if (exploring)
+		{
+			exploring = false;
+			Cursor.lockState = CursorLockMode.None;
+			Cursor.visible = true;
+		}
 	}
 
 #if UNITY_EDITOR
@@ -344,12 +461,23 @@ public class PlanetWorkshop : MonoBehaviour
 		{
 			showOverlay = !showOverlay;
 		}
+		if (Input.GetKeyDown(KeyCode.F))
+		{
+			Explore(!exploring);
+		}
 
 		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 		// Shift only ever makes things faster. The sun stays on the middle button and on Shift + right-drag, so
 		// holding Shift to zoom quickly never moves the sun by itself.
 		float fast = shift ? Mathf.Max(1, shiftMultiplier) : 1;
 		float step = Time.unscaledDeltaTime;
+
+		// On foot the mouse and the keys are the explorer's, and none of them turn the planet, zoom or move the sun
+		if (exploring)
+		{
+			Walk(fast, step);
+			return;
+		}
 
 		// Swing the sun around the planet (the lighting angle)
 		bool turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && shift);
@@ -421,9 +549,14 @@ public class PlanetWorkshop : MonoBehaviour
 			return;
 		}
 
-		Vector2 size = panelStyle.CalcSize(new GUIContent(Keys));
-		GUI.Box(new Rect(12, Screen.height - size.y - 12, size.x, size.y), Keys, panelStyle);
-		DrawBodyList();
+		string keys = exploring ? ExplorerKeys : Keys;
+		Vector2 size = panelStyle.CalcSize(new GUIContent(keys));
+		GUI.Box(new Rect(12, Screen.height - size.y - 12, size.x, size.y), keys, panelStyle);
+		// (the explorer holds the pointer, so there is nothing to click the list with)
+		if (!exploring)
+		{
+			DrawBodyList();
+		}
 	}
 
 	/// Every body of the current system, so one can be picked without stepping through the lot
@@ -519,7 +652,16 @@ public class PlanetWorkshop : MonoBehaviour
 			}
 		}
 
-		if (viewCamera)
+		if (viewCamera && exploring && Application.isPlaying)
+		{
+			// The explorer: its eye over the ground where it stands, looking along its bearing, raised or lowered
+			ExplorerFrame(out Vector3 up, out Vector3 heading);
+			viewCamera.transform.position = centre + up * (GroundRadius(up, centre, radius) + exploreLift);
+			viewCamera.transform.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(-explorePitch, Vector3.Cross(up, heading)) * heading, up);
+			viewCamera.nearClipPlane = 0.05f;
+			viewCamera.farClipPlane = Mathf.Max(radius * sunDistance * 2, 1e5f);
+		}
+		else if (viewCamera)
 		{
 			// Height is measured from the land, not from the sea: Humble Abode's ground stands hundreds of metres
 			// proud of its sea level, so a camera placed by sea level alone ends up inside the hills

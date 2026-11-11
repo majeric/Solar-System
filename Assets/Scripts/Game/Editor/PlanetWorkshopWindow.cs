@@ -45,8 +45,71 @@ public class PlanetWorkshopWindow : EditorWindow
 			return;
 		}
 		scroll = EditorGUILayout.BeginScrollView(scroll);
+		DrawView(workshop);
+		EditorGUILayout.Space();
 		PlanetWorkshopEditor.DrawRenderLayers(workshop);
 		WorkshopBakeOverlay.Inspector(workshop.planet, entry.name);
 		EditorGUILayout.EndScrollView();
+	}
+
+	/// The workshop's own view (the Game view): how high it looks down from, by a slider that gives the last metres as much
+	/// room as the first thousand kilometres, and in play the explorer on foot (Majeric, 2026-11-11: "zoom in and zoom out to
+	/// the planet's surface", and "toggle between the top down view and a simple FPS explorer view")
+	private static void DrawView(PlanetWorkshop workshop)
+	{
+		EditorGUILayout.LabelField("View", EditorStyles.boldLabel);
+		float radius = workshop.planet ? Mathf.Max(1, workshop.planet.radius) : 1;
+		using (new EditorGUI.DisabledScope(workshop.Exploring))
+		{
+			float altitude = workshop.ViewAltitude;
+			EditorGUILayout.LabelField("Height over the ground", altitude < 10000 ? $"{altitude:N0} m" : $"{altitude / 1000:N0} km");
+			float low = Mathf.Log10(1.7f), high = Mathf.Log10(radius * 50);
+			float chosen = GUILayout.HorizontalSlider(Mathf.Log10(Mathf.Max(1.7f, altitude)), low, high);
+			GUILayout.Space(14);
+			if (!Mathf.Approximately(chosen, Mathf.Log10(Mathf.Max(1.7f, altitude))))
+			{
+				SetAltitude(workshop, Mathf.Pow(10, chosen));
+			}
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				if (GUILayout.Button("On the ground"))
+				{
+					SetAltitude(workshop, 1.7f);
+				}
+				if (GUILayout.Button("500 m"))
+				{
+					SetAltitude(workshop, 500);
+				}
+				if (GUILayout.Button("Whole planet"))
+				{
+					SetAltitude(workshop, radius * 2);
+				}
+			}
+		}
+		using (new EditorGUI.DisabledScope(!Application.isPlaying))
+		{
+			bool exploring = GUILayout.Toggle(workshop.Exploring, new GUIContent("Explorer: walk on the surface", "In play: drops to the ground under the middle of the view. " +
+			                                                                                                    "The mouse looks, W A S D walk, Q and E sink and rise, Shift is faster; F in the game does the same"), "Button");
+			if (exploring != workshop.Exploring)
+			{
+				workshop.Explore(exploring);
+			}
+		}
+		if (!Application.isPlaying)
+		{
+			EditorGUILayout.LabelField("The explorer needs play mode (F there, or the button here).", EditorStyles.miniLabel);
+		}
+	}
+
+	private static void SetAltitude(PlanetWorkshop workshop, float metres)
+	{
+		if (!Application.isPlaying)
+		{
+			Undo.RecordObject(workshop, "View Height");
+		}
+		workshop.ViewAltitude = metres;
+		EditorUtility.SetDirty(workshop);
+		EditorApplication.QueuePlayerLoopUpdate();
+		SceneView.RepaintAll();
 	}
 }
