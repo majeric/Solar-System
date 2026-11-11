@@ -391,7 +391,7 @@ public class SpikeFlight : MonoBehaviour
 		yield return new WaitForSecondsRealtime(1);
 
 		DumpShaders();
-		string head = "frame\tphase\tdt_ms\tcpu_main_ms\tcpu_present_wait_ms\tcpu_render_ms\tgpu_ms\tloop_ms\tdraws\tsetpass\tbatches\ttris\tshadow_casters\ttiles_walk_ms\tground_ms\tedges_ms\trivers_ms\twoods_ms\tfixed_steps\n";
+		string head = "frame\tphase\tdt_ms\tcpu_main_ms\tcpu_present_wait_ms\tcpu_render_ms\tgpu_ms\tloop_ms\tdraws\tsetpass\tbatches\ttris\tshadow_casters\ttiles_walk_ms\tground_ms\tedges_ms\trivers_ms\twoods_ms\tfixed_steps\tcollections\theap_mb\n";
 		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), head + _rows);
 		int lights = 0, near = 0;
 		foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -436,6 +436,7 @@ public class SpikeFlight : MonoBehaviour
 		if (_phase == "-")
 		{
 			_fixedSteps = 0;
+			_collections = System.GC.CollectionCount(0);
 			return;
 		}
 		FrameTimingManager.CaptureFrameTimings();
@@ -458,12 +459,16 @@ public class SpikeFlight : MonoBehaviour
 			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Edges).ToString("F2")).Append('\t')
 			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Rivers).ToString("F2")).Append('\t')
 			.Append(Layout.FrameBudget.SpentBy(Layout.FrameBudget.Builder.Woods).ToString("F2")).Append('\t')
-			.Append(_fixedSteps).Append('\n');
+			.Append(_fixedSteps).Append('\t')
+			.Append(System.GC.CollectionCount(0) - _collections).Append('\t')
+			.Append((System.GC.GetTotalMemory(false) / 1048576.0).ToString("F1")).Append('\n');
 		_fixedSteps = 0;
+		_collections = System.GC.CollectionCount(0);
 	}
 
-	/// Physics steps since the last row
-	private int _fixedSteps;
+	/// Physics steps since the last row, and the garbage collections counted at it: a collection started by a worker thread
+	/// stops the main thread wherever it is, so it shows as a stall in whatever was running, not as a collection
+	private int _fixedSteps, _collections;
 
 	private void FixedUpdate()
 	{
