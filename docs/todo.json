@@ -3229,7 +3229,14 @@
               "status": "look",
               "requestedBy": "Majeric",
               "date": "2026-11-11",
-              "body": "Play the PlanetWorkshop scene with Humble Abode on the stand and go down to the ground (the height slider, or F). Tell me what is built round you: the bake's lanes, rivers, railways, woods and towns, or bare ground with only the old wild scatter. In the Planet Workshop window, Under the view should name the cell you are over; Inspect should open it in the Cell Inspector, and Rebuild should take that cell's built things down and put them up again. Awaiting Majeric's look"
+              "updated": "2026-11-11",
+              "body": "Play the PlanetWorkshop scene with Humble Abode on the stand and go down to the ground (the height slider, or F). Tell me what is built round you: the bake's lanes, rivers, railways, woods and towns, or bare ground with only the old wild scatter. In the Planet Workshop window, Under the view should name the cell you are over; Inspect should open it in the Cell Inspector, and Rebuild should take that cell's built things down and put them up again. Awaiting Majeric's look",
+              "notes": [
+                {
+                  "date": "2026-11-11",
+                  "text": "2026-11-11: seen by the agent in one play check: the bake builds round the view (lanes, rivers, railway, station, towns, woods), from above and on foot. Rebuild and Inspect in the window were not pressed. Awaiting Majeric's look"
+                }
+              ]
             }
           ]
         },
@@ -3434,6 +3441,10 @@
             {
               "date": "2026-11-11",
               "text": "2026-11-11, a correction: the old towns and ruins are off everywhere (OldSystems.Settlements and .Ruins are false), so the workshop wasn't showing them as the item says; of the old world it shows only the wild scatter. And by reading, the bake's builders should already start in the workshop in play: the saved scene's planet is named Humble Abode, carries a PlanetRotation and has the main camera, which is all LayoutHosts.All asks, so LayoutGround's edits and the cell ground, edges, rivers and woods install when the scene loads and stream round the workshop's camera. Not seen running."
+            },
+            {
+              "date": "2026-11-11",
+              "text": "2026-11-11, seen in one play check of the workshop's scene (162 s, then the solar system's scene put back; no errors in the editor's log): the bake builds in the workshop. Looking down on cell 10335 from 260 m shows the stream, the rail junction and its culverts (snapshot YJFY's place), the river walks, lanes, the station, towers, houses and trees; the explorer stands on the ground by the track with the town and the sky round it. Two pictures sent to Majeric. The same day, for an identical copy (Majeric chose to keep a separate copy and make it match): the old wild scatter is removed; the terrain is built by the solar system's own code with its scene's settings (the collider was 290 against the solar system's 600); in play the workshop's sun is a celestial body and the sky's light (SkyLight) runs. Still different, by reading: no light at night from the other planets (they aren't in the workshop), the sun is placed by hand and the planet doesn't turn unless asked, and the bake's builders stay on the planet when another body goes on the stand (bug-planet-workshop-the-bakes-builders)."
             }
           ],
           "children": [

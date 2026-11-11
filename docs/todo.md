@@ -2066,7 +2066,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Tell me what is built round you: the bake's lanes, rivers, railways, woods and towns, or bare ground with only the
     old wild scatter. In the Planet Workshop window, Under the view should name the cell you are over; Inspect should
     open it in the Cell Inspector, and Rebuild should take that cell's built things down and put them up again.
-    Awaiting Majeric's look
+    Awaiting Majeric's look 2026-11-11: seen by the agent in one play check: the bake builds round the view (lanes,
+    rivers, railway, station, towns, woods), from above and on foot. Rebuild and Inspect in the window were not
+    pressed. Awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2188,7 +2190,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   scatter. And by reading, the bake's builders should already start in the workshop in play: the saved scene's planet
   is named Humble Abode, carries a PlanetRotation and has the main camera, which is all LayoutHosts.All asks, so
   LayoutGround's edits and the cell ground, edges, rivers and woods install when the scene loads and stream round the
-  workshop's camera. Not seen running.
+  workshop's camera. Not seen running. 2026-11-11, seen in one play check of the workshop's scene (162 s, then the
+  solar system's scene put back; no errors in the editor's log): the bake builds in the workshop. Looking down on cell
+  10335 from 260 m shows the stream, the rail junction and its culverts (snapshot YJFY's place), the river walks,
+  lanes, the station, towers, houses and trees; the explorer stands on the ground by the track with the town and the
+  sky round it. Two pictures sent to Majeric. The same day, for an identical copy (Majeric chose to keep a separate
+  copy and make it match): the old wild scatter is removed; the terrain is built by the solar system's own code with
+  its scene's settings (the collider was 290 against the solar system's 600); in play the workshop's sun is a
+  celestial body and the sky's light (SkyLight) runs. Still different, by reading: no light at night from the other
+  planets (they aren't in the workshop), the sun is placed by hand and the planet doesn't turn unless asked, and the
+  bake's builders stay on the planet when another body goes on the stand (bug-planet-workshop-the-bakes-builders).
   - **workshop-zoom-to-surface. Workshop: zoom in and out to the planet's surface** [look] (Majeric, 2026-11-11):
     Majeric, 2026-11-11: "I want to zoom in and zoom out to the planet's surface." In edit mode the Scene view's own
     zoom reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and

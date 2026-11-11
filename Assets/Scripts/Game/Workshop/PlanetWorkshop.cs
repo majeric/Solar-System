@@ -283,10 +283,39 @@ public class PlanetWorkshop : MonoBehaviour
 	private void OnEnable()
 	{
 		loadedSystem = loadedBody = -1;
+		if (Application.isPlaying)
+		{
+			GiveTheSunABody();
+		}
 #if UNITY_EDITOR
 		UnityEditor.EditorApplication.update -= EditorTick;
 		UnityEditor.EditorApplication.update += EditorTick;
 #endif
+	}
+
+	/// In play the workshop's sun is a celestial body, as the solar system's is, so whatever finds the sun among the bodies
+	/// finds this one. The sky's light does (SkyLight: a wall turned from the sun is lit by the sky above it and the sunlit
+	/// ground before it, and without it buildings draw black at noon); it installs itself only beside a solar system's
+	/// simulation, so the workshop brings it in. Made in play only, before the scene's systems look, and never saved
+	private void GiveTheSunABody()
+	{
+		if (!sun || sun.GetComponent<CelestialBody>())
+		{
+			return;
+		}
+		if (!sun.TryGetComponent(out Rigidbody body))
+		{
+			body = sun.gameObject.AddComponent<Rigidbody>();
+		}
+		body.isKinematic = true;
+		body.useGravity = false;
+		CelestialBody star = sun.gameObject.AddComponent<CelestialBody>();
+		star.bodyType = CelestialBody.BodyType.Sun;
+		star.bodyName = "Sun";
+		if (!FindFirstObjectByType<SkyLight>())
+		{
+			new GameObject("Sky Light").AddComponent<SkyLight>();
+		}
 	}
 
 	private void OnDisable()
@@ -646,6 +675,11 @@ public class PlanetWorkshop : MonoBehaviour
 			Vector3 toSun = Quaternion.Euler(-sunElevation, sunAngle, 0) * Vector3.forward;
 			sun.position = centre + toSun * radius * sunDistance;
 			sun.rotation = Quaternion.LookRotation(-toSun);
+			// (as a body in play, its place is its rigidbody's: kept in step now, not at the next physics step)
+			if (Application.isPlaying && sun.TryGetComponent(out Rigidbody sunBody))
+			{
+				sunBody.position = sun.position;
+			}
 			foreach (Light light in sun.GetComponentsInChildren<Light>())
 			{
 				if (light.type == LightType.Point)

@@ -23,6 +23,10 @@ public class SkyLight : MonoBehaviour
 
 	private CelestialBody[] _bodies;
 	private CelestialBodyGenerator[] _generators;
+
+	/// The bodies that had a generator: one of them without it has had it replaced (the Planet Workshop does, when a body is
+	/// picked), and is looked up again
+	private bool[] _generated;
 	private CelestialBody _sun;
 	private bool _wasLit;
 
@@ -39,6 +43,7 @@ public class SkyLight : MonoBehaviour
 	{
 		_bodies = GameWorld.CurrentOrScene.Bodies;
 		_generators = new CelestialBodyGenerator[_bodies.Length];
+		_generated = new bool[_bodies.Length];
 		for (int i = 0; i < _bodies.Length; i++)
 		{
 			if (_bodies[i].bodyType == CelestialBody.BodyType.Sun)
@@ -46,6 +51,7 @@ public class SkyLight : MonoBehaviour
 				_sun = _bodies[i];
 			}
 			_generators[i] = _bodies[i].GetComponentInChildren<CelestialBodyGenerator>();
+			_generated[i] = _generators[i];
 		}
 	}
 
@@ -62,6 +68,10 @@ public class SkyLight : MonoBehaviour
 		for (int i = 0; i < _bodies.Length; i++)
 		{
 			CelestialBodyGenerator generator = _generators[i];
+			if (!generator && _generated[i] && _bodies[i])
+			{
+				_generators[i] = generator = _bodies[i].GetComponentInChildren<CelestialBodyGenerator>();
+			}
 			if (!_bodies[i] || _bodies[i] == _sun || !generator)
 			{
 				continue;
