@@ -2085,7 +2085,17 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Look for: the vase appears without entering play; its two inputs show in the Inspector and dragging one reshapes
     it; how its material looks on URP (it uses URP's default Lit with a colour per slot, not Heliopause's
     vertex-colour material); no errors in the Console. Not checked by an agent: only the compile. Awaiting Majeric's
-    look
+    look 2026-11-10: the scratch scene now exists with a real prop in it (test-ada3d-water-barrel); the Turned Vase is
+    still there for trying inputs by hand. Awaiting Majeric's look
+  - **test-ada3d-water-barrel. Ada3D graph engine: the Water Barrel beside its original** [look] (Claude's suggestion,
+    2026-11-10): Majeric (2026-11-10): one small prop from the clean converts, beside its original in a scratch scene.
+    Open Assets/Scenes/Ada3DTrial.unity (no play needed). Left: the original, Props/Village/Water Barrel on
+    Heliopause's Geometry Nodes. Right: the same graph converted to Ada3D, exported (Assets/Ada3D/Water
+    Barrel.ada3dgraph) and built by Ada3D's engine, with the Heliopause Look component putting its colours into vertex
+    colours and the Structure material. Compare: shape and size (measured the same: 144 triangles, the same bounds),
+    the two colours (measured the same), and the shading: the Ada3D barrel's sides come out smooth where Heliopause's
+    are flat, which is the one visible difference. Also look for errors in the Console on opening the scene. Awaiting
+    Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
