@@ -34,7 +34,14 @@ public class PlanetWorkshop : MonoBehaviour
 		public string name;
 		public string scenePath;
 		public List<BodyEntry> bodies = new();
+
+		/// How this system's scene builds its bodies' terrain (its SolarSystemSpawner's settings), as the catalogue last read it
+		public SolarSystemSpawner.Detail detail = new();
 	}
+
+	/// A system's terrain settings read afresh from its scene's file, by its path: set by the editor (WorkshopCatalog), so
+	/// the workshop builds a body as its scene would today, not as it stood when the catalogue was last scanned
+	public static System.Func<string, SolarSystemSpawner.Detail> DetailOf;
 
 	[HideInInspector] public List<SystemEntry> systems = new();
 	[HideInInspector] public int systemIndex;
@@ -380,7 +387,7 @@ public class PlanetWorkshop : MonoBehaviour
 			CelestialBodyGenerator gen = EnsureGenerator();
 			gen.body = entry.settings;
 			gen.previewMode = editModeDetail;
-			gen.resolutionSettings = ScaledResolution(entry.radius);
+			gen.resolutionSettings = Resolution(entry);
 			gen.transform.localScale = Vector3.one * entry.radius;
 			gen.Regenerate();
 		}
@@ -780,7 +787,7 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 
 		CelestialBodyGenerator gen = EnsureGenerator();
-		gen.resolutionSettings = ScaledResolution(entry.radius);
+		gen.resolutionSettings = Resolution(entry);
 		gen.transform.localScale = Vector3.one * entry.radius;
 		gen.body = entry.settings;
 		RefreshEffects();
@@ -808,6 +815,20 @@ public class PlanetWorkshop : MonoBehaviour
 				}
 			}
 		}
+	}
+
+	/// A body's terrain resolutions as its own solar system makes them (SolarSystemSpawner.Detail: the same code, with that
+	/// scene's settings), so the ground drawn and the ground walked on are the solar system's. A body from no scene (the
+	/// workshop's own system) takes the workshop's settings below
+	private CelestialBodyGenerator.ResolutionSettings Resolution(BodyEntry entry)
+	{
+		SystemEntry system = CurrentSystem;
+		SolarSystemSpawner.Detail detail = null;
+		if (system != null && !string.IsNullOrEmpty(system.scenePath))
+		{
+			detail = DetailOf?.Invoke(system.scenePath) ?? system.detail;
+		}
+		return detail != null && detail.known ? detail.For(entry.name, entry.radius) : ScaledResolution(entry.radius);
 	}
 
 	// Same scaling as SolarSystemSpawner: bigger bodies get proportionally more vertices

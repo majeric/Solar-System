@@ -18,6 +18,60 @@ public class SolarSystemSpawner : MonoBehaviour
 	         "bake (about 0.7 s instead of 0.2 s)")]
 	public string[] colliderIsNearMesh = { "Humble Abode" };
 
+	/// How a solar system builds its bodies' terrain: everything the spawner holds, in a form a scene without a spawner can
+	/// keep. The Planet Workshop builds a body with its own system's (Majeric, 2026-11-11: "an identical copy of what's in the
+	/// solar system"), so the two can't come apart: there is one place the numbers are worked out
+	[System.Serializable]
+	public class Detail
+	{
+		/// False until read from a spawner
+		public bool known;
+		public CelestialBodyGenerator.ResolutionSettings resolution = new CelestialBodyGenerator.ResolutionSettings();
+		public bool scaleWithRadius;
+		public float referenceRadius = 200;
+		public int maxResolution = 600;
+		public int maxColliderResolution = 290;
+		public string[] colliderIsNearMesh = { "Humble Abode" };
+
+		/// A body's mesh resolutions, scaled with its radius
+		public CelestialBodyGenerator.ResolutionSettings Scaled(float radius)
+		{
+			if (!scaleWithRadius || referenceRadius <= 0)
+			{
+				return resolution;
+			}
+
+			// Clamp the multiplier itself (not each LOD) so the ratios between LOD levels are preserved
+			float multiplier = Mathf.Clamp(radius / referenceRadius, 1, maxResolution / (float)resolution.lod0);
+			return new CelestialBodyGenerator.ResolutionSettings
+			{
+				lod0 = Mathf.RoundToInt(resolution.lod0 * multiplier),
+				lod1 = Mathf.RoundToInt(resolution.lod1 * multiplier),
+				lod2 = Mathf.RoundToInt(resolution.lod2 * multiplier),
+				collider = Mathf.Min(maxColliderResolution, Mathf.RoundToInt(resolution.collider * multiplier))
+			};
+		}
+
+		/// A body's own: scaled, and for the bodies walked on most the collider made from the near mesh itself (the generator
+		/// does that when their resolutions match; a copy, as unscaled the settings are shared by every body)
+		public CelestialBodyGenerator.ResolutionSettings For(string bodyName, float radius)
+		{
+			CelestialBodyGenerator.ResolutionSettings scaled = Scaled(radius);
+			if (colliderIsNearMesh == null || System.Array.IndexOf(colliderIsNearMesh, bodyName) < 0)
+			{
+				return scaled;
+			}
+			return new CelestialBodyGenerator.ResolutionSettings { lod0 = scaled.lod0, lod1 = scaled.lod1, lod2 = scaled.lod2, collider = scaled.lod0 };
+		}
+	}
+
+	/// This spawner's settings
+	public Detail Settings => new Detail
+	{
+		known = true, resolution = resolutionSettings, scaleWithRadius = scaleResolutionWithRadius, referenceRadius = referenceRadius, maxResolution = maxResolution,
+		maxColliderResolution = maxColliderResolution, colliderIsNearMesh = colliderIsNearMesh,
+	};
+
 	private void Awake()
 	{
 		Spawn(0);
@@ -54,14 +108,7 @@ public class SolarSystemSpawner : MonoBehaviour
 			generator.transform.localRotation = Quaternion.identity;
 			generator.transform.localPosition = Vector3.zero;
 			generator.transform.localScale = Vector3.one * body.radius;
-			CelestialBodyGenerator.ResolutionSettings resolution = GetResolutionSettings(body.radius);
-			// The generator makes the collider from the near mesh when their resolutions match (a copy: unscaled, the
-			// settings are the spawner's own, shared by every body)
-			if (System.Array.IndexOf(colliderIsNearMesh, body.bodyName) >= 0)
-			{
-				resolution = new CelestialBodyGenerator.ResolutionSettings { lod0 = resolution.lod0, lod1 = resolution.lod1, lod2 = resolution.lod2, collider = resolution.lod0 };
-			}
-			generator.resolutionSettings = resolution;
+			generator.resolutionSettings = Settings.For(body.bodyName, body.radius);
 
 			generator.body = template;
 		}
@@ -70,21 +117,5 @@ public class SolarSystemSpawner : MonoBehaviour
 	}
 
 	/// A body's mesh resolutions, scaled with its radius (the world layout reads the near mesh's from here too)
-	public CelestialBodyGenerator.ResolutionSettings GetResolutionSettings(float radius)
-	{
-		if (!scaleResolutionWithRadius || referenceRadius <= 0)
-		{
-			return resolutionSettings;
-		}
-
-		// Clamp the multiplier itself (not each LOD) so the ratios between LOD levels are preserved
-		float multiplier = Mathf.Clamp(radius / referenceRadius, 1, maxResolution / (float)resolutionSettings.lod0);
-		return new CelestialBodyGenerator.ResolutionSettings
-		{
-			lod0 = Mathf.RoundToInt(resolutionSettings.lod0 * multiplier),
-			lod1 = Mathf.RoundToInt(resolutionSettings.lod1 * multiplier),
-			lod2 = Mathf.RoundToInt(resolutionSettings.lod2 * multiplier),
-			collider = Mathf.Min(maxColliderResolution, Mathf.RoundToInt(resolutionSettings.collider * multiplier))
-		};
-	}
+	public CelestialBodyGenerator.ResolutionSettings GetResolutionSettings(float radius) => Settings.Scaled(radius);
 }

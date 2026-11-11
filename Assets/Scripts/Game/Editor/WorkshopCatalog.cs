@@ -43,6 +43,7 @@ public static class WorkshopCatalog
 
 			PlanetWorkshop.SystemEntry system = new PlanetWorkshop.SystemEntry { name = name, scenePath = path };
 			Dictionary<string, Doc> docs = Parse(File.ReadAllText(path));
+			system.detail = SpawnerDetail(docs);
 
 			// Transform relationships: game object -> transform, transform -> parent transform / game object
 			Dictionary<string, string> transformOf = new Dictionary<string, string>();
@@ -230,6 +231,73 @@ public static class WorkshopCatalog
 		}
 
 		return result;
+	}
+
+	private static readonly Dictionary<string, (System.DateTime written, SolarSystemSpawner.Detail detail)> details = new Dictionary<string, (System.DateTime, SolarSystemSpawner.Detail)>();
+
+	[InitializeOnLoadMethod]
+	private static void OfferDetail()
+	{
+		PlanetWorkshop.DetailOf = DetailOf;
+	}
+
+	/// How a scene builds its bodies' terrain, read from its file as it stands now (and kept until the file changes), so the
+	/// workshop builds a body as its solar system does without a rescan
+	public static SolarSystemSpawner.Detail DetailOf(string scenePath)
+	{
+		if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath))
+		{
+			return null;
+		}
+		System.DateTime written = File.GetLastWriteTimeUtc(scenePath);
+		if (!details.TryGetValue(scenePath, out (System.DateTime written, SolarSystemSpawner.Detail detail) kept) || kept.written != written)
+		{
+			kept = (written, SpawnerDetail(Parse(File.ReadAllText(scenePath))));
+			details[scenePath] = kept;
+		}
+		return kept.detail;
+	}
+
+	/// A scene's SolarSystemSpawner's settings from its text; not known where the scene has none. A field the scene's file
+	/// leaves out takes the spawner's own default, as it does when the scene loads
+	private static SolarSystemSpawner.Detail SpawnerDetail(Dictionary<string, Doc> docs)
+	{
+		SolarSystemSpawner.Detail detail = new SolarSystemSpawner.Detail();
+		string spawnerGuid = ScriptGuid<SolarSystemSpawner>();
+		foreach (Doc doc in docs.Values)
+		{
+			if (doc.type != "114" || spawnerGuid == null || !doc.text.Contains("guid: " + spawnerGuid))
+			{
+				continue;
+			}
+			string text = doc.text;
+			detail.known = true;
+			detail.resolution.lod0 = Int(Field(text, "lod0"), detail.resolution.lod0);
+			detail.resolution.lod1 = Int(Field(text, "lod1"), detail.resolution.lod1);
+			detail.resolution.lod2 = Int(Field(text, "lod2"), detail.resolution.lod2);
+			detail.resolution.collider = Int(Field(text, "collider"), detail.resolution.collider);
+			detail.scaleWithRadius = Int(Field(text, "scaleResolutionWithRadius"), 0) != 0;
+			detail.referenceRadius = Field(text, "referenceRadius") != null ? Float(Field(text, "referenceRadius")) : detail.referenceRadius;
+			detail.maxResolution = Int(Field(text, "maxResolution"), detail.maxResolution);
+			detail.maxColliderResolution = Int(Field(text, "maxColliderResolution"), detail.maxColliderResolution);
+			Match list = Regex.Match(text, @"^\s*colliderIsNearMesh:[ \t]*(\[\])?[ \t]*\r?\n((?:[ \t]*- [^\r\n]*\r?\n?)*)", RegexOptions.Multiline);
+			if (list.Success)
+			{
+				List<string> names = new List<string>();
+				foreach (Match item in Regex.Matches(list.Groups[2].Value, @"^[ \t]*- ([^\r\n]*)", RegexOptions.Multiline))
+				{
+					names.Add(item.Groups[1].Value.Trim());
+				}
+				detail.colliderIsNearMesh = names.ToArray();
+			}
+			break;
+		}
+		return detail;
+	}
+
+	private static int Int(string value, int otherwise)
+	{
+		return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result) ? result : otherwise;
 	}
 
 	private static Dictionary<string, Doc> Parse(string text)
