@@ -556,11 +556,19 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 	}
 
-	/// Turns the planet under the camera, in degrees: round its axis, and up or down towards the poles
+	/// How much of a turn the view's height leaves: in step with the ground in view, so the surface passes under the pointer
+	/// at much the same pace from standing height as from orbit (Majeric, 2026-11-11: "panning across the surface should be
+	/// proportional to how zoomed in you are. slower when very zoomed in... faster when zoomed out"). The whole turn from
+	/// two radii up, as it always was; the same number of degrees close to used to fling the ground past
+	private float PanScale => Mathf.Clamp((viewDistance - 1) / 2, 1e-5f, 1);
+
+	/// Turns the planet under the camera, in degrees at a distance (less close to: PanScale): round its axis, and up or down
+	/// towards the poles
 	private void Turn(float round, float upDown)
 	{
-		viewYaw = Mathf.Repeat(viewYaw + round + 180, 360) - 180;
-		viewPitch = Mathf.Clamp(viewPitch + upDown, -89, 89);
+		float scale = PanScale;
+		viewYaw = Mathf.Repeat(viewYaw + round * scale + 180, 360) - 180;
+		viewPitch = Mathf.Clamp(viewPitch + upDown * scale, -89, 89);
 	}
 
 	/// Zooms in proportion to the altitude, so skimming the surface is as easy as backing away. One step is one
