@@ -366,7 +366,7 @@ public class SpikeFlight : MonoBehaviour
 		}
 		_phase = "fly";
 		Say("flying");
-		TestCamera.Fly(0, _seconds * 60, 60, 150, 15);
+		TestCamera.Fly(_holdHeading, _seconds * 60, 60, 150, 15);
 		while (TestCamera.Flying)
 		{
 			yield return null;
