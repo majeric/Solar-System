@@ -228,9 +228,7 @@ public class SpikeFlight : MonoBehaviour
 		if (!placed)
 		{
 			Say("not placed, so nothing to record");
-			File.WriteAllText(Path.Combine(_folder, _label + ".txt"), $"label {_label}
-not placed: {(_cell >= 0 ? TestCamera.Report : TestSites.Report)}
-");
+			File.WriteAllText(Path.Combine(_folder, _label + ".txt"), "label " + _label + System.Environment.NewLine + "not placed: " + (_cell >= 0 ? TestCamera.Report : TestSites.Report) + System.Environment.NewLine);
 			Done = true;
 			if (_standalone)
 			{
