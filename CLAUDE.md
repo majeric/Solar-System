@@ -73,6 +73,11 @@ you add small, correct and up to date; fix it when it turns out wrong.
 - **Independent agent mode** (Majeric is away, e.g. asleep, and has left you work): build and compile, and leave testing until
   Majeric gives permission (see the testing rule under Testing).
 
+- **Say when a decision works against Majeric's own goals, then offer a choice** (Majeric, 2026-11-11: "I know you
+  defer to me... but I need you to tell me when I make decisions that work against my interest"). Before acting on or
+  passing on a decision, check it against Majeric's broader goals (the visual targets, 60 fps, multiplayer, gameplay,
+  the house rules). If it works against one, explain why in a line or two, with the cost, and offer a choice (keep it,
+  or a better option) with the question tool. Then do what Majeric chooses, and don't argue twice.
 - **Check with Majeric before non-essential extras.** Before doing work beyond the explicit request that is not
   necessary to complete it, briefly explain the extra task and wait for approval. This includes optional features,
   refactors, documentation, tools, skills and additional validation. Keep essential implementation and proportionate
