@@ -185,6 +185,34 @@ steps over the next second or two, never drop them.
 is simulated on its owner's machine, with that machine's colliders, so step counts still agree; what a remote craft
 collides with on this machine is to be settled in B4's design.
 
+## Stage A, first results (2026-11-11): no gain yet, and what the flights showed instead
+
+Majeric: "Yes, start stage A". A1 (border colliders baked on jobs, `80203df1`) and A2 (automatic mass and inertia off on
+the planets' bodies, `cb395b86`) are built. Two more capital flights followed, each a development build with the Profiler
+recording, 12 s at 60 m/s from cell 10047.
+
+| Flight | Code | Frames over 20 ms | Mean | Worst |
+|---|---|---|---|---|
+| `perf-capital2` | before stage A | 30 of 1,038 | 11.6 ms | 73 ms |
+| `perf-capital3` | A1 and A2 | 28 of 1,010 | 11.9 ms | 79 ms |
+| `perf-capital4` | A1 and A2, plus two logging calls a frame | 60 of 914 | 13.1 ms | 79 ms |
+
+- **A1 and A2 made no measurable difference.** Physics steps of 9 to 22 ms were still there (4 led a slow frame, against
+  8). Both changes are harmless and stay, but neither is the cause.
+- **One flight can't judge a small change.** The same code gave 28 slow frames, then 60. A steadier measure is needed
+  before any before and after is believed: a longer flight, and more than one of them.
+- **Garbage collection is real but not the main cause.** 8 collections in the 12 s; 7 of the 8 were followed by a slow
+  frame; that is 8 of the 60. The game allocates 57 MB a second while flying over the city, on a managed heap of
+  1.9 GB, and each collection frees about 70 MB.
+- **Most stalls are still unnamed.** They land in unrelated places at similar sizes (10 to 25 ms): the physics step, the
+  renderers' bounds, the lights' set-up, a blit, waits on jobs, idle time. Many of those are points where the main
+  thread waits on the engine's worker threads, and they cluster while a round of cells is building. The reading that
+  fits, not yet tested: the cells' own worker tasks compete with the engine's workers for the processor, so the main
+  thread waits its turn. The flights also ran with the game's window unfocused, which may make Windows favour it less.
+
+Next, to test that reading: the cells' worker tasks run at a lower priority than the engine's own threads, and the
+flight is flown longer and more than once. If the stalls fall away, that names the cause.
+
 ## Built so far
 
 | Date | Change | State |
@@ -192,7 +220,7 @@ collides with on this machine is to be settled in B4's design.
 | 2026-11-10 | Change 8, first half (`d3d19993`): the tiles' walk reads each cell's matrices from one list, with the product written out, the time read once and the dissolve worked out only for a cell still inside its 1.5 s. The second half, one planet matrix applied in the shaders as the woods do, waits on what this leaves: it would touch every shader a kit draws with | Measured 2026-11-11: the walk 2.59 to 1.26 ms, the frame 10.6 to 9.6 ms. `LayoutTiles.Legacy` stays until Majeric has looked (to-do `test-rendering-tile-walk`): it switches the old walk back on in play if something looks wrong, then goes |
 | 2026-11-10 | Built games (`6ee62d98`): the paths' material was missing from the build's catalogue, so a built game drew every path in the default material and logged a warning at each ask, 28,936 times in M1's five minutes, on the main thread while cells were built | Confirmed in the day run's log: no warnings. The paths' look in a build is still for Majeric's eye |
 
-Next: stage A of "The flying stalls" above, on Majeric's word.
+Next: the worker-priority experiment in "Stage A, first results" above, flown longer and more than once.
 
 ## What costs the frame
 
