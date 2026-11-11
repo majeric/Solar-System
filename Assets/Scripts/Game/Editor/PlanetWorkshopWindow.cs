@@ -48,7 +48,7 @@ public class PlanetWorkshopWindow : EditorWindow
 		DrawView(workshop);
 		EditorGUILayout.Space();
 		PlanetWorkshopEditor.DrawRenderLayers(workshop);
-		WorkshopBakeOverlay.Inspector(workshop.planet, entry.name);
+		WorkshopBakeOverlay.Inspector(workshop, entry.name);
 		EditorGUILayout.EndScrollView();
 	}
 

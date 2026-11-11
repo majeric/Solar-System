@@ -335,7 +335,7 @@ public class PlanetWorkshopEditor : Editor
 		// The layout bake of the body on the stand, where it has one (Humble Abode): a map on the globe, cells to pick
 		if (entry != null)
 		{
-			WorkshopBakeOverlay.Inspector(workshop.planet, entry.name);
+			WorkshopBakeOverlay.Inspector(workshop, entry.name);
 		}
 		else
 		{

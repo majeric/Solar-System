@@ -152,6 +152,10 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 	}
 
+	/// The direction from the planet's centre to the ground the view is over: under the view from above, or where the
+	/// explorer stands
+	public Vector3 ViewDirection => exploring && planet ? planet.transform.TransformDirection(exploreAt).normalized : Quaternion.Euler(viewPitch, viewYaw, 0) * Vector3.back;
+
 	/// Turns the view from above to look straight down on the ground in a direction from the planet's centre
 	public void LookDownOn(Vector3 worldDirection)
 	{

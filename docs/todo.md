@@ -2061,6 +2061,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     W A S D walk, Q and E down and up, Shift faster; F again returns to the view from above, over where you stood.
     Things to tell me: whether walking speed feels right, whether you sink into or float over the ground, and what is
     built round you (old towns, the bake's lanes and rivers, or bare ground). Awaiting Majeric's look
+  - **test-workshop-bake-in-play. The bake in the workshop's play mode, and Rebuild** [look] (Majeric, 2026-11-11):
+    Play the PlanetWorkshop scene with Humble Abode on the stand and go down to the ground (the height slider, or F).
+    Tell me what is built round you: the bake's lanes, rivers, railways, woods and towns, or bare ground with only the
+    old wild scatter. In the Planet Workshop window, Under the view should name the cell you are over; Inspect should
+    open it in the Cell Inspector, and Rebuild should take that cell's built things down and put them up again.
+    Awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2177,7 +2183,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Scene view: the cell under the pointer outlined and named, a click opens it in the Cell Inspector), and choosing a
   cell in the Cell Inspector turns the Scene view to look down on it (WorkshopBakeOverlay,
   CellInspectorWindow.Selected). Compiles; unseen. Majeric's further wants the same day are the sub-items. Awaiting
-  Majeric's look
+  Majeric's look 2026-11-11, a correction: the old towns and ruins are off everywhere (OldSystems.Settlements and
+  .Ruins are false), so the workshop wasn't showing them as the item says; of the old world it shows only the wild
+  scatter. And by reading, the bake's builders should already start in the workshop in play: the saved scene's planet
+  is named Humble Abode, carries a PlanetRotation and has the main camera, which is all LayoutHosts.All asks, so
+  LayoutGround's edits and the cell ground, edges, rivers and woods install when the scene loads and stream round the
+  workshop's camera. Not seen running.
   - **workshop-zoom-to-surface. Workshop: zoom in and out to the planet's surface** [look] (Majeric, 2026-11-11):
     Majeric, 2026-11-11: "I want to zoom in and zoom out to the planet's surface." In edit mode the Scene view's own
     zoom reaches a cell once the Cell Inspector has turned the view to it; the workshop's play-mode view (wheel, Q and
@@ -2204,13 +2215,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
     collider. Not checked: what of the bake is built round it in the workshop (the workshop shows the old world's
     streamers in play; whether the layout world installs there too is unseen). Compiles; unseen. Awaiting Majeric's
     look
-  - **workshop-fixes-show-in-system. Workshop: tune and fix there, and see it in the solar system view** (Majeric,
-    2026-11-11): Majeric, 2026-11-11: "I want the ability to tune and fix things in workshop and have those fixes show
-    up in the solar system view." A planet's settings already work this way (the workshop loads the same assets the
-    solar system scenes use). The bake doesn't yet: the workshop shows the old world's streamers in play, not the
-    layout bake built on the planet, so there is nothing of the bake to tune there. Needs the bake built in the
-    workshop first (the second option Majeric was offered), then the tuning controls (Live Tuning rebuilds one kind of
-    thing today).
+  - **workshop-fixes-show-in-system. Workshop: tune and fix there, and see it in the solar system view** [look]
+    (Majeric, 2026-11-11): Majeric, 2026-11-11: "I want the ability to tune and fix things in workshop and have those
+    fixes show up in the solar system view." A planet's settings already work this way (the workshop loads the same
+    assets the solar system scenes use). The bake doesn't yet: the workshop shows the old world's streamers in play,
+    not the layout bake built on the planet, so there is nothing of the bake to tune there. Needs the bake built in
+    the workshop first (the second option Majeric was offered), then the tuning controls (Live Tuning rebuilds one
+    kind of thing today). 2026-11-11: both scenes read the same baked files and run the same builders, so a fix shows
+    in both; by reading, the bake's builders already start in the workshop in play (see
+    planet-workshop-inspects-bake). Built for tuning there: the bake section shows the cell under the view, with
+    Inspect (the Cell Inspector on it) and, in play, Rebuild (Layout.LiveTuning.Rebuild: the cell's lanes, edges,
+    woods and structures taken down and built again from its plan with the code as it is now). That covers faults in
+    how a cell is built; a fault in the plan itself still needs a bake. Compiles; unseen. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -3168,6 +3184,14 @@ The editor tools, the test suites, the to-do window, tidying.
   version error and finds nothing. Its read_plan needs bringing up to CellPlan.Read (pieces gained firstPoint and
   two-sided earthworks, paths their sockets, junctions their kind, tiles their arms and depth). Found 2026-11-11 while
   reading the cells round snapshot YJFY.
+- **Planet Workshop: the bake's builders stay on the planet when another body goes on the stand** [bug] (Claude's
+  suggestion, 2026-11-11): Found by reading, 2026-11-11, not seen. The layout world's builders (LayoutCellGround,
+  LayoutEdges, LayoutRivers, LayoutWoods) install once when the workshop's scene loads, as children of the stand's
+  planet while it is Humble Abode. SetUpDecorations puts the old streamers away when another body is picked, but not
+  these, so they would go on building Humble Abode's lanes and woods on, say, the Fiery Twin. The other way round too:
+  with the scene saved with another body on the stand, nothing installs them when Humble Abode is picked in play. Not
+  fixed blind: switching them off stops their coroutines for good, and taking them down and installing again needs
+  their installers opened up (they are private) and their static state checked.
 
 ### Performance
 

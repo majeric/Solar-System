@@ -133,8 +133,9 @@ public static class WorkshopBakeOverlay
 	}
 
 	/// The workshop's controls for a body with a bake; false where it has none
-	public static bool Inspector(CelestialBody planet, string body)
+	public static bool Inspector(PlanetWorkshop workshop, string body)
 	{
+		CelestialBody planet = workshop.planet;
 		List<string> layers = Layers(body);
 		if (layers.Count < 2)
 		{
@@ -148,6 +149,7 @@ public static class WorkshopBakeOverlay
 		Opacity = EditorGUILayout.Slider("Opacity", Opacity, 0.1f, 1);
 		Pick = EditorGUILayout.Toggle(new GUIContent("Pick cells in the Scene view", "The cell under the pointer is outlined and named; a click opens it in the Cell Inspector. " +
 		                                                                              "The sun's gimbal is put away meanwhile, as it would take the click"), Pick);
+		UnderTheView(workshop, body);
 		using (new EditorGUILayout.HorizontalScope())
 		{
 			if (GUILayout.Button("Cell Inspector"))
@@ -161,6 +163,53 @@ public static class WorkshopBakeOverlay
 		}
 		Show(planet, body);
 		return true;
+	}
+
+	/// The cell the workshop's own view is over (under the view from above, or where the explorer stands), to open in the Cell
+	/// Inspector or, in play, to build again from its plan with the code as it is now (Layout.LiveTuning): the loop for a
+	/// fault in how a cell is built, without a bake (Majeric, 2026-11-11: "tune and fix things in workshop")
+	private static void UnderTheView(PlanetWorkshop workshop, string body)
+	{
+		int cell = CellUnder(workshop.planet, body, workshop.ViewDirection);
+		if (cell < 0)
+		{
+			return;
+		}
+		using (new EditorGUILayout.HorizontalScope())
+		{
+			EditorGUILayout.LabelField("Under the view", $"cell {cell}");
+			if (GUILayout.Button("Inspect", GUILayout.Width(64)))
+			{
+				// (the view is there already: it isn't turned to the cell's middle)
+				picking = true;
+				try
+				{
+					Layout.CellInspectorWindow.Inspect(body, cell);
+				}
+				finally
+				{
+					picking = false;
+				}
+			}
+			using (new EditorGUI.DisabledScope(!Application.isPlaying || body != "Humble Abode"))
+			{
+				if (GUILayout.Button(new GUIContent("Rebuild", "In play: takes this cell's lanes, edges, woods and structures down and builds them again from its plan, " +
+				                                               "with the code as it is now. The plan itself is the bake's, and needs a bake to change"), GUILayout.Width(64)))
+				{
+					Layout.LiveTuning.Rebuild(cell);
+				}
+			}
+		}
+	}
+
+	/// The cell under a direction from the planet's centre, or -1 where the body has no bake
+	public static int CellUnder(CelestialBody planet, string body, Vector3 worldDirection)
+	{
+		if (!planet || !LoadCells(body))
+		{
+			return -1;
+		}
+		return cells.CellAt(planet.transform.InverseTransformDirection(worldDirection).normalized * cells.Seeds[0].magnitude);
 	}
 
 	/// Drops what was read, so the next look reads the files again
