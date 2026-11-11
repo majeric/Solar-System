@@ -56,7 +56,7 @@ and in the suite; if one doesn't, that's a bug in the reset or the game, not "fl
 A coroutine added to the `Tests` list with a plain-language name, written as set-up, act, check:
 
 - **Set up at a standard site** with `yield return PlaceAt("<site>")` (TestSites: `fair-weather-pad`, `elevator-base`,
-  `humble-abode-town`, `pad-<settlement>`, `terrain-seam`, `deep-space`, ...; it retries while a place builds and
+  `elevator-base`, `pad-space-elevator`, `layout-cell-<n>`, `terrain-seam`, `deep-space`, ...; it retries while a place builds and
   stops the test if it never can). The astronaut goes with the ship unless `player: false`: left on Fair Weather while
   the ship parks on Humble Abode, the floating origin stays with the astronaut, and the ship didn't park at the seam
   site that way. But the fine ground builds round the astronaut, over the planet's collider tiles. Never test on

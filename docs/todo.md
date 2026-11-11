@@ -7108,6 +7108,20 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-11: **The old settlements, ruins, their pads and jump sites are removed** (Majeric, 2026-11-11): Majeric,
+  2026-11-11: "We have new jump locations.. we don't need those anymore. We don't need the old landing pads. We don't
+  need the old settlements and ruins. Please remove them all." Removed: the settlement and ruin streamers with their
+  layout, building, planting, plans and bakers (15 code files, 6,669 lines: SettlementStreamer, Settlement,
+  SettlementBuild, SettlementLayout, SettlementGraphs, SettlementPlans, TownPlanting, PlanetPatch, RuinStreamer,
+  RuinPlans, the pilot town, OldSystems, RuinPlanBaker, SettlementPlanBaker, TownEnclosure), the settlements' side of
+  the landing pads, the three data files only they read (Settlements.json, RuinPlans.json, SettlementGraphs.asset),
+  and the jump sites that stood on them (humble-abode-town, village-*, city-*, settlement-*, pad-<settlement>, ruin-*)
+  with their seven entries in F7's list. Kept, as the game uses them: the space elevator's own pad and
+  pad-space-elevator, LandmarkBuilder, the railway's MeshArrays (moved to its own file), the ruin graphs the ancient
+  sites build from. Also fixed on the way, or they would have broken: the play helpers' ready checks (they asked after
+  the pilot town) and the flight profiler's default site (now pad-space-elevator). The wild map's bake no longer cuts
+  clearings round the old places: it changes the map only when next baked. No baked file was touched; no scene, prefab
+  or asset pointed at a removed script. Compiles, type-checks as a build; not played. Awaiting Majeric's look
 - 2026-11-11: **The old wild scatter is removed** (Majeric, 2026-11-11): Majeric, 2026-11-11: "Remove the old
   landscaping. Don't turn it off remove it." WildScatter (1,693 lines: the old world's trees, bushes and rocks
   scattered round the camera) is deleted, with its OldSystems switch, the workshop's code that installed it, and the

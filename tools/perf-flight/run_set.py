@@ -18,7 +18,7 @@ for spec in sys.argv[1:]:
     p = spec.split(':')
     label, night, bare = p[0], p[1] == '1', p[2] == '1'
     seconds = p[3] if len(p) > 3 else '90'
-    site = p[4] if len(p) > 4 else 'pad-tansyport'
+    site = p[4] if len(p) > 4 else 'pad-space-elevator'
     print(label, run('play'), flush=True)
     print(unity.ev(f'return SpikeFlight.Run("{label}", {str(night).lower()}, {str(bare).lower()}, {seconds}f, "{site}");'), flush=True)
     t0 = time.time()

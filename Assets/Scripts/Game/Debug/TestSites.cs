@@ -7,7 +7,9 @@ using UnityEngine;
 /// testing the ship's ladder by dropping the ship onto trees). Each site finds safe ground itself (by ray, flat and
 /// clear), and places the ship and/or the astronaut there moving with it. Play mode only.
 /// On Humble Abode's ground sites the ship parks on the elevator's pad and only the astronaut goes to the site (but
-/// for pad-&lt;name&gt;, terrain-seam and ground-edits-plot, which are about the ship itself).
+/// for pad-space-elevator, terrain-seam and ground-edits-plot, which are about the ship itself). The sites that stood on the old
+/// settlements, their pads, the old ruins and the pilot town went with them (Majeric, 2026-11-11: "We have new jump
+/// locations"): layout-cell-&lt;n&gt; reaches any cell of the world.
 ///
 ///     TestSites.Place("humble-abode-town", ship: true, player: true)   // from a test or a CLI eval
 ///
@@ -16,8 +18,6 @@ using UnityEngine;
 ///                          on the deck beside it
 ///     ring-cell-&lt;n&gt;       the astronaut only, on Fair Weather's ground as near as is dry and clear to the middle of
 ///                          one of its cells (the Cell Inspector gives numbers); the ring's always built, so it answers at once
-///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there);
-///                          the elevator's clearing while the pilot town is switched off
 ///     elevator-base        the clearing beside the space elevator's base, past its ramp
 ///     pad-space-elevator   the ship parked on the Space Elevator Pad, on the base's west side, the astronaut beside it
 ///                          on the drum's top
@@ -25,18 +25,6 @@ using UnityEngine;
 ///     elevator-dock        the ship holding off the elevator's top station, in line with its airlock
 ///     humble-abode-orbit   a low circular orbit round Humble Abode
 ///     deep-space           200 km above Humble Abode's orbital plane, moving with it, far from any surface
-///     village-ploverley, village-quillcombe, village-thistlecombe
-///                          a lane in one of Humble Abode's abandoned villages (asked for, it builds in a few seconds:
-///                          call again until it answers true)
-///     city-ambersound, city-orielholm, city-sorrelcombe
-///                          the main way of a city's core (asked for, the whole city builds patch by patch: call again
-///                          until it answers true)
-///     settlement-&lt;name&gt;    the same for any village, town or city on the land-use map (settlement-osierport)
-///     pad-&lt;settlement&gt;     the ship parked on a settlement's landing pad, "&lt;Settlement&gt; Pad", built into it
-///                          (pad-junipersound, pad-ploverley, pad-ambersound...; asked for, the settlement builds in a few
-///                          seconds: call again until it answers true)
-///     ruin-&lt;name&gt;          on the ground in view of one of Humble Abode's older ruins, facing it (ruin-harrowmere-viaduct;
-///                          asked for, it builds in a second or two: call again until it answers true)
 ///     tile-yard            the join tiles' test yard, on its own table in the sea nearest the elevator (World.TileYard;
 ///                          Tools &gt; Geometry Nodes &gt; Create Tile Graphs first), the astronaut on a lane looking along it
 ///     terrain-seam         the ship standing across a seam between two of Humble Abode's collider tiles, its nose
@@ -48,12 +36,8 @@ public static class TestSites
 
 	public static readonly string[] Names =
 		{
-			"fair-weather-pad", "humble-abode-town", "elevator-base", "humble-abode-forest", "elevator-dock", "humble-abode-orbit", "deep-space",
-			"village-ploverley", "village-quillcombe", "village-thistlecombe",
-			"city-ambersound", "city-orielholm", "city-sorrelcombe",
-			"settlement-tansyport", "pad-tansyport", "pad-space-elevator",
-			"ruin-harrowmere-viaduct", "ruin-cape-stillwater-light", "ruin-larkmoor-gantry", "ruin-fernhallow-dome",
-			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam", "ground-edits-plot", "tile-yard",
+			"fair-weather-pad", "elevator-base", "humble-abode-forest", "elevator-dock", "humble-abode-orbit", "deep-space",
+			"pad-space-elevator", "terrain-seam", "ground-edits-plot", "tile-yard",
 			"wood-coppice", "wood-oak", "wood-beech", "wood-pine", "wood-birch", "wood-evergreen", "wood-rainforest", "wood-mangrove", "wood-bamboo",
 		};
 
@@ -83,9 +67,6 @@ public static class TestSites
 		{
 			case "fair-weather-pad":
 				return FairWeatherPad(s, p, ship, player);
-			case "humble-abode-town":
-				// (with the pilot town switched off, its stand-in: the elevator's clearing)
-				return PilotTown.Enabled ? OnGround(s, p, ship, player, TownPath, "the pilot town's path") : OnGround(s, p, ship, player, ElevatorClearing, "the elevator's base clearing (the pilot town is off)");
 			case "elevator-base":
 				return OnGround(s, p, ship, player, ElevatorClearing, "the elevator's base clearing");
 			case "ground-edits-plot":
@@ -103,16 +84,8 @@ public static class TestSites
 				return Orbit(s, player);
 			case "deep-space":
 				return DeepSpace(s, player);
-			case "village-ploverley":
-				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, "Ploverley", out pt, out u, out f), "Ploverley's lane");
-			case "village-quillcombe":
-				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, "Quillcombe", out pt, out u, out f), "Quillcombe's lane");
-			case "village-thistlecombe":
-				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, "Thistlecombe", out pt, out u, out f), "Thistlecombe's lane");
 			case ElevatorPadSite:
 				return OnGround(s, p, ship, player, ElevatorPad, SpaceElevator.PadName);
-			case not null when site.StartsWith("pad-"):
-				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("ring-cell-"):
 				return RingCell(p, site);
 			case not null when site.StartsWith("layout-cell-"):
@@ -129,14 +102,6 @@ public static class TestSites
 			case not null when site.StartsWith("tunnel-portal-"):
 				// (a railway tunnel's end by its number, on the track 30 m out from the portal, facing it: "tunnel-portal-12")
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => TunnelPortal(b, site, out pt, out u, out f), site);
-			case not null when site.StartsWith("ruin-"):
-				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => RuinSpot(b, site, out pt, out u, out f), site);
-			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
-			{
-				string name = site.Substring(site.IndexOf('-') + 1);
-				string place = char.ToUpperInvariant(name[0]) + name.Substring(1);
-				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, place, out pt, out u, out f), place + "'s main way");
-			}
 			default:
 				Report = $"no site '{site}': " + string.Join(", ", Names);
 				return false;
@@ -426,67 +391,6 @@ public static class TestSites
 		return true;
 	}
 
-	/// The pilot town's graded path, east of its buildings
-	private static bool TownPath(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
-	{
-		point = up = forward = Vector3.zero;
-		PilotTown town = PilotTown.Instance;
-		if (!town || !town.Built)
-		{
-			Report = "the pilot town isn't built yet (a second or two after load)";
-			return false;
-		}
-
-		// The town's buildings hang from the planet, not the town's own object: find them by their shader
-		Renderer buildings = null;
-		foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
-		{
-			if (!r.sharedMaterial || r.sharedMaterial.shader.name != "HumbleAbode/Structure")
-			{
-				continue;
-			}
-			if (!buildings || r.bounds.size.sqrMagnitude > buildings.bounds.size.sqrMagnitude)
-			{
-				buildings = r;
-			}
-		}
-
-		Vector3 centre = buildings ? buildings.bounds.center : town.transform.position;
-		Vector3 radial = (centre - body.Position).normalized;
-		Vector3 east = Vector3.Cross(body.transform.up, radial).normalized;
-		return FlatClear(body, centre + east * 70, east, 0, 60, out point, out up, out forward);
-	}
-
-	/// The middle of a landing pad, the ship's nose towards the place it serves (built on request: a second or two)
-	private static bool PadSpot(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
-	{
-		point = up = forward = Vector3.zero;
-		SettlementStreamer streamer = SettlementStreamer.Instance;
-		if (!streamer || streamer.Pads == null)
-		{
-			Report = "the landing pads aren't planned yet (a few seconds after load)";
-			return false;
-		}
-
-		PadPlan pad = streamer.FindPad(site);
-		if (pad == null)
-		{
-			Report = $"no pad '{site}': " + string.Join(", ", streamer.Pads.ConvertAll(x => x.site));
-			return false;
-		}
-
-		Settlement built = streamer.RequestPad(site);
-		if (!built || !built.Built)
-		{
-			Report = built && built.Failed ? built.Report : $"{pad.name} is building; place again in a few seconds";
-			return false;
-		}
-
-		Vector3 world = body.transform.TransformPoint(pad.Centre);
-		Vector3 heading = body.transform.TransformDirection(pad.North);
-		return FlatClear(body, world, heading, 0, 4, out point, out up, out forward);
-	}
-
 	/// The space elevator's own pad (its site name, as LandingPads.SiteOf names it)
 	private const string ElevatorPadSite = "pad-space-elevator";
 
@@ -504,79 +408,6 @@ public static class TestSites
 		Vector3 world = body.transform.TransformPoint(elevator.Pad.Centre);
 		Vector3 heading = body.transform.TransformDirection(elevator.Pad.North);
 		return FlatClear(body, world, heading, 0, 4, out point, out up, out forward);
-	}
-
-	/// Beside the middle of a settlement's main lane (built on request if it isn't yet: a few seconds)
-	private static bool SettlementLane(CelestialBody body, string place, out Vector3 point, out Vector3 up, out Vector3 forward)
-	{
-		point = up = forward = Vector3.zero;
-		SettlementStreamer streamer = SettlementStreamer.Instance;
-		if (!streamer || !streamer.Ready)
-		{
-			Report = "the settlements aren't ready yet";
-			return false;
-		}
-
-		Settlement settlement = streamer.Request(place);
-		if (!settlement || !settlement.Built)
-		{
-			Report = settlement && settlement.Failed ? settlement.Report : $"{place} is building; place again in a few seconds";
-			return false;
-		}
-
-		foreach (SettlementPatchData data in settlement.Patches)
-		{
-			foreach (SettlementWay way in data.patch.ways)
-			{
-				if (!way.main || way.bed == null || way.bed.Count < 4)
-				{
-					continue;
-				}
-				Vector3 mid = way.bed[way.bed.Count / 2];
-				Vector3 next = way.bed[way.bed.Count / 2 + 1];
-				PatchFrame frame = data.patch.frame;
-				Vector3 local = frame.Point(mid.x, mid.y, mid.z);
-				Vector3 along = frame.Point(next.x, next.y, next.z) - local;
-				Vector3 world = body.transform.TransformPoint(local);
-				Vector3 heading = body.transform.TransformDirection(along).normalized;
-				return FlatClear(body, world, heading, 0, 60, out point, out up, out forward);
-			}
-		}
-
-		Report = $"{place} has no lane";
-		return false;
-	}
-
-	/// In view of a ruin (RuinPlans): the plan's spot to stand, facing the ruin, once it's built
-	private static bool RuinSpot(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
-	{
-		point = up = forward = Vector3.zero;
-		RuinStreamer streamer = RuinStreamer.Instance;
-		if (!streamer || !streamer.Ready)
-		{
-			Report = "the ruins aren't ready yet";
-			return false;
-		}
-
-		PlannedRuin plan = streamer.Plans.Find(site);
-		if (plan == null)
-		{
-			Report = $"no ruin '{site}': " + string.Join(", ", streamer.Plans.ruins.ConvertAll(r => r.Site));
-			return false;
-		}
-		RuinStreamer.Ruin ruin = streamer.Request(site);
-		if (ruin == null || !ruin.Built)
-		{
-			Report = ruin != null && ruin.Failed ? ruin.Report : $"{plan.name} is building; place again in a second or two";
-			return false;
-		}
-
-		Vector3 at = body.transform.TransformPoint(plan.ToPlanet(plan.visit));
-		Vector3 mark = body.transform.TransformPoint(plan.ToPlanet(plan.mark));
-		Vector3 radial = (at - body.Position).normalized;
-		// Forward away from the ruin, as the astronaut is set facing back along it (towards the ship, or the ruin)
-		Vector3 heading = Vector3.ProjectOnPlane(at - mark, radial).normalized;
-		return FlatClear(body, at, heading, 0, 40, out point, out up, out forward);
 	}
 
 	/// The seams between Humble Abode's collider tiles lie on these great circles (in the planet's frame): the cube

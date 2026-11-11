@@ -6,7 +6,7 @@
 
 Wrap build in the editor lock:
   python tools/unity.py --who <name> locked "build" -- python tools/build-check.py build
-sites is comma separated TestSites names, e.g. humble-abode-town,pad-space-elevator. The player's log is shared with
+sites is comma separated TestSites names, e.g. elevator-base,pad-space-elevator. The player's log is shared with
 Majeric's builds, so it passes its own with -logFile.
 """
 import collections

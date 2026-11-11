@@ -183,9 +183,10 @@ subcategory in the todo list associated with it's area."): each area has one par
   `Assets/Scripts/Game/Debug/PhysicsTests.cs`), but **run only the tests the change touches**, not the whole suite,
   unless Majeric asks. Add a test for each new behaviour or fixed bug.
 - **Tests must be meaningful.** Set them up at a standard site: `TestSites.Place("<site>")`
-  (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, humble-abode-town, elevator-base, pad-space-elevator,
+  (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, elevator-base, pad-space-elevator,
   elevator-dock, humble-abode-orbit, deep-space, terrain-seam (across the planet collider's tiles), and
-  `pad-<settlement>` such as pad-tansyport, and `layout-cell-<n>` for any cell of the world layout), not wherever things
+  and `layout-cell-<n>` for any cell of the world layout; the old settlements', pads' and ruins' sites went with them
+  on 2026-11-11), not wherever things
   happen to land. Dropping the ship onto trees tests nothing
   Majeric cares about. Add a site there rather than improvising one.
 - **Geometry Nodes work: unit tests only** (`tools/geonodes-tests.sh`), no screenshots or visual checks, and no

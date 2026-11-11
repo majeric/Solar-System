@@ -7,7 +7,7 @@
     python tools/unity.py stop                     # leave play mode
     python tools/unity.py open-scene Assets/Scenes/LargeSolarSystem.unity   # open a scene (refuses unsaved changes; waits for it)
     python tools/unity.py open-scene Assets/Scenes/Foo.unity --discard      # ...dropping the open scene's changes (a test run's own)
-    python tools/unity.py site humble-abode-town   # TestSites.Place: ship and astronaut to a standard site
+    python tools/unity.py site elevator-base       # TestSites.Place: ship and astronaut to a standard site
     python tools/unity.py sun                      # the sun's height where the ship is, or the astronaut when the ship is away (-1 .. 1)
     python tools/unity.py wait-sun 0.35 0.85       # wait until the sun's height at the ship is in that range
     python tools/unity.py --mine wait-sun 0.35 0.85 [rate]   # ...in your own session, time sped up (20x) meanwhile
@@ -591,8 +591,8 @@ def main():
             ev("UnityEditor.PlayModeWindow.SetPlayModeFocused(false); UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
         time.sleep(25)
         for _ in range(40):
-            r = ev("return (Time.time > 3) + \" \" + (SpaceElevator.Instance && SpaceElevator.Instance.Built) + \" \" + (!HumbleAbode.PilotTown.Enabled || HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built);".replace("Time.time", "UnityEngine.Time.time"), quiet=True)
-            if r == "True True True":
+            r = ev("return (Time.time > 3) + \" \" + (SpaceElevator.Instance && SpaceElevator.Instance.Built);".replace("Time.time", "UnityEngine.Time.time"), quiet=True)
+            if r == "True True":
                 print("playing, world ready")
                 return 0
             time.sleep(3)

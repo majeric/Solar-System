@@ -14,7 +14,7 @@ eval). Code that returns a value needs "return ...;".
 Options:
     --scene PATH     the scene to play (default Assets/Scenes/LargeSolarSystem.unity); opened only if the open scene
                      has no unsaved changes, and the scene that was open is put back afterwards
-    --site NAME      TestSites.Place(NAME) first (fair-weather-pad, humble-abode-town, elevator-base, elevator-dock,
+    --site NAME      TestSites.Place(NAME) first (fair-weather-pad, elevator-base, elevator-dock,
                      humble-abode-orbit, deep-space)
     --seat N         sit down after placing: 0 pilot, 1 telescope, 2 navigation, 3 engineering (Ship.MoveToSeat's
                      numbers). Taken in two steps, frames apart: PilotShip, then MoveToSeat (a seat can't change twice
@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import unity  # noqa: E402  (tools/unity.py: ev, playing, EditorLock, refresh)
 
 GAME = "Assets/Scenes/LargeSolarSystem.unity"
-READY = "SpaceElevator.Instance && SpaceElevator.Instance.Built && (!HumbleAbode.PilotTown.Enabled || HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built)"
+READY = "SpaceElevator.Instance && SpaceElevator.Instance.Built"
 
 
 class Step(argparse.Action):

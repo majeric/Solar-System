@@ -110,7 +110,6 @@ public class PlanetWorkshop : MonoBehaviour
 	private GUIStyle bodyStyle;
 	private GUIStyle chosenBodyStyle;
 	private bool decorationsShown;
-	private bool prototypesHanded;
 	private static Texture2D panelBackground;
 
 	/// The one body with decorations to stream
@@ -754,29 +753,12 @@ public class PlanetWorkshop : MonoBehaviour
 
 		bool wanted = Application.isPlaying && decorations && Current != null && Current.name == HumbleAbodeName;
 
-		// The settlements draw Fair Weather's plants as the wild does, and their start-up waits for the library before
-		// anything is built; hand it over as soon as the streamer installs itself, which may be a frame after us
-		if (wanted && !prototypesHanded)
-		{
-			HumbleAbode.SettlementStreamer settlements = FindFirstObjectByType<HumbleAbode.SettlementStreamer>(FindObjectsInactive.Include);
-			if (settlements)
-			{
-				if (!settlements.prototypes)
-				{
-					settlements.prototypes = wildPrototypes;
-				}
-
-				prototypesHanded = true;
-			}
-		}
 		if (wanted == decorationsShown)
 		{
 			return;
 		}
 
 		decorationsShown = wanted;
-		Show<HumbleAbode.SettlementStreamer>(wanted);
-		Show<HumbleAbode.RuinStreamer>(wanted);
 		Show<HumbleAbode.LandmarkBuilder>(wanted);
 	}
 

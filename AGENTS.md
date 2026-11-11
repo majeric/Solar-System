@@ -58,7 +58,7 @@ Majeric often plays while agents work, and several agents may share the one edit
   `Assets/Scripts/Game/Debug/PhysicsTests.cs`), but **run only the tests the change touches**, not the whole suite,
   unless Majeric asks. Add a test for each new behaviour or fixed bug.
 - **Tests must be meaningful.** Set them up at a standard site: `TestSites.Place("<site>")`
-  (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, humble-abode-town, elevator-base, elevator-dock,
+  (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, elevator-base, elevator-dock,
   humble-abode-orbit, deep-space), not wherever things happen to land. Dropping the ship onto trees tests nothing
   Majeric cares about. Add a site there rather than improvising one.
 - Changes to shared assets, shaders or generation code: check every other space that uses them, not just the one

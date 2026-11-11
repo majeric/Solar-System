@@ -8,7 +8,7 @@ using UnityEngine;
 /// The URP spike's measured route, the same in the built-in and URP versions, in the editor and in a standalone build:
 /// tools/perf-flight/flight.py's fly-over (a pad, 150 m up, 60 m/s, heading 0, 15 degrees down) with the frame's times
 /// and render counters written a row a frame. Standalone: run the player with
-///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeCell n] [-spikeOut folder]
+///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-space-elevator] [-spikeCell n] [-spikeOut folder]
 ///   [-spikeHeight 150] [-spikePitch 15] (where the camera holds before the fly-over: 20 and 15 for a farm yard)
 ///   [-spikeSecondHeight 150] [-spikeSecondPitch 15] (a second hold after the first) [-spikeSunWant 0.25] (start once the sun
 ///   stands this high or higher) [-spikeHoldSeconds 15] [-spikeSettle 60] [-spikeNoPads] (no pictures from 150 and 25 m first)
@@ -27,7 +27,7 @@ public class SpikeFlight : MonoBehaviour
 	public static string Status = "";
 	public static bool Done;
 
-	private string _label = "run", _site = "pad-tansyport", _folder = "Temp/spike";
+	private string _label = "run", _site = "pad-space-elevator", _folder = "Temp/spike";
 	private float _seconds = 90;
 	private int _lamps;
 	/// A layout cell to hold the camera over instead of a site (-1: the site)
@@ -157,7 +157,7 @@ public class SpikeFlight : MonoBehaviour
 	}
 
 	/// From the editor, in play mode
-	public static string Run(string label, bool night, bool bare, float seconds = 90, string site = "pad-tansyport")
+	public static string Run(string label, bool night, bool bare, float seconds = 90, string site = "pad-space-elevator")
 	{
 		Done = false;
 		SpikeFlight run = Make(label, night, bare);

@@ -20,7 +20,7 @@ os.makedirs(HERE, exist_ok=True)
 LABEL = sys.argv[1] if len(sys.argv) > 1 else "run"
 SECONDS = int(sys.argv[2]) if len(sys.argv) > 2 else 150
 SPEED = 60.0
-SITE = sys.argv[3] if len(sys.argv) > 3 else "pad-tansyport"
+SITE = sys.argv[3] if len(sys.argv) > 3 else "pad-space-elevator"
 
 
 def ev(code):

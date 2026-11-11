@@ -43,16 +43,6 @@ namespace HumbleAbode
 		/// chances scale with the land's rocks over this
 		public const float RockReference = 10;
 
-		/// The settlements' footprints (SettlementPlans): no wild inside a patch's hole and the FootprintMargin metres
-		/// round it (the settlement grows its own planting there, and the game keeps the wild off it)
-		public const float FootprintMargin = 10;
-
-		/// The tidy margin round every place, settlements and ruins alike (Majeric, 2026-10-08: "nothing should be
-		/// overgrown"; the janitors and their drones keep the places): a mown band about TidyMargin metres wide past
-		/// each footprint (wobbling two thirds either way, so no rectangle shows) with no trees, thickets or long
-		/// ground plants, then the land's own wild coming back over WildEdge metres, as soft as a wood's edge elsewhere
-		public const float TidyMargin = 30, WildEdge = 40;
-
 		/// Wetness (Climate.Sample) below which no wood stands at all, and the wetness at which the land use's own
 		/// wood share stands in full. Between them woods thin out, and the wetness noise frays the edge, so the dry
 		/// belt near 30 degrees loses its trees over a few degrees of latitude rather than at a line
@@ -83,12 +73,6 @@ namespace HumbleAbode
 			{
 				return "Wild map: bake the land use first";
 			}
-			SettlementPlans.Reload();
-			SettlementPlans plans = SettlementPlans.Load();
-			if (plans == null || !plans.Matches(landUse))
-			{
-				return "Wild map: plan the settlements first (Heliopause > Humble Abode > Plan settlements)";
-			}
 			// How wet a place is, and so whether woods stand there at all, is the rain its latitude brings with the
 			// sea's damp on top: without the coast field a shore inside the dry belt would lose its trees along with
 			// the desert behind it
@@ -97,59 +81,6 @@ namespace HumbleAbode
 			if (coast == null)
 			{
 				return "Wild map: bake the coast map first (Heliopause > Humble Abode > Bake coast map)";
-			}
-			List<(PatchFrame frame, Rect rect)> footprints = new List<(PatchFrame frame, Rect rect)>();
-			foreach ((PatchFrame frame, Rect hole) in plans.Footprints())
-			{
-				footprints.Add((frame, new Rect(hole.xMin - FootprintMargin, hole.yMin - FootprintMargin, hole.width + 2 * FootprintMargin, hole.height + 2 * FootprintMargin)));
-			}
-
-			// The ruins (RuinPlans): the wild keeps off what each stands on, with the same tidy margin as round a town
-			RuinPlans.Reload();
-			RuinPlans ruins = RuinPlans.Load();
-			if (ruins != null && !ruins.Matches(landUse))
-			{
-				log.AppendLine("Wild map: the ruins were planned on another land-use map: left out (Plan ruins)");
-				ruins = null;
-			}
-			List<PlannedRuin> planned = ruins?.ruins ?? new List<PlannedRuin>();
-
-			// How far a direction is outside the nearest footprint (m; 0 or less inside, MaxValue far from all)
-			float OutsideTowns(Vector3 direction)
-			{
-				float nearest = float.MaxValue;
-				foreach (PlannedRuin ruin in planned)
-				{
-					if (Vector3.Dot(direction, ruin.Up) > 0.99f)
-					{
-						nearest = Mathf.Min(nearest, ruin.Outside(direction * ruin.level));
-					}
-				}
-				foreach ((PatchFrame frame, Rect rect) in footprints)
-				{
-					if (Vector3.Dot(direction, frame.Centre) < 0.995f)
-					{
-						continue;
-					}
-					Vector2 m = frame.ToMap(direction);
-					float dx = Mathf.Max(rect.xMin - m.x, m.x - rect.xMax);
-					float dy = Mathf.Max(rect.yMin - m.y, m.y - rect.yMax);
-					float d = dx <= 0 && dy <= 0 ? Mathf.Max(dx, dy) : new Vector2(Mathf.Max(dx, 0), Mathf.Max(dy, 0)).magnitude;
-					nearest = Mathf.Min(nearest, d);
-				}
-				return nearest;
-			}
-			// How much of the land's own wild a spot keeps for its distance outside the nearest place (m): none inside or
-			// in the mown margin, coming back over WildEdge past it
-			float Tidy(float outside, Vector3 direction)
-			{
-				if (outside > TidyMargin * 2 + WildEdge)
-				{
-					return 1;
-				}
-				float wobble = Mathf.Clamp(ClimateNoise.Fbm(direction * (radius / 50), Seed + 71, 2), -1, 1);
-				float margin = TidyMargin * (1 + wobble * 0.67f);
-				return Mathf.SmoothStep(0, 1, Mathf.Clamp01((outside - margin) / WildEdge));
 			}
 			// The climate as the wild feels it, the sea at the radius (the land-use baker's)
 			ClimateSettings climate = new ClimateSettings { planetRadius = radius, iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91 };
@@ -276,16 +207,12 @@ namespace HumbleAbode
 								}
 							}
 						}
-						// The places keep their ground and a mown margin round it; past that the wild comes back softly
-						float tidy = Tidy(OutsideTowns(directions[k]), directions[k]);
 						// Woods thin out where there is too little rain to keep them: the land use says where woods belong,
 						// but a dry belt carries none however wooded its land use. Wetness decides which tree suits a place
 						// (Suits, above); this is what decides whether any tree stands there at all, which is why the dry
 						// belt kept its forests when only the species choice read the rain
 						float rain = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(DriestWood, WoodedWetness, here.wetness));
-						float wood = WildCover.WoodOf(region.Use) * tidy * rain;
-						bushShare[cell] *= tidy;
-						groundShare = Mathf.RoundToInt(groundShare * tidy);
+						float wood = WildCover.WoodOf(region.Use) * rain;
 						fertile[cell] = tree >= 0 && slope < SteepestSlope && GeoRandom.Value(cell, Seed, 7) < wood;
 						cells[cell] = WildMap.Pack(0, Mathf.Max(0, tree), groundShare, false, 0, band);
 					}
