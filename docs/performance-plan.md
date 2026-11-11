@@ -55,6 +55,17 @@ these numbers. The pictures are too dark to show the city; the tile counts say i
 
 Files: session notes folder, `perf-m1` (`m1.tsv` a row per frame, `player.log`).
 
+## Built so far
+
+| Date | Change | State |
+|---|---|---|
+| 2026-11-10 | Change 8, first half (`d3d19993`): the tiles' walk reads each cell's matrices from one list, with the product written out, the time read once and the dissolve worked out only for a cell still inside its 1.5 s. The second half, one planet matrix applied in the shaders as the woods do, waits on what this leaves: it would touch every shader a kit draws with | Compiles; not yet run. `LayoutTiles.Legacy` keeps the old walk for one same-view comparison, then goes. Majeric's look: to-do `test-rendering-tile-walk` |
+| 2026-11-10 | Built games (`6ee62d98`): the paths' material was missing from the build's catalogue, so a built game drew every path in the default material and logged a warning at each ask, 28,936 times in M1's five minutes, on the main thread while cells were built | Not yet seen in a build |
+
+Next measuring run (needs Majeric's OK, under 5 minutes): M1 again by day with the logger's new columns. It holds each
+view with the new walk and the old, for a true before and after, and names which builder owns each slow frame when
+flying.
+
 ## What costs the frame
 
 | Kind | What happens | Evidence |
