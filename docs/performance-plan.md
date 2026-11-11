@@ -29,6 +29,32 @@ orders the work across rendering, the main thread and settings.
 5. **"Consistent" needs its own work.** Hitches are separate from the average: cell swaps of 24, 30, 55 and 408 ms were
    logged, and physics spikes to 45 ms.
 
+## Measured: M1, the built game at city 8 (2026-11-10)
+
+One run with Majeric's OK, cut at its 5 minute limit after the flight was written. Built game, 1920x1080, vSync off, camera
+over cell 6776. **It ran at night** (sun -0.72): the logger's wait for the sun fell short, so the sun's shadows are not in
+these numbers. The pictures are too dark to show the city; the tile counts say it was there.
+
+| View | Frame mean (95th, worst) | Main thread | GPU | Draws | Triangles | Tiles drawn |
+|---|---|---|---|---|---|---|
+| Standing, 3 m up, level | 10.5 ms (12.0, 33) | 9.9 | 7.9 | 433 | 3.31M | 11,620 in 511 calls |
+| 150 m up, 15 degrees down | 8.7 ms (9.8, 12) | 7.7 | 4.9 | 316 | 3.05M | 5,467 in 178 calls |
+| Flying 20 s at 60 m/s | 10.8 ms (15.8, 114) | 9.7 | 6.8 | 373 | 2.41M | |
+
+- **The city holds 60 fps on average in the built game, at night.** By day the sun's shadow pass comes on top (1.5 ms of
+  GPU at a bare pad, 2026-11-03; unmeasured here).
+- **The main thread is now the limit, not the graphics card**: 9.9 ms against 7.9. At the farm on 2026-11-03 it was 6.1
+  against 8.6. So the stage 3 pixel options would gain nothing here yet; stage 2 comes first.
+- **Not consistent when flying:** 74 of 1,858 frames (4%) ran over 16.7 ms, 9 over 33 ms, the worst 114 ms. Standing
+  still, 14 of 1,436 ran over.
+- 191 cells were built round the camera. The builders' own report: 16.3 ms a cell on average, walls the largest part
+  (6.8 ms), and one step of 227 ms (cell 9259, "Track 2").
+- Estimates against this: triangles (3 to 4M) held at 3.3M; GPU (10 to 13 ms) was too high, at least at night; cells in
+  reach (140) was low. What the main thread's 9.9 ms is made of is not measured; standing drew twice the tiles of the
+  150 m view and cost 2.2 ms more, which fits the tile walk without proving it.
+
+Files: session notes folder, `perf-m1` (`m1.tsv` a row per frame, `player.log`).
+
 ## What costs the frame
 
 | Kind | What happens | Evidence |

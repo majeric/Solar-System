@@ -10,6 +10,7 @@ using UnityEngine;
 /// and render counters written a row a frame. Standalone: run the player with
 ///   -spikeFlight label [-spikeNight] [-spikeBare] [-spikeSeconds 90] [-spikeSite pad-tansyport] [-spikeCell n] [-spikeOut folder]
 ///   [-spikeHeight 150] [-spikePitch 15] (where the camera holds before the fly-over: 20 and 15 for a farm yard)
+///   [-spikeSecondHeight 150] [-spikeSecondPitch 15] (a second hold after the first) [-spikeSunWant 0.4] (the sun's height to start at)
 ///   [-spikeSunWait 120] [-spikeFill 200] (the most it waits for the sun, which never rises at some cells in some seasons,
 ///   and for the world to settle round the camera, which the loading screen now mostly does: seconds)
 /// and it starts a new game, flies, writes label.tsv, label.txt and label-*.png, and quits.
@@ -30,6 +31,10 @@ public class SpikeFlight : MonoBehaviour
 	private float _holdHeight = 150, _holdPitch = 15;
 	/// The most it waits for the sun and for the world to fill in (s)
 	private float _sunWait = 120, _fillWait = 200;
+	/// A second hold after the first (-1: none): metres up, degrees down
+	private float _secondHeight = -1, _secondPitch = 15;
+	/// The sun's height to start at, on its way down (not a number: 0.75 by day, -0.7 by night)
+	private float _sunWant = float.NaN;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -89,6 +94,21 @@ public class SpikeFlight : MonoBehaviour
 		if (i >= 0)
 		{
 			run._fillWait = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeSecondHeight");
+		if (i >= 0)
+		{
+			run._secondHeight = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeSecondPitch");
+		if (i >= 0)
+		{
+			run._secondPitch = float.Parse(args[i + 1]);
+		}
+		i = System.Array.IndexOf(args, "-spikeSunWant");
+		if (i >= 0)
+		{
+			run._sunWant = float.Parse(args[i + 1]);
 		}
 		i = System.Array.IndexOf(args, "-spikeOut");
 		if (i >= 0)
@@ -190,7 +210,7 @@ public class SpikeFlight : MonoBehaviour
 		// The same sun at the same moment of the turn: on its way down through 0.75 by day, 0.55 of the way to midnight by night
 		Say("waiting for the sun");
 		Time.timeScale = 20;
-		float want = _night ? -0.7f : 0.75f;
+		float want = !float.IsNaN(_sunWant) ? _sunWant : _night ? -0.7f : 0.75f;
 		float last = SunHere();
 		float deadline = Time.realtimeSinceStartup + _sunWait;
 		while (Time.realtimeSinceStartup < deadline)
@@ -235,6 +255,25 @@ public class SpikeFlight : MonoBehaviour
 		_phase = "hold";
 		Say("holding");
 		yield return new WaitForSecondsRealtime(15);
+		_phase = "-";
+		// Written after each stretch, so a run cut short at its time limit still leaves what it had
+		Say("hold: " + Counts());
+		File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
+		Shot("hold");
+		yield return new WaitForSecondsRealtime(1);
+		if (_secondHeight >= 0)
+		{
+			Above(_secondHeight, 0, _secondPitch);
+			yield return new WaitForSecondsRealtime(4);
+			_phase = "hold2";
+			Say("holding again");
+			yield return new WaitForSecondsRealtime(12);
+			_phase = "-";
+			Say("hold2: " + Counts());
+			File.WriteAllText(Path.Combine(_folder, _label + ".tsv"), _rows.ToString());
+			Shot("hold2");
+			yield return new WaitForSecondsRealtime(1);
+		}
 
 		_phase = "fly";
 		Say("flying");
@@ -319,6 +358,21 @@ public class SpikeFlight : MonoBehaviour
 			.Append(_batches.Valid ? _batches.LastValue : 0).Append('\t')
 			.Append(_triangles.Valid ? _triangles.LastValue : 0).Append('\t')
 			.Append(_shadowCasters.Valid ? _shadowCasters.LastValue : 0).Append('\n');
+	}
+
+	/// What the cells' builders say they hold and drew last frame, each body's
+	private static string Counts()
+	{
+		StringBuilder sb = new StringBuilder();
+		foreach (Layout.LayoutEdges edges in FindObjectsByType<Layout.LayoutEdges>(FindObjectsSortMode.None))
+		{
+			sb.Append(edges.name).Append(": ").Append(edges.Report).Append("; ").Append(edges.TileReport).Append(" | ");
+		}
+		foreach (Layout.LayoutWoods woods in FindObjectsByType<Layout.LayoutWoods>(FindObjectsSortMode.None))
+		{
+			sb.Append(woods.name).Append(": ").Append(woods.Report).Append(" | ");
+		}
+		return sb.ToString();
 	}
 
 	private void Shot(string name)

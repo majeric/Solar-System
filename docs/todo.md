@@ -1091,7 +1091,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   into finding ways of improving this game so that I can get a solid consistent 60fps'): six read-only research passes
   merged into docs/performance-plan.md, a staged plan (measure; remove waste: horizon culling, shadow casters, swap
   and collider-bake hitches; tile matrices once per cell as the woods do; pixel options; far proxies last). Nothing
-  was run; every saving is an estimate until stage 0 is measured, which awaits Majeric's OK
+  was run; every saving is an estimate until stage 0 is measured, which awaits Majeric's OK 2026-11-10, M1 (Majeric:
+  'Yes, run M1'): built game at city 8 (cell 6776), at night. Standing 10.5 ms (main thread 9.9, GPU 7.9; 3.31M
+  triangles, 11,620 tiles), 150 m up 8.7 ms, flying 10.8 ms with 4% of frames over 16.7 ms and a worst of 114 ms. The
+  main thread is now the limit. Detail in docs/performance-plan.md
 
 68. *Humble Abode:* **Fine ground: ease in instead of popping (geomorphing)** (2026-10-26): Majeric, 2026-10-26: 'I
     really don't like how the detailed land pops in. Would it be really bad if it were just the default land?'
@@ -3076,6 +3079,12 @@ The editor tools, the test suites, the to-do window, tidying.
   about 365 draws and 0.5M triangles a pass, so the far camera alone is unlikely to explain +5,500 draws and +13M
   triangles: Fair Weather's far pieces perhaps 1,500-2,000 draws, the moon's tiles perhaps 400 draws and 6M triangles,
   the rest unexplained. Needs one count of visible renderers by owner at the same view.
+- **SpikeFlight's wait for the sun falls short, so runs land at night** [bug] (2026-11-10): 2026-11-10, M1 at city
+  cell 6776: after a 40 s wait at 20 times speed the sun stood at -0.72, where a 600 s day should have passed in 30 s.
+  The same happened at cell 3849 on 2026-11-03 (rendering review, 6a). Likely cause, read not measured: Maximum
+  Allowed Timestep (0.333 s) caps how much game time one frame may run, so at 20 times speed the clock advances at
+  most a third of a second a frame, far short of 20 times. Until fixed, day numbers at a chosen cell need a longer
+  wait or the clock set directly. Also seen: the HUD read 'sunset in 1:22' with the sun well down.
 
 ## Backlog: retired, won't do
 
