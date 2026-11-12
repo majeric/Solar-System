@@ -121,6 +121,13 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
 
 ## Decided by Majeric
 
+- **Fixed real cells are the test places, 2026-11-12** (chosen over a made-up test body, which would cost about a
+  day): while a piece is being finished, nobody changes where stations stand (`WorldCorridorsBaker.StationSpot`) or
+  rebakes from before "ground edits", so the railway stays put and the same crossings are judged each time. The
+  stream arch's places: cells **6513** (line 5.4 m over the bed, two walks), **3005** (5.2 m) and **8457** (7.5 m, a
+  tall bank). Look with `python tools/workshop-photos.py <out> crossing:<cell>:35:12`, about 90 s a look. The first
+  two rebakes of 2026-11-12 moved the stations and the crossings with them, and fixes could not be told from the
+  reshuffle.
 - **Water, 2026-11-11** ("I'm fine with all 3 recommendations", on family 1's questions):
   - A town's water front is a **low stone edge** (about 0.8 m over the water, the walk on top), not planted terraces,
     which would take 6 to 8 m more ground each side.
