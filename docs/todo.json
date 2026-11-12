@@ -4043,6 +4043,16 @@
               "text": "Superseded in part, 2026-11-11: Majeric looked at the baked result and judged it no improvement (river walks stopping dead at railway bridges; a culvert that looks busted). His decision is a separate intersection generator (to-do intersection-generator, docs/intersections.md). MeetingGrounds and the count stay as its tools; stopping short goes when it replaces it."
             }
           ]
+        },
+        {
+          "id": "props-connect-to-the-ground",
+          "title": "Every prop is built with a strategy that connects it to the ground",
+          "status": "idea",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-12",
+          "body": "Majeric, 2026-11-12: \"all props need to be build with a strategy that connects them to the ground.\" Asked for after this session's photographs showed pieces lying on or hanging off their ground: a station's forecourt as a loose slab, a stream arch half buried, a coping reading as a floating slab, a green bar at track height. So no prop is placed by a point and a height alone: each kind names how it meets the ground (a foundation sunk through it as buildings have, see foundations-for-all-buildings; a plinth or stepped courses down to the land; legs or piers reaching it; a levelled and reserved bed; or following the ground's own shape), and the builder applies it. To do: list every prop kind and the strategy each has or lacks, then build the missing ones. Not started."
         }
       ]
     },
