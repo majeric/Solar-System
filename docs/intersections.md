@@ -7,8 +7,9 @@ of them."
 
 This is that enumeration. Each row is one kind of meeting and gets one designed piece, decided by one owner (the
 intersection generator) before the lines are laid; the line generators then arrive at its sockets. The principle and the
-count that measures today's mess are in `docs/world-plan.md`, "Meetings hold their ground". Status: **enumeration by
-Claude, solutions being worked out by family (below); nothing here is built or approved until Majeric says so.**
+count that measures today's mess are in `docs/world-plan.md`, "Meetings hold their ground". Status: **enumerated; the
+proposed kit that answers every row is `docs/intersections-kit.md` (40 pieces, 8 existing), with the rule that picks
+each place's variant; nothing is built or approved until Majeric says so.**
 
 ## What can meet
 
