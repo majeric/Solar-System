@@ -88,29 +88,34 @@ namespace Layout
 				return Mathf.Max(heights.HeightAt(at), seaLevel, nearest < InWater ? lake : seaLevel);
 			}
 
-			// How much the ground changes 100 m out from a spot, on average, and a spot by the water counted out
-			float Relief(Vector3 at)
+			// How much a station's footprint would fall: the plinth's 92 m along the line in full, its 34 m across at half (a
+			// fall along the line is the bad case, a level platform standing in a cut at one end and on fill at the other),
+			// averaged over four ways the line could run; a spot by the water counted out
+			float Fall(Vector3 at)
 			{
+				const float halfLength = 46, halfWidth = 17;
 				if (lakes != null && !float.IsNaN(lakes.SurfaceAt(at, SpotOffWater)))
 				{
 					return float.PositiveInfinity;
 				}
 				Vector3 east = Vector3.Cross(at.normalized, Vector3.up).normalized;
 				Vector3 north = Vector3.Cross(at.normalized, east);
-				float here = heights.HeightAt(at);
+				float Height(Vector3 offset) => heights.HeightAt((at + offset).normalized * at.magnitude);
 				float sum = 0;
-				for (int k = 0; k < 8; k++)
+				for (int k = 0; k < 4; k++)
 				{
 					float angle = k * Mathf.PI / 4;
-					Vector3 out100 = at + (east * Mathf.Cos(angle) + north * Mathf.Sin(angle)) * 100;
-					sum += Mathf.Abs(heights.HeightAt(out100.normalized * at.magnitude) - here);
+					Vector3 along = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
+					Vector3 across = Vector3.Cross(at.normalized, along);
+					sum += Mathf.Abs(Height(along * halfLength) - Height(-along * halfLength)) + 0.5f * Mathf.Abs(Height(across * halfWidth) - Height(-across * halfWidth));
 				}
-				return sum / 8;
+				return sum / 4;
 			}
-			// A station stays at its cell's seed unless the ground there is steep or wet, and then takes the best spot near it
+			// A station stays at its cell's seed unless its footprint there would fall too far or be wet, and then takes the
+			// best spot near it
 			Vector3 StationSpot(Vector3 at)
 			{
-				float best = Relief(at);
+				float best = Fall(at);
 				if (best <= SteepSpot)
 				{
 					return at;
@@ -126,7 +131,7 @@ namespace Layout
 					{
 						float angle = k * Mathf.PI / 4;
 						Vector3 tried = (at + (east * Mathf.Cos(angle) + north * Mathf.Sin(angle)) * reach).normalized * at.magnitude;
-						float relief = cells.CellAt(tried) == cell ? Relief(tried) : float.PositiveInfinity;
+						float relief = cells.CellAt(tried) == cell ? Fall(tried) : float.PositiveInfinity;
 						if (relief < needed)
 						{
 							needed = relief;

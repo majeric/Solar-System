@@ -102,6 +102,9 @@ public static class TestSites
 			case not null when site.StartsWith("tunnel-portal-"):
 				// (a railway tunnel's end by its number, on the track 30 m out from the portal, facing it: "tunnel-portal-12")
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => TunnelPortal(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("pad-") && HumbleAbode.LandingPads.Find(site) != null:
+				// (a railway station's pad on its deck: "pad-" and the station's name, as LandingPads.SiteOf makes it)
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => StationPad(b, site, out pt, out u, out f), site);
 			default:
 				Report = $"no site '{site}': " + string.Join(", ", Names);
 				return false;
@@ -408,6 +411,25 @@ public static class TestSites
 		Vector3 world = body.transform.TransformPoint(elevator.Pad.Centre);
 		Vector3 heading = body.transform.TransformDirection(elevator.Pad.North);
 		return FlatClear(body, world, heading, 0, 4, out point, out up, out forward);
+	}
+
+	/// The middle of a railway station's pad on its deck, the ship's nose along the line. The station is asked to build
+	/// first; it builds over a few frames, so where its deck isn't standing yet, ask again
+	private static bool StationPad(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		HumbleAbode.PadPlan pad = HumbleAbode.LandingPads.Find(site);
+		if (World.RailNetwork.Instance)
+		{
+			World.RailNetwork.Instance.BuildNear(pad.Centre, 300);
+		}
+		Vector3 world = body.transform.TransformPoint(pad.Centre);
+		Vector3 heading = body.transform.TransformDirection(pad.North);
+		if (FlatClear(body, world, heading, 0, 4, out point, out up, out forward))
+		{
+			return true;
+		}
+		Report = $"{pad.name}: its station is still building (World.RailNetwork builds it over a few frames); ask again";
+		return false;
 	}
 
 	/// The seams between Humble Abode's collider tiles lie on these great circles (in the planet's frame): the cube

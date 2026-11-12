@@ -41,6 +41,12 @@ namespace HumbleAbode
 
 		/// TestSites' name for a place's pad: "pad-junipersound"
 		public static string SiteOf(string placeName) => "pad-" + placeName.ToLowerInvariant().Replace(' ', '-');
+
+		/// The railway stations' pads on their decks (World.RailNetwork lists them as it plans the stations)
+		public static readonly List<PadPlan> Stations = new();
+
+		/// A station's pad by its site's name ("pad-central-station"), or null
+		public static PadPlan Find(string site) => Stations.Find(p => p.site == site);
 	}
 
 	/// A landing pad as a navigation target: the HUD can lock it, the autopilot and J fly to a hold point above it, and

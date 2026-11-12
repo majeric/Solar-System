@@ -1095,10 +1095,12 @@ namespace Layout
 			return back < 0 && ahead > 0;
 		}
 
-		/// A bench at each line's end at a station. Levelled from the track as RailAlignment left it, not the routing's stored
-		/// height, which was as much as 21 m off it. A whole cell at that level was a cliff round it (Majeric, 2026-11-01: "bench
-		/// option 1"), so only a strip along the line: it holds a platform either side and a terminus's, and the railway's own
-		/// earthworks carry the ground back to natural beyond it
+		/// A bench at each station: the station's own footprint (the Pad Bridge's plinth, deck and stairs, either side of the
+		/// line) levelled once at the track's level as RailAlignment left it, not the routing's stored height, which was as
+		/// much as 21 m off it. Each line's end at the station gives its half: a through station's ends meet at the node, a
+		/// terminus's runs in from its buffer the whole plinth (LayoutRailway.TerminusReach). Round it the ground is graded
+		/// back to the land (BenchGround) and the station's stairs come down that slope; it replaces a 20 m strip at track
+		/// level with raw banks (docs/station-concepts.md)
 		private static void PlatformBenches(int cell, WorldCells cells, WorldCorridors corridors, List<Bench> benches)
 		{
 			foreach (Corridor line in corridors.Corridors)
@@ -1110,35 +1112,59 @@ namespace Layout
 				int last = line.points.Length - 1;
 				if (line.startStation && cells.CellAt(line.points[0]) == cell)
 				{
-					PlatformBench(line, false, cells, benches);
+					PlatformBench(line, false, Terminus(corridors, line.points[0]), cells, benches);
 				}
 				if (line.endStation && cells.CellAt(line.points[last]) == cell)
 				{
-					PlatformBench(line, true, cells, benches);
+					PlatformBench(line, true, Terminus(corridors, line.points[last]), cells, benches);
 				}
 			}
 		}
 
-		/// One strip from a line's end at a station on along it, given to every cell it reaches, as a cell asks only its own
-		/// benches. The platform stands on the line's outside of what curve there is, so either side
-		private static void PlatformBench(Corridor line, bool last, WorldCells cells, List<Bench> benches)
+		/// Whether a station's point ends only one railway: a terminus
+		private static bool Terminus(WorldCorridors corridors, Vector3 at)
+		{
+			int ends = 0;
+			foreach (Corridor line in corridors.Corridors)
+			{
+				if (line.track == null)
+				{
+					continue;
+				}
+				if (line.startStation && (line.points[0] - at).sqrMagnitude < 1)
+				{
+					ends++;
+				}
+				if (line.endStation && (line.points[line.points.Length - 1] - at).sqrMagnitude < 1)
+				{
+					ends++;
+				}
+			}
+			return ends <= 1;
+		}
+
+		/// One line's part of a station's footprint, from its end at the station on along it, given to every cell it reaches,
+		/// as a cell asks only its own benches. Either side of the line alike: the platform stands on the outside of what
+		/// curve there is, which the railway decides when it is built
+		private static void PlatformBench(Corridor line, bool last, bool terminus, WorldCells cells, List<Bench> benches)
 		{
 			int n = line.points.Length;
 			Vector3 Point(int k) => line.points[last ? n - 1 - k : k];
 			Vector3 first = Point(0);
 			float radius = first.magnitude;
-			Vector3 Across(Vector3 at, Vector3 along) => Vector3.Cross(at.normalized, along).normalized * PlatformBenchHalf;
-			Vector3 back = first - (Point(1) - first).normalized * PlatformBenchBack;
+			float reach = terminus ? StationTerminusReach + StationBenchLength : StationBenchLength;
+			Vector3 Across(Vector3 at, Vector3 along) => Vector3.Cross(at.normalized, along).normalized * StationBenchHalf;
+			Vector3 back = first - (Point(1) - first).normalized * StationBenchBack;
 			List<Vector3> left = new List<Vector3> { back + Across(back, Point(1) - first) };
 			List<Vector3> right = new List<Vector3> { back - Across(back, Point(1) - first) };
 			float along = 0;
-			for (int k = 0; k < n && along < PlatformBenchReach; k++)
+			for (int k = 0; k < n && along < reach; k++)
 			{
 				Vector3 at = Point(k);
 				Vector3 ahead = Point(Mathf.Min(k + 1, n - 1)) - Point(Mathf.Max(k - 1, 0));
 				left.Add(at + Across(at, ahead));
 				right.Add(at - Across(at, ahead));
-				along += k + 1 < n ? Vector3.Distance(at, Point(k + 1)) : PlatformBenchReach;
+				along += k + 1 < n ? Vector3.Distance(at, Point(k + 1)) : reach;
 			}
 			right.Reverse();
 			left.AddRange(right);
@@ -1150,11 +1176,11 @@ namespace Layout
 				reached.Add(cells.CellAt(corners[i]));
 			}
 			float level = line.track[last ? n - 1 : 0];
-			reached.UnionWith(WorldGroundEdits.Reached(cells, back, first, PlatformBenchHalf + BenchBank));
+			reached.UnionWith(WorldGroundEdits.Reached(cells, back, first, StationBenchHalf + BenchBank));
 			along = 0;
-			for (int k = 0; k + 1 < n && along < PlatformBenchReach; k++)
+			for (int k = 0; k + 1 < n && along < reach; k++)
 			{
-				reached.UnionWith(WorldGroundEdits.Reached(cells, Point(k), Point(k + 1), PlatformBenchHalf + BenchBank));
+				reached.UnionWith(WorldGroundEdits.Reached(cells, Point(k), Point(k + 1), StationBenchHalf + BenchBank));
 				along += Vector3.Distance(Point(k), Point(k + 1));
 			}
 			foreach (int cell in reached)
@@ -1163,15 +1189,19 @@ namespace Layout
 			}
 		}
 
-		/// A platform bench's half width (m): a platform reaches 8.35 m from the track, and a little past it; how far along the
-		/// line it runs from its end (m): a terminus's platform stands 34 m in (LayoutRailway.TrainReach), 45 m to the foot of
-		/// its ramp; and how far back past the end (m)
-		private const float PlatformBenchHalf = 10, PlatformBenchReach = 79, PlatformBenchBack = 10;
+		/// A station's footprint: half its width either side of the line (m; the plinth's back is 16 m out and its courses
+		/// 1.35 m more, the deck reaches 16 m out on the far side), half its length (the plinth's 46 m and its courses), how
+		/// far back past a line's end it starts, and how far in a terminus's station stands (LayoutRailway.TerminusReach)
+		private const float StationBenchHalf = 17.5f, StationBenchLength = 47.5f, StationBenchBack = 2, StationTerminusReach = 46;
+
+		/// The graded slope round a station: 1 in 3, steepened to the railway's own where it would run past 20 m
+		private const float GradedSlope = 3, GradedLongest = 20;
 
 		/// What the benches round a point make of its ground, or NaN if none reaches it. On a bench the ground is its level.
-		/// Off it the ground goes back to natural at the railway's own slope, as a cutting's face or an embankment's side do:
-		/// a fixed bank left a viaduct's station on a block with sheer sides (Majeric, 2026-11-01). Its width is whatever the
-		/// height asks, up to BenchBank
+		/// Off it a smooth graded slope back to the land (Majeric, 2026-11-11: "minimize the use of terraces"; a fixed bank
+		/// left a viaduct's station on a block with sheer sides, 2026-11-01): 1 in 3, 1 in 2 (sideSlope, the railway's own)
+		/// where that would run past 20 m. Its width is whatever the height asks, up to BenchBank; the station's stepped
+		/// edges and stairs stand on it
 		public static float BenchGround(IEnumerable<(Vector2[] corners, float level)> benches, Vector2 local, float ground, float sideSlope)
 		{
 			float nearest = BenchBank;
@@ -1189,7 +1219,10 @@ namespace Layout
 			{
 				return float.NaN;
 			}
-			float rise = nearest / sideSlope;
+			// 1 in 3, steepened towards the railway's own side slope where 1 in 3 would run past GradedLongest, blended over a
+			// few metres of height so the slope has no seam
+			float steepen = Mathf.SmoothStep(0, 1, (Mathf.Abs(ground - level) * GradedSlope - GradedLongest) / 6f + 0.5f);
+			float rise = nearest / Mathf.Lerp(GradedSlope, sideSlope, steepen);
 			return ground > level ? Mathf.Min(ground, level + rise) : Mathf.Max(ground, level - rise);
 		}
 

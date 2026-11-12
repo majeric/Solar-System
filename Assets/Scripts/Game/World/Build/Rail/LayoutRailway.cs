@@ -29,9 +29,13 @@ namespace World
 		/// end of the rails
 		public const float TrainReach = 34;
 
+		/// How far inside a line's end a terminus's station stands (m): half its plinth (RailGraphs' PlinthHalf), so the
+		/// plinth ends at the buffer and its platform 8 m short of it, nothing overrunning the rails' end
+		public const float TerminusReach = 46;
+
 		/// A train this near a meeting (m) is at it, for choosing the way on: a terminus's train stands TrainReach inside the
 		/// line's last sample, and that is up to a sample short of the meeting
-		private const float MeetingReach = TrainReach + 2 * RailLine.Spacing;
+		private const float MeetingReach = TerminusReach + 2 * RailLine.Spacing;
 
 		/// What reversing at a station counts for against a longer way round (m)
 		private const float ReverseCost = 500;
@@ -406,7 +410,7 @@ namespace World
 					}
 				}
 
-				stop.S = Mathf.Clamp(best * RailLine.Spacing, TrainReach, line.Length - TrainReach);
+				stop.S = Mathf.Clamp(best * RailLine.Spacing, TerminusReach, line.Length - TerminusReach);
 				stop.Sample = Mathf.RoundToInt(stop.S / RailLine.Spacing);
 				stop.S = stop.Sample * RailLine.Spacing;
 			}
@@ -758,8 +762,8 @@ namespace World
 			line.Up.AddRange(up);
 			foreach ((string station, float s) in stations)
 			{
-				// A terminus's train stands inside the line's end, its whole length on the rails
-				float at = Mathf.Clamp(s - first, TrainReach, line.Length - TrainReach);
+				// A terminus's station stands inside the line's end, its whole plinth on the rails, its train in it
+				float at = Mathf.Clamp(s - first, TerminusReach, line.Length - TerminusReach);
 				int sample = Mathf.RoundToInt(at / RailLine.Spacing);
 				line.Stops.Add(new RailStop { Name = station, Sample = sample, S = sample * RailLine.Spacing, Forecourt = Vector3.zero });
 			}

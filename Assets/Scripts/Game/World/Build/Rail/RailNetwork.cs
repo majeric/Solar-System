@@ -52,6 +52,9 @@ namespace World
 		{
 			public RailLine Line;
 			public string Graph, Name;
+			/// The graph's inputs (a station's ground), and the key its result is shared by: the graph and those inputs
+			public Dictionary<string, object> Inputs;
+			public string Key;
 			public Vector3 Origin;
 			public Quaternion Rotation;
 			public GameObject Built;
@@ -195,8 +198,18 @@ namespace World
 			}
 		}
 
+		/// A station's ground is read this far along the line past each end and this far out on the town side (m): past
+		/// the plinth and its graded slope, where the land is its own
+		private const float GroundAlong = 70, GroundAcross = 45;
+
+		/// The stations' pads, as navigation targets
+		private readonly List<PadTarget> _pads = new();
+
 		/// A station on several lines is built once, by the first, along the track, its platform (on the piece's right)
-		/// on the outside of what curve there is either side, clear of the line
+		/// on the outside of what curve there is either side, clear of the line. Its flights are sized by the land past
+		/// each end and on the town side (rounded to half a metre, so stations alike share one built piece), its pad on
+		/// the deck is listed with the game's pads (LandingPads.Stations, a navigation target, a test site), and its
+		/// forecourt's street socket is kept on the stop
 		private void Stations(RailLine line)
 		{
 			float radius = _body.radius;
@@ -214,9 +227,30 @@ namespace World
 				if (Vector3.Dot(before - at, right) + Vector3.Dot(after - at, right) > 0)
 				{
 					forward = -forward;
+					right = -right;
 				}
 
-				_chunks.Add(new Chunk { Line = line, Graph = StationGraph, Name = stop.Name, Origin = at, Rotation = Quaternion.LookRotation(forward, up) });
+				float level = line.Level[stop.Sample];
+				float[] land = GroundEdits.Sample(_generator.body.shape, radius, new[]
+				{
+					(at + right * GroundAcross).normalized, (at + forward * GroundAlong).normalized, (at - forward * GroundAlong).normalized,
+				});
+				float Relative(float height) => Mathf.Clamp(Mathf.Round((height - level) * 2) / 2, -StationMeasures.GroundReach, StationMeasures.GroundReach);
+				float town = Relative(land[0]), ahead = Relative(land[1]), behind = Relative(land[2]);
+				Dictionary<string, object> inputs = new Dictionary<string, object>
+				{
+					["Seed"] = 1, ["Ground Town"] = town, ["Ground Ahead"] = ahead, ["Ground Behind"] = behind,
+				};
+				string key = $"{StationGraph}|{town}|{ahead}|{behind}";
+				_chunks.Add(new Chunk { Line = line, Graph = StationGraph, Name = stop.Name, Origin = at, Rotation = Quaternion.LookRotation(forward, up), Inputs = inputs, Key = key });
+				stop.Forecourt = at + right * StationMeasures.StreetSocket(town) + up * town;
+
+				Vector3 padTop = at + right * StationMeasures.DeckX + up * StationMeasures.PadTop;
+				PadPlan pad = new PadPlan { name = $"{stop.Name} Pad", site = LandingPads.SiteOf(stop.Name), level = padTop.magnitude, up = padTop.normalized, north = forward };
+				LandingPads.Stations.Add(pad);
+				PadTarget target = new PadTarget(pad, _body);
+				NavTargets.Registered.Add(target);
+				_pads.Add(target);
 			}
 		}
 
@@ -367,7 +401,7 @@ namespace World
 
 		private void Begin(Chunk c)
 		{
-			if (_shared.TryGetValue(c.Graph, out SharedPiece made) && made.Arrays != null)
+			if (_shared.TryGetValue(c.Key, out SharedPiece made) && made.Arrays != null)
 			{
 				c.Arrays = made.Arrays;
 				c.Colliders = made.Colliders;
@@ -388,7 +422,7 @@ namespace World
 			c.Busy = true;
 			c.Done = false;
 			Matrix4x4 toWorld = _body.transform.localToWorldMatrix * Matrix4x4.TRS(c.Origin, c.Rotation, Vector3.one);
-			c.Job = GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = 1 }, toWorld, null, true, job => Completed(c, job));
+			c.Job = GraphJob.Start(graph, c.Inputs, toWorld, null, true, job => Completed(c, job));
 		}
 
 		private void Completed(Chunk c, GraphJob job)
@@ -449,10 +483,10 @@ namespace World
 				return;
 			}
 
-			if (!_shared.TryGetValue(c.Graph, out SharedPiece shared))
+			if (!_shared.TryGetValue(c.Key, out SharedPiece shared))
 			{
 				shared = new SharedPiece { Arrays = c.Arrays, Colliders = c.Colliders, Lights = c.Lights };
-				_shared[c.Graph] = shared;
+				_shared[c.Key] = shared;
 			}
 
 			if (shared.Meshes == null)
@@ -583,6 +617,12 @@ namespace World
 
 		private void OnDestroy()
 		{
+			foreach (PadTarget pad in _pads)
+			{
+				NavTargets.Registered.Remove(pad);
+			}
+
+			LandingPads.Stations.Clear();
 			if (Train)
 			{
 				Destroy(Train.gameObject);
