@@ -80,11 +80,14 @@ namespace Heliopause.GeometryNodes
 			OutGeometry("Mesh");
 		}
 
+		/// How far the plinth reaches down for a block w by d (m), never less than drop
+		public static float DropFor(float w, float d, float drop) => Mathf.Max(drop, GroundRule.Depth(Mathf.Max(w, d), GroundRule.BuildingSlope));
+
 		public override void Run(NodeContext ctx)
 		{
 			float hx = ctx.Float("Width") / 2 - Inset, hz = ctx.Float("Depth") / 2 - Inset;
 			PrismWriter w = new PrismWriter();
-			Box(w, -hx, hx, -ctx.Float("Drop"), Top, -hz, hz, DarkStone, BoxSides.Walls);
+			Box(w, -hx, hx, -DropFor(ctx.Float("Width"), ctx.Float("Depth"), ctx.Float("Drop")), Top, -hz, hz, DarkStone, BoxSides.Walls);
 			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 		}

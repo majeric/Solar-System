@@ -578,7 +578,11 @@ namespace Heliopause.GeometryNodes.Editor
 				GraphBuilder.NodeRef recentre = Vec(b, M(b, "Multiply", M(b, "Add", V.Of(min, "X"), V.Of(max, "X")), -0.5f), 0f,
 					M(b, "Multiply", M(b, "Add", V.Of(min, "Z"), V.Of(max, "Z")), -0.5f)).Label("Centre on the plot");
 				GraphBuilder.NodeRef footprintPlaced = OnPlot(b, Frame, T(b, T(b, footprint, recentre), null, null, scale)).Label("Footprint on the plot");
-				GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").Set("Margin", 0.4f).From(footprintPlaced, "Geometry", "Footprint");
+				// The hero's pad is level under it, but a later edit (a river, a railway) can cut a pad's edge: the base reaches down as the
+				// footprint needs on the steepest ground (GroundRule.Depth at HeroSlope), as every building's foundation does
+				GraphBuilder.NodeRef below = M(b, "Add", M(b, "Multiply", M(b, "Maximum", V.Of(Frame, "Width"), V.Of(Frame, "Depth")),
+					0.5f * Mathf.Tan(GroundRule.HeroSlope * Mathf.Deg2Rad)), GroundRule.Margin);
+				GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").Set("Margin", 0.4f).From(footprintPlaced, "Geometry", "Footprint").From(below, "Value", "Below");
 				GraphBuilder.NodeRef centre = b.Node("Utility/Separate XYZ").From(Frame, "Centre", "Vector");
 				GraphBuilder.NodeRef lift = M(b, "Subtract", V.Of(foundation, "Base Height"), V.Of(centre, "Y"));
 				GraphBuilder.NodeRef local = T(b, T(b, parts, recentre), Vec(b, 0f, lift, 0f), null, scale).Label("Fitted, on the ground");

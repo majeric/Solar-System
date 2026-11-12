@@ -4047,7 +4047,7 @@
         {
           "id": "props-connect-to-the-ground",
           "title": "Every prop is built with a strategy that connects it to the ground",
-          "status": "idea",
+          "status": "look",
           "priority": "high",
           "project": "humble-abode",
           "requestedBy": "Majeric",
@@ -4062,6 +4062,10 @@
             {
               "date": "2026-11-12",
               "text": "Inventory is at docs/props-ground-strategies.md: 49 kinds, 29 fine, 17 at risk, 3 lacking (agent catalogue from the code, 2026-11-12; not seen in play)"
+            },
+            {
+              "date": "2026-11-12",
+              "text": "2026-11-12 (agent): strategies now named in code (GroundMeeting, GroundRule in GroundMeeting.cs; Layout.PropGround.Of for every feature kind) with a check, Heliopause > Props and the Ground (Temp/props-ground-report.txt, under a second): before 3 kinds with no strategy and 11 under 15 degrees, after 1 (rocks) and 8. Built: turbines on a sunk stone drum, ground solar arrays lifted on legs reaching 2 m down, foundations sized by footprint (sky towers 4.9 m, trial town plinths by the rule), allotment and square pieces on their own footings, heroes' Foundation reaching under their pads. Still at risk: rocks, benches, hedges, lane trees, B14/B15, the railway's kinds. See docs/props-ground-strategies.md. Awaiting Majeric's look"
             }
           ]
         }

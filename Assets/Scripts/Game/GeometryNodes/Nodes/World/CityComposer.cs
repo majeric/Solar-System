@@ -257,9 +257,30 @@ namespace Heliopause.GeometryNodes
 
 		private static Vector3 ShellScale(float w, float d, float h) => new Vector3(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
 
-		/// A building's foundation under its footprint, w by d at x, z, sunk through the ground (VillageKit.FoundationDepth)
+		/// A building's foundation under its footprint, w by d at x, z, sunk through the ground: the 3 m part (VillageKit.FoundationDepth)
+		/// stretched down as far as the footprint needs on the steepest plot (GroundRule.FoundationDepth)
 		private static void Foot(Kit kit, float x, float z, float w, float d) =>
-			kit.Add(kit.Foundation, new Vector3(x, 0, z), 0, new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth)));
+			kit.Add(kit.Foundation, new Vector3(x, 0, z), 0, new Vector3(w / (2 * TerraceParts.HalfWidth), FootDepth(w, d) / VillageKit.FoundationDepth, d / (2 * TerraceParts.HalfDepth)));
+
+		/// How far a building's foundation reaches below its point for a footprint w by d (m)
+		public static float FootDepth(float w, float d) => GroundRule.FoundationDepth(w, d);
+
+		/// A spread piece's own footing (an allotment's bed, a square's lamp): the foundation part, square, halfSize across its half at x, z,
+		/// reaching down past the fall from the plot's point to it, so each piece meets its own ground and no terrace is cut for it
+		private static void PieceFoot(Kit kit, float x, float z, float halfSize) =>
+			kit.Add(kit.Foundation, new Vector3(x, 0, z), 0,
+				new Vector3(halfSize / TerraceParts.HalfWidth, PieceFooting(new Vector2(x, z).magnitude, halfSize) / VillageKit.FoundationDepth, halfSize / TerraceParts.HalfDepth));
+
+		/// How far the farthest allotment piece and the farthest square furnishing stand from the plot's point (m): an allotment's
+		/// plot is at most about 22 m across, a square's lamps stand 1.6 m in from its edge
+		public const float AllotmentReach = 11, PlazaReach = 12;
+
+		/// Each spread piece's footing's half size (m), a little inside the piece so on level ground it hides under it: a raised bed is
+		/// 0.7 round, a barrel about 0.4, a pergola 2.8 by 2, a lamp's foot 0.2, the fountain's basin 3.2
+		private const float BedFoot = 0.6f, BarrelFoot = 0.35f, PergolaFoot = 1.2f, LampFoot = 0.18f, FountainFoot = 3;
+
+		/// How far a spread piece's own footing reaches below its point when it stands reach from the plot's point and is halfSize across (m)
+		public static float PieceFooting(float reach, float halfSize) => GroundRule.PieceDepth(reach, halfSize, GroundRule.GardenSlope);
 
 		/// A shell w by d and h high at x, z, standing on y, its planted roof on top, on its stone plinth if on the ground; returns its top
 		private static float ShellAt(Kit kit, float x, float y, float z, float w, float d, float h)
@@ -673,6 +694,7 @@ namespace Heliopause.GeometryNodes
 			if (fountain)
 			{
 				kit.Add(kit.Fountain, Vector3.zero, 0, Vector3.one);
+				PieceFoot(kit, 0, 0, FountainFoot);
 			}
 			float hx = width / 2 - 1.6f, hz = depth / 2 - 1.6f;
 			int along = Mathf.Max(2, Mathf.RoundToInt(width / 8)), across = Mathf.Max(2, Mathf.RoundToInt(depth / 8));
@@ -681,6 +703,7 @@ namespace Heliopause.GeometryNodes
 				foreach (float z in new[] { -hz, hz })
 				{
 					kit.Add(kit.Lamp, new Vector3(Mathf.Lerp(-hx, hx, (k + 0.5f) / along), 0, z), 0, Vector3.one);
+					PieceFoot(kit, Mathf.Lerp(-hx, hx, (k + 0.5f) / along), z, LampFoot);
 				}
 			}
 			for (int k = 0; k < across; k++)
@@ -688,6 +711,7 @@ namespace Heliopause.GeometryNodes
 				foreach (float x in new[] { -hx, hx })
 				{
 					kit.Add(kit.Lamp, new Vector3(x, 0, Mathf.Lerp(-hz, hz, (k + 0.5f) / across)), 0, Vector3.one);
+					PieceFoot(kit, x, Mathf.Lerp(-hz, hz, (k + 0.5f) / across), LampFoot);
 				}
 			}
 			foreach (float x in new[] { -hx + 1.2f, hx - 1.2f })
@@ -695,6 +719,7 @@ namespace Heliopause.GeometryNodes
 				foreach (float z in new[] { -hz + 1.2f, hz - 1.2f })
 				{
 					kit.Add(kit.Bed, new Vector3(x, 0, z), 0, Vector3.one * 1.3f);
+					PieceFoot(kit, x, z, BedFoot * 1.3f);
 				}
 			}
 			return 4.3f;
@@ -884,10 +909,13 @@ namespace Heliopause.GeometryNodes
 				for (int j = 0; j < rows; j++)
 				{
 					kit.Add(kit.Bed, new Vector3((i - (across - 1) / 2f) * 2.6f, 0, depth / 2 - 3 - j * 3.2f), 0, Vector3.one);
+					PieceFoot(kit, (i - (across - 1) / 2f) * 2.6f, depth / 2 - 3 - j * 3.2f, BedFoot);
 				}
 			}
 			kit.Add(kit.Barrel, new Vector3(-width / 2 + 1.2f, 0, depth / 2 - 0.8f), 0, Vector3.one);
+			PieceFoot(kit, -width / 2 + 1.2f, depth / 2 - 0.8f, BarrelFoot);
 			kit.Add(kit.Pergola, new Vector3(width / 2 - 1.8f, 0, -depth / 2 + 1.8f), 0, Vector3.one);
+			PieceFoot(kit, width / 2 - 1.8f, -depth / 2 + 1.8f, PergolaFoot);
 			return 2.5f;
 		}
 

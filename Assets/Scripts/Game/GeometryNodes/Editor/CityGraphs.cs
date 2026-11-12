@@ -259,8 +259,8 @@ namespace Heliopause.GeometryNodes.Editor
 
 		// ---- energy and roofs
 
-		/// A wind turbine: a tapering white tower (hub 32-38 m up, by seed) on a pad, a nacelle facing +z, a spinner
-		/// and three 16 m blades, the seed turning the rotor
+		/// A wind turbine: a tapering white tower (hub 32-38 m up, by seed) on a stone drum sunk into the ground (GroundRule.TurbineDrumDepth),
+		/// a nacelle facing +z, a spinner and three 16 m blades, the seed turning the rotor
 		private static void WindTurbine(GraphBuilder b)
 		{
 			Seed(b);
@@ -270,7 +270,8 @@ namespace Heliopause.GeometryNodes.Editor
 				F height = Const(p, 32, 38, 1);
 				GraphBuilder.NodeRef unit = Move(p, Frustum(p, 10, 1.5f, 0.75f, 1), new Vector3(0, 0.5f, 0));
 				return Join(p, Paint(p, Place(p, unit, null, null, Vec(p, 1f, height, 1f)), White),
-					Paint(p, Move(p, Cyl(p, 12, 3, 0.4f), new Vector3(0, 0.2f, 0)), Stone).Label("Pad"));
+					Paint(p, Move(p, Cyl(p, 12, GroundRule.TurbineDrumRadius, GroundRule.TurbineDrumTop + GroundRule.TurbineDrumDepth),
+						new Vector3(0, (GroundRule.TurbineDrumTop - GroundRule.TurbineDrumDepth) / 2, 0)), Stone).Label("Stone drum, sunk"));
 			});
 			GraphBuilder.NodeRef head = Part(b, "Nacelle and Rotor", p =>
 			{
@@ -289,13 +290,16 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// Rows of solar panels on frames over a Width x Depth roof (centred, y = 0 the roof): 1 x 1.6 m modules tilted
-		/// Tilt degrees towards +z, white frames, a back leg each
+		/// Tilt degrees towards +z, white frames, a back leg each. On the ground the array is lifted (Lift) so its high edge clears rising
+		/// ground and its legs reach Legs Below under the point past the falling ground (GroundRule.ArrayLift, ArrayLegsBelow); a roof leaves both 0
 		private static void RoofSolarArray(GraphBuilder b)
 		{
 			Seed(b);
 			Param(b, "Width", ValueKind.Float, 10f, "Along x (m)", 2, 60, true);
 			Param(b, "Depth", ValueKind.Float, 6f, "Along z (m)", 2.5f, 60, true);
 			Param(b, "Tilt", ValueKind.Float, 25f, "The panels' tilt (degrees)", 0, 45, true);
+			Param(b, "Lift", ValueKind.Float, 0f, "How far the panels stand over y = 0 (m): 0 on a roof", 0, 4, true);
+			Param(b, "Legs Below", ValueKind.Float, 0f, "How far the legs reach below y = 0 (m): 0 on a roof", 0, 4, true);
 			GraphBuilder.NodeRef cols = Floor(b, Math(b, "Divide", Math(b, "Subtract", "Width", 0.6f), 1.05f));
 			GraphBuilder.NodeRef rows = Floor(b, Math(b, "Divide", Math(b, "Subtract", "Depth", 0.6f), 2.4f));
 			GraphBuilder.NodeRef grid = b.Node("Mesh/Grid").From(Math(b, "Multiply", Math(b, "Subtract", new F(cols, "Integer"), 1f), 1.05f).Node, "Value", "Size X")
@@ -308,8 +312,11 @@ namespace Heliopause.GeometryNodes.Editor
 					BoxAt(p, new Vector3(1.0f, 0.04f, 1.6f), new Vector3(0, 0.02f, 0), Solar).Label("Panel"),
 					BoxAt(p, new Vector3(1.04f, 0.03f, 1.64f), new Vector3(0, -0.015f, 0), White).Label("Frame"));
 				// Turned about x by +Tilt: the back (-z) edge rises, so the panel faces +z; the leg holds up that edge
-				GraphBuilder.NodeRef tilted = Place(p, panel, new Vector3(0, 0.25f, 0), Vec(p, "Tilt", 0f, 0f));
-				GraphBuilder.NodeRef leg = BoxAt(p, new Vector3(0.06f, 0.5f, 0.06f), new Vector3(0, 0.25f, -0.62f), White).Label("Back leg");
+				GraphBuilder.NodeRef tilted = Place(p, panel, Vec(p, 0f, Math(p, "Add", "Lift", 0.25f), 0f), Vec(p, "Tilt", 0f, 0f));
+				// The leg runs from Legs Below under y = 0 up to the panel's back edge, 0.5 m over the lift
+				F legLength = Math(p, "Add", Math(p, "Add", "Lift", "Legs Below"), 0.5f);
+				F legMiddle = Math(p, "Multiply", Math(p, "Subtract", Math(p, "Add", "Lift", 0.5f), "Legs Below"), 0.5f);
+				GraphBuilder.NodeRef leg = Paint(p, Place(p, Box(p, new Vector3(0.06f, 1, 0.06f)), Vec(p, 0f, legMiddle, -0.62f), null, Vec(p, 1f, legLength, 1f)), White).Label("Back leg");
 				return Join(p, tilted, leg);
 			});
 			b.Output(Slot(b, Realize(b, Instance(b, spots, "Points", module, Vec(b, null, null, null))), Plain));

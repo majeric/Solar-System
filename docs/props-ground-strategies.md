@@ -52,6 +52,16 @@ are elsewhere: **Allotments** (`Plots`, :879) and **Plaza** (:671) have none (th
 lamps); **heroes and ancient sites** were left on their levelled pads on purpose (the to-do's own note); and **the trial towns'
 non-composed forms** (`TownForms.cs:43-49`) have only their shallow plinths.
 
+## Strategies in code (2026-11-12, after this inventory)
+
+`GroundMeeting` and `GroundRule` (`Assets/Scripts/Game/GeometryNodes/Nodes/World/GroundMeeting.cs`) name the strategies and the one depth
+rule: a base reaches half the footprint's longer side times the tangent of the steepest slope the kind may stand on, plus 0.5 m
+(0.3 m for a small piece). Slopes: buildings 20 degrees, turbines 20, ground arrays 8, garden and square pieces 12, heroes 15.
+`Layout.PropGround.Of(CellFeatureKind, species)` gives every feature kind its strategy and throws for a kind that names none. The
+check: Heliopause > Props and the Ground, or `Layout.PropGround.Report()` by eval, writes `Temp/props-ground-report.txt` in under a
+second (kinds with no strategy or connected under 15 degrees first). On 2026-11-12: before 33 kinds, 3 with no strategy, 11 under 15
+degrees; after, 1 with no strategy (rocks), 8 under 15.
+
 ## The table
 
 Verdicts: **F** fine, **R** at risk, **L** lacks a strategy. "Safe to" is the slope or size at which a gap or burial would show.
@@ -66,17 +76,17 @@ Verdicts: **F** fine, **R** at risk, **L** lacks a strategy. "Safe to" is the sl
 | B4 | Appleforth layered-eave bays, `Layered` | `CityComposer.cs:422-424` | as B2 | foundation, 3 m | as B2 | F |
 | B5 | Civic halls: `Hall`, `EaveHall`, `VaultHall` | `CityComposer.cs:649,474,561`; `CityPlanner.cs:307` | the plot's point | foundation, 3 m (:652, :476, :563) | hall about 16 m: about 21 degrees | F |
 | B6 | Quarter towers and twins: `Tower`, `EaveTower`, `VaultTower` (9 or 7 storeys) | `CityComposer.cs:715,498,585`; `Form.PebbleTower/TwinPebble` | the plot's point | foundation, 3 m (:717, :500, :587) | footprint up to 18 x 16 m: about 21 degrees | F |
-| B7 | Sky towers (`Tower` with `Form.SkyTower`, up to 175 m; the tiles' own sky-tower kinds, `LayoutEdges.cs:96`) | `CityComposer.cs:165`; `CityPlanner.cs:113,155` | the plot's point | foundation, 3 m (the same `Foot`) | footprint up to 24 x 22 m, half 12: 14 degrees (1 in 4); a tower this big on a hill shows the gap or buries its door | R |
+| B7 | Sky towers (`Tower` with `Form.SkyTower`, up to 175 m; the tiles' own sky-tower kinds, `LayoutEdges.cs:96`) | `CityComposer.cs:165`; `CityPlanner.cs:113,155` | the plot's point | foundation sized by `GroundRule.FoundationDepth`: 4.9 m under 24 x 22 m (`CityComposer.Foot`, the 3 m part stretched down; halls 3.4 m, quarter towers 3.8 m) | 22.5 degrees with no gap; the uphill side still buries its door by the same fall (no slope gate) | F (2026-11-12) |
 | B8 | Mid-rise, court houses, market rows, pairs: `MidRise`, `Court`, `Market`, `Pair` | `CityComposer.cs:827,896`, `ShellAt` :265 | the plot's point | foundation (`MidRise` :830) or the 3 m `Stone Plinth` under ground shells (`ShellAt`, only when y is 0 or less) | as B5 | F |
-| B9 | Allotments (`Plots`: beds, barrel, pergola) | `CityComposer.cs:879`; `CityPlanner.cs:202-208` | pieces at offsets from one point (up to about 11 m out) | none | a bed 11 m off the point stands 0.1 m clear at 0.5 degrees; about 1 m off the ground at 5 degrees | R |
-| B10 | Squares (`Plaza`: fountain, lamps, beds) | `CityComposer.cs:671-712`; `CityPlanner.cs:666` | pieces at offsets from the square's point | none (the square's ground is only held within `SquareRise` 1.5 m across it, `WorldStreets.cs:1000`) | lamps float or bury by up to about 0.75 m at the square's edge | R |
+| B9 | Allotments (`Plots`: beds, barrel, pergola) | `CityComposer.cs:879`; `CityPlanner.cs:202-208` | pieces at offsets from one point (up to about 11 m out) | foundation per piece: each bed, the barrel and the pergola stand on a footing of the foundation part, as deep as its reach from the point needs at 12 degrees (`CityComposer.PieceFoot`, `PieceFooting`; up to 2.8 m) | about 14 degrees | F (2026-11-12) |
+| B10 | Squares (`Plaza`: fountain, lamps, beds) | `CityComposer.cs:671-712`; `CityPlanner.cs:666` | pieces at offsets from the square's point | foundation per piece, as B9 (lamps 0.36 m square footings, the fountain a 6 m one, beds 1.6 m); the square's ground is also held within `SquareRise` | about 14 degrees | F (2026-11-12) |
 | B11 | Farm buildings (all farm forms) | `FarmPlanner.cs:824`; `LayoutEdges.cs:1869` | yard bed level (`yard.level`, mean of samples, `FarmPlanner.cs:741`) | bed (`YardPads` :347, flat to the yard's corners) and foundation 3 m (`FarmFormGraphs.cs:142`) | both: the best covered kind | F |
 | B12 | Field greenhouses | `FarmPlanner.cs:615-621` | bed level, mean of 5 samples (`GlassPad` :387) | bed and foundation 3 m (`FieldGraphs.cs:49`) | as B11 | F |
-| B13 | Heroes: civic buildings (Pavilion, Lookout, Boathouse, Observatory, Shelter, Hall) | `Heroes.cs:224`; graphs via `CivicGraphs.cs:581` (`Grounded`) | pad level, mean of 9 samples, flat to footprint radius + 1, banked 6 m (`Heroes.Pads` :392) | bed only; the graph's `Foundation` node sees the flat plane (`Heroes.cs:371`), so its footing is 0.3 m | holds where the pad survives later edits (rivers, rails, way seats can cut it: not established) | R |
+| B13 | Heroes: civic buildings (Pavilion, Lookout, Boathouse, Observatory, Shelter, Hall) | `Heroes.cs:224`; graphs via `CivicGraphs.cs:581` (`Grounded`) | pad level, mean of 9 samples, flat to footprint radius + 1, banked 6 m (`Heroes.Pads` :392) | bed, and the graph's `Foundation` now reaches `Below` = half the plot's longer side x tan 15 degrees + 0.5 m under the pad (6.3 m for the 43 m hall; `CivicGraphs` Finish), for where a later edit cuts the pad | holds on the pad; past its edge to 15 degrees. Not looked at in the game: the edit-mode picture has no ground, so it draws no base | F (2026-11-12, not seen) |
 | B14 | Heroes: Fountain, Sculpture, Harbour Light, Hut, great tree, wind turbine | `Heroes.cs:340,437`; forms `Heroes.cs:40-51` | as B13 | bed; each graph's own base not established (Harbour Light has a plinth, `LandmarkGraphs.Lights.cs:33`) | not established | R |
 | B15 | Ancient sites: ruin site, castle, pyramid, standing stones, launch gantry | `AncientSites.cs:119,150-167`; graphs `Landmarks/Ruin Site`, `Resources/HumbleAbode/Ruins/*` | pad level, mean of ring samples, flat 10 to 26 m, bank 10 to 30 m (`AncientSites.cs:166`) | bed; graphs carry `Footing` blocks that call `Foundation` (`LandmarkGraphs.cs:942-957`) but get no ground at runtime (fact 2), so they add nothing | holds only on its pad; a castle or pyramid on a hill rests on the pad's bank | R |
 | B16 | Trial towns' composed forms (Courtyard House, Canal Row, Stilt House) | `TownPlanner.cs:60-82` (`PlanetTrial` settlements only); `TownComposer.cs:31-42` | the plot's point | plinth 3 m deep (`TownKit.cs:87`) | as B1 | F |
-| B17 | Trial towns' other forms (Stilted Saddle House, Turf House, Hill House, Cottage Pair, Engawa House, Long Hall, Glasshouse) | `TownPlanner.cs:60-82`; `TownForms.cs:43-49` | the plot's point | none beyond a shallow plinth: 0.45 m (`NordicHallNode.cs:14`), 0.3 m (`CottagePairNode.cs:45`), 0.6 m (`GlasshouseNode.cs:15`); the stilt forms' legs not established | a 10 m house shows a gap above about 2 degrees | L |
+| B17 | Trial towns' other forms (Stilted Saddle House, Turf House, Hill House, Cottage Pair, Engawa House, Long Hall, Glasshouse) | `TownPlanner.cs:60-82`; `TownForms.cs:43-49` | the plot's point | foundation: the inventory missed it: `TownFormGraphs.Form` stands each on the `World/Town Plinth` (3 m, dark stone), and `TownPlinthNode.DropFor` now sizes it by the rule (4.9 m for 24 x 18 m) | 22.5 degrees | F (2026-11-12) |
 
 ### Railway
 
@@ -127,8 +137,8 @@ Verdicts: **F** fine, **R** at risk, **L** lacks a strategy. "Safe to" is the sl
 | P4 | Rocks (stone, lichen, moss, scree 0.2 to 0.45 m; boulders 1.2 to 2.4 m) | `WildPlanting.cs:25-34` | one point, less 0.1 | none beyond 0.1 (whether the `Rock` graph goes below y = 0 not established) | a boulder shows a gap or buries above a few degrees | R |
 | P5 | Crop plants and orchard trees | `FarmPlanner.cs:1083`; `LayoutEdges.cs:2467` | one point each, less 0.1 | rooted (each plant its own point) | small, as P3 (orchard trees as P1) | F |
 | P6 | Solar flowers (stem, head, petals, truss) | `EnergyPlanter.cs:122` (planted as wood plants), `LayoutEdges.cs:2624` (`Moves`) | the wood plant's sink, if it takes that route; not established whether the base plate reaches down | rooted (stem), base not established | not established | R |
-| P7 | Wind turbines (energy gardens, hero) | `EnergyGardens.cs:126`; graph `CityGraphs.cs:264-273` | one point, less 0.1 | none: tower and a 3 m radius pad 0.4 m thick standing on y = 0 | the pad shows a gap above about 2 degrees (0.1 m over 3 m); no levelling of the site | L |
-| P8 | Ground solar arrays (the roof array graph used on the ground) | `EnergyGardens.cs:135` (room 14 m); `CityGraphs.cs:293-313` | one point; modules in a grid 14 m wide, legs 0.5 m from y = 0 | none | 1 m of float over 14 m at 4 degrees | L |
+| P7 | Wind turbines (energy gardens, hero) | `EnergyGardens.cs:126`; graph `CityGraphs.cs:264-273` | one point, less 0.1 | foundation: a stone drum 3 m in radius, 0.4 m proud and 1.6 m into the ground (`GroundRule.TurbineDrumDepth`) | about 29 degrees | F (2026-11-12) |
+| P8 | Ground solar arrays (the roof array graph used on the ground) | `EnergyGardens.cs:135` (room 14 m); `CityGraphs.cs:293-313` | one point; modules in a grid 24 x 14 m | legs: the panels lifted 1.7 m (`GroundRule.ArrayLift`) so the high edge clears rising ground, each back leg reaching 2 m under the point (`ArrayLegsBelow`), set by `LayoutEdges.FeatureInputs`; roofs keep both 0 | about 8 degrees each way (solar sites are chosen under 6) | F (2026-11-12) |
 
 ### Other
 
@@ -141,7 +151,9 @@ claimed but placed by the old ring builders), water and river beds (edits, not p
 
 ## Totals
 
-49 kinds: **29 fine, 17 at risk, 3 lacking** (B17, P7, P8).
+49 kinds: **29 fine, 17 at risk, 3 lacking** (B17, P7, P8) as read on 2026-11-12. After the work the same day: **36 fine, 13 at risk,
+0 lacking** (B7, B9, B10, B13, B17, P7, P8 now fine; B17 was already fine, see its row). Still at risk: B14, B15, R4-R6, R8, R9, R12, W7,
+E3, P1, P4, P6.
 
 ## Not established
 

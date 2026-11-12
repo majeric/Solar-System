@@ -2518,6 +2518,8 @@ namespace Layout
 			{
 				inputs["Width"] = EnergyGardens.ArrayWidth;
 				inputs["Depth"] = EnergyGardens.ArrayDepth;
+				inputs["Lift"] = Heliopause.GeometryNodes.GroundRule.ArrayLift;
+				inputs["Legs Below"] = Heliopause.GeometryNodes.GroundRule.ArrayLegsBelow;
 			}
 			if (feature.kind == CellFeatureKind.TownBuilding)
 			{

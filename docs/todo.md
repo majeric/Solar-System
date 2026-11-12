@@ -2510,7 +2510,7 @@ The home planet: the wild, the towns, the space elevator.
   Majeric looked at the baked result and judged it no improvement (river walks stopping dead at railway bridges; a
   culvert that looks busted). His decision is a separate intersection generator (to-do intersection-generator,
   docs/intersections.md). MeetingGrounds and the count stay as its tools; stopping short goes when it replaces it.
-- **Every prop is built with a strategy that connects it to the ground** [high priority] (Majeric, 2026-11-12):
+- **Every prop is built with a strategy that connects it to the ground** [look] [high priority] (Majeric, 2026-11-12):
   Majeric, 2026-11-12: "all props need to be build with a strategy that connects them to the ground." Asked for after
   this session's photographs showed pieces lying on or hanging off their ground: a station's forecourt as a loose
   slab, a stream arch half buried, a coping reading as a floating slab, a green bar at track height. So no prop is
@@ -2522,7 +2522,13 @@ The home planet: the wild, the towns, the space elevator.
   a building is a foundation base that runs down into the ground (not ground levelled to meet it); the other
   strategies are for what a base can't serve (piers and legs, stepped courses, a reserved bed, following the ground).
   Inventory is at docs/props-ground-strategies.md: 49 kinds, 29 fine, 17 at risk, 3 lacking (agent catalogue from the
-  code, 2026-11-12; not seen in play)
+  code, 2026-11-12; not seen in play) 2026-11-12 (agent): strategies now named in code (GroundMeeting, GroundRule in
+  GroundMeeting.cs; Layout.PropGround.Of for every feature kind) with a check, Heliopause > Props and the Ground
+  (Temp/props-ground-report.txt, under a second): before 3 kinds with no strategy and 11 under 15 degrees, after 1
+  (rocks) and 8. Built: turbines on a sunk stone drum, ground solar arrays lifted on legs reaching 2 m down,
+  foundations sized by footprint (sky towers 4.9 m, trial town plinths by the rule), allotment and square pieces on
+  their own footings, heroes' Foundation reaching under their pads. Still at risk: rocks, benches, hedges, lane trees,
+  B14/B15, the railway's kinds. See docs/props-ground-strategies.md. Awaiting Majeric's look
 
 ### Fair Weather
 
