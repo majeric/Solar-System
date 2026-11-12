@@ -242,8 +242,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -640,8 +640,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -788,8 +788,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -4331,8 +4331,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -4371,6 +4371,74 @@ MonoBehaviour:
   axialTilt: 0
   tiltDirection: 0
   tidallyLocked: 1
+--- !u!1001 &419768317
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 570214061676926436, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_Name
+      value: Solarpunk Shuttle
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4580179.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -4568166
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 30.000004
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.6181718
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.3433127
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.6181719
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.3433127
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: bfa83e879787834408b5f97d9951554f, type: 3}
 --- !u!1 &428955214
 GameObject:
   m_ObjectHideFlags: 0
@@ -4427,8 +4495,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -4962,8 +5030,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -11596,8 +11664,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -14944,8 +15012,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -21475,8 +21543,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -21621,8 +21689,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -25180,8 +25248,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -38866,43 +38934,6 @@ MonoBehaviour:
   useBodySettings: 1
   bodySettings: {fileID: 11400000, guid: 90da917ea21957549b6e3542fd47ae4d, type: 2}
   generateCollider: 0
---- !u!84 &1974306170
-RenderTexture:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  m_ImageContentsHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
-  m_IsAlphaChannelOptional: 0
-  serializedVersion: 6
-  m_Width: 978
-  m_Height: 611
-  m_AntiAliasing: 1
-  m_MipCount: -1
-  m_DepthStencilFormat: 0
-  m_ColorFormat: 48
-  m_MipMap: 0
-  m_GenerateMips: 1
-  m_SRGB: 0
-  m_UseDynamicScale: 0
-  m_UseDynamicScaleExplicit: 0
-  m_BindMS: 0
-  m_EnableCompatibleFormat: 1
-  m_EnableRandomWrite: 0
-  m_TextureSettings:
-    serializedVersion: 2
-    m_FilterMode: 1
-    m_Aniso: 1
-    m_MipBias: 0
-    m_WrapU: 1
-    m_WrapV: 1
-    m_WrapW: 1
-  m_Dimension: 2
-  m_VolumeDepth: 1
-  m_ShadowSamplingMode: 2
 --- !u!1 &1986706923
 GameObject:
   m_ObjectHideFlags: 0
@@ -39089,8 +39120,8 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
+  m_ImplicitCom: 0
+  m_ImplicitTensor: 0
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 1
@@ -42472,3 +42503,4 @@ SceneRoots:
   - {fileID: 1964248035}
   - {fileID: 1539143410}
   - {fileID: 1063000271}
+  - {fileID: 419768317}

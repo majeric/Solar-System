@@ -9,6 +9,8 @@ public class ShuttleIris : Interactable
 {
 	[Tooltip("The shuttle's graph renderer, whose live Iris Open input this turns")]
 	public GeometryGraphRenderer model;
+	[Tooltip("Or the iris baked as frames (the Solarpunk Shuttle's), shown at the iris's opening")]
+	public ModelFrames frames;
 	[Tooltip("Fills the opening while the iris is shut")]
 	public Collider doorCollider;
 	[Tooltip("How long the iris takes to open or shut (s)")]
@@ -54,6 +56,10 @@ public class ShuttleIris : Interactable
 		if (model)
 		{
 			model.SetLive("Iris Open", Mathf.SmoothStep(0, 1, _amount));
+		}
+		if (frames)
+		{
+			frames.Show(Mathf.SmoothStep(0, 1, _amount));
 		}
 		if (doorCollider)
 		{

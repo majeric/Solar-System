@@ -88,7 +88,7 @@ public class GameSetUp : MonoBehaviour
 				// The shuttle, once it has berthed beside the ship, parked with its iris open, as the jalopy's door is (taking
 				// off shuts it: ShipFlight). The astronaut stays where the site put them: moved to its stair here, they were
 				// seen to jump there during the start (Majeric, 2026-11-01)
-				Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+				Ship shuttle = StartShuttle();
 				ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
 				for (float wait = 0; berth && !berth.Done && wait < 30; wait += 0.5f)
 				{
@@ -123,6 +123,13 @@ public class GameSetUp : MonoBehaviour
 		}
 	}
 
+	/// The shuttle the start places (Start Places' shuttle): not the crew's ship, nor a craft that berths by itself
+	/// beside it (the Solarpunk Shuttle, ShuttleBerth.followsStartPlaces off)
+	private static Ship StartShuttle()
+	{
+		return System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip && (!s.TryGetComponent(out ShuttleBerth berth) || berth.followsStartPlaces));
+	}
+
 	/// How long a pad or site is waited for after load (s), and how often it's asked
 	private const float PadWait = 20, PadAsk = 0.5f;
 
@@ -131,7 +138,7 @@ public class GameSetUp : MonoBehaviour
 	private static IEnumerator StartAt(StartPlaces places)
 	{
 		Ship ship = Ship.Main;
-		Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+		Ship shuttle = StartShuttle();
 		ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
 		bool sharing = places.ship == places.shuttle;
 		if (berth && !sharing)

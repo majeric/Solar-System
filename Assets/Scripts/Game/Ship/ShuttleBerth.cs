@@ -16,6 +16,10 @@ public class ShuttleBerth : MonoBehaviour
 	public float distance = 24;
 	[Tooltip("The steepest ground taken (degrees from the jalopy's up)")]
 	public float steepest = 10;
+	[Tooltip("The shuttle Heliopause > Start Places puts on its pad. Off: it always berths beside the crew's ship (the Solarpunk Shuttle, a third craft)")]
+	public bool followsStartPlaces = true;
+	[Tooltip("Opens its door once berthed (GameSetUp opens the Start Places shuttle's)")]
+	public bool openOnBerth;
 
 	/// The start's berth has happened (or been given up for TakeOver)
 	public bool Done { get; private set; }
@@ -124,6 +128,10 @@ public class ShuttleBerth : MonoBehaviour
 				Wake();
 				shuttle.TeleportTo(hit.point + up * 0.1f, main.VelocityAt(hit.point), facing);
 				Berthed = true;
+				if (openOnBerth && !shuttle.HatchOpen)
+				{
+					shuttle.ToggleHatch();
+				}
 				return true;
 			}
 		}

@@ -10,6 +10,10 @@ public class ShuttleStair : MonoBehaviour
 {
 	[Tooltip("The shuttle's graph renderer, whose live Stair Out input this turns")]
 	public GeometryGraphRenderer model;
+	[Tooltip("The graph input the stair's opening turns")]
+	public string input = "Stair Out";
+	[Tooltip("Or the stair baked as frames (the Solarpunk Shuttle's), shown at the stair's opening")]
+	public ModelFrames frames;
 	[Tooltip("The steps' colliders")]
 	public Collider[] steps;
 	[Tooltip("The floor from the threshold to a port's tongue, there only while docked")]
@@ -47,7 +51,11 @@ public class ShuttleStair : MonoBehaviour
 		}
 		if (model)
 		{
-			model.SetLive("Stair Out", Mathf.SmoothStep(0, 1, _amount));
+			model.SetLive(input, Mathf.SmoothStep(0, 1, _amount));
+		}
+		if (frames)
+		{
+			frames.Show(Mathf.SmoothStep(0, 1, _amount));
 		}
 		foreach (Collider step in steps)
 		{
