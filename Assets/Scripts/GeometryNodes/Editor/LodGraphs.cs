@@ -94,9 +94,11 @@ namespace GeometryNodes.Editor
 
 		/// Any building graph's levels, built into b: the building near; from Middle Distance the same simplified by
 		/// vertex clustering on a fine grid (thin parts, railings, planting and small fittings collapse and go); from
-		/// Far Distance on a coarse grid. Lights, colliders and the building's other outputs come from the full building.
+		/// Far Distance on a coarse grid. Lights, colliders and the building's other outputs come from the full building. fit: a kit
+		/// part's bounds when it is stacked or stretched where it is used (a storey, a terrace bay), so both grids are fitted to it and
+		/// its outer faces stay put (ExampleGraphs.Simplified): a 2 m grid made a 3.4 m storey 4 m, overlapping the one above
 		public static void BuildBuildingWithLevels(GraphBuilder b, GeometryGraph building, float middle = BuildingMiddleDistance, float far = BuildingFarDistance,
-			float cull = 0, float middleCell = BuildingMiddleCell, float farCell = BuildingFarCell)
+			float cull = 0, float middleCell = BuildingMiddleCell, float farCell = BuildingFarCell, UnityEngine.Bounds? fit = null)
 		{
 			var near = b.Node("Group/Node Group").Set("Graph", building).Label(building.name);
 			foreach (var input in building.inputs)
@@ -121,8 +123,9 @@ namespace GeometryNodes.Editor
 			var cullInput = Distance("Cull Distance", cull, "Metres from the camera past which the building isn't drawn (0: never)");
 			// Copies inside the building (window boxes, lamps) are simplified with it, so realised first
 			var whole = b.Node("Point/Realize Instances").From(near, "Geometry", "Geometry");
-			var levels = ExampleGraphs.Levels(b, near, "Geometry", ExampleGraphs.Simplified(b, whole, "Geometry", middleCell, true),
-					ExampleGraphs.Simplified(b, whole, "Geometry", farCell, true))
+			var levels = ExampleGraphs.Levels(b, near, "Geometry",
+					fit.HasValue ? ExampleGraphs.Simplified(b, whole, "Geometry", middleCell, fit.Value) : ExampleGraphs.Simplified(b, whole, "Geometry", middleCell, true),
+					fit.HasValue ? ExampleGraphs.Simplified(b, whole, "Geometry", farCell, fit.Value) : ExampleGraphs.Simplified(b, whole, "Geometry", farCell, true))
 				.Set("Middle Distance", middle).Set("Far Distance", far).Set("Cull Distance", cull).Label(building.name + " levels");
 			if (middleInput != null)
 			{

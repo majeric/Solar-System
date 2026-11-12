@@ -31,11 +31,54 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				string name = VillageKit.Names[i];
 				GeometryGraph made = GeometryNodesExamples.CreateGraphAt(VillageKit.Path(i), b => Build(b, name));
-				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, made));
+				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, made, fit: StackedFit(name)));
 			}
 
 			AssetDatabase.SaveAssets();
 			return VillageKit.Names.Count;
+		}
+
+		/// Remakes the levels graphs of the stacked and stretched parts only (the tower and terrace parts), leaving every other asset as it
+		/// is; returns how many
+		public static int CreateStackedLevels()
+		{
+			int made = 0;
+			for (int i = 0; i < VillageKit.Names.Count; i++)
+			{
+				string name = VillageKit.Names[i];
+				Bounds? fit = StackedFit(name);
+				GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(VillageKit.Path(i)));
+				if (!fit.HasValue || !graph)
+				{
+					continue;
+				}
+				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, graph, fit: fit));
+				made++;
+			}
+
+			AssetDatabase.SaveAssets();
+			return made;
+		}
+
+		/// A tower or terrace part's bounds, as its node builds it, for its levels' fitted grids (the composers stack these parts storey on
+		/// storey and stretch them across a plot); null for any other part
+		public static Bounds? StackedFit(string name)
+		{
+			string earth = VillageKit.Earths.FirstOrDefault(e => name.EndsWith(" " + e));
+			string part = earth == null ? name : name.Substring(0, name.Length - earth.Length - 1);
+			Color colour = earth == null ? VillageKit.Canvas(part) : VillageKit.EarthColour(earth);
+			MeshData mesh = VillageKit.TowerPart.TryGetValue(part, out TowerParts.Part tower) ? TowerParts.Build(tower, colour)
+				: VillageKit.TerracePart.TryGetValue(part, out TerraceParts.Part terrace) ? TerraceParts.Build(terrace, colour) : null;
+			if (mesh == null || mesh.PointCount == 0)
+			{
+				return null;
+			}
+			Bounds bounds = new Bounds(mesh.Positions[0], Vector3.zero);
+			foreach (Vector3 point in mesh.Positions)
+			{
+				bounds.Encapsulate(point);
+			}
+			return bounds;
 		}
 
 		/// Makes the parts that have no graph yet, leaving the rest as they are; returns their names
@@ -52,7 +95,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				string name = VillageKit.Names[i];
 				GeometryGraph graph = GeometryNodesExamples.CreateGraphAt(VillageKit.Path(i), b => Build(b, name));
-				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, graph));
+				GeometryNodesExamples.CreateGraphAt(VillageKit.LevelsPath(i), b => LodGraphs.BuildBuildingWithLevels(b, graph, fit: StackedFit(name)));
 				made.Add(name);
 			}
 

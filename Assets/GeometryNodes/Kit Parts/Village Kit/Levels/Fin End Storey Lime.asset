@@ -22,14 +22,14 @@ MonoBehaviour:
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 2010, y: 66}
+    position: {x: 2390, y: 66}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Group/Node Group
-    position: {x: 290, y: 199}
+    position: {x: 670, y: 199}
     label: Fin End Storey Lime
     settings: []
     defaults:
@@ -44,7 +44,7 @@ MonoBehaviour:
     debugView: 0
   - id: 4
     type: Point/Realize Instances
-    position: {x: 670, y: 199}
+    position: {x: 1050, y: 199}
     label: 
     settings: []
     defaults: []
@@ -59,9 +59,9 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 0.25
-      y: 0.25
-      z: 0.25
+      x: 0.2574929
+      y: 0.24285714
+      z: 3.25
       w: 1
       s: 
       obj: {fileID: 0}
@@ -83,36 +83,53 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 0.5
-      y: 0.5
+      x: 0.5149989
+      y: 0.4857143
       z: 0.5
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 8
+    type: Utility/Vector Math
+    position: {x: 1050, y: 21}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.000006556511
+      y: 0
+      z: -3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
     type: Geometry/Set Position
-    position: {x: 1050, y: 33}
-    label: Snap to a grid
+    position: {x: 1430, y: 33}
+    label: Snap to the part's grid
     settings: []
     defaults: []
     debugView: 0
-  - id: 9
+  - id: 10
     type: Geometry/Merge by Distance
-    position: {x: 1430, y: 44}
+    position: {x: 1810, y: 44}
     label: Simplified
     settings: []
     defaults:
     - port: Distance
       kind: 0
-      x: 0.125
+      x: 0.12142857
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 10
+  - id: 11
     type: Utility/Vector Math
     position: {x: 290, y: 311}
     label: 
@@ -122,23 +139,23 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 1
-      y: 1
-      z: 1
+      x: 0.7724918
+      y: 0.85
+      z: 4
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 11
+  - id: 12
     type: Input/Position
     position: {x: 0, y: 356}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  - id: 12
+  - id: 13
     type: Utility/Vector Math
-    position: {x: 670, y: 287}
+    position: {x: 670, y: 311}
     label: 
     settings:
     - name: Operation
@@ -146,38 +163,55 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 2
-      y: 2
+      x: 1.5449967
+      y: 1.7
       z: 2
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 13
+  - id: 14
+    type: Utility/Vector Math
+    position: {x: 1050, y: 287}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.000006556511
+      y: 0
+      z: -3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
     type: Geometry/Set Position
-    position: {x: 1050, y: 187}
-    label: Snap to a grid
+    position: {x: 1430, y: 187}
+    label: Snap to the part's grid
     settings: []
     defaults: []
     debugView: 0
-  - id: 14
+  - id: 16
     type: Geometry/Merge by Distance
-    position: {x: 1430, y: 176}
+    position: {x: 1810, y: 176}
     label: Simplified
     settings: []
     defaults:
     - port: Distance
       kind: 0
-      x: 0.5
+      x: 0.38624918
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 15
+  - id: 17
     type: Geometry/Level of Detail
-    position: {x: 1720, y: 0}
+    position: {x: 2100, y: 0}
     label: Fin End Storey Lime levels
     settings: []
     defaults:
@@ -219,63 +253,71 @@ MonoBehaviour:
     fromPort: Vector
     toNode: 7
     toPort: A
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry
   - fromNode: 7
     fromPort: Vector
     toNode: 8
-    toPort: Position
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 11
-    fromPort: Position
-    toNode: 10
-    toPort: A
-  - fromNode: 10
-    fromPort: Vector
-    toNode: 12
     toPort: A
   - fromNode: 4
     fromPort: Geometry
-    toNode: 13
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Vector
+    toNode: 9
+    toPort: Position
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
     toPort: Geometry
   - fromNode: 12
+    fromPort: Position
+    toNode: 11
+    toPort: A
+  - fromNode: 11
     fromPort: Vector
     toNode: 13
-    toPort: Position
+    toPort: A
   - fromNode: 13
-    fromPort: Geometry
+    fromPort: Vector
     toNode: 14
+    toPort: A
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 14
+    fromPort: Vector
+    toNode: 15
+    toPort: Position
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
     toPort: Geometry
   - fromNode: 3
     fromPort: Geometry
-    toNode: 15
+    toNode: 17
     toPort: Near
-  - fromNode: 9
+  - fromNode: 10
     fromPort: Geometry
-    toNode: 15
+    toNode: 17
     toPort: Middle
-  - fromNode: 14
+  - fromNode: 16
     fromPort: Geometry
-    toNode: 15
+    toNode: 17
     toPort: Far
   - fromNode: 1
     fromPort: Middle Distance
-    toNode: 15
+    toNode: 17
     toPort: Middle Distance
   - fromNode: 1
     fromPort: Far Distance
-    toNode: 15
+    toNode: 17
     toPort: Far Distance
   - fromNode: 1
     fromPort: Cull Distance
-    toNode: 15
+    toNode: 17
     toPort: Cull Distance
-  - fromNode: 15
+  - fromNode: 17
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -333,6 +375,6 @@ MonoBehaviour:
     tooltip: 'Metres from the camera past which the building isn''t drawn (0: never)'
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 16
+  nextId: 18
   notes: 
   formatVersion: 1

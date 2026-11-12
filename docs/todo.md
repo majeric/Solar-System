@@ -7393,7 +7393,17 @@ The home planet: the wild, the towns, the space elevator.
   10,300 to 11,500 (3,900 to 4,200), Appleforth 10,800 to 13,800 (4,900 to 6,000). The worst place, Saltmere's tower
   cell 6776, has 5 towers within 1 km: 173,000 triangles against 33,000 today, about 140,000 more in view (shadows
   draw them again). Compiles; awaiting Majeric's look Majeric, 2026-11-12, for terraces and mid-rises: "Fix the
-  snapping" (a grid that divides each part's storey), not the full model. With the towers' builder.
+  snapping" (a grid that divides each part's storey), not the full model. With the towers' builder. 2026-11-12, the
+  other buildings' far level, Majeric's "Fix the snapping" (agent): the tower and terrace kit parts' middle and far
+  levels now snap to a grid fitted to each part's own bounds (on each axis the step nearest 0.5 m or 2 m that divides
+  the part's size, counted from its lowest corner), so every outer face stays exactly where it is. Chosen over
+  snapping only across the plan because depth was wrong too (a 6.2 m deep storey became 8 m), and this keeps both.
+  Thin parts keep their thickness rather than being dropped (a fin's 0.6 m has one step, so both faces stay). Measured
+  from the levels graphs before and after: far level of a storey 0 to 2.6 m was 0 to 2 m, now 0 to 2.6 m; fin storey
+  and glazed storey 0 to 4 m, now 0 to 3.4 m, depth ±4 m now ±3.09 m; fin thickness 0, now 0.6 m; vault roof 2 m, now
+  2.9 m. Far-level triangles over the 19 kinds: 1,318 before, 1,162 after (12% fewer; tray +12%, tower roof +28
+  triangles, fin +8). 197 levels graphs regenerated (Kit Parts/Village Kit/Levels, all earths, and Props/Levels Lamp
+  Post and Shop Sign). Sky towers keep their near model. No baked file changed; awaiting Majeric's look
 - 2026-11-11: **The old settlements, ruins, their pads and jump sites are removed** (Majeric, 2026-11-11): Majeric,
   2026-11-11: "We have new jump locations.. we don't need those anymore. We don't need the old landing pads. We don't
   need the old settlements and ruins. Please remove them all." Removed: the settlement and ruin streamers with their

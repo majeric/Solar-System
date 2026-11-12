@@ -53,6 +53,24 @@ namespace GeometryNodes
 			return b.Node("Geometry/Merge by Distance").Set("Distance", cell * 0.25f).From(moved, "Geometry", "Geometry").Label("Simplified");
 		}
 
+		/// The same, on a grid fitted to the shape's own bounds: on each axis as near the cell as divides the shape's size evenly, from its
+		/// lowest corner, so its outer faces stay exactly where they are. A part that is stacked or stretched (a 3.4 m storey, a terrace
+		/// bay) then keeps its height and depth, and nothing overlaps its neighbour; a part thinner than the cell keeps its two faces
+		public static GraphBuilder.NodeRef Simplified(GraphBuilder b, GraphBuilder.NodeRef shape, string port, float cell, Bounds fit)
+		{
+			Vector3 size = fit.size;
+			Vector3 step = new Vector3(Step(size.x, cell), Step(size.y, cell), Step(size.z, cell));
+			var from = b.Node("Utility/Vector Math").Setting("Operation", "Add").From(b.Node("Input/Position"), "Position", "A").Set("B", step * 0.5f - fit.min);
+			var snapped = b.Node("Utility/Vector Math").Setting("Operation", "Snap").From(from, "Vector", "A").Set("B", step);
+			var back = b.Node("Utility/Vector Math").Setting("Operation", "Add").From(snapped, "Vector", "A").Set("B", fit.min);
+			var moved = b.Node("Geometry/Set Position").From(shape, port, "Geometry").From(back, "Vector", "Position").Label("Snap to the part's grid");
+			float least = Mathf.Min(step.x > 0 ? step.x : cell, Mathf.Min(step.y > 0 ? step.y : cell, step.z > 0 ? step.z : cell));
+			return b.Node("Geometry/Merge by Distance").Set("Distance", least * 0.25f).From(moved, "Geometry", "Geometry").Label("Simplified");
+		}
+
+		/// A grid step near the cell that divides a size evenly (0 for no size: the axis is left as it is)
+		private static float Step(float size, float cell) => size > 1e-4f ? size / Mathf.Max(1, Mathf.Round(size / cell)) : 0;
+
 		/// A far stand-in of 30-odd triangles sized to the shape's bounding box: a crown (a twenty-faced blob, or a
 		/// seven-sided cone for conifers) in colour on a five-sided bark trunk (none with trunk false, for a tree whose
 		/// own trunk goes into every level). Its "Geometry" out.
