@@ -3896,6 +3896,10 @@
             {
               "date": "2026-11-11",
               "text": "Majeric, 2026-11-11: \"It shouldn't just be in the rules or documentation. It should be a function of the code.\" So the rule is enforced by the code's shape, not by agents remembering it: a generator can only place by holding a reservation the claims granted, and a builder builds a meeting only from one recorded in the plan, never one it finds by geometry itself."
+            },
+            {
+              "date": "2026-11-11",
+              "text": "Counted 2026-11-11 with Heliopause > World > Count Stacked Meetings (Layout.MeetingsReport, read-only, under a second; writes Temp/meetings-report.txt). Humble Abode's bake: 1,703 meetings, 81 places where two or more share ground, 33 of them with three or more. YJFY (cell 10191) is the worst, with 8. By what is involved: a town way of some kind in most, a tunnel portal in 26, a river walk in 24, a railway over a river in 21, a turnout in 17. 7 culverts are over 6 m tall (tallest 11.8 m, designed for 3.5). The footprints are estimates (a rail-river crossing 15 m each way, a turnout until its lines stand 12 m apart). This number is the measure for each generator's fix."
             }
           ]
         }
