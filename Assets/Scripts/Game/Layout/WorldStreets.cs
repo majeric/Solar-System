@@ -464,7 +464,10 @@ namespace Layout
 				float from = 0;
 				foreach ((float at, float reach, bool river) in crossings)
 				{
-					if (!(riverWalk && river) && grounds.Reserve(MeetingGround.Crossing(Vector3.Lerp(a, b, at / length), b - a, reach, width)))
+					// (a way crossing the railway on the level beside a Bank Face, whose Passages carry the walks under it, stops short
+					// instead: at 3005 a walk cut short by a station's ground crossed beside its own Passage)
+					bool besidePassage = !river && NearPassage(Vector3.Lerp(a, b, at / length));
+					if (!(riverWalk && river) && !besidePassage && grounds.Reserve(MeetingGround.Crossing(Vector3.Lerp(a, b, at / length), b - a, reach, width)))
 					{
 						continue;
 					}
@@ -581,6 +584,27 @@ namespace Layout
 				}
 			}
 			return moved;
+		}
+
+		/// How near a culvert stretch's point with room for a Passage a way may cross the railway on the level (m): the face's width
+		/// and a walk's lead-in beyond (docs/intersections-kit.md, rule 1: walk 10 m before a Bank Face)
+		private const float PassageKeepOff = 30;
+
+		/// Whether a point lies near a Bank Face that has room for Passages
+		private static bool NearPassage(Vector3 point)
+		{
+			if (passages == null)
+			{
+				return false;
+			}
+			foreach ((Vector3 at, Vector3 _, float _) in passages)
+			{
+				if ((at - point).sqrMagnitude < PassageKeepOff * PassageKeepOff)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/// A walk's end moved along the walk (towards other) or away from it to the outer face of a Bank Face it stops beside

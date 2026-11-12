@@ -353,6 +353,40 @@ namespace Layout
 			}
 		}
 
+		/// The nearest point of a line's middle to a point
+		private static Vector3 ClosestOn(LineEdit line, Vector3 point)
+		{
+			Vector3 best = line.points[0];
+			float nearest = float.PositiveInfinity;
+			for (int s = 0; s + 1 < line.points.Length; s++)
+			{
+				Vector3 a = line.points[s], ab = line.points[s + 1] - a;
+				Vector3 on = a + ab * Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				float d = (on - point).sqrMagnitude;
+				if (d < nearest)
+				{
+					nearest = d;
+					best = on;
+				}
+			}
+			return best;
+		}
+
+		/// The bed of the river nearest a point (within 60 m; otherwise the given one)
+		private static float BedNearest(Vector3 point, IEnumerable<LineEdit> lines, float otherwise)
+		{
+			float bed = otherwise, nearest = 60;
+			foreach (LineEdit line in lines)
+			{
+				if (!line.railway && Nearest(line, point, out float d, out float _, out float _, out float height, out float _, out bool _, out float _) && d < nearest && !float.IsNaN(height))
+				{
+					nearest = d;
+					bed = height;
+				}
+			}
+			return bed;
+		}
+
 		/// Whether a point lies in a river's channel or on its banks, or this much further out, and that river's bed and width
 		/// there, and how far past its banks the point is (0 on them)
 		private static bool ChannelAt(Vector3 point, IEnumerable<LineEdit> lines, float band, out float bed, out float width, out float past)
@@ -661,7 +695,7 @@ namespace Layout
 			float nearestRailway = float.PositiveInfinity;
 			float railwayHeight = float.NaN;
 			bool? inChannel = null;
-			float channelBed = 0, channelWidth = 0, channelPast = 0;
+			float channelBed = 0, channelWidth = 0, channelPast = 0, crossingBed = float.NaN;
 			foreach (LineEdit line in lines)
 			{
 				if (!Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool _, out float full))
@@ -676,13 +710,21 @@ namespace Layout
 				if (line.railway && sides <= CulvertFace + 0.01f && full > sides)
 				{
 					inChannel ??= ChannelAt(point, lines, Heliopause.GeometryNodes.BankFace.WalkBand, out channelBed, out channelWidth, out channelPast);
-					if (!inChannel.Value || channelPast > 0 && (float.IsNaN(target) || !Heliopause.GeometryNodes.BankFace.CutsWalkBand(target - channelBed)))
+					// (the track's height over the stream's bed where the line crosses it, the same for every point of both faces, as
+					// LayoutEdges.BankFaceAt sizes the face by: each point's own bed, falling downstream, cut one face at the bed's edge
+					// and the other 18 m out at a 7 m bank)
+					if (inChannel.Value && float.IsNaN(crossingBed))
+					{
+						crossingBed = BedNearest(ClosestOn(line, point), lines, channelBed);
+					}
+					float over = target - crossingBed;
+					if (!inChannel.Value || channelPast > 0 && (float.IsNaN(target) || !Heliopause.GeometryNodes.BankFace.CutsWalkBand(over)))
 					{
 						sides = full;
 					}
 					else if (!float.IsNaN(target))
 					{
-						sides = Mathf.Min(full, Heliopause.GeometryNodes.BankFace.CutPast(channelWidth, target - channelBed, sideSlope, CulvertFace));
+						sides = Mathf.Min(full, Heliopause.GeometryNodes.BankFace.CutPast(channelWidth, over, sideSlope, CulvertFace));
 					}
 				}
 				if (d > half + sides || float.IsNaN(target) && float.IsNaN(ceiling))
