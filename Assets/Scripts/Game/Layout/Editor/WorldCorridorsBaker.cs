@@ -23,6 +23,9 @@ namespace Layout
 		/// A station within this of the land's mean under its plinth (m) stands on the ground and stays where it is
 		private const float OnTheLand = 3;
 
+		/// How far along its line either way a station's line is held level (m): its platform's straight and its turnouts
+		private const float LevelStretch = 110;
+
 		public static string PathFor(string body) => $"{WorldHeightsBaker.Folder}/{body} Corridors.bytes";
 
 		/// Shape and save; returns a line for the log
@@ -213,7 +216,18 @@ namespace Layout
 					}
 				}
 				float over = station >= 0 ? Mathf.Abs(level - sum / count) : 0;
-				return (wet, fall, over);
+				// A lake whose rim stands over the land within the station's level stretch holds the station up to it
+				// (RailAlignment.LeastAtEnd): a station there stands raised, so the rim counts as height off the land
+				float land = sum / count, rim = 0;
+				for (float u = -LevelStretch; u <= LevelStretch; u += sampleEvery * 2)
+				{
+					float lake = LakeAt(On(u, 0), out float _);
+					if (!float.IsNaN(lake))
+					{
+						rim = Mathf.Max(rim, lake - land);
+					}
+				}
+				return (wet, fall, over + rim);
 			}
 			// A station stays at its cell's seed unless its ground there is wet, would fall too far or stands more than
 			// OnTheLand off the land. Then it slides along its own line, then tries spots round the seed, within its cell: the

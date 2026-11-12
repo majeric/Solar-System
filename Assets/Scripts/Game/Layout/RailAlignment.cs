@@ -1408,6 +1408,9 @@ namespace Layout
 		/// and only a climb even that can't take moves a node further
 		public const float MostOffGround = 15;
 
+		/// How far a station's level stands from the land under its plinth (m) while its line can still climb steeper to it
+		private const float StationOnLand = 1;
+
 		/// The steepest a line climbs to clear a lake it can't bore past: past this the lake has to give way
 		private const float MostLakeGrade = 0.12f;
 
@@ -1424,6 +1427,7 @@ namespace Layout
 		{
 			Dictionary<Corridor, List<RiverCrossing>> rivers = RiverCrossings(corridors, bare, channelDepth);
 			float[] levels = new float[meetings.Count];
+			float[] alongLine = new float[meetings.Count];
 			for (int m = 0; m < meetings.Count; m++)
 			{
 				float sum = 0;
@@ -1439,7 +1443,17 @@ namespace Layout
 						count++;
 					}
 				}
-				levels[m] = sum / Mathf.Max(1, count);
+				levels[m] = alongLine[m] = sum / Mathf.Max(1, count);
+				// A station's level is the bare land's under its whole plinth, not the track's line through it (Majeric, 2026-11-12:
+				// "Level first, arches where not"): the line's own points ran down a stream's valley or over a lake's water
+				if (meetings[m].Station && bare != null)
+				{
+					float under = Footprint(meetings[m], ground, bare, out int samples);
+					if (samples > 0)
+					{
+						levels[m] = under;
+					}
+				}
 			}
 			List<(Corridor line, int a, int b, float aLevel, float bLevel)> stretches = new List<(Corridor, int, int, float, float)>();
 			foreach (Corridor line in corridors)
@@ -1470,6 +1484,7 @@ namespace Layout
 				least[a] = Mathf.Max(least[a], LeastAtEnd(line, floor, false, aLevel + curve / 2, line.startClear, levels[a], bare, boreFrom));
 				least[b] = Mathf.Max(least[b], LeastAtEnd(line, floor, true, bLevel + curve / 2, line.endClear, levels[b], bare, boreFrom));
 			}
+			float[] byLakes = (float[])least.Clone();
 			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
 			{
 				if (rivers.TryGetValue(line, out List<RiverCrossing> crossings))
@@ -1480,6 +1495,7 @@ namespace Layout
 				}
 			}
 			float[] grounds = (float[])levels.Clone();
+			float[] asked = (float[])least.Clone();
 			float[] highest = new float[meetings.Count];
 			float[] lowest = new float[meetings.Count];
 			for (int m = 0; m < meetings.Count; m++)
@@ -1525,11 +1541,17 @@ namespace Layout
 					// Each end moves only as far as a node may, then the stretch takes the climb; only a climb past a rack's limit
 					// moves a node further, a junction before a station, since track that can't be joined up is no track at all
 					int high = levels[a] > levels[b] ? a : b, low = high == a ? b : a;
-					float down = levels[high] - lowest[high], up = highest[low] - levels[low];
+					// A station keeps to its land (StationOnLand) while its line can still be made steeper, to MostSteepGrade; only
+					// then does it rise or sink, to MostOffGround, and stand raised (Majeric, 2026-11-12: "Level first, arches where not")
+					bool innerHigh = meetings[high].Station && line.grade < MostSteepGrade, innerLow = meetings[low].Station && line.grade < MostSteepGrade;
+					float floorHigh = innerHigh ? Mathf.Max(lowest[high], grounds[high] - StationOnLand) : lowest[high];
+					float roofLow = innerLow ? Mathf.Min(highest[low], Mathf.Max(grounds[low] + StationOnLand, lowest[low])) : highest[low];
+					float down = Mathf.Max(0, levels[high] - floorHigh), up = Mathf.Max(0, roofLow - levels[low]);
 					bool held = up < 0.01f || down < 0.01f;
-					if (held && line.grade < MostRackGrade)
+					float steepest = innerHigh && down < 0.01f || innerLow && up < 0.01f ? MostSteepGrade : MostRackGrade;
+					if (held && line.grade < steepest)
 					{
-						line.grade = Mathf.Min(MostRackGrade, apart / room);
+						line.grade = Mathf.Min(steepest, apart / room);
 						moved = Mathf.Max(moved, over);
 						continue;
 					}
@@ -1582,6 +1604,65 @@ namespace Layout
 					mark.level = levels[m];
 				}
 			}
+			LastStations.Clear();
+			for (int m = 0; m < meetings.Count; m++)
+			{
+				if (meetings[m].Station)
+				{
+					LastStations.Add(new StationLevel { At = meetings[m].At, AlongLine = alongLine[m], Land = grounds[m], Lakes = byLakes[m], Asked = asked[m], Level = levels[m] });
+				}
+			}
+		}
+
+		/// What the last alignment made of each station's level, for the dry run (MeetingsReport.DryRunStations): the old mean
+		/// along the line's points, the bare land's mean under the plinth, what the lakes' rims and the rivers' crossings asked
+		/// of it (negative infinity: nothing), and the level it was given
+		public struct StationLevel
+		{
+			public Vector3 At;
+			public float AlongLine, Land, Lakes, Asked, Level;
+		}
+
+		public static readonly List<StationLevel> LastStations = new List<StationLevel>();
+
+		/// A station's plinth, as StationSite stands it: a through station either side of its node, a terminus from its
+		/// buffer TerminusReach and as far again, StationSite.Half either side of the line
+		private const float PlinthAcross = 17;
+
+		/// The bare land's mean under a station's plinth, leaving out what lies in a lake or the sea (ground over bare); how
+		/// many points it was taken over
+		private static float Footprint(Meeting meeting, System.Func<Vector3, float> ground, System.Func<Vector3, float> bare, out int samples)
+		{
+			float sum = 0;
+			samples = 0;
+			float run = meeting.Ends.Count <= 1 ? 2 * StationSite.TerminusReach : StationSite.TerminusReach;
+			foreach (End end in meeting.Ends)
+			{
+				Vector3[] p = end.Line.points;
+				float gone = 0;
+				for (int k = 0; k < p.Length && gone <= run; k++)
+				{
+					int i = end.Last ? p.Length - 1 - k : k, j = end.Last ? Mathf.Max(i - 1, 0) : Mathf.Min(i + 1, p.Length - 1);
+					if (k > 0)
+					{
+						gone += Vector3.Distance(p[i], p[end.Last ? i + 1 : i - 1]);
+					}
+					Vector3 up = p[i].normalized;
+					Vector3 across = Vector3.Cross(up, Vector3.ProjectOnPlane(p[j] - p[i], up)).normalized;
+					foreach (float v in new[] { -PlinthAcross, 0, PlinthAcross })
+					{
+						Vector3 at = (p[i] + across * v).normalized * p[i].magnitude;
+						float land = bare(at);
+						if (ground != null && ground(at) > land + 0.1f)
+						{
+							continue;
+						}
+						sum += land;
+						samples++;
+					}
+				}
+			}
+			return samples > 0 ? sum / samples : 0;
 		}
 
 		/// The least height at each of a line's points, NaN where it runs by no lake; null where it runs by none at all: what
