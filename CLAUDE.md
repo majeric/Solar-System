@@ -120,7 +120,10 @@ Majeric often plays while agents work, and several agents may share the one edit
    folder and apply them once play has stopped. **Exception** (Majeric, 2026-10-07): if a game no agent started has
    had no input for 5 minutes, Majeric is doing something else: stop the play and carry on. `python tools/unity.py`
    does this for you (`playing` and every editor command check `InputIdle.Seconds`); agents' own sessions, started
-   with `unity.py play`, are never stopped this way.
+   with `unity.py play`, are never stopped this way. **Blocked by play? Ask at once** (Majeric, 2026-11-11: "If you are blocked by
+   the editor being in play mode.... ASK SOONER if you can use it"): as soon as work is waiting on the editor, the coordinating
+   session asks Majeric whether it may stop play and use it, saying what is waiting. A subagent doesn't wait either: it stages
+   its change as a patch, reports, and the coordinator applies it.
 2. **Take turns through the editor lock, not messages** (Majeric, 2026-09-30). `python tools/unity.py compile`,
    `gn-examples`, `tools/geonodes-tests.sh` and `tools/physics-tests.sh` hold `Temp/editor.lock` only while they
    run; anyone else waits in line automatically. For a sequence, wrap it once:

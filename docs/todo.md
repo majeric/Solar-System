@@ -1711,6 +1711,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     it. Look at how the stopped ends read: they are plain ends, with no end cap or turning place checked. Also gone:
     four river walks that ran 8 to 12 km straight through the planet (cells 7868, 3238, 3471, 11513). Before and after
     pictures: Snapshots/meetings-compare. Awaiting Majeric's look
+  - **test-accents-stone. No verges, stone bridges, the culvert in stone** [look] (Majeric, 2026-11-11): Applied
+    2026-11-11, code only, no bake: cells show it when they next build. F7 to 9581 and 7459: paths and river walks
+    have no green band along them and tiles no green patch, the ground running up to the paving; a street keeps its
+    stone kerb. Bridges at 9581, 7064 and 9682: spandrels, deck sides and parapets in the province's stone, not white.
+    A culvert (cells 1596, 8457): the province's stone, wing walls as upright stepped courses, a framed opening; its
+    headwall is still the bank's full height until the ground changes. Still green: the lane bridge tile's verge ramps
+    and bridges' own planted edges. Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2003,6 +2010,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     window and start again. F7 from a seat should park that craft on its pad. Watch for a craft that sinks through its
     pad or stays in the air while you are far away. Awaiting Majeric's look Majeric (2026-11-04): verified ('mark all
     the current look items as verified').
+  - **test-solarpunk-shuttle. The Solarpunk Shuttle, the third ship** [look] (Majeric, 2026-11-11): In the solar
+    system scene it stands 30 m to the main ship's left at the start. Climb the rear stair, open the iris (F), walk to
+    the seat, fly it (F), use the afterburner (Shift), land so the stair comes out, and look at the trim lights and
+    floodlights at night. Rough, by its builder's own account: the eye height and seat are estimated; the console
+    makes a raised floor box; the walls are straight inside the curved hull; the glass may vanish from inside; the
+    wing lift is tuned for the small shuttle; the door and stair move in steps. Its builder's menu is Tools >
+    Solarpunk Shuttle. Awaiting Majeric's look
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [blocked] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
@@ -2317,13 +2331,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (Snapshots/intersections/accents, bridges-stone; the river walks' in the session's scratch folder), to be applied
   when the editor is out of play.
 
-- *Humble Abode:* **Windows lit at night on the kit's buildings** [now] (Majeric, 2026-11-11): Majeric, 2026-11-11:
+- *Humble Abode:* **Windows lit at night on the kit's buildings** [look] (Majeric, 2026-11-11): Majeric, 2026-11-11:
   'visit the building models and add lighting back to the windows at night time.' Cause found by an agent: every kit
   building draws with the default structure material, whose night term was never fed (no sun direction or planet
   centre set on it), and the kit's meshes carry no window coding. Staged fix, unapplied and uncompiled (the editor was
   in play): a shared include for night and a per-window pattern from glass faces, a small script setting the night
   globals. To be reviewed, applied and compiled when play stops; then Majeric looks at night at cell 6776 (city 8) or
-  9581.
+  9581. Applied and compiled 2026-11-11 (c7d9fb70); both structure shaders free of errors. Look at night at cell 6776
+  (city 8) or 9581: a varied share of windows lit per building, warm, white or cool; pools and glass railings dark.
+  Rough: a glasshouse's walls light about 40 per cent like windows. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
