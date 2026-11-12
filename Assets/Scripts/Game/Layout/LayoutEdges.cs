@@ -1598,13 +1598,14 @@ namespace Layout
 					continue;
 				}
 				lastStep = $"cell {cell}, portal";
-				IEnumerator making = PortalTemplate(holder);
+				(string portalName, Dictionary<string, object> portalInputs) = PortalInputs(prepared.plan, portal);
+				IEnumerator making = PortalTemplate(holder, portalName, portalInputs);
 				while (making.MoveNext())
 				{
 					yield return making.Current;
 				}
 				part.Restart();
-				Portal(holder.transform, prepared.plan, portal, bodyRadius, bodyScale);
+				Portal(holder.transform, prepared.plan, portal, portalName, bodyRadius, bodyScale);
 				Spent(3);
 				yield return null;
 				part.Restart();
@@ -2721,30 +2722,42 @@ namespace Layout
 			}
 		}
 
-		/// The portal, evaluated once and copied: every portal is the same, the ground shaped to it
-		private IEnumerator PortalTemplate(GameObject holder)
+		/// A portal, evaluated once for each width and stone and copied, the ground shaped to it: one track's, or two lines'
+		/// side by side sharing it (WorldTunnels.Paired), in the province's stone
+		private IEnumerator PortalTemplate(GameObject holder, string name, Dictionary<string, object> inputs)
 		{
-			if (templates.ContainsKey("Rail Hill Portal"))
+			if (templates.ContainsKey(name))
 			{
 				yield break;
 			}
-			GraphJob job = GraphJob.Start(portalGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+			GraphJob job = GraphJob.Start(portalGraph, inputs, Matrix4x4.identity, realise: true);
 			while (!job.IsDone)
 			{
 				yield return FrameBudget.Wait;
 			}
 			if (!templateHolder)
 			{
-				MakeTemplate("Rail Hill Portal", null, holder.layer);
+				MakeTemplate(name, null, holder.layer);
 			}
 			GameObject template = null;
 			if (job.Result != null && job.Failure == null)
 			{
-				template = new GameObject("Rail Hill Portal") { layer = holder.layer };
+				template = new GameObject(name) { layer = holder.layer };
 				template.transform.SetParent(templateHolder, false);
 				GeometryOutput.From(job.Result).Build(template.transform, portalMaterials, colliders: true, layer: holder.layer);
 			}
-			templates["Rail Hill Portal"] = template;
+			templates[name] = template;
+		}
+
+		/// A portal's template's name and the graph's inputs for it: how far apart the tracks sharing it stand (to a tenth of a
+		/// metre, so near widths share a template), whether each has an opening of its own, and the province's stone
+		private static (string name, Dictionary<string, object> inputs) PortalInputs(CellPlan plan, CellPortal portal)
+		{
+			float apart = Mathf.Round(WorldTunnels.Apart(plan.PortalEdit(portal)) * 10) / 10;
+			bool twin = WorldTunnels.Twin(apart);
+			string province = ProvinceOf(plan);
+			string name = apart > 0 ? $"Rail Hill Portal {(twin ? "Twin" : "Double")} {apart:F1} {province}" : $"Rail Hill Portal {province}";
+			return (name, new Dictionary<string, object> { ["Apart"] = apart, ["Twin"] = twin, ["Stone"] = Heliopause.GeometryNodes.PathStyle.Stone(province) });
 		}
 
 		/// A turnout's graph (RailGraphs.TurnoutName): by the leg's radius and side
@@ -2792,17 +2805,18 @@ namespace Layout
 			HumbleAbode.Appear.On(go);
 		}
 
-		private void Portal(Transform holder, CellPlan plan, CellPortal portal, float bodyRadius, float bodyScale)
+		private void Portal(Transform holder, CellPlan plan, CellPortal portal, string name, float bodyRadius, float bodyScale)
 		{
-			if (!templates.TryGetValue("Rail Hill Portal", out GameObject template) || !template)
+			if (!templates.TryGetValue(name, out GameObject template) || !template)
 			{
 				return;
 			}
 			PadEdit edit = plan.PortalEdit(portal);
 			Vector3 up = edit.centre.normalized;
+			float apart = WorldTunnels.Apart(edit);
 			pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
 			GameObject go = pool.Get(template, holder);
-			go.name = "Tunnel Portal";
+			go.name = apart <= 0 ? "Tunnel Portal" : WorldTunnels.Twin(apart) ? "Twin Tunnel Portal" : "Double Tunnel Portal";
 			go.transform.localPosition = up * ((1 + portal.bed / bodyRadius) * bodyScale);
 			go.transform.localRotation = Quaternion.LookRotation(edit.forward, up);
 			HumbleAbode.Appear.On(go);

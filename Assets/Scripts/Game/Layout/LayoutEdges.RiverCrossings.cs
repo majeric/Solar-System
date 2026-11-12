@@ -1,91 +1,73 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using GeometryNodes;
+using Heliopause.GeometryNodes;
 using UnityEngine;
 
 namespace Layout
 {
 	/// Where a railway crosses a river in a cell, what carries one over the other (Majeric, 2026-11-04: "The train needs a
 	/// bridge... or the river needs some sort of diversion pipe or something"), found from the cell's own pieces of both. On a
-	/// bank over a stream, a culvert: a stone headwall at each face of the bank with the stream's opening in it framed by a
-	/// dressed surround, its barrel in shadow behind, an apron under the water and stepped wing walls returning along the
-	/// stream's channel (WorldGroundEdits stops the bank square there). Under a stream, in a cutting, a trough carrying the
-	/// stream over the line on an abutment at each side, the river's own water standing in it. A bridge is the line's viaduct
-	/// deck, drawn with the rest of the line; a bore needs nothing. Each is a few copies of a metre block stretched to size, as a
-	/// pier is, in the province's stone
+	/// bank over a stream, the kit's Bank Face (docs/intersections-kit.md, pieces 10 to 12; Majeric, 2026-11-11: "a clean culvert
+	/// thatt directs the river... and two pathway tunnels under the bridge"): a stone headwall at each toe of the bank with the
+	/// stream's segmental arch in it, a barrel between, an apron and short wing walls, the bank's turf running down over it to the
+	/// coping line (WorldGroundEdits cuts the bank to BankFace.CutPast). Under a stream, in a cutting, a trough carrying the stream
+	/// over the line on an abutment at each side, the river's own water standing in it, from stretched copies of a metre block. A
+	/// bridge is the line's viaduct deck, drawn with the rest of the line; a bore needs nothing
 	public partial class LayoutEdges
 	{
-		private GeometryGraph crossingBlock, crossingShade;
+		private GeometryGraph crossingBlock, bankFace;
 
-		/// How far over the river's bed the track must stand for a culvert under it (a low one, at the least), and under the
-		/// bed for a trough over it (m): what RailAlignment fits the line to, less a little
+		/// How far over the river's bed the track must stand for a Bank Face under it (a low arch, at the least), and under the bed
+		/// for a trough over it (m): what RailAlignment fits the line to, less a little
 		private const float CulvertOver = RailAlignment.LowCulvert - 0.2f, TroughUnder = 4;
 
-		/// A culvert's walls' thickness, their footing under the bed, how far its headwalls stand over the bank's top (a low
-		/// parapet at the line's side), and the stream's banks beside the opening (m)
-		private const float WallThick = 0.6f, Footing = 0.6f, CopingOver = 0.3f, CulvertBanks = 4;
+		/// The bank's slope as the ground edits make it (GroundEditSettings.SideSlope, 2 on Humble Abode): the Bank Face's
+		/// headwalls stand where the ground stops the bank, so the two must agree
+		private const float BankSlope = 2;
 
-		/// An opening's dressed surround: how wide its jambs and head are, and how far they stand proud of the wall (m)
-		private const float Surround = 0.35f, Proud = 0.12f;
+		/// Off until the ground cuts the bank over a Passage too and a river walk carries on through it (see the build's README):
+		/// till then a Passage would stand buried in the bank, so a Bank Face has the stream's arch alone
+		public static bool PassagesCut = false;
 
-		/// A wing wall's thickness, and the longest step of its falling top (m)
-		private const float WingThick = 0.5f, WingStep = 3;
+		/// How far from a crossing a river walk's end is taken as the walk wanting to pass under the line there (m): the walk stops
+		/// short of the railway's claim and its verge (WorldStreets.Asked), about 15 m from the line on a bank
+		private const float WalkReach = 30;
 
-		/// How much darker than the province's dressed stone a culvert's walls and its apron are, so the coping and the
-		/// opening's surround read as the dressed courses
-		private const float WallShade = 0.9f, FootingShade = 0.75f;
-
-		/// About how far over its bed a stream's channel meets the ground beside it (m): the channel's depth (GroundEditSettings)
-		private const float ChannelLip = 2;
-
-		/// How far the ground's mesh spreads the bank's square face into a ramp down to the channel (m): about a step of its
-		/// points. The headwall stands that far out, a slab behind its coping covering the ramp
-		private const float FaceRamp = 3;
+		/// How much darker than the province's stone a trough is
+		private const float WallShade = 0.9f;
 
 		/// A trough's walls' height over the bed and thickness, its floor's depth, and how far it rests on the ground past the
 		/// top of the cutting's faces (m)
 		private const float TroughWall = 1.7f, TroughSide = 0.3f, TroughFloor = 0.5f, TroughBearing = 2;
 
-		/// The smallest share of a crossing's skew counted, so a stream running nearly along the line doesn't stretch a
-		/// structure out of reach
+		/// The smallest share of a crossing's skew counted for a trough, so a stream running nearly along the line doesn't
+		/// stretch it out of reach
 		private const float LeastSkew = 0.35f;
 
-		/// The blocks a culvert is built of: its walls, its dressed courses (coping, the opening's surround, the wing walls'
-		/// caps), its apron, and the barrel's shadow
-		private struct CulvertLook
-		{
-			public GameObject wall, dressed, footing, shade;
-		}
-
-		/// An opening in a culvert's headwall: its middle along the face, its width and its height over the bed (m). The stream's
-		/// is the only one today; a path's tunnel through the bank beside it would be another in the same wall
-		private struct Opening
-		{
-			public float middle, width, tall;
-		}
+		/// The steepest skew a Bank Face is built to (degrees, the kit's 0 to 45): a stream crossing more steeply has its arch
+		/// turned to 45
+		private const float SteepestSkew = 45;
 
 		private void LoadCrossingGraphs()
 		{
 			crossingBlock = FeatureGraph("World/Rail/Rail Block");
-			crossingShade = FeatureGraph("World/Rail/Rail Block Dark");
+			bankFace = FeatureGraph("World/Rail/Rail Bank Face");
 		}
 
-		/// The blocks' templates, evaluated once
+		/// The block's template, evaluated once
 		private IEnumerator CrossingTemplates(GameObject holder)
 		{
-			foreach ((string name, GeometryGraph graph) in new[] { ("Rail Block", crossingBlock), ("Rail Block Dark", crossingShade) })
+			if (templates.ContainsKey("Rail Block") || !crossingBlock)
 			{
-				if (templates.ContainsKey(name) || !graph)
-				{
-					continue;
-				}
-				GraphJob job = GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
-				while (!job.IsDone)
-				{
-					yield return FrameBudget.Wait;
-				}
-				MakeTemplate(name, job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
+				yield break;
 			}
+			GraphJob job = GraphJob.Start(crossingBlock, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return FrameBudget.Wait;
+			}
+			MakeTemplate("Rail Block", job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
 		}
 
 		/// A copy of a block's template with its vertex colours set to a colour (keeping their alpha), made once per colour: the
@@ -127,10 +109,26 @@ namespace Layout
 			return made;
 		}
 
-		/// The culverts and troughs where a railway's piece meets a river's inside this cell
+		/// The materials of a Bank Face: its stone on the default, its lamps' glass, a Passage's floor in the paths' material
+		private static Material[] BankFaceSlots
+		{
+			get
+			{
+				if (bankFaceSlots == null)
+				{
+					bankFaceSlots = (Material[])BridgeSlots.Clone();
+					bankFaceSlots[4] = RailMaterial("Rail Lamp");
+				}
+				return bankFaceSlots;
+			}
+		}
+
+		private static Material[] bankFaceSlots;
+
+		/// The Bank Faces and troughs where a railway's piece meets a river's inside this cell
 		private IEnumerator RiverCrossings(GameObject holder, CellPlan plan, float bodyRadius, float bodyScale)
 		{
-			int culverts = 0, troughs = 0;
+			int faces = 0, troughs = 0;
 			Transform group = null;
 			foreach (CellPiece rail in plan.pieces)
 			{
@@ -159,19 +157,12 @@ namespace Layout
 							}
 							float track = Mathf.Lerp(rail.track[a], rail.track[a + 1], s);
 							float bed = Mathf.Lerp(river.editHeight[b], river.editHeight[b + 1], u);
-							bool culvert = track - bed >= CulvertOver;
-							if (!culvert && track > bed - TroughUnder || culvert && (float.IsNaN(rail.editHeight[a]) || float.IsNaN(rail.editHeight[a + 1])))
+							// (the kit's 1a: from 6 m a viaduct, whose stretch has no bed and is skipped above; under it a Bank Face down to
+							// RailAlignment's least; under the bed a trough)
+							bool bank = track - bed >= CulvertOver;
+							if (!bank && track > bed - TroughUnder || bank && (float.IsNaN(rail.editHeight[a]) || float.IsNaN(rail.editHeight[a + 1])))
 							{
 								continue;
-							}
-							IEnumerator making = CrossingTemplates(holder);
-							while (making.MoveNext())
-							{
-								yield return making.Current;
-							}
-							if (!templates.TryGetValue("Rail Block", out GameObject block) || !block || !templates.TryGetValue("Rail Block Dark", out GameObject shade) || !shade)
-							{
-								yield break;
 							}
 							if (!group)
 							{
@@ -187,22 +178,35 @@ namespace Layout
 							Vector3 flow = Vector3.ProjectOnPlane(Point(river.points[b + 1], bed) - Point(river.points[b], bed), up).normalized;
 							float width = Mathf.Lerp(river.widths[b], river.widths[b + 1], u);
 							float half = Mathf.Lerp(rail.editHalf[a], rail.editHalf[a + 1], s);
-							Transform made = new GameObject(culvert ? $"Culvert {++culverts}" : $"Trough {++troughs}") { layer = holder.layer }.transform;
-							made.SetParent(group, false);
 							// (in the province's stone, as its river bridges' abutments and its streets' kerbs are, not the viaduct's white)
-							Color stone = Heliopause.GeometryNodes.PathStyle.Stone(ProvinceOf(plan));
-							CulvertLook look = new CulvertLook
+							string province = ProvinceOf(plan);
+							Color stone = PathStyle.Stone(province);
+							if (bank)
 							{
-								wall = Tinted(block, stone * WallShade), dressed = Tinted(block, stone), footing = Tinted(block, stone * FootingShade), shade = shade,
-							};
-							if (culvert)
-							{
-								Culvert(made, look, centre, up, along, flow, width, half, track + CopingOver - bed);
+								if (!bankFace)
+								{
+									continue;
+								}
+								float bedHere = bed;
+								IEnumerator building = BankFaceAt(group, plan, at, local => Point(local, bedHere), centre, up, along, flow, width, half, track - bed, stone, province, ++faces);
+								while (building.MoveNext())
+								{
+									yield return building.Current;
+								}
+								continue;
 							}
-							else
+							IEnumerator making = CrossingTemplates(holder);
+							while (making.MoveNext())
 							{
-								Trough(made, look.wall, centre, up, along, flow, width, half, bed - track);
+								yield return making.Current;
 							}
+							if (!templates.TryGetValue("Rail Block", out GameObject block) || !block)
+							{
+								continue;
+							}
+							Transform made = new GameObject($"Trough {++troughs}") { layer = holder.layer }.transform;
+							made.SetParent(group, false);
+							Trough(made, Tinted(block, stone * WallShade), centre, up, along, flow, width, half, bed - track);
 							HumbleAbode.Appear.On(made.gameObject);
 							Spent(3);
 							yield return null;
@@ -212,85 +216,106 @@ namespace Layout
 			}
 		}
 
-		/// A culvert's two faces, each where the stream meets the bank's face beside the line (a bed's half width out and the
-		/// face's reach), turned to face out along the line's side: `height` is the bank's top over the bed. The headwall must
-		/// be the bank's whole height, as the ground stops the bank square over the channel (WorldGroundEdits.Culverts); it is
-		/// one plain stone wall with the opening framed in it, a coping along its top, and wing walls stepping down beside the
-		/// stream rather than leaning slabs
-		private void Culvert(Transform made, CulvertLook look, Vector3 centre, Vector3 up, Vector3 along, Vector3 flow, float width, float half, float height)
+		/// A Bank Face where the line on its bank crosses a stream (`over` the track over the stream's bed): the frame stands on the
+		/// bed under the line's middle, x along the line and z across it, the stream sheared through at its skew. The headwalls'
+		/// inner faces stand where the ground stops the bank (BankFace.CutPast, as WorldGroundEdits cuts it); the face reaches over
+		/// the stream's channel and banks, which the ground cuts square. A riverside walk ending near the crossing on a bank asks
+		/// for a Passage there by the kit's 1b, built once the ground and the walk are ready for it (PassagesCut)
+		private IEnumerator BankFaceAt(Transform group, CellPlan plan, Vector2 at, System.Func<Vector2, Vector3> onBed, Vector3 centre, Vector3 up, Vector3 along, Vector3 flow, float width, float half,
+			float over, Color stone, string province, int number)
 		{
 			Vector3 side = Vector3.Cross(up, along);
-			float skew = Vector3.Dot(flow, side);
-			skew = Mathf.Abs(skew) < LeastSkew ? (skew < 0 ? -LeastSkew : LeastSkew) : skew;
-			// (out past the ramp the ground's mesh makes of the bank's square face, so the opening stands clear of it)
-			float face = half + WorldGroundEdits.CulvertFace + FaceRamp;
-			// (a stream crossing at a slant meets the face over a longer stretch of it)
-			float opening = Mathf.Clamp((width + 0.6f) / Mathf.Abs(skew), 1.8f, 8), tall = Mathf.Clamp(height - 1.2f, 1.4f, 2.6f);
-			float reach = (width / 2 + CulvertBanks) / Mathf.Abs(skew) + 1;
-			Opening[] openings = { new Opening { middle = 0, width = opening, tall = tall } };
-			foreach (int s in new[] { -1, 1 })
+			Quaternion rotation = Quaternion.LookRotation(side, up);
+			Vector3 right = rotation * Vector3.right;
+			// (the stream's way through, turned to run out along +z; its skew off square to the line, up to the kit's steepest)
+			if (Vector3.Dot(flow, side) < 0)
 			{
-				// Where the stream reaches this face, and a frame there: x along the face, y up from the bed, z out from the bank
-				Vector3 mouth = centre + flow * (s * face / skew);
-				Matrix4x4 frame = Matrix4x4.TRS(mouth, Quaternion.LookRotation(side * s, up), Vector3.one);
-				string which = s < 0 ? "Near" : "Far";
-				Headwall(made, look, frame, reach, height, openings, which);
-				Block(made, look.wall, frame, new Vector3(-reach, height - CopingOver - 0.4f, -FaceRamp - 1), new Vector3(2 * reach, 0.4f, FaceRamp + 1 - WallThick), $"{which} Top Slab");
-				Block(made, look.dressed, frame, new Vector3(-reach - 0.15f, height, -WallThick - 0.15f), new Vector3(2 * reach + 0.3f, 0.25f, WallThick + 0.3f), $"{which} Coping");
-				Block(made, look.shade, frame, new Vector3(-opening / 2, -0.3f, -WallThick - 1), new Vector3(opening, tall + 0.3f, 1), $"{which} Barrel");
-				Block(made, look.footing, frame, new Vector3(-opening / 2 - Surround, -0.45f, 0), new Vector3(opening + 2 * Surround, 0.4f, 1.5f), $"{which} Apron");
-				// The wing walls run out from the headwall's ends along the edges of the stream's channel and banks, where the
-				// bank stops (WorldGroundEdits.Edited), both turned with the stream, their tops stepping down with the bank's 1 in 2
-				// to the ground at the channel's lip: upright courses, as a masonry wing wall is
-				Vector3 outward = flow * (Vector3.Dot(flow, side * s) >= 0 ? 1 : -1);
-				float yaw = Mathf.Clamp(Vector3.SignedAngle(side * s, outward, up), -60, 60);
-				float drop = Mathf.Max(0.3f, height - ChannelLip);
-				float length = Mathf.Clamp(2 * drop / Mathf.Cos(yaw * Mathf.Deg2Rad), 1.5f, 14);
-				int steps = Mathf.Clamp(Mathf.CeilToInt(length / WingStep), 1, 5);
-				float step = length / steps;
-				foreach (int end in new[] { -1, 1 })
+				flow = -flow;
+			}
+			float skew = Mathf.Clamp(Mathf.Atan2(Vector3.Dot(flow, right), Vector3.Dot(flow, side)) * Mathf.Rad2Deg, -SteepestSkew, SteepestSkew);
+			// (square across the stream in the frame, towards the face's +x: a walk's side and its distance from the water)
+			Vector3 across = right * Mathf.Cos(skew * Mathf.Deg2Rad) - side * Mathf.Sin(skew * Mathf.Deg2Rad);
+			bool town = plan.settlement >= 0;
+			float span = BankFace.Span(width, town);
+			float coping = BankFace.CopingLine(width, over);
+			float inner = half + BankFace.CutPast(width, over, BankSlope, WorldGroundEdits.CulvertFace);
+			// (the ground cuts the bank over the channel and its banks: the river's margin, as the claims and ground edits have it)
+			float reach = width / 2 + RiverMargin(plan);
+			Dictionary<string, object> inputs = new Dictionary<string, object>
+			{
+				["Span"] = span, ["Springing"] = BankFace.StreamSpringing(over, BankFace.Span(width, false)), ["Inner"] = inner, ["Left End"] = reach, ["Right End"] = reach,
+				["Skew"] = skew, ["Least Coping"] = coping, ["Stone"] = stone, ["Surface"] = StripColour("River walk", province), ["Lamps"] = town, ["Colliders"] = true,
+			};
+			string passages = Passages(plan, at, end => Vector3.Dot(onBed(end) - centre, across), over, inputs);
+			string label = $"Bank Face {number}{(over < BankFace.StandardOver ? ", Low Arch" : "")}{passages}";
+			GraphJob job = GraphJob.Start(bankFace, inputs, Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (job.Result == null || job.Failure != null || !group)
+			{
+				yield break;
+			}
+			GameObject go = new GameObject(label) { layer = group.gameObject.layer };
+			go.transform.SetParent(group, false);
+			// (the frame is in the planet's space, the cell holder's own, as its group stands at its origin)
+			go.transform.localPosition = centre;
+			go.transform.localRotation = rotation;
+			GeometryOutput.From(job.Result).Build(go.transform, BankFaceSlots, colliders: true, layer: go.layer);
+			HumbleAbode.Appear.On(go);
+			Spent(3);
+		}
+
+		/// The river's margin either side of its water that the ground edits cut as its banks (ClaimSettings.RiverBank), from the
+		/// plan's river piece
+		private static float RiverMargin(CellPlan plan)
+		{
+			foreach (CellPiece piece in plan.pieces)
+			{
+				if (piece.kind == ClaimKind.River)
 				{
-					Matrix4x4 wing = frame * Matrix4x4.TRS(new Vector3(end * reach, 0, 0), Quaternion.Euler(0, yaw, 0), Vector3.one);
-					float inner = end < 0 ? 0 : -WingThick;
-					string named = $"{which} Wing Wall, {(end < 0 ? "Left" : "Right")}";
-					for (int i = 0; i < steps; i++)
+					return piece.margin;
+				}
+			}
+			return 4;
+		}
+
+		/// The Passages a crossing asks for (docs/intersections-kit.md, 1b): on each bank, a river walk of the cell's plan ending
+		/// within WalkReach of the crossing, with the line high enough over the walk's ground for one; across gives a point's distance
+		/// from the water, square to it, signed by the face's side. Sets the Bank Face's inputs when PassagesCut, and says in the
+		/// label what was asked
+		private static string Passages(CellPlan plan, Vector2 at, System.Func<Vector2, float> across, float over, Dictionary<string, object> inputs)
+		{
+			string asked = "";
+			foreach (CellPath path in plan.paths)
+			{
+				if (path.kind != PathKind.RiverWalk)
+				{
+					continue;
+				}
+				foreach (Vector2 end in new[] { path.a, path.b })
+				{
+					if ((end - at).sqrMagnitude > WalkReach * WalkReach)
 					{
-						float top = height - drop * i / steps;
-						Block(made, look.wall, wing, new Vector3(inner, -Footing, i * step), new Vector3(WingThick, top + Footing, step), $"{named}, Course {i + 1}");
-						Block(made, look.dressed, wing, new Vector3(inner - 0.08f, top, i * step), new Vector3(WingThick + 0.16f, 0.2f, step), $"{named}, Cap {i + 1}");
+						continue;
+					}
+					float offset = across(end);
+					string name = offset < 0 ? "Left" : "Right";
+					if (asked.Contains(name) || !BankFace.Passage(over - BankFace.Lip, out float floor, out float headroom))
+					{
+						continue;
+					}
+					asked += $", {name} Passage{(floor < 0 ? " (walk lowered)" : "")}{(PassagesCut ? "" : " asked")}";
+					if (PassagesCut)
+					{
+						inputs[$"{name} Passage"] = Mathf.Abs(offset);
+						inputs[$"{name} Floor"] = BankFace.Lip + floor;
+						inputs[$"{name} Headroom"] = headroom;
 					}
 				}
 			}
-		}
-
-		/// A headwall across a face from -reach to reach, from its footing to the bank's top, with its openings left in it, each
-		/// framed by jambs and a head of dressed stone standing a little proud. Openings are in order along the face
-		private void Headwall(Transform made, CulvertLook look, Matrix4x4 frame, float reach, float height, Opening[] openings, string which)
-		{
-			float from = -reach;
-			for (int k = 0; k <= openings.Length; k++)
-			{
-				float to = k < openings.Length ? openings[k].middle - openings[k].width / 2 - Surround : reach;
-				if (to - from > 0.01f)
-				{
-					Block(made, look.wall, frame, new Vector3(from, -Footing, -WallThick), new Vector3(to - from, height + Footing, WallThick), $"{which} Headwall {k + 1}");
-				}
-				if (k == openings.Length)
-				{
-					break;
-				}
-				Opening o = openings[k];
-				float left = o.middle - o.width / 2, right = o.middle + o.width / 2;
-				float head = o.tall + Surround;
-				if (height - head > 0.01f)
-				{
-					Block(made, look.wall, frame, new Vector3(left - Surround, head, -WallThick), new Vector3(o.width + 2 * Surround, height - head, WallThick), $"{which} Headwall over Opening {k + 1}");
-				}
-				Block(made, look.dressed, frame, new Vector3(left - Surround, -Footing, -WallThick), new Vector3(Surround, o.tall + Footing, WallThick + Proud), $"{which} Opening {k + 1}, Left Jamb");
-				Block(made, look.dressed, frame, new Vector3(right, -Footing, -WallThick), new Vector3(Surround, o.tall + Footing, WallThick + Proud), $"{which} Opening {k + 1}, Right Jamb");
-				Block(made, look.dressed, frame, new Vector3(left - Surround, o.tall, -WallThick), new Vector3(o.width + 2 * Surround, Mathf.Min(Surround, height - o.tall), WallThick + Proud), $"{which} Opening {k + 1}, Head");
-				from = right + Surround;
-			}
+			return asked;
 		}
 
 		/// A trough carrying the stream over the cutting, along the stream, from one side of the cutting to the other at the

@@ -46,6 +46,7 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new TowerPartNode());
 			m.Add(() => new TerracePartNode());
 			m.Add(() => new BridgeNode());
+			m.Add(() => new BankFaceNode());
 
 			m.Add(() => new LandUseNode());
 

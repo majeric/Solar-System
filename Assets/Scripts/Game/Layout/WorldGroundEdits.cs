@@ -174,6 +174,8 @@ namespace Layout
 			}
 			List<PadEdit> pads = new List<PadEdit>();
 			List<int> mouths = new List<int>();
+			// (each line's portals, paired once every line has given its own: WorldTunnels.Paired)
+			List<TunnelPortal> portals = new List<TunnelPortal>();
 			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
 			for (int k = 0; k < lines.Length; k++)
 			{
@@ -250,7 +252,7 @@ namespace Layout
 							line.right[inside] = line.right[outside];
 							line.left[inside] = line.left[outside];
 						}
-						pads.Add(WorldTunnels.Edit(portal));
+						portals.Add(portal);
 					}
 				}
 				else
@@ -273,6 +275,7 @@ namespace Layout
 				lines[k] = line;
 			}
 
+			pads.AddRange(WorldTunnels.Paired(portals).ConvertAll(WorldTunnels.Edit));
 			foreach (int mouth in mouths)
 			{
 				ShortMouth(lines, corridors, mouth);
@@ -350,13 +353,17 @@ namespace Layout
 			}
 		}
 
-		/// Whether a point lies in a river's channel or on its banks
-		private static bool InChannel(Vector3 point, IEnumerable<LineEdit> lines)
+		/// Whether a point lies in a river's channel or on its banks, and that river's bed and width there
+		private static bool ChannelAt(Vector3 point, IEnumerable<LineEdit> lines, out float bed, out float width)
 		{
+			bed = 0;
+			width = 0;
 			foreach (LineEdit line in lines)
 			{
-				if (!line.railway && Nearest(line, point, out float d, out float half, out float sides, out float _, out float _, out bool _, out float _) && d <= half + sides)
+				if (!line.railway && Nearest(line, point, out float d, out float half, out float sides, out float height, out float _, out bool _, out float _) && d <= half + sides)
 				{
+					bed = height;
+					width = 2 * half;
 					return true;
 				}
 			}
@@ -651,17 +658,28 @@ namespace Layout
 			float nearestRailway = float.PositiveInfinity;
 			float railwayHeight = float.NaN;
 			bool? inChannel = null;
+			float channelBed = 0, channelWidth = 0;
 			foreach (LineEdit line in lines)
 			{
 				if (!Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool _, out float full))
 				{
 					continue;
 				}
-				// Along a culvert's stretch the bank stops at its headwalls only in the stream's channel and banks
+				// Along a culvert's stretch, in the stream's channel and banks, the bank keeps its own slope down to the Bank Face's
+				// coping line and stops square under it, at the headwalls' inner faces, so the stone face is only as tall as its arches
+				// need and the bank's turf runs down over it (docs/intersections-kit.md, piece 10; LayoutEdges.BankFaceAt stands the
+				// headwalls there by the same rule); elsewhere on the stretch the bank reaches as far as it would
 				if (line.railway && sides <= CulvertFace + 0.01f && full > sides)
 				{
-					inChannel ??= InChannel(point, lines);
-					sides = inChannel.Value ? sides : full;
+					inChannel ??= ChannelAt(point, lines, out channelBed, out channelWidth);
+					if (!inChannel.Value)
+					{
+						sides = full;
+					}
+					else if (!float.IsNaN(target))
+					{
+						sides = Mathf.Min(full, Heliopause.GeometryNodes.BankFace.CutPast(channelWidth, target - channelBed, sideSlope, CulvertFace));
+					}
 				}
 				if (d > half + sides || float.IsNaN(target) && float.IsNaN(ceiling))
 				{

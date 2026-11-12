@@ -1,0 +1,431 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Rail Bank Face
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 670, y: 187}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: World/Bank Face
+    position: {x: 290, y: 0}
+    label: The Bank Face
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Span
+    toNode: 3
+    toPort: Span
+  - fromNode: 1
+    fromPort: Springing
+    toNode: 3
+    toPort: Springing
+  - fromNode: 1
+    fromPort: Inner
+    toNode: 3
+    toPort: Inner
+  - fromNode: 1
+    fromPort: Left End
+    toNode: 3
+    toPort: Left End
+  - fromNode: 1
+    fromPort: Right End
+    toNode: 3
+    toPort: Right End
+  - fromNode: 1
+    fromPort: Skew
+    toNode: 3
+    toPort: Skew
+  - fromNode: 1
+    fromPort: Least Coping
+    toNode: 3
+    toPort: Least Coping
+  - fromNode: 1
+    fromPort: Left Passage
+    toNode: 3
+    toPort: Left Passage
+  - fromNode: 1
+    fromPort: Left Floor
+    toNode: 3
+    toPort: Left Floor
+  - fromNode: 1
+    fromPort: Left Headroom
+    toNode: 3
+    toPort: Left Headroom
+  - fromNode: 1
+    fromPort: Right Passage
+    toNode: 3
+    toPort: Right Passage
+  - fromNode: 1
+    fromPort: Right Floor
+    toNode: 3
+    toPort: Right Floor
+  - fromNode: 1
+    fromPort: Right Headroom
+    toNode: 3
+    toPort: Right Headroom
+  - fromNode: 1
+    fromPort: Passage Width
+    toNode: 3
+    toPort: Passage Width
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 3
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Surface
+    toNode: 3
+    toPort: Surface
+  - fromNode: 1
+    fromPort: Lamps
+    toNode: 3
+    toPort: Lamps
+  - fromNode: 1
+    fromPort: Colliders
+    toNode: 3
+    toPort: Colliders
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Span
+    kind: 0
+    defaultValue:
+      port: Span
+      kind: 0
+      x: 4.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: 'The stream''s arch, square to it: its width and a 0.6 m ledge each
+      side in the country, its width in a town (m)'
+    bodyInterface: {fileID: 0}
+  - name: Springing
+    kind: 0
+    defaultValue:
+      port: Springing
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.3
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: 'The stream arch''s springing over the bed: the stream''s ground, or
+      the water and 0.3 for the Low Arch (m)'
+    bodyInterface: {fileID: 0}
+  - name: Inner
+    kind: 0
+    defaultValue:
+      port: Inner
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: 'From the line''s middle to each headwall''s inner face, square to the
+      line: where the ground stops the bank (m)'
+    bodyInterface: {fileID: 0}
+  - name: Left End
+    kind: 0
+    defaultValue:
+      port: Left End
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: The face's end on the left of the stream from its middle, square to
+      it (m)
+    bodyInterface: {fileID: 0}
+  - name: Right End
+    kind: 0
+    defaultValue:
+      port: Right End
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: The face's end on the right (m)
+    bodyInterface: {fileID: 0}
+  - name: Skew
+    kind: 0
+    defaultValue:
+      port: Skew
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -45
+    max: 45
+    hasRange: 1
+    live: 0
+    tooltip: The stream's angle off square to the line (degrees, the kit's 0, 15,
+      30, 45)
+    bodyInterface: {fileID: 0}
+  - name: Least Coping
+    kind: 0
+    defaultValue:
+      port: Least Coping
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 12
+    hasRange: 1
+    live: 0
+    tooltip: 'The ground''s coping line over the bed (BankFace.CopingLine): the face''s
+      top is this or the tallest crown''s (m)'
+    bodyInterface: {fileID: 0}
+  - name: Left Passage
+    kind: 0
+    defaultValue:
+      port: Left Passage
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 30
+    hasRange: 1
+    live: 0
+    tooltip: 'A Passage left of the stream: its middle from the stream''s, square
+      to it; 0 none (m)'
+    bodyInterface: {fileID: 0}
+  - name: Left Floor
+    kind: 0
+    defaultValue:
+      port: Left Floor
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -1
+    max: 8
+    hasRange: 1
+    live: 0
+    tooltip: Its floor over the stream's bed (m)
+    bodyInterface: {fileID: 0}
+  - name: Left Headroom
+    kind: 0
+    defaultValue:
+      port: Left Headroom
+      kind: 0
+      x: 2.7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1.8
+    max: 5
+    hasRange: 1
+    live: 0
+    tooltip: Its headroom at the crown (m)
+    bodyInterface: {fileID: 0}
+  - name: Right Passage
+    kind: 0
+    defaultValue:
+      port: Right Passage
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 30
+    hasRange: 1
+    live: 0
+    tooltip: A Passage right of the stream; 0 none (m)
+    bodyInterface: {fileID: 0}
+  - name: Right Floor
+    kind: 0
+    defaultValue:
+      port: Right Floor
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -1
+    max: 8
+    hasRange: 1
+    live: 0
+    tooltip: Its floor over the stream's bed (m)
+    bodyInterface: {fileID: 0}
+  - name: Right Headroom
+    kind: 0
+    defaultValue:
+      port: Right Headroom
+      kind: 0
+      x: 2.7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1.8
+    max: 5
+    hasRange: 1
+    live: 0
+    tooltip: Its headroom at the crown (m)
+    bodyInterface: {fileID: 0}
+  - name: Passage Width
+    kind: 0
+    defaultValue:
+      port: Passage Width
+      kind: 0
+      x: 3.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1.5
+    max: 8
+    hasRange: 1
+    live: 0
+    tooltip: 'A Passage''s clear width: the walk and 0.5 m each side (m)'
+    bodyInterface: {fileID: 0}
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The province's stone (PathStyle.Stone)
+    bodyInterface: {fileID: 0}
+  - name: Surface
+    kind: 4
+    defaultValue:
+      port: Surface
+      kind: 4
+      x: 0.62
+      y: 0.55
+      z: 0.42
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'A Passage''s floor: the walk''s surface (PathStyle)'
+    bodyInterface: {fileID: 0}
+  - name: Lamps
+    kind: 2
+    defaultValue:
+      port: Lamps
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Wall lamps in the Passages (always in a town)
+    bodyInterface: {fileID: 0}
+  - name: Colliders
+    kind: 2
+    defaultValue:
+      port: Colliders
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Boxes to walk on and against
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
+  notes: 
+  formatVersion: 1
