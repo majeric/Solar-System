@@ -1935,6 +1935,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     lane, street, path, tile or in a river, piers that moved still under the deck, and no span that looks too long.
     Known left: cells 7884, 8028, 8439, 12934, 13167, where a viaduct runs along a lane. About 3 minutes. Awaiting
     Majeric's look.
+  - **test-railway-asks. Turnouts clear of rivers, and snapshot YJFY's place** [look] (Majeric, 2026-11-11): Baked
+    2026-11-11 (from the railway step on). F7 to cell 10335, where snapshot YJFY was taken: the two lines used to part
+    44 m before the stream and cross it 5.7 m apart on a culvert each; now one line crosses the stream and the lines
+    part beyond it, to the west. Look for one culvert, not two, and ride the train through if you can: the turnout has
+    moved, so the junction's curve is new. The other turnouts that moved are in cells 3877, 4021, 7064, 7082, 7208,
+    7459, 8080, 8224 and 10191. 184 cells' railway changed a little in all (heights are refitted). Two tunnel mouths
+    moved back from turnouts. Lanes now stop short at 4 more crossings (cells 3060, 4849, 7124, 12790 among those
+    changed). Plan pictures, old and new: Snapshots/meetings-compare/railway. Awaiting Majeric's look
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -2407,7 +2415,12 @@ The home planet: the wild, the towns, the space elevator.
   ground in CellPackBaker.Crossings. Dry runs: turnouts on a river crossing 3 to 0; 116 portals to 114; cell plans on
   the baked railway 38 stacked places to 33. The full effect needs the bake from curves and crossings. Left, from the
   three surveys (docs/world-plan.md table): bores end to end and at troughs, the builder's culverts not read from the
-  plan, lanes' own step, tiles.
+  plan, lanes' own step, tiles. Railway batch baked 2026-11-11, 1.9 minutes from clearing the old lanes and edits (the
+  bake must run with the solar system's scene open: the first try, in the workshop's scene, stopped at the claims with
+  the corridors already written, and was put back from the back-up in
+  Snapshots/layout-backups/before-railway-asks-2026-11-11). The count on the baked plan: 20 stacked places (84 at the
+  start, 38 after the town ways). YJFY's cells are off the list. Layout checksums saved as
+  after-railway-asks-2026-11-11; the plan checksum's baseline still not retaken.
 
 ### Fair Weather
 
@@ -3262,6 +3275,11 @@ The editor tools, the test suites, the to-do window, tidying.
   with the scene saved with another body on the stand, nothing installs them when Humble Abode is picked in play. Not
   fixed blind: switching them off stops their coroutines for good, and taking them down and installing again needs
   their installers opened up (they are private) and their static state checked.
+- **A layout bake in the wrong scene stops half-way and leaves the files mixed** [bug] (Claude's suggestion,
+  2026-11-11): Found 2026-11-11: WorldLayoutBakeAll run with the Planet Workshop's scene open wrote the new corridors,
+  deleted the lanes and ground edits, then stopped at the claims (ReservedSpots: Humble Abode has no shape to bake
+  from), leaving a mix of old and new files that the game would have read. Put back from a back-up by hand. The bake
+  should check it can find the body's shape before its first step writes anything.
 
 ### Performance
 

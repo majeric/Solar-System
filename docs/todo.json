@@ -2974,6 +2974,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-05",
               "body": "In play on Humble Abode, F7 to cell 1795 (a pier moved 5 m along the line off a lane), 2028 (a pier left out over a lane's junction, a longer span there), 1740 or 3673, and look under the viaducts from the lane. Look for no pier standing on a lane, street, path, tile or in a river, piers that moved still under the deck, and no span that looks too long. Known left: cells 7884, 8028, 8439, 12934, 13167, where a viaduct runs along a lane. About 3 minutes. Awaiting Majeric's look."
+            },
+            {
+              "id": "test-railway-asks",
+              "title": "Turnouts clear of rivers, and snapshot YJFY's place",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "Baked 2026-11-11 (from the railway step on). F7 to cell 10335, where snapshot YJFY was taken: the two lines used to part 44 m before the stream and cross it 5.7 m apart on a culvert each; now one line crosses the stream and the lines part beyond it, to the west. Look for one culvert, not two, and ride the train through if you can: the turnout has moved, so the junction's curve is new. The other turnouts that moved are in cells 3877, 4021, 7064, 7082, 7208, 7459, 8080, 8224 and 10191. 184 cells' railway changed a little in all (heights are refitted). Two tunnel mouths moved back from turnouts. Lanes now stop short at 4 more crossings (cells 3060, 4849, 7124, 12790 among those changed). Plan pictures, old and new: Snapshots/meetings-compare/railway. Awaiting Majeric's look"
             }
           ]
         },
@@ -3924,6 +3932,10 @@
             {
               "date": "2026-11-11",
               "text": "Second railway batch, 2026-11-11 (code only): a bore stays off its line's turnouts and a portal's room beyond them (WorldTunnels.TurnoutRoom; needed once turnouts can move, or one could stand in a bore); a portal claims 34 m, the ground it takes, not the wall's 20 m; a lane's crossing asks for its ground in CellPackBaker.Crossings. Dry runs: turnouts on a river crossing 3 to 0; 116 portals to 114; cell plans on the baked railway 38 stacked places to 33. The full effect needs the bake from curves and crossings. Left, from the three surveys (docs/world-plan.md table): bores end to end and at troughs, the builder's culverts not read from the plan, lanes' own step, tiles."
+            },
+            {
+              "date": "2026-11-11",
+              "text": "Railway batch baked 2026-11-11, 1.9 minutes from clearing the old lanes and edits (the bake must run with the solar system's scene open: the first try, in the workshop's scene, stopped at the claims with the corridors already written, and was put back from the back-up in Snapshots/layout-backups/before-railway-asks-2026-11-11). The count on the baked plan: 20 stacked places (84 at the start, 38 after the town ways). YJFY's cells are off the list. Layout checksums saved as after-railway-asks-2026-11-11; the plan checksum's baseline still not retaken."
             }
           ]
         }
@@ -5282,6 +5294,15 @@
           "requestedBy": "Claude",
           "date": "2026-11-11",
           "body": "Found 2026-11-11 in the survey of the railway's river crossings: LayoutEdges.RiverCrossings builds a culvert's headwall as tall as the track stands over the stream's bed, with no ceiling (only the opening is clamped, 1.4 to 2.6 m). 7 culverts are over 6 m tall, the tallest 11.8 m, for a design of about 3.5 m. A real embankment that high keeps a low headwall at the opening and its own slope above. The plan side has no ceiling either (RailAlignment.Typed)."
+        },
+        {
+          "id": "bug-partial-bake-wrong-scene",
+          "title": "A layout bake in the wrong scene stops half-way and leaves the files mixed",
+          "status": "bug",
+          "project": "tools",
+          "requestedBy": "Claude",
+          "date": "2026-11-11",
+          "body": "Found 2026-11-11: WorldLayoutBakeAll run with the Planet Workshop's scene open wrote the new corridors, deleted the lanes and ground edits, then stopped at the claims (ReservedSpots: Humble Abode has no shape to bake from), leaving a mix of old and new files that the game would have read. Put back from a back-up by hand. The bake should check it can find the body's shape before its first step writes anything."
         }
       ]
     },
