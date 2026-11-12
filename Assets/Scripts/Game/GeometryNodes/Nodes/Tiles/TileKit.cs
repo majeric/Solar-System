@@ -169,8 +169,73 @@ namespace Heliopause.GeometryNodes
 		/// The planter on its own, and a world tile's graph: a tile without its ground, what stands on the world's own
 		public const string WorldSuffix = " World";
 
+		/// The ends of ways (docs/intersections-kit.md, 1g and pieces 28 and 29): the Turning Head 20's gated and River variants beside
+		/// the plain head (DeadEnd), for lanes and streets, and the Walk Landing 12, plain, at the water and at a view, for paths
+		public static readonly TileDefinition TurningHeadGated = DeadEndTile("Tile Turning Head Gated", 20, Socket.Lane);
+		public static readonly TileDefinition TurningHeadRiver = DeadEndTile("Tile Turning Head River", 20, Socket.Lane);
+		public static readonly TileDefinition WalkLanding = DeadEndTile("Tile Walk Landing 12", 12, Socket.ParkPath);
+		public static readonly TileDefinition WalkLandingRiver = DeadEndTile("Tile Walk Landing 12 River", 12, Socket.ParkPath);
+		public static readonly TileDefinition WalkLandingView = DeadEndTile("Tile Walk Landing 12 View", 12, Socket.ParkPath);
+
 		/// (the order is saved in the cell plans: add at the end)
-		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd, Wye20, Crossroads20, Crossroads40, Ford };
+		public static readonly TileDefinition[] All =
+		{
+			Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd, Wye20, Crossroads20, Crossroads40, Ford, TurningHeadGated, TurningHeadRiver, WalkLanding, WalkLandingRiver,
+			WalkLandingView,
+		};
+
+		/// The ends' variants, first that applies (docs/intersections-kit.md, 1g): by the water, at a fall of ground, beside a farmed
+		/// cell, anything else
+		public enum EndVariant
+		{
+			Plain = 0,
+			Gated = 1,
+			River = 2,
+			View = 3,
+		}
+
+		/// The Walk Landing's paving reaches this far from its middle (m): 1 m short of its octagon, the ground's own running up to it,
+		/// and a short neck at the path's width out to the socket. A turning head's wall stands HeadWall from its middle (its outer face)
+		public const float LandingPaved = 5, HeadWall = 9.4f;
+
+		/// A landing's wall stands on the ground just outside its paving (its outer face here), so the paving is the same in every variant
+		public const float LandingWall = LandingPaved + EndWallThick;
+
+		/// The stone walls of the ends (m): thick, a River edge's height (a 1.1 m timber rail over it), a View's parapet
+		public const float EndWallThick = 0.4f, RiverWall = 0.5f, RailTop = 1.1f, Parapet = 0.9f;
+
+		/// A gated head's field gate: how far from the middle it stands (the head's 5.5 m and a lane's verge, and a little), and its width
+		public const float GateReach = 7.2f, GateWidth = 3.6f;
+
+		/// Whether a way of a kind ends in a Walk Landing (a path) rather than a turning head (a lane, a street)
+		public static bool Walked(SocketKind kind) => kind != SocketKind.Lane && kind != SocketKind.Street && kind != SocketKind.Railway && kind != SocketKind.River;
+
+		/// The end a way takes
+		public static TileDefinition EndTile(bool walked, EndVariant variant)
+		{
+			if (walked)
+			{
+				return variant == EndVariant.River ? WalkLandingRiver : variant == EndVariant.View ? WalkLandingView : WalkLanding;
+			}
+			return variant == EndVariant.River ? TurningHeadRiver : variant == EndVariant.Gated ? TurningHeadGated : DeadEnd;
+		}
+
+		/// Whether a tile is a way's end, and which variant
+		public static bool IsEnd(TileDefinition tile) => tile == DeadEnd || tile == TurningHeadGated || tile == TurningHeadRiver || IsLanding(tile);
+
+		public static bool IsLanding(TileDefinition tile) => tile == WalkLanding || tile == WalkLandingRiver || tile == WalkLandingView;
+
+		public static EndVariant VariantOf(TileDefinition tile) => tile == TurningHeadGated ? EndVariant.Gated
+			: tile == TurningHeadRiver || tile == WalkLandingRiver ? EndVariant.River
+			: tile == WalkLandingView ? EndVariant.View
+			: EndVariant.Plain;
+
+		/// The side an end turns to, read from its arms (packed as a lane there: Socket.PackArms): 2 or 6, or -1 for neither. A gated
+		/// head's gate stands on it (2 when neither is given), into the field; a River end's wall runs round from side 0 to it, on the
+		/// water's side (round the far sides 7, 0 and 1 when neither: the water ahead)
+		public static int SideOf(int arms) => (arms >> 8 & 0xF) != 0 ? 2 : (arms >> 24 & 0xF) != 0 ? 6 : -1;
+
+		public static int GateSide(int arms) => SideOf(arms) == 6 ? 6 : 2;
 
 		/// Ways meeting on the sides given: a T's through way along sides 2 and 6 and its branch out of side 4, unless others are given.
 		/// Lanes, until the arms a tile is laid with say otherwise (Socket.PackArms)
@@ -205,11 +270,15 @@ namespace Heliopause.GeometryNodes
 		public static bool IsJunction(TileDefinition tile) => tile == Junction20 || tile == Junction40 || tile == Wye20 || tile == Crossroads20 || tile == Crossroads40;
 
 		/// Where a way stops: its one socket on side 4, and a tidy round head
-		private static TileDefinition DeadEndTile()
+		private static TileDefinition DeadEndTile() => DeadEndTile("Tile Dead End", 20, Socket.Lane);
+
+		/// An end of a size: its one socket on side 4, the way's own when it is laid (its arms say which: Socket.PackArms), the given one
+		/// in the yard
+		private static TileDefinition DeadEndTile(string name, float size, Socket socket)
 		{
 			Socket[] sockets = new Socket[TileShape.Sides];
-			sockets[4] = Socket.Lane;
-			return new TileDefinition("Tile Dead End", 20, sockets, null, Ground, "Tile Dead End Plate", Planter);
+			sockets[4] = socket;
+			return new TileDefinition(name, size, sockets, null, Ground, size < 20 ? "Tile Landing Plate" : "Tile Dead End Plate", Planter);
 		}
 
 		/// A lane along sides 0 and 4 over what runs along sides 2 and 6
@@ -253,6 +322,9 @@ namespace Heliopause.GeometryNodes
 		public static readonly Placed[] YardTiles =
 		{
 			new Placed(Junction20, -120, 0), new Placed(LaneBridge, -40, 90), new Placed(LevelCrossing, 40, 90), new Placed(Junction40, 110, 0), new Placed(DeadEnd, -120, 180, -40),
+			// (the ends' variants, clear of the lane, the river and the track: the heads to the south, the landings to the north)
+			new Placed(TurningHeadGated, -85, 180, -40), new Placed(TurningHeadRiver, -5, 180, -40), new Placed(WalkLanding, -120, 0, 40), new Placed(WalkLandingRiver, -95, 0, 40),
+			new Placed(WalkLandingView, -70, 0, 40),
 		};
 
 		/// A stretch of the yard that joins sockets: the sockets it starts and ends at, either end may be the table's edge

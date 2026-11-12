@@ -1,1852 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-3139673603869102808
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Track Floor
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1720, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 0, y: 100}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 10
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 380, y: 1}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 40
-      y: -3.7
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 760, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1140, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Cube
-    position: {x: 0, y: 189}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Geometry/Transform
-    position: {x: 380, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 40
-      y: -3.4
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 10
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Geometry/Box Collider
-    position: {x: 760, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Yard Channel Floor
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Geometry/Delete Geometry
-    position: {x: 1140, y: 144}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Geometry/Join Geometry
-    position: {x: 1430, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Mesh
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 1
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 2
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 12
-  notes: 
-  formatVersion: 1
---- !u!114 &-1788856018672896173
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: River Floor
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1720, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 0, y: 100}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 16
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 380, y: 1}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -40
-      y: -5.5
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 760, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1140, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Cube
-    position: {x: 0, y: 189}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Geometry/Transform
-    position: {x: 380, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -40
-      y: -5.2
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 16
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Geometry/Box Collider
-    position: {x: 760, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Yard Channel Floor
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Geometry/Delete Geometry
-    position: {x: 1140, y: 144}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Geometry/Join Geometry
-    position: {x: 1430, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Mesh
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 1
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 11
-    toPort: Geometry 2
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 12
-  notes: 
-  formatVersion: 1
---- !u!114 &-1142917038687890857
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: East Slab
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1720, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 0, y: 100}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 105
-      y: 0.3
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 380, y: 1}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 97.5
-      y: -0.155
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 760, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.46
-      y: 0.64
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1140, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Cube
-    position: {x: 0, y: 190}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 105
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Geometry/Transform
-    position: {x: 380, y: 157}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 97.5
-      y: -3.305
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Mesh/Set Color
-    position: {x: 760, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Mesh/Set Material
-    position: {x: 1140, y: 144}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Mesh/Cube
-    position: {x: 0, y: 345}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Geometry/Transform
-    position: {x: 380, y: 312}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 97.5
-      y: -2.96
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 105
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Geometry/Box Collider
-    position: {x: 760, y: 312}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Yard Ground
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Geometry/Delete Geometry
-    position: {x: 1140, y: 276}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 15
-    type: Geometry/Join Geometry
-    position: {x: 1430, y: 1}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Mesh
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 11
-    fromPort: Mesh
-    toNode: 12
-    toPort: Geometry
-  - fromNode: 12
-    fromPort: Geometry
-    toNode: 13
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 1
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 2
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 3
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 16
-  notes: 
-  formatVersion: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Tile Yard
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 88}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1340, y: 88}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 380, y: 76}
-    label: Table
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 8094721482770393286}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 380, y: 188}
-    label: Lanes
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 482555056897664038}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 380, y: 542}
-    label: River
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 9087155770577327784}
-    debugView: 0
-  - id: 6
-    type: Group/Node Group
-    position: {x: 380, y: 896}
-    label: Track
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 5138174667213171638}
-    debugView: 0
-  - id: 7
-    type: Tile/Yard Spots
-    position: {x: 0, y: 365}
-    label: Tile T Junction 20 spots
-    settings:
-    - name: Tile
-      value: Tile T Junction 20
-    defaults: []
-    debugView: 0
-  - id: 8
-    type: Group/Node Group
-    position: {x: 0, y: 477}
-    label: Tile T Junction 20
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 9a295db8bd5f1f14c91e7b23cdf50cfc, type: 2}
-    debugView: 0
-  - id: 9
-    type: Point/Instance on Points
-    position: {x: 380, y: 300}
-    label: Tile T Junction 20
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Tile/Yard Spots
-    position: {x: 0, y: 719}
-    label: Tile T Junction 40 spots
-    settings:
-    - name: Tile
-      value: Tile T Junction 40
-    defaults: []
-    debugView: 0
-  - id: 11
-    type: Group/Node Group
-    position: {x: 0, y: 831}
-    label: Tile T Junction 40
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 0dcba78fdb670494381fb573e5876e81, type: 2}
-    debugView: 0
-  - id: 12
-    type: Point/Instance on Points
-    position: {x: 380, y: 654}
-    label: Tile T Junction 40
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Tile/Yard Spots
-    position: {x: 0, y: 1073}
-    label: Tile Lane Bridge spots
-    settings:
-    - name: Tile
-      value: Tile Lane Bridge
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Group/Node Group
-    position: {x: 0, y: 1185}
-    label: Tile Lane Bridge
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: b52852a3e9bae874bb7ce2b1eaf5f1c3, type: 2}
-    debugView: 0
-  - id: 15
-    type: Point/Instance on Points
-    position: {x: 380, y: 1008}
-    label: Tile Lane Bridge
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 16
-    type: Tile/Yard Spots
-    position: {x: 0, y: 1315}
-    label: Tile Level Crossing spots
-    settings:
-    - name: Tile
-      value: Tile Level Crossing
-    defaults: []
-    debugView: 0
-  - id: 17
-    type: Group/Node Group
-    position: {x: 0, y: 1427}
-    label: Tile Level Crossing
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 9963810a4e545cc47b54a773958ab3f0, type: 2}
-    debugView: 0
-  - id: 18
-    type: Point/Instance on Points
-    position: {x: 380, y: 1250}
-    label: Tile Level Crossing
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 19
-    type: Tile/Yard Spots
-    position: {x: 0, y: 1557}
-    label: Tile Dead End spots
-    settings:
-    - name: Tile
-      value: Tile Dead End
-    defaults: []
-    debugView: 0
-  - id: 20
-    type: Group/Node Group
-    position: {x: 0, y: 1669}
-    label: Tile Dead End
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 4ded6b17a6cfb7748ba0bb9eab5ad7dd, type: 2}
-    debugView: 0
-  - id: 21
-    type: Point/Instance on Points
-    position: {x: 380, y: 1492}
-    label: Tile Dead End
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 22
-    type: Tile/Yard Spots
-    position: {x: 0, y: 1869}
-    label: Tile Y Junction 20 spots
-    settings:
-    - name: Tile
-      value: Tile Y Junction 20
-    defaults: []
-    debugView: 0
-  - id: 23
-    type: Group/Node Group
-    position: {x: 0, y: 1981}
-    label: Tile Y Junction 20
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: b773d3e56fd60f942b63041af29612f8, type: 2}
-    debugView: 0
-  - id: 24
-    type: Point/Instance on Points
-    position: {x: 380, y: 1734}
-    label: Tile Y Junction 20
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 25
-    type: Tile/Yard Spots
-    position: {x: 0, y: 2181}
-    label: Tile Crossroads 20 spots
-    settings:
-    - name: Tile
-      value: Tile Crossroads 20
-    defaults: []
-    debugView: 0
-  - id: 26
-    type: Group/Node Group
-    position: {x: 0, y: 2293}
-    label: Tile Crossroads 20
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 2c8ae2887cabc554d9596b17b11befed, type: 2}
-    debugView: 0
-  - id: 27
-    type: Point/Instance on Points
-    position: {x: 380, y: 1976}
-    label: Tile Crossroads 20
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 28
-    type: Tile/Yard Spots
-    position: {x: 0, y: 2493}
-    label: Tile Crossroads 40 spots
-    settings:
-    - name: Tile
-      value: Tile Crossroads 40
-    defaults: []
-    debugView: 0
-  - id: 29
-    type: Group/Node Group
-    position: {x: 0, y: 2605}
-    label: Tile Crossroads 40
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: e377911ab7ca6014cb6afa8622a3791d, type: 2}
-    debugView: 0
-  - id: 30
-    type: Point/Instance on Points
-    position: {x: 380, y: 2218}
-    label: Tile Crossroads 40
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 31
-    type: Tile/Yard Spots
-    position: {x: 0, y: 2805}
-    label: Tile Ford spots
-    settings:
-    - name: Tile
-      value: Tile Ford
-    defaults: []
-    debugView: 0
-  - id: 32
-    type: Group/Node Group
-    position: {x: 0, y: 2917}
-    label: Tile Ford
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 580898fdafd3cb540a2f29886069f628, type: 2}
-    debugView: 0
-  - id: 33
-    type: Point/Instance on Points
-    position: {x: 380, y: 2460}
-    label: Tile Ford
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 34
-    type: Geometry/Join Geometry
-    position: {x: 760, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 35
-    type: Geometry/Join Geometry
-    position: {x: 760, y: 264}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 36
-    type: Geometry/Join Geometry
-    position: {x: 1050, y: 66}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 7
-    fromPort: Points
-    toNode: 9
-    toPort: Points
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Instance
-  - fromNode: 10
-    fromPort: Points
-    toNode: 12
-    toPort: Points
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 12
-    toPort: Instance
-  - fromNode: 13
-    fromPort: Points
-    toNode: 15
-    toPort: Points
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Instance
-  - fromNode: 16
-    fromPort: Points
-    toNode: 18
-    toPort: Points
-  - fromNode: 17
-    fromPort: Geometry
-    toNode: 18
-    toPort: Instance
-  - fromNode: 19
-    fromPort: Points
-    toNode: 21
-    toPort: Points
-  - fromNode: 20
-    fromPort: Geometry
-    toNode: 21
-    toPort: Instance
-  - fromNode: 22
-    fromPort: Points
-    toNode: 24
-    toPort: Points
-  - fromNode: 23
-    fromPort: Geometry
-    toNode: 24
-    toPort: Instance
-  - fromNode: 25
-    fromPort: Points
-    toNode: 27
-    toPort: Points
-  - fromNode: 26
-    fromPort: Geometry
-    toNode: 27
-    toPort: Instance
-  - fromNode: 28
-    fromPort: Points
-    toNode: 30
-    toPort: Points
-  - fromNode: 29
-    fromPort: Geometry
-    toNode: 30
-    toPort: Instance
-  - fromNode: 31
-    fromPort: Points
-    toNode: 33
-    toPort: Points
-  - fromNode: 32
-    fromPort: Geometry
-    toNode: 33
-    toPort: Instance
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 34
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 34
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 34
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 34
-    toPort: Geometry 4
-  - fromNode: 9
-    fromPort: Instances
-    toNode: 34
-    toPort: Geometry 5
-  - fromNode: 12
-    fromPort: Instances
-    toNode: 34
-    toPort: Geometry 6
-  - fromNode: 15
-    fromPort: Instances
-    toNode: 34
-    toPort: Geometry 7
-  - fromNode: 18
-    fromPort: Instances
-    toNode: 34
-    toPort: Geometry 8
-  - fromNode: 21
-    fromPort: Instances
-    toNode: 35
-    toPort: Geometry 1
-  - fromNode: 24
-    fromPort: Instances
-    toNode: 35
-    toPort: Geometry 2
-  - fromNode: 27
-    fromPort: Instances
-    toNode: 35
-    toPort: Geometry 3
-  - fromNode: 30
-    fromPort: Instances
-    toNode: 35
-    toPort: Geometry 4
-  - fromNode: 33
-    fromPort: Instances
-    toNode: 35
-    toPort: Geometry 5
-  - fromNode: 34
-    fromPort: Geometry
-    toNode: 36
-    toPort: Geometry 1
-  - fromNode: 35
-    fromPort: Geometry
-    toNode: 36
-    toPort: Geometry 2
-  - fromNode: 36
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 37
-  notes: 
-  formatVersion: 1
---- !u!114 &482555056897664038
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Lanes
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 580, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 0}
-    label: Lane strips
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 3fe17e9021a80a744ab7f0acae408034, type: 2}
-    - port: Socket
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Tile/Yard Runs
-    position: {x: 0, y: 111}
-    label: Lanes
-    settings:
-    - name: Runs
-      value: Lanes
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 3
-    toPort: Curve
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 5
-  notes: 
-  formatVersion: 1
---- !u!114 &522741878341695671
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: West Slab
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1720, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 0, y: 100}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 102
-      y: 0.3
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 380, y: 1}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -99
-      y: -0.155
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 760, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.46
-      y: 0.64
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1140, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Cube
-    position: {x: 0, y: 190}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 102
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Geometry/Transform
-    position: {x: 380, y: 157}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -99
-      y: -3.305
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Mesh/Set Color
-    position: {x: 760, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Mesh/Set Material
-    position: {x: 1140, y: 144}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Mesh/Cube
-    position: {x: 0, y: 345}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Geometry/Transform
-    position: {x: 380, y: 312}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -99
-      y: -2.96
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 102
-      y: 6
-      z: 120
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Geometry/Box Collider
-    position: {x: 760, y: 312}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Yard Ground
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Geometry/Delete Geometry
-    position: {x: 1140, y: 276}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 15
-    type: Geometry/Join Geometry
-    position: {x: 1430, y: 1}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Mesh
-    toNode: 8
-    toPort: Geometry
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 10
-    toPort: Geometry
-  - fromNode: 11
-    fromPort: Mesh
-    toNode: 12
-    toPort: Geometry
-  - fromNode: 12
-    fromPort: Geometry
-    toNode: 13
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 1
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 2
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry 3
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 16
-  notes: 
-  formatVersion: 1
---- !u!114 &5138174667213171638
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Track
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 56}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 870, y: 56}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 0}
-    label: Track bed
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: b589145cb1d872947b1d2700209061e3, type: 2}
-    - port: Socket
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Tile/Yard Runs
-    position: {x: 0, y: 122}
-    label: Track Bed
-    settings:
-    - name: Runs
-      value: Track Bed
-    defaults: []
-    debugView: 0
-  - id: 5
-    type: Tile/Yard Runs
-    position: {x: 0, y: 255}
-    label: Track
-    settings:
-    - name: Runs
-      value: Track
-    defaults: []
-    debugView: 0
-  - id: 6
-    type: Group/Node Group
-    position: {x: 290, y: 200}
-    label: Track
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 11400000, guid: 6b32ce250d2d84b4897316fbd3229928, type: 2}
-    - port: Segment Length
-      kind: 0
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Mast Spacing
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Wire Height
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 3
-    toPort: Curve
-  - fromNode: 5
-    fromPort: Curve
-    toNode: 6
-    toPort: Curve
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry 1
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry 2
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs: []
-  outputs: []
-  nextId: 8
-  notes: 
-  formatVersion: 1
---- !u!114 &5635381565014817186
+--- !u!114 &-7891843059440200682
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2168,7 +322,329 @@ MonoBehaviour:
   nextId: 16
   notes: 
   formatVersion: 1
---- !u!114 &8094721482770393286
+--- !u!114 &-6583792696815027912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: East Slab
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 105
+      y: 0.3
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 1}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 97.5
+      y: -0.155
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 760, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.46
+      y: 0.64
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1140, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Cube
+    position: {x: 0, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 105
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 380, y: 157}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 97.5
+      y: -3.305
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Mesh/Set Color
+    position: {x: 760, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Material
+    position: {x: 1140, y: 144}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Mesh/Cube
+    position: {x: 0, y: 345}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Geometry/Transform
+    position: {x: 380, y: 312}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 97.5
+      y: -2.96
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 105
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Geometry/Box Collider
+    position: {x: 760, y: 312}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Yard Ground
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Geometry/Delete Geometry
+    position: {x: 1140, y: 276}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 3
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 16
+  notes: 
+  formatVersion: 1
+--- !u!114 &-6448730022220681331
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2208,7 +684,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 522741878341695671}
+      obj: {fileID: -2927761195496863711}
     debugView: 0
   - id: 4
     type: Group/Node Group
@@ -2223,7 +699,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 5635381565014817186}
+      obj: {fileID: -7891843059440200682}
     debugView: 0
   - id: 5
     type: Group/Node Group
@@ -2238,7 +714,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -1142917038687890857}
+      obj: {fileID: -6583792696815027912}
     debugView: 0
   - id: 6
     type: Group/Node Group
@@ -2253,7 +729,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -1788856018672896173}
+      obj: {fileID: 5628107291891756017}
     debugView: 0
   - id: 7
     type: Group/Node Group
@@ -2268,7 +744,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -3139673603869102808}
+      obj: {fileID: 975002075430193563}
     debugView: 0
   - id: 8
     type: Geometry/Join Geometry
@@ -2307,7 +783,1527 @@ MonoBehaviour:
   nextId: 9
   notes: 
   formatVersion: 1
---- !u!114 &9087155770577327784
+--- !u!114 &-3460892450573488329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Lanes
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Lane strips
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 3fe17e9021a80a744ab7f0acae408034, type: 2}
+    - port: Socket
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Tile/Yard Runs
+    position: {x: 0, y: 111}
+    label: Lanes
+    settings:
+    - name: Runs
+      value: Lanes
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 5
+  notes: 
+  formatVersion: 1
+--- !u!114 &-2927761195496863711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: West Slab
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 102
+      y: 0.3
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 1}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -99
+      y: -0.155
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 760, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.46
+      y: 0.64
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1140, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Cube
+    position: {x: 0, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 102
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 380, y: 157}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -99
+      y: -3.305
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Mesh/Set Color
+    position: {x: 760, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Material
+    position: {x: 1140, y: 144}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Mesh/Cube
+    position: {x: 0, y: 345}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Geometry/Transform
+    position: {x: 380, y: 312}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -99
+      y: -2.96
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 102
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Geometry/Box Collider
+    position: {x: 760, y: 312}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Yard Ground
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Geometry/Delete Geometry
+    position: {x: 1140, y: 276}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 3
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 16
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tile Yard
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 88}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1340, y: 88}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 380, y: 76}
+    label: Table
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -6448730022220681331}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 380, y: 188}
+    label: Lanes
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -3460892450573488329}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 380, y: 542}
+    label: River
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 3997487558134070843}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 380, y: 896}
+    label: Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 416027709564896401}
+    debugView: 0
+  - id: 7
+    type: Tile/Yard Spots
+    position: {x: 0, y: 365}
+    label: Tile T Junction 20 spots
+    settings:
+    - name: Tile
+      value: Tile T Junction 20
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Group/Node Group
+    position: {x: 0, y: 477}
+    label: Tile T Junction 20
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 9a295db8bd5f1f14c91e7b23cdf50cfc, type: 2}
+    debugView: 0
+  - id: 9
+    type: Point/Instance on Points
+    position: {x: 380, y: 300}
+    label: Tile T Junction 20
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Tile/Yard Spots
+    position: {x: 0, y: 719}
+    label: Tile T Junction 40 spots
+    settings:
+    - name: Tile
+      value: Tile T Junction 40
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Group/Node Group
+    position: {x: 0, y: 831}
+    label: Tile T Junction 40
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 0dcba78fdb670494381fb573e5876e81, type: 2}
+    debugView: 0
+  - id: 12
+    type: Point/Instance on Points
+    position: {x: 380, y: 654}
+    label: Tile T Junction 40
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Tile/Yard Spots
+    position: {x: 0, y: 1073}
+    label: Tile Lane Bridge spots
+    settings:
+    - name: Tile
+      value: Tile Lane Bridge
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Group/Node Group
+    position: {x: 0, y: 1185}
+    label: Tile Lane Bridge
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b52852a3e9bae874bb7ce2b1eaf5f1c3, type: 2}
+    debugView: 0
+  - id: 15
+    type: Point/Instance on Points
+    position: {x: 380, y: 1008}
+    label: Tile Lane Bridge
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Tile/Yard Spots
+    position: {x: 0, y: 1315}
+    label: Tile Level Crossing spots
+    settings:
+    - name: Tile
+      value: Tile Level Crossing
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Group/Node Group
+    position: {x: 0, y: 1427}
+    label: Tile Level Crossing
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 9963810a4e545cc47b54a773958ab3f0, type: 2}
+    debugView: 0
+  - id: 18
+    type: Point/Instance on Points
+    position: {x: 380, y: 1250}
+    label: Tile Level Crossing
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 19
+    type: Tile/Yard Spots
+    position: {x: 0, y: 1557}
+    label: Tile Dead End spots
+    settings:
+    - name: Tile
+      value: Tile Dead End
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Group/Node Group
+    position: {x: 0, y: 1669}
+    label: Tile Dead End
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 4ded6b17a6cfb7748ba0bb9eab5ad7dd, type: 2}
+    debugView: 0
+  - id: 21
+    type: Point/Instance on Points
+    position: {x: 380, y: 1492}
+    label: Tile Dead End
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 22
+    type: Tile/Yard Spots
+    position: {x: 0, y: 1869}
+    label: Tile Y Junction 20 spots
+    settings:
+    - name: Tile
+      value: Tile Y Junction 20
+    defaults: []
+    debugView: 0
+  - id: 23
+    type: Group/Node Group
+    position: {x: 0, y: 1981}
+    label: Tile Y Junction 20
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b773d3e56fd60f942b63041af29612f8, type: 2}
+    debugView: 0
+  - id: 24
+    type: Point/Instance on Points
+    position: {x: 380, y: 1734}
+    label: Tile Y Junction 20
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 25
+    type: Tile/Yard Spots
+    position: {x: 0, y: 2181}
+    label: Tile Crossroads 20 spots
+    settings:
+    - name: Tile
+      value: Tile Crossroads 20
+    defaults: []
+    debugView: 0
+  - id: 26
+    type: Group/Node Group
+    position: {x: 0, y: 2293}
+    label: Tile Crossroads 20
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 2c8ae2887cabc554d9596b17b11befed, type: 2}
+    debugView: 0
+  - id: 27
+    type: Point/Instance on Points
+    position: {x: 380, y: 1976}
+    label: Tile Crossroads 20
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 28
+    type: Tile/Yard Spots
+    position: {x: 0, y: 2493}
+    label: Tile Crossroads 40 spots
+    settings:
+    - name: Tile
+      value: Tile Crossroads 40
+    defaults: []
+    debugView: 0
+  - id: 29
+    type: Group/Node Group
+    position: {x: 0, y: 2605}
+    label: Tile Crossroads 40
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: e377911ab7ca6014cb6afa8622a3791d, type: 2}
+    debugView: 0
+  - id: 30
+    type: Point/Instance on Points
+    position: {x: 380, y: 2218}
+    label: Tile Crossroads 40
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 31
+    type: Tile/Yard Spots
+    position: {x: 0, y: 2805}
+    label: Tile Ford spots
+    settings:
+    - name: Tile
+      value: Tile Ford
+    defaults: []
+    debugView: 0
+  - id: 32
+    type: Group/Node Group
+    position: {x: 0, y: 2917}
+    label: Tile Ford
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 580898fdafd3cb540a2f29886069f628, type: 2}
+    debugView: 0
+  - id: 33
+    type: Point/Instance on Points
+    position: {x: 380, y: 2460}
+    label: Tile Ford
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 34
+    type: Tile/Yard Spots
+    position: {x: 0, y: 3051}
+    label: Tile Turning Head Gated spots
+    settings:
+    - name: Tile
+      value: Tile Turning Head Gated
+    defaults: []
+    debugView: 0
+  - id: 35
+    type: Group/Node Group
+    position: {x: 0, y: 3163}
+    label: Tile Turning Head Gated
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: faa2a1c7630448f4eb7f1db07fba6b39, type: 2}
+    debugView: 0
+  - id: 36
+    type: Point/Instance on Points
+    position: {x: 380, y: 2702}
+    label: Tile Turning Head Gated
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 37
+    type: Tile/Yard Spots
+    position: {x: 0, y: 3385}
+    label: Tile Turning Head River spots
+    settings:
+    - name: Tile
+      value: Tile Turning Head River
+    defaults: []
+    debugView: 0
+  - id: 38
+    type: Group/Node Group
+    position: {x: 0, y: 3497}
+    label: Tile Turning Head River
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: c5f11979689971b4faca0715033e0f45, type: 2}
+    debugView: 0
+  - id: 39
+    type: Point/Instance on Points
+    position: {x: 380, y: 2944}
+    label: Tile Turning Head River
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 40
+    type: Tile/Yard Spots
+    position: {x: 0, y: 3719}
+    label: Tile Walk Landing 12 spots
+    settings:
+    - name: Tile
+      value: Tile Walk Landing 12
+    defaults: []
+    debugView: 0
+  - id: 41
+    type: Group/Node Group
+    position: {x: 0, y: 3831}
+    label: Tile Walk Landing 12
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 3d22ee8a3fc3d3041b9f3f590844b0d5, type: 2}
+    debugView: 0
+  - id: 42
+    type: Point/Instance on Points
+    position: {x: 380, y: 3186}
+    label: Tile Walk Landing 12
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 43
+    type: Tile/Yard Spots
+    position: {x: 0, y: 4053}
+    label: Tile Walk Landing 12 River spots
+    settings:
+    - name: Tile
+      value: Tile Walk Landing 12 River
+    defaults: []
+    debugView: 0
+  - id: 44
+    type: Group/Node Group
+    position: {x: 0, y: 4165}
+    label: Tile Walk Landing 12 River
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: ae2738359588dff459c9248f265ad3bd, type: 2}
+    debugView: 0
+  - id: 45
+    type: Point/Instance on Points
+    position: {x: 380, y: 3428}
+    label: Tile Walk Landing 12 River
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 46
+    type: Tile/Yard Spots
+    position: {x: 0, y: 4387}
+    label: Tile Walk Landing 12 View spots
+    settings:
+    - name: Tile
+      value: Tile Walk Landing 12 View
+    defaults: []
+    debugView: 0
+  - id: 47
+    type: Group/Node Group
+    position: {x: 0, y: 4499}
+    label: Tile Walk Landing 12 View
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: a876c82f3a4033e4fb3810cb671ce2be, type: 2}
+    debugView: 0
+  - id: 48
+    type: Point/Instance on Points
+    position: {x: 380, y: 3670}
+    label: Tile Walk Landing 12 View
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 49
+    type: Geometry/Join Geometry
+    position: {x: 760, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 50
+    type: Geometry/Join Geometry
+    position: {x: 760, y: 264}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 51
+    type: Geometry/Join Geometry
+    position: {x: 760, y: 528}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 52
+    type: Geometry/Join Geometry
+    position: {x: 1050, y: 55}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 7
+    fromPort: Points
+    toNode: 9
+    toPort: Points
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Instance
+  - fromNode: 10
+    fromPort: Points
+    toNode: 12
+    toPort: Points
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 12
+    toPort: Instance
+  - fromNode: 13
+    fromPort: Points
+    toNode: 15
+    toPort: Points
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Instance
+  - fromNode: 16
+    fromPort: Points
+    toNode: 18
+    toPort: Points
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 18
+    toPort: Instance
+  - fromNode: 19
+    fromPort: Points
+    toNode: 21
+    toPort: Points
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Instance
+  - fromNode: 22
+    fromPort: Points
+    toNode: 24
+    toPort: Points
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 24
+    toPort: Instance
+  - fromNode: 25
+    fromPort: Points
+    toNode: 27
+    toPort: Points
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 27
+    toPort: Instance
+  - fromNode: 28
+    fromPort: Points
+    toNode: 30
+    toPort: Points
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 30
+    toPort: Instance
+  - fromNode: 31
+    fromPort: Points
+    toNode: 33
+    toPort: Points
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 33
+    toPort: Instance
+  - fromNode: 34
+    fromPort: Points
+    toNode: 36
+    toPort: Points
+  - fromNode: 35
+    fromPort: Geometry
+    toNode: 36
+    toPort: Instance
+  - fromNode: 37
+    fromPort: Points
+    toNode: 39
+    toPort: Points
+  - fromNode: 38
+    fromPort: Geometry
+    toNode: 39
+    toPort: Instance
+  - fromNode: 40
+    fromPort: Points
+    toNode: 42
+    toPort: Points
+  - fromNode: 41
+    fromPort: Geometry
+    toNode: 42
+    toPort: Instance
+  - fromNode: 43
+    fromPort: Points
+    toNode: 45
+    toPort: Points
+  - fromNode: 44
+    fromPort: Geometry
+    toNode: 45
+    toPort: Instance
+  - fromNode: 46
+    fromPort: Points
+    toNode: 48
+    toPort: Points
+  - fromNode: 47
+    fromPort: Geometry
+    toNode: 48
+    toPort: Instance
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 49
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 49
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 49
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 49
+    toPort: Geometry 4
+  - fromNode: 9
+    fromPort: Instances
+    toNode: 49
+    toPort: Geometry 5
+  - fromNode: 12
+    fromPort: Instances
+    toNode: 49
+    toPort: Geometry 6
+  - fromNode: 15
+    fromPort: Instances
+    toNode: 49
+    toPort: Geometry 7
+  - fromNode: 18
+    fromPort: Instances
+    toNode: 49
+    toPort: Geometry 8
+  - fromNode: 21
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 1
+  - fromNode: 24
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 2
+  - fromNode: 27
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 3
+  - fromNode: 30
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 4
+  - fromNode: 33
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 5
+  - fromNode: 36
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 6
+  - fromNode: 39
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 7
+  - fromNode: 42
+    fromPort: Instances
+    toNode: 50
+    toPort: Geometry 8
+  - fromNode: 45
+    fromPort: Instances
+    toNode: 51
+    toPort: Geometry 1
+  - fromNode: 48
+    fromPort: Instances
+    toNode: 51
+    toPort: Geometry 2
+  - fromNode: 49
+    fromPort: Geometry
+    toNode: 52
+    toPort: Geometry 1
+  - fromNode: 50
+    fromPort: Geometry
+    toNode: 52
+    toPort: Geometry 2
+  - fromNode: 51
+    fromPort: Geometry
+    toNode: 52
+    toPort: Geometry 3
+  - fromNode: 52
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 53
+  notes: 
+  formatVersion: 1
+--- !u!114 &416027709564896401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Track
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Track bed
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b589145cb1d872947b1d2700209061e3, type: 2}
+    - port: Socket
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Tile/Yard Runs
+    position: {x: 0, y: 122}
+    label: Track Bed
+    settings:
+    - name: Runs
+      value: Track Bed
+    defaults: []
+    debugView: 0
+  - id: 5
+    type: Tile/Yard Runs
+    position: {x: 0, y: 255}
+    label: Track
+    settings:
+    - name: Runs
+      value: Track
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 200}
+    label: Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 6b32ce250d2d84b4897316fbd3229928, type: 2}
+    - port: Segment Length
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Mast Spacing
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Wire Height
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry 2
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 8
+  notes: 
+  formatVersion: 1
+--- !u!114 &975002075430193563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Track Floor
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 10
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 1}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 40
+      y: -3.7
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 760, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1140, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Cube
+    position: {x: 0, y: 189}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 380, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 40
+      y: -3.4
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 10
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Box Collider
+    position: {x: 760, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Yard Channel Floor
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Delete Geometry
+    position: {x: 1140, y: 144}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 12
+  notes: 
+  formatVersion: 1
+--- !u!114 &3997487558134070843
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2478,5 +2474,235 @@ MonoBehaviour:
   inputs: []
   outputs: []
   nextId: 11
+  notes: 
+  formatVersion: 1
+--- !u!114 &5628107291891756017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: River Floor
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 100}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 16
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 1}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -40
+      y: -5.5
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 760, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1140, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Cube
+    position: {x: 0, y: 189}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 380, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -40
+      y: -5.2
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 16
+      y: 6
+      z: 120
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Box Collider
+    position: {x: 760, y: 156}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Yard Channel Floor
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Delete Geometry
+    position: {x: 1140, y: 144}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 12
   notes: 
   formatVersion: 1

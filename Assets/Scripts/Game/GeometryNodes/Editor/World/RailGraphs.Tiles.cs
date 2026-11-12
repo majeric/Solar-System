@@ -58,6 +58,12 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				AddTile(tile.Name + TileKit.WorldSuffix, b => TileJunctionWorldGraph(b, tile));
 			}
+			// The ends' variants (docs/intersections-kit.md, pieces 28 and 29), each with its world graph
+			foreach (TileDefinition tile in new[] { TileKit.TurningHeadGated, TileKit.TurningHeadRiver, TileKit.WalkLanding, TileKit.WalkLandingRiver, TileKit.WalkLandingView })
+			{
+				AddTile(tile.Name, b => TileEndGraph(b, tile, true));
+				AddTile(tile.Name + TileKit.WorldSuffix, b => TileEndGraph(b, tile, false));
+			}
 			AddTile(TileKit.LaneBridge.Name + TileKit.WorldSuffix, TileLaneBridgeWorldGraph);
 			AddTile(TileKit.LevelCrossing.Name + TileKit.WorldSuffix, TileLevelCrossingWorldGraph);
 			AddTile(TileKit.Ford.Name + TileKit.WorldSuffix, TileFordWorldGraph);
@@ -191,7 +197,7 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(Join(b, Part(b, "Plate", p => JunctionDeck(p, tile)), PlanterCopies(b, JunctionPlate(b, tile), "Spots")), "Geometry");
 		}
 
-		private static GraphBuilder.NodeRef JunctionPlate(GraphBuilder b, TileDefinition tile) => tile == TileKit.DeadEnd
+		private static GraphBuilder.NodeRef JunctionPlate(GraphBuilder b, TileDefinition tile) => TileKit.IsEnd(tile)
 			? b.Node("Tile/Dead End Plate").Set("Size", tile.Size).FromInput("Socket", "Socket")
 			: b.Node("Tile/Junction Plate").Set("Size", tile.Size).FromInput("Socket", "Socket").Set("Sides", tile.SideMask(SocketKind.Lane)).FromInput("Arms", "Arms")
 				.Set("Corner Radius", TileKit.CornerRadius);
@@ -202,6 +208,48 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef deck = Slot(b, Paint(b, Port(b, plate, "Deck", "Deck"), "Surface"), TileKit.PathSlot);
 			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Port(b, plate, "Verges", "Verges"), "Edge"), TileKit.EdgeSlot);
 			return Join(b, deck, verges);
+		}
+
+		/// A way's end that isn't the plain head (TileDefinition kept as DeadEnd): its paving in the way's own look (the head's round
+		/// plate, or a landing's octagon), what its variant stands on it in the province's stone and timber (Tile/End Furniture), and the
+		/// head's planters but where a wall stands. ground: the yard's copy, on its own octagon of ground; the world's stands on the world's
+		private static void TileEndGraph(GraphBuilder b, TileDefinition tile, bool ground)
+		{
+			JunctionInputs(b);
+			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone, for the walls and parapets (PathStyle.Stone)");
+			bool landing = TileKit.IsLanding(tile);
+			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { Part(b, "Plate", p => EndDeck(p, tile)) };
+			if (ground)
+			{
+				parts.Insert(0, TileGroundOf(b, tile));
+			}
+			if (TileKit.VariantOf(tile) != TileKit.EndVariant.Plain)
+			{
+				parts.Add(Part(b, "Furniture", p => EndFurniture(p, tile)));
+			}
+			if (!landing && TileKit.VariantOf(tile) != TileKit.EndVariant.River)
+			{
+				parts.Add(ground ? Part(b, "Corners", p => Planters(p, JunctionPlate(p, tile), "Spots")) : PlanterCopies(b, JunctionPlate(b, tile), "Spots"));
+			}
+			b.Output(Join(b, parts.ToArray()), "Geometry");
+		}
+
+		/// An end's plate node: its paving (a head's round plate, or a landing's octagon) and what its variant stands on it
+		private static GraphBuilder.NodeRef EndPlate(GraphBuilder b, TileDefinition tile) =>
+			b.Node("Tile/Dead End Plate").Set("Size", tile.Size).FromInput("Socket", "Socket").Set("Variant", (int)TileKit.VariantOf(tile)).FromInput("Arms", "Arms")
+				.Set("Landing", TileKit.IsLanding(tile)).Label(TileKit.IsLanding(tile) ? "The landing" : "The head");
+
+		/// An end's paving: a head's round plate with its edges (as the plain head's), or a landing's octagon, in the leading way's surface
+		private static GraphBuilder.NodeRef EndDeck(GraphBuilder b, TileDefinition tile) =>
+			TileKit.IsLanding(tile) ? Slot(b, Paint(b, Port(b, EndPlate(b, tile), "Deck", "Deck"), "Surface"), TileKit.PathSlot) : JunctionDeck(b, tile);
+
+		/// The walls in the province's stone; the rail, posts, seat and gate in timber
+		private static GraphBuilder.NodeRef EndFurniture(GraphBuilder b, TileDefinition tile)
+		{
+			GraphBuilder.NodeRef furniture = EndPlate(b, tile);
+			GraphBuilder.NodeRef stone = Slot(b, Paint(b, Port(b, furniture, "Stone", "Stone"), "Stone"), Plain).Label("Stone");
+			GraphBuilder.NodeRef timber = Slot(b, Paint(b, Port(b, furniture, "Timber", "Timber"), Wood), Plain).Label("Timber");
+			return Join(b, stone, timber);
 		}
 
 		/// A lane bridge: the river cut through the ground, the world's lane bridge over it, the lane's strips to its sockets

@@ -282,7 +282,8 @@ namespace Heliopause.GeometryNodes
 
 	/// A dead end's paving (Majeric: "if you can't make an intersection fit. Just end one of the paths"): the way in from side
 	/// 4 at the socket's width, opening into a round head to turn in, with the junction's verges and white kerb running
-	/// round it and planters behind
+	/// round it and planters behind. Landing: a path's Walk Landing instead, an octagon of its paving (EndPieces.LandingDeck), no
+	/// spots. Stone and Timber: what the end's Variant stands on it (EndPieces.Furniture; docs/intersections-kit.md, pieces 28, 29)
 	[GeoNode("Tile/Dead End Plate")]
 	public class DeadEndPlateNode : GeoNode
 	{
@@ -293,16 +294,33 @@ namespace Heliopause.GeometryNodes
 			InFloat("Size", 20);
 			InInt("Socket");
 			InFloat("Head Radius", 5.5f);
+			InInt("Variant");
+			InInt("Arms");
+			InBool("Landing");
 			OutGeometry("Deck");
 			OutGeometry("Verges");
 			OutGeometry("Kerbs");
 			OutGeometry("Spots");
+			OutGeometry("Stone");
+			OutGeometry("Timber");
 		}
 
 		public override void Run(NodeContext ctx)
 		{
 			TileShape shape = new TileShape(Mathf.Max(1, ctx.Float("Size")));
 			Socket socket = Socket.Of(ctx.Int("Socket"));
+			bool landing = ctx.Bool("Landing");
+			EndPieces.Furniture((TileKit.EndVariant)ctx.Int("Variant"), ctx.Int("Arms"), landing ? TileKit.LandingWall : TileKit.HeadWall, landing, out MeshData stone, out MeshData timber);
+			ctx.Set("Stone", new Geometry { Mesh = stone });
+			ctx.Set("Timber", new Geometry { Mesh = timber });
+			if (landing)
+			{
+				ctx.Set("Deck", new Geometry { Mesh = EndPieces.LandingDeck(shape, socket, TileKit.LandingPaved) });
+				ctx.Set("Verges", new Geometry { Mesh = new MeshData() });
+				ctx.Set("Kerbs", new Geometry { Curves = new CurveData() });
+				ctx.Set("Spots", new Geometry { Points = new PointCloud() });
+				return;
+			}
 			float head = Mathf.Min(ctx.Float("Head Radius"), shape.Apothem - socket.VergeWidth - 0.5f);
 			List<Vector3> inner = Round(shape, socket.HalfWay, head, socket.Surface), outer = Round(shape, socket.HalfWidth, head + socket.VergeWidth, 0);
 			MeshData plate = new MeshData();
@@ -346,6 +364,189 @@ namespace Heliopause.GeometryNodes
 			}
 			points.Add(new Vector3(half, y, -shape.Apothem));
 			return points;
+		}
+	}
+
+	/// The ends' own pieces (docs/intersections-kit.md, pieces 28 and 29), built for the Dead End Plate node
+	public static class EndPieces
+	{
+		/// A Walk Landing's paving: an octagon paved from its middle in the arriving path's own surface, and a neck at the path's width
+		/// from its side 4 out to the socket. No kerb and no verge band: the ground's own runs up to the paving (Majeric, 2026-11-11:
+		/// accents match the surrounding ground)
+		public static MeshData LandingDeck(TileShape shape, Socket socket, float pavedApothem)
+		{
+			TileShape paved = new TileShape(2 * Mathf.Clamp(pavedApothem, 1, shape.Apothem));
+			float half = Mathf.Min(socket.HalfWay, paved.HalfSide);
+			float y = socket.Surface;
+			// (clockwise from above, from the neck's left at the socket round to its right: a fan from the middle covers it, the
+			// outline seen whole from there)
+			Vector3[] corners = paved.Corners();
+			List<Vector3> ring = new List<Vector3> { new Vector3(-half, y, -shape.Apothem), new Vector3(-half, y, -paved.Apothem) };
+			for (int i = 0; i < TileShape.Sides; i++)
+			{
+				Vector3 corner = corners[(i + 5) % TileShape.Sides];
+				ring.Add(new Vector3(corner.x, y, corner.z));
+			}
+			ring.Add(new Vector3(half, y, -paved.Apothem));
+			ring.Add(new Vector3(half, y, -shape.Apothem));
+			MeshData plate = new MeshData();
+			int centre = plate.AddPoint(new Vector3(0, y, 0));
+			List<int> points = ring.Select(plate.AddPoint).ToList();
+			for (int i = 0; i < points.Count; i++)
+			{
+				plate.AddFace(centre, points[i], points[(i + 1) % points.Count]);
+			}
+			return plate;
+		}
+
+		/// What stands on a way's end beside its paving, each part closed: for the River variant a low stone wall round the far sides (7,
+		/// 0 and 1, its outer face at wallApothem) with a timber rail on posts over it; for the View a stone parapet there; a seat behind
+		/// either where seat says (a landing's: seats only at destinations); and for the Gated head a field gate between two posts on the
+		/// side its arms give (TileKit.GateSide), into the field the lane serves. stone: the walls, painted in the province's stone;
+		/// timber: the rest. The plain variant stands nothing
+		public static void Furniture(TileKit.EndVariant variant, int arms, float wallApothem, bool seat, out MeshData stone, out MeshData timber)
+		{
+			float wall = Mathf.Max(1, wallApothem);
+			float surface = Socket.Lane.Surface;
+			stone = new MeshData();
+			timber = new MeshData();
+			if (variant == TileKit.EndVariant.River || variant == TileKit.EndVariant.View)
+			{
+				float top = surface + (variant == TileKit.EndVariant.River ? TileKit.RiverWall : TileKit.Parapet);
+				// (its foot a little under the paving, so no gap shows where the ground dips)
+				// (a River wall on the water's side, from side 0 round to it; a View's round the far sides)
+				int first = variant == TileKit.EndVariant.River ? TileKit.SideOf(arms) switch { 2 => 0, 6 => 6, _ => 7 } : 7;
+				Wall(stone, wall, wall - TileKit.EndWallThick, surface - 0.3f, top, first);
+				if (variant == TileKit.EndVariant.River)
+				{
+					float middle = wall - TileKit.EndWallThick / 2, railBottom = surface + TileKit.RailTop - 0.12f;
+					Wall(timber, middle + 0.05f, middle - 0.05f, railBottom, surface + TileKit.RailTop, first);
+					foreach (Vector3 spot in Posts(middle, first))
+					{
+						Box(timber, new Vector3(spot.x, (top + railBottom) / 2, spot.z), new Vector3(0.1f, railBottom - top, 0.1f), Mathf.Atan2(spot.x, spot.z) * Mathf.Rad2Deg);
+					}
+				}
+				if (seat)
+				{
+					// (facing out over the middle of the wall's three sides)
+					int middle = (first + 1) % TileShape.Sides;
+					Seat(timber, TileShape.Facing(middle) * (wall - TileKit.EndWallThick - 1.3f) + Vector3.up * surface, middle * 45);
+				}
+			}
+			if (variant == TileKit.EndVariant.Gated)
+			{
+				Gate(timber, TileKit.GateSide(arms), surface);
+			}
+		}
+
+		/// The corners three sides from the first run between, at an apothem, clockwise
+		private static List<Vector3> Far(float apothem, int first)
+		{
+			Vector3[] corners = new TileShape(2 * apothem).Corners();
+			List<Vector3> run = new List<Vector3>();
+			for (int k = 0; k <= 3; k++)
+			{
+				run.Add(corners[(first + k) % TileShape.Sides]);
+			}
+			return run;
+		}
+
+		/// A wall round three sides from the first as one closed solid: its outer face at one apothem, its inner at another, from
+		/// bottom to top, mitred at the corners and squared off at its ends along the corners' radii
+		public static void Wall(MeshData mesh, float outer, float inner, float bottom, float top, int first)
+		{
+			List<Vector3> o = Far(outer, first), i = Far(inner, first);
+			int n = o.Count;
+			// Four points a station: outer foot, outer top, inner top, inner foot
+			int[,] at = new int[n, 4];
+			for (int k = 0; k < n; k++)
+			{
+				at[k, 0] = mesh.AddPoint(new Vector3(o[k].x, bottom, o[k].z));
+				at[k, 1] = mesh.AddPoint(new Vector3(o[k].x, top, o[k].z));
+				at[k, 2] = mesh.AddPoint(new Vector3(i[k].x, top, i[k].z));
+				at[k, 3] = mesh.AddPoint(new Vector3(i[k].x, bottom, i[k].z));
+			}
+			for (int k = 0; k + 1 < n; k++)
+			{
+				Vector3 outward = (o[k] + o[k + 1]).normalized;
+				Quad(mesh, at[k, 0], at[k + 1, 0], at[k + 1, 1], at[k, 1], outward);
+				Quad(mesh, at[k, 1], at[k + 1, 1], at[k + 1, 2], at[k, 2], Vector3.up);
+				Quad(mesh, at[k, 2], at[k + 1, 2], at[k + 1, 3], at[k, 3], -outward);
+				Quad(mesh, at[k, 3], at[k + 1, 3], at[k + 1, 0], at[k, 0], Vector3.down);
+			}
+			Quad(mesh, at[0, 0], at[0, 1], at[0, 2], at[0, 3], (o[0] - o[1]).normalized);
+			Quad(mesh, at[n - 1, 0], at[n - 1, 1], at[n - 1, 2], at[n - 1, 3], (o[n - 1] - o[n - 2]).normalized);
+		}
+
+		/// A rail's posts: at the corners and the middle of each side, an end post set in from each end
+		private static IEnumerable<Vector3> Posts(float apothem, int first)
+		{
+			List<Vector3> corners = Far(apothem, first);
+			for (int k = 0; k + 1 < corners.Count; k++)
+			{
+				yield return Vector3.Lerp(corners[k], corners[k + 1], k == 0 ? 0.06f : 0);
+				yield return Vector3.Lerp(corners[k], corners[k + 1], 0.5f);
+			}
+			yield return Vector3.Lerp(corners[corners.Count - 2], corners[corners.Count - 1], 0.94f);
+		}
+
+		/// A timber bench 2 m long facing yaw (degrees clockwise from +z): its seat on two end blocks and a back behind, the three meeting
+		/// face to face
+		private static void Seat(MeshData mesh, Vector3 at, float yaw)
+		{
+			Box(mesh, at + TileShape.Turned(new Vector3(0, 0.43f, 0), yaw), new Vector3(2, 0.06f, 0.45f), yaw);
+			Box(mesh, at + TileShape.Turned(new Vector3(-0.85f, 0.2f, 0), yaw), new Vector3(0.12f, 0.4f, 0.4f), yaw);
+			Box(mesh, at + TileShape.Turned(new Vector3(0.85f, 0.2f, 0), yaw), new Vector3(0.12f, 0.4f, 0.4f), yaw);
+			Box(mesh, at + TileShape.Turned(new Vector3(0, 0.71f, -0.25f), yaw), new Vector3(2, 0.5f, 0.05f), yaw);
+		}
+
+		/// A five-bar field gate, shut, across a side, between two posts, its bars between two stiles
+		private static void Gate(MeshData mesh, int side, float surface)
+		{
+			Vector3 facing = TileShape.Facing(side), across = new Vector3(facing.z, 0, -facing.x);
+			Vector3 middle = facing * TileKit.GateReach + Vector3.up * surface;
+			float yaw = Mathf.Atan2(across.x, across.z) * Mathf.Rad2Deg, half = TileKit.GateWidth / 2;
+			foreach (float end in new[] { -1f, 1f })
+			{
+				Box(mesh, middle + across * (end * (half + 0.12f)) + Vector3.up * 0.6f, new Vector3(0.2f, 1.5f, 0.2f), yaw);
+				Box(mesh, middle + across * (end * (half - 0.05f)) + Vector3.up * 0.75f, new Vector3(0.08f, 1.0f, 0.1f), yaw);
+			}
+			for (int bar = 0; bar < 5; bar++)
+			{
+				Box(mesh, middle + Vector3.up * (0.33f + bar * 0.22f), new Vector3(0.05f, 0.08f, TileKit.GateWidth - 0.2f), yaw);
+			}
+		}
+
+		/// A closed box, centred, turned about y by yaw (degrees, clockwise from above), its size along its own x, y and z
+		public static void Box(MeshData mesh, Vector3 centre, Vector3 size, float yaw)
+		{
+			int[] p = new int[8];
+			for (int k = 0; k < 8; k++)
+			{
+				Vector3 corner = new Vector3((k & 1) == 0 ? -0.5f : 0.5f, (k & 2) == 0 ? -0.5f : 0.5f, (k & 4) == 0 ? -0.5f : 0.5f);
+				p[k] = mesh.AddPoint(centre + TileShape.Turned(Vector3.Scale(corner, size), yaw));
+			}
+			Vector3 right = TileShape.Turned(Vector3.right, yaw), forward = TileShape.Turned(Vector3.forward, yaw);
+			Quad(mesh, p[0], p[2], p[6], p[4], -right);
+			Quad(mesh, p[1], p[5], p[7], p[3], right);
+			Quad(mesh, p[0], p[4], p[5], p[1], Vector3.down);
+			Quad(mesh, p[2], p[3], p[7], p[6], Vector3.up);
+			Quad(mesh, p[0], p[1], p[3], p[2], -forward);
+			Quad(mesh, p[4], p[6], p[7], p[5], forward);
+		}
+
+		/// A quad wound so it faces outward (Unity's way: the normal is the cross of its first two edges)
+		private static void Quad(MeshData mesh, int a, int b, int c, int d, Vector3 outward)
+		{
+			Vector3 pa = mesh.Positions[a], pb = mesh.Positions[b], pc = mesh.Positions[c];
+			if (Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), outward) < 0)
+			{
+				mesh.AddFace(d, c, b, a);
+			}
+			else
+			{
+				mesh.AddFace(a, b, c, d);
+			}
 		}
 	}
 
