@@ -3263,6 +3263,12 @@ The home planet: the wild, the towns, the space elevator.
   bank is tall (line 7.5 m over the bed). 3005 (after-bake2-2026-11-12/sheet-arch-3005.png): the sheet of water is
   gone, but the gravel bed now wanders to the right-hand Passage, the ground before it is spiked, a walk crosses the
   line on the level beside its own Passage, and a station's forecourt has arrived in the foreground.
+- **Tall towers stand before their cell spawns, then vanish and come back a different shape; their distant model has
+  something sticking up past the top** [bug] [high priority] (Majeric, 2026-11-12): Majeric, 2026-11-12, playing the
+  Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and then they
+  disappear and respawn in with a different shape." "Also the distant LOD for these buildings are horrible: SOmething
+  sticks up past the top and it makes no senses." His picture shows a round white tower, and beside it a tower with a
+  tall wood-coloured slab standing well past its roof with white strips torn across it.
 
 ### Fair Weather
 
