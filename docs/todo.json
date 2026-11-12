@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-11",
+  "updated": "2026-11-12",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -2998,6 +2998,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "Baked 2026-11-11 (from the railway step on). F7 to cell 10335, where snapshot YJFY was taken: the two lines used to part 44 m before the stream and cross it 5.7 m apart on a culvert each; now one line crosses the stream and the lines part beyond it, to the west. Look for one culvert, not two, and ride the train through if you can: the turnout has moved, so the junction's curve is new. The other turnouts that moved are in cells 3877, 4021, 7064, 7082, 7208, 7459, 8080, 8224 and 10191. 184 cells' railway changed a little in all (heights are refitted). Two tunnel mouths moved back from turnouts. Lanes now stop short at 4 more crossings (cells 3060, 4849, 7124, 12790 among those changed). Plan pictures, old and new: Snapshots/meetings-compare/railway. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-railway-decisions",
+              "title": "The railway after your decisions: the capital's new station, more viaducts",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-12",
+              "body": "Rebaked 2026-11-12 from the railways step. The capital's station has left the space elevator's base (cell 10191) for cell 10136 at the city's edge: F7 there, look at the station and at the elevator's base without it, and ride a train in and out. Half the railway now stands on viaducts (a viaduct from 6 m): look at a few from the ground and from the train, and at what passes under them. 47 cells lost their railway and 21 gained it, so towns near the old lines have new plots. Streams are crossed at 4.5 m or more. Plan pictures, old and new: Snapshots/meetings-compare/railway2. The old bake is kept in Snapshots/layout-backups/before-railway-decisions-2026-11-12. Awaiting Majeric's look"
             }
           ]
         },
@@ -3600,11 +3608,18 @@
         {
           "id": "elevator-station-removed",
           "title": "Take the station off the space elevator",
-          "status": "now",
+          "status": "look",
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-11",
-          "body": "Majeric, 2026-11-11: 'Remove the station off the Space elevator. Originally I wanted you to redesign the space elevator base so that it had integrated paths... but I'm kind of over it now.' The capital's station becomes an ordinary city station; the base loses the parts that existed for it. The redesign of the base with integrated paths is set aside by Majeric. An agent is staging the change as a patch (Snapshots/intersections/elevator-station); it needs a rebake of the railway."
+          "updated": "2026-11-12",
+          "body": "Majeric, 2026-11-11: 'Remove the station off the Space elevator. Originally I wanted you to redesign the space elevator base so that it had integrated paths... but I'm kind of over it now.' The capital's station becomes an ordinary city station; the base loses the parts that existed for it. The redesign of the base with integrated paths is set aside by Majeric. An agent is staging the change as a patch (Snapshots/intersections/elevator-station); it needs a rebake of the railway.",
+          "notes": [
+            {
+              "date": "2026-11-12",
+              "text": "Applied and baked 2026-11-12 (b890dd05, then the rebake from the railways step): the capital's station moved from cell 10191, the elevator's site, to cell 10136. Awaiting Majeric's look (test-railway-decisions)"
+            }
+          ]
         },
         {
           "id": "accents-match-surroundings",

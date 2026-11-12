@@ -1964,6 +1964,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     7459, 8080, 8224 and 10191. 184 cells' railway changed a little in all (heights are refitted). Two tunnel mouths
     moved back from turnouts. Lanes now stop short at 4 more crossings (cells 3060, 4849, 7124, 12790 among those
     changed). Plan pictures, old and new: Snapshots/meetings-compare/railway. Awaiting Majeric's look
+  - **test-railway-decisions. The railway after your decisions: the capital's new station, more viaducts** [look]
+    (Majeric, 2026-11-12): Rebaked 2026-11-12 from the railways step. The capital's station has left the space
+    elevator's base (cell 10191) for cell 10136 at the city's edge: F7 there, look at the station and at the
+    elevator's base without it, and ride a train in and out. Half the railway now stands on viaducts (a viaduct from 6
+    m): look at a few from the ground and from the train, and at what passes under them. 47 cells lost their railway
+    and 21 gained it, so towns near the old lines have new plots. Streams are crossed at 4.5 m or more. Plan pictures,
+    old and new: Snapshots/meetings-compare/railway2. The old bake is kept in
+    Snapshots/layout-backups/before-railway-decisions-2026-11-12. Awaiting Majeric's look
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -2317,11 +2325,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   be a good double use of them.' An agent is drawing three concepts (Snapshots/intersections/stations) for Majeric to
   choose from; nothing is built until he does.
 
-- *Humble Abode:* **Take the station off the space elevator** [now] (Majeric, 2026-11-11): Majeric, 2026-11-11:
+- *Humble Abode:* **Take the station off the space elevator** [look] (Majeric, 2026-11-11): Majeric, 2026-11-11:
   'Remove the station off the Space elevator. Originally I wanted you to redesign the space elevator base so that it
   had integrated paths... but I'm kind of over it now.' The capital's station becomes an ordinary city station; the
   base loses the parts that existed for it. The redesign of the base with integrated paths is set aside by Majeric. An
   agent is staging the change as a patch (Snapshots/intersections/elevator-station); it needs a rebake of the railway.
+  Applied and baked 2026-11-12 (b890dd05, then the rebake from the railways step): the capital's station moved from
+  cell 10191, the elevator's site, to cell 10136. Awaiting Majeric's look (test-railway-decisions)
 
 - *Humble Abode:* **Accents on paths and intersections match the ground round them** [now] (Majeric, 2026-11-11):
   Majeric, 2026-11-11: 'accents on paths and intersections should really match the surrounding texture and colouring.'

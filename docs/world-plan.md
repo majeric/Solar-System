@@ -648,6 +648,8 @@ memory (about 35 s, nothing saved), so a change to the layer is counted before i
 
 After the railway's bake of 2026-11-11 the count stands at **20 stacked places** (84 before any of this, 38 after the town ways): 12 pairs of portals, 6 of a turnout and a portal, 3 of a portal at a stream's trough, 3 of a river walk by an unclaimed culvert, and a handful of others.
 
+**Rebaked from the railways step on 2026-11-12** with Majeric's railway decisions (the station off the space elevator, a viaduct from 6 m, the line 4.5 m over a stream's bed, bores joined under 120 m; 2.1 minutes): **18 stacked places**. The capital's station moved from cell 10191, the elevator's site, to cell 10136. Half the railway's length now stands on a deck (50%, from 44%). By `MeetingsReport.Variants` (the kit's rules 1a and 1b) the 54 crossings of water come out as 30 viaducts, 11 in tunnels, 6 river bridges, 6 stream arches with the line already high enough and 1 unresolved; of 22 riverside walks beside them 9 pass between piers, 7 through passages and 6 lie inside a turnout's keep-off. Still stacked: 11 pairs of portals (112 portals, from 114: joining under 120 m took out few, so most are side by side, the kit's Double and Twin portals) and 6 of a turnout and a portal.
+
 | Layer | State |
 |---|---|
 | Town ways (streets, edge paths, park paths, river walks) | Ask before crossing a river or a railway (`WorldStreets.Asked`), 2026-11-11. A river walk never crosses a river. Dry run on Humble Abode: 84 stacked places to 38, 116 of 380 crossings refused, about 3 km of 258 km of ways left out. Baked 2026-11-11: 38 on the baked plan; Majeric's look pending (`test-town-ways-ask`) |
