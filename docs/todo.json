@@ -3562,6 +3562,43 @@
           "requestedBy": "Majeric",
           "date": "2026-11-11",
           "body": "Majeric, 2026-11-11: 'I need to creat a seperat generator that is responsable for intersections.. that will then inform the path generators like rivers,paths, walks and train tracks how to populate them. I think This is the best solution.' And: 'I can't tell you every permutation of crossing so I need to to enumerate them all and find solutions for each one of them.' His example: a railway over a stream in a town with a walk on each bank is 'a clean culvert thatt directs the river... and two pathway tunnels under the bridge'. The enumeration is docs/intersections.md (51 kinds of meeting in four families, 10 compound places). Steps: solutions for every row (five solver agents, then a reviewer on where the families meet); Majeric's approval of the pieces; the generator's contract (what an intersection records, the sockets it gives each line); then one family at a time, built in the test yard first. Replaces today's 'refused, so it stops short' rule (reservation-everywhere), which Majeric judged no improvement."
+        },
+        {
+          "id": "station-redesign",
+          "title": "Redesign the stations: stepped edges, integrated landing pads, on the ground",
+          "status": "now",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "body": "Majeric, 2026-11-11: 'Stations need a design because the ramps att the end often just hang off cliff etc...All external edges should be stepped. They can be raised if needed but favour stations that stay on the ground.' And: 'redesign the stations so that they have integrated landing pads. I think that would be a good double use of them.' An agent is drawing three concepts (Snapshots/intersections/stations) for Majeric to choose from; nothing is built until he does."
+        },
+        {
+          "id": "elevator-station-removed",
+          "title": "Take the station off the space elevator",
+          "status": "now",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "body": "Majeric, 2026-11-11: 'Remove the station off the Space elevator. Originally I wanted you to redesign the space elevator base so that it had integrated paths... but I'm kind of over it now.' The capital's station becomes an ordinary city station; the base loses the parts that existed for it. The redesign of the base with integrated paths is set aside by Majeric. An agent is staging the change as a patch (Snapshots/intersections/elevator-station); it needs a rebake of the railway."
+        },
+        {
+          "id": "accents-match-surroundings",
+          "title": "Accents on paths and intersections match the ground round them",
+          "status": "now",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "body": "Majeric, 2026-11-11: 'accents on paths and intersections should really match the surrounding texture and colouring.' Verges, tiles' ground patches, dead ends' patches and way seats take the ground's own texture and colour; stone accents the province's stone. Also decided the same day: bridges in the province's stone (white stays for buildings), and no verge on river walks ('the river walk borders look aweful'). Agents are staging each as a patch (Snapshots/intersections/accents, bridges-stone; the river walks' in the session's scratch folder), to be applied when the editor is out of play."
+        },
+        {
+          "id": "window-lights-at-night",
+          "title": "Windows lit at night on the kit's buildings",
+          "status": "now",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-11",
+          "body": "Majeric, 2026-11-11: 'visit the building models and add lighting back to the windows at night time.' Cause found by an agent: every kit building draws with the default structure material, whose night term was never fed (no sun direction or planet centre set on it), and the kit's meshes carry no window coding. Staged fix, unapplied and uncompiled (the editor was in play): a shared include for night and a per-window pattern from glass faces, a small script setting the night globals. To be reviewed, applied and compiled when play stops; then Majeric looks at night at cell 6776 (city 8) or 9581."
         }
       ]
     },

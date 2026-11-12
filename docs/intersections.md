@@ -126,6 +126,47 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
   - A spring in a town is a **built basin and spout**, not a natural pool.
   - A lake's outlet is a **stone sill**, which is also where the shore path crosses.
 
+- **The railway, 2026-11-11** (answers to family 2's questions):
+  - The culvert's opening is a **stone arch**: a low stone headwall at the foot of the bank, the bank's grass slope
+    above it.
+  - "**Favour viaducts over banks.** Never put the viaducts's leg in the path intersecting path though." So a viaduct is
+    the first choice wherever a bank would otherwise cross a valley, not only over 15 m, and no pier stands in a way
+    that passes under it.
+  - Two tunnels with under 120 m of open track between them are **joined into one** (was 60 m). "Tunnels and tunnel
+    entrances should be flexible enough to house more than one track": a bore and its portal come in widths for one
+    track and for more.
+- **River walks, 2026-11-11:** no verge is drawn along a river walk ("the river walk borders look aweful").
+- **Ways at the railway and at bridges, 2026-11-11** (answers to families 3, 4 and X):
+  - A riverside walk at a railway too low for a path tunnel: "IF the threshold is over half the height of a person,
+    then partially raise the railway *and* the walk a little. If the threshold less than half, create steps over the
+    line." Read as: where the line stands more than about 0.9 m over the walk, the two meet part way (the line lifted
+    some, the walk's level changed a little) so the walk passes under; where it stands less, the walk crosses over the
+    line by steps. (Claude's reading of "threshold" and of which way the walk moves; to be confirmed with Majeric.)
+  - A riverside walk at a street's bridge **joins the street at a T**, crosses it on the level and carries on.
+  - A lane that can't have a level crossing on flat ground goes **over on approach banks only if it joins
+    settlements**; any other ends in a designed turning place.
+  - Every open stretch of railway has a **timber post-and-rail fence with a hedge**, with gates at crossings.
+  - Where a lane's earth meets a town street's paving there is a **threshold piece** (20 m), which is also the town's
+    gate, in place of a plain T.
+  - **Short stubs are removed** (under 30 m for a lane, 15 m in a town: back to their junction), and every way that
+    must still end gets a designed end. To be dry-run first, with the count of ways lost shown to Majeric before a bake.
+
+- **After the reviewers, 2026-11-11** (answers to the critic's four questions, and what Majeric added):
+  - A railway bank becomes a **viaduct from 6 m**.
+  - At a stream the line is **lifted to about 4.5 m over the bed and the arch is a flatter (segmental) one**, so every
+    culvert is an arch.
+  - **Bridges are in the province's stone**, like the culverts, walls and tunnels beside them. White stays for
+    buildings.
+  - **Stations need a design:** "the ramps att the end often just hang off cliff etc...All external edges should be
+    stepped. They can be raised if needed but favour stations that stay on the ground."
+  - **Stations get integrated landing pads:** "redesign the stations so that they have integrated landing pads. I
+    think that would be a good double use of them."
+  - **The station comes off the space elevator:** "Remove the station off the Space elevator. Originally I wanted you
+    to redesign the space elevator base so that it had integrated paths... but I'm kind of over it now." (The redesign of
+    the elevator's base with integrated paths is set aside by Majeric.)
+  - **Accents match their surroundings:** "accents on paths and intersections should really match the surrounding
+    texture and colouring."
+
 ## What a solution must say
 
 For each row: when it applies (level, angle, width, setting); what is built, as one piece; its footprint; where each

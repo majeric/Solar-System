@@ -2282,6 +2282,35 @@ top. Order is by priority (the user can move anything up). Done items move to th
   built in the test yard first. Replaces today's 'refused, so it stops short' rule (reservation-everywhere), which
   Majeric judged no improvement.
 
+- *Humble Abode:* **Redesign the stations: stepped edges, integrated landing pads, on the ground** [now] [high
+  priority] (Majeric, 2026-11-11): Majeric, 2026-11-11: 'Stations need a design because the ramps att the end often
+  just hang off cliff etc...All external edges should be stepped. They can be raised if needed but favour stations
+  that stay on the ground.' And: 'redesign the stations so that they have integrated landing pads. I think that would
+  be a good double use of them.' An agent is drawing three concepts (Snapshots/intersections/stations) for Majeric to
+  choose from; nothing is built until he does.
+
+- *Humble Abode:* **Take the station off the space elevator** [now] (Majeric, 2026-11-11): Majeric, 2026-11-11:
+  'Remove the station off the Space elevator. Originally I wanted you to redesign the space elevator base so that it
+  had integrated paths... but I'm kind of over it now.' The capital's station becomes an ordinary city station; the
+  base loses the parts that existed for it. The redesign of the base with integrated paths is set aside by Majeric. An
+  agent is staging the change as a patch (Snapshots/intersections/elevator-station); it needs a rebake of the railway.
+
+- *Humble Abode:* **Accents on paths and intersections match the ground round them** [now] (Majeric, 2026-11-11):
+  Majeric, 2026-11-11: 'accents on paths and intersections should really match the surrounding texture and colouring.'
+  Verges, tiles' ground patches, dead ends' patches and way seats take the ground's own texture and colour; stone
+  accents the province's stone. Also decided the same day: bridges in the province's stone (white stays for
+  buildings), and no verge on river walks ('the river walk borders look aweful'). Agents are staging each as a patch
+  (Snapshots/intersections/accents, bridges-stone; the river walks' in the session's scratch folder), to be applied
+  when the editor is out of play.
+
+- *Humble Abode:* **Windows lit at night on the kit's buildings** [now] (Majeric, 2026-11-11): Majeric, 2026-11-11:
+  'visit the building models and add lighting back to the windows at night time.' Cause found by an agent: every kit
+  building draws with the default structure material, whose night term was never fed (no sun direction or planet
+  centre set on it), and the kit's meshes carry no window coding. Staged fix, unapplied and uncompiled (the editor was
+  in play): a shared include for night and a per-window pattern from glass faces, a small script setting the night
+  globals. To be reviewed, applied and compiled when play stops; then Majeric looks at night at cell 6776 (city 8) or
+  9581.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
