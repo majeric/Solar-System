@@ -26,9 +26,10 @@ namespace Layout
 		/// headwalls stand where the ground stops the bank, so the two must agree
 		private const float BankSlope = 2;
 
-		/// Off until the ground cuts the bank over a Passage too and a river walk carries on through it (see the build's README):
-		/// till then a Passage would stand buried in the bank, so a Bank Face has the stream's arch alone
-		public static bool PassagesCut = false;
+		/// Passages for riverside walks: the ground cuts the bank over the walks' band beside the stream where one could stand
+		/// (WorldGroundEdits, BankFace.WalkBand) and a river walk stops at the face's outer side (WorldStreets.Asked). Off, a Bank
+		/// Face has the stream's arch alone and a plain wall over the band
+		public static bool PassagesCut = true;
 
 		/// How far from a crossing a river walk's end is taken as the walk wanting to pass under the line there (m): the walk stops
 		/// short of the railway's claim and its verge (WorldStreets.Asked), about 15 m from the line on a bank
@@ -237,10 +238,11 @@ namespace Layout
 			Vector3 across = right * Mathf.Cos(skew * Mathf.Deg2Rad) - side * Mathf.Sin(skew * Mathf.Deg2Rad);
 			bool town = plan.settlement >= 0;
 			float span = BankFace.Span(width, town);
-			float coping = BankFace.CopingLine(width, over);
+			float coping = BankFace.FaceCoping(width, over);
 			float inner = half + BankFace.CutPast(width, over, BankSlope, WorldGroundEdits.CulvertFace);
-			// (the ground cuts the bank over the channel and its banks: the river's margin, as the claims and ground edits have it)
-			float reach = width / 2 + RiverMargin(plan);
+			// (the ground cuts the bank over the channel and its banks, the river's margin as the claims and ground edits have it, and
+			// over the walks' band beyond where a Passage could stand)
+			float reach = width / 2 + RiverMargin(plan) + (BankFace.CutsWalkBand(over) ? BankFace.WalkBand : 0);
 			Dictionary<string, object> inputs = new Dictionary<string, object>
 			{
 				["Span"] = span, ["Springing"] = BankFace.StreamSpringing(over, BankFace.Span(width, false)), ["Inner"] = inner, ["Left End"] = reach, ["Right End"] = reach,
@@ -265,6 +267,87 @@ namespace Layout
 			GeometryOutput.From(job.Result).Build(go.transform, BankFaceSlots, colliders: true, layer: go.layer);
 			HumbleAbode.Appear.On(go);
 			Spent(3);
+		}
+
+		/// Where a Bank Face stands, in a cell plan's frame, for the ground opened round it (LayoutCellGround) and the riverbed kept
+		/// off its bank (LayoutRivers): the crossing, square across the line, square across the stream, the headwalls' inner faces
+		/// from the line, and how far the face and the stream's banks reach from the stream (m)
+		public sealed class BankFaceSite
+		{
+			public CellPlan plan;
+			public Vector2 at, side, across;
+			public float inner, reach, banks;
+
+			/// How far a point (in the plan's frame) is from the line, square to it, and from the stream, square to it
+			public void Measure(Vector2 local, out float fromLine, out float fromStream)
+			{
+				fromLine = Mathf.Abs(Vector2.Dot(local - at, side));
+				fromStream = Mathf.Abs(Vector2.Dot(local - at, across));
+			}
+
+			/// Whether a point (in the plan's frame) lies where the ground's mesh steps down over the cut at a headwall: a small
+			/// triangle's reach either side of its inner face, inside the wall's 2 m, along the whole face
+			public bool InCut(Vector2 local)
+			{
+				Measure(local, out float fromLine, out float fromStream);
+				return fromStream <= reach && fromLine >= inner - CutBehind && fromLine <= inner + CutBeyond;
+			}
+
+			/// Whether a point (in the plan's frame) lies on the bank between the headwalls' outer faces, over the stream's banks
+			public bool OnBank(Vector2 local)
+			{
+				Measure(local, out float fromLine, out float fromStream);
+				return fromStream <= banks && fromLine <= inner + BankFace.Thick;
+			}
+		}
+
+		/// How far behind and in front of a headwall's inner face the ground is opened (m): the middles of the 2 m fine ground's
+		/// triangles across the cut lie within; the coping's back covers what is behind (BankFace.Backing), the wall what is in front
+		private const float CutBehind = 1.0f, CutBeyond = 1.5f;
+
+		/// The Bank Faces a cell's plan builds (those whose crossing lies inside it), by the rules RiverCrossings builds them by
+		public static List<BankFaceSite> BankFaceSites(CellPlan plan)
+		{
+			List<BankFaceSite> sites = new List<BankFaceSite>();
+			foreach (CellPiece rail in plan.pieces)
+			{
+				if (!WorldCorridors.IsRailway(rail.kind) || rail.track == null || rail.editHeight == null)
+				{
+					continue;
+				}
+				foreach (CellPiece river in plan.pieces)
+				{
+					if (river.kind != ClaimKind.River || river.editHeight == null)
+					{
+						continue;
+					}
+					for (int a = 0; a + 1 < rail.points.Length; a++)
+					{
+						for (int b = 0; b + 1 < river.points.Length; b++)
+						{
+							if (!Meet(rail.points[a], rail.points[a + 1], river.points[b], river.points[b + 1], out float s, out float u) || !Inside(plan.corners, Vector2.Lerp(rail.points[a], rail.points[a + 1], s))
+								|| float.IsNaN(rail.editHeight[a]) || float.IsNaN(rail.editHeight[a + 1]) || rail.bore != null && (rail.bore[a] || rail.bore[a + 1]))
+							{
+								continue;
+							}
+							float over = Mathf.Lerp(rail.track[a], rail.track[a + 1], s) - Mathf.Lerp(river.editHeight[b], river.editHeight[b + 1], u);
+							if (over < CulvertOver)
+							{
+								continue;
+							}
+							float width = Mathf.Lerp(river.widths[b], river.widths[b + 1], u);
+							Vector2 along = (rail.points[a + 1] - rail.points[a]).normalized, flow = (river.points[b + 1] - river.points[b]).normalized;
+							sites.Add(new BankFaceSite
+							{
+								plan = plan, at = Vector2.Lerp(rail.points[a], rail.points[a + 1], s), side = new Vector2(-along.y, along.x), across = new Vector2(-flow.y, flow.x),
+								inner = Mathf.Lerp(rail.editHalf[a], rail.editHalf[a + 1], s) + BankFace.CutPast(width, over, BankSlope, WorldGroundEdits.CulvertFace),
+								reach = width / 2 + river.margin + (BankFace.CutsWalkBand(over) ? BankFace.WalkBand : 0), banks = width / 2 + river.margin,
+							});
+						}
+					}
+				}
+			}
+			return sites;
 		}
 
 		/// The river's margin either side of its water that the ground edits cut as its banks (ClaimSettings.RiverBank), from the

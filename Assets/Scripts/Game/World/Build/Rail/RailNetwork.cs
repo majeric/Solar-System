@@ -230,6 +230,15 @@ namespace World
 					right = -right;
 				}
 
+				// Facing its town where the town's centre lies clearly to one side (StationMeasures.TownSide, as the bake's
+				// forecourt bench and street find it)
+				float facing = StationMeasures.TownSide(TownCentre(up), at, right);
+				if (facing < 0)
+				{
+					forward = -forward;
+					right = -right;
+				}
+
 				float level = line.Level[stop.Sample];
 				float[] land = GroundEdits.Sample(_generator.body.shape, radius, new[]
 				{
@@ -237,11 +246,19 @@ namespace World
 				});
 				float Relative(float height) => Mathf.Clamp(Mathf.Round((height - level) * 2) / 2, -StationMeasures.GroundReach, StationMeasures.GroundReach);
 				float town = Relative(land[0]), ahead = Relative(land[1]), behind = Relative(land[2]);
+				// The forecourt stands on its own levelled ground (WorldStreets' station benches), where its flight from that
+				// height puts it: read the town's height again at its middle, twice, so the two agree
+				for (int k = 0; k < 2; k++)
+				{
+					Vector3 middle = at + right * (StationMeasures.StreetSocket(town) - StationMeasures.ForecourtDepth / 2);
+					town = Relative(GroundEdits.Sample(_generator.body.shape, radius, new[] { middle.normalized })[0]);
+				}
+				StationKind(up, out Color stone, out int size);
 				Dictionary<string, object> inputs = new Dictionary<string, object>
 				{
-					["Seed"] = 1, ["Ground Town"] = town, ["Ground Ahead"] = ahead, ["Ground Behind"] = behind,
+					["Seed"] = 1, ["Ground Town"] = town, ["Ground Ahead"] = ahead, ["Ground Behind"] = behind, ["Stone"] = stone, ["Size"] = size,
 				};
-				string key = $"{StationGraph}|{town}|{ahead}|{behind}";
+				string key = $"{StationGraph}|{town}|{ahead}|{behind}|{stone}|{size}";
 				_chunks.Add(new Chunk { Line = line, Graph = StationGraph, Name = stop.Name, Origin = at, Rotation = Quaternion.LookRotation(forward, up), Inputs = inputs, Key = key });
 				stop.Forecourt = at + right * StationMeasures.StreetSocket(town) + up * town;
 
@@ -251,6 +268,63 @@ namespace World
 				PadTarget target = new PadTarget(pad, _body);
 				NavTargets.Registered.Add(target);
 				_pads.Add(target);
+			}
+		}
+
+		private Layout.WorldCells _cells;
+		private Layout.WorldRegions _regions;
+		private Layout.WorldSettlements _settlements;
+
+		/// One of the world layout's saved layers for this body, or null where it isn't made
+		private T Layer<T>(string name, System.Func<byte[], T> read) where T : class
+		{
+			string path = GameAssets.Data($"Assets/Generated/Layout/{_body.bodyName} {name}.bytes");
+			return System.IO.File.Exists(path) ? read(System.IO.File.ReadAllBytes(path)) : null;
+		}
+
+		/// The centre cell's seed of the settlement a station serves (planet space), or zero where none is known
+		private Vector3 TownCentre(Vector3 up)
+		{
+			StationKind(up, out Color _, out int _);
+			if (_cells == null || _settlements == null)
+			{
+				return Vector3.zero;
+			}
+			int cell = _cells.CellAt(up * _cells.Seeds[0].magnitude);
+			int place = cell < _settlements.SettlementOf.Length ? _settlements.SettlementOf[cell] : -1;
+			return place >= 0 ? _cells.Seeds[_settlements.Places[place].centre] : Vector3.zero;
+		}
+
+		/// A station's stone, its province's (as the viaducts and bridges take theirs), and its size by the settlement it
+		/// serves: 0 a village's halt or a research station's, 1 a town's, 2 a city's or the capital's. The field stone and
+		/// a town's where the layers aren't made
+		private void StationKind(Vector3 up, out Color stone, out int size)
+		{
+			stone = Heliopause.GeometryNodes.PathStyle.Stone(null);
+			size = 1;
+			_cells ??= Layer("Cells", Layout.WorldCells.FromBytes);
+			_regions ??= Layer("Regions", Layout.WorldRegions.FromBytes);
+			_settlements ??= Layer("Settlements", Layout.WorldSettlements.FromBytes);
+			if (_cells == null || _cells.Count == 0)
+			{
+				return;
+			}
+
+			int cell = _cells.CellAt(up * _cells.Seeds[0].magnitude);
+			if (_regions != null && cell < _regions.Region.Length)
+			{
+				stone = Heliopause.GeometryNodes.PathStyle.Stone(Heliopause.GeometryNodes.Provinces.Of(_regions.Region[cell], up));
+			}
+
+			int place = _settlements != null && cell < _settlements.SettlementOf.Length ? _settlements.SettlementOf[cell] : -1;
+			if (place >= 0)
+			{
+				size = _settlements.Places[place].kind switch
+				{
+					Layout.SettlementKind.Capital or Layout.SettlementKind.City => 2,
+					Layout.SettlementKind.Town => 1,
+					_ => 0,
+				};
 			}
 		}
 

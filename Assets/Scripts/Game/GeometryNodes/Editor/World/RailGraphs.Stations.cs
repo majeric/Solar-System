@@ -62,6 +62,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Ground Town", ValueKind.Float, 0f, "The town's ground at the forecourt, over the station's levelled ground (m): sets the street's flight and where the forecourt is", -15, 15, true);
 			Param(b, "Ground Ahead", ValueKind.Float, 0f, "The ground past the plinth's +z end, over the levelled ground (m): sets that end's flight", -15, 15, true);
 			Param(b, "Ground Behind", ValueKind.Float, 0f, "The ground past the plinth's -z end, over the levelled ground (m): sets that end's flight", -15, 15, true);
+			Param(b, "Size", ValueKind.Int, 1, "The settlement it serves: 0 a village's halt (one canopy), 1 a town's, 2 a city's or the capital's", 0, 2, true);
 			b.Output(Join(b,
 				Part(b, "Plinth", StationPlinth),
 				Part(b, "Stepped Edge", StationSteppedEdge),
@@ -169,7 +170,31 @@ namespace Heliopause.GeometryNodes.Editor
 			centre.To(placed, "Position");
 			GraphBuilder.NodeRef step = b.Node("Geometry/Box Collider").Set("Name", name).From(Paint(b, Box(b, Vector3.one), "Stone"), "Geometry", "Geometry");
 			GraphBuilder.NodeRef steps = Realize(b, Instance(b, placed, "Geometry", step, Vec(b, null, null, null), Vec(b, width, depth, length)).Label(name));
-			return Move(b, steps, origin, null, new Vector3(0, yaw, 0)).Label(name);
+			return Move(b, Join(b, steps, Handrails(b, points, f, from, length, top, width)), origin, null, new Vector3(0, yaw, 0)).Label(name);
+		}
+
+		/// A flight's handrails, cyan, 0.9 m over its treads either side: on each step a post at its front and a piece of
+		/// rail from the step before's height to its own, pitched to match, each a little short of the next so the pieces
+		/// stay apart
+		private static GraphBuilder.NodeRef Handrails(GraphBuilder b, GraphBuilder.NodeRef points, Flight f, F from, F length, F top, float width)
+		{
+			const float height = 0.9f, inset = 0.12f;
+			F pitch = Math(b, "To Degrees", Math(b, "Arctan2", f.Rise, length));
+			F span = Math(b, "Subtract", Math(b, "Square Root", Math(b, "Multiply Add", length, length, Math(b, "Multiply", f.Rise, f.Rise))), 0.01f);
+			List<GraphBuilder.NodeRef> sides = new List<GraphBuilder.NodeRef>();
+			foreach (float side in new[] { -1f, 1f })
+			{
+				float x = side * (width / 2 - inset);
+				GraphBuilder.NodeRef railAt = b.Node("Geometry/Set Position").From(points, "Points", "Geometry");
+				Vec(b, x, Math(b, "Multiply Add", f.Rise, -0.5f, Math(b, "Add", top, height)), Math(b, "Multiply Add", length, 0.5f, from)).To(railAt, "Position");
+				GraphBuilder.NodeRef rail = Paint(b, Box(b, Vector3.one), Accent);
+				sides.Add(Realize(b, Instance(b, railAt, "Geometry", rail, Vec(b, Math(b, "Multiply", pitch, -1f), 0f, 0f), Vec(b, 0.06f, 0.06f, span)).Label("Rail")));
+				GraphBuilder.NodeRef postAt = b.Node("Geometry/Set Position").From(points, "Points", "Geometry");
+				Vec(b, x, Math(b, "Add", top, height / 2 - 0.03f), Math(b, "Add", from, 0.08f)).To(postAt, "Position");
+				GraphBuilder.NodeRef post = Paint(b, Box(b, new Vector3(0.05f, height - 0.1f, 0.05f)), Accent);
+				sides.Add(Realize(b, Instance(b, postAt, "Geometry", post, Vec(b, null, null, null)).Label("Posts")));
+			}
+			return Join(b, sides.ToArray()).Label("Handrails");
 		}
 
 		/// The flights: the street's down the back to the forecourt, a path's off each end, the deck's to the platform
@@ -179,11 +204,35 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef street = Part(b, "Street Flight", p => StairFlight(p, "Street Stairs", "Ground Town", PlatformTop, true, StreetFlightWidth, new Vector3(PlinthBack, PlatformTop, 0), 90f));
 			GraphBuilder.NodeRef ahead = Part(b, "Path Flight Ahead", p => StairFlight(p, "Path Stairs", "Ground Ahead", PlatformTop, true, PathFlightWidth, new Vector3(PathFlightX, PlatformTop, PlinthHalf), 0f));
 			GraphBuilder.NodeRef behind = Part(b, "Path Flight Behind", p => StairFlight(p, "Path Stairs", "Ground Behind", PlatformTop, true, PathFlightWidth, new Vector3(PathFlightX, PlatformTop, -PlinthHalf), 180f));
-			float edgeZ = Mathf.Sqrt(DeckRadius * DeckRadius - (DeckStairX + DeckStairWidth / 2 - DeckX) * (DeckStairX + DeckStairWidth / 2 - DeckX));
-			GraphBuilder.NodeRef toPlatform = Part(b, "Deck Stair", p => StairFlight(p, "Deck Stairs", PlatformTop - DeckTop, DeckTop, false, DeckStairWidth, new Vector3(DeckStairX, DeckTop, edgeZ), 0f));
-			float farOuter = FarStairX - DeckStairWidth / 2 - DeckX, farZ = Mathf.Sqrt(DeckRadius * DeckRadius - farOuter * farOuter);
-			GraphBuilder.NodeRef farSide = Part(b, "Far Stair", p => StairFlight(p, "Footbridge Stairs", -DeckTop, DeckTop, false, DeckStairWidth, new Vector3(FarStairX, DeckTop, -farZ), 180f));
+			float edgeZ = DeckEdgeZ(DeckStairX - DeckStairWidth / 2) + 0.05f;
+			GraphBuilder.NodeRef toPlatform = Part(b, "Deck Stair", p => Join(p, StairFlight(p, "Deck Stairs", PlatformTop - DeckTop, DeckTop, false, DeckStairWidth, new Vector3(DeckStairX, DeckTop, edgeZ), 0f),
+				DeckLanding(p, DeckStairX, edgeZ, 1f)));
+			float farZ = DeckEdgeZ(FarStairX + DeckStairWidth / 2) + 0.05f;
+			GraphBuilder.NodeRef farSide = Part(b, "Far Stair", p => Join(p, StairFlight(p, "Footbridge Stairs", -DeckTop, DeckTop, false, DeckStairWidth, new Vector3(FarStairX, DeckTop, -farZ), 180f),
+				DeckLanding(p, FarStairX, farZ, -1f)));
 			return Slot(b, Join(b, street, ahead, behind, toPlatform, farSide), Plain);
+		}
+
+		/// How far along the line the deck's round edge is at a distance across the line (m)
+		private static float DeckEdgeZ(float x) => Mathf.Sqrt(Mathf.Max(0, DeckRadius * DeckRadius - (x - DeckX) * (x - DeckX)));
+
+		/// Where a deck stair leaves the round deck: a landing at the deck's top from the deck's edge out to the stair's top
+		/// (at z, towards side), in strips a quarter metre wide, each from just outside the circle, so each is a closed
+		/// block of its own clear of the deck (a straight stair met the round edge, its top steps inside the deck)
+		private static GraphBuilder.NodeRef DeckLanding(GraphBuilder b, float x, float z, float side)
+		{
+			List<GraphBuilder.NodeRef> strips = new List<GraphBuilder.NodeRef>();
+			const float strip = 0.25f;
+			for (float x0 = x - DeckStairWidth / 2; x0 < x + DeckStairWidth / 2 - 0.01f; x0 += strip)
+			{
+				float x1 = Mathf.Min(x0 + strip, x + DeckStairWidth / 2);
+				float from = Mathf.Max(DeckEdgeZ(x0), DeckEdgeZ(x1)) + Apart;
+				if (from < z - 0.02f)
+				{
+					strips.Add(StoneBlock(b, new Vector3(x0 + Apart, DeckUnder, side * from), new Vector3(x1 - Apart, DeckTop, side * (z - Apart)), "Deck Landing"));
+				}
+			}
+			return strips.Count > 0 ? Join(b, strips.ToArray()).Label("Landing") : b.Node("Geometry/Join Geometry").Label("No landing");
 		}
 
 		/// The forecourt at the town's ground at the street flight's foot, 34 x 20 m, paved on a stone kerb, a planted
@@ -191,10 +240,26 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef StationForecourt(GraphBuilder b)
 		{
 			Flight f = new Flight(b, "Ground Town", PlatformTop, true);
-			GraphBuilder.NodeRef slab = Join(b,
-				BoxAt(b, new Vector3(ForecourtDepth, 0.6f, 2 * ForecourtHalf), new Vector3(ForecourtDepth / 2, -0.35f, 0), Paving).Label("Paving"),
-				Paint(b, b.Node("Geometry/Box Collider").Set("Name", "Forecourt").From(Move(b, Box(b, new Vector3(ForecourtDepth, 0.05f, 2 * ForecourtHalf)), new Vector3(ForecourtDepth / 2, -0.025f + Apart, 0)), "Geometry", "Geometry"), Paving));
-			GraphBuilder.NodeRef bed = Join(b, Paint(b, Move(b, Box(b, new Vector3(5f, 0.4f, 5f)), new Vector3(ForecourtDepth / 2, 0.2f + Apart, 0)), "Stone").Label("Bed"),
+			// On its own levelled ground (WorldStreets' station benches), 5 cm proud of it, in the street's paving and kerbed in
+			// the province's stone as the street that arrives at it is
+			Color street = PathStyle.Surface(SocketKind.Street);
+			const float kerb = 0.3f;
+			GraphBuilder.NodeRef paving = b.Node("Geometry/Box Collider").Set("Name", "Forecourt").From(
+				BoxAt(b, new Vector3(ForecourtDepth - 2 * kerb, 0.45f, 2 * ForecourtHalf - 2 * kerb), new Vector3(ForecourtDepth / 2, -0.175f, 0), street), "Geometry", "Geometry").Label("Paving");
+			List<GraphBuilder.NodeRef> kerbs = new List<GraphBuilder.NodeRef>();
+			foreach (float side in new[] { -1f, 1f })
+			{
+				kerbs.Add(StoneBlock(b, new Vector3(Apart, -0.4f, side * ForecourtHalf), new Vector3(ForecourtDepth - Apart, 0.08f, side * (ForecourtHalf - kerb + Apart)), "Kerb"));
+			}
+			// The plinth's side, open where the street flight lands, and the town's side, open where the street arrives
+			foreach (float x in new[] { 0f, ForecourtDepth - kerb })
+			{
+				float gap = x > 0 ? 4f : StreetFlightWidth / 2;
+				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, -0.4f, -ForecourtHalf + kerb), new Vector3(x + kerb - Apart, 0.08f, -gap), "Kerb"));
+				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, -0.4f, gap), new Vector3(x + kerb - Apart, 0.08f, ForecourtHalf - kerb), "Kerb"));
+			}
+			GraphBuilder.NodeRef slab = Join(b, paving, Join(b, kerbs.ToArray()).Label("Kerbs"));
+			GraphBuilder.NodeRef bed = Join(b, Paint(b, Move(b, Box(b, new Vector3(5f, 0.4f, 5f)), new Vector3(ForecourtDepth / 2, 0.25f + Apart, 0)), "Stone").Label("Bed"),
 				Slot(b, Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(ForecourtDepth / 2, 1.6f, 0), new Vector3(2f, 1.8f, 2f)), Hedge), Dappled).Label("Shrub"));
 			GraphBuilder.NodeRef court = Join(b, Slot(b, slab, Plain), bed);
 			F at = Vec(b, Math(b, "Add", f.Run, PlinthBack + Apart), Math(b, "Add", "Ground Town", 0f), 0f);
@@ -287,7 +352,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef post = Paint(b, Cyl(b, 8, 0.11f, 4.4f), Concrete).Label("Post");
 			GraphBuilder.NodeRef posts = Slot(b, Row(b, post, 3, new Vector3(7.9f, PlatformTop + 2.2f, -7f), new Vector3(7.9f, PlatformTop + 2.2f, 7f), "Posts"), Plain);
 			GraphBuilder.NodeRef one = Join(b, canopy, posts).Label("Canopy");
-			return Join(b, Move(b, one, new Vector3(0, 0, middle)), Move(b, one, new Vector3(0, 0, -middle)));
+			return Join(b, Move(b, one, new Vector3(0, 0, middle)), When(b, "Size", Move(b, one, new Vector3(0, 0, -middle)), "From a town up"));
 		}
 
 		/// Benches and planters under the canopies, planters along the plinth's back, a cyan sign at each end
@@ -299,8 +364,8 @@ namespace Heliopause.GeometryNodes.Editor
 				BoxAt(b, new Vector3(0.4f, 0.45f, 0.06f), new Vector3(0, 0.225f, 0.8f), Dark).Label("Leg"),
 				BoxAt(b, new Vector3(0.4f, 0.45f, 0.06f), new Vector3(0, 0.225f, -0.8f), Dark).Label("Leg"));
 			GraphBuilder.NodeRef benches = Join(b, Row(b, bench, 2, new Vector3(6.9f, PlatformTop, 22f), new Vector3(6.9f, PlatformTop, 34f), "Benches"),
-				Row(b, bench, 2, new Vector3(6.9f, PlatformTop, -34f), new Vector3(6.9f, PlatformTop, -22f), "Benches"));
-			GraphBuilder.NodeRef planter = Join(b, BoxAt(b, new Vector3(1.2f, 0.5f, 3f), new Vector3(0, 0.25f, 0), Stone).Label("Box"),
+				When(b, "Size", Row(b, bench, 2, new Vector3(6.9f, PlatformTop, -34f), new Vector3(6.9f, PlatformTop, -22f), "Benches"), "From a town up"));
+			GraphBuilder.NodeRef planter = Join(b, Paint(b, Move(b, Box(b, new Vector3(1.2f, 0.5f, 3f)), new Vector3(0, 0.25f, 0)), "Stone").Label("Box"),
 				Slot(b, Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(0, 0.85f, 0), new Vector3(0.65f, 0.6f, 1.3f)), Hedge), Dappled).Label("Shrub"));
 			GraphBuilder.NodeRef planters = Join(b, Row(b, planter, 4, new Vector3(14.8f, PlatformTop, 20f), new Vector3(14.8f, PlatformTop, 42f), "Planters"),
 				Row(b, planter, 4, new Vector3(14.8f, PlatformTop, -42f), new Vector3(14.8f, PlatformTop, -20f), "Planters"));
@@ -317,11 +382,16 @@ namespace Heliopause.GeometryNodes.Editor
 			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
 			foreach (float middle in new[] { -28f, 28f })
 			{
-				parts.Add(Slot(b, BoxAt(b, new Vector3(0.2f, 0.05f, 14f), new Vector3(4.3f, PlatformTop + 3.9f, middle), LampWhite), LampSlot).Label("Light strip"));
+				List<GraphBuilder.NodeRef> canopy = new List<GraphBuilder.NodeRef>
+				{
+					Slot(b, BoxAt(b, new Vector3(0.2f, 0.05f, 14f), new Vector3(4.3f, PlatformTop + 3.9f, middle), LampWhite), LampSlot).Label("Light strip"),
+				};
 				foreach (float dz in new[] { -4f, 4f })
 				{
-					parts.Add(Lamp(b, new Vector3(4.5f, PlatformTop + 3.4f, middle + dz), 16f, 1.2f, LampWhite, "Platform lamp"));
+					canopy.Add(Lamp(b, new Vector3(4.5f, PlatformTop + 3.4f, middle + dz), 16f, 1.2f, LampWhite, "Platform lamp"));
 				}
+				// (a village's halt has the one canopy, at +z)
+				parts.Add(middle > 0 ? Join(b, canopy.ToArray()) : When(b, "Size", Join(b, canopy.ToArray()), "From a town up"));
 			}
 
 			float apron = DeckRadius - 0.6f;

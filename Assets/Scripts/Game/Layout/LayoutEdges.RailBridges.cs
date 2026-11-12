@@ -147,6 +147,12 @@ namespace Layout
 				Dictionary<string, object> inputs = BridgeInputs(plan, what, span, deck, under[n / 2], bodyScale);
 				inputs["Style"] = 1;
 				inputs["Longest"] = span;
+				// No kit piers on the railway's girder: its round piers stood as thin poles by the stream (Majeric's pictures, 2026-11-12).
+				// The girder spans the stream alone; a span longer than a deck between stone piers may carry takes a stone pier the kit's
+				// clearance off each side of the channel instead (LayoutEdges.Piers)
+				RiverBridgePiers(holder.transform, plan, rail, under, span, (float)inputs["Channel From"], (float)inputs["Channel To"], what);
+				inputs["Channel From"] = 0f;
+				inputs["Channel To"] = 0f;
 				foreach ((GeometryGraph graph, Vector3[] points, string label) in new[]
 				{
 					(railGirder, deck, what),

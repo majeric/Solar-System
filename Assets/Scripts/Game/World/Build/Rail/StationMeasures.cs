@@ -29,6 +29,23 @@ namespace World
 			return Mathf.Max(least, slope);
 		}
 
+		/// Where a station's town's centre lies, clearly beyond this either side of its line (m), the platform faces it
+		public const float TownClear = 10;
+
+		/// Which side of a station's line its town's centre lies: +1 on the side right points to, -1 the other, 0 too near
+		/// the line to say or unknown (then the outside of the line's curve decides). Read the same at the bake (WorldStreets'
+		/// forecourt bench) and in the game (RailNetwork), so the forecourt's ground and the platform agree
+		public static float TownSide(Vector3 town, Vector3 at, Vector3 right)
+		{
+			if (town == Vector3.zero)
+			{
+				return 0;
+			}
+			Vector3 up = at.normalized;
+			float side = Vector3.Dot(Vector3.ProjectOnPlane(town.normalized * at.magnitude - at, up), right.normalized);
+			return Mathf.Abs(side) < TownClear ? 0 : Mathf.Sign(side);
+		}
+
 		/// The forecourt's street socket (the middle of its town edge) across the line from the track's centre (m)
 		public static float StreetSocket(float townGround) => PlinthBack + FlightRun(townGround) + ForecourtDepth;
 	}

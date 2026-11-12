@@ -1959,7 +1959,7 @@ namespace Layout
 						farmPlan = reader.Read(cell);
 					}
 				}
-				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals, farm, farmPlan);
+				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals, farm, farmPlan, BankFacesNear(cell));
 			});
 			while (!meshing.IsCompleted)
 			{
@@ -2023,6 +2023,56 @@ namespace Layout
 			RefreshLog.Write("fine ground", $"fine cell {cell} made, {main.Elapsed.TotalMilliseconds:F1} ms on the main thread");
 		}
 
+		/// Each cell's Bank Faces (LayoutEdges.BankFaceSites), read from its plan once
+		private readonly System.Collections.Concurrent.ConcurrentDictionary<int, List<LayoutEdges.BankFaceSite>> bankFaces = new System.Collections.Concurrent.ConcurrentDictionary<int, List<LayoutEdges.BankFaceSite>>();
+
+		/// The Bank Faces built by a cell and its neighbours, whose cuts may reach into it (on a worker: the reader is locked)
+		private List<LayoutEdges.BankFaceSite> BankFacesNear(int cell)
+		{
+			if (reader == null)
+			{
+				return null;
+			}
+			List<LayoutEdges.BankFaceSite> near = null;
+			int corners = cells.CornerCount(cell);
+			for (int k = -1; k < corners; k++)
+			{
+				int c = k < 0 ? cell : cells.Neighbour(cell, k);
+				if (c < 0)
+				{
+					continue;
+				}
+				List<LayoutEdges.BankFaceSite> sites = bankFaces.GetOrAdd(c, key =>
+				{
+					CellPlan plan;
+					lock (reader)
+					{
+						plan = reader.Read(key);
+					}
+					return plan != null ? LayoutEdges.BankFaceSites(plan) : new List<LayoutEdges.BankFaceSite>();
+				});
+				if (sites.Count > 0)
+				{
+					(near ??= new List<LayoutEdges.BankFaceSite>()).AddRange(sites);
+				}
+			}
+			return near;
+		}
+
+		/// Whether a point lies where the ground's mesh steps down over a Bank Face's cut: left out, as a portal's step is, so the
+		/// arch's mouth shows its barrel and not a slope of turf (the headwall and the coping's back cover the rest)
+		private static bool InBankFaceCut(Vector3 point, List<LayoutEdges.BankFaceSite> sites)
+		{
+			foreach (LayoutEdges.BankFaceSite site in sites)
+			{
+				if (site.InCut(site.plan.ToLocal(point)))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		private static bool InPortalHole(Vector3 point, List<PadEdit> portals)
 		{
 			foreach (PadEdit portal in portals)
@@ -2064,7 +2114,8 @@ namespace Layout
 		/// A fine cell's meshes from its lattice: positions (the near vertices themselves at the corners), normals from
 		/// every small triangle round each point (the neighbours' first ring included), unless a neighbour already made
 		/// them; only the cell's own small triangles go in the mesh
-		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known, List<PadEdit> portals, FarmPlan farm, CellPlan farmPlan)
+		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known, List<PadEdit> portals, FarmPlan farm, CellPlan farmPlan,
+			List<LayoutEdges.BankFaceSite> bankFaceSites = null)
 		{
 			int count = lattice.keys.Count;
 			Vector3[] positions = new Vector3[count];
@@ -2131,6 +2182,10 @@ namespace Layout
 				}
 				Vector3 pa = positions[a], pb = positions[b], pc = positions[c];
 				if (portals != null && InPortalHole((pa.normalized + pb.normalized + pc.normalized).normalized * baseRadius, portals))
+				{
+					continue;
+				}
+				if (bankFaceSites != null && InBankFaceCut((pa.normalized + pb.normalized + pc.normalized).normalized * baseRadius, bankFaceSites))
 				{
 					continue;
 				}

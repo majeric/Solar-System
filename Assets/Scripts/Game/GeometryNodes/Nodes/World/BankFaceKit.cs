@@ -69,9 +69,39 @@ namespace Heliopause.GeometryNodes
 			return StreamSpringing(over, span) + Rise(span) + Depth;
 		}
 
+		/// How far past a river's bank margin the ground also cuts the bank where a riverside walk's Passage could stand (m): the
+		/// walk's middle 3 m and half its 2.5 m out (WorldStreets.RiverWalkClear, RiverWalkWidth), half a 3.5 m Passage, its ring and a
+		/// metre of pier to the face's end
+		public const float WalkBand = 7.6f;
+
+		/// The face's coping line over the bed: the stream arch's, or a Passage's where the track stands high enough over the walks'
+		/// ground for one (1b), whether or not a walk comes: the ground is cut before the walks are laid, so the face is the same
+		/// height with a Passage or without
+		public static float FaceCoping(float width, float over)
+		{
+			float coping = CopingLine(width, over);
+			if (Passage(over - Lip, out float floor, out float headroom))
+			{
+				coping = Mathf.Max(coping, Lip + floor + headroom + Depth);
+			}
+			// (a strip of turf narrower than the fine ground's step between the track and the coping drew as a ragged lip: the face
+			// comes up to the track's level instead, the bank stopping at the bed's edge)
+			return (over - coping) * BankSlope < LeastTurf ? Mathf.Max(coping, over) : coping;
+		}
+
+		/// The narrowest strip of the bank's turf left over the coping, slope and all (m), and the bank's slope (GroundEditSettings.SideSlope)
+		public const float LeastTurf = 3, BankSlope = 2;
+
+		/// Whether the ground cuts the bank over the walks' band beside the stream: a Passage could stand there
+		public static bool CutsWalkBand(float over) => Passage(over - Lip, out float _, out float _);
+
 		/// How far out from the bed's edge the bank keeps its slope over the stream before it stops square at the coping line (m):
 		/// the headwall's inner face. sideSlope is the bank's (2 is 1 in 2); at least `least`
-		public static float CutPast(float width, float over, float sideSlope, float least) => Mathf.Max(least, (over - CopingLine(width, over)) * sideSlope);
+		public static float CutPast(float width, float over, float sideSlope, float least) => Mathf.Max(least, (over - FaceCoping(width, over)) * sideSlope);
+
+		/// How far the coping reaches back over the bank behind the wall's inner face (m): the ground there is opened where its mesh
+		/// steps down over the cut (LayoutCellGround), and the coping's back lies under the turf to close it
+		public const float Backing = 1.2f;
 
 		/// Whether a riverside walk gets a Passage, and where its floor stands over the walk's ground and its headroom, with the
 		/// track `over` the walk's ground (docs/intersections-kit.md, 1b; the line is never lifted here: that is the plan's)
@@ -161,7 +191,7 @@ namespace Heliopause.GeometryNodes
 					WallColliders(w, f, openings, left, right, coping, z0, z1, which);
 				}
 				// The coping along the wall's top, proud of its face
-				float c0 = side < 0 ? z0 - CopingProud : z0, c1 = side < 0 ? z1 : z1 + CopingProud;
+				float c0 = side < 0 ? z0 - CopingProud : z0 - Backing, c1 = side < 0 ? z1 + Backing : z1 + CopingProud;
 				Extrude(w, f, Rect(left, right, top, coping), c0, c1, dressed, dressed);
 				foreach (Opening o in openings)
 				{

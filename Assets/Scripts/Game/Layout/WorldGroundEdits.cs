@@ -353,17 +353,20 @@ namespace Layout
 			}
 		}
 
-		/// Whether a point lies in a river's channel or on its banks, and that river's bed and width there
-		private static bool ChannelAt(Vector3 point, IEnumerable<LineEdit> lines, out float bed, out float width)
+		/// Whether a point lies in a river's channel or on its banks, or this much further out, and that river's bed and width
+		/// there, and how far past its banks the point is (0 on them)
+		private static bool ChannelAt(Vector3 point, IEnumerable<LineEdit> lines, float band, out float bed, out float width, out float past)
 		{
 			bed = 0;
 			width = 0;
+			past = 0;
 			foreach (LineEdit line in lines)
 			{
-				if (!line.railway && Nearest(line, point, out float d, out float half, out float sides, out float height, out float _, out bool _, out float _) && d <= half + sides)
+				if (!line.railway && Nearest(line, point, out float d, out float half, out float sides, out float height, out float _, out bool _, out float _) && d <= half + sides + band)
 				{
 					bed = height;
 					width = 2 * half;
+					past = Mathf.Max(0, d - half - sides);
 					return true;
 				}
 			}
@@ -658,7 +661,7 @@ namespace Layout
 			float nearestRailway = float.PositiveInfinity;
 			float railwayHeight = float.NaN;
 			bool? inChannel = null;
-			float channelBed = 0, channelWidth = 0;
+			float channelBed = 0, channelWidth = 0, channelPast = 0;
 			foreach (LineEdit line in lines)
 			{
 				if (!Nearest(line, point, out float d, out float half, out float sides, out float target, out float ceiling, out bool _, out float full))
@@ -668,11 +671,12 @@ namespace Layout
 				// Along a culvert's stretch, in the stream's channel and banks, the bank keeps its own slope down to the Bank Face's
 				// coping line and stops square under it, at the headwalls' inner faces, so the stone face is only as tall as its arches
 				// need and the bank's turf runs down over it (docs/intersections-kit.md, piece 10; LayoutEdges.BankFaceAt stands the
-				// headwalls there by the same rule); elsewhere on the stretch the bank reaches as far as it would
+				// headwalls there by the same rule); beside the banks too, over the riverside walks' band, where the line stands high
+				// enough for a walk's Passage (BankFace.CutsWalkBand); elsewhere on the stretch the bank reaches as far as it would
 				if (line.railway && sides <= CulvertFace + 0.01f && full > sides)
 				{
-					inChannel ??= ChannelAt(point, lines, out channelBed, out channelWidth);
-					if (!inChannel.Value)
+					inChannel ??= ChannelAt(point, lines, Heliopause.GeometryNodes.BankFace.WalkBand, out channelBed, out channelWidth, out channelPast);
+					if (!inChannel.Value || channelPast > 0 && (float.IsNaN(target) || !Heliopause.GeometryNodes.BankFace.CutsWalkBand(target - channelBed)))
 					{
 						sides = full;
 					}

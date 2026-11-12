@@ -2702,8 +2702,9 @@ namespace Layout
 			return Vector3.Slerp(a.normalized, b.normalized, f) * Mathf.Lerp(a.magnitude, b.magnitude, f);
 		}
 
-		/// A stretch of viaduct this many plan points long or shorter stands on no piers
-		public const int ShortSpan = 3;
+		/// A stretch of viaduct this many plan points long or shorter stands on no piers: a lone raised point. It was 3, which left a short
+		/// viaduct (or a long one's few points in a cell) with a 30 m deck on nothing; a pier too near the ground isn't stood anyway (Pier)
+		public const int ShortSpan = 1;
 
 		/// The pier's template, made the first time a pier is wanted
 		private IEnumerator PierTemplate(GameObject holder)

@@ -223,15 +223,13 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(Join(b, Part(b, "Ballast", TrackBallast), Part(b, "Sleepers", TrackSleepers), Part(b, "Rails", TrackRails), Part(b, "Catenary", TrackCatenary)), "Geometry");
 		}
 
-		/// A trapezoid of ballast sunk into the ground, and a planted verge each side of it
+		/// A trapezoid of ballast sunk into the ground, and no verge of its own: the ground's own texture runs up to the ballast, on a deck
+		/// the deck's stone edge (Majeric, 2026-11-11: accents "should really match the surrounding texture and colouring")
 		private static GraphBuilder.NodeRef TrackBallast(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
 			GraphBuilder.NodeRef bed = Paint(b, Sweep(b, line, Poly(b, -2.1f, -0.55f, 2.1f, -0.55f, 1.65f, 0f, -1.65f, 0f)), Ballast).Label("Ballast");
-			GraphBuilder.NodeRef verges = Slot(b, Paint(b, Sweep(b, line, Join(b,
-				Poly(b, -3.9f, -0.5f, -1.9f, -0.5f, -1.7f, -0.1f, -3.6f, -0.12f),
-				Poly(b, 1.9f, -0.5f, 3.9f, -0.5f, 3.6f, -0.12f, 1.7f, -0.1f))), Grass), Dappled).Label("Planted verges");
-			return Join(b, Slot(b, bed, Plain), verges);
+			return Slot(b, bed, Plain);
 		}
 
 		/// Concrete sleepers across the line, one box each
@@ -259,9 +257,9 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef pole = Paint(b, Move(b, Cyl(b, 6, 0.09f, 6.9f), new Vector3(3.1f, 2.95f, 0)), Concrete).Label("Pole");
 			GraphBuilder.NodeRef arm = BoxAt(b, new Vector3(3.3f, 0.1f, 0.12f), new Vector3(1.45f, 5.75f, 0), Concrete).Label("Arm");
 			GraphBuilder.NodeRef hanger = BoxAt(b, new Vector3(0.04f, 0.5f, 0.04f), new Vector3(0, 5.45f, 0), Dark).Label("Hanger");
-			GraphBuilder.NodeRef foot = Slot(b, BoxAt(b, new Vector3(0.9f, 0.5f, 0.9f), new Vector3(3.1f, -0.1f, 0), Garden), Dappled).Label("Planted foot");
+			// (no planted foot: a green block at each mast, on a deck as on the ground, was another accent of its own colour)
 			GraphBuilder.NodeRef masts = Slot(b, Along(b, spots, Join(b, pole, arm, hanger), "Masts"), Plain);
-			return When(b, "Mast Spacing", Join(b, masts, Along(b, spots, foot, "Mast feet")), "Masts wanted?");
+			return When(b, "Mast Spacing", masts, "Masts wanted?");
 		}
 
 		private static GraphBuilder.NodeRef TrackWire(GraphBuilder b)
@@ -360,16 +358,17 @@ namespace Heliopause.GeometryNodes.Editor
 			return Paint(b, Sweep(b, across, side), "Stone").Label("Girder");
 		}
 
-		/// The deck: a slab and two parapets, and a planted strip each side of the ballast. Three closed sections rather than one
-		/// tray: a sweep's end cap is a fan, which across a tray's concave section stood a wall over the track at every run's end
+		/// The deck: a slab and two parapets, and a stone kerb each side of the ballast, all the province's stone (no green strip: the
+		/// deck's edge is stone like the deck). Three closed sections rather than one tray: a sweep's end cap is a fan, which across a
+		/// tray's concave section stood a wall over the track at every run's end
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
 			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), "Stone"), Plain)
 				.Label("Deck with parapets");
-			GraphBuilder.NodeRef planting = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f, 0.12f))), Grass), Dappled)
-				.Label("Planted deck edges");
-			return Join(b, tray, planting);
+			GraphBuilder.NodeRef kerbs = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f + Apart, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f + Apart, 0.12f))), "Stone"), Plain)
+				.Label("Stone deck kerbs");
+			return Join(b, tray, kerbs);
 		}
 
 		/// The floor you can walk on: a box collider under each piece of deck, not drawn

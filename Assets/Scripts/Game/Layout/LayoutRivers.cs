@@ -625,6 +625,9 @@ namespace Layout
 				}
 			}
 			System.Random random = new System.Random(cell * 7919 + 17);
+			// (where the stream passes under a railway's bank its bed is the Bank Face's own: laid on the ground, it ran up over the
+			// bank's turf from toe to toe; LayoutEdges.BankFaceSites)
+			List<LayoutEdges.BankFaceSite> bankFaces = LayoutEdges.BankFaceSites(plan);
 			foreach (CellPiece piece in plan.pieces)
 			{
 				if (piece.kind != ClaimKind.River || piece.points.Length < 2 || piece.editHeight == null)
@@ -646,7 +649,7 @@ namespace Layout
 						{
 							float side = 1 - 2f * j / (BedAcross - 1);
 							prepared.bed.Add(s.at + s.across * (side * (s.waterHalf + BedBeyond)));
-							prepared.bedLeft.Add(Mathf.Clamp01(1 - s.mouth * (1 + Mathf.Abs(side) * MouthRound)));
+							prepared.bedLeft.Add(Mathf.Clamp01(1 - s.mouth * (1 + Mathf.Abs(side) * MouthRound)) * (bankFaces.Exists(f => f.OnBank(plan.ToLocal(s.at))) ? 0 : 1));
 						}
 					}
 					Grass(run, random, prepared.things, cell, plan, rules);

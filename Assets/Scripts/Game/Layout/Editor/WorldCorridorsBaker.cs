@@ -17,6 +17,9 @@ namespace Layout
 		/// much better a spot must be to be worth moving to; and how near water a platform shouldn't stand (m)
 		private const float SteepSpot = 12, SpotReach = 45, BetterSpot = 0.8f, SpotOffWater = 30;
 
+		/// How far a station may slide along its line from its cell's seed (m): LayoutRailway.StationReach finds it within this
+		private const float LayoutRailwayReach = 60;
+
 		public static string PathFor(string body) => $"{WorldHeightsBaker.Folder}/{body} Corridors.bytes";
 
 		/// Shape and save; returns a line for the log
@@ -88,55 +91,144 @@ namespace Layout
 				return Mathf.Max(heights.HeightAt(at), seaLevel, nearest < InWater ? lake : seaLevel);
 			}
 
-			// How much a station's footprint would fall: the plinth's 92 m along the line in full, its 34 m across at half (a
-			// fall along the line is the bad case, a level platform standing in a cut at one end and on fill at the other),
-			// averaged over four ways the line could run; a spot by the water counted out
-			float Fall(Vector3 at)
+			// A station's footprint, as the Pad Bridge stands (RailGraphs.Stations): its plinth and its end flights 58 m either
+			// way along the line, its forecourt and street flight up to 45 m out on either side (the platform's side is chosen
+			// when the railway is built), and how far off a river's water it keeps (m: past its channel's banks)
+			const float footLength = 58, footWidth = 45, plinthLength = 46, plinthWidth = 17, offRiver = 12, sampleEvery = 6;
+			// The rivers' courses by the block, each point with how near it a station may come
+			Dictionary<Vector3Int, List<(Vector3 at, float reach)>> streams = new Dictionary<Vector3Int, List<(Vector3, float)>>();
+			if (lakes != null)
 			{
-				const float halfLength = 46, halfWidth = 17;
-				if (lakes != null && !float.IsNaN(lakes.SurfaceAt(at, SpotOffWater)))
+				foreach (RiverCourse course in lakes.Rivers)
 				{
-					return float.PositiveInfinity;
+					for (int i = 0; i < course.points.Length; i++)
+					{
+						float width = course.widths != null && i < course.widths.Length ? course.widths[i] : 4;
+						Vector3Int block = Vector3Int.FloorToInt(course.points[i] / FloorReach);
+						if (!streams.TryGetValue(block, out List<(Vector3 at, float reach)> list))
+						{
+							streams[block] = list = new List<(Vector3, float)>();
+						}
+						list.Add((course.points[i], width / 2 + offRiver));
+					}
 				}
-				Vector3 east = Vector3.Cross(at.normalized, Vector3.up).normalized;
-				Vector3 north = Vector3.Cross(at.normalized, east);
-				float Height(Vector3 offset) => heights.HeightAt((at + offset).normalized * at.magnitude);
-				float sum = 0;
-				for (int k = 0; k < 4; k++)
-				{
-					float angle = k * Mathf.PI / 4;
-					Vector3 along = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
-					Vector3 across = Vector3.Cross(at.normalized, along);
-					sum += Mathf.Abs(Height(along * halfLength) - Height(-along * halfLength)) + 0.5f * Mathf.Abs(Height(across * halfWidth) - Height(-across * halfWidth));
-				}
-				return sum / 4;
 			}
-			// A station stays at its cell's seed unless its footprint there would fall too far or be wet, and then takes the
-			// best spot near it
+			bool Wet(Vector3 point)
+			{
+				if (heights.HeightAt(point) < seaLevel + 0.5f || lakes != null && !float.IsNaN(lakes.SurfaceAt(point, 0)))
+				{
+					return true;
+				}
+				Vector3Int block = Vector3Int.FloorToInt(point / FloorReach);
+				for (int x = -1; x <= 1; x++)
+				{
+					for (int y = -1; y <= 1; y++)
+					{
+						for (int z = -1; z <= 1; z++)
+						{
+							if (streams.TryGetValue(block + new Vector3Int(x, y, z), out List<(Vector3 at, float reach)> list) && list.Exists(r => (r.at - point).sqrMagnitude < r.reach * r.reach))
+							{
+								return true;
+							}
+						}
+					}
+				}
+				return false;
+			}
+			// The way the station's line runs: from the station's cell towards the next cell of each route it ends, the two
+			// most nearly opposite for a through station (east where no route is known)
+			Vector3 Along(Vector3 at)
+			{
+				int cell = cells.CellAt(at);
+				List<Vector3> ways = new List<Vector3>();
+				foreach (Route route in routes != null ? routes.Routes : System.Array.Empty<Route>())
+				{
+					if (route.cells == null || route.cells.Length < 2)
+					{
+						continue;
+					}
+					int next = route.cells[0] == cell ? route.cells[1] : route.cells[route.cells.Length - 1] == cell ? route.cells[route.cells.Length - 2] : -1;
+					if (next >= 0)
+					{
+						ways.Add(Vector3.ProjectOnPlane(cells.Seeds[next] - at, at).normalized);
+					}
+				}
+				Vector3 along = ways.Count > 0 ? ways[0] : Vector3.Cross(at.normalized, Vector3.up).normalized;
+				float opposite = 1;
+				for (int i = 0; i < ways.Count; i++)
+				{
+					for (int j = i + 1; j < ways.Count; j++)
+					{
+						if (Vector3.Dot(ways[i], ways[j]) < opposite)
+						{
+							opposite = Vector3.Dot(ways[i], ways[j]);
+							along = (ways[i] - ways[j]).normalized;
+						}
+					}
+				}
+				return along;
+			}
+			// How many of the footprint's points are wet, and how far its plinth would fall: along the line in full, across
+			// at half (a fall along the line is the bad case, a level platform in a cut at one end and on fill at the other)
+			(int wet, float fall) Footprint(Vector3 at, Vector3 along)
+			{
+				Vector3 up = at.normalized, across = Vector3.Cross(up, along);
+				float radius = at.magnitude;
+				Vector3 On(float u, float v) => (at + along * u + across * v).normalized * radius;
+				int wet = 0;
+				for (float u = -footLength; u <= footLength; u += sampleEvery)
+				{
+					for (float v = -footWidth; v <= footWidth; v += sampleEvery)
+					{
+						wet += Wet(On(u, v)) ? 1 : 0;
+					}
+				}
+				float fall = Mathf.Abs(heights.HeightAt(On(plinthLength, 0)) - heights.HeightAt(On(-plinthLength, 0)))
+					+ 0.5f * Mathf.Abs(heights.HeightAt(On(0, plinthWidth)) - heights.HeightAt(On(0, -plinthWidth)));
+				return (wet, fall);
+			}
+			// A station stays at its cell's seed unless its footprint there is wet or would fall too far. Then it slides along
+			// its own line, then tries spots round the seed, within its cell: the driest spot wins, then the flattest; a dry
+			// spot moves only for a much flatter one
 			Vector3 StationSpot(Vector3 at)
 			{
-				float best = Fall(at);
-				if (best <= SteepSpot)
+				Vector3 along = Along(at);
+				(int wet, float fall) best = Footprint(at, along);
+				if (best.wet == 0 && best.fall <= SteepSpot)
 				{
 					return at;
 				}
-				float needed = best * BetterSpot;
 				Vector3 spot = at;
 				int cell = cells.CellAt(at);
 				Vector3 east = Vector3.Cross(at.normalized, Vector3.up).normalized;
 				Vector3 north = Vector3.Cross(at.normalized, east);
+				List<Vector3> tries = new List<Vector3>();
+				for (float slide = 10; slide <= LayoutRailwayReach; slide += 10)
+				{
+					tries.Add(along * slide);
+					tries.Add(-along * slide);
+				}
 				foreach (float reach in new[] { SpotReach / 2, SpotReach })
 				{
 					for (int k = 0; k < 8; k++)
 					{
 						float angle = k * Mathf.PI / 4;
-						Vector3 tried = (at + (east * Mathf.Cos(angle) + north * Mathf.Sin(angle)) * reach).normalized * at.magnitude;
-						float relief = cells.CellAt(tried) == cell ? Fall(tried) : float.PositiveInfinity;
-						if (relief < needed)
-						{
-							needed = relief;
-							spot = tried;
-						}
+						tries.Add((east * Mathf.Cos(angle) + north * Mathf.Sin(angle)) * reach);
+					}
+				}
+				foreach (Vector3 offset in tries)
+				{
+					Vector3 tried = (at + offset).normalized * at.magnitude;
+					if (cells.CellAt(tried) != cell)
+					{
+						continue;
+					}
+					(int wet, float fall) here = Footprint(tried, along);
+					bool better = here.wet < best.wet || here.wet == best.wet && here.fall < (best.wet > 0 ? best.fall : best.fall * BetterSpot);
+					if (better)
+					{
+						best = here;
+						spot = tried;
 					}
 				}
 				return spot;
