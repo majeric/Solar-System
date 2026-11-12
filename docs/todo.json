@@ -5408,7 +5408,14 @@
           "project": "humble-abode",
           "requestedBy": "Claude",
           "date": "2026-11-12",
-          "body": "Seen 2026-11-12 at cell 8457 (photograph Snapshots/intersections/built/world/station-over-a-stream-cell-8457.png): the new Pad Bridge station stands 21 m from a stream's crossing, and its plinth's stepped edge and the pad's deck overhang the stream's ravine, since the river's channel is cut after the station's ground is levelled and the lowest wins. Eight stations stand within 50 m of a stream (cells 4065, 6513, 8457, 9915, 7064, 4021 among them). The station's spot must keep its whole footprint clear of water's claims (the kit's X6, a station beside a river), or the station must turn so its long side lies along the stream."
+          "updated": "2026-11-12",
+          "body": "Seen 2026-11-12 at cell 8457 (photograph Snapshots/intersections/built/world/station-over-a-stream-cell-8457.png): the new Pad Bridge station stands 21 m from a stream's crossing, and its plinth's stepped edge and the pad's deck overhang the stream's ravine, since the river's channel is cut after the station's ground is levelled and the lowest wins. Eight stations stand within 50 m of a stream (cells 4065, 6513, 8457, 9915, 7064, 4021 among them). The station's spot must keep its whole footprint clear of water's claims (the kit's X6, a station beside a river), or the station must turn so its long side lies along the stream.",
+          "notes": [
+            {
+              "date": "2026-11-12",
+              "text": "2026-11-12, after the rebake (d1f1f0e1): the station's spot now keeps its plinth off water and the station at 7459 stands about 30 m clear of the river it straddled. Still to check at 8457, where the crossing is 16 m from the station's node."
+            }
+          ]
         },
         {
           "id": "bug-culvert-surroundings",
@@ -5417,7 +5424,14 @@
           "project": "humble-abode",
           "requestedBy": "Claude",
           "date": "2026-11-12",
-          "body": "Seen 2026-11-12 at cell 1596 (photograph arch-culvert-cell-1596.png): the new stone headwall and arch are right, but round them the bank's slope over the culvert draws as the ground's steep-slope rock where it should be turf, the track's own planted verges are bright green slabs that match no ground (RailGraphs.TrackBallast, the light-green slabs of Majeric's screenshot of 2026-11-11), a dark gap shows under the track's slab beside the stream, and the riverside walk runs up to the bank and stops. Wanted: turf on the bank's slope, the track's verges in the ground's own look or gone (accents match their surroundings), and the walk through its Passage."
+          "updated": "2026-11-12",
+          "body": "Seen 2026-11-12 at cell 1596 (photograph arch-culvert-cell-1596.png): the new stone headwall and arch are right, but round them the bank's slope over the culvert draws as the ground's steep-slope rock where it should be turf, the track's own planted verges are bright green slabs that match no ground (RailGraphs.TrackBallast, the light-green slabs of Majeric's screenshot of 2026-11-11), a dark gap shows under the track's slab beside the stream, and the riverside walk runs up to the bank and stops. Wanted: turf on the bank's slope, the track's verges in the ground's own look or gone (accents match their surroundings), and the walk through its Passage.",
+          "notes": [
+            {
+              "date": "2026-11-12",
+              "text": "2026-11-12, after the rebake: the thin poles at 17030 are gone (stone arches and piers, before and after in after-bake-2026-11-12/sheet-viaduct-17030.png); the track and deck draw no green edges. Two piers still stand at the very edges of the stream's channel there."
+            }
+          ]
         },
         {
           "id": "bug-station-forecourt-loose",
@@ -5426,7 +5440,32 @@
           "project": "humble-abode",
           "requestedBy": "Claude",
           "date": "2026-11-12",
-          "body": "Seen 2026-11-12 at the capital's station (photograph station-in-the-world.png): the forecourt is a white slab lying askew by the plinth with a ragged corner where the ground cuts it, joined to no street; streets don't yet aim at the forecourt's socket. Also a dark pit in the ground under the viaduct at cell 7459 beside the station."
+          "updated": "2026-11-12",
+          "body": "Seen 2026-11-12 at the capital's station (photograph station-in-the-world.png): the forecourt is a white slab lying askew by the plinth with a ragged corner where the ground cuts it, joined to no street; streets don't yet aim at the forecourt's socket. Also a dark pit in the ground under the viaduct at cell 7459 beside the station.",
+          "notes": [
+            {
+              "date": "2026-11-12",
+              "text": "2026-11-12, after the rebake: the forecourt is paved and square on its own bench, but at 7459 it lands on the river walk at the river's bank, and no street reaches it. The spot's check covers the plinth, not the forecourt; a station holds no meeting ground, so walks and ways are laid through it."
+            }
+          ]
+        },
+        {
+          "id": "bug-station-ground-not-held",
+          "title": "A station's ground is not held: a way's turning head cuts a pit in its slope, its forecourt lands on a river walk",
+          "status": "bug",
+          "project": "humble-abode",
+          "requestedBy": "Claude",
+          "date": "2026-11-12",
+          "body": "Seen 2026-11-12 from above at cell 7459 (Snapshots/intersections/built/after-bake-2026-11-12/sheet-station-7459.png). The station's bench stands about 15 m over the land there (RailAlignment.MostOffGround allows it), a way's end at the foot of the platform cuts a dark pit into the graded slope, and the forecourt sits on the river walk. The count of meetings has no station kind: the plinth, its graded slope, the forecourt and the street to it should be one held ground (MeetingGrounds) that walks, lanes and streets ask before they are laid. Majeric: favour stations that stay on the ground."
+        },
+        {
+          "id": "bug-stream-arch-buried",
+          "title": "A stream arch near a station is half buried, and the water lies as a flat sheet past its banks",
+          "status": "bug",
+          "project": "humble-abode",
+          "requestedBy": "Claude",
+          "date": "2026-11-12",
+          "body": "Seen 2026-11-12 after the rebake. Cell 8457 (workshop-crossing-8457-40-14.png): the Bank Face stands 15 m from the track with the ground over most of it, a dry gravel bed before it and blue showing over the coping; the station's node is 16 m from the crossing, so the station's bench has probably filled over it. Cell 3005 (workshop-crossing-3005-35-12.png): three arches stand well, but the water before the face is a flat sheet wider than the channel with a grey slab in it, a Passage on the left bank has no walk, and a grey slab floats at track height behind."
         }
       ]
     },
