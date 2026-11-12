@@ -32,6 +32,11 @@ namespace Layout
 		public class Result
 		{
 			public readonly List<Node> Turnouts = new List<Node>();
+
+			/// The turnouts moved along their lines to clear a river, the furthest of them (m), and those that found no clear
+			/// ground and stayed (TurnoutHold)
+			public int TurnoutsMoved, TurnoutsStuck;
+			public float FurthestMoved;
 			public readonly List<Node> Junctions = new List<Node>();
 
 			/// Stretches whose ends could only be joined by a loop much longer than the gap between them
@@ -136,6 +141,10 @@ namespace Layout
 			/// How far it runs straight along the node's direction before it may turn (m)
 			public float Hold;
 
+			/// How much further along the line its turnout was moved to clear a river (m), and whether it found no clear ground
+			public float Slid;
+			public bool Stuck;
+
 			public float Length;
 
 			public Vector3 Point => Last ? Line.points[Line.points.Length - 1] : Line.points[0];
@@ -148,6 +157,10 @@ namespace Layout
 
 			/// The junction and turnouts standing here, given the node's level once it's known
 			public readonly List<Node> Marks = new List<Node>();
+
+			/// The ground the rivers near this node hold, with the room a railway's crossing of one takes: what a turnout
+			/// here asks before it is set (TurnoutHold). Null: nothing to ask
+			public List<MeetingGround> Rivers;
 
 			public Vector3 Along;
 			public End First, Second;
@@ -167,6 +180,7 @@ namespace Layout
 			Result result = new Result();
 			List<Meeting> meetings = Meetings(corridors);
 			result.Merged = MergeClose(corridors, meetings, settings);
+			NoteRivers(corridors, meetings);
 			foreach (Meeting meeting in meetings)
 			{
 				if (meetingAt != null && meeting.Station)
@@ -262,6 +276,7 @@ namespace Layout
 			{
 				MarkTurnouts(meeting, settings, result);
 			}
+			LastTurnouts = $"{result.Turnouts.Count} turnouts: {result.TurnoutsMoved} moved along their lines to clear a river (the furthest {result.FurthestMoved:F0} m), {result.TurnoutsStuck} found no clear ground within {FurthestSlide:F0} m and stayed";
 			foreach (Meeting meeting in meetings)
 			{
 				foreach (End e in meeting.Ends)
@@ -710,6 +725,9 @@ namespace Layout
 				float hold = baseHold;
 				foreach (End leg in legs)
 				{
+					float asked = TurnoutHold(meeting, way, hold, Radius(leg.Line, settings), out leg.Stuck);
+					leg.Slid = asked - hold;
+					hold = asked;
 					leg.Tangent = way;
 					leg.Hold = hold;
 					hold += settings.TurnoutLength;
@@ -722,11 +740,85 @@ namespace Layout
 			}
 		}
 
+		/// Off, a turnout stands where its node puts it whatever is there, as before 2026-11-11: only for shaping the lines
+		/// both ways in a dry run (MeetingsReport.DryRunRailway). Never saved off
+		public static bool TurnoutsAsk = true;
+
+		/// What the last alignment's turnouts were told, for the log
+		public static string LastTurnouts = "";
+
+		/// How far along its line a turnout may be moved to find clear ground, and by what steps (m)
+		private const float FurthestSlide = 300, SlideStep = 10;
+
+		/// How far from a node its rivers are noted (m): past the furthest turnout and its ground
+		private const float RiversWithin = 1200;
+
+		/// Gives each node the ground of the rivers near it, each stretch as wide as its water and the room a railway's
+		/// crossing of it takes each way (MeetingGround.RailOverRiver)
+		private static void NoteRivers(List<Corridor> corridors, List<Meeting> meetings)
+		{
+			foreach (Meeting meeting in meetings)
+			{
+				meeting.Rivers = new List<MeetingGround>();
+			}
+			foreach (Corridor river in corridors)
+			{
+				if (river.kind != ClaimKind.River)
+				{
+					continue;
+				}
+				for (int i = 0; i + 1 < river.points.Length; i++)
+				{
+					MeetingGround ground = new MeetingGround
+					{
+						a = river.points[i], b = river.points[i + 1], radius = Mathf.Max(river.widths[i], river.widths[i + 1]) / 2 + MeetingGround.RailOverRiver,
+					};
+					foreach (Meeting meeting in meetings)
+					{
+						if ((meeting.At - river.points[i]).sqrMagnitude < RiversWithin * RiversWithin)
+						{
+							meeting.Rivers.Add(ground);
+						}
+					}
+				}
+			}
+		}
+
+		/// Where a turnout stands along its node's line: a turnout asks for its ground before it is set (Majeric, 2026-11-11:
+		/// "the train track planner would ask if they can put a split at location x.y and the land manager would say 'There's a
+		/// river there, no' find a different location"). Set by its distance from the node alone, one stood 44 m short of a
+		/// stream (snapshot YJFY), so both its lines crossed the stream 5.7 m apart, each on a culvert of its own. Its ground
+		/// (MeetingGround.Turnout: from its toe to where its lines have parted) must be clear of every river and of the room a
+		/// crossing of one takes; where it isn't, the turnout stands further along the line, the first place that is, so one
+		/// line crosses the water and parts beyond it. None found within FurthestSlide: it stays, and is counted as stuck
+		private static float TurnoutHold(Meeting meeting, Vector3 way, float hold, float legRadius, out bool stuck)
+		{
+			stuck = false;
+			if (!TurnoutsAsk || meeting.Rivers == null || meeting.Rivers.Count == 0)
+			{
+				return hold;
+			}
+			for (float slid = 0; slid <= FurthestSlide; slid += SlideStep)
+			{
+				Vector3 toe = (meeting.At + way * (hold + slid)).normalized * meeting.At.magnitude;
+				MeetingGround ground = MeetingGround.Turnout(toe, Vector3.ProjectOnPlane(way, toe.normalized), legRadius);
+				if (!meeting.Rivers.Exists(river => river.Overlaps(ground)))
+				{
+					return hold + slid;
+				}
+			}
+			stuck = true;
+			return hold;
+		}
+
 		/// A turnout at each leg's toe, on the side the laid line actually goes
 		private static void MarkTurnouts(Meeting meeting, CorridorSettings settings, Result result)
 		{
 			foreach (End leg in meeting.Ends.FindAll(e => e.Leg))
 			{
+				result.TurnoutsMoved += leg.Slid > 0 ? 1 : 0;
+				result.TurnoutsStuck += leg.Stuck ? 1 : 0;
+				result.FurthestMoved = Mathf.Max(result.FurthestMoved, leg.Slid);
 				Vector3 toe = (meeting.At + leg.Tangent * leg.Hold).normalized * meeting.At.magnitude;
 				Vector3 along = Vector3.ProjectOnPlane(leg.Tangent, toe.normalized).normalized;
 				Vector3[] p = leg.Line.points;

@@ -36,12 +36,25 @@ namespace Layout
 		public static string ShapeAndSave(string bodyName, CorridorSettings settings)
 		{
 			System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
+			WorldCorridors corridors = Shape(bodyName, settings);
+			if (corridors == null)
+			{
+				return "Make every layer up to the railways first";
+			}
+			System.IO.File.WriteAllBytes(PathFor(bodyName), corridors.ToBytes());
+			return $"{bodyName}: {Summary(corridors)}{corridors.LakeNotes}; {RailAlignment.LastTurnouts}; shaped in {timer.ElapsedMilliseconds} ms";
+		}
+
+		/// Shapes the curves and crossings from the saved layers and writes nothing: for ShapeAndSave, and for trying a change
+		/// to the layer before baking it (MeetingsReport.DryRunRailway). Null where a layer it needs is missing
+		public static WorldCorridors Shape(string bodyName, CorridorSettings settings)
+		{
 			WorldCells cells = WorldCellsBaker.Load(bodyName);
 			WorldRivers rivers = WorldRiversBaker.Load(bodyName);
 			WorldSettlements settlements = WorldSettlementsBaker.Load(bodyName);
 			if (cells == null || rivers == null || settlements == null)
 			{
-				return "Make every layer up to the railways first";
+				return null;
 			}
 			// The rivers' courses traced on the height grid (through the lakes) when they have been found; else cell to cell
 			WorldLakes lakes = WorldLakesBaker.Load(bodyName);
@@ -156,10 +169,8 @@ namespace Layout
 				return spot;
 			}
 
-			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare, RailMostOff,
+			return WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare, RailMostOff,
 				LayoutSettingsAssets.For(bodyName).groundEdits.ChannelDepth);
-			System.IO.File.WriteAllBytes(PathFor(bodyName), corridors.ToBytes());
-			return $"{bodyName}: {Summary(corridors)}{corridors.LakeNotes}; shaped in {timer.ElapsedMilliseconds} ms";
 		}
 
 		/// The lakes' wet points by block, for what looks further than WorldLakes.SurfaceAt does

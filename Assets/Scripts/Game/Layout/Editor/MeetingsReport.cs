@@ -111,6 +111,73 @@ namespace Layout
 			return $"{summary}\nBaked: {WorldStreetsBaker.Summary(before, cells.Surface)}\nTried: {WorldStreetsBaker.Summary(tried, cells.Surface)}\n{(asking ? WorldStreets.LastAsking : "not asking")}\nLaid in {laid} ms, cut in {cut} ms";
 		}
 
+		/// Tries the curves and crossings as the code now shapes them, without baking: shaped in memory from the saved layers,
+		/// once with the turnouts asking for their ground and once without, and each counted for turnouts standing on a
+		/// railway's crossing of a river (their grounds overlapping). Nothing is saved; what follows the corridors in the bake
+		/// (claims, lanes, ground edits, streets, cell plans) isn't made, so this counts the railway's own meetings only
+		public static string DryRunRailway(string body)
+		{
+			StringBuilder text = new StringBuilder();
+			WorldCorridors baked = WorldCorridorsBaker.Load(body);
+			text.AppendLine("Baked: " + (baked != null ? Railway(baked) : "none"));
+			foreach (bool asking in new[] { false, true })
+			{
+				System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
+				RailAlignment.TurnoutsAsk = asking;
+				WorldCorridors tried;
+				try
+				{
+					tried = WorldCorridorsBaker.Shape(body, LayoutSettingsAssets.For(body).corridors);
+				}
+				finally
+				{
+					RailAlignment.TurnoutsAsk = true;
+				}
+
+				if (tried == null)
+				{
+					return "the layers the corridors are shaped from aren't all baked";
+				}
+
+				text.AppendLine((asking ? "Asking: " : "Not asking: ") + Railway(tried) + $"; {WorldCorridorsBaker.Summary(tried)}; shaped in {timer.ElapsedMilliseconds} ms");
+				if (asking)
+				{
+					text.AppendLine(RailAlignment.LastTurnouts);
+				}
+			}
+
+			return text.ToString();
+		}
+
+		/// A set of corridors' turnouts against its railways' crossings of rivers, and against each other
+		private static string Railway(WorldCorridors corridors)
+		{
+			List<MeetingGround> turnouts = new List<MeetingGround>(), crossings = new List<MeetingGround>();
+			foreach (Node node in corridors.Nodes)
+			{
+				if (node.kind == NodeKind.Turnout)
+				{
+					turnouts.Add(MeetingGround.Turnout(node.centre, node.along, node.legRadius));
+				}
+				else if (node.kind == NodeKind.Bridge || node.kind == NodeKind.Culvert || node.kind == NodeKind.Aqueduct)
+				{
+					crossings.Add(MeetingGround.Disc(node.centre, Mathf.Max(node.radius, MeetingGround.RailOverRiver)));
+				}
+			}
+
+			int onRivers = 0, together = 0;
+			for (int i = 0; i < turnouts.Count; i++)
+			{
+				onRivers += crossings.Exists(crossing => crossing.Overlaps(turnouts[i])) ? 1 : 0;
+				for (int j = i + 1; j < turnouts.Count; j++)
+				{
+					together += turnouts[i].Overlaps(turnouts[j]) ? 1 : 0;
+				}
+			}
+
+			return $"{turnouts.Count} turnouts, {crossings.Count} crossings of rivers, {onRivers} turnouts on a crossing's ground, {together} pairs of turnouts sharing ground";
+		}
+
 		private static string Write(string body, List<CellPlan> plans, string path)
 		{
 			List<Site> sites = new List<Site>();
