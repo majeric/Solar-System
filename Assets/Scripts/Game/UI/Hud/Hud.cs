@@ -625,7 +625,7 @@ public class Hud : MonoBehaviour
 			float gravity = float.NaN;
 			if (habitat)
 			{
-				gravity = habitat.spinGravity * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius) / 9.81f;
+				gravity = habitat.spinGravity * Gravity.CraftScale * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius) / 9.81f;
 			}
 			else if (body)
 			{
@@ -1467,7 +1467,7 @@ public class Hud : MonoBehaviour
 		{
 			return t.Kind == NavTargetKind.Rock ? $"{FormatDistance(t.Radius * 2)} across" : null;
 		}
-		string gravity = body.TryGetComponent(out SpinHabitat spin) ? $"{spin.spinGravity / 9.81f:F2} g spin" : $"{body.surfaceGravity * Gravity.CraftScale / 9.81f:F2} g";
+		string gravity = body.TryGetComponent(out SpinHabitat spin) ? $"{spin.spinGravity * Gravity.CraftScale / 9.81f:F2} g spin" : $"{body.surfaceGravity * Gravity.CraftScale / 9.81f:F2} g";
 		return body.TryGetComponent(out PlanetRotation rotation) && !float.IsInfinity(rotation.Period)
 			? $"{gravity}   day {FormatTime(Mathf.Abs(rotation.Period))}"
 			: gravity;

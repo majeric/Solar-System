@@ -6,6 +6,8 @@ using UnityEngine;
 /// MoveRotation, so the floor has a genuine surface velocity, and anything standing on it is carried round and held
 /// against it by the contact itself. A jump or a dropped object follows a straight line while the floor turns
 /// beneath it, so Coriolis drift comes for free.
+/// One thing is added to that for the astronaut and the ship: CraftPush, the quarter more weight they have everywhere
+/// (Gravity.CraftScale), which the spin can't give them without turning faster for everything else.
 /// The air held between the ring's walls co-rotates with the floor and drags loose objects towards the floor's
 /// velocity; that is what lets a ship slow into the ring's frame and land.
 /// Day and night: the spin axis leans a little off the orbit's normal, towards the sun, and follows the sun round the
@@ -198,6 +200,45 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	public Vector3 VelocityAt(Vector3 point)
 	{
 		return _body.Velocity + Vector3.Cross(AngularVelocity, point - Centre);
+	}
+
+	/// The quarter more weight a craft has in the ring (Majeric, 2026-11-11: the astronaut and the ship are pulled a
+	/// quarter harder everywhere, Gravity.CraftScale, and on the ring that is to come "without increasing the spin"). The
+	/// spin's own weight is the floor's push on what goes round with it, v squared over r towards the axis; this adds the
+	/// missing quarter of that as an outward acceleration, worked out from how fast the craft itself is going round. So
+	/// standing on the floor weighs 1.25 times the spin gravity, a jump falls back that much sooner, running against the
+	/// spin still lightens you, and a ship that isn't going round with the ring feels nothing. Fades out over
+	/// uprightMargin above the wall tops, so flying in over the rim has no step in it
+	public Vector3 CraftPush(Vector3 point, Vector3 velocity)
+	{
+		Cylindrical(point, out float axial, out Vector3 radial);
+		float r = radial.magnitude;
+		if (Mathf.Abs(axial) >= halfWidth || r < 1e-3f || r >= floorRadius + 5 || !_body)
+		{
+			return Vector3.zero;
+		}
+
+		float fade = uprightMargin > 0 ? Mathf.Clamp01((r - (floorRadius - wallHeight - uprightMargin)) / uprightMargin) : r > floorRadius - wallHeight ? 1 : 0;
+		if (fade <= 0)
+		{
+			return Vector3.zero;
+		}
+
+		Vector3 outward = radial / r;
+		float round = Vector3.Dot(velocity - _body.Velocity, Vector3.Cross(_axis, outward));
+		return outward * ((Gravity.CraftScale - 1) * round * round / r * fade);
+	}
+
+	/// The same for whichever ring a point is in; nothing outside one
+	public static Vector3 CraftPushAt(Vector3 point, Vector3 velocity)
+	{
+		Vector3 push = Vector3.zero;
+		foreach (SpinHabitat habitat in habitats)
+		{
+			push += habitat.CraftPush(point, velocity);
+		}
+
+		return push;
 	}
 
 	/// Whether a point is in the air held between the ring's walls

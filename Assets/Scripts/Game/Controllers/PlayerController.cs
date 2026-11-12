@@ -482,11 +482,16 @@ public class PlayerController : GravityObject
 		_rb.AddForce(liquid, ForceMode.Acceleration);
 		applied += liquid;
 
-		// Inside a spinning habitat's ring, "down" is outwards from the spin axis, towards the floor. There is no extra
-		// force for it: the floor carries the astronaut round and pushes back on them (see SpinHabitat)
+		// Inside a spinning habitat's ring, "down" is outwards from the spin axis, towards the floor. The spin's weight
+		// has no force of its own: the floor carries the astronaut round and pushes back on them (see SpinHabitat). The
+		// quarter more that a craft weighs everywhere does (SpinHabitat.CraftPush)
 		SpinHabitat habitat = SpinHabitat.Containing(_rb.position, out Vector3 spinUp, out float spinHeight);
 		if (habitat)
 		{
+			Vector3 push = habitat.CraftPush(_rb.position, _rb.linearVelocity);
+			_rb.AddForce(push, ForceMode.Acceleration);
+			applied += push;
+			_pull += push;
 			gravityOfNearestBody = -spinUp;
 			nearestSurfaceDst = spinHeight;
 			_referenceBody = habitat.Body;
@@ -1165,7 +1170,7 @@ public class PlayerController : GravityObject
 			Vector3 velocity = ship.Velocity;
 			if (_shipFeltValid)
 			{
-				Vector3 felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CraftAcceleration(ship.Rigidbody.position);
+				Vector3 felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CraftAcceleration(ship.Rigidbody.position) - SpinHabitat.CraftPushAt(ship.Rigidbody.position, velocity);
 				_shipFelt = Vector3.Lerp(_shipFelt, felt, Mathf.Clamp01(Time.fixedDeltaTime / 0.2f));
 			}
 			else

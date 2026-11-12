@@ -239,7 +239,7 @@ public class CrewShip : MonoBehaviour
 		Vector3 carried = _ship.HoldTarget + turn * (p - hullPosition);
 		_relative = turn * _relative;
 		_expected = (carried - p) / dt + _relative;
-		Vector3 velocity = _expected - NBodySimulation.CraftAcceleration(p) * dt;
+		Vector3 velocity = _expected - (NBodySimulation.CraftAcceleration(p) + SpinHabitat.CraftPushAt(p, _expected)) * dt;
 		_player.AddVelocity(velocity - _player.Rigidbody.linearVelocity);
 		_carried = true;
 	}

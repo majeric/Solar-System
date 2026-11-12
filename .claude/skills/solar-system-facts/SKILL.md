@@ -39,7 +39,8 @@ Ring radius 1,500 m, floor 400 m wide (canal 44 m, banks to the walls), 96 chunk
 **Craft gravity** (Majeric, 2026-11-11): the astronaut and the ship are pulled a quarter harder than the bodies pull each other
 (`Gravity.CraftScale` = 1.25), the n-body system left alone. So a surface gravity of g m/s² in a body's settings is felt as 1.25 g,
 a craft's circular speed is 12% faster than `sqrt(G M / r)`, and the jetpack's thrust is 18 m/s² (the astronaut's prefab). Spin
-gravity (Fair Weather) comes from the floor, not from a pull, and isn't scaled. Use `Gravity.CraftMu` and
+gravity (Fair Weather) comes from the floor, not from a pull, and the spin is left as it is: a craft's extra quarter there is an
+outward push worked out from how fast it is going round (`SpinHabitat.CraftPush`), so the floor's 10 m/s² is felt as 12.5. Use `Gravity.CraftMu` and
 `NBodySimulation.CraftAcceleration` for anything a craft feels or flies.
 
 ## The asteroid belt

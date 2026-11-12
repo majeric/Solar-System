@@ -388,7 +388,8 @@ public class Ship : GravityObject
 		}
 		ForgetStaleTouches();
 		// Gravity
-		Vector3 gravity = NBodySimulation.CraftAcceleration(_rb.position);
+		// (with the quarter more weight a craft has on a spinning ring: SpinHabitat.CraftPush)
+		Vector3 gravity = NBodySimulation.CraftAcceleration(_rb.position) + SpinHabitat.CraftPushAt(_rb.position, _rb.linearVelocity);
 		_rb.AddForce(gravity, ForceMode.Acceleration);
 		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
 		_rb.AddForce(AirDrag(), ForceMode.Acceleration);

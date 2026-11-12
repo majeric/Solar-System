@@ -2248,6 +2248,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     hologram is the one flown, and dock at the elevator's top (the ship falls away from the station about twice as
     fast before the airlock takes it). Tell me if any of it is now too hard or too heavy: it is one number
     (Gravity.CraftScale) and the jetpack's thrust on the prefab. Awaiting Majeric's look
+  - **test-ring-weight. A quarter more weight on Fair Weather, the spin unchanged** [look] (Majeric, 2026-11-11): On
+    Fair Weather's floor: walk and jump (the jump should reach about 2.6 m where it reached 3.2), use the jetpack, and
+    check the gravity read-out says about 1.27 g. Run with the spin and against it: against it should still feel
+    lighter. In the ship: lift off from Fair Weather's pad and land again (it weighs 12.5 m/s2 there, not 10), and fly
+    in over the rim, where the extra weight should come on gradually with no jolt. The ring turns exactly as fast as
+    before. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

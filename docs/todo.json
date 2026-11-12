@@ -3526,6 +3526,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "On Humble Abode: walk, jump (it should reach about 2.1 m where it reached 2.7) and hold Space in the air for the jetpack (it should now lift you clearly, at about 3 m/s2, for its 5 s). In the ship: lift off from the elevator's pad (more sluggish: 5 m/s2 to spare where there was 8), fly a low orbit and watch that the predicted path on the navigation hologram is the one flown, and dock at the elevator's top (the ship falls away from the station about twice as fast before the airlock takes it). Tell me if any of it is now too hard or too heavy: it is one number (Gravity.CraftScale) and the jetpack's thrust on the prefab. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-ring-weight",
+              "title": "A quarter more weight on Fair Weather, the spin unchanged",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-11",
+              "body": "On Fair Weather's floor: walk and jump (the jump should reach about 2.6 m where it reached 3.2), use the jetpack, and check the gravity read-out says about 1.27 g. Run with the spin and against it: against it should still feel lighter. In the ship: lift off from Fair Weather's pad and land again (it weighs 12.5 m/s2 there, not 10), and fly in over the rim, where the extra weight should come on gradually with no jolt. The ring turns exactly as fast as before. Awaiting Majeric's look"
             }
           ]
         }
