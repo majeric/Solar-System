@@ -25,6 +25,7 @@ Shader "GeometryNodes/Landscape Structure"
 		#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 		#include "Assets/Rendering/URP/UrpVertexColour.hlsl"
+		#include "Assets/Rendering/URP/StructureWindows.hlsl"
 
 		CBUFFER_START(UnityPerMaterial)
 			float _Glossiness, _GlassGlossiness, _LitShare, _WindowStrength, _WindowWidth, _FloorHeight;
@@ -53,11 +54,6 @@ Shader "GeometryNodes/Landscape Structure"
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
-			float Hash(float3 c)
-			{
-				return frac(sin(dot(c, float3(127.1, 311.7, 74.7))) * 43758.5453);
-			}
-
 			Varyings vert(Attributes v)
 			{
 				Varyings o;
@@ -78,13 +74,9 @@ Shader "GeometryNodes/Landscape Structure"
 				float3 emission = 0;
 				if (glass > 0.5 && _LandscapeNight > 0.001)
 				{
-					// The window's cell: across the wall (whichever horizontal axis it runs along) and by floor
-					float along = abs(n.x) > abs(n.z) ? i.positionWS.z : i.positionWS.x;
-					float3 cell = float3(floor(along / _WindowWidth), floor(i.positionWS.y / _FloorHeight), floor(dot(i.positionWS.xz, float2(0.013, 0.017))));
-					float lit = step(Hash(cell), _LitShare);
-					float tint = Hash(cell + 17.3);
-					float3 light = tint < 0.6 ? float3(1.0, 0.78, 0.45) : tint < 0.88 ? float3(1.0, 0.95, 0.85) : float3(0.65, 0.8, 1.0);
-					emission = light * _WindowStrength * lit * _LandscapeNight;
+					// The same cells as the kit's buildings (StructureWindows.hlsl), in world space: the scene stands still
+					float seed = floor(dot(i.positionWS.xz, float2(0.013, 0.017)));
+					emission = WindowCellLight(i.positionWS, n, _WindowWidth, _FloorHeight, seed, _LitShare) * _WindowStrength * _LandscapeNight;
 				}
 				return UrpLit(i.positionCS, i.positionWS, n, i.color.rgb, 0, lerp(_Glossiness, _GlassGlossiness, glass), emission, 1, true);
 			}

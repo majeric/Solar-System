@@ -16,6 +16,9 @@ public class BuildingWorkshop : MonoBehaviour
 	private static readonly int FairWeatherCentreId = Shader.PropertyToID("_FairWeatherCentre");
 	private static readonly int FairWeatherSkyId = Shader.PropertyToID("_FairWeatherSky");
 	private static readonly int FairWeatherToSunId = Shader.PropertyToID("_FairWeatherToSun");
+	private static readonly int StructureAxisId = Shader.PropertyToID("_StructureAxis");
+	private static readonly int StructureCentreId = Shader.PropertyToID("_StructureCentre");
+	private static readonly int StructureToSunId = Shader.PropertyToID("_StructureToSun");
 
 	public Buildings.Form form = Buildings.Form.GlassTower;
 	public Buildings.Purpose purpose = Buildings.Purpose.Work;
@@ -147,6 +150,10 @@ public class BuildingWorkshop : MonoBehaviour
 		Shader.SetGlobalVector(FairWeatherToSunId, night ? Vector3.down : Vector3.up);
 		Shader.SetGlobalVector(FairWeatherBounceId, new Color(0.34f, 0.38f, 0.30f));
 		Shader.SetGlobalVector(FairWeatherSkyId, new Color(0.62f, 0.66f, 0.74f));
+		// The same for the world kit's buildings (HumbleAbode/Structure's kit windows): a planet far below the floor
+		Shader.SetGlobalVector(StructureCentreId, new Vector4(0, -1e6f, 0, 1));
+		Shader.SetGlobalVector(StructureAxisId, Vector4.zero);
+		Shader.SetGlobalVector(StructureToSunId, night ? Vector3.down : Vector3.up);
 	}
 
 	private void OnDrawGizmos()

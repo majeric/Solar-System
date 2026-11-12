@@ -22,10 +22,11 @@ namespace Heliopause.GeometryNodes
 		private const int Arcs = 4;
 
 		private static readonly Color Garden = new(0.40f, 0.63f, 0.29f);
-		private static readonly Color Pool = new(0.35f, 0.62f, 0.78f, 0);
+		/// A pool's and a railing's glass sit a touch above alpha 0, so the structure shader doesn't light them as windows at night
+		private static readonly Color Pool = new(0.35f, 0.62f, 0.78f, 0.05f);
 		private static readonly Color Lime = new(0.95f, 0.93f, 0.87f);
 		private static readonly Color Wash = new(0.96f, 0.90f, 0.79f);
-		private static readonly Color RailGlass = new(0.66f, 0.82f, 0.88f, 0);
+		private static readonly Color RailGlass = new(0.66f, 0.82f, 0.88f, 0.05f);
 		private static readonly Color Timber = new(0.80f, 0.68f, 0.50f);
 
 		/// A wall's section as (out from the wall's line, height) from the foot up, each stretch in its own colour. The floor is the slab's
