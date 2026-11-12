@@ -2397,7 +2397,11 @@ The home planet: the wild, the towns, the space elevator.
   (culverts with no claim, turnouts, portals' cuttings), lanes, tiles. The table is in docs/world-plan.md, Meetings
   hold their ground. Baked 2026-11-11 (streets and cell plans, 69 s): the count on the baked plan is 38 stacked places
   (was 84), as the dry run said. Layout checksums saved as after-town-ways-ask-2026-11-11; the plan checksum's
-  baseline is not retaken (a run of under 2 minutes, wants Majeric's OK).
+  baseline is not retaken (a run of under 2 minutes, wants Majeric's OK). Turnouts ask, 2026-11-11 (code only,
+  87f430b6): RailAlignment.TurnoutHold slides a turnout along its line until no river crosses its ground. Dry run: 3
+  of 27 on a river crossing's ground, none now; 5 moved, furthest 180 m. Needs the bake from curves and crossings on.
+  Three read-only Sonnet surveyors started on portals, the railway's river crossings, and lanes with join tiles
+  (Majeric's OK, to save reading time).
 
 ### Fair Weather
 

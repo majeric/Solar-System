@@ -632,7 +632,7 @@ memory (about 35 s, nothing saved), so a change to the layer is counted before i
 |---|---|
 | Town ways (streets, edge paths, park paths, river walks) | Ask before crossing a river or a railway (`WorldStreets.Asked`), 2026-11-11. A river walk never crosses a river. Dry run on Humble Abode: 84 stacked places to 38, 116 of 380 crossings refused, about 3 km of 258 km of ways left out. Baked 2026-11-11: 38 on the baked plan; Majeric's look pending (`test-town-ways-ask`) |
 | Railway over river | Not yet. Culverts the builder finds by geometry (`LayoutEdges.RiverCrossings`) hold no ground, so a river walk still meets the line beside two of them (cells 8457, 9992) |
-| Turnouts | Hold ground the town ways respect, taken from the corridors; make no claim of their own and don't ask (9 places left) |
+| Turnouts | Ask before they are set, 2026-11-11 (`RailAlignment.TurnoutHold`): one whose ground a river crosses stands further along its line. Dry run (`MeetingsReport.DryRunRailway`): 3 of 27 stood on a river crossing's ground, none now; 5 moved, the furthest 180 m. Not baked: it needs the bake from curves and crossings on. They still make no claim of their own; the town ways read them from the corridors |
 | Tunnel portals | Their claim is smaller than the cutting they stand in (27 places left, most portal to portal) |
 | Lanes, join tiles | Not asking yet |
 
