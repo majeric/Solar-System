@@ -2528,7 +2528,8 @@ The home planet: the wild, the towns, the space elevator.
   (rocks) and 8. Built: turbines on a sunk stone drum, ground solar arrays lifted on legs reaching 2 m down,
   foundations sized by footprint (sky towers 4.9 m, trial town plinths by the rule), allotment and square pieces on
   their own footings, heroes' Foundation reaching under their pads. Still at risk: rocks, benches, hedges, lane trees,
-  B14/B15, the railway's kinds. See docs/props-ground-strategies.md. Awaiting Majeric's look
+  B14/B15, the railway's kinds. See docs/props-ground-strategies.md. Awaiting Majeric's look Majeric, 2026-11-12, of
+  ground solar arrays lifted about 1.9 m on legs: "Keep the posts".
 
 ### Fair Weather
 
