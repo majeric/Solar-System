@@ -3273,7 +3273,20 @@ The home planet: the wild, the towns, the space elevator.
   Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and then they
   disappear and respawn in with a different shape." "Also the distant LOD for these buildings are horrible: SOmething
   sticks up past the top and it makes no senses." His picture shows a round white tower, and beside it a tower with a
-  tall wood-coloured slab standing well past its roof with white strips torn across it.
+  tall wood-coloured slab standing well past its roof with white strips torn across it. 2026-11-12, diagnosed (agent):
+  two causes. (1) The stand-ins (CitySkyline) were built only from TowerParts, so every Appleforth sky tower and
+  Carrowmoor's banded and stepped ones had an empty stand-in (0 vertices, measured for cells 7062, 8368, 10335,
+  12105), and Carrowmoor's round ones lost their fins and dome; Saltmere's matched. Fixed: LowPart now makes the
+  terrace parts too, and every stand-in now stands to its tower's height (175 m tower, 174.6 m stand-in). Compiles.
+  (2) Not fixed, needs Majeric's call: a built tower's far level (LodGraphs, 300 to 1000 m) snaps each kit part's
+  points to a 2 m grid in the part's own space before the part is stretched up the tower. A storey 3.4 m tall becomes
+  4 m, so storeys overlap and flicker (the white strips); a fin 3.4 m tall becomes 4 m and is stretched 51 times, so
+  on a 175 m Carrowmoor tower it stands 31 m past the roof, and its 0.6 m thickness snaps to nothing (the flat slab).
+  The same snapping squashes tower storeys from 2.6 to 2 m. Options: A, the stand-in takes over from 300 m (sky
+  towers' parts in kits of their own drawn to 300 m, CitySkyline hands over at 300 m); B, no far level for tower parts
+  (about 86,000 vertices a tower out to 1 km, too costly); C, a grid that divides the storey (1.7 m), regenerating the
+  kit's levels graphs (a band-aid, fins still flat). Recommended: A. Terraces and mid-rises have the same overlap at
+  300 m or more, smaller because they are stretched less
 
 ### Fair Weather
 
