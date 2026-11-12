@@ -2517,7 +2517,10 @@ The home planet: the wild, the towns, the space elevator.
   placed by a point and a height alone: each kind names how it meets the ground (a foundation sunk through it as
   buildings have, see foundations-for-all-buildings; a plinth or stepped courses down to the land; legs or piers
   reaching it; a levelled and reserved bed; or following the ground's own shape), and the builder applies it. To do:
-  list every prop kind and the strategy each has or lacks, then build the missing ones. Not started.
+  list every prop kind and the strategy each has or lacks, then build the missing ones. Not started. Majeric,
+  2026-11-12: "Most buildings can have a foundation base that intersects with the ground." So the default strategy for
+  a building is a foundation base that runs down into the ground (not ground levelled to meet it); the other
+  strategies are for what a base can't serve (piers and legs, stepped courses, a reserved bed, following the ground).
 
 ### Fair Weather
 
