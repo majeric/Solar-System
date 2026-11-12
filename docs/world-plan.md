@@ -398,6 +398,8 @@ every bench is about as deep whatever the hill (the gentlest of 87 towns steps 1
 natural ground over the last 20 m inside the settlement's outline, measured to the whole outline so neighbouring cells
 agree; each settled cell's plan carries its piece of the outline.
 
+**Amended by Majeric, 2026-11-11: "Can we amend the no terraces rule to be 'minimize the use of terraces'." So terraced ground is no longer forbidden, only kept to the least: a smooth slope carrying a built stepped feature (stairs, stepped stone courses) comes first, and a terrace is for where that can't serve.** Nothing below is switched back on by that: settlements stay unterraced until a place needs one.
+
 **Settlement terraces: removed, not built.** Majeric (2026-11-04): "No land terraces. I don't know where we got that idea but
 initial plans looked aweful." Switched off on 2026-10-26; the 4 m benches, their fade, the terrace paths and the
 benches that follow the paths, described in this and the next paragraphs, are a removed design, not the world as built.

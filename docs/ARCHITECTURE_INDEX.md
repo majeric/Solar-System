@@ -93,7 +93,7 @@ None open. Majeric's answers, 2026-11-04 (docs being brought into line):
 
 1. **Settlement sizes:** Humble Abode city 24, town 6, village 2, capital 40; the ring 16, 6, 2. Older 3/2/1 and ranges are superseded.
 2. **Squares:** "Squares are encouraged."
-3. **Terraces:** "No land terraces", settlements and farms alike (to-do `no-land-terraces`).
+3. **Terraces:** "No land terraces", settlements and farms alike (to-do `no-land-terraces`). Amended by Majeric, 2026-11-11: "Can we amend the no terraces rule to be 'minimize the use of terraces'." So terraced ground is no longer forbidden, only kept to the least: a smooth slope carrying a built stepped feature (stairs, stepped stone courses) comes first, and a terrace is for where that can't serve.
 4. **Rewilded:** remove every reference to the premise.
 5. **Fair Weather's old generator:** retire it; `fair-weather/procedural-plan.md` is no longer the ring's authority. Done 2026-11-05 as far as nothing live reads it (the Fair Weather ring row).
 6. **Old code** (`Retired/`, `World/Plan`, HumbleAbode's switched-off systems): delete; git keeps them. Done 2026-11-05 (`8d99fd98`, `d85034bd`) except the half-used parts the rows above name, left for Majeric.

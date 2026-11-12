@@ -180,9 +180,9 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
     moved to the claim's edge**.
 
 - **Stepped means built steps on a slope, 2026-11-11:** "Instead of stepped terrain. Can you create a sloped terrain
-  that has a stepped feature? Like stairs?" The ground is never terraced or stepped round a station or a junction (as
-  "No land terraces" already says): it stays a smooth, graded slope, and the stepping is a built feature laid on it
-  (flights of stairs, stepped stone courses, a stepped edge). This is what "All external edges should be stepped" means
+  that has a stepped feature? Like stairs?" The ground round a station or a junction stays a smooth, graded slope, and the stepping is a built feature laid on it
+  (flights of stairs, stepped stone courses, a stepped edge). Terraced ground is the last resort: the same day Majeric
+  amended "No land terraces" to "minimize the use of terraces". This is what "All external edges should be stepped" means
   for stations, and it governs the stair piece for steep junctions too.
 
 ## What a solution must say

@@ -362,7 +362,7 @@ The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of 
 | The "rewilded, the people left" premise for Humble Abode | 2026-10-22 | "Let go of the wild concept" |
 | TownGrammar towns, the old land use, wild scatter and streamers | 2026-10-22, 10-26 | Clean slate: "I don't want to see them again" |
 | Settlement terraces in the layout bake | 2026-10-26 | "can we revert the terracing for now?... Leave the river and train track shaping" |
-| Land terraces: settlement benches, farm terraces, a Terraces land use (paddy and tea terraces stay, Majeric 2026-11-04) | 2026-11-04 | "No land terraces. I don't know where we got that idea but initial plans looked aweful." |
+| Land terraces: settlement benches, farm terraces, a Terraces land use (paddy and tea terraces stay, Majeric 2026-11-04) | 2026-11-04 | "No land terraces. I don't know where we got that idea but initial plans looked aweful." Amended 2026-11-11: "Can we amend the no terraces rule to be 'minimize the use of terraces'." So no longer forbidden, only kept to the least: a smooth slope carrying a built stepped feature (stairs, stepped stone courses) comes first ("Instead of stepped terrain. Can you create a sloped terrain that has a stepped feature? Like stairs?") |
 | A hero item in every cell | 2026-10-31 | "They all don't have to have hero items. Only some" |
 | Modern town buildings | 2026-11-02 | "Can you remove those modern buildings please" |
 | Separate builders for the ring | 2026-11-01 | Same builder and streamers as Humble Abode |
