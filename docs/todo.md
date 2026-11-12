@@ -2401,7 +2401,13 @@ The home planet: the wild, the towns, the space elevator.
   87f430b6): RailAlignment.TurnoutHold slides a turnout along its line until no river crosses its ground. Dry run: 3
   of 27 on a river crossing's ground, none now; 5 moved, furthest 180 m. Needs the bake from curves and crossings on.
   Three read-only Sonnet surveyors started on portals, the railway's river crossings, and lanes with join tiles
-  (Majeric's OK, to save reading time).
+  (Majeric's OK, to save reading time). Second railway batch, 2026-11-11 (code only): a bore stays off its line's
+  turnouts and a portal's room beyond them (WorldTunnels.TurnoutRoom; needed once turnouts can move, or one could
+  stand in a bore); a portal claims 34 m, the ground it takes, not the wall's 20 m; a lane's crossing asks for its
+  ground in CellPackBaker.Crossings. Dry runs: turnouts on a river crossing 3 to 0; 116 portals to 114; cell plans on
+  the baked railway 38 stacked places to 33. The full effect needs the bake from curves and crossings. Left, from the
+  three surveys (docs/world-plan.md table): bores end to end and at troughs, the builder's culverts not read from the
+  plan, lanes' own step, tiles.
 
 ### Fair Weather
 
@@ -3104,6 +3110,11 @@ The home planet: the wild, the towns, the space elevator.
   frame, which reads a way a quarter of the way round, or opposite, as lying under the point. Fixed in code with a
   guard (WorldStreets.Far: only ways within 500 m); the dry run has none over 400 m. Shows in the game only after the
   next streets and cell plans bake. Awaiting Majeric's look
+- **A culvert's headwalls stand the bank's whole height, up to 11.8 m** [bug] (Claude's suggestion, 2026-11-11): Found
+  2026-11-11 in the survey of the railway's river crossings: LayoutEdges.RiverCrossings builds a culvert's headwall as
+  tall as the track stands over the stream's bed, with no ceiling (only the opening is clamped, 1.4 to 2.6 m). 7
+  culverts are over 6 m tall, the tallest 11.8 m, for a design of about 3.5 m. A real embankment that high keeps a low
+  headwall at the opening and its own slope above. The plan side has no ceiling either (RailAlignment.Typed).
 
 ### Fair Weather
 
@@ -3755,6 +3766,10 @@ The editor tools, the test suites, the to-do window, tidying.
   effort): fixed the clashes and found the real 'pit' cause (fake river viaducts), but charged ahead without
   researching crossing types, and its trade-off pushed a platform 27 m underground and added plan failures. This led
   to the new research-before-solving rule. Retired 2026-11-04: won't do. Retired by Majeric in the To-do window
+  2026-11-11: three Sonnet medium read-only surveyors (tunnel portals, railway river crossings, lanes and join tiles),
+  each about a minute and 110 to 140 thousand tokens. Their findings held when checked against the code (the portal's
+  20 m claim against its 34 m ground, the builder re-finding river crossings by geometry, the lanes' Refused
+  mechanism); nothing needed redoing. One skipped the plan sections its brief named and said so.
 - **The build has no Fair Weather Heights.bytes, and the ring's fine ground throws every frame** [won't do] (Claude's
   suggestion, 2026-11-02): Found 2026-11-03 in Player.log, the build run of 2026-11-01 22:52: 69,121
   FileNotFoundExceptions for StreamingAssets/Generated/Layout/Fair Weather Heights.bytes, from StripHost.Heights, by

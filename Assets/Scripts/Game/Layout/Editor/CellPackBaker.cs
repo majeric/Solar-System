@@ -245,7 +245,8 @@ namespace Layout
 
 			ClaimRules rules = LayoutSettingsAssets.For(bodyName).claimRules ?? ClaimRules.Default;
 			WorldHeights worldHeights = WorldHeightsBaker.Load(bodyName);
-			Crossings(plans, lanes, worldHeights, laneSettings.FordWidth, laneSettings.LaneWidth, laneSettings.SquareSine, laneSettings.BridgeFrom);
+			Crossings(plans, lanes, worldHeights, laneSettings.FordWidth, laneSettings.LaneWidth, laneSettings.SquareSine, laneSettings.BridgeFrom,
+				MeetingGrounds.From(claims, corridors, false));
 			// The tiles before the borders and features, so they keep off them
 			TileSettings tileSettings = LayoutSettingsAssets.For(bodyName).tiles;
 			TilePicks picks = null;
@@ -278,7 +279,8 @@ namespace Layout
 		/// takes its kind from the lanes' own crossing nearby (level, over or under the line by the track's height)
 		private const float RepeatedBridge = 80;
 
-		private static void Crossings(List<CellPlan> plans, WorldLanes lanes, WorldHeights heights, float fordWidth, float laneWidth, float squareSine, float bridgeFrom)
+		private static void Crossings(List<CellPlan> plans, WorldLanes lanes, WorldHeights heights, float fordWidth, float laneWidth, float squareSine, float bridgeFrom,
+			MeetingGrounds grounds)
 		{
 			List<LaneNode>[] railNodes = new List<LaneNode>[plans.Count];
 			foreach (LaneNode node in lanes.Nodes)
@@ -355,6 +357,17 @@ namespace Layout
 									kind = LaneCrossing.Refused;
 								}
 								near.Add(at);
+							}
+						}
+						// A crossing asks for its ground (MeetingGrounds; Majeric, 2026-11-11: "Every procedural gen system needs to use the
+						// reservation system"): where a portal, a turnout, a railway's bridge or a confluence has it, or another lane's
+						// crossing, the lane stops short each side, as one not square enough does
+						if (kind != LaneCrossing.Refused && grounds != null)
+						{
+							Vector3 middle = plan.ToWorld(meeting.centre);
+							if (!grounds.Reserve(MeetingGround.Crossing(middle, plan.ToWorld(meeting.centre + along * 10) - middle, span / 2, laneWidth)))
+							{
+								kind = LaneCrossing.Refused;
 							}
 						}
 						plan.crossings.Add(new CellCrossing { kind = kind, edge = k, centre = meeting.centre, along = along, span = span });

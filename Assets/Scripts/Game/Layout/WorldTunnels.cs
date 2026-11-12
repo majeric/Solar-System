@@ -75,8 +75,55 @@ namespace Layout
 		/// runs either side of the step (a small triangle's reach and a little), so every triangle across the opening goes
 		public const float HoleHalf = 4.8f, HoleEitherSide = 1.4f;
 
-		/// The ground a portal holds as a claim, from its face (m): the wall and its wings
+		/// The ground a portal holds as a claim, from its face (m): the wall and its wings. Until 2026-11-11 its whole claim;
+		/// now the claim is the ground it really takes (PortalReach, Edit), which the hill cut back behind the wall reaches
 		public const float ClaimRadius = 20;
+
+		/// The least ground a portal takes round its face (m): Edit's radius where the cutting has no sides yet. What a
+		/// portal's claim holds, and how far past a turnout's ground a bore must stay
+		public static readonly float PortalReach = Mathf.Sqrt((BackReach + WallDepth) * (BackReach + WallDepth) + (WallHalf + 2) * (WallHalf + 2));
+
+		/// How near a line must pass a turnout's toe for the turnout to be one of its own (m)
+		private const float OwnTurnout = 12;
+
+		/// How far from a line's end its bore must stay open for the turnouts standing on it there (m along the line): past
+		/// each one's ground (MeetingGround.Turnout) and the room a portal takes beyond it. A turnout can stand well out from
+		/// its node (RailAlignment.TurnoutHold moves it clear of rivers), and the lines share one track as far as its toe: a
+		/// bore beginning before it would hold the turnout, and both lines' portals in one place
+		private static float TurnoutRoom(Corridor line, float[] along, WorldCorridors corridors, bool fromEnd)
+		{
+			float room = 0;
+			int n = line.points.Length;
+			foreach (Node node in corridors.Nodes)
+			{
+				if (node.kind != NodeKind.Turnout)
+				{
+					continue;
+				}
+				int nearest = -1;
+				float best = OwnTurnout * OwnTurnout;
+				for (int i = 0; i < n; i++)
+				{
+					float d = (line.points[i] - node.centre).sqrMagnitude;
+					if (d < best)
+					{
+						best = d;
+						nearest = i;
+					}
+				}
+				if (nearest < 0)
+				{
+					continue;
+				}
+				float toe = fromEnd ? along[n - 1] - along[nearest] : along[nearest];
+				// (one near the other end of the line is that end's)
+				if (toe < along[n - 1] / 2)
+				{
+					room = Mathf.Max(room, toe + MeetingGround.TurnoutLength(node.legRadius) + PortalReach);
+				}
+			}
+			return room;
+		}
 
 		/// Which of a line's points are underground: from its height under the ground there, without the bores too short
 		/// to build, with the gaps too short to come up in, and coming out to the daylight before a dead end
@@ -121,22 +168,24 @@ namespace Layout
 			}
 
 			DropShort();
-			float openFirst = line.startStation ? line.startClear : MeetsAnother(corridor, 0, corridors) ? OpenAtMeeting : OpenAtEnd;
-			float openLast = line.endStation ? line.endClear : MeetsAnother(corridor, n - 1, corridors) ? OpenAtMeeting : OpenAtEnd;
+			// (a bore asks the turnouts on its line for their ground too: TurnoutRoom)
+			float roomFirst = RailAlignment.TurnoutsAsk ? TurnoutRoom(line, along, corridors, false) : 0, roomLast = RailAlignment.TurnoutsAsk ? TurnoutRoom(line, along, corridors, true) : 0;
+			float openFirst = Mathf.Max(roomFirst, line.startStation ? line.startClear : MeetsAnother(corridor, 0, corridors) ? OpenAtMeeting : OpenAtEnd);
+			float openLast = Mathf.Max(roomLast, line.endStation ? line.endClear : MeetsAnother(corridor, n - 1, corridors) ? OpenAtMeeting : OpenAtEnd);
 			bool junctionFirst = !line.startStation && MeetsAnother(corridor, 0, corridors), junctionLast = !line.endStation && MeetsAnother(corridor, n - 1, corridors);
 			// By a junction the portal goes at the first point past JunctionOpen too deep to leave open, and the bore runs on
 			// from there: opened point by point, a shallow point split a bore into pieces too short to keep
-			for (int i = 0; i < n && junctionFirst && along[i] < OpenAtMeeting; i++)
+			for (int i = 0; i < n && junctionFirst && along[i] < Mathf.Max(OpenAtMeeting, roomFirst); i++)
 			{
-				if (along[i] >= JunctionOpen && bore[i] && TooDeepToOpen(line, i, heights))
+				if (along[i] >= Mathf.Max(JunctionOpen, roomFirst) && bore[i] && TooDeepToOpen(line, i, heights))
 				{
 					openFirst = along[i];
 					break;
 				}
 			}
-			for (int i = n - 1; i >= 0 && junctionLast && along[n - 1] - along[i] < OpenAtMeeting; i--)
+			for (int i = n - 1; i >= 0 && junctionLast && along[n - 1] - along[i] < Mathf.Max(OpenAtMeeting, roomLast); i--)
 			{
-				if (along[n - 1] - along[i] >= JunctionOpen && bore[i] && TooDeepToOpen(line, i, heights))
+				if (along[n - 1] - along[i] >= Mathf.Max(JunctionOpen, roomLast) && bore[i] && TooDeepToOpen(line, i, heights))
 				{
 					openLast = along[n - 1] - along[i];
 					break;

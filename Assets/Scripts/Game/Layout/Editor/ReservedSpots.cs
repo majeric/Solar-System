@@ -35,7 +35,9 @@ namespace Layout
 			{
 				foreach (TunnelPortal portal in WorldTunnels.All(corridors, heights, routes.Settings))
 				{
-					spots.Add(new SpotClaim { kind = ClaimKind.RailPortal, centre = portal.centre, radius = WorldTunnels.ClaimRadius });
+					// (the ground it really takes, the hill cut back behind its wall with it: 34 m, where the wall and wings alone were
+					// claimed, 20 m, and a way or a lane's crossing could be laid on the rest)
+					spots.Add(new SpotClaim { kind = ClaimKind.RailPortal, centre = portal.centre, radius = WorldTunnels.Edit(portal).radius });
 				}
 			}
 			return spots;

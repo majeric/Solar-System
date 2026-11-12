@@ -631,10 +631,11 @@ memory (about 35 s, nothing saved), so a change to the layer is counted before i
 | Layer | State |
 |---|---|
 | Town ways (streets, edge paths, park paths, river walks) | Ask before crossing a river or a railway (`WorldStreets.Asked`), 2026-11-11. A river walk never crosses a river. Dry run on Humble Abode: 84 stacked places to 38, 116 of 380 crossings refused, about 3 km of 258 km of ways left out. Baked 2026-11-11: 38 on the baked plan; Majeric's look pending (`test-town-ways-ask`) |
-| Railway over river | Not yet. Culverts the builder finds by geometry (`LayoutEdges.RiverCrossings`) hold no ground, so a river walk still meets the line beside two of them (cells 8457, 9992) |
+| Railway over river | Not yet. The plan types each crossing (`RailAlignment.Typed`) but the builder finds them again by geometry and ignores the plan's kind (`LayoutEdges.RiverCrossings`): its own thresholds, no ceiling on a culvert's height (7 over 6 m, the tallest 11.8 m), a culvert for each line of a pair. The cell plan's spot carries no kind or heights, so building only what was recorded needs them added and the pack's version raised. A river walk still meets the line beside two unclaimed culverts (cells 8457, 9992) |
 | Turnouts | Ask before they are set, 2026-11-11 (`RailAlignment.TurnoutHold`): one whose ground a river crosses stands further along its line. Dry run (`MeetingsReport.DryRunRailway`): 3 of 27 stood on a river crossing's ground, none now; 5 moved, the furthest 180 m. Not baked: it needs the bake from curves and crossings on. They still make no claim of their own; the town ways read them from the corridors |
-| Tunnel portals | Their claim is smaller than the cutting they stand in (27 places left, most portal to portal) |
-| Lanes, join tiles | Not asking yet |
+| Tunnel portals | A portal claims the ground it takes (34 m, was the wall's 20 m: `ReservedSpots`), and a bore stays off its line's turnouts and the room a portal takes beyond them (`WorldTunnels.TurnoutRoom`), 2026-11-11, not baked. Not yet: two bores end to end with a short open cut between (4 pairs), and a bore ending at a stream carried over in a trough (3); both are `WorldTunnels.BorePoints`, worked out afresh in three places |
+| Lanes | A lane's crossing asks for its ground where the cell plans are cut (`CellPackBaker.Crossings`), 2026-11-11, not baked: refused, the lane stops short each side as one not square enough does. Not yet: the lanes' own step (`WorldLanes.Lay`) prices an edge by its angle alone, and can't see the town ways' crossings, which are laid later |
+| Join tiles | Ask the claims (`TilePicker.Clear`) but hold no ground others see; `Separate` compares the tiles' own radii, not what they keep clear (one overlapping pair, cell 8958) |
 
 ### The path types
 

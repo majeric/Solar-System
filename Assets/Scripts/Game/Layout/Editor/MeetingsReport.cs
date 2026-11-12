@@ -119,7 +119,9 @@ namespace Layout
 		{
 			StringBuilder text = new StringBuilder();
 			WorldCorridors baked = WorldCorridorsBaker.Load(body);
-			text.AppendLine("Baked: " + (baked != null ? Railway(baked) : "none"));
+			WorldHeights heights = WorldHeightsBaker.Load(body);
+			WorldRoutes routes = WorldRoutesBaker.Load(body);
+			text.AppendLine("Baked: " + (baked != null ? Railway(baked, heights, routes) : "none"));
 			foreach (bool asking in new[] { false, true })
 			{
 				System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
@@ -139,7 +141,15 @@ namespace Layout
 					return "the layers the corridors are shaped from aren't all baked";
 				}
 
-				text.AppendLine((asking ? "Asking: " : "Not asking: ") + Railway(tried) + $"; {WorldCorridorsBaker.Summary(tried)}; shaped in {timer.ElapsedMilliseconds} ms");
+				RailAlignment.TurnoutsAsk = asking;
+				try
+				{
+					text.AppendLine((asking ? "Asking: " : "Not asking: ") + Railway(tried, heights, routes) + $"; {WorldCorridorsBaker.Summary(tried)}; shaped in {timer.ElapsedMilliseconds} ms");
+				}
+				finally
+				{
+					RailAlignment.TurnoutsAsk = true;
+				}
 				if (asking)
 				{
 					text.AppendLine(RailAlignment.LastTurnouts);
@@ -149,8 +159,8 @@ namespace Layout
 			return text.ToString();
 		}
 
-		/// A set of corridors' turnouts against its railways' crossings of rivers, and against each other
-		private static string Railway(WorldCorridors corridors)
+		/// A set of corridors' turnouts and portals against its railways' crossings of rivers, and against each other
+		private static string Railway(WorldCorridors corridors, WorldHeights heights, WorldRoutes routes)
 		{
 			List<MeetingGround> turnouts = new List<MeetingGround>(), crossings = new List<MeetingGround>();
 			foreach (Node node in corridors.Nodes)
@@ -175,7 +185,30 @@ namespace Layout
 				}
 			}
 
-			return $"{turnouts.Count} turnouts, {crossings.Count} crossings of rivers, {onRivers} turnouts on a crossing's ground, {together} pairs of turnouts sharing ground";
+			string portals = "";
+			if (heights != null && routes != null)
+			{
+				List<MeetingGround> faces = new List<MeetingGround>();
+				foreach (TunnelPortal portal in WorldTunnels.All(corridors, heights, routes.Settings))
+				{
+					faces.Add(MeetingGround.Disc(portal.centre, WorldTunnels.Edit(portal).radius));
+				}
+
+				int byTurnouts = 0, byRivers = 0, pairs = 0;
+				for (int i = 0; i < faces.Count; i++)
+				{
+					byTurnouts += turnouts.Exists(turnout => turnout.Overlaps(faces[i])) ? 1 : 0;
+					byRivers += crossings.Exists(crossing => crossing.Overlaps(faces[i])) ? 1 : 0;
+					for (int j = i + 1; j < faces.Count; j++)
+					{
+						pairs += faces[i].Overlaps(faces[j]) ? 1 : 0;
+					}
+				}
+
+				portals = $"; {faces.Count} portals, {byTurnouts} on a turnout's ground, {byRivers} on a river crossing's ground, {pairs} pairs of portals sharing ground";
+			}
+
+			return $"{turnouts.Count} turnouts, {crossings.Count} crossings of rivers, {onRivers} turnouts on a crossing's ground, {together} pairs of turnouts in a ladder{portals}";
 		}
 
 		private static string Write(string body, List<CellPlan> plans, string path)
@@ -295,7 +328,8 @@ namespace Layout
 		}
 
 		/// Two meetings that are one thing by design, so their sharing ground is no stack: a turnout stands in its junction,
-		/// and a join tile is what a way's crossing is built as
+		/// turnouts one after another are one ladder (docs/world-plan.md, How trains split and merge: "junctions under 500 m
+		/// apart merge into one ladder"), and a join tile is what a way's crossing is built as
 		private static bool Benign(Kind a, Kind b)
 		{
 			if (a > b)
@@ -304,7 +338,7 @@ namespace Layout
 			}
 
 			bool crossing = a == Kind.LaneCrossing || a == Kind.WayOverRail || a == Kind.WayOverRiver;
-			return a == Kind.Turnout && b == Kind.Junction || crossing && b == Kind.JoinTile;
+			return a == Kind.Turnout && (b == Kind.Junction || b == Kind.Turnout) || crossing && b == Kind.JoinTile;
 		}
 
 		private static Vector3Int Key(Vector3 at) => new Vector3Int(Mathf.FloorToInt(at.x / Grid), Mathf.FloorToInt(at.y / Grid), Mathf.FloorToInt(at.z / Grid));

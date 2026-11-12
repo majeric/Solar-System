@@ -290,6 +290,12 @@ namespace Layout
 					foreach (End other in side)
 					{
 						clear = Mathf.Max(clear, side.Count > 1 ? WorldTunnels.OpenAtMeeting : other.Hold + 2 * settings.TurnoutLength);
+						// (and past each turnout's own ground and the room a portal takes beyond it, wherever the turnout was
+						// moved to: the heights are fitted to keep the line open that far, WorldTunnels.TurnoutRoom)
+						if (TurnoutsAsk && side.Count > 1)
+						{
+							clear = Mathf.Max(clear, other.Hold + MeetingGround.TurnoutLength(Radius(other.Line, settings)) + WorldTunnels.PortalReach);
+						}
 					}
 					e.Line.startClear = e.Last ? e.Line.startClear : clear;
 					e.Line.endClear = e.Last ? clear : e.Line.endClear;

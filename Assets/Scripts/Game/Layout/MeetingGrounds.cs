@@ -28,12 +28,12 @@ namespace Layout
 
 		public static MeetingGround Disc(Vector3 centre, float radius) => new MeetingGround { a = centre, b = centre, radius = radius };
 
+		/// How far a turnout's ground runs from its toe (m): to where its leg, curving away at this radius, stands clear
+		public static float TurnoutLength(float legRadius) => Mathf.Sqrt(2 * Mathf.Max(legRadius, 50) * TurnoutClear);
+
 		/// A turnout's: from its toe the way its lines go, to where they have parted
-		public static MeetingGround Turnout(Vector3 toe, Vector3 along, float legRadius)
-		{
-			float length = Mathf.Sqrt(2 * Mathf.Max(legRadius, 50) * TurnoutClear);
-			return new MeetingGround { a = toe, b = toe + along.normalized * length, radius = TurnoutHalf };
-		}
+		public static MeetingGround Turnout(Vector3 toe, Vector3 along, float legRadius) =>
+			new MeetingGround { a = toe, b = toe + along.normalized * TurnoutLength(legRadius), radius = TurnoutHalf };
 
 		/// A way's crossing of a river or a railway: along the way as far each side of the crossing's middle as what it
 		/// crosses reaches, and the way's own width with its verge and a little clear
@@ -118,13 +118,15 @@ namespace Layout
 			kind == ClaimKind.Bridge || kind == ClaimKind.GradeCrossing || kind == ClaimKind.Confluence || kind == ClaimKind.Junction || kind == ClaimKind.LaneCrossing ||
 			kind == ClaimKind.RailPortal;
 
-		/// The grounds held before the town ways are laid. The turnouts come from the corridors, as they make no claim
-		public static MeetingGrounds From(WorldClaims claims, WorldCorridors corridors)
+		/// The grounds held before the town ways are laid. The turnouts come from the corridors, as they make no claim.
+		/// Without the lanes' crossings for the one asking on their behalf (CellPackBaker.Crossings), or each would find its
+		/// own claim in its way
+		public static MeetingGrounds From(WorldClaims claims, WorldCorridors corridors, bool laneCrossings = true)
 		{
 			MeetingGrounds grounds = new MeetingGrounds();
 			foreach (SpotClaim spot in claims.Spots)
 			{
-				if (IsMeeting(spot.kind))
+				if (IsMeeting(spot.kind) && (laneCrossings || spot.kind != ClaimKind.LaneCrossing))
 				{
 					grounds.Hold(MeetingGround.Disc(spot.centre, spot.kind == ClaimKind.Bridge ? Mathf.Max(spot.radius, MeetingGround.RailOverRiver) : spot.radius));
 				}
