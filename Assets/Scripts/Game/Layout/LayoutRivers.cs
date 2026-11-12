@@ -484,6 +484,10 @@ namespace Layout
 			public Vector3 at;
 			public Vector3 across;
 			public float waterHalf;
+
+			/// Where the water's edge lies to its left (along across) and right (m): waterHalf until it is fitted to the ground
+			/// (Fit)
+			public float left, right;
 			public float channelHalf;
 			public float banks;
 			public float bed;
@@ -558,6 +562,11 @@ namespace Layout
 			/// attribute), or null where nothing was cut and the run's own ribbon stands
 			public readonly List<LayoutCellGround.GroundSurface.Laid> waters = new List<LayoutCellGround.GroundSurface.Laid>();
 
+			/// Each run's confluence (or null), and where its stations' probes of the ground start in probes (Fit)
+			public readonly List<Confluence> confluences = new List<Confluence>();
+			public readonly List<int> probeFrom = new List<int>();
+			public readonly List<Vector3> probes = new List<Vector3>();
+
 			/// How much of the bed is left at each of its points: 1, thinning to nothing at a river's mouth
 			public readonly List<float> bedLeft = new List<float>();
 		}
@@ -625,8 +634,10 @@ namespace Layout
 				foreach (List<Station> run in Runs(plan, piece))
 				{
 					prepared.runs.Add(run);
-					Confluence confluence = ShapeConfluences && !ReferenceEquals(ground, null) ? ConfluenceAt(plan, piece, run) : null;
-					prepared.waters.Add(!ReferenceEquals(ground, null) ? ShapeWater(run, ground, lakes, lakeTriangles, confluence) : null);
+					// (the water itself is shaped once the ground under it is known: Build, ShapeWater)
+					prepared.confluences.Add(ShapeConfluences && !ReferenceEquals(ground, null) ? ConfluenceAt(plan, piece, run) : null);
+					prepared.probeFrom.Add(prepared.probes.Count);
+					AddProbes(run, prepared.probes);
 					prepared.bedLooks.Add(($"River Bed {prepared.beds.Count + 1}", cell * 31 + prepared.beds.Count));
 					prepared.beds.Add((prepared.bed.Count, run.Count));
 					foreach (Station s in run)
@@ -756,11 +767,11 @@ namespace Layout
 					Vector3 across = Vector3.Cross(up, flow).normalized;
 					float channel = Mathf.Lerp(piece.editHalf[i], piece.editHalf[i + 1], t);
 					float banks = Mathf.Lerp(piece.editSides[i], piece.editSides[i + 1], t);
+					// The water reaches into the banks until they rise past it, and no further
+					float waterHalf = channel + banks * WaterUpTheBanks + 0.3f;
 					run.Add(new Station
 					{
-						at = at, across = across, channelHalf = channel, banks = banks,
-						// The water reaches into the banks until they rise past it, and no further
-						waterHalf = channel + banks * WaterUpTheBanks + 0.3f,
+						at = at, across = across, channelHalf = channel, banks = banks, waterHalf = waterHalf, left = waterHalf, right = waterHalf,
 						bed = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t),
 						water = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t) + WaterDepth,
 						bend = Mathf.Lerp(bend[i], bend[i + 1], t), fall = fall, along = along + length * t, mouth = Mathf.Lerp(mouthFrom, mouthTo, t),
@@ -851,13 +862,14 @@ namespace Layout
 		/// flowing in cut out of it: each convex piece taken from each convex piece exactly, so the waters meet edge to
 		/// edge). Null when the run's own ribbon stands as it is
 		private static LayoutCellGround.GroundSurface.Laid ShapeWater(List<Station> run, LayoutCellGround ground, WorldLakes lakes, Dictionary<long, int> lakeTriangles,
-			Confluence confluence)
+			Confluence confluence, float[] heights, int probesFrom)
 		{
 			bool startLake = false;
 			if (lakes != null && ground.Indexed)
 			{
 				startLake = MeetLakes(run, ground, lakes, lakeTriangles);
 			}
+			Fit(run, heights, probesFrom, lakes);
 			bool joins = confluence != null && confluence.taken.Count > 0;
 			if (joins && !float.IsNaN(confluence.level))
 			{
@@ -880,8 +892,7 @@ namespace Layout
 			void Point(int i, int j)
 			{
 				Station s = run[i];
-				float side = 1 - j;
-				triangles.Add(s.at + s.across * (side * s.waterHalf));
+				triangles.Add(s.at + s.across * (j == 0 ? s.left : j == 2 ? -s.right : 0));
 				attributes.Add(new Vector4(s.water, j * 0.5f, s.along / 4, s.mouth));
 			}
 			for (int i = 0; i < run.Count - 1; i++)
@@ -913,6 +924,172 @@ namespace Layout
 				laid.triangles.Add(i);
 			}
 			return laid;
+		}
+
+		/// Set false to lay the water to the river's own width and level again, whatever the ground beside it does (for
+		/// comparing)
+		public static bool FitToGround = true;
+
+		/// Each station probes the ground this many points either side of its middle, out to the channel's banks' top
+		private const int ProbeSide = 10;
+
+		/// How far under the ground the water's edge lies (m): the fine ground's 2 m triangles cut the corner where a bank
+		/// meets the field by up to about this, and a water edge laid exactly on the ground showed a sliver of sky under it
+		private const float EdgeCover = 0.25f;
+
+		/// The least water a station keeps over its bed when its level comes down (m)
+		private const float LeastDepth = 0.2f;
+
+		/// How far either side of its middle a station's probes reach (m): the channel and its banks, the river's own ground
+		private static float ProbeReach(Station s) => s.channelHalf + s.banks;
+
+		/// Each station's probes, from its right bank's top to its left's, on the base surface
+		private static void AddProbes(List<Station> run, List<Vector3> probes)
+		{
+			foreach (Station s in run)
+			{
+				float reach = ProbeReach(s);
+				for (int k = -ProbeSide; k <= ProbeSide; k++)
+				{
+					probes.Add(s.at + s.across * (reach * k / ProbeSide));
+				}
+			}
+		}
+
+		/// The water fitted to the ground as it really is once every edit is made, the ways' seats included (Majeric,
+		/// 2026-11-12: "Rivers need to be manifold with their beds"): its edge either side where the ground has risen EdgeCover
+		/// over it, so the bank closes over the water's edge all the way along. Where a side's ground never rises that far
+		/// within the river's own banks (a way's seat or a railway's bank cut lower, the valley falling away across), the
+		/// water comes down instead, to EdgeCover under that side's top, and never spills over what lies beside the river.
+		/// A station raised to a lake or opening into the sea keeps its level (the other water sets it)
+		private static void Fit(List<Station> run, float[] heights, int from, WorldLakes lakes)
+		{
+			if (!FitToGround || heights == null)
+			{
+				return;
+			}
+			int across = ProbeSide * 2 + 1;
+			for (int i = 0; i < run.Count; i++)
+			{
+				Station s = run[i];
+				int middle = from + i * across + ProbeSide;
+				if (middle + ProbeSide >= heights.Length)
+				{
+					return;
+				}
+				float reach = ProbeReach(s);
+				float level = s.water;
+				float left = Edge(heights, middle, 1, level, reach);
+				float right = Edge(heights, middle, -1, level, reach);
+				bool keep = s.mouth > 0 || s.water > s.bed + WaterDepth + 0.01f || HeldByLake(s, lakes);
+				if (!keep && (float.IsNaN(left) || float.IsNaN(right)))
+				{
+					float top = float.PositiveInfinity;
+					for (int sign = -1; sign <= 1; sign += 2)
+					{
+						if (float.IsNaN(sign > 0 ? left : right))
+						{
+							float highest = float.NegativeInfinity;
+							for (int k = 1; k <= ProbeSide; k++)
+							{
+								highest = Mathf.Max(highest, heights[middle + sign * k]);
+							}
+							top = Mathf.Min(top, highest);
+						}
+					}
+					level = Mathf.Max(Mathf.Min(level, top - EdgeCover), s.bed + LeastDepth);
+					left = Edge(heights, middle, 1, level, reach);
+					right = Edge(heights, middle, -1, level, reach);
+				}
+				s.water = level;
+				s.left = float.IsNaN(left) ? reach : left;
+				s.right = float.IsNaN(right) ? reach : right;
+				run[i] = s;
+			}
+		}
+
+		/// Whether a lake's water sets a station's level: a lake within reach whose surface stands as high as the water (its bed
+		/// was held up to it, WorldGroundEdits.MeetLakes), so the two waters meet at one level
+		private static bool HeldByLake(Station s, WorldLakes lakes)
+		{
+			if (lakes == null)
+			{
+				return false;
+			}
+			float surface = lakes.SurfaceAt(s.at, LakeHolds);
+			return !float.IsNaN(surface) && surface >= s.water - 0.05f;
+		}
+
+		/// How near a lake a station must be for its level to be the lake's (m: as near as a river's end is at a lake,
+		/// WorldGroundEdits.LakeReach, and the eased stretch past it)
+		private const float LakeHolds = 22 + MeetLake;
+
+		/// How far out from a station's middle, one way, the ground first stands EdgeCover over the water (m), between the
+		/// probes either side of it; NaN if it never does within reach
+		private static float Edge(float[] heights, int middle, int sign, float level, float reach)
+		{
+			float wanted = level + EdgeCover;
+			float step = reach / ProbeSide;
+			if (heights[middle] >= wanted)
+			{
+				return 0;
+			}
+			for (int k = 1; k <= ProbeSide; k++)
+			{
+				float h = heights[middle + sign * k];
+				if (h >= wanted)
+				{
+					float before = heights[middle + sign * (k - 1)];
+					return step * (k - 1 + (wanted - before) / Mathf.Max(1e-4f, h - before));
+				}
+			}
+			return float.NaN;
+		}
+
+		/// One cross-section of a river's water as the builder lays it, for checks (RiverSeamCheck): its middle and across
+		/// (to its left) on the base surface, its edges either side (m), its level, bed, channel's half width and banks (m),
+		/// how far into a mouth it is and whether it is the river's first
+		public struct WaterSection
+		{
+			public Vector3 at, across;
+			public float left, right, level, bed, channelHalf, banks, mouth;
+			public bool rises, held;
+		}
+
+		/// A plan's rivers' runs (those whose middles lie in the cell) as the builder lays their water, fitted to the ground
+		/// edited asks for at points on the base surface (null: not fitted). The lakes' and confluences' shaping is left out:
+		/// it needs the fine ground
+		public static List<WaterSection[]> Sections(CellPlan plan, System.Func<Vector3[], float[]> edited, WorldLakes lakes = null)
+		{
+			List<WaterSection[]> found = new List<WaterSection[]>();
+			foreach (CellPiece piece in plan.pieces)
+			{
+				if (piece.kind != ClaimKind.River || piece.points.Length < 2 || piece.editHeight == null)
+				{
+					continue;
+				}
+				foreach (List<Station> run in Runs(plan, piece))
+				{
+					if (edited != null)
+					{
+						List<Vector3> probes = new List<Vector3>();
+						AddProbes(run, probes);
+						Fit(run, edited(probes.ToArray()), 0, lakes);
+					}
+					WaterSection[] sections = new WaterSection[run.Count];
+					for (int i = 0; i < run.Count; i++)
+					{
+						Station s = run[i];
+						sections[i] = new WaterSection
+						{
+							at = s.at, across = s.across, left = s.left, right = s.right, level = s.water, bed = s.bed, channelHalf = s.channelHalf, banks = s.banks, mouth = s.mouth,
+							rises = s.rises, held = HeldByLake(s, lakes),
+						};
+					}
+					found.Add(sections);
+				}
+			}
+			return found;
 		}
 
 		/// Takes the confluence's other water out of triangles (in place): each triangle and each quad convex, A minus B is
@@ -1379,36 +1556,23 @@ namespace Layout
 			{
 				yield break;
 			}
-			lastStep = $"cell {cell}, the water";
+			lastStep = $"cell {cell}, the lakes";
 			float scale = host.Scale;
 			float radius = body.radius;
-			for (int r = 0; r < prepared.runs.Count; r++)
-			{
-				if (prepared.waters[r] != null)
-				{
-					CutWater(holder.transform, prepared.waters[r], radius, scale, $"River Water {r + 1}");
-				}
-				else
-				{
-					Water(holder.transform, prepared.runs[r], radius, scale, $"River Water {r + 1}");
-				}
-				if (!FrameBudget.Has(FrameBudget.Builder.Rivers))
-				{
-					yield return null;
-					if (!holder)
-					{
-						yield break;
-					}
-				}
-			}
 			LakeWater(holder.transform, prepared, radius, scale);
 			yield return null;
 
 			// The ground under the grass, the stones and the beds, asked of the planet's height pass with the layout's edits
-			// made, as the lanes do (LayoutEdges): the things' points first, then the beds'
+			// made, as the lanes do (LayoutEdges): the things' points first, then the beds', the lakes' beds', and the probes the
+			// water is fitted to
 			int thingCount = prepared.things.Count;
 			int lakeFrom = thingCount + prepared.bed.Count;
-			Vector3[] directions = new Vector3[lakeFrom + prepared.lakeBed.Count];
+			int probesFrom = lakeFrom + prepared.lakeBed.Count;
+			Vector3[] directions = new Vector3[probesFrom + prepared.probes.Count];
+			for (int i = 0; i < prepared.probes.Count; i++)
+			{
+				directions[probesFrom + i] = prepared.probes[i].normalized;
+			}
 			for (int i = 0; i < thingCount; i++)
 			{
 				directions[i] = prepared.things[i].at.normalized;
@@ -1440,6 +1604,59 @@ namespace Layout
 			while (!edit.IsCompleted)
 			{
 				yield return FrameBudget.Wait;
+			}
+
+			// The water, fitted to that ground and shaped where it meets other water, on a worker
+			lastStep = $"cell {cell}, the water";
+			float[] edited = new float[prepared.probes.Count];
+			for (int i = 0; i < edited.Length; i++)
+			{
+				edited[i] = (heights[probesFrom + i] - 1) * radius;
+			}
+			Task shaping = Task.Run(() =>
+			{
+				prepared.waters.Clear();
+				for (int r = 0; r < prepared.runs.Count; r++)
+				{
+					int from = prepared.probeFrom[r];
+					if (!ReferenceEquals(meet, null))
+					{
+						prepared.waters.Add(ShapeWater(prepared.runs[r], meet, lakes, lakeTriangles, prepared.confluences[r], edited, from));
+					}
+					else
+					{
+						Fit(prepared.runs[r], edited, from, lakes);
+						prepared.waters.Add(null);
+					}
+				}
+			});
+			while (!shaping.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (shaping.IsFaulted || !holder)
+			{
+				Debug.LogWarning($"Layout rivers: cell {cell}'s water couldn't be shaped: {shaping.Exception?.GetBaseException().Message}");
+				yield break;
+			}
+			for (int r = 0; r < prepared.runs.Count; r++)
+			{
+				if (prepared.waters[r] != null)
+				{
+					CutWater(holder.transform, prepared.waters[r], radius, scale, $"River Water {r + 1}");
+				}
+				else
+				{
+					Water(holder.transform, prepared.runs[r], radius, scale, $"River Water {r + 1}");
+				}
+				if (!FrameBudget.Has(FrameBudget.Builder.Rivers))
+				{
+					yield return null;
+					if (!holder)
+					{
+						yield break;
+					}
+				}
 			}
 			lastStep = $"cell {cell}, the beds";
 			// The grass and stones round the lakes' shores (their ground known now, so placed here)
@@ -2145,8 +2362,7 @@ namespace Layout
 				Vector2 carried = WaterCharacter.At(s.at, s.water);
 				for (int j = 0; j < 3; j++)
 				{
-					float side = 1 - j;
-					Vector3 direction = (s.at + s.across * (side * s.waterHalf)).normalized;
+					Vector3 direction = (s.at + s.across * (j == 0 ? s.left : j == 2 ? -s.right : 0)).normalized;
 					vertices[i * 3 + j] = direction * (level * scale);
 					normals[i * 3 + j] = direction;
 					uvs[i * 3 + j] = new Vector2(j * 0.5f, s.along / 4);
