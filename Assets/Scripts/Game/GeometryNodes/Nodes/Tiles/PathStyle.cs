@@ -8,7 +8,8 @@ namespace Heliopause.GeometryNodes
 	/// verges and end caps all read it, so a street's T-junction looks like the street and a park path's like the path
 	public static class PathStyle
 	{
-		/// A planted verge, as the world's strips lay it
+		/// A planted verge's colour, where a structure still carries its own planting (a bridge's planted edges, a lane bridge tile's
+		/// verge ramps): a way's verge beside the ground is not drawn (DrawsEdge)
 		public static readonly Color Verge = new Color(0.30f, 0.50f, 0.22f);
 
 		/// A way's surface: a lane's rolled earth, a street's paving stone, an edge path's lighter paving, a park path's fine
@@ -27,6 +28,13 @@ namespace Heliopause.GeometryNodes
 
 		/// Whether a type's edges are a stone kerb rather than a planted verge
 		public static bool Kerbed(SocketKind kind) => kind == SocketKind.Street;
+
+		/// Whether a type's edges are drawn: a street's kerb is, in the province's stone; a planted verge is not. It is the ground
+		/// itself, which its own shader colours and dapples for the climate and cover there, at any distance and in any light, where a
+		/// strip of a green of its own matched nothing round it (Majeric, 2026-11-11: "accents on paths and intersections should really
+		/// match the surrounding texture and colouring"). The verge keeps its width (Socket.VergeWidth), which claims, setbacks and the
+		/// plates' outlines read; only what is drawn changes. The one place this is decided: strips, plates, end caps and eases read it
+		public static bool DrawsEdge(SocketKind kind) => Kerbed(kind);
 
 		/// A type's edge colour in a province: its stone for a kerb, the planted verge otherwise
 		public static Color Edge(SocketKind kind, string province) => Kerbed(kind) ? Kerb(Stone(province), Surface(kind)) : Verge;

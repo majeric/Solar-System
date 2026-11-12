@@ -1140,8 +1140,15 @@ namespace Layout
 				}
 				ways++;
 				Lines(way.trimA, total - way.trimB, new[] { half, 0, -half }, $"{name} {ways}|{key}#");
+				// Only a street's edges are drawn, its kerb (PathStyle.DrawsEdge): any other way's verge is the ground's own, which meets
+				// its paving and colours itself (a river walk's has no width either: Socket.RiverWalk); its crossings keep theirs
+				bool edged = Heliopause.GeometryNodes.PathStyle.DrawsEdge(WorldStreets.SocketOf(way.kind));
 				foreach (float side in new[] { 1f, -1f })
 				{
+					if (!edged)
+					{
+						break;
+					}
 					// Each verge from where its side leaves a junction, so it neither runs into a crossing way's paving
 					// nor stops short along a way running straight on; at a lone end, to the paving's end, where EndCap closes it
 					float start = way.trimA < 0 && !way.hasA ? way.trimA : side > 0 ? way.vergeA.x : way.vergeA.y;
@@ -1151,11 +1158,11 @@ namespace Layout
 				}
 				// A lone end (no junction there, no tile: its paving runs half its width past its node) closed across by its edge,
 				// as a cul-de-sac's kerb is
-				if (way.trimA < 0 && !way.hasA)
+				if (edged && way.trimA < 0 && !way.hasA)
 				{
 					EndCap(aWorld, bWorld, way.trimA, way.trimA - Verge, half + Verge, $"Verge {ways} of {name}|{key}#capA");
 				}
-				if (way.trimB < 0 && !way.hasB)
+				if (edged && way.trimB < 0 && !way.hasB)
 				{
 					EndCap(aWorld, bWorld, total - way.trimB, total - way.trimB + Verge, half + Verge, $"Verge {ways} of {name}|{key}#capB");
 				}
@@ -1172,8 +1179,11 @@ namespace Layout
 					}
 					string at = PlaceKey(socket, socket);
 					WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { half, 0, -half }, $"{name} {ways}|{key}#e{at}");
-					WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { half, half + Verge }, $"Verge {ways} of {name}|{key}#e{at}L");
-					WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { -half, -(half + Verge) }, $"Verge {ways} of {name}|{key}#e{at}R");
+					if (edged)
+					{
+						WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { half, half + Verge }, $"Verge {ways} of {name}|{key}#e{at}L");
+						WayEase(aWorld, bWorld, s, socket, facing, forward, new[] { -half, -(half + Verge) }, $"Verge {ways} of {name}|{key}#e{at}R");
+					}
 				}
 			}
 			// The patches where lanes meet, at the corners this cell owns: the corner, then the outline round it, laid as a
@@ -1187,6 +1197,11 @@ namespace Layout
 				string place = junction.paved ? $"|j{PlaceKey(node, node)}" : "";
 				// (a pack before kinds were kept: the ways meeting there say which leads)
 				PathKind junctionKind = junction.kind != PathKind.None ? junction.kind : LeadingWay(plan, junction.points[0]);
+				// (a verge corner is drawn only for a street's kerb: a planted verge is the ground's own, PathStyle.DrawsEdge)
+				if (junction.paved && junction.edge && !Heliopause.GeometryNodes.PathStyle.DrawsEdge(WorldStreets.SocketOf(junctionKind)))
+				{
+					continue;
+				}
 				string junctionName = !junction.paved ? "Junction" : junction.edge ? $"Verge corner of {WayName(junctionKind)}" : $"{WayName(junctionKind)} junction";
 				pieces.Add(($"{junctionName} {++junctions}{place}", EdgeKind.Lane, directions.Count, junction.points.Length, 0));
 				foreach (Vector2 p in junction.points)

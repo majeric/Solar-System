@@ -7,7 +7,7 @@ namespace Heliopause.GeometryNodes
 	/// The bridge kit (docs/world-plan.md, "Paths and where they meet": Majeric, 2026-11-05, "I think we need bridge models", then "All 3
 	/// based on usage and size"): one set of parts, mixed, scaled and turned, for every crossing of water. Stone abutments with wing walls
 	/// in the province's stone; a deck in the joining way's look (its surface, and its kerb or verge, on the paths' material slots); and
-	/// over the water one of three: stone arches with white spandrels and planted parapets (A: a creek in a park, a lane over a stream),
+	/// over the water one of three: stone arches with stone spandrels and planted parapets (A: a creek in a park, a lane over a stream),
 	/// a slim white girder on round piers (B: long plain spans, and the railway's), or a white tied arch over the deck (C: a town's landmark
 	/// crossing). Proportioned as real bridges are: a segmental arch rises a quarter of its span at most, one to 14 m and more on piers
 	/// beyond; a girder runs span/20 deep with piers at most 30 m apart; a tied arch rises a fifth of its span; a parapet stands 1.1 m.
@@ -109,7 +109,7 @@ namespace Heliopause.GeometryNodes
 					GirderDeck(w, s, false);
 					break;
 				case Part.Pier:
-					RoundPiers(w, 0, s.width / 2, -s.bed, -Mathf.Max(0.5f, s.span / 20));
+					RoundPiers(w, 0, s.width / 2, -s.bed, -Mathf.Max(0.5f, s.span / 20), s.stone);
 					break;
 				case Part.Abutment:
 					Abutment(w, s, 0, 1, 0);
@@ -294,7 +294,7 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// A: stone arches between the abutments, one to LongestArch and more on cutwater piers beyond, white spandrels to the deck
+		/// A: stone arches between the abutments, one to LongestArch and more on cutwater piers beyond, stone spandrels to the deck
 		private static void Arches(RuinWriter w, Spec s)
 		{
 			float clear = s.span - 2 * AbutmentLength;
@@ -326,10 +326,10 @@ namespace Heliopause.GeometryNodes
 			}
 			// The spandrels over the abutments' faces, and the deck's slab on the spandrels
 			Spandrel(w, s, -clear / 2 - 0.01f, -clear / 2 + 0.01f, spring, outer);
-			Slab(w, s, 0.35f, outer, White);
+			Slab(w, s, 0.35f, outer, s.stone);
 		}
 
-		/// One segmental arch: its ring of stone (underside and faces), white spandrel walls from its back up to the deck
+		/// One segmental arch: its ring of stone (underside and faces), stone spandrel walls from its back up to the deck
 		private static void Arch(RuinWriter w, Spec s, float centre, float span, float rise, float ring, float spring, float outer)
 		{
 			float r = (span * span / 4 + rise * rise) / (2 * rise), yc = spring + rise - r, theta = Mathf.Asin(Mathf.Clamp(span / 2 / r, -1, 1));
@@ -347,19 +347,19 @@ namespace Heliopause.GeometryNodes
 					Vector3 facing = Vector3.right * side;
 					w.Polygon(new[] { new Vector3(side * outer, in0.y, in0.x), new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, out1.y, out1.x), new Vector3(side * outer, in1.y, in1.x) }, facing, s.stone);
 					float top0 = DeckY(s, out0.x) - 0.05f, top1 = DeckY(s, out1.x) - 0.05f;
-					w.Polygon(new[] { new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, top0, out0.x), new Vector3(side * outer, top1, out1.x), new Vector3(side * outer, out1.y, out1.x) }, facing, White);
+					w.Polygon(new[] { new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, top0, out0.x), new Vector3(side * outer, top1, out1.x), new Vector3(side * outer, out1.y, out1.x) }, facing, RuinWriter.Shade(s.stone, 0.95f));
 				}
 			}
 		}
 
-		/// A white spandrel wall across a pier or an abutment's face, from bottom up to the deck
+		/// A stone spandrel wall across a pier or an abutment's face, from bottom up to the deck
 		private static void Spandrel(RuinWriter w, Spec s, float z0, float z1, float bottom, float outer)
 		{
 			w.Material = Plain;
 			foreach (float side in new[] { 1f, -1f })
 			{
 				w.Polygon(new[] { new Vector3(side * outer, bottom, z0), new Vector3(side * outer, DeckY(s, z0) - 0.05f, z0), new Vector3(side * outer, DeckY(s, z1) - 0.05f, z1), new Vector3(side * outer, bottom, z1) },
-					Vector3.right * side, White);
+					Vector3.right * side, RuinWriter.Shade(s.stone, 0.95f));
 			}
 		}
 
@@ -373,7 +373,7 @@ namespace Heliopause.GeometryNodes
 			{
 				float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
 				float y0 = DeckY(s, z0), y1 = DeckY(s, z1);
-				w.Polygon(new[] { new Vector3(-outer, y0 - thick, z0), new Vector3(outer, y0 - thick, z0), new Vector3(outer, y1 - thick, z1), new Vector3(-outer, y1 - thick, z1) }, Vector3.down, Soffit);
+				w.Polygon(new[] { new Vector3(-outer, y0 - thick, z0), new Vector3(outer, y0 - thick, z0), new Vector3(outer, y1 - thick, z1), new Vector3(-outer, y1 - thick, z1) }, Vector3.down, RuinWriter.Shade(colour, 0.85f));
 				foreach (float side in new[] { 1f, -1f })
 				{
 					w.Polygon(new[] { new Vector3(side * outer, y0 - thick, z0), new Vector3(side * outer, y0, z0), new Vector3(side * outer, y1, z1), new Vector3(side * outer, y1 - thick, z1) }, Vector3.right * side, colour);
@@ -401,7 +401,7 @@ namespace Heliopause.GeometryNodes
 						up = -up;
 					}
 					w.Material = Plain;
-					w.Box(a, Vector3.right, up, new Vector3(0.18f, top / 2, along.magnitude / 2 + 0.01f), White, planted ? s.stone : White);
+					w.Box(a, Vector3.right, up, new Vector3(0.18f, top / 2, along.magnitude / 2 + 0.01f), s.stone, planted ? RuinWriter.Shade(s.stone, 1.08f) : s.stone);
 					w.Collide("Parapet", a, Vector3.right, up, new Vector3(0.18f, ParapetHeight / 2, along.magnitude / 2));
 					if (planted)
 					{
@@ -429,10 +429,10 @@ namespace Heliopause.GeometryNodes
 		{
 			List<float> piers = Piers(s, s.longest > 0 ? s.longest : LongestGirder);
 			float depth = Mathf.Max(0.5f, Widest(s, piers) / 20), outer = Outer(s) + 0.3f;
-			Slab(w, s, depth, outer, White);
+			Slab(w, s, depth, outer, s.stone);
 			foreach (float z in piers)
 			{
-				RoundPiers(w, z, Outer(s) - 0.4f, -s.bed, DeckY(s, z) - depth);
+				RoundPiers(w, z, Outer(s) - 0.4f, -s.bed, DeckY(s, z) - depth, s.stone);
 			}
 			float half = s.span / 2;
 			foreach (float side in new[] { 1f, -1f })
@@ -440,14 +440,14 @@ namespace Heliopause.GeometryNodes
 				if (!whole)
 				{
 					w.Material = Plain;
-					w.Block(new Vector3(side > 0 ? outer - 0.3f : -outer, DeckY(s, 0), -half), new Vector3(side > 0 ? outer : -outer + 0.3f, DeckY(s, 0) + 0.9f, half), White, White);
+					w.Block(new Vector3(side > 0 ? outer - 0.3f : -outer, DeckY(s, 0), -half), new Vector3(side > 0 ? outer : -outer + 0.3f, DeckY(s, 0) + 0.9f, half), s.stone, s.stone);
 					continue;
 				}
 				// A planter along the edge, then the glass rail outside it
 				float x0 = side * (Outer(s) - 0.05f), x1 = side * (Outer(s) + 0.45f);
 				w.Material = Plain;
 				Vector3 min = new Vector3(Mathf.Min(x0, x1), DeckY(s, 0), -half + 0.4f), max = new Vector3(Mathf.Max(x0, x1), DeckY(s, 0) + 0.55f, half - 0.4f);
-				w.Block(min, max, White, Bed, Planting);
+				w.Block(min, max, s.stone, Bed, Planting);
 				w.Collide("Planter", min, max);
 				for (float z = -half + 1; z < half - 1; z += 1.6f)
 				{
@@ -463,8 +463,8 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// Two round white piers across the way at z, under a cap: the railway's and a long girder's
-		private static void RoundPiers(RuinWriter w, float z, float apart, float bottom, float top)
+		/// Two round stone piers across the way at z, under a cap: the railway's and a long girder's
+		private static void RoundPiers(RuinWriter w, float z, float apart, float bottom, float top, Color stone)
 		{
 			w.Material = Plain;
 			const int Sides = 12;
@@ -476,11 +476,11 @@ namespace Heliopause.GeometryNodes
 				{
 					float a0 = i * Mathf.PI * 2 / Sides, a1 = (i + 1) * Mathf.PI * 2 / Sides;
 					Vector3 p0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * Radius, p1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * Radius;
-					w.Polygon(new[] { foot + p0, foot + p1, foot + p1 + Vector3.up * (top - bottom - 0.4f), foot + p0 + Vector3.up * (top - bottom - 0.4f) }, (p0 + p1).normalized, White);
+					w.Polygon(new[] { foot + p0, foot + p1, foot + p1 + Vector3.up * (top - bottom - 0.4f), foot + p0 + Vector3.up * (top - bottom - 0.4f) }, (p0 + p1).normalized, stone);
 				}
 				w.Collide("Pier", foot + Vector3.up * ((top - bottom) / 2), Vector3.right, Vector3.up, new Vector3(Radius, (top - bottom) / 2, Radius));
 			}
-			w.Block(new Vector3(-apart - 0.6f, top - 0.4f, z - 0.5f), new Vector3(apart + 0.6f, top, z + 0.5f), White, White);
+			w.Block(new Vector3(-apart - 0.6f, top - 0.4f, z - 0.5f), new Vector3(apart + 0.6f, top, z + 0.5f), stone, stone);
 		}
 
 		/// C: a white tied arch over the deck, rising a fifth of its span: one over the middle of a narrow deck (hangers out to its edges),
@@ -488,7 +488,7 @@ namespace Heliopause.GeometryNodes
 		private static void TiedArch(RuinWriter w, Spec s)
 		{
 			float clear = s.span - 2 * AbutmentLength, outer = Outer(s), rise = clear / 5;
-			Slab(w, s, 0.45f, outer + 0.2f, White);
+			Slab(w, s, 0.45f, outer + 0.2f, s.stone);
 			bool narrow = 2 * outer <= 4.5f;
 			float[] arches = narrow ? new[] { 0f } : new[] { outer + 0.25f, -outer - 0.25f };
 			float r = (clear * clear / 4 + rise * rise) / (2 * rise);

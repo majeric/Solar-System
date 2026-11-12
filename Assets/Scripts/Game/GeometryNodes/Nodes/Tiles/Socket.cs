@@ -68,8 +68,9 @@ namespace Heliopause.GeometryNodes
 		// A woodland path: 2 m of bare earth down a wood's 6 m ride, the ride's grass its verges (docs/world-plan.md, the path types)
 		public static readonly Socket WoodlandPath = new Socket("Woodland Path", SocketKind.WoodlandPath, 2, 2, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 
-		// A river walk: WorldStreets.RiverWalkWidth, with LayoutEdges.VergeWidth
-		public static readonly Socket RiverWalk = new Socket("River Walk", SocketKind.RiverWalk, 2.5f, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		// A river walk: WorldStreets.RiverWalkWidth, with no verge drawn (Majeric, 2026-11-11: "the river walk borders look aweful"). Plots and
+		// claims keep their own setback (WorldStreets.SetBack, ClaimRules.TownVerge); only what is drawn changes
+		public static readonly Socket RiverWalk = new Socket("River Walk", SocketKind.RiverWalk, 2.5f, 0, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 
 		public static Socket Of(int kind) => (SocketKind)kind switch
 		{
@@ -136,6 +137,9 @@ namespace Heliopause.GeometryNodes
 
 		public bool IsChannel => Meet == GroundMeet.DownBanks;
 
+		/// Whether its verges are drawn: a street's kerb is; a planted verge is the ground's own (PathStyle.DrawsEdge)
+		public bool VergeDrawn => !IsChannel && VergeWidth > 0 && PathStyle.DrawsEdge(Kind);
+
 		/// Everything across, verges or banks and all (m)
 		public float Width => WayWidth + 2 * VergeWidth;
 
@@ -165,7 +169,7 @@ namespace Heliopause.GeometryNodes
 		/// the two meet without a step
 		public Vector2[][] VergeSections()
 		{
-			if (IsChannel)
+			if (!VergeDrawn)
 			{
 				return new Vector2[0][];
 			}
@@ -183,6 +187,10 @@ namespace Heliopause.GeometryNodes
 			if (IsChannel)
 			{
 				return new List<Vector2> { new(-HalfWidth, 0), new(-HalfWay, Surface), new(HalfWay, Surface), new(HalfWidth, 0) };
+			}
+			if (!VergeDrawn)
+			{
+				return new List<Vector2> { new(-HalfWay, 0), new(-HalfWay, Surface), new(HalfWay, Surface), new(HalfWay, 0) };
 			}
 			return new List<Vector2>
 			{

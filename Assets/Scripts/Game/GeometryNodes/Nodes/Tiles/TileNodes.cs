@@ -178,12 +178,25 @@ namespace Heliopause.GeometryNodes
 				float gap = (((b - a + TileShape.Sides - 1) % TileShape.Sides) + 1) * 45f;
 				Socket armA = Socket.OfArm(arms, a, socket), armB = Socket.OfArm(arms, b, socket);
 				List<Vector3> inner = Corner(shape, a, b, gap, armA.HalfWay, armB.HalfWay, radius, socket.Surface);
-				List<Vector3> outer = Corner(shape, a, b, gap, armA.HalfWay + verge, armB.HalfWay + verge, radius - verge, 0);
+				// (each arm's own verge: a river walk's is none. The planters stand off the verges' outline either way; the band and its
+				// kerb run only along an arm whose edge is drawn, a street's kerb, and narrow to the way's edge along one whose verge is the
+				// ground's own: PathStyle.DrawsEdge)
+				List<Vector3> outer = Corner(shape, a, b, gap, armA.HalfWay + armA.VergeWidth, armB.HalfWay + armB.VergeWidth, radius - verge, 0);
 				deck.AddRange(inner);
-				Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
+				bool edged = armA.VergeDrawn || armB.VergeDrawn;
+				List<Vector3> edge = edged
+					? Corner(shape, a, b, gap, armA.HalfWay + (armA.VergeDrawn ? armA.VergeWidth : 0), armB.HalfWay + (armB.VergeDrawn ? armB.VergeWidth : 0), radius - verge, 0)
+					: null;
+				if (edged)
+				{
+					Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), edge);
+				}
 				if (gap < 180)
 				{
-					kerbs.AddSpline(outer.GetRange(1, outer.Count - 2), false);
+					if (edged)
+					{
+						kerbs.AddSpline(edge.GetRange(1, edge.Count - 2), false);
+					}
 					Vector3 middle = outer[outer.Count / 2];
 					spots.Add(new Vector3(middle.x, 0, middle.z) * ((middle.magnitude + 2.2f) / middle.magnitude));
 				}
@@ -300,9 +313,13 @@ namespace Heliopause.GeometryNodes
 				plate.AddFace(centre, ring[i], ring[(i + 1) % ring.Count]);
 			}
 			MeshData verges = new MeshData();
-			JunctionPlateNode.Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
 			CurveData kerbs = new CurveData();
-			kerbs.AddSpline(outer.GetRange(1, outer.Count - 2), false);
+			// (a planted verge is the ground's own: only a street's kerb is drawn round the head, PathStyle.DrawsEdge)
+			if (socket.VergeDrawn)
+			{
+				JunctionPlateNode.Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
+				kerbs.AddSpline(outer.GetRange(1, outer.Count - 2), false);
+			}
 			PointCloud spots = new PointCloud();
 			float reach = head + socket.VergeWidth + 2.2f;
 			foreach (float angle in new[] { -65f, 0f, 65f })
