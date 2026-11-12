@@ -179,6 +179,12 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
   - A left-over strip between a claim and a field is **mown ground in the surrounding colour, with the hedge or wall
     moved to the claim's edge**.
 
+- **Stepped means built steps on a slope, 2026-11-11:** "Instead of stepped terrain. Can you create a sloped terrain
+  that has a stepped feature? Like stairs?" The ground is never terraced or stepped round a station or a junction (as
+  "No land terraces" already says): it stays a smooth, graded slope, and the stepping is a built feature laid on it
+  (flights of stairs, stepped stone courses, a stepped edge). This is what "All external edges should be stepped" means
+  for stations, and it governs the stair piece for steep junctions too.
+
 ## What a solution must say
 
 For each row: when it applies (level, angle, width, setting); what is built, as one piece; its footprint; where each
