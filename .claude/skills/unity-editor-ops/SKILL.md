@@ -91,6 +91,24 @@ Caveats:
 - The browser pane's screenshots can time out when the app window is hidden; for docs pages, headless Chrome
   (`chrome --headless=new --screenshot=... --window-size=1280,5600 <url>`) is reliable.
 
+## The fastest look: the Planet Workshop, and pictures without play
+
+Majeric (2026-11-12): "You could use the Planet Workshop yourself to test Procedural gen. It might test faster", and the rule
+"part of development, should be dedicated to reducing test time". In order of cost:
+
+- **No play at all.** A graph's picture: write `Temp/graph-library/job.txt` (a line each: the graph asset's path, a tab, where the
+  JPEG goes), then `python tools/unity.py eval 'return GraphLibrary.Start();'` and wait for `Temp/graph-library/progress.txt` to say
+  `done`; `records.jsonl` beside it has each graph's triangles, size and any error. Under a second a graph. A cell's plan as a
+  picture: `Layout.LayoutPictures.CellFromPlan(plan, metres, size, settings.lanes)`. Counts from the baked plans:
+  `Layout.MeetingsReport` (`Write`, `DryRun`, `DryRunRailway`, `Variants`), `Layout.StubsReport.DryRun`, `RiverSeamCheck.Run`.
+- **Play in the Planet Workshop** (`Assets/Scenes/PlanetWorkshop.unity`): about 60 s to enter play, against about 150 s for the
+  solar system's scene; the layout's builders run there as in the game, and the sun follows the view, so it is always day.
+  `python tools/unity.py --who <name> locked "photographs" -- python tools/workshop-photos.py <out folder> <step> ...` takes
+  several pictures in one session (ended at 285 s): `crossing:<cell>:<along>:<up>` stands beside a cell's railway crossing of
+  water (metres along the stream from it, metres up, looking at it); `cell:<cell>:<back>:<up>` looks at a cell's middle from that
+  far south of it and that far up. The workshop's scene must be the open one, unchanged. No astronaut, ship or trains there.
+- **Play in the solar system's scene** only for what needs the astronaut, the ship, the trains or the elevator.
+
 ## Placing the player
 
 For renders (and any test Majeric has allowed), use a standard site first: `TestSites.Place("<site>", ship: true, player: true)` (see the

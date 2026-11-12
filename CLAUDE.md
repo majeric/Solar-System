@@ -175,6 +175,15 @@ what a window shows. Don't build for hours blind and then say the rule stopped y
 annoyed Majeric as much as the long test runs did. Where a check is wanted, size it to the change and say what it is and
 how long.
 
+**Part of the work is making the next check faster** (Majeric, 2026-11-12: "part of development, should be dedicated to reducing
+test time"). Whenever a piece of work needed a check, spend some of it on the check itself: a count that reads the baked plan
+instead of a bake, a dry run in memory, a picture rendered in edit mode, a faster place to play. What exists: the Planet Workshop
+plays in about 60 s where the solar system's scene takes about 150 s, and its sun follows the view, so use it for anything that
+needs no astronaut or ship (`python tools/workshop-photos.py`: several pictures in one session, aimed at a cell or at a railway's
+crossing); `GraphLibrary.Start` renders any graph's picture in edit mode in under a second; `MeetingsReport` (`Write`, `DryRun`,
+`DryRunRailway`, `Variants`), `StubsReport` and `RiverSeamCheck` count from the plans without baking. Say in your report what you
+made faster, and how long the check took.
+
 **Asking Majeric to test** (Majeric, 2026-10-31: "When an agent wants me to test something, it should add it to a new
 subcategory in the todo list associated with it's area."): each area has one parent item, id `test-<area>`, titled "To test:
 <area>". Each thing to test is a sub-item under it (`--parent test-<area>`) saying what to do and what to look for. See the

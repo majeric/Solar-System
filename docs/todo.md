@@ -3212,6 +3212,24 @@ The home planet: the wild, the towns, the space elevator.
   tall as the track stands over the stream's bed, with no ceiling (only the opening is clamped, 1.4 to 2.6 m). 7
   culverts are over 6 m tall, the tallest 11.8 m, for a design of about 3.5 m. A real embankment that high keeps a low
   headwall at the opening and its own slope above. The plan side has no ceiling either (RailAlignment.Typed).
+- **A station's plinth and pad deck hang out over a stream** [bug] (Claude's suggestion, 2026-11-12): Seen 2026-11-12
+  at cell 8457 (photograph Snapshots/intersections/built/world/station-over-a-stream-cell-8457.png): the new Pad
+  Bridge station stands 21 m from a stream's crossing, and its plinth's stepped edge and the pad's deck overhang the
+  stream's ravine, since the river's channel is cut after the station's ground is levelled and the lowest wins. Eight
+  stations stand within 50 m of a stream (cells 4065, 6513, 8457, 9915, 7064, 4021 among them). The station's spot
+  must keep its whole footprint clear of water's claims (the kit's X6, a station beside a river), or the station must
+  turn so its long side lies along the stream.
+- **The arch culvert stands in bare rock with green slabs beside the track** [bug] (Claude's suggestion, 2026-11-12):
+  Seen 2026-11-12 at cell 1596 (photograph arch-culvert-cell-1596.png): the new stone headwall and arch are right, but
+  round them the bank's slope over the culvert draws as the ground's steep-slope rock where it should be turf, the
+  track's own planted verges are bright green slabs that match no ground (RailGraphs.TrackBallast, the light-green
+  slabs of Majeric's screenshot of 2026-11-11), a dark gap shows under the track's slab beside the stream, and the
+  riverside walk runs up to the bank and stops. Wanted: turf on the bank's slope, the track's verges in the ground's
+  own look or gone (accents match their surroundings), and the walk through its Passage.
+- **A station's forecourt is a loose slab not joined to a street** [bug] (Claude's suggestion, 2026-11-12): Seen
+  2026-11-12 at the capital's station (photograph station-in-the-world.png): the forecourt is a white slab lying askew
+  by the plinth with a ragged corner where the ground cuts it, joined to no street; streets don't yet aim at the
+  forecourt's socket. Also a dark pit in the ground under the viaduct at cell 7459 beside the station.
 
 ### Fair Weather
 
