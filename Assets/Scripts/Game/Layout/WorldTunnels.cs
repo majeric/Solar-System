@@ -22,6 +22,12 @@ namespace Layout
 
 		/// How far the cutting's slopes reach from the line at the face (m)
 		public float sides;
+
+		/// When two lines enter the hill side by side and share this portal (WorldTunnels.Paired): the other line's corridor
+		/// and point (else -1), and how far apart the two tracks' centres stand across the face (m; 0 for one track)
+		public int pairedCorridor = -1;
+		public int pairedPoint = -1;
+		public float apart;
 	}
 
 	/// Where the railways go underground, and the hill shaped round each end (to-do 80). Real tunnels start as a short
@@ -83,6 +89,17 @@ namespace Layout
 		/// The least ground a portal takes round its face (m): Edit's radius where the cutting has no sides yet. What a
 		/// portal's claim holds, and how far past a turnout's ground a bore must stay
 		public static readonly float PortalReach = Mathf.Sqrt((BackReach + WallDepth) * (BackReach + WallDepth) + (WallHalf + 2) * (WallHalf + 2));
+
+		/// Two lines entering the hill side by side share one portal (Majeric, 2026-11-11: "Tunnels and tunnel entrances should
+		/// be flexible enough to house more than one track"; docs/intersections-kit.md 1f, piece 17). Tracks nearer than
+		/// DoubleMost across the face share one wide opening (Portal, Double); nearer than TwinMost, one wall with an opening
+		/// each and a pier between (Portal, Twin). The kit says 6 m for a 4.8 m opening; ours is 6.6 m wide, and two of them with
+		/// a pier between need 9.2 m, so below that the opening is one (m)
+		public const float DoubleMost = 9.2f, TwinMost = 20;
+
+		/// How far apart along their lines two faces may stand and still share a wall (m), and how far their lines may turn
+		/// from each other there (degrees)
+		private const float PairAlong = 30, PairTurn = 40;
 
 		/// How near a line must pass a turnout's toe for the turnout to be one of its own (m)
 		private const float OwnTurnout = 12;
@@ -322,7 +339,8 @@ namespace Layout
 			};
 		}
 
-		/// All the portals on a planet from the corridors alone (the lanes' reserved ground, made before the ground edits)
+		/// All the portals on a planet from the corridors alone (the lanes' reserved ground, made before the ground edits), two
+		/// lines side by side sharing one (Paired), as the ground edits pair them
 		public static List<TunnelPortal> All(WorldCorridors corridors, WorldHeights heights, RouteSettings settings)
 		{
 			List<TunnelPortal> all = new List<TunnelPortal>();
@@ -334,8 +352,102 @@ namespace Layout
 					all.AddRange(Portals(k, BorePoints(k, corridors, heights, settings), line, _ => 0));
 				}
 			}
-			return all;
+			return Paired(all);
 		}
+
+		/// Portals of different lines entering the hill side by side, joined: one for both (Join), the nearest pairs first, in
+		/// place of the first of the two in the list; the rest as they were. It asks only where the faces stand and which way
+		/// they look, never the cutting's reach, so the lanes' claims (All) and the ground edits, which list the portals in the
+		/// same order with different reaches, join the same pairs
+		public static List<TunnelPortal> Paired(List<TunnelPortal> portals)
+		{
+			float turn = Mathf.Cos(PairTurn * Mathf.Deg2Rad);
+			float near = (TwinMost + PairAlong) * (TwinMost + PairAlong);
+			List<(float across, int first, int second)> pairs = new List<(float across, int first, int second)>();
+			for (int i = 0; i < portals.Count; i++)
+			{
+				for (int j = i + 1; j < portals.Count; j++)
+				{
+					TunnelPortal a = portals[i], b = portals[j];
+					Vector3 d = b.centre - a.centre;
+					if (a.corridor == b.corridor || d.sqrMagnitude > near || Vector3.Dot(a.forward, b.forward) < turn)
+					{
+						continue;
+					}
+					Frame(a, b, out Vector3 forward, out Vector3 right);
+					float across = Mathf.Abs(Vector3.Dot(d, right));
+					if (across <= TwinMost && Mathf.Abs(Vector3.Dot(d, forward)) <= PairAlong)
+					{
+						pairs.Add((across, i, j));
+					}
+				}
+			}
+			pairs.Sort((x, y) => x.across != y.across ? x.across.CompareTo(y.across) : x.first != y.first ? x.first.CompareTo(y.first) : x.second.CompareTo(y.second));
+			TunnelPortal[] joined = new TunnelPortal[portals.Count];
+			bool[] used = new bool[portals.Count];
+			bool[] gone = new bool[portals.Count];
+			foreach ((float _, int first, int second) in pairs)
+			{
+				if (used[first] || used[second])
+				{
+					continue;
+				}
+				used[first] = used[second] = gone[second] = true;
+				joined[first] = Join(portals[first], portals[second]);
+			}
+			List<TunnelPortal> result = new List<TunnelPortal>();
+			for (int i = 0; i < portals.Count; i++)
+			{
+				if (!gone[i])
+				{
+					result.Add(joined[i] ?? portals[i]);
+				}
+			}
+			return result;
+		}
+
+		/// Two portals' shared way into the hill and the way across it, flat on the surface between them
+		private static void Frame(TunnelPortal a, TunnelPortal b, out Vector3 forward, out Vector3 right)
+		{
+			Vector3 up = (a.centre + b.centre).normalized;
+			forward = Vector3.ProjectOnPlane(a.forward + b.forward, up).normalized;
+			right = Vector3.Cross(up, forward);
+		}
+
+		/// One portal for two lines: between their tracks, in the face of the one further out of the hill (the other's track
+		/// runs a few metres under the box behind the wall before its own bore), on the higher bed (the lower track has the
+		/// more headroom; the opening reaches down past both), the cutting's reach the greater
+		private static TunnelPortal Join(TunnelPortal a, TunnelPortal b)
+		{
+			Frame(a, b, out Vector3 forward, out Vector3 right);
+			float sa = Vector3.Dot(a.centre, forward), sb = Vector3.Dot(b.centre, forward);
+			Vector3 middle = (a.centre + b.centre) / 2 + forward * (Mathf.Min(sa, sb) - (sa + sb) / 2);
+			return new TunnelPortal
+			{
+				corridor = a.corridor, point = a.point, pairedCorridor = b.corridor, pairedPoint = b.point, centre = middle.normalized * ((a.centre.magnitude + b.centre.magnitude) / 2),
+				forward = forward, bed = Mathf.Max(a.bed, b.bed), sides = Mathf.Max(a.sides, b.sides), apart = Mathf.Abs(Vector3.Dot(b.centre - a.centre, right)),
+			};
+		}
+
+		/// The wall's flat top's half width for tracks so far apart (0: one track): the single portal's and half the distance
+		public static float HalfWidth(float apart) => WallHalf + apart / 2;
+
+		/// Whether tracks so far apart get an opening each (Portal, Twin) rather than one wide one (Portal, Double)
+		public static bool Twin(float apart) => apart > DoubleMost;
+
+		/// How far apart the tracks sharing a portal stand (m; 0 for one). A ground edit and a cell's portal carry it in their
+		/// radius, which Edit works out from the wall's half width and the cutting's reach, so the baked files keep their form
+		/// and every reader gets it the same way: here, and nowhere else
+		public static float Apart(PadEdit portal)
+		{
+			float reach = BackReach + WallDepth;
+			float half = Mathf.Sqrt(Mathf.Max(0, portal.radius * portal.radius - reach * reach)) - portal.sides - 2;
+			float apart = 2 * (half - WallHalf);
+			return apart < 0.05f ? 0 : apart;
+		}
+
+		/// The half width of the hole behind a portal's wall: across both tracks' openings where two share it
+		public static float HoleHalfOf(PadEdit portal) => HoleHalf + Apart(portal) / 2;
 
 		/// The ground round a portal, over what the other edits made of it: the cutting's own in front of the wall's back;
 		/// behind, the hill cut back to the wall's top and rising from it, and ground lower than the wall's top brought up
@@ -351,7 +463,7 @@ namespace Layout
 				return edited;
 			}
 			float x = Mathf.Abs(Vector3.Dot(d, Vector3.Cross(up, portal.forward)));
-			float past = Mathf.Max(0, x - WallHalf);
+			float past = Mathf.Max(0, x - HalfWidth(Apart(portal)));
 			if (past > portal.sides + 2)
 			{
 				return edited;
@@ -371,14 +483,15 @@ namespace Layout
 			{
 				return false;
 			}
-			return Mathf.Abs(Vector3.Dot(d, Vector3.Cross(portal.centre.normalized, portal.forward))) <= HoleHalf;
+			return Mathf.Abs(Vector3.Dot(d, Vector3.Cross(portal.centre.normalized, portal.forward))) <= HoleHalfOf(portal);
 		}
 
-		/// A portal as a ground edit
+		/// A portal as a ground edit. Its radius reaches the back of the hill shaped behind the wall's end, so it carries the
+		/// wall's width, and with it how far apart two tracks sharing it stand (Apart)
 		public static PadEdit Edit(TunnelPortal portal) => new PadEdit
 		{
 			portal = true, centre = portal.centre, forward = portal.forward, height = portal.bed, sides = portal.sides,
-			radius = Mathf.Sqrt((BackReach + WallDepth) * (BackReach + WallDepth) + (WallHalf + portal.sides + 2) * (WallHalf + portal.sides + 2)),
+			radius = Mathf.Sqrt((BackReach + WallDepth) * (BackReach + WallDepth) + (HalfWidth(portal.apart) + portal.sides + 2) * (HalfWidth(portal.apart) + portal.sides + 2)),
 		};
 	}
 }
