@@ -11,23 +11,35 @@ namespace Layout
 		public static string LayAndSave(string bodyName, StreetSettings settings)
 		{
 			System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
+			WorldStreets streets = Lay(bodyName, settings, out CellRole[] roles, out WorldCells cells);
+			if (streets == null)
+			{
+				return "Work out the ground edits and gather the claims first";
+			}
+			System.IO.File.WriteAllBytes(PathFor(bodyName), streets.ToBytes());
+			System.IO.File.WriteAllBytes(CityRoles.PathFor(bodyName), CityRoles.ToBytes(roles));
+			return $"{bodyName}: {Summary(streets, cells.Surface)}; {Roles(roles)}; laid out in {timer.ElapsedMilliseconds} ms";
+		}
+
+		/// Lays the paths and plots out from the saved layers and writes nothing: for LayAndSave, and for trying a change to
+		/// the layer before baking it (MeetingsReport.DryRun). Null where a layer it needs is missing
+		public static WorldStreets Lay(string bodyName, StreetSettings settings, out CellRole[] roles, out WorldCells cells)
+		{
+			roles = null;
 			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
-			WorldCells cells = WorldCellsBaker.Load(bodyName);
+			cells = WorldCellsBaker.Load(bodyName);
 			WorldSettlements settlements = WorldSettlementsBaker.Load(bodyName);
 			WorldClaims claims = WorldClaimsBaker.Load(bodyName);
 			WorldGroundEdits edits = WorldGroundEditsBaker.Load(bodyName);
 			if (heights == null || cells == null || settlements == null || claims == null || edits == null)
 			{
-				return "Work out the ground edits and gather the claims first";
+				return null;
 			}
 			// (the cities laid out by role first: their roles say where streets and plots go)
 			WorldRoutes routes = WorldRoutesBaker.Load(bodyName);
-			CellRole[] roles = CityRoles.Work(cells, settlements, WorldRiversBaker.Load(bodyName), routes, out int[] squareOf);
-			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, routes, settings,
+			roles = CityRoles.Work(cells, settlements, WorldRiversBaker.Load(bodyName), routes, out int[] squareOf);
+			return WorldStreets.Lay(heights, cells, settlements, claims, edits, routes, settings,
 				LayoutSettingsAssets.For(bodyName).claimRules, WorldLanesBaker.Load(bodyName), WorldCorridorsBaker.Load(bodyName), roles, squareOf);
-			System.IO.File.WriteAllBytes(PathFor(bodyName), streets.ToBytes());
-			System.IO.File.WriteAllBytes(CityRoles.PathFor(bodyName), CityRoles.ToBytes(roles));
-			return $"{bodyName}: {Summary(streets, cells.Surface)}; {Roles(roles)}; laid out in {timer.ElapsedMilliseconds} ms";
 		}
 
 		/// How many cells have each role, for the log

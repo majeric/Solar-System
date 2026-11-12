@@ -613,6 +613,29 @@ Where the code doesn't do this yet, found from snapshot YJFY (cells 10335, 10424
   and a river walk meets every rail crossing of its river.
 - A claim answers keep off or not; there is no answer with a cost.
 
+**Meetings hold their ground** (Majeric, 2026-11-11: "How do we create a better system where we don't get messy
+intersections?"). Three rules, in the code rather than in a list of things to remember:
+
+1. Every meeting (a bridge, culvert, turnout, junction, portal, confluence, a way's crossing) reserves its own ground,
+   with its approaches, when it is planned.
+2. Two that would overlap are moved apart or made one structure with one owner.
+3. A builder builds only the meetings the plan recorded; a combination with no approved tile is listed by the bake and
+   nothing is built there.
+
+`MeetingGrounds` (`Layout/MeetingGrounds.cs`) is the ground held: `Reserve` is the one way to get a crossing, so two
+can't stack, and one refused stops short of what it would have crossed (the dead end of "How it runs" below). The
+measure is **Heliopause > World > Count Stacked Meetings** (`MeetingsReport`): it reads the baked plans and lists every
+place where two meetings' grounds overlap, by cell. `MeetingsReport.DryRun` lays the streets and cuts the plans in
+memory (about 35 s, nothing saved), so a change to the layer is counted before it is baked.
+
+| Layer | State |
+|---|---|
+| Town ways (streets, edge paths, park paths, river walks) | Ask before crossing a river or a railway (`WorldStreets.Asked`), 2026-11-11. A river walk never crosses a river. Dry run on Humble Abode: 84 stacked places to 38, 116 of 380 crossings refused, about 3 km of 258 km of ways left out. Not baked yet |
+| Railway over river | Not yet. Culverts the builder finds by geometry (`LayoutEdges.RiverCrossings`) hold no ground, so a river walk still meets the line beside two of them (cells 8457, 9992) |
+| Turnouts | Hold ground the town ways respect, taken from the corridors; make no claim of their own and don't ask (9 places left) |
+| Tunnel portals | Their claim is smaller than the cutting they stand in (27 places left, most portal to portal) |
+| Lanes, join tiles | Not asking yet |
+
 ### The path types
 
 Each type has one **socket**: its cross-section (way width, verges, surface height, how the ground meets it) and its

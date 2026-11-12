@@ -125,6 +125,8 @@ namespace Layout
 			rules ??= ClaimRules.Default;
 			ISurface surface = cells.Surface;
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
+			// The ground every meeting already holds: each town way's crossing asks it, and holds its own once granted
+			MeetingGrounds grounds = MeetingGrounds.From(claims, corridors);
 			List<int> none = new List<int>();
 			List<StreetPath> paths = new List<StreetPath>();
 			List<Plot> plots = new List<Plot>();
@@ -172,7 +174,8 @@ namespace Layout
 					if (!gone && (!inside || c < cells.Neighbour(c, k)) && !OverRailBridge(nodeA, nodeB, width, claims, spotCandidates[c] ?? none) &&
 					    !KeptOff(nodeA, nodeB, width, claims, rules, spotCandidates[c] ?? none))
 					{
-						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(nodeA, nodeB, width / 2 + ClaimRules.TownVerge, rules, Bridged(nodeA, nodeB, lineCandidates[c] ?? none, claims, surface)))
+						foreach ((Vector3 pieceA, Vector3 pieceB) in Asked(claims.WayPieces(nodeA, nodeB, width / 2 + ClaimRules.TownVerge, rules, Bridged(nodeA, nodeB, lineCandidates[c] ?? none, claims, surface)),
+							         width, false, lineCandidates[c] ?? none, claims, grounds, surface))
 						{
 							paths.Add(new StreetPath { kind = inside && width >= settings.StreetWidth ? PathKind.Street : PathKind.Edge, a = pieceA, b = pieceB, width = width });
 						}
@@ -211,7 +214,7 @@ namespace Layout
 				// A city laid out by role: its own paths and plots (CityRoles)
 				if (own != CellRole.None)
 				{
-					Planned(c, own, block, heights, cells, settlements, claims, rules, roles, squareOf, settings, lineCandidates, spotCandidates, paths, plots);
+					Planned(c, own, block, heights, cells, settlements, claims, rules, roles, squareOf, settings, lineCandidates, spotCandidates, paths, plots, grounds);
 					continue;
 				}
 
@@ -276,8 +279,9 @@ namespace Layout
 			}
 			if (surface == SphereSurface.Instance)
 			{
-				SetBack(plots, RiverWalks(cells, settlements, claims, rules, lineCandidates, paths), cells);
+				SetBack(plots, RiverWalks(cells, settlements, claims, rules, lineCandidates, paths, grounds), cells);
 			}
+			LastAsking = $"{grounds.Granted} crossings granted their ground, {grounds.Refused} refused";
 			return new WorldStreets(settings, paths.ToArray(), plots.ToArray(), benches.ToArray());
 		}
 
@@ -336,7 +340,7 @@ namespace Layout
 		/// each bank just outside the river's claim, wherever both its ends are a settlement's, its points eased round the river's
 		/// bends, in pieces clear of what keeps ways off. Each piece, with the way away from its river
 		private static List<(Vector3 a, Vector3 b, Vector3 away)> RiverWalks(WorldCells cells, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
-			List<int>[] lineCandidates, List<StreetPath> paths)
+			List<int>[] lineCandidates, List<StreetPath> paths, MeetingGrounds grounds)
 		{
 			ISurface surface = cells.Surface;
 			float level = surface.Level(cells.Seeds[0]);
@@ -379,7 +383,8 @@ namespace Layout
 						}
 						List<int> candidates = new List<int>(lineCandidates[ca] ?? none);
 						candidates.AddRange(lineCandidates[cb] ?? none);
-						foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(a, b, RiverWalkWidth / 2 + ClaimRules.TownVerge, rules, candidates))
+						foreach ((Vector3 pieceA, Vector3 pieceB) in Asked(claims.WayPieces(a, b, RiverWalkWidth / 2 + ClaimRules.TownVerge, rules, candidates), RiverWalkWidth, true, candidates, claims,
+							         grounds, surface))
 						{
 							paths.Add(new StreetPath { kind = PathKind.RiverWalk, a = pieceA, b = pieceB, width = RiverWalkWidth });
 							walks.Add((pieceA, pieceB, (kept[i].away + kept[i + 1].away).normalized));
@@ -389,6 +394,92 @@ namespace Layout
 			}
 			Cross(paths, firstWalk, cells);
 			return walks;
+		}
+
+		/// The shortest piece of a way worth laying (m), as WorldClaims.WayPieces has it
+		private const float ShortestPiece = 4;
+
+		/// Off, the town ways cross whatever they meet without asking, as they did before 2026-11-11: only for laying the
+		/// ways both ways in a dry run, to see what the asking alone changes (MeetingsReport.DryRun). Never saved off
+		public static bool AskCrossings = true;
+
+		/// What the last laying's crossings were told, for the log
+		public static string LastAsking = "";
+
+		/// A town way's pieces once each of its crossings of a river or a railway has asked for its ground (MeetingGrounds;
+		/// Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation system"). A crossing granted holds
+		/// its ground, so no other meeting is laid on it; one refused (a turnout, a railway's bridge, a portal, a confluence or
+		/// another way's crossing has that ground) is left out of the way, which stops short on both sides of what it would
+		/// have crossed (docs/world-plan.md, "How it runs": no room, a dead end short of the obstacle). A river walk follows
+		/// its water and never crosses a river, so it asks for no ground over one
+		private static List<(Vector3 from, Vector3 to)> Asked(List<(Vector3 from, Vector3 to)> pieces, float width, bool riverWalk, List<int> candidates, WorldClaims claims,
+			MeetingGrounds grounds, ISurface surface)
+		{
+			if (!AskCrossings)
+			{
+				return pieces;
+			}
+			List<(Vector3, Vector3)> laid = new List<(Vector3, Vector3)>();
+			foreach ((Vector3 a, Vector3 b) in pieces)
+			{
+				Vector2 way = surface.ToLocal(a, b);
+				float length = way.magnitude;
+				if (length < 1e-3f)
+				{
+					laid.Add((a, b));
+					continue;
+				}
+				Vector2 along = way / length;
+				// Each crossing: how far along the way, how far what it crosses reaches along the way from there, and whether it is a river
+				List<(float at, float reach, bool river)> crossings = new List<(float, float, bool)>();
+				foreach (int i in candidates)
+				{
+					LineClaim line = claims.SegmentOf(i, out int s);
+					bool river = line.kind == ClaimKind.River;
+					if (!river && !WorldCorridors.IsRailway(line.kind))
+					{
+						continue;
+					}
+					Vector2 p = surface.ToLocal(a, line.points[s]), q = surface.ToLocal(a, line.points[s + 1]);
+					if (!Crossing(Vector2.zero, way, p, q, out float t, out float u))
+					{
+						continue;
+					}
+					// (a strip's corner is met on both its segments, and a list of candidates may hold a segment twice: once)
+					float at = t * length;
+					if (crossings.Exists(c => c.river == river && Mathf.Abs(c.at - at) < 1))
+					{
+						continue;
+					}
+					Vector2 crossed = (q - p).normalized;
+					float sine = Mathf.Max(Mathf.Abs(along.x * crossed.y - along.y * crossed.x), 1 / 3f);
+					crossings.Add((at, (line.HalfWidth(s, u) + width / 2) / sine, river));
+				}
+				crossings.Sort((x, y) => x.at.CompareTo(y.at));
+				float from = 0;
+				foreach ((float at, float reach, bool river) in crossings)
+				{
+					if (!(riverWalk && river) && grounds.Reserve(MeetingGround.Crossing(Vector3.Lerp(a, b, at / length), b - a, reach, width)))
+					{
+						continue;
+					}
+					float stop = at - reach - ClaimRules.TownVerge;
+					if (stop - from >= ShortestPiece)
+					{
+						laid.Add((from <= 0 ? a : Vector3.Lerp(a, b, from / length), Vector3.Lerp(a, b, stop / length)));
+					}
+					from = Mathf.Max(from, at + reach + ClaimRules.TownVerge);
+				}
+				if (from <= 0)
+				{
+					laid.Add((a, b));
+				}
+				else if (length - from >= ShortestPiece)
+				{
+					laid.Add((Vector3.Lerp(a, b, from / length), b));
+				}
+			}
+			return laid;
 		}
 
 		/// Where a river walk crosses a town's other way, both are split there, so they meet at a node and the junction there joins
@@ -521,7 +612,7 @@ namespace Layout
 					float best = JoinReach, along = 0;
 					for (int w = 0; w < paths.Count; w++)
 					{
-						if (paths[w].kind != PathKind.RiverWalk)
+						if (paths[w].kind != PathKind.RiverWalk || Far(end, paths[w]))
 						{
 							continue;
 						}
@@ -580,7 +671,7 @@ namespace Layout
 					float best = float.MaxValue, along = 0;
 					for (int o = 0; o < paths.Count; o++)
 					{
-						if (paths[o].kind == PathKind.RiverWalk)
+						if (paths[o].kind == PathKind.RiverWalk || Far(end, paths[o]))
 						{
 							continue;
 						}
@@ -617,6 +708,14 @@ namespace Layout
 		/// How near a river walk a way's lone end is carried on to join it (m), and how near one of the walk's own bends a meeting
 		/// is moved onto it (m)
 		private const float JoinReach = 5, SnapReach = 4;
+
+		/// Whether a way lies nowhere near a point. The joins above look for the nearest way in the plane of the point's own
+		/// frame, which can't tell near from far once a way is a quarter of the way round the world or more: one there reads
+		/// as lying under the point. Four river walks were joined to ways 8 to 12 km off, straight through the planet
+		/// (found 2026-11-11, in the bake of 2026-11-05)
+		private static bool Far(Vector3 point, StreetPath way) => (way.a - point).sqrMagnitude > NearBy * NearBy || (way.b - point).sqrMagnitude > NearBy * NearBy;
+
+		private const float NearBy = 500;
 
 		/// A town way's socket: its look (PathStyle) and its arm of a join tile
 		public static Heliopause.GeometryNodes.SocketKind SocketOf(PathKind kind) => kind switch
@@ -845,7 +944,7 @@ namespace Layout
 		/// larger plots, none farther than QuarterReach from the square; each plot's ring says how near the square it is. The gardens'
 		/// plots are large, the half nearer the city's middle for houses, the rest allotments
 		private static void Planned(int c, CellRole own, List<Vector2> block, WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
-			CellRole[] roles, int[] squareOf, StreetSettings settings, List<int>[] lineCandidates, List<int>[] spotCandidates, List<StreetPath> paths, List<Plot> plots)
+			CellRole[] roles, int[] squareOf, StreetSettings settings, List<int>[] lineCandidates, List<int>[] spotCandidates, List<StreetPath> paths, List<Plot> plots, MeetingGrounds grounds)
 		{
 			ISurface surface = cells.Surface;
 			Vector3 seed = cells.Seeds[c];
@@ -860,7 +959,8 @@ namespace Layout
 			List<int> lines = new List<int>(lineCandidates[c] ?? none);
 			void Way(Vector3 a, Vector3 b, float width, PathKind kind, List<int> candidates)
 			{
-				foreach ((Vector3 pieceA, Vector3 pieceB) in claims.WayPieces(a, b, width / 2 + ClaimRules.TownVerge, rules, Bridged(a, b, candidates, claims, surface)))
+				foreach ((Vector3 pieceA, Vector3 pieceB) in Asked(claims.WayPieces(a, b, width / 2 + ClaimRules.TownVerge, rules, Bridged(a, b, candidates, claims, surface)), width, false,
+					         candidates, claims, grounds, surface))
 				{
 					paths.Add(new StreetPath { kind = kind, a = pieceA, b = pieceB, width = width });
 				}

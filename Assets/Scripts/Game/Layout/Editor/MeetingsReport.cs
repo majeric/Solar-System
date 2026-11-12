@@ -37,21 +37,18 @@ namespace Layout
 		{
 			public Kind kind;
 			public int cell;
-			public Vector3 at;
-			public float reach;
+			public MeetingGround ground;
 			public string note;
+
+			public Vector3 At => ground.Middle;
 		}
 
-		/// The ground a railway's crossing of a river takes each way along the line (m): a culvert's headwalls and wings
-		private const float RailRiverReach = 15;
-
-		/// A turnout's ground runs from its toe to where its two lines stand this far apart (m): room for a structure each
-		private const float TurnoutClear = 12;
+		private const float RailRiverReach = MeetingGround.RailOverRiver;
 
 		/// Sites of a kind this close are the same one seen from two cells (m)
 		private const float Same = 1;
 
-		private const float Grid = 120;
+		private const float Grid = 200;
 
 		public const string Output = "Temp/meetings-report.txt";
 
@@ -62,24 +59,70 @@ namespace Layout
 			EditorUtility.RevealInFinder(Output);
 		}
 
-		/// Writes the whole report to Temp/meetings-report.txt and gives back its summary
+		/// Writes the whole report on the baked plans to Temp/meetings-report.txt and gives back its summary
 		public static string Write(string body)
 		{
-			List<Site> sites = new List<Site>();
-			int cells;
+			List<CellPlan> plans = new List<CellPlan>();
 			using (CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
 			{
-				cells = reader.Count;
-				for (int c = 0; c < cells; c++)
+				for (int c = 0; c < reader.Count; c++)
 				{
-					Gather(reader.Read(c), sites);
+					plans.Add(reader.Read(c));
 				}
+			}
+
+			return Write(body, plans, Output);
+		}
+
+		public const string DryOutput = "Temp/meetings-dry-run.txt";
+
+		/// Tries the streets layer as the code now lays it, without baking: the paths and plots laid in memory from the saved
+		/// layers, the cell plans cut from them in memory, and the count made on those (Temp/meetings-dry-run.txt). Nothing is
+		/// saved. Gives back the summary, with the ways' lengths before and after
+		public static string DryRun(string body, bool asking = true)
+		{
+			System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
+			WorldStreets before = WorldStreetsBaker.Load(body);
+			WorldStreets tried;
+			WorldCells cells;
+			WorldStreets.AskCrossings = asking;
+			try
+			{
+				tried = WorldStreetsBaker.Lay(body, LayoutSettingsAssets.For(body).streets, out CellRole[] _, out cells);
+			}
+			finally
+			{
+				WorldStreets.AskCrossings = true;
+			}
+			if (tried == null || before == null)
+			{
+				return "the layers the streets are laid from aren't all baked";
+			}
+
+			long laid = timer.ElapsedMilliseconds;
+			List<CellPlan> plans = CellPackBaker.Cut(body, tried);
+			if (plans == null)
+			{
+				return "the layers the cell plans are cut from aren't all baked";
+			}
+
+			long cut = timer.ElapsedMilliseconds - laid;
+			string summary = Write(body + (asking ? " (dry run)" : " (dry run, the ways not asking)"), plans, asking ? DryOutput : DryOutput.Replace(".txt", "-not-asking.txt"));
+			return $"{summary}\nBaked: {WorldStreetsBaker.Summary(before, cells.Surface)}\nTried: {WorldStreetsBaker.Summary(tried, cells.Surface)}\n{(asking ? WorldStreets.LastAsking : "not asking")}\nLaid in {laid} ms, cut in {cut} ms";
+		}
+
+		private static string Write(string body, List<CellPlan> plans, string path)
+		{
+			List<Site> sites = new List<Site>();
+			foreach (CellPlan plan in plans)
+			{
+				Gather(plan, sites);
 			}
 
 			sites = Distinct(sites);
 			List<(int a, int b)> pairs = Stacks(sites);
-			string text = Describe(body, cells, sites, pairs, out string summary);
-			File.WriteAllText(Output, text);
+			string text = Describe(body, plans.Count, sites, pairs, out string summary);
+			File.WriteAllText(path, text);
 			return summary;
 		}
 
@@ -87,10 +130,15 @@ namespace Layout
 		{
 			float radius = plan.seed.magnitude;
 
-			void Add(Kind kind, Vector2 local, float reach, string note = null)
+			void Add(Kind kind, MeetingGround ground, string note = null)
 			{
-				sites.Add(new Site { kind = kind, cell = plan.cell, at = plan.ToWorld(local), reach = reach, note = note });
+				sites.Add(new Site { kind = kind, cell = plan.cell, ground = ground, note = note });
 			}
+
+			MeetingGround Disc(Vector2 local, float reach) => MeetingGround.Disc(plan.ToWorld(local), reach);
+
+			// A direction of the plan's frame at a point of it, on the planet
+			Vector3 Way(Vector2 local, Vector2 along) => plan.ToWorld(local + along.normalized * 10) - plan.ToWorld(local);
 
 			// A railway over a river: found as the builder finds it (LayoutEdges.RiverCrossings), every one counted
 			foreach (CellPiece rail in plan.pieces)
@@ -126,7 +174,7 @@ namespace Layout
 							bool bored = rail.bore != null && rail.bore[a] && rail.bore[a + 1];
 							bool deck = rail.editHeight == null || float.IsNaN(rail.editHeight[a]) && float.IsNaN(rail.editHeight[a + 1]);
 							string what = bored ? "bore" : deck ? "deck" : over >= RailAlignment.LowCulvert - 0.2f ? "culvert" : over <= -4 ? "trough" : "nothing built";
-							Add(Kind.RailOverRiver, at, RailRiverReach, string.Format(CultureInfo.InvariantCulture, "{0}, track {1:F1} m over the bed", what, over));
+							Add(Kind.RailOverRiver, Disc(at, RailRiverReach), string.Format(CultureInfo.InvariantCulture, "{0}, track {1:F1} m over the bed", what, over));
 						}
 					}
 				}
@@ -134,21 +182,20 @@ namespace Layout
 
 			foreach (CellTurnout turnout in plan.turnouts)
 			{
-				float length = Mathf.Sqrt(2 * Mathf.Max(turnout.radius, 50) * TurnoutClear);
-				Add(Kind.Turnout, turnout.centre + turnout.along.normalized * (length / 2), length / 2, string.Format(CultureInfo.InvariantCulture, "{0:F0} m long", length));
+				Add(Kind.Turnout, MeetingGround.Turnout(plan.ToWorld(turnout.centre), Way(turnout.centre, turnout.along), turnout.radius));
 			}
 
 			foreach (CellPortal portal in plan.portals)
 			{
 				if (portal.own)
 				{
-					Add(Kind.Portal, portal.centre, portal.radius);
+					Add(Kind.Portal, Disc(portal.centre, portal.radius));
 				}
 			}
 
 			foreach (CellCrossing crossing in plan.crossings)
 			{
-				Add(Kind.LaneCrossing, crossing.centre, crossing.span / 2, crossing.kind.ToString());
+				Add(Kind.LaneCrossing, MeetingGround.Crossing(plan.ToWorld(crossing.centre), Way(crossing.centre, crossing.along), crossing.span / 2, plan.laneWidth), crossing.kind.ToString());
 			}
 
 			foreach (CellPath path in plan.paths)
@@ -157,7 +204,8 @@ namespace Layout
 				{
 					if (WorldStreets.Inside(plan.corners, meeting.centre))
 					{
-						Add(meeting.river ? Kind.WayOverRiver : Kind.WayOverRail, meeting.centre, meeting.span / 2, path.kind + (meeting.structure ? ", under a deck or over a bore" : ""));
+						Add(meeting.river ? Kind.WayOverRiver : Kind.WayOverRail, MeetingGround.Crossing(plan.ToWorld(meeting.centre), Way(meeting.centre, path.b - path.a), meeting.span / 2, path.width),
+							path.kind + (meeting.structure ? ", under a deck or over a bore" : ""));
 					}
 				}
 			}
@@ -166,7 +214,7 @@ namespace Layout
 			{
 				if (tile.own)
 				{
-					sites.Add(new Site { kind = Kind.JoinTile, cell = plan.cell, at = tile.at.normalized * radius, reach = tile.clear, note = "kind " + tile.kind });
+					Add(Kind.JoinTile, MeetingGround.Disc(tile.at.normalized * radius, tile.clear), "kind " + tile.kind);
 				}
 			}
 
@@ -174,7 +222,7 @@ namespace Layout
 			{
 				if ((spot.kind == ClaimKind.Junction || spot.kind == ClaimKind.Confluence) && WorldStreets.Inside(plan.corners, spot.centre))
 				{
-					Add(spot.kind == ClaimKind.Junction ? Kind.Junction : Kind.Confluence, spot.centre, spot.radius);
+					Add(spot.kind == ClaimKind.Junction ? Kind.Junction : Kind.Confluence, Disc(spot.centre, spot.radius));
 				}
 			}
 		}
@@ -199,7 +247,7 @@ namespace Layout
 			Dictionary<Vector3Int, List<int>> buckets = new Dictionary<Vector3Int, List<int>>();
 			for (int i = 0; i < sites.Count; i++)
 			{
-				Vector3Int key = Key(sites[i].at);
+				Vector3Int key = Key(sites[i].At);
 				if (!buckets.TryGetValue(key, out List<int> list))
 				{
 					buckets[key] = list = new List<int>();
@@ -211,14 +259,14 @@ namespace Layout
 			return buckets;
 		}
 
-		private static IEnumerable<int> Near(Dictionary<Vector3Int, List<int>> buckets, Vector3 at)
+		private static IEnumerable<int> Near(Dictionary<Vector3Int, List<int>> buckets, Vector3 at, int reach = 1)
 		{
 			Vector3Int key = Key(at);
-			for (int x = -1; x <= 1; x++)
+			for (int x = -reach; x <= reach; x++)
 			{
-				for (int y = -1; y <= 1; y++)
+				for (int y = -reach; y <= reach; y++)
 				{
-					for (int z = -1; z <= 1; z++)
+					for (int z = -reach; z <= reach; z++)
 					{
 						if (buckets.TryGetValue(key + new Vector3Int(x, y, z), out List<int> list))
 						{
@@ -240,9 +288,9 @@ namespace Layout
 			for (int i = 0; i < sites.Count; i++)
 			{
 				bool seen = false;
-				foreach (int j in Near(buckets, sites[i].at))
+				foreach (int j in Near(buckets, sites[i].At))
 				{
-					if (j < i && sites[j].kind == sites[i].kind && (sites[j].at - sites[i].at).sqrMagnitude < Same * Same)
+					if (j < i && sites[j].kind == sites[i].kind && (sites[j].At - sites[i].At).sqrMagnitude < Same * Same)
 					{
 						seen = true;
 						break;
@@ -262,17 +310,17 @@ namespace Layout
 		{
 			Dictionary<Vector3Int, List<int>> buckets = Buckets(sites);
 			List<(int a, int b)> pairs = new List<(int a, int b)>();
+			float furthest = 0;
+			foreach (Site site in sites)
+			{
+				furthest = Mathf.Max(furthest, site.ground.Extent);
+			}
+
 			for (int i = 0; i < sites.Count; i++)
 			{
-				foreach (int j in Near(buckets, sites[i].at))
+				foreach (int j in Near(buckets, sites[i].At, Mathf.CeilToInt((sites[i].ground.Extent + furthest) / Grid)))
 				{
-					if (j <= i || Benign(sites[i].kind, sites[j].kind))
-					{
-						continue;
-					}
-
-					float reach = Mathf.Min(sites[i].reach + sites[j].reach, Grid);
-					if ((sites[i].at - sites[j].at).sqrMagnitude < reach * reach)
+					if (j > i && !Benign(sites[i].kind, sites[j].kind) && sites[i].ground.Overlaps(sites[j].ground))
 					{
 						pairs.Add((i, j));
 					}
@@ -415,8 +463,9 @@ namespace Layout
 				foreach (int i in place)
 				{
 					Site site = sites[i];
-					float apart = (site.at - sites[place[0]].at).magnitude;
-					all.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0} (cell {1}, {2:F0} m from the first, needs {3:F0} m){4}", Names[(int)site.kind], site.cell, apart, site.reach, string.IsNullOrEmpty(site.note) ? "" : ": " + site.note));
+					float apart = (site.At - sites[place[0]].At).magnitude;
+					all.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0} (cell {1}, {2:F0} m from the first, its ground {3:F0} m long and {4:F0} m wide){5}", Names[(int)site.kind], site.cell, apart,
+						(site.ground.b - site.ground.a).magnitude + 2 * site.ground.radius, 2 * site.ground.radius, string.IsNullOrEmpty(site.note) ? "" : ": " + site.note));
 				}
 			}
 

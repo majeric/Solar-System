@@ -2382,7 +2382,13 @@ The home planet: the wild, the towns, the space elevator.
   with three or more. YJFY (cell 10191) is the worst, with 8. By what is involved: a town way of some kind in most, a
   tunnel portal in 26, a river walk in 24, a railway over a river in 21, a turnout in 17. 7 culverts are over 6 m tall
   (tallest 11.8 m, designed for 3.5). The footprints are estimates (a rail-river crossing 15 m each way, a turnout
-  until its lines stand 12 m apart). This number is the measure for each generator's fix.
+  until its lines stand 12 m apart). This number is the measure for each generator's fix. Town ways ask first,
+  2026-11-11 (code only, not baked): MeetingGrounds holds every meeting's ground and WorldStreets.Asked makes each
+  street, edge path, park path and river walk reserve its crossing's ground before crossing a river or a railway;
+  refused, the way stops short each side. Dry run (MeetingsReport.DryRun, in memory): 84 stacked places to 38; 116 of
+  380 crossings refused; about 3 km of 258 km of ways left out; Fair Weather unchanged. Left: the railway's own layer
+  (culverts with no claim, turnouts, portals' cuttings), lanes, tiles. The table is in docs/world-plan.md, Meetings
+  hold their ground.
 
 ### Fair Weather
 
@@ -3078,6 +3084,13 @@ The home planet: the wild, the towns, the space elevator.
   flat keeps its level against other pads' blends and the way seats. After: all 1,388 farm buildings and 274
   greenhouses within 1 m of their ground (42 buildings fewer: a few farms found no spot clear of rivers). Read-time
   only, no rebake; plan checksum baseline retaken. Awaiting Majeric's look
+- **Four river walks ran 8 to 12 km straight through the planet** [fixed] (Claude's suggestion, 2026-11-11): Found
+  2026-11-11 while counting stacked meetings: the bake of 2026-11-05 holds four river walk pieces 8.4 to 12 km long
+  (cells 7868 to 1452, 3238 to 3815, 3471 to 7459, 11513 to 8247), 37 of its 69 km of river walks. WorldStreets.Cross
+  joined a walk's loose end to the nearest way by looking at every way on the planet in the plane of the end's own
+  frame, which reads a way a quarter of the way round, or opposite, as lying under the point. Fixed in code with a
+  guard (WorldStreets.Far: only ways within 500 m); the dry run has none over 400 m. Shows in the game only after the
+  next streets and cell plans bake. Awaiting Majeric's look
 
 ### Fair Weather
 

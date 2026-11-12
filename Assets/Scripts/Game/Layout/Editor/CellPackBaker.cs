@@ -13,7 +13,11 @@ namespace Layout
 		/// Set, Cut only surveys the join tiles (all provinces at once) and hands them here, saving nothing
 		public static System.Action<TilePicks> TileSurvey;
 
-		public static List<CellPlan> Cut(string bodyName)
+		public static List<CellPlan> Cut(string bodyName) => Cut(bodyName, null);
+
+		/// The same with these paths and plots in place of the saved ones (null: the saved ones), for trying a change to the
+		/// streets layer before baking it
+		public static List<CellPlan> Cut(string bodyName, WorldStreets tried)
 		{
 			WorldCells cells = WorldCellsBaker.Load(bodyName);
 			WorldShore shore = WorldShoreBaker.Load(bodyName);
@@ -27,7 +31,7 @@ namespace Layout
 			WorldCorridors corridors = WorldCorridorsBaker.Load(bodyName);
 			WorldSpecialPlaces special = WorldSpecialPlacesBaker.Load(bodyName);
 			WorldGroundEdits edits = WorldGroundEditsBaker.Load(bodyName);
-			WorldStreets streets = WorldStreetsBaker.Load(bodyName);
+			WorldStreets streets = tried ?? WorldStreetsBaker.Load(bodyName);
 			if (cells == null || shore == null || climate == null || regions == null || settlements == null || landUse == null || cover == null || lanes == null ||
 			    claims == null || corridors == null || special == null || edits == null || streets == null)
 			{
