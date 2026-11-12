@@ -10,7 +10,7 @@ public class GameUI : MonoBehaviour
 		{
 			GameOverlay.Instance.ShowPrompt(info);
 		}
-		else
+		else if (!PlanetWorkshop.Say(info))
 		{
 			Debug.Log($"{info} (no game overlay)");
 		}

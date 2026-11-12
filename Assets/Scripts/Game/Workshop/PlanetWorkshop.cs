@@ -151,6 +151,27 @@ public class PlanetWorkshop : MonoBehaviour
 	private float explorePitch;
 	private float exploreLift = EyeHeight;
 
+	/// Set while something else reads the keyboard (F7's typing): the workshop's own keys and mouse stand still
+	public static bool KeysHeld;
+
+	private static PlanetWorkshop current;
+	private static string said;
+	private static float saidUntil;
+
+	/// Shows a line over the view for a moment, as the game's overlay shows a prompt: for the debug keys (F7, F8, F9), which
+	/// have no overlay here (Majeric, 2026-11-12: "F8 and F7 should also work in the PlanetWorkshop"). Call it each frame
+	/// the line should stay. Whether a workshop is playing to show it
+	public static bool Say(string text)
+	{
+		if (!current || !Application.isPlaying)
+		{
+			return false;
+		}
+		said = text;
+		saidUntil = Time.unscaledTime + 0.3f;
+		return true;
+	}
+
 	/// Whether the view is the explorer's, on foot on the surface, and not the one looking straight down (play mode)
 	public bool Exploring => exploring;
 
@@ -459,9 +480,13 @@ public class PlanetWorkshop : MonoBehaviour
 			Select(systemIndex, bodyIndex);
 		}
 
+		current = this;
 		if (Application.isPlaying)
 		{
-			HandleInput();
+			if (!KeysHeld)
+			{
+				HandleInput();
+			}
 			if (rebuildTime > 0 && Time.unscaledTime > rebuildTime)
 			{
 				rebuildTime = -1;
@@ -618,6 +643,11 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 
 		EnsureStyles();
+		if (said != null && Time.unscaledTime < saidUntil)
+		{
+			Vector2 saidSize = panelStyle.CalcSize(new GUIContent(said));
+			GUI.Box(new Rect((Screen.width - saidSize.x) / 2, Screen.height - saidSize.y - 60, saidSize.x, saidSize.y), said, panelStyle);
+		}
 		if (!showOverlay)
 		{
 			GUI.Label(new Rect(12, Screen.height - 26, 200, 20), "H  keys", textStyle);

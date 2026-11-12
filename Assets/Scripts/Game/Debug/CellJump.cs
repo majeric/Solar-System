@@ -13,6 +13,8 @@ using Cursor = UnityEngine.Cursor;
 /// is built, the astronaut is put on real ground near the place: dry by the plan, and with nothing standing on it by the
 /// colliders now there. With nowhere safe they stay where they were. On in the editor and with the debug tools on.
 /// JumpList adds common places and the spots still to visit: chosen with the keys or the mouse, and marked when you land.
+/// In the Planet Workshop too (Majeric, 2026-11-12: "F8 and F7 should also work in the PlanetWorkshop"): it has no
+/// astronaut, so the workshop's own view goes to the cell or the position, and a test site's name is refused.
 public class CellJump : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F7;
@@ -29,6 +31,9 @@ public class CellJump : MonoBehaviour
 
 	/// How long the builders must have been finished, the longest to wait for them, and how long a result shows (s)
 	private const float CalmSeconds = 2, LongestWait = 30, CaptionSeconds = 3;
+
+	/// The most the Planet Workshop's view from above stands over a cell it has jumped to (m): near enough to see the cell
+	private const float WorkshopHeight = 300;
 
 	private static readonly Regex Number = new Regex(@"-?\d+(\.\d+)?");
 	private static readonly Regex CellSite = new Regex(@"^(layout-cell-)?(\d+)$");
@@ -69,7 +74,7 @@ public class CellJump : MonoBehaviour
 
 	private static void InstallInScene()
 	{
-		if (!GameWorld.CurrentOrScene.Player || FindFirstObjectByType<CellJump>())
+		if ((!GameWorld.CurrentOrScene.Player && !FindFirstObjectByType<PlanetWorkshop>()) || FindFirstObjectByType<CellJump>())
 		{
 			return;
 		}
@@ -135,6 +140,7 @@ public class CellJump : MonoBehaviour
 		else if (GameConsole.Listening && Input.GetKeyDown(Key) && Time.timeScale > 0 && Playing)
 		{
 			_typed = "";
+			PlanetWorkshop.KeysHeld = true;
 			_clock = Time.timeScale;
 			// (as the pause menu does: every control in the game stands still at 0)
 			Time.timeScale = 0;
@@ -185,6 +191,7 @@ public class CellJump : MonoBehaviour
 	private void Hide()
 	{
 		_typed = null;
+		PlanetWorkshop.KeysHeld = false;
 		_panel.style.display = DisplayStyle.None;
 		if (Playing)
 		{
@@ -273,6 +280,10 @@ public class CellJump : MonoBehaviour
 			}
 			Begin(cells.CellAt(local.normalized * cells.Seeds[0].magnitude), local.normalized);
 		}
+		else if (!GameWorld.CurrentOrScene.Player)
+		{
+			Caption("A test site needs the astronaut: type a cell or a position here");
+		}
 		else
 		{
 			LeaveCraft();
@@ -305,6 +316,24 @@ public class CellJump : MonoBehaviour
 
 	private void Begin(int cell, Vector3 place)
 	{
+		PlanetWorkshop workshop = GameWorld.CurrentOrScene.Player ? null : FindFirstObjectByType<PlanetWorkshop>();
+		if (workshop)
+		{
+			// No astronaut to set down in the Planet Workshop: its own view goes there, and comes down to see the cell
+			CelestialBody planet = TestCamera.Planet();
+			if (!planet)
+			{
+				Caption("The cells are Humble Abode's: choose it in the workshop first");
+				return;
+			}
+			workshop.GoTo(planet.transform.TransformDirection(place));
+			if (!workshop.Exploring && workshop.ViewAltitude > WorkshopHeight)
+			{
+				workshop.ViewAltitude = WorkshopHeight;
+			}
+			Caption($"Cell {cell}{Visit()}");
+			return;
+		}
 		LeaveCraft();
 		if (!TestCamera.OverCell(cell, FieldOfView))
 		{

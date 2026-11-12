@@ -13,6 +13,7 @@ using UnityEngine;
 /// F9 does the same with the picture taken from straight above the Voronoi cell the player is in (Majeric, 2026-10-31).
 /// In a build too (Majeric, 2026-11-11), with the debug tools on, as F7 is: a build can't know the project, so its
 /// snapshots go to a Snapshots folder in the game's own data folder (Folder), and F9's render needs the editor.
+/// In the Planet Workshop too (Majeric, 2026-11-12), which has no astronaut: the place saved is its camera's.
 public class FeedbackSnapshot : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F8;
@@ -48,7 +49,7 @@ public class FeedbackSnapshot : MonoBehaviour
 
 	private static void InstallInScene()
 	{
-		if (GameWorld.CurrentOrScene.Player && !FindFirstObjectByType<FeedbackSnapshot>())
+		if ((GameWorld.CurrentOrScene.Player || FindFirstObjectByType<PlanetWorkshop>()) && !FindFirstObjectByType<FeedbackSnapshot>())
 		{
 			new GameObject("Feedback Snapshot").AddComponent<FeedbackSnapshot>();
 		}
@@ -145,13 +146,18 @@ public class FeedbackSnapshot : MonoBehaviour
 		var player = GameWorld.CurrentOrScene.Player;
 		var ship = Ship.Main;
 		var cam = Camera.main;
+		PlanetWorkshop workshop = player ? null : FindFirstObjectByType<PlanetWorkshop>();
+		if (!cam && workshop)
+		{
+			cam = workshop.viewCamera;
+		}
 		sb.AppendLine($"Heliopause snapshot {id}, {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, game time {Time.time:F1} s, scene {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
 
 		// Where: the astronaut, or the ship while seated or piloting
 		var seated = ship && (ship.IsPiloted || ship.SeatedAt);
 		var body = seated ? ship.Rigidbody : player ? player.Rigidbody : null;
 		var at = body ? body.position : cam ? cam.transform.position : Vector3.zero;
-		sb.AppendLine(seated ? $"In the ship ({(ship.IsPiloted ? "piloting" : "at the " + ship.SeatedAt.Name + " station")})" : "On foot");
+		sb.AppendLine(seated ? $"In the ship ({(ship.IsPiloted ? "piloting" : "at the " + ship.SeatedAt.Name + " station")})" : player ? "On foot" : "No astronaut: the camera's place" + (workshop ? " in the Planet Workshop" : ""));
 		sb.AppendLine($"World position {V(at)}");
 
 		var nearest = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None)
