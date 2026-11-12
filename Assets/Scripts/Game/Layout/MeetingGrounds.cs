@@ -224,20 +224,40 @@ namespace Layout
 			{
 				return 5;
 			}
-			float radius = centre.magnitude, most = 0, sum = 0;
-			int count = 0;
-			for (float u = -HalfLength; u <= HalfLength + 0.1f; u += HalfLength / 3)
+			float most = 0, sum = 0;
+			float[] land = Land(heights);
+			foreach (float h in land)
 			{
-				foreach (float v in new[] { -Half, 0, Half })
-				{
-					float land = heights.HeightAt((centre + along * u + across * v).normalized * radius);
-					most = Mathf.Max(most, Mathf.Abs(land - level));
-					sum += land;
-					count++;
-				}
+				most = Mathf.Max(most, Mathf.Abs(h - level));
+				sum += h;
 			}
-			overMean = level - sum / count;
+			overMean = level - sum / land.Length;
 			return most;
+		}
+
+		/// The land's heights under its plinth, at the points the railway reads them at (StationMeasures.Footprint)
+		public float[] Land(WorldHeights heights)
+		{
+			Vector3[] points = World.StationMeasures.Footprint(centre, along, across);
+			float[] land = new float[points.Length];
+			for (int i = 0; i < points.Length; i++)
+			{
+				land[i] = heights.HeightAt(points[i]);
+			}
+			return land;
+		}
+
+		/// Its form (StationMeasures.FormOf): on levelled ground, raised on arches, or sunk; with its height over the land's mean
+		/// and its piers' reach below that, as the railway reads them back. Without heights, on the ground
+		public World.StationMeasures.Form Form(WorldHeights heights, out float overLand, out float footing)
+		{
+			overLand = footing = 0;
+			if (heights == null)
+			{
+				return World.StationMeasures.Form.Ground;
+			}
+			overLand = World.StationMeasures.OverLand(level, Land(heights), out footing);
+			return World.StationMeasures.FormOf(overLand);
 		}
 
 		/// Its ground (docs/station-concepts.md): the plinth and its bench with the graded slope round it, and on each side

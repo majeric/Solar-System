@@ -27,6 +27,9 @@ public static class GraphLibrary
 	/// Drawn at twice the thumbnail's size, then averaged down, for clean edges without anti-aliasing
 	private const int RenderSize = 512;
 	private const int ThumbSize = 256;
+
+	/// The thumbnails' size for the next Start (pixels; the render is twice it): larger for a look at one graph's variants
+	public static int ThumbPixels = ThumbSize;
 	private const int JpegQuality = 80;
 	/// How long a frame may spend rendering before handing the editor back (seconds)
 	private const double FrameBudget = 0.3;
@@ -34,10 +37,13 @@ public static class GraphLibrary
 
 	private static readonly Color Sky = new Color(0.63f, 0.69f, 0.76f);
 	private static readonly Color GroundColour = new Color(0.56f, 0.56f, 0.53f);
-	/// Where the camera looks from: three-quarters, from the front left and above
-	private static readonly Vector3 ViewFrom = new Vector3(-1f, 0.8f, -1f).normalized;
+	/// Where the camera looks from: three-quarters, from the front left and above (the library's view; set another for a look at
+	/// one graph, then back)
+	public static readonly Vector3 LibraryView = new Vector3(-1f, 0.8f, -1f).normalized;
 
-	private static List<(string Graph, string Thumb, string Mesh)> jobs;
+	public static Vector3 ViewFrom = LibraryView;
+
+	private static List<(string Graph, string Thumb, string Mesh, string Given)> jobs;
 	private static int next;
 	private static PreviewRenderUtility rig;
 	private static Mesh ground;
@@ -61,13 +67,14 @@ public static class GraphLibrary
 	public static string Start()
 	{
 		// Each line: the graph, its thumbnail (empty: none wanted) and, optionally, where its mesh goes for the page's 3D viewer
-		jobs = new List<(string, string, string)>();
+		// and inputs to build it with other than its defaults ("Name=number; Name=number")
+		jobs = new List<(string, string, string, string)>();
 		foreach (string line in File.ReadAllLines(JobPath))
 		{
 			string[] parts = line.Split('\t');
 			if (parts.Length >= 2)
 			{
-				jobs.Add((parts[0], parts[1], parts.Length > 2 ? parts[2] : ""));
+				jobs.Add((parts[0], parts[1], parts.Length > 2 ? parts[2] : "", parts.Length > 3 ? parts[3] : ""));
 			}
 		}
 
@@ -91,8 +98,8 @@ public static class GraphLibrary
 		StringBuilder records = new StringBuilder();
 		while (next < jobs.Count && frame.Elapsed.TotalSeconds < FrameBudget)
 		{
-			(string graph, string thumb, string mesh) = jobs[next++];
-			records.Append(RenderOne(graph, thumb, mesh)).Append('\n');
+			(string graph, string thumb, string mesh, string set) = jobs[next++];
+			records.Append(RenderOne(graph, thumb, mesh, set)).Append('\n');
 		}
 
 		File.AppendAllText(RecordsPath, records.ToString());
@@ -116,7 +123,7 @@ public static class GraphLibrary
 		File.WriteAllText(ProgressPath, state);
 	}
 
-	private static string RenderOne(string path, string thumb, string meshPath)
+	private static string RenderOne(string path, string thumb, string meshPath, string set = "")
 	{
 		Stopwatch watch = Stopwatch.StartNew();
 		List<Mesh> made = new List<Mesh>();
@@ -129,7 +136,18 @@ public static class GraphLibrary
 				throw new FileNotFoundException("no graph at " + path);
 			}
 
-			GeometryOutput output = graph.Build(Inputs(graph, out given));
+			Dictionary<string, object> inputs = Inputs(graph, out given);
+			foreach (string pair in set.Split(';'))
+			{
+				string[] named = pair.Split('=');
+				if (named.Length == 2)
+				{
+					inputs[named[0].Trim()] = float.Parse(named[1].Trim(), CultureInfo.InvariantCulture);
+					given += (given.Length > 0 ? ", " : "") + pair.Trim();
+				}
+			}
+
+			GeometryOutput output = graph.Build(inputs);
 			List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws = new List<(Mesh, Matrix4x4, int)>();
 			void AddParts(List<GeometryOutput.MeshPart> parts)
 			{
@@ -279,7 +297,8 @@ public static class GraphLibrary
 		camera.nearClipPlane = distance * 0.02f;
 		camera.farClipPlane = distance + radius * 6;
 
-		rig.BeginStaticPreview(new Rect(0, 0, RenderSize, RenderSize));
+		int pixels = Mathf.Max(RenderSize, 2 * ThumbPixels);
+		rig.BeginStaticPreview(new Rect(0, 0, pixels, pixels));
 		Matrix4x4 floor = Matrix4x4.TRS(new Vector3(bounds.center.x, bounds.min.y - radius * 0.002f, bounds.center.z), Quaternion.identity, Vector3.one * radius * 8);
 		rig.DrawMesh(ground, floor, GeometryOutput.DefaultMaterial, 0);
 		foreach ((Mesh mesh, Matrix4x4 matrix, int slot) in draws)
@@ -293,7 +312,7 @@ public static class GraphLibrary
 
 		rig.Render(true, false);
 		Texture2D full = rig.EndStaticPreview();
-		Texture2D small = Shrink(full, ThumbSize);
+		Texture2D small = Shrink(full, ThumbPixels);
 		Directory.CreateDirectory(Path.GetDirectoryName(thumb)!);
 		File.WriteAllBytes(thumb, small.EncodeToJPG(JpegQuality));
 		Object.DestroyImmediate(full);

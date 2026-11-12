@@ -48,5 +48,61 @@ namespace World
 
 		/// The forecourt's street socket (the middle of its town edge) across the line from the track's centre (m)
 		public static float StreetSocket(float townGround) => PlinthBack + FlightRun(townGround) + ForecourtDepth;
+
+		/// The forms a station takes, by its level over the land under it (Majeric, 2026-11-12: "Level first, arches where not"):
+		/// on its own levelled ground, raised on stone arches with no bench under it, or sunk in a cutting
+		public enum Form
+		{
+			Ground,
+			Raised,
+			Sunk,
+		}
+
+		/// How far a station's level may stand from the land's mean under its plinth and still stand on levelled ground (m)
+		public const float FormBand = 3;
+
+		/// How far a raised station's piers go into the ground below the lowest land under it (m)
+		public const float PierDig = 1.5f;
+
+		/// The one rule for a station's form, asked by the bench (WorldStreets), the railway (RailNetwork) and the graph's
+		/// inputs alike: overLand is its level less the land's mean under its plinth
+		public static Form FormOf(float overLand) => overLand > FormBand ? Form.Raised : overLand < -FormBand ? Form.Sunk : Form.Ground;
+
+		/// Half the footprint the land is read over across the line and along it (m): the plinth's back and the deck's far
+		/// edge, the plinth's ends with their courses
+		public const float FootprintHalf = 17.5f, FootprintHalfLength = 47.5f;
+
+		/// The points the land under a station's plinth is read at: a grid of seven along by three across, about its centre
+		/// (directions scaled to the centre's radius)
+		public static Vector3[] Footprint(Vector3 centre, Vector3 along, Vector3 across)
+		{
+			Vector3[] points = new Vector3[21];
+			float radius = centre.magnitude;
+			int k = 0;
+			for (int i = -3; i <= 3; i++)
+			{
+				foreach (float v in new[] { -FootprintHalf, 0, FootprintHalf })
+				{
+					points[k++] = (centre + along.normalized * (i * FootprintHalfLength / 3) + across.normalized * v).normalized * radius;
+				}
+			}
+			return points;
+		}
+
+		/// From the land's heights at the footprint's points and the station's level: its height over the land's mean, rounded to
+		/// the half metre as the graph's inputs are, and how far its piers reach below that mean (to the lowest land and PierDig
+		/// more); the form follows from the first (FormOf)
+		public static float OverLand(float level, float[] land, out float footing)
+		{
+			float sum = 0, lowest = float.PositiveInfinity;
+			foreach (float h in land)
+			{
+				sum += h;
+				lowest = Mathf.Min(lowest, h);
+			}
+			float mean = sum / Mathf.Max(1, land.Length);
+			footing = Mathf.Ceil((mean - lowest + PierDig) * 2) / 2;
+			return Mathf.Round((level - mean) * 2) / 2;
+		}
 	}
 }

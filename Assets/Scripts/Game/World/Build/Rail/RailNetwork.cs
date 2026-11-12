@@ -253,12 +253,23 @@ namespace World
 					Vector3 middle = at + right * (StationMeasures.StreetSocket(town) - StationMeasures.ForecourtDepth / 2);
 					town = Relative(GroundEdits.Sample(_generator.body.shape, radius, new[] { middle.normalized })[0]);
 				}
+				// Its form from the land under its plinth (StationMeasures.FormOf, as the bake's bench asks it): raised on arches with
+				// no bench under it, its piers to the lowest land; else on its levelled ground
+				float[] under = GroundEdits.Sample(_generator.body.shape, radius, System.Array.ConvertAll(StationMeasures.Footprint(at, forward, right), d => d.normalized));
+				float overLand = StationMeasures.OverLand(level, under, out float footing);
+				if (StationMeasures.FormOf(overLand) != StationMeasures.Form.Raised)
+				{
+					overLand = footing = 0;
+				}
+				overLand = Mathf.Min(overLand, 20);
+				footing = Mathf.Min(footing, 30);
 				StationKind(up, out Color stone, out int size);
 				Dictionary<string, object> inputs = new Dictionary<string, object>
 				{
 					["Seed"] = 1, ["Ground Town"] = town, ["Ground Ahead"] = ahead, ["Ground Behind"] = behind, ["Stone"] = stone, ["Size"] = size,
+					["Over Land"] = overLand, ["Footing"] = footing,
 				};
-				string key = $"{StationGraph}|{town}|{ahead}|{behind}|{stone}|{size}";
+				string key = $"{StationGraph}|{town}|{ahead}|{behind}|{stone}|{size}|{overLand}|{footing}";
 				_chunks.Add(new Chunk { Line = line, Graph = StationGraph, Name = stop.Name, Origin = at, Rotation = Quaternion.LookRotation(forward, up), Inputs = inputs, Key = key });
 				stop.Forecourt = at + right * StationMeasures.StreetSocket(town) + up * town;
 

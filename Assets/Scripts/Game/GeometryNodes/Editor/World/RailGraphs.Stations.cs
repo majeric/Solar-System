@@ -21,7 +21,20 @@ namespace Heliopause.GeometryNodes.Editor
 		// ground's fall (the Ground inputs) asks.
 
 		/// The plinth: from the platform's edge to its back (x, m), half its length (z), and its stone courses
-		private const float PlinthBack = 16f, PlinthHalf = 46f, CourseRise = 0.3f, CourseTread = 0.45f, PlinthFoot = -0.4f;
+		private const float PlinthBack = 16f, PlinthHalf = 46f, CourseRise = 0.3f, CourseTread = 0.45f;
+
+		/// A raised station's deck (Majeric, 2026-11-12: "Level first, arches where not"): its top under the ballast and its
+		/// underside, where the arches and piers hang from. The plinth's foot is that underside in either form, its foundation on
+		/// the levelled ground (docs/props-ground-strategies.md, R12: a 0.4 m foot held only on an exact bench)
+		private const float RaisedTop = -0.55f, RaisedUnder = -1.85f, PlinthFoot = RaisedUnder;
+
+		/// The raised deck's far edge across the line (past the far stair), its parapets' height and thickness (m)
+		private const float RaisedFar = -16f, ParapetHeight = 1f, ParapetThick = 0.45f;
+
+		/// The arcade under a raised station: arch bays of the viaduct kit's 8.2 m clear between piers 1.8 m thick, a pier at
+		/// each end; the flattest it squashes an arch to (rise over the kit's), so a low one springs into the ground
+		private const int ArchBays = 9;
+		private const float BayPitch = 10f, FlattestBay = 0.5f;
 		private const int Courses = 3;
 
 		/// The deck: its centre across the line, radius, underside and top (m over the line); the pad's radius and how
@@ -63,9 +76,12 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Ground Ahead", ValueKind.Float, 0f, "The ground past the plinth's +z end, over the levelled ground (m): sets that end's flight", -15, 15, true);
 			Param(b, "Ground Behind", ValueKind.Float, 0f, "The ground past the plinth's -z end, over the levelled ground (m): sets that end's flight", -15, 15, true);
 			Param(b, "Size", ValueKind.Int, 1, "The settlement it serves: 0 a village's halt (one canopy), 1 a town's, 2 a city's or the capital's", 0, 2, true);
+			Param(b, "Over Land", ValueKind.Float, 0f, "The track's height over the land's mean under the plinth (m; StationMeasures.OverLand): 0 on levelled ground, past StationMeasures.FormBand raised on stone arches", 0, 20, true);
+			Param(b, "Footing", ValueKind.Float, 0f, "How far below that mean a raised station's piers and its stairs reach (m): to the lowest land under it and a dig more", 0, 30, true);
 			b.Output(Join(b,
 				Part(b, "Plinth", StationPlinth),
-				Part(b, "Stepped Edge", StationSteppedEdge),
+				Unless(b, "Over Land", Part(b, "Stepped Edge", StationSteppedEdge), "On the ground"),
+				When(b, "Over Land", Part(b, "Raised Base", StationRaisedBase), "Raised"),
 				Part(b, "Stair Flights", StationFlights),
 				Part(b, "Forecourt", StationForecourt),
 				Part(b, "Deck", StationDeck),
@@ -163,8 +179,15 @@ namespace Heliopause.GeometryNodes.Editor
 				Math(b, "Less Than", i, Math(b, "Subtract", f.Count, 1.5f)));
 			F from = Math(b, "Multiply Add", i, f.TreadLength, Math(b, "Multiply", Math(b, "Floor", Math(b, "Divide", i, (float)RisersPerFlight)), LandingLength));
 			F length = Math(b, "Subtract", Math(b, "Multiply Add", landing, LandingLength, f.TreadLength), 2 * Apart);
-			F depth = Math(b, "Add", Math(b, "Absolute", f.Rise), onGround ? 1.2f : 0.25f);
 			F top = Math(b, "Multiply", Math(b, "Add", i, 1f), f.Rise);
+			F depth = Math(b, "Add", Math(b, "Absolute", f.Rise), onGround ? 1.2f : 0.25f);
+			if (onGround && ground is string land)
+			{
+				// Each step a block down to the land, not a sawtooth on a slope it may not find (R12: the flights were sized from four
+				// samples): to the lower of its foot and the land under the plinth, the footing and 1.2 m more
+				F bottom = Math(b, "Subtract", Math(b, "Subtract", Math(b, "Minimum", land, Math(b, "Multiply", "Over Land", -1f)), "Footing"), 1.2f + start);
+				depth = Math(b, "Maximum", depth, Math(b, "Subtract", top, bottom));
+			}
 			F centre = Vec(b, 0f, Math(b, "Multiply Add", depth, -0.5f, top), Math(b, "Add", Math(b, "Multiply Add", length, 0.5f, from), Apart));
 			GraphBuilder.NodeRef placed = b.Node("Geometry/Set Position").From(points, "Points", "Geometry");
 			centre.To(placed, "Position");
@@ -245,18 +268,18 @@ namespace Heliopause.GeometryNodes.Editor
 			Color street = PathStyle.Surface(SocketKind.Street);
 			const float kerb = 0.3f;
 			GraphBuilder.NodeRef paving = b.Node("Geometry/Box Collider").Set("Name", "Forecourt").From(
-				BoxAt(b, new Vector3(ForecourtDepth - 2 * kerb, 0.45f, 2 * ForecourtHalf - 2 * kerb), new Vector3(ForecourtDepth / 2, -0.175f, 0), street), "Geometry", "Geometry").Label("Paving");
+				BoxAt(b, new Vector3(ForecourtDepth - 2 * kerb, 0.05f - ForecourtFoot, 2 * ForecourtHalf - 2 * kerb), new Vector3(ForecourtDepth / 2, (0.05f + ForecourtFoot) / 2, 0), street), "Geometry", "Geometry").Label("Paving");
 			List<GraphBuilder.NodeRef> kerbs = new List<GraphBuilder.NodeRef>();
 			foreach (float side in new[] { -1f, 1f })
 			{
-				kerbs.Add(StoneBlock(b, new Vector3(Apart, -0.4f, side * ForecourtHalf), new Vector3(ForecourtDepth - Apart, 0.08f, side * (ForecourtHalf - kerb + Apart)), "Kerb"));
+				kerbs.Add(StoneBlock(b, new Vector3(Apart, ForecourtFoot, side * ForecourtHalf), new Vector3(ForecourtDepth - Apart, 0.08f, side * (ForecourtHalf - kerb + Apart)), "Kerb"));
 			}
 			// The plinth's side, open where the street flight lands, and the town's side, open where the street arrives
 			foreach (float x in new[] { 0f, ForecourtDepth - kerb })
 			{
 				float gap = x > 0 ? 4f : StreetFlightWidth / 2;
-				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, -0.4f, -ForecourtHalf + kerb), new Vector3(x + kerb - Apart, 0.08f, -gap), "Kerb"));
-				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, -0.4f, gap), new Vector3(x + kerb - Apart, 0.08f, ForecourtHalf - kerb), "Kerb"));
+				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, ForecourtFoot, -ForecourtHalf + kerb), new Vector3(x + kerb - Apart, 0.08f, -gap), "Kerb"));
+				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, ForecourtFoot, gap), new Vector3(x + kerb - Apart, 0.08f, ForecourtHalf - kerb), "Kerb"));
 			}
 			GraphBuilder.NodeRef slab = Join(b, paving, Join(b, kerbs.ToArray()).Label("Kerbs"));
 			GraphBuilder.NodeRef bed = Join(b, Paint(b, Move(b, Box(b, new Vector3(5f, 0.4f, 5f)), new Vector3(ForecourtDepth / 2, 0.25f + Apart, 0)), "Stone").Label("Bed"),
@@ -264,6 +287,105 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef court = Join(b, Slot(b, slab, Plain), bed);
 			F at = Vec(b, Math(b, "Add", f.Run, PlinthBack + Apart), Math(b, "Add", "Ground Town", 0f), 0f);
 			return Place(b, court, at).Label("Forecourt");
+		}
+
+		/// How deep the forecourt's slab and kerbs go under its paving (m): a foundation through its levelled ground's edges, not a
+		/// 0.4 m slab that read as loose in the photographs (R12)
+		private const float ForecourtFoot = -1.5f;
+
+		/// The geometry when a graph input is at nothing, else empty: When's other side
+		private static GraphBuilder.NodeRef Unless(GraphBuilder b, string input, GraphBuilder.NodeRef geometry, string label)
+		{
+			GraphBuilder.NodeRef wanted = b.Node("Utility/Compare").Setting("Operation", "Greater Than").FromInput(input, "A").Set("B", 0.5f).Label(label);
+			return b.Node("Utility/Switch").Setting("Type", "Geometry").From(wanted, "Result", "Switch").From(geometry, Out(geometry), "False")
+				.From(b.Node("Geometry/Join Geometry").Label("None"), "Geometry", "True").Label(label);
+		}
+
+		/// A raised station (StationMeasures.Form.Raised): no levelled ground and no cut under it, but a stone deck under the
+		/// ballast and the far walk, the viaduct kit's arch bays and piers under all of it reaching into the ground, and stone
+		/// parapets round its open edges. Its flights come down to the land as stepped stone (StairFlight)
+		private static GraphBuilder.NodeRef StationRaisedBase(GraphBuilder b) =>
+			Join(b, Part(b, "Raised Deck", RaisedDeck), Part(b, "Arcade", RaisedArcade), Part(b, "Plinth Parapets", PlinthParapets), Part(b, "Walk Parapets", WalkParapets));
+
+		/// How far out the far side stands for the tracks beyond the first (a field)
+		private static F Outward(GraphBuilder b) => Vec(b, Math(b, "Multiply", Math(b, "Subtract", "Tracks", 1f), -TrackSpacing), 0f, 0f);
+
+		/// The deck under the track (as wide as the tracks) and the far walk at the track's level, out to RaisedFar, from the
+		/// arches' top up; the plinth stands on the same underside
+		private static GraphBuilder.NodeRef RaisedDeck(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef bed = StoneBlock(b, new Vector3(-1f, RaisedUnder, -PlinthHalf), new Vector3(0f, RaisedTop, PlinthHalf), "Station Deck");
+			F wide = Vec(b, Math(b, "Multiply Add", "Tracks", TrackSpacing, -Apart), 1f, 1f);
+			GraphBuilder.NodeRef under = Place(b, bed, new Vector3(PlatformEdge - Apart, 0, 0), null, wide).Label("Under the tracks");
+			GraphBuilder.NodeRef walk = StoneBlock(b, new Vector3(RaisedFar, RaisedUnder, -PlinthHalf), new Vector3(PlatformEdge - TrackSpacing - 2 * Apart, 0f, PlinthHalf), "Far Walk");
+			return Slot(b, Join(b, under, Place(b, walk, Outward(b)).Label("Far walk")), Plain);
+		}
+
+		/// The arcade: a pier at each end and between every bay, BayPitch apart, and the arch bays between them, each stretched
+		/// across the whole deck (RaisedFar to the plinth's back, and the far side's tracks) as a vault; the piers down to the
+		/// footing, the arches squashed to spring a little over the land's mean, never flatter than FlattestBay
+		private static GraphBuilder.NodeRef RaisedArcade(GraphBuilder b) => Join(b, Part(b, "Piers", ArcadePiers), Part(b, "Arches", ArcadeArches));
+
+		/// How wide across the arcade's parts are stretched (the kit's width to the deck's: a field of the tracks), and where its
+		/// middle stands across the line
+		private static F ArcadeAcross(GraphBuilder b, out F centre)
+		{
+			F tracks = Math(b, "Multiply", Math(b, "Subtract", "Tracks", 1f), TrackSpacing);
+			centre = Vec(b, Math(b, "Multiply Add", tracks, -0.5f, (PlinthBack + RaisedFar) / 2), 0f, 0f);
+			return Math(b, "Divide", Math(b, "Add", tracks, PlinthBack - RaisedFar), ViaductKit.Width);
+		}
+
+		/// A part of the viaduct kit stretched across the arcade at count points along the line from -half to half, hanging from the
+		/// deck's underside
+		private static GraphBuilder.NodeRef ArcadeRow(GraphBuilder b, ViaductKit.Part part, int count, float half, F up, float along, string label)
+		{
+			F across = ArcadeAcross(b, out F centre);
+			GraphBuilder.NodeRef line = b.Node("Curve/Curve Line").Set("Start", new Vector3(0, RaisedUnder - Apart, -half)).Set("End", new Vector3(0, RaisedUnder - Apart, half));
+			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").Setting("Mode", "Count").Set("Count", count).From(line, "Curve", "Curve");
+			GraphBuilder.NodeRef kit = b.Node("World/Rail Viaduct").Setting("Part", part.ToString()).FromInput("Stone", "Stone").Label(label);
+			GraphBuilder.NodeRef row = Realize(b, Instance(b, spots, "Points", kit, Vec(b, null, null, null), Vec(b, across, up, along)).Label(label + "s"));
+			return Slot(b, Place(b, row, centre).Label("Under the deck"), Plain);
+		}
+
+		/// A pier at each end and between every bay, BayPitch apart, down to the footing
+		private static GraphBuilder.NodeRef ArcadePiers(GraphBuilder b) =>
+			ArcadeRow(b, ViaductKit.Part.Pier, ArchBays + 1, ArchBays * BayPitch / 2, Math(b, "Add", Math(b, "Add", "Over Land", "Footing"), RaisedUnder), 1f, "Pier");
+
+		/// The arch bays between the piers, squashed to spring a little over the land's mean, never flatter than FlattestBay
+		private static GraphBuilder.NodeRef ArcadeArches(GraphBuilder b)
+		{
+			F up = Math(b, "Minimum", Math(b, "Maximum", Math(b, "Divide", Math(b, "Add", "Over Land", RaisedUnder - 0.3f), ViaductKit.UnitHeight), FlattestBay), 1f);
+			return ArcadeRow(b, ViaductKit.Part.ArchBay, ArchBays, (ArchBays - 1) * BayPitch / 2, up, (BayPitch - ViaductKit.PierThick - 2 * Apart) / ViaductKit.UnitClear, "Arch bay");
+		}
+
+		/// Stone parapets round the raised plinth's back and ends, open where its flights leave (the street's in the middle of the
+		/// back, the paths' at each end)
+		private static GraphBuilder.NodeRef PlinthParapets(GraphBuilder b)
+		{
+			float bottom = PlatformTop + Apart, top = PlatformTop + ParapetHeight, back = PlinthBack - ParapetThick, end = PlinthHalf - ParapetThick;
+			float street = StreetFlightWidth / 2 + Apart, pathFrom = PathFlightX - PathFlightWidth / 2 - Apart, pathTo = PathFlightX + PathFlightWidth / 2 + Apart;
+			List<GraphBuilder.NodeRef> walls = new List<GraphBuilder.NodeRef>
+			{
+				StoneBlock(b, new Vector3(back, bottom, -PlinthHalf), new Vector3(PlinthBack, top, -street), "Parapet"),
+				StoneBlock(b, new Vector3(back, bottom, street), new Vector3(PlinthBack, top, PlinthHalf), "Parapet"),
+			};
+			foreach (float side in new[] { -1f, 1f })
+			{
+				walls.Add(StoneBlock(b, new Vector3(PlatformEdge, bottom, side * end), new Vector3(pathFrom, top, side * PlinthHalf), "Parapet"));
+				walls.Add(StoneBlock(b, new Vector3(pathTo, bottom, side * end), new Vector3(back - Apart, top, side * PlinthHalf), "Parapet"));
+			}
+			return Slot(b, Join(b, walls.ToArray()), Plain);
+		}
+
+		/// Stone parapets along the far walk's outer edge and across its ends (moving out with the tracks)
+		private static GraphBuilder.NodeRef WalkParapets(GraphBuilder b)
+		{
+			float top = ParapetHeight, inner = PlatformEdge - TrackSpacing - 2 * Apart, end = PlinthHalf - ParapetThick;
+			GraphBuilder.NodeRef walls = Join(b,
+				StoneBlock(b, new Vector3(RaisedFar, Apart, -PlinthHalf), new Vector3(RaisedFar + ParapetThick, top, PlinthHalf), "Parapet"),
+				StoneBlock(b, new Vector3(RaisedFar + ParapetThick + Apart, Apart, -PlinthHalf), new Vector3(inner, top, -end), "Parapet"),
+				StoneBlock(b, new Vector3(RaisedFar + ParapetThick + Apart, Apart, end), new Vector3(inner, top, PlinthHalf), "Parapet"));
+			return Slot(b, Place(b, walls, Outward(b)).Label("Far walk parapets"), Plain);
 		}
 
 		/// The deck: a 36 m disc of stone 0.8 m deep, its top 6.8 m over the line, round (a 48-sided collider)
