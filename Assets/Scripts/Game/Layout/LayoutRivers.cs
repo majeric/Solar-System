@@ -492,6 +492,11 @@ namespace Layout
 			public float banks;
 			public float bed;
 
+			/// Where it passes under a railway's bank (LayoutEdges.BankFaceSite): 1 on the bank, between the headwalls' outer faces,
+			/// where the water runs on through the barrel at its own width; 2 just before a face, where the ground opened at the
+			/// cut gives the probes nothing to find; 0 elsewhere
+			public int underBank;
+
 			/// The water's level (m): its bed and WaterDepth, or eased to a lake's surface where it meets one
 			public float water;
 			public float bend;
@@ -627,7 +632,29 @@ namespace Layout
 			System.Random random = new System.Random(cell * 7919 + 17);
 			// (where the stream passes under a railway's bank its bed is the Bank Face's own: laid on the ground, it ran up over the
 			// bank's turf from toe to toe; LayoutEdges.BankFaceSites)
-			List<LayoutEdges.BankFaceSite> bankFaces = LayoutEdges.BankFaceSites(plan);
+			List<LayoutEdges.BankFaceSite> bankFaces = LayoutEdges.BankFaceSites(plan, false);
+			// (and the neighbours' own: a stream leaving a face runs on into the next cell, whose plan may hold no piece of the railway)
+			if (plan.pieces.Exists(piece => piece.kind == ClaimKind.River) && plan.neighbours != null)
+			{
+				foreach (int neighbour in plan.neighbours)
+				{
+					CellPlan next = neighbour >= 0 ? source.Read(neighbour) : null;
+					if (next == null)
+					{
+						continue;
+					}
+					foreach (LayoutEdges.BankFaceSite site in LayoutEdges.BankFaceSites(next))
+					{
+						// (into this plan's frame, its ways across turned with it)
+						Vector2 at = plan.ToLocal(next.ToWorld(site.at));
+						site.side = (plan.ToLocal(next.ToWorld(site.at + site.side)) - at).normalized;
+						site.across = (plan.ToLocal(next.ToWorld(site.at + site.across)) - at).normalized;
+						site.at = at;
+						site.plan = plan;
+						bankFaces.Add(site);
+					}
+				}
+			}
 			foreach (CellPiece piece in plan.pieces)
 			{
 				if (piece.kind != ClaimKind.River || piece.points.Length < 2 || piece.editHeight == null)
@@ -636,6 +663,13 @@ namespace Layout
 				}
 				foreach (List<Station> run in Runs(plan, piece))
 				{
+					for (int i = 0; i < run.Count && bankFaces.Count > 0; i++)
+					{
+						Station s = run[i];
+						Vector2 local = plan.ToLocal(s.at);
+						s.underBank = bankFaces.Exists(f => f.OnBank(local)) ? 1 : bankFaces.Exists(f => f.Near(local, BankFaceApproach)) ? 2 : 0;
+						run[i] = s;
+					}
 					prepared.runs.Add(run);
 					// (the water itself is shaped once the ground under it is known: Build, ShapeWater)
 					prepared.confluences.Add(ShapeConfluences && !ReferenceEquals(ground, null) ? ConfluenceAt(plan, piece, run) : null);
@@ -649,7 +683,7 @@ namespace Layout
 						{
 							float side = 1 - 2f * j / (BedAcross - 1);
 							prepared.bed.Add(s.at + s.across * (side * (s.waterHalf + BedBeyond)));
-							prepared.bedLeft.Add(Mathf.Clamp01(1 - s.mouth * (1 + Mathf.Abs(side) * MouthRound)) * (bankFaces.Exists(f => f.OnBank(plan.ToLocal(s.at))) ? 0 : 1));
+							prepared.bedLeft.Add(Mathf.Clamp01(1 - s.mouth * (1 + Mathf.Abs(side) * MouthRound)) * (s.underBank == 1 ? 0 : 1));
 						}
 					}
 					Grass(run, random, prepared.things, cell, plan, rules);
@@ -936,6 +970,10 @@ namespace Layout
 		/// Each station probes the ground this many points either side of its middle, out to the channel's banks' top
 		private const int ProbeSide = 10;
 
+		/// How far before a Bank Face's outer face a station is taken as the face's approach (m): the apron's reach and a probe's
+		/// sideways reach into the ground opened at the cut
+		private const float BankFaceApproach = 6;
+
 		/// How far under the ground the water's edge lies (m): the fine ground's 2 m triangles cut the corner where a bank
 		/// meets the field by up to about this, and a water edge laid exactly on the ground showed a sliver of sky under it
 		private const float EdgeCover = 0.25f;
@@ -980,6 +1018,14 @@ namespace Layout
 				{
 					return;
 				}
+				// (under a railway's bank the water runs on through the Bank Face's barrel at its own width and level, the bank's
+				// ground over it; it was narrowed to nothing there, and the ribbon tapered to a point in the arch's mouth)
+				if (s.underBank == 1)
+				{
+					s.left = s.right = s.waterHalf;
+					run[i] = s;
+					continue;
+				}
 				float reach = ProbeReach(s);
 				float level = s.water;
 				float left = Edge(heights, middle, 1, level, reach);
@@ -1005,8 +1051,11 @@ namespace Layout
 					right = Edge(heights, middle, -1, level, reach);
 				}
 				s.water = level;
-				s.left = float.IsNaN(left) ? reach : left;
-				s.right = float.IsNaN(right) ? reach : right;
+				// (before a Bank Face a side that found no rise found the ground opened at the cut, not a falling valley: the water keeps
+				// to its own width there rather than spreading over the gravel to the probes' reach)
+				float none = s.underBank == 2 ? s.waterHalf : reach;
+				s.left = float.IsNaN(left) ? none : left;
+				s.right = float.IsNaN(right) ? none : right;
 				run[i] = s;
 			}
 		}

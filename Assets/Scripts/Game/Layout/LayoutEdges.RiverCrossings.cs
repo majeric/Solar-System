@@ -35,6 +35,10 @@ namespace Layout
 		/// short of the railway's claim and its verge (WorldStreets.Asked), about 15 m from the line on a bank
 		private const float WalkReach = 30;
 
+		/// How far past the face's outer side a river walk's end may stop and still arrive at its Passage (m): the walk stops at the
+		/// railway's claim until the streets are laid again with the face's reach (WorldStreets.ToPassages)
+		private const float WalkArrives = 6;
+
 		/// How much darker than the province's stone a trough is
 		private const float WallShade = 0.9f;
 
@@ -248,7 +252,9 @@ namespace Layout
 				["Span"] = span, ["Springing"] = BankFace.StreamSpringing(over, BankFace.Span(width, false)), ["Inner"] = inner, ["Left End"] = reach, ["Right End"] = reach,
 				["Skew"] = skew, ["Least Coping"] = coping, ["Stone"] = stone, ["Surface"] = StripColour("River walk", province), ["Lamps"] = town, ["Colliders"] = true,
 			};
-			string passages = Passages(plan, at, end => Vector3.Dot(onBed(end) - centre, across), over, inputs);
+			float banks = width / 2 + RiverMargin(plan);
+			string passages = Passages(plan, at, end => Vector3.Dot(onBed(end) - centre, across), end => Mathf.Abs(Vector3.Dot(onBed(end) - centre, side)), over, banks, reach,
+				inner + BankFace.Thick, inputs);
 			string label = $"Bank Face {number}{(over < BankFace.StandardOver ? ", Low Arch" : "")}{passages}";
 			GraphJob job = GraphJob.Start(bankFace, inputs, Matrix4x4.identity, realise: true);
 			while (!job.IsDone)
@@ -294,10 +300,13 @@ namespace Layout
 			}
 
 			/// Whether a point (in the plan's frame) lies on the bank between the headwalls' outer faces, over the stream's banks
-			public bool OnBank(Vector2 local)
+			public bool OnBank(Vector2 local) => Near(local, 0);
+
+			/// Whether a point (in the plan's frame) lies over the stream's banks within this far past the headwalls' outer faces
+			public bool Near(Vector2 local, float past)
 			{
 				Measure(local, out float fromLine, out float fromStream);
-				return fromStream <= banks && fromLine <= inner + BankFace.Thick;
+				return fromStream <= banks && fromLine <= inner + BankFace.Thick + past;
 			}
 		}
 
@@ -305,8 +314,9 @@ namespace Layout
 		/// triangles across the cut lie within; the coping's back covers what is behind (BankFace.Backing), the wall what is in front
 		private const float CutBehind = 1.0f, CutBeyond = 1.5f;
 
-		/// The Bank Faces a cell's plan builds (those whose crossing lies inside it), by the rules RiverCrossings builds them by
-		public static List<BankFaceSite> BankFaceSites(CellPlan plan)
+		/// The Bank Faces a cell's plan builds (those whose crossing lies inside it; any its pieces meet in, unless own), by the rules
+		/// RiverCrossings builds them by
+		public static List<BankFaceSite> BankFaceSites(CellPlan plan, bool own = true)
 		{
 			List<BankFaceSite> sites = new List<BankFaceSite>();
 			foreach (CellPiece rail in plan.pieces)
@@ -325,7 +335,7 @@ namespace Layout
 					{
 						for (int b = 0; b + 1 < river.points.Length; b++)
 						{
-							if (!Meet(rail.points[a], rail.points[a + 1], river.points[b], river.points[b + 1], out float s, out float u) || !Inside(plan.corners, Vector2.Lerp(rail.points[a], rail.points[a + 1], s))
+							if (!Meet(rail.points[a], rail.points[a + 1], river.points[b], river.points[b + 1], out float s, out float u) || own && !Inside(plan.corners, Vector2.Lerp(rail.points[a], rail.points[a + 1], s))
 								|| float.IsNaN(rail.editHeight[a]) || float.IsNaN(rail.editHeight[a + 1]) || rail.bore != null && (rail.bore[a] || rail.bore[a + 1]))
 							{
 								continue;
@@ -364,11 +374,13 @@ namespace Layout
 			return 4;
 		}
 
-		/// The Passages a crossing asks for (docs/intersections-kit.md, 1b): on each bank, a river walk of the cell's plan ending
-		/// within WalkReach of the crossing, with the line high enough over the walk's ground for one; across gives a point's distance
-		/// from the water, square to it, signed by the face's side. Sets the Bank Face's inputs when PassagesCut, and says in the
-		/// label what was asked
-		private static string Passages(CellPlan plan, Vector2 at, System.Func<Vector2, float> across, float over, Dictionary<string, object> inputs)
+		/// The Passages a crossing asks for (docs/intersections-kit.md, 1b): only where a river walk of the cell's plan arrives at the
+		/// face, with the line high enough over the walk's ground for one: the walk's end in the walks' band beside the stream (from
+		/// its banks to the face's end), near the face's outer side, its other end further from the line. across gives a point's
+		/// distance from the water, square to it, signed by the face's side; fromLine its distance from the line. Sets the Bank Face's
+		/// inputs when PassagesCut, and says in the label what was asked
+		private static string Passages(CellPlan plan, Vector2 at, System.Func<Vector2, float> across, System.Func<Vector2, float> fromLine, float over, float banks, float reach,
+			float face, Dictionary<string, object> inputs)
 		{
 			string asked = "";
 			foreach (CellPath path in plan.paths)
@@ -377,13 +389,17 @@ namespace Layout
 				{
 					continue;
 				}
-				foreach (Vector2 end in new[] { path.a, path.b })
+				foreach ((Vector2 end, Vector2 other) in new[] { (path.a, path.b), (path.b, path.a) })
 				{
 					if ((end - at).sqrMagnitude > WalkReach * WalkReach)
 					{
 						continue;
 					}
-					float offset = across(end);
+					float offset = across(end), near = fromLine(end);
+					if (Mathf.Abs(offset) < banks - 1 || Mathf.Abs(offset) > reach + 1 || near > face + WalkArrives || fromLine(other) <= near)
+					{
+						continue;
+					}
 					string name = offset < 0 ? "Left" : "Right";
 					if (asked.Contains(name) || !BankFace.Passage(over - BankFace.Lip, out float floor, out float headroom))
 					{
