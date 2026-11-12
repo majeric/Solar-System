@@ -2120,6 +2120,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Awaiting Majeric's look 2026-11-11: seen by the agent in one play check: the bake builds round the view (lanes,
     rivers, railway, station, towns, woods), from above and on foot. Rebuild and Inspect in the window were not
     pressed. Awaiting Majeric's look
+  - **test-tools-f7-f8-in-the-workshop. F7 and F8 in the Planet Workshop** [look] (Majeric, 2026-11-12): Play the
+    Planet Workshop on Humble Abode. F7: type a cell (8457, 3005, 6513 are the stream arches) and Enter; the view
+    should go there and come down to about 300 m, or the explorer (F) should stand there; W A S D must not move the
+    view while typing; a site's name should be refused with a line saying so. F8: a line 'Snapshot XXXX' should show
+    over the view and the text and picture land in Snapshots. Built 5421ab9d, compiles, awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
