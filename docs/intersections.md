@@ -168,6 +168,17 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
   - **Accents match their surroundings:** "accents on paths and intersections should really match the surrounding
     texture and colouring."
 
+- **On the kit's five open questions, 2026-11-11:**
+  - The half-a-person rule is **as read**: where the line stands more than about 0.9 m over the walk, the line is lifted
+    part of the way and the walk lowered about 0.3 m, so the walk passes under with 2.4 m of headroom; under 0.9 m,
+    steps over the line.
+  - Under a viaduct in a town: **shops in the arches** (Majeric chose this over leaving them open and planted). Streets
+    and walks still pass under spans set to the street grid, and no pier stands in a way.
+  - A steep town junction gets **a stair piece and a stepped junction for paths**; streets on a slope stay patches.
+  - The confluence's stone prow and terrace appear **only in a settlement's core**, so they stay rare.
+  - A left-over strip between a claim and a field is **mown ground in the surrounding colour, with the hedge or wall
+    moved to the claim's edge**.
+
 ## What a solution must say
 
 For each row: when it applies (level, angle, width, setting); what is built, as one piece; its footprint; where each
