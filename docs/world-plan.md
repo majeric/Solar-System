@@ -613,6 +613,21 @@ Where the code doesn't do this yet, found from snapshot YJFY (cells 10335, 10424
   and a river walk meets every rail crossing of its river.
 - A claim answers keep off or not; there is no answer with a cost.
 
+**Decided 2026-11-11: a separate intersection generator.** Majeric, having looked at the result of the rules below
+in the game ("Honestly, it's not an improvement. Would it make sense for the river walks to stop there?"; and of a
+railway over a stream with walks on both banks, "different colours and textures.. and a culvert that looks completely
+busted"): "I need to creat a seperat generator that is responsable for intersections.. that will then inform the path
+generators like rivers,paths, walks and train tracks how to populate them. I think This is the best solution." And: "I
+can't tell you every permutation of crossing so I need to to enumerate them all and find solutions for each one of
+them." His own example: "this solution should be a clean culvert thatt directs the river... and two pathway tunnels
+under the bridge." So the order turns round: one owner decides every meeting first, as one designed piece with a socket
+for each line, and the line generators lay their lines to arrive at those sockets. A line carries on through the piece;
+it does not stop short of it. The enumeration of every kind of meeting, and the solution for each as it is agreed, is
+`docs/intersections.md`. What follows in this section (the three rules, `MeetingGrounds`, the count) was the day's
+first attempt: each generator taught to keep off the others. It cut the count of overlaps from 84 to 20 and did not make
+the places look better, because the look is in the piece and not in the spacing. The ground-holding and the count stay
+useful to the new generator; "refused, so it stops short" does not, and goes when the generator replaces it.
+
 **Meetings hold their ground** (Majeric, 2026-11-11: "How do we create a better system where we don't get messy
 intersections?"). Three rules, in the code rather than in a list of things to remember:
 

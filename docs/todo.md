@@ -2270,6 +2270,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
     in over the rim, where the extra weight should come on gradually with no jolt. The ring turns exactly as fast as
     before. Awaiting Majeric's look
 
+- *Humble Abode:* **A separate intersection generator that tells the line generators how to arrive** [now] [high
+  priority] (Majeric, 2026-11-11): Majeric, 2026-11-11: 'I need to creat a seperat generator that is responsable for
+  intersections.. that will then inform the path generators like rivers,paths, walks and train tracks how to populate
+  them. I think This is the best solution.' And: 'I can't tell you every permutation of crossing so I need to to
+  enumerate them all and find solutions for each one of them.' His example: a railway over a stream in a town with a
+  walk on each bank is 'a clean culvert thatt directs the river... and two pathway tunnels under the bridge'. The
+  enumeration is docs/intersections.md (51 kinds of meeting in four families, 10 compound places). Steps: solutions
+  for every row (five solver agents, then a reviewer on where the families meet); Majeric's approval of the pieces;
+  the generator's contract (what an intersection records, the sockets it gives each line); then one family at a time,
+  built in the test yard first. Replaces today's 'refused, so it stops short' rule (reservation-everywhere), which
+  Majeric judged no improvement.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -2420,7 +2432,10 @@ The home planet: the wild, the towns, the space elevator.
   the corridors already written, and was put back from the back-up in
   Snapshots/layout-backups/before-railway-asks-2026-11-11). The count on the baked plan: 20 stacked places (84 at the
   start, 38 after the town ways). YJFY's cells are off the list. Layout checksums saved as
-  after-railway-asks-2026-11-11; the plan checksum's baseline still not retaken.
+  after-railway-asks-2026-11-11; the plan checksum's baseline still not retaken. Superseded in part, 2026-11-11:
+  Majeric looked at the baked result and judged it no improvement (river walks stopping dead at railway bridges; a
+  culvert that looks busted). His decision is a separate intersection generator (to-do intersection-generator,
+  docs/intersections.md). MeetingGrounds and the count stay as its tools; stopping short goes when it replaces it.
 
 ### Fair Weather
 
