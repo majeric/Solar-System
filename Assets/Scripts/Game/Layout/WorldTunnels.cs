@@ -94,8 +94,9 @@ namespace Layout
 		/// be flexible enough to house more than one track"; docs/intersections-kit.md 1f, piece 17). Tracks nearer than
 		/// DoubleMost across the face share one wide opening (Portal, Double); nearer than TwinMost, one wall with an opening
 		/// each and a pier between (Portal, Twin). The kit says 6 m for a 4.8 m opening; ours is 6.6 m wide, and two of them with
-		/// a pier between need 9.2 m, so below that the opening is one (m)
-		public const float DoubleMost = 9.2f, TwinMost = 20;
+		/// a pier between need 9.2 m, so below that the opening is one (m). A twin reached 20 m until Majeric widened it
+		/// (2026-11-12, asked whether it should reach further than the one pair it served: "Yes, up to 32 m")
+		public const float DoubleMost = 9.2f, TwinMost = 32;
 
 		/// How far apart along their lines two faces may stand and still share a wall (m), and how far their lines may turn
 		/// from each other there (degrees)

@@ -51,7 +51,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// each track has an opening of its own in the one wall (Twin). Layout.WorldTunnels shapes the ground to the same width
 		private static void HillPortalGraph(GraphBuilder b)
 		{
-			Param(b, "Apart", ValueKind.Float, 0f, "How far apart two tracks sharing the portal stand across its face (m; 0: one track)", 0, 20, true);
+			Param(b, "Apart", ValueKind.Float, 0f, "How far apart two tracks sharing the portal stand across its face (m; 0: one track; up to WorldTunnels.TwinMost)", 0, 32, true);
 			Param(b, "Twin", ValueKind.Bool, false, "An opening for each track with a pier between (Portal, Twin), rather than one wide opening (Portal, Double)");
 			Param(b, "Stone", ValueKind.Color, Heliopause.GeometryNodes.PathStyle.Stone(null), "The province's stone, for the wall, its wings, the arch and the coping (PathStyle.Stone)");
 			Seed(b);
