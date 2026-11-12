@@ -50,7 +50,7 @@ namespace Layout
 		}
 
 		/// The least distance, squared, between two segments
-		private static float SqrDistance(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2)
+		internal static float SqrDistance(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2)
 		{
 			Vector3 d1 = q1 - p1, d2 = q2 - p2, r = p1 - p2;
 			float a = d1.sqrMagnitude, e = d2.sqrMagnitude, f = Vector3.Dot(d2, r);
@@ -95,6 +95,173 @@ namespace Layout
 		}
 	}
 
+	/// A railway station as its ground, its benches and the railway all read it: where it stands on its line (a terminus's
+	/// LayoutRailway.TerminusReach in from its buffer, so its plinth ends at the buffer), the way the line runs there, the
+	/// way across it (right of along), its level (the track's), and whether only one line ends at its node
+	public struct StationSite
+	{
+		public Vector3 node, centre, along, across;
+		public float level;
+		public bool terminus;
+
+		/// A terminus's station stands this far in from its line's end (m: LayoutRailway.TerminusReach)
+		public const float TerminusReach = 46;
+
+		/// The station's footprint: half its width either side of the line (m; the plinth's back 16 m out and its courses,
+		/// the deck 16 m out on the far side) and half its length (the plinth's 46 m and its courses); the forecourt's half
+		/// length along the line
+		public const float Half = 17.5f, HalfLength = 47.5f, ForecourtHalf = 17;
+
+		/// The graded slope round a station: 1 in 3, 1 in 2 where 1 in 3 would run past 20 m, and no further than the
+		/// benches grade (WorldStreets.BenchBank)
+		public static float Graded(float height) => Mathf.Min(height * 3 > 20 ? height * 2 : height * 3, 45);
+
+		/// Every station of the corridors, once each
+		public static List<StationSite> All(WorldCorridors corridors)
+		{
+			List<StationSite> sites = new List<StationSite>();
+			if (corridors == null)
+			{
+				return sites;
+			}
+
+			List<(Vector3 at, Corridor line, bool last)> ends = new List<(Vector3, Corridor, bool)>();
+			foreach (Corridor line in corridors.Corridors)
+			{
+				if (line.track == null || line.points.Length < 2)
+				{
+					continue;
+				}
+				if (line.startStation)
+				{
+					ends.Add((line.points[0], line, false));
+				}
+				if (line.endStation)
+				{
+					ends.Add((line.points[line.points.Length - 1], line, true));
+				}
+			}
+
+			foreach ((Vector3 at, Corridor line, bool last) in ends)
+			{
+				if (sites.Exists(s => (s.node - at).sqrMagnitude < 1))
+				{
+					continue;
+				}
+				int n = line.points.Length, count = ends.FindAll(e => (e.at - at).sqrMagnitude < 1).Count;
+				Vector3 Point(int k) => line.points[last ? n - 1 - k : k];
+				float Track(int k) => line.track[last ? n - 1 - k : k];
+				Vector3 up = at.normalized;
+				Vector3 ahead = at;
+				for (int k = 1; k < n && (ahead - at).magnitude < 20; k++)
+				{
+					ahead = Point(k);
+				}
+				Vector3 along = Vector3.ProjectOnPlane(ahead - at, up).normalized;
+				StationSite site = new StationSite { node = at, along = along, across = Vector3.Cross(up, along), terminus = count <= 1, centre = at, level = Track(0) };
+				if (site.terminus)
+				{
+					float run = 0;
+					for (int k = 1; k < n; k++)
+					{
+						run += Vector3.Distance(Point(k - 1), Point(k));
+						if (run >= TerminusReach)
+						{
+							site.centre = Point(k);
+							site.level = Track(k);
+							break;
+						}
+					}
+				}
+				sites.Add(site);
+			}
+			return sites;
+		}
+
+		/// The land's mean over its forecourt on one side (+1 across, -1 the other) as a height over the station's level to
+		/// the half metre (as the railway reads it back), and the forecourt's middle, where the flight down to that height
+		/// puts it (StationMeasures.StreetSocket); found three times so the two agree
+		public float Forecourt(float side, WorldHeights heights, out Vector3 middle)
+		{
+			float radius = centre.magnitude, height = 0;
+			middle = centre;
+			const float half = World.StationMeasures.ForecourtDepth / 2;
+			for (int pass = 0; pass < 3; pass++)
+			{
+				middle = centre + across * (side * (World.StationMeasures.StreetSocket(height) - half));
+				if (heights == null)
+				{
+					break;
+				}
+				float sum = 0;
+				for (int i = -1; i <= 1; i++)
+				{
+					for (int j = -1; j <= 1; j++)
+					{
+						sum += heights.HeightAt((middle + across * (i * half) + along * (j * ForecourtHalf)).normalized * radius);
+					}
+				}
+				height = Mathf.Clamp(Mathf.Round((sum / 9 - level) * 2) / 2, -World.StationMeasures.GroundReach, World.StationMeasures.GroundReach);
+			}
+			return height;
+		}
+
+		/// Which sides its forecourt may stand on: the one facing its town's centre (StationMeasures.TownSide), or both where
+		/// that is too near the line to say or unknown (the outside of the line's curve then decides in the game)
+		public float[] Sides(WorldCells cells, WorldSettlements settlements)
+		{
+			int place = cells != null && settlements != null ? settlements.SettlementOf[cells.CellAt(node)] : -1;
+			float facing = place >= 0 ? World.StationMeasures.TownSide(cells.Seeds[settlements.Places[place].centre], centre, across) : 0;
+			return facing != 0 ? new[] { facing } : new[] { -1f, 1f };
+		}
+
+		/// How far the plinth's level stands from the land round it at the most (m), over its outline and, with heights, the
+		/// land's mean under it (m; signed, the level over the land)
+		public float Relief(WorldHeights heights, out float overMean)
+		{
+			overMean = 0;
+			if (heights == null)
+			{
+				return 5;
+			}
+			float radius = centre.magnitude, most = 0, sum = 0;
+			int count = 0;
+			for (float u = -HalfLength; u <= HalfLength + 0.1f; u += HalfLength / 3)
+			{
+				foreach (float v in new[] { -Half, 0, Half })
+				{
+					float land = heights.HeightAt((centre + along * u + across * v).normalized * radius);
+					most = Mathf.Max(most, Mathf.Abs(land - level));
+					sum += land;
+					count++;
+				}
+			}
+			overMean = level - sum / count;
+			return most;
+		}
+
+		/// Its ground (docs/station-concepts.md): the plinth and its bench with the graded slope round it, and on each side
+		/// its forecourt may take, the walk out and the forecourt with its own slope. Held by MeetingGrounds so ways, crossings
+		/// and stubs keep off it (Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation system")
+		public List<MeetingGround> Grounds(WorldHeights heights, WorldCells cells, WorldSettlements settlements)
+		{
+			List<MeetingGround> grounds = new List<MeetingGround>();
+			float slope = Graded(Relief(heights, out float _));
+			grounds.Add(new MeetingGround { a = centre - along * HalfLength, b = centre + along * HalfLength, radius = Half + slope });
+			foreach (float side in Sides(cells, settlements))
+			{
+				float height = Forecourt(side, heights, out Vector3 middle);
+				float reach = ForecourtHalf + Graded(Mathf.Abs(height) * 0.25f + 1);
+				Vector3 far = middle + across * (side * World.StationMeasures.ForecourtDepth / 2);
+				Vector3 near = centre + across * (side * Half);
+				float length = Vector3.Distance(near, far);
+				Vector3 end = length > reach - 3 ? far - across * (side * (reach - 3)) : near;
+				grounds.Add(new MeetingGround { a = near, b = end, radius = reach });
+			}
+			return grounds;
+		}
+	}
+
 	/// The ground every meeting of the plan holds, asked and added to as the plan is laid (Majeric, 2026-11-11: "Every
 	/// procedural gen system needs to use the reservation system"; "It should be a function of the code"; and, on
 	/// snapshot YJFY's turnout, culverts and river walks in one place, "How do we create a better system where we don't
@@ -108,7 +275,47 @@ namespace Layout
 		private const float Cell = 200;
 
 		private readonly Dictionary<Vector3Int, List<MeetingGround>> held = new Dictionary<Vector3Int, List<MeetingGround>>();
+		private readonly List<MeetingGround> stations = new List<MeetingGround>();
 		private float furthest;
+
+		/// The stations' grounds (StationSite.Grounds), held among the rest
+		public IReadOnlyList<MeetingGround> Stations => stations;
+
+		/// The stretches of a way from a to b, half as wide as given, that keep off every station's ground, as fractions of
+		/// its length: a way meeting a station stops short of its slope (and a stub's turning head with it)
+		public List<(float from, float to)> OffStations(Vector3 a, Vector3 b, float half)
+		{
+			List<(float, float)> free = new List<(float, float)>();
+			List<MeetingGround> near = stations.FindAll(g => MeetingGround.SqrDistance(a, b, g.a, g.b) < (g.radius + half) * (g.radius + half));
+			if (near.Count == 0)
+			{
+				free.Add((0, 1));
+				return free;
+			}
+
+			int steps = Mathf.Max(2, Mathf.CeilToInt(Vector3.Distance(a, b) / 2));
+			float start = -1;
+			for (int i = 0; i <= steps; i++)
+			{
+				float t = i / (float)steps;
+				Vector3 p = Vector3.Lerp(a, b, t);
+				bool on = near.Exists(g => MeetingGround.SqrDistance(p, p, g.a, g.b) < (g.radius + half) * (g.radius + half));
+				if (!on && start < 0)
+				{
+					start = t;
+				}
+				else if (on && start >= 0)
+				{
+					free.Add((start, t));
+					start = -1;
+				}
+			}
+			if (start >= 0)
+			{
+				free.Add((start, 1));
+			}
+			return free;
+		}
 
 		public int Granted { get; private set; }
 		public int Refused { get; private set; }
@@ -121,9 +328,21 @@ namespace Layout
 		/// The grounds held before the town ways are laid. The turnouts come from the corridors, as they make no claim.
 		/// Without the lanes' crossings for the one asking on their behalf (CellPackBaker.Crossings), or each would find its
 		/// own claim in its way
-		public static MeetingGrounds From(WorldClaims claims, WorldCorridors corridors, bool laneCrossings = true)
+		public static MeetingGrounds From(WorldClaims claims, WorldCorridors corridors, bool laneCrossings = true, WorldHeights heights = null, WorldCells cells = null,
+			WorldSettlements settlements = null)
 		{
 			MeetingGrounds grounds = new MeetingGrounds();
+			// Each station's whole ground, as its benches level and grade it (with no heights, a slope of 15 m round it and a
+			// forecourt either side)
+			foreach (StationSite site in StationSite.All(corridors))
+			{
+				foreach (MeetingGround ground in site.Grounds(heights, cells, settlements))
+				{
+					grounds.Hold(ground);
+					grounds.stations.Add(ground);
+				}
+			}
+
 			foreach (SpotClaim spot in claims.Spots)
 			{
 				if (IsMeeting(spot.kind) && (laneCrossings || spot.kind != ClaimKind.LaneCrossing))

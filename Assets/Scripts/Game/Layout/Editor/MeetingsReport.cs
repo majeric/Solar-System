@@ -26,11 +26,12 @@ namespace Layout
 			JoinTile,
 			Junction,
 			Confluence,
+			Station,
 		}
 
 		private static readonly string[] Names =
 		{
-			"railway over river", "turnout", "tunnel portal", "lane crossing", "town way over railway", "town way over river", "join tile", "railway junction", "confluence",
+			"railway over river", "turnout", "tunnel portal", "lane crossing", "town way over railway", "town way over river", "join tile", "railway junction", "confluence", "station",
 		};
 
 		private struct Site
@@ -432,6 +433,19 @@ namespace Layout
 				Gather(plan, sites);
 			}
 
+			// Each station's whole ground (StationSite.Grounds: its plinth's bench and slope, its forecourt and the walk out)
+			string named = body.Split(" (")[0];
+			WorldCells cells = WorldCellsBaker.Load(named);
+			WorldHeights heights = WorldHeightsBaker.Load(named);
+			WorldSettlements settlements = WorldSettlementsBaker.Load(named);
+			foreach (StationSite station in StationSite.All(WorldCorridorsBaker.Load(named)))
+			{
+				foreach (MeetingGround ground in station.Grounds(heights, cells, settlements))
+				{
+					sites.Add(new Site { kind = Kind.Station, cell = cells != null ? cells.CellAt(station.node) : -1, ground = ground, note = station.terminus ? "terminus" : "through" });
+				}
+			}
+
 			sites = Distinct(sites);
 			List<(int a, int b)> pairs = Stacks(sites);
 			string text = Describe(body, plans.Count, sites, pairs, out string summary);
@@ -551,7 +565,8 @@ namespace Layout
 			}
 
 			bool crossing = a == Kind.LaneCrossing || a == Kind.WayOverRail || a == Kind.WayOverRiver;
-			return a == Kind.Turnout && (b == Kind.Junction || b == Kind.Turnout) || crossing && b == Kind.JoinTile;
+			// (and a station stands at its node's junction, its forecourt's walk on its own plinth's ground)
+			return a == Kind.Turnout && (b == Kind.Junction || b == Kind.Turnout) || crossing && b == Kind.JoinTile || a == Kind.Junction && b == Kind.Station || a == Kind.Station && b == Kind.Station;
 		}
 
 		private static Vector3Int Key(Vector3 at) => new Vector3Int(Mathf.FloorToInt(at.x / Grid), Mathf.FloorToInt(at.y / Grid), Mathf.FloorToInt(at.z / Grid));

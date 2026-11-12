@@ -126,7 +126,7 @@ namespace Layout
 			ISurface surface = cells.Surface;
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
 			// The ground every meeting already holds: each town way's crossing asks it, and holds its own once granted
-			MeetingGrounds grounds = MeetingGrounds.From(claims, corridors);
+			MeetingGrounds grounds = MeetingGrounds.From(claims, corridors, true, heights, cells, settlements);
 			passages = Passages(edits);
 			List<int> none = new List<int>();
 			List<StreetPath> paths = new List<StreetPath>();
@@ -199,6 +199,7 @@ namespace Layout
 				if (station >= 0 && corridors != null)
 				{
 					PlatformBenches(c, cells, corridors, heights, settlements, benches);
+					ForecourtStreets(c, cells, corridors, heights, settlements, claims, rules, grounds, lineCandidates[c] ?? none, settings, paths);
 					continue;
 				}
 				if (station >= 0)
@@ -400,6 +401,9 @@ namespace Layout
 		/// The shortest piece of a way worth laying (m), as WorldClaims.WayPieces has it
 		private const float ShortestPiece = 4;
 
+		/// Room left past a way's end for a stub's turning head (m), where it stops short of a station's ground
+		private const float StubHead = 8;
+
 		/// Off, the town ways cross whatever they meet without asking, as they did before 2026-11-11: only for laying the
 		/// ways both ways in a dry run, to see what the asking alone changes (MeetingsReport.DryRun). Never saved off
 		public static bool AskCrossings = true;
@@ -414,7 +418,7 @@ namespace Layout
 		/// have crossed (docs/world-plan.md, "How it runs": no room, a dead end short of the obstacle). A river walk follows
 		/// its water and never crosses a river, so it asks for no ground over one
 		private static List<(Vector3 from, Vector3 to)> Asked(List<(Vector3 from, Vector3 to)> pieces, float width, bool riverWalk, List<int> candidates, WorldClaims claims,
-			MeetingGrounds grounds, ISurface surface)
+			MeetingGrounds grounds, ISurface surface, bool toStation = false)
 		{
 			if (!AskCrossings)
 			{
@@ -479,6 +483,24 @@ namespace Layout
 				{
 					laid.Add((Vector3.Lerp(a, b, from / length), b));
 				}
+			}
+			// A station's whole ground is a meeting too (StationSite.Grounds): a way stops short of it with room for a stub's
+			// turning head, unless it is the street that serves the station's forecourt
+			if (!toStation)
+			{
+				List<(Vector3, Vector3)> kept = new List<(Vector3, Vector3)>();
+				foreach ((Vector3 a, Vector3 b) in laid)
+				{
+					float length = Vector3.Distance(a, b);
+					foreach ((float from, float to) in grounds.OffStations(a, b, width / 2 + ClaimRules.TownVerge + StubHead))
+					{
+						if ((to - from) * length >= ShortestPiece)
+						{
+							kept.Add((Vector3.Lerp(a, b, from), Vector3.Lerp(a, b, to)));
+						}
+					}
+				}
+				laid = kept;
 			}
 			return riverWalk ? ToPassages(laid, surface) : laid;
 		}
@@ -1206,9 +1228,6 @@ namespace Layout
 		/// level with raw banks (docs/station-concepts.md)
 		private static void PlatformBenches(int cell, WorldCells cells, WorldCorridors corridors, WorldHeights heights, WorldSettlements settlements, List<Bench> benches)
 		{
-			int place = settlements != null ? settlements.SettlementOf[cell] : -1;
-			Vector3 town = place >= 0 ? cells.Seeds[settlements.Places[place].centre] : Vector3.zero;
-			List<Vector3> forecourts = new List<Vector3>();
 			foreach (Corridor line in corridors.Corridors)
 			{
 				if (line.track == null)
@@ -1219,60 +1238,86 @@ namespace Layout
 				if (line.startStation && cells.CellAt(line.points[0]) == cell)
 				{
 					PlatformBench(line, false, Terminus(corridors, line.points[0]), cells, benches);
-					ForecourtBenches(line, false, town, forecourts, cells, heights, benches);
 				}
 				if (line.endStation && cells.CellAt(line.points[last]) == cell)
 				{
 					PlatformBench(line, true, Terminus(corridors, line.points[last]), cells, benches);
-					ForecourtBenches(line, true, town, forecourts, cells, heights, benches);
+				}
+			}
+			foreach (StationSite site in StationSite.All(corridors))
+			{
+				if (cells.CellAt(site.node) == cell)
+				{
+					ForecourtBenches(site, cells, settlements, heights, benches);
 				}
 			}
 		}
+
+		/// The street that serves a station: from its forecourt's socket (the middle of its town edge, StationMeasures.
+		/// StreetSocket) to the nearest end of a street or edge path already laid within FurthestToForecourt, asking for its
+		/// crossings as every town way does but free to enter the station's own ground (RailStop.Forecourt is the same point
+		/// in the game). Only where the forecourt's side is known (it faces the town's centre); else no street is led
+		private static void ForecourtStreets(int cell, WorldCells cells, WorldCorridors corridors, WorldHeights heights, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
+			MeetingGrounds grounds, List<int> candidates, StreetSettings settings, List<StreetPath> paths)
+		{
+			ISurface surface = cells.Surface;
+			foreach (StationSite site in StationSite.All(corridors))
+			{
+				float[] sides = site.Sides(cells, settlements);
+				if (cells.CellAt(site.node) != cell || sides.Length != 1)
+				{
+					continue;
+				}
+				site.Forecourt(sides[0], heights, out Vector3 middle);
+				Vector3 socket = (middle + site.across * (sides[0] * World.StationMeasures.ForecourtDepth / 2)).normalized * site.centre.magnitude;
+				Vector3 nearest = socket;
+				float best = FurthestToForecourt;
+				foreach (StreetPath path in paths)
+				{
+					foreach (Vector3 end in new[] { path.a, path.b })
+					{
+						float d = Vector3.Distance(end, socket);
+						if (d < best && Vector3.Dot(end - socket, site.across * sides[0]) > -1)
+						{
+							best = d;
+							nearest = end;
+						}
+					}
+				}
+				if (nearest == socket)
+				{
+					continue;
+				}
+				float width = settings.StreetWidth;
+				foreach ((Vector3 a, Vector3 b) in Asked(claims.WayPieces(socket, nearest, width / 2 + ClaimRules.TownVerge, rules, Bridged(socket, nearest, candidates, claims, surface)),
+					         width, false, candidates, claims, grounds, surface, true))
+				{
+					paths.Add(new StreetPath { kind = PathKind.Street, a = a, b = b, width = width });
+				}
+			}
+		}
+
+		/// How far from a station's forecourt a street may be led to it from the town's ways (m)
+		private const float FurthestToForecourt = 250;
 
 		/// A station's forecourt stands at the town's ground at its street flight's foot, on ground of its own levelled once
 		/// (it lay loose on the slope, cut by the ground at a corner): a bench 20 x 34 m (a metre more each way) either side
 		/// of the line the platform faces (towards the town's centre, StationMeasures.TownSide; both sides where that is too
 		/// near the line to say, as the outside of the curve then decides when the railway is built), at the land's mean there to the half
 		/// metre, as the railway reads it back (RailNetwork), where the flight from the platform to that height puts it
-		/// (StationMeasures.FlightRun). Once a station, by its first line's end
-		private static void ForecourtBenches(Corridor line, bool last, Vector3 town, List<Vector3> done, WorldCells cells, WorldHeights heights, List<Bench> benches)
+		/// (StationMeasures.FlightRun), as StationSite reads them, a terminus's at its station's middle
+		private static void ForecourtBenches(StationSite site, WorldCells cells, WorldSettlements settlements, WorldHeights heights, List<Bench> benches)
 		{
-			int n = line.points.Length;
-			Vector3 at = line.points[last ? n - 1 : 0];
-			if (heights == null || done.Exists(p => (p - at).sqrMagnitude < 1))
+			if (heights == null)
 			{
 				return;
 			}
-			done.Add(at);
-			Vector3 ahead = at;
-			for (int k = 1; k < n && (ahead - at).magnitude < 20; k++)
+			Vector3 along = site.along, across = site.across;
+			float radius = site.centre.magnitude, track = site.level;
+			const float half = World.StationMeasures.ForecourtDepth / 2 + 1, length = StationSite.ForecourtHalf + 1;
+			foreach (float side in site.Sides(cells, settlements))
 			{
-				ahead = line.points[last ? n - 1 - k : k];
-			}
-			Vector3 up = at.normalized;
-			Vector3 along = Vector3.ProjectOnPlane(ahead - at, up).normalized;
-			Vector3 across = Vector3.Cross(up, along);
-			float radius = at.magnitude, track = line.track[last ? n - 1 : 0];
-			const float half = World.StationMeasures.ForecourtDepth / 2 + 1, length = 17 + 1;
-			float facing = World.StationMeasures.TownSide(town, at, across);
-			foreach (float side in facing != 0 ? new[] { facing } : new[] { -1f, 1f })
-			{
-				// The land's mean over the forecourt, found where the flight to it ends, twice so the two agree
-				float height = 0;
-				Vector3 middle = at;
-				for (int pass = 0; pass < 3; pass++)
-				{
-					middle = at + across * (side * (World.StationMeasures.StreetSocket(height) - World.StationMeasures.ForecourtDepth / 2));
-					float sum = 0;
-					for (int i = -1; i <= 1; i++)
-					{
-						for (int j = -1; j <= 1; j++)
-						{
-							sum += heights.HeightAt((middle + across * (i * half) + along * (j * length)).normalized * radius);
-						}
-					}
-					height = Mathf.Clamp(Mathf.Round((sum / 9 - track) * 2) / 2, -World.StationMeasures.GroundReach, World.StationMeasures.GroundReach);
-				}
+				float height = site.Forecourt(side, heights, out Vector3 middle);
 				Vector3[] corners =
 				{
 					(middle - across * half - along * length).normalized * radius, (middle + across * half - along * length).normalized * radius,

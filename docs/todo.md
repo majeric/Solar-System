@@ -3251,7 +3251,10 @@ The home planet: the wild, the towns, the space elevator.
   the coping; the station's node is 16 m from the crossing, so the station's bench has probably filled over it. Cell
   3005 (workshop-crossing-3005-35-12.png): three arches stand well, but the water before the face is a flat sheet
   wider than the channel with a grey slab in it, a Passage on the left bank has no walk, and a grey slab floats at
-  track height behind.
+  track height behind. 2026-11-12, second pass: water keeps its width through the barrel, a Passage only where a walk
+  arrives (cell 6513 reads well: bank-face/after3/workshop-crossing-6513-35-12.png). Still open: the sheet at 3005 (a
+  fix for neighbouring cells' faces compiles, unseen), 8457 waits on the station's held ground, the face stands 10 m
+  off the track behind a lumpy turf strip (BankFace.LeastTurf), the far face's coping reads as a floating slab.
 
 ### Fair Weather
 

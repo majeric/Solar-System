@@ -20,6 +20,9 @@ namespace Layout
 		/// How far a station may slide along its line from its cell's seed (m): LayoutRailway.StationReach finds it within this
 		private const float LayoutRailwayReach = 60;
 
+		/// A station within this of the land's mean under its plinth (m) stands on the ground and stays where it is
+		private const float OnTheLand = 3;
+
 		public static string PathFor(string body) => $"{WorldHeightsBaker.Folder}/{body} Corridors.bytes";
 
 		/// Shape and save; returns a line for the log
@@ -91,10 +94,11 @@ namespace Layout
 				return Mathf.Max(heights.HeightAt(at), seaLevel, nearest < InWater ? lake : seaLevel);
 			}
 
-			// A station's footprint, as the Pad Bridge stands (RailGraphs.Stations): its plinth and its end flights 58 m either
-			// way along the line, its forecourt and street flight up to 45 m out on either side (the platform's side is chosen
-			// when the railway is built), and how far off a river's water it keeps (m: past its channel's banks)
-			const float footLength = 58, footWidth = 45, plinthLength = 46, plinthWidth = 17, offRiver = 12, sampleEvery = 6;
+			// A station's whole ground, as the Pad Bridge stands (RailGraphs.Stations, StationSite.Grounds): its plinth and its end
+			// slope as far along the line as the bench stands off the land, 25 m out either side (its bench and the far stair), and on its town's side
+			// the walk and the forecourt out to 70 m (45 m either side where the town's side can't be told); how far off a
+			// river's water it keeps (m: a culvert's Bank Face takes 15 m past the channel, and a river walk runs beside it)
+			const float footSide = 25, footTown = 70, footEither = 45, plinthLength = 46, plinthWidth = 17, offRiver = 20, sampleEvery = 6;
 			// The rivers' courses by the block, each point with how near it a station may come
 			Dictionary<Vector3Int, List<(Vector3 at, float reach)>> streams = new Dictionary<Vector3Int, List<(Vector3, float)>>();
 			if (lakes != null)
@@ -168,33 +172,58 @@ namespace Layout
 				}
 				return along;
 			}
-			// How many of the footprint's points are wet, and how far its plinth would fall: along the line in full, across
-			// at half (a fall along the line is the bad case, a level platform in a cut at one end and on fill at the other)
-			(int wet, float fall) Footprint(Vector3 at, Vector3 along)
+			// How many of the station's ground's points are wet; how far its plinth would fall, along the line in full and across
+			// at half (along is the bad case, a level platform in a cut at one end and on fill at the other); and how far the
+			// routed station level stands from the land's mean under its plinth (a bench 15 m over the land is a mound: Majeric,
+			// 2026-11-11, "favour stations that stay on the ground")
+			(int wet, float fall, float over) Footprint(Vector3 at, Vector3 along)
 			{
 				Vector3 up = at.normalized, across = Vector3.Cross(up, along);
 				float radius = at.magnitude;
 				Vector3 On(float u, float v) => (at + along * u + across * v).normalized * radius;
+				int cell = cells.CellAt(at), place = settlements.SettlementOf[cell];
+				float town = place >= 0 ? World.StationMeasures.TownSide(cells.Seeds[settlements.Places[place].centre], at, across) : 0;
+				int station = routes != null ? System.Array.IndexOf(routes.Stations, cell) : -1;
+				float level = station >= 0 ? routes.StationLevels[station] : heights.HeightAt(at);
+				// The graded slope runs out from the bench as far as the bench stands off the land (StationSite.Graded): a
+				// stream past the plinth's end but under its slope was filled over
+				float Reach(float u, float v) => StationSite.Graded(Mathf.Abs(level - heights.HeightAt(On(u, v))));
+				float ahead = StationSite.HalfLength + Reach(plinthLength, 0), behind = StationSite.HalfLength + Reach(-plinthLength, 0);
+				float right = Mathf.Max(footSide, StationSite.Half + Reach(0, plinthWidth)), left = Mathf.Max(footSide, StationSite.Half + Reach(0, -plinthWidth));
+				float lowest = -(town < 0 ? Mathf.Max(footTown, left) : town > 0 ? left : Mathf.Max(footEither, left));
+				float highest = town > 0 ? Mathf.Max(footTown, right) : town < 0 ? right : Mathf.Max(footEither, right);
 				int wet = 0;
-				for (float u = -footLength; u <= footLength; u += sampleEvery)
+				for (float u = -behind; u <= ahead; u += sampleEvery)
 				{
-					for (float v = -footWidth; v <= footWidth; v += sampleEvery)
+					for (float v = lowest; v <= highest; v += sampleEvery)
 					{
 						wet += Wet(On(u, v)) ? 1 : 0;
 					}
 				}
 				float fall = Mathf.Abs(heights.HeightAt(On(plinthLength, 0)) - heights.HeightAt(On(-plinthLength, 0)))
 					+ 0.5f * Mathf.Abs(heights.HeightAt(On(0, plinthWidth)) - heights.HeightAt(On(0, -plinthWidth)));
-				return (wet, fall);
+				float sum = 0;
+				int count = 0;
+				for (float u = -plinthLength; u <= plinthLength + 0.1f; u += plinthLength / 2)
+				{
+					for (float v = -plinthWidth; v <= plinthWidth + 0.1f; v += plinthWidth)
+					{
+						sum += heights.HeightAt(On(u, v));
+						count++;
+					}
+				}
+				float over = station >= 0 ? Mathf.Abs(level - sum / count) : 0;
+				return (wet, fall, over);
 			}
-			// A station stays at its cell's seed unless its footprint there is wet or would fall too far. Then it slides along
-			// its own line, then tries spots round the seed, within its cell: the driest spot wins, then the flattest; a dry
-			// spot moves only for a much flatter one
+			// A station stays at its cell's seed unless its ground there is wet, would fall too far or stands more than
+			// OnTheLand off the land. Then it slides along its own line, then tries spots round the seed, within its cell: the
+			// driest spot wins, then the one whose fall and height over the land add to least; a dry spot moves only for a much
+			// better one
 			Vector3 StationSpot(Vector3 at)
 			{
 				Vector3 along = Along(at);
-				(int wet, float fall) best = Footprint(at, along);
-				if (best.wet == 0 && best.fall <= SteepSpot)
+				(int wet, float fall, float over) best = Footprint(at, along);
+				if (best.wet == 0 && best.fall <= SteepSpot && best.over <= OnTheLand)
 				{
 					return at;
 				}
@@ -223,8 +252,9 @@ namespace Layout
 					{
 						continue;
 					}
-					(int wet, float fall) here = Footprint(tried, along);
-					bool better = here.wet < best.wet || here.wet == best.wet && here.fall < (best.wet > 0 ? best.fall : best.fall * BetterSpot);
+					(int wet, float fall, float over) here = Footprint(tried, along);
+					float score = here.fall + here.over, had = best.fall + best.over;
+					bool better = here.wet < best.wet || here.wet == best.wet && score < (best.wet > 0 ? had : had * BetterSpot);
 					if (better)
 					{
 						best = here;
