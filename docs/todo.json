@@ -5487,6 +5487,10 @@
             {
               "date": "2026-11-12",
               "text": "2026-11-12, baked (b5a4c70c): the station's ground is held and ways stop short of it; the pit at 7459 is gone (after-bake2-2026-11-12/sheet-station-7459.png). Still wrong: the forecourt there stands on the river's bank, every way round the station ends in a turning head and none reaches the forecourt, and 16 of 42 stations stand more than 3 m off the land (7459 14.4 m): the railway's level at a station, or a raised station on arches, is the cure."
+            },
+            {
+              "date": "2026-11-12",
+              "text": "Majeric, 2026-11-12: \"Level first, arches where not\": the railway's level at a station goes to the land under its whole footprint; only where the line can't reach it does the station stand raised on stone arches, no mound. With the station's builder."
             }
           ]
         },
@@ -5507,8 +5511,21 @@
             {
               "date": "2026-11-12",
               "text": "2026-11-12, second bake: 8457 is unchanged and the station is 73 m off, so the face itself is at fault where the bank is tall (line 7.5 m over the bed). 3005 (after-bake2-2026-11-12/sheet-arch-3005.png): the sheet of water is gone, but the gravel bed now wanders to the right-hand Passage, the ground before it is spiked, a walk crosses the line on the level beside its own Passage, and a station's forecourt has arrived in the foreground."
+            },
+            {
+              "date": "2026-11-12",
+              "text": "Majeric, 2026-11-12: the face stands \"At the track's shoulder\" where the bank is under about 6 m, with a stone parapet and no turf strip. With the arch's builder."
             }
           ]
+        },
+        {
+          "id": "bug-playing-check-disagreed",
+          "title": "The playing check said False while a play session was running",
+          "status": "bug",
+          "project": "tools",
+          "requestedBy": "Claude",
+          "date": "2026-11-12",
+          "body": "2026-11-12: an agent's 'python tools/unity.py playing' answered False while a direct eval of EditorApplication.isPlaying in the same minute answered True (Majeric was playing the Planet Workshop, no play owner recorded), and a 'unity.py eval' got no answer. Seen once, not reproduced. If the check can lag a session that is just starting, a save gated on it could land mid-play."
         }
       ]
     },
@@ -6596,6 +6613,10 @@
             {
               "date": "2026-11-12",
               "text": "2026-11-12, cause 2 fixed by Majeric's choice \"Full model to 1 km\" (agent): a sky tower's storeys, bands, fins and roofs (every TowerParts and TerraceParts part) are kinds of their own in the tiles (LayoutEdges.PartKit), made from the part's plain graph without levels, so they draw at the near model out to the tiles' reach (1 km); terraces, mid-rises and every other building keep their levels, and a tower's trees, entrance and foundation keep theirs. The stand-in takes over past 990 m as before, now with the true shape for every family. Measured in edit mode, near against today's far level per tower: Saltmere 35,000 to 45,000 triangles (far level 5,800 to 9,900), Carrowmoor's round 45,400 (6,700) and its banded and stepped 10,300 to 11,500 (3,900 to 4,200), Appleforth 10,800 to 13,800 (4,900 to 6,000). The worst place, Saltmere's tower cell 6776, has 5 towers within 1 km: 173,000 triangles against 33,000 today, about 140,000 more in view (shadows draw them again). Compiles; awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-12",
+              "text": "Majeric, 2026-11-12, for terraces and mid-rises: \"Fix the snapping\" (a grid that divides each part's storey), not the full model. With the towers' builder."
             }
           ]
         },

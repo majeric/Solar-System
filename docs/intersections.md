@@ -121,6 +121,21 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
 
 ## Decided by Majeric
 
+- **Four choices, 2026-11-12** (asked with the question tool):
+  - **Stations off the land: level first, arches where not.** The railway's level at a station is set to the land
+    under the station's whole footprint, the line climbing steeper to reach it; only where the line can't reach the
+    land does the station stand raised, on stone arches from the viaduct's kit, with no mound. (16 of 42 stood more
+    than 3 m off the land; cell 7459 14.4 m up.)
+  - **The stream arch's face stands at the track's shoulder** where the bank is under about 6 m: it rises straight to
+    the track's edge with a stone parapet and no turf strip, reading as a small bridge. Taller banks keep a turf slope
+    above a taller face.
+  - **Twin portals reach up to 32 m apart** (it was 20 m): one wide stone face with two bores. The pairs further apart
+    still need their own answer (a covered way).
+  - **Terraces and mid-rises: fix the snapping** of their far level (each part snapped to a grid that divides its own
+    storey), not the full model to 1 km that the sky towers got.
+- **Every prop meets its ground by a strategy, 2026-11-12:** "all props need to be build with a strategy that connects
+  them to the ground." "Most buildings can have a foundation base that intersects with the ground." To-do
+  `props-connect-to-the-ground`; the inventory is `docs/props-ground-strategies.md`.
 - **Fixed real cells are the test places, 2026-11-12** (chosen over a made-up test body, which would cost about a
   day): while a piece is being finished, nobody changes where stations stand (`WorldCorridorsBaker.StationSpot`) or
   rebakes from before "ground edits", so the railway stays put and the same crossings are judged each time. The

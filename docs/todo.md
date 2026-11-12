@@ -3264,7 +3264,10 @@ The home planet: the wild, the towns, the space elevator.
   (b5a4c70c): the station's ground is held and ways stop short of it; the pit at 7459 is gone
   (after-bake2-2026-11-12/sheet-station-7459.png). Still wrong: the forecourt there stands on the river's bank, every
   way round the station ends in a turning head and none reaches the forecourt, and 16 of 42 stations stand more than 3
-  m off the land (7459 14.4 m): the railway's level at a station, or a raised station on arches, is the cure.
+  m off the land (7459 14.4 m): the railway's level at a station, or a raised station on arches, is the cure. Majeric,
+  2026-11-12: "Level first, arches where not": the railway's level at a station goes to the land under its whole
+  footprint; only where the line can't reach it does the station stand raised on stone arches, no mound. With the
+  station's builder.
 - **A stream arch near a station is half buried, and the water lies as a flat sheet past its banks** [bug] (Claude's
   suggestion, 2026-11-12): Seen 2026-11-12 after the rebake. Cell 8457 (workshop-crossing-8457-40-14.png): the Bank
   Face stands 15 m from the track with the ground over most of it, a dry gravel bed before it and blue showing over
@@ -3278,7 +3281,9 @@ The home planet: the wild, the towns, the space elevator.
   2026-11-12, second bake: 8457 is unchanged and the station is 73 m off, so the face itself is at fault where the
   bank is tall (line 7.5 m over the bed). 3005 (after-bake2-2026-11-12/sheet-arch-3005.png): the sheet of water is
   gone, but the gravel bed now wanders to the right-hand Passage, the ground before it is spiked, a walk crosses the
-  line on the level beside its own Passage, and a station's forecourt has arrived in the foreground.
+  line on the level beside its own Passage, and a station's forecourt has arrived in the foreground. Majeric,
+  2026-11-12: the face stands "At the track's shoulder" where the bank is under about 6 m, with a stone parapet and no
+  turf strip. With the arch's builder.
 
 ### Fair Weather
 
@@ -3431,6 +3436,11 @@ The editor tools, the test suites, the to-do window, tidying.
   deleted the lanes and ground edits, then stopped at the claims (ReservedSpots: Humble Abode has no shape to bake
   from), leaving a mix of old and new files that the game would have read. Put back from a back-up by hand. The bake
   should check it can find the body's shape before its first step writes anything.
+- **The playing check said False while a play session was running** [bug] (Claude's suggestion, 2026-11-12):
+  2026-11-12: an agent's 'python tools/unity.py playing' answered False while a direct eval of
+  EditorApplication.isPlaying in the same minute answered True (Majeric was playing the Planet Workshop, no play owner
+  recorded), and a 'unity.py eval' got no answer. Seen once, not reproduced. If the check can lag a session that is
+  just starting, a save gated on it could land mid-play.
 
 ### Performance
 
@@ -7380,7 +7390,8 @@ The home planet: the wild, the towns, the space elevator.
   35,000 to 45,000 triangles (far level 5,800 to 9,900), Carrowmoor's round 45,400 (6,700) and its banded and stepped
   10,300 to 11,500 (3,900 to 4,200), Appleforth 10,800 to 13,800 (4,900 to 6,000). The worst place, Saltmere's tower
   cell 6776, has 5 towers within 1 km: 173,000 triangles against 33,000 today, about 140,000 more in view (shadows
-  draw them again). Compiles; awaiting Majeric's look
+  draw them again). Compiles; awaiting Majeric's look Majeric, 2026-11-12, for terraces and mid-rises: "Fix the
+  snapping" (a grid that divides each part's storey), not the full model. With the towers' builder.
 - 2026-11-11: **The old settlements, ruins, their pads and jump sites are removed** (Majeric, 2026-11-11): Majeric,
   2026-11-11: "We have new jump locations.. we don't need those anymore. We don't need the old landing pads. We don't
   need the old settlements and ruins. Please remove them all." Removed: the settlement and ruin streamers with their
