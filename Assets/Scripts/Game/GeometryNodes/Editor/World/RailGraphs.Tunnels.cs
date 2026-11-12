@@ -145,27 +145,14 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Paint(b, Sweep(b, Path(b, top), Poly(b, -0.35f, -0.2f, 0.35f, -0.2f, 0.4f, 0.05f, 0.25f, 0.22f, -0.25f, 0.22f, -0.4f, 0.05f)), "Stone"), Plain).Label("Coping");
 		}
 
-		/// The turf over the box behind the wall, reaching past the step in the ground, with two rows of shrubs on it; as wide
-		/// as the wall, the rows spreading with it
+		/// The turf over the box behind the wall, reaching past the step in the ground, as wide as the wall. Bare: it carried
+		/// two rows of shrubs until Majeric had them off (2026-11-12: "Get rid of the bushes off the top of the tunnel entrance.
+		/// Just leave it bare")
 		private static GraphBuilder.NodeRef HillRoof(GraphBuilder b)
 		{
 			const float depth = 7f, middle = 0.8f + depth / 2;
 			return Join(b,
-				Part(b, "Turf", p => Spread(p, Slot(p, Paint(p, Move(p, Box(p, Vector3.one), new Vector3(0, HillTop + 0.15f, middle), new Vector3(2 * HillFlat + 1, 0.5f, depth)), Grass).Label("Turf roof"), Dappled))),
-				Part(b, "Front Shrubs", p => HillShrubs(p, 1.8f, 6, 3)),
-				Part(b, "Back Shrubs", p => HillShrubs(p, 5.5f, 5, 4)));
-		}
-
-		/// A row of shrubs across the roof, from end to end of the wall however wide it is spread, a shrub to every 2.6 m
-		private static GraphBuilder.NodeRef HillShrubs(GraphBuilder b, float z, int count, int salt)
-		{
-			GraphBuilder.NodeRef row = Spread(b, b.Node("Curve/Curve Line").Set("Start", new Vector3(-HillFlat + 1, HillTop + 0.3f, z)).Set("End", new Vector3(HillFlat - 1, HillTop + 0.3f, z)));
-			GraphBuilder.NodeRef more = b.Node("Utility/Math").Setting("Operation", "Add").From(b.Node("Utility/Math").Setting("Operation", "Divide").FromInput("Apart", "A").Set("B", 2.6f), "Value", "A")
-				.Set("B", count).Label("Shrubs for its width");
-			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").Setting("Mode", "Count").From(more, "Value", "Count").From(row, "Geometry", "Curve");
-			GraphBuilder.NodeRef shrub = Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(0, 0.45f, 0), new Vector3(1.5f, 1.1f, 1.3f)), Hedge).Label("Shrub");
-			return Slot(b, Realize(b, b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(shrub, Out(shrub), "Instance")
-				.From(Vec(b, 0f, Rand(b, 0, 360, salt), 0f).Node, "Vector", "Rotation").Label("Shrubs")), Dappled);
+				Part(b, "Turf", p => Spread(p, Slot(p, Paint(p, Move(p, Box(p, Vector3.one), new Vector3(0, HillTop + 0.15f, middle), new Vector3(2 * HillFlat + 1, 0.5f, depth)), Grass).Label("Turf roof"), Dappled))));
 		}
 
 		/// A cyan strip round the opening, the line's own light, and a real lamp over it with its fitting, so the strip's
@@ -256,16 +243,11 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Join(b, Wing(-1), Wing(1)), Plain);
 		}
 
-		/// A turf cap on the face with shrubs along it
+		/// A turf cap on the face, bare (its shrubs taken off with the hill portal's, Majeric, 2026-11-12)
 		private static GraphBuilder.NodeRef PortalPlanting(GraphBuilder b, float top)
 		{
 			GraphBuilder.NodeRef cap = Paint(b, Move(b, Box(b, Vector3.one), new Vector3(0, top + 0.25f, 0.9f), new Vector3(2 * PortalHalfWidth + 0.4f, 0.5f, 2.6f)), Grass).Label("Turf cap");
-			GraphBuilder.NodeRef row = b.Node("Curve/Curve Line").Set("Start", new Vector3(-8f, top + 0.5f, 0.9f)).Set("End", new Vector3(8f, top + 0.5f, 0.9f));
-			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").Setting("Mode", "Count").Set("Count", 6).From(row, "Curve", "Curve");
-			GraphBuilder.NodeRef shrub = Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(0, 0.45f, 0), new Vector3(1.5f, 0.9f, 1.2f)), Hedge).Label("Shrub");
-			GraphBuilder.NodeRef shrubs = Realize(b, b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(shrub, Out(shrub), "Instance")
-				.From(Vec(b, 0f, Rand(b, 0, 360, 3), 0f).Node, "Vector", "Rotation").Label("Shrubs"));
-			return Slot(b, Join(b, cap, shrubs), Dappled);
+			return Slot(b, cap, Dappled);
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
