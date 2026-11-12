@@ -155,6 +155,8 @@ public static class SolarpunkShuttleBuilder
 			// The model, turned to face forward and stood on its feet
 			GameObject model = Child(root, "Solarpunk Shuttle Model", new Vector3(0, -feet, 0));
 			model.transform.localRotation = Quaternion.Euler(0, 180, 0);
+			// (the Structure material is made at run time and can't be saved in a prefab: its slots are filled as the model wakes)
+			model.AddComponent<StructureMaterialFill>();
 			Drawn(model, "Body", bodyMesh, bodyMaterials);
 			ModelFrames stairFrames = Drawn(model, "Boarding Stair", stair[0], stairMaterials).AddComponent<ModelFrames>();
 			stairFrames.input = RampInput;
