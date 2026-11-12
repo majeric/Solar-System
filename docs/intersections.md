@@ -118,6 +118,14 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
 | X9 | A lane ending at a railway bank where a path ran up a hill into a station ramp | Snapshot 7KAH |
 | X10 | A railway's guide rail through a station ramp | Snapshot HYRM |
 
+## Decided by Majeric
+
+- **Water, 2026-11-11** ("I'm fine with all 3 recommendations", on family 1's questions):
+  - A town's water front is a **low stone edge** (about 0.8 m over the water, the walk on top), not planted terraces,
+    which would take 6 to 8 m more ground each side.
+  - A spring in a town is a **built basin and spout**, not a natural pool.
+  - A lake's outlet is a **stone sill**, which is also where the shore path crosses.
+
 ## What a solution must say
 
 For each row: when it applies (level, angle, width, setting); what is built, as one piece; its footprint; where each
