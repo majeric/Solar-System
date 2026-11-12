@@ -22,7 +22,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Face", p => Slot(p, WallWithOpening(p, Horseshoe(BoreHalfWidth, BoreSpring, 14), PortalBottom, PortalHalfWidth, MountainWallTop, 1.8f, Concrete), Plain)),
 				Part(b, "Ring", p => PortalRing(p, Horseshoe(BoreHalfWidth + 0.45f, BoreSpring, 14), PortalStone)),
 				Part(b, "Wings", p => PortalWings(p, MountainWallTop)),
-				Part(b, "Planting", p => PortalPlanting(p, MountainWallTop)),
+				Part(b, "Cap", p => PortalCap(p, MountainWallTop)),
 				Part(b, "Dressing", p => PortalDressing(p, MountainWallTop, BoreHalfWidth + 0.9f))), "Geometry");
 		}
 
@@ -61,7 +61,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Wings", p => Spread(p, HillWings(p))),
 				Part(b, "Arch", p => Spread(p, PortalRing(p, SplitHorseshoe(BoreHalfWidth + 0.45f), "Stone"))),
 				Part(b, "Coping", p => Spread(p, HillCoping(p))),
-				Part(b, "Roof Garden", HillRoof),
+				Part(b, "Roof", HillRoof),
 				Part(b, "Transit Light", HillLight),
 				Part(b, "Solid Sides", HillSolidSides),
 				Part(b, "Solid Top", HillSolidTop)), "Geometry");
@@ -145,14 +145,15 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Paint(b, Sweep(b, Path(b, top), Poly(b, -0.35f, -0.2f, 0.35f, -0.2f, 0.4f, 0.05f, 0.25f, 0.22f, -0.25f, 0.22f, -0.4f, 0.05f)), "Stone"), Plain).Label("Coping");
 		}
 
-		/// The turf over the box behind the wall, reaching past the step in the ground, as wide as the wall. Bare: it carried
-		/// two rows of shrubs until Majeric had them off (2026-11-12: "Get rid of the bushes off the top of the tunnel entrance.
-		/// Just leave it bare")
+		/// The roof over the box behind the wall, reaching past the step in the ground, as wide as the wall: bare stone, the
+		/// wall's own. It was turf with two rows of shrubs until Majeric had both off (2026-11-12: "Get rid of the bushes off
+		/// the top of the tunnel entrance. Just leave it bare", and of the turf left behind, "That's not a bare tunnel top. That
+		/// has grass on it")
 		private static GraphBuilder.NodeRef HillRoof(GraphBuilder b)
 		{
 			const float depth = 7f, middle = 0.8f + depth / 2;
 			return Join(b,
-				Part(b, "Turf", p => Spread(p, Slot(p, Paint(p, Move(p, Box(p, Vector3.one), new Vector3(0, HillTop + 0.15f, middle), new Vector3(2 * HillFlat + 1, 0.5f, depth)), Grass).Label("Turf roof"), Dappled))));
+				Part(b, "Slab", p => Spread(p, Slot(p, Paint(p, Move(p, Box(p, Vector3.one), new Vector3(0, HillTop + 0.15f, middle), new Vector3(2 * HillFlat + 1, 0.5f, depth)), "Stone").Label("Stone roof"), Plain))));
 		}
 
 		/// A cyan strip round the opening, the line's own light, and a real lamp over it with its fitting, so the strip's
@@ -203,7 +204,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Face", p => Slot(p, WallWithOpening(p, opening, -3f, PortalHalfWidth, ShoreWallTop, 1.8f, Concrete), Plain)),
 				Part(b, "Ring", p => PortalRing(p, ring, Concrete)),
 				Part(b, "Wings", p => PortalWings(p, ShoreWallTop)),
-				Part(b, "Planting", p => PortalPlanting(p, ShoreWallTop)),
+				Part(b, "Cap", p => PortalCap(p, ShoreWallTop)),
 				Part(b, "Dressing", p => PortalDressing(p, ShoreWallTop, TubeRadius + 0.9f)),
 				Part(b, "Cyan Ring", p => Slot(p, Paint(p, Sweep(p, Path(p, Arc(0, TubeCentre, TubeRadius + 0.2f, 268, -88, 28).Select(q => new Vector3(q.x, q.y, -0.38f))),
 					Rect(p, -0.06f, 0.06f, -0.06f, 0.06f)), Accent), CyanSlot).Label("Cyan light ring"))), "Geometry");
@@ -243,11 +244,11 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Join(b, Wing(-1), Wing(1)), Plain);
 		}
 
-		/// A turf cap on the face, bare (its shrubs taken off with the hill portal's, Majeric, 2026-11-12)
-		private static GraphBuilder.NodeRef PortalPlanting(GraphBuilder b, float top)
+		/// A stone cap on the face, bare (it was turf with shrubs along it until Majeric had them off, 2026-11-12)
+		private static GraphBuilder.NodeRef PortalCap(GraphBuilder b, float top)
 		{
-			GraphBuilder.NodeRef cap = Paint(b, Move(b, Box(b, Vector3.one), new Vector3(0, top + 0.25f, 0.9f), new Vector3(2 * PortalHalfWidth + 0.4f, 0.5f, 2.6f)), Grass).Label("Turf cap");
-			return Slot(b, cap, Dappled);
+			GraphBuilder.NodeRef cap = Paint(b, Move(b, Box(b, Vector3.one), new Vector3(0, top + 0.25f, 0.9f), new Vector3(2 * PortalHalfWidth + 0.4f, 0.5f, 2.6f)), PortalStone).Label("Stone cap");
+			return Slot(b, cap, Plain);
 		}
 
 		// ------------------------------------------------------------------------------------------------------------

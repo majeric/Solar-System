@@ -1,6 +1,1411 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8102925762229433943
+--- !u!114 &-8057391394442076748
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Coping
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 106.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2300, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 670, y: 22}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -15.4564,3.95,-1.9838; -7.5,8.05,0; 7.5,8.05,0; 15.4564,3.95,-1.9838
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 670, y: 334}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.35,-0.2,0; 0.35,-0.2,0; 0.4,0.05,0; 0.25,0.22,0; -0.25,0.22,0; -0.4,0.05,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Curve/Curve to Mesh
+    position: {x: 960, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Color
+    position: {x: 1250, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Mesh/Set Material
+    position: {x: 1630, y: 12}
+    label: Coping
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 290, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 670, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 960, y: 156}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 469}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Input/Position
+    position: {x: 0, y: 491}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 670, y: 446}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Utility/Clamp
+    position: {x: 960, y: 334}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Math
+    position: {x: 1250, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 1630, y: 144}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Geometry/Set Position
+    position: {x: 1920, y: 1}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 5
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 5
+    toPort: Profile Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 6
+    toPort: Color
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 8
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: A
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: A
+  - fromNode: 12
+    fromPort: Position
+    toNode: 11
+    toPort: Vector
+  - fromNode: 11
+    fromPort: X
+    toNode: 13
+    toPort: A
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: Value
+  - fromNode: 14
+    fromPort: Result
+    toNode: 15
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 15
+    toPort: B
+  - fromNode: 15
+    fromPort: Value
+    toNode: 16
+    toPort: X
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 17
+    toPort: Offset
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The province's stone, for the wall, its wings, the arch and the coping
+      (PathStyle.Stone)
+    bodyInterface: {fileID: 0}
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 18
+  notes: 
+  formatVersion: 1
+--- !u!114 &-8029759051590245355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Slab
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 106.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2480, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 670, y: 34}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1050, y: 1}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 8.15
+      z: 4.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 16
+      y: 0.5
+      z: 7
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 1430, y: 0}
+    label: Stone roof
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1810, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 290, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 670, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 1050, y: 156}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 357}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Input/Position
+    position: {x: 0, y: 379}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 670, y: 334}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Utility/Clamp
+    position: {x: 1050, y: 334}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Utility/Math
+    position: {x: 1430, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Utility/Combine XYZ
+    position: {x: 1810, y: 144}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Geometry/Set Position
+    position: {x: 2100, y: 1}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 5
+    toPort: Color
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 7
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 8
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: A
+  - fromNode: 11
+    fromPort: Position
+    toNode: 10
+    toPort: Vector
+  - fromNode: 10
+    fromPort: X
+    toNode: 12
+    toPort: A
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: Value
+  - fromNode: 13
+    fromPort: Result
+    toNode: 14
+    toPort: A
+  - fromNode: 9
+    fromPort: Value
+    toNode: 14
+    toPort: B
+  - fromNode: 14
+    fromPort: Value
+    toNode: 15
+    toPort: X
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Vector
+    toNode: 16
+    toPort: Offset
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The province's stone, for the wall, its wings, the arch and the coping
+      (PathStyle.Stone)
+    bodyInterface: {fileID: 0}
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1
+--- !u!114 &-6924570163868290816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Solid Top
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 90}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 23}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Lintel
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -2318644580766882227}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 134}
+    label: Roof
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -6533438106686543661}
+    debugView: 0
+  - id: 5
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 3
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 4
+    toPort: Apart
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 6
+  notes: 
+  formatVersion: 1
+--- !u!114 &-6606693955750009860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Left Pier
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 176}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3060, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 1250, y: 33}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1630, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -5.45
+      y: 2.5
+      z: 1.8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 4.1000004
+      y: 11
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 290, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 670, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 960, y: 131}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 332}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Input/Position
+    position: {x: 0, y: 354}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 670, y: 309}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Clamp
+    position: {x: 960, y: 309}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 1250, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Combine XYZ
+    position: {x: 1630, y: 154}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Geometry/Set Position
+    position: {x: 2010, y: 0}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Box Collider
+    position: {x: 2390, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Pier
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Geometry/Delete Geometry
+    position: {x: 2770, y: 10}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 9
+    fromPort: Position
+    toNode: 8
+    toPort: Vector
+  - fromNode: 8
+    fromPort: X
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: Value
+  - fromNode: 11
+    fromPort: Result
+    toNode: 12
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Offset
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1
+--- !u!114 &-6533438106686543661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Roof
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 176}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3060, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 1250, y: 33}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1630, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 8.15
+      z: 4.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 16
+      y: 0.5
+      z: 7
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 290, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 670, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 960, y: 131}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 332}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Input/Position
+    position: {x: 0, y: 354}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 670, y: 309}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Clamp
+    position: {x: 960, y: 309}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 1250, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Combine XYZ
+    position: {x: 1630, y: 154}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Geometry/Set Position
+    position: {x: 2010, y: 0}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Box Collider
+    position: {x: 2390, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Roof
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Geometry/Delete Geometry
+    position: {x: 2770, y: 10}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 9
+    fromPort: Position
+    toNode: 8
+    toPort: Vector
+  - fromNode: 8
+    fromPort: X
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: Value
+  - fromNode: 11
+    fromPort: Result
+    toNode: 12
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Offset
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1
+--- !u!114 &-5816445559251059704
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -363,7 +1768,1487 @@ MonoBehaviour:
   nextId: 19
   notes: 
   formatVersion: 1
---- !u!114 &-6136293567214630583
+--- !u!114 &-2318644580766882227
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Lintel
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 176}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3060, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 1250, y: 33}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1630, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 6.65
+      z: 1.8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 6.7999997
+      y: 2.6999998
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 290, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 670, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 960, y: 131}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 332}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Input/Position
+    position: {x: 0, y: 354}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 670, y: 309}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Clamp
+    position: {x: 960, y: 309}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 1250, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Combine XYZ
+    position: {x: 1630, y: 154}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Geometry/Set Position
+    position: {x: 2010, y: 0}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Box Collider
+    position: {x: 2390, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Lintel
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Geometry/Delete Geometry
+    position: {x: 2770, y: 10}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 9
+    fromPort: Position
+    toNode: 8
+    toPort: Vector
+  - fromNode: 8
+    fromPort: X
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: Value
+  - fromNode: 11
+    fromPort: Result
+    toNode: 12
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Offset
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1
+--- !u!114 &-1477129065857243451
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Transit Light
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 201}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2770, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 670, y: 22}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -4.25,-0.05,-0.06; -4.25,1.9,-0.06; -4.1434,2.8457,-0.06; -3.8291,3.744,-0.06;
+        -3.3228,4.5498,-0.06; -2.6498,5.2228,-0.06; -1.844,5.7291,-0.06; -0.9457,6.0434,-0.06;
+        -0.001,6.15,-0.06; 0.001,6.15,-0.06; 0.9457,6.0434,-0.06; 1.844,5.7291,-0.06;
+        2.6498,5.2228,-0.06; 3.3228,4.5498,-0.06; 3.8291,3.744,-0.06; 4.1434,2.8457,-0.06;
+        4.25,1.9,-0.06; 4.25,-0.05,-0.06
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 670, y: 334}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.07,-0.07,0; 0.07,-0.07,0; 0.07,0.07,0; -0.07,0.07,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Curve/Curve to Mesh
+    position: {x: 1050, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Mesh/Set Color
+    position: {x: 1430, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.3
+      y: 0.8
+      z: 0.9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Set Material
+    position: {x: 1810, y: 12}
+    label: Cyan strip
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 290, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 670, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 1050, y: 156}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 469}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Input/Position
+    position: {x: 0, y: 491}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 670, y: 446}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Utility/Clamp
+    position: {x: 1050, y: 334}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Math
+    position: {x: 1430, y: 156}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 1810, y: 144}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Geometry/Set Position
+    position: {x: 2100, y: 1}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 18
+    type: Mesh/Cube
+    position: {x: 670, y: 624}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.2
+      y: 0.16
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Geometry/Transform
+    position: {x: 1050, y: 466}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 6.7
+      z: -0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 20
+    type: Mesh/Set Color
+    position: {x: 1430, y: 334}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 21
+    type: Mesh/Set Material
+    position: {x: 1810, y: 276}
+    label: Lamp fitting
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 22
+    type: Geometry/Point Light
+    position: {x: 2100, y: 155}
+    label: Portal lamp
+    settings: []
+    defaults:
+    - port: Position
+      kind: 3
+      x: 0
+      y: 6.5
+      z: -1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Color
+      kind: 4
+      x: 0.8
+      y: 0.92
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Range
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Intensity
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 23
+    type: Geometry/Join Geometry
+    position: {x: 2480, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 5
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 5
+    toPort: Profile Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 8
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: A
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: A
+  - fromNode: 12
+    fromPort: Position
+    toNode: 11
+    toPort: Vector
+  - fromNode: 11
+    fromPort: X
+    toNode: 13
+    toPort: A
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: Value
+  - fromNode: 14
+    fromPort: Result
+    toNode: 15
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 15
+    toPort: B
+  - fromNode: 15
+    fromPort: Value
+    toNode: 16
+    toPort: X
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 17
+    toPort: Offset
+  - fromNode: 18
+    fromPort: Mesh
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 1
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 2
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 24
+  notes: 
+  formatVersion: 1
+--- !u!114 &-342876843847653571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Left Wing
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 176}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3060, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 1250, y: 33}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1630, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -11.478212
+      y: 1.4749999
+      z: 0.8081202
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 8.2
+      y: 8.95
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: -14
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 290, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 670, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 960, y: 131}
+    label: How far each side moves
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Separate XYZ
+    position: {x: 290, y: 332}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Input/Position
+    position: {x: 0, y: 354}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 670, y: 309}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 10000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Clamp
+    position: {x: 960, y: 309}
+    label: Its side
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 1250, y: 131}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Combine XYZ
+    position: {x: 1630, y: 154}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Geometry/Set Position
+    position: {x: 2010, y: 0}
+    label: Spread for the tracks apart
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Box Collider
+    position: {x: 2390, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Wing
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Geometry/Delete Geometry
+    position: {x: 2770, y: 10}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 9
+    fromPort: Position
+    toNode: 8
+    toPort: Vector
+  - fromNode: 8
+    fromPort: X
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: Value
+  - fromNode: 11
+    fromPort: Result
+    toNode: 12
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Offset
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Rail Hill Portal
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 608.7059}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1250, y: 88}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 54}
+    label: Headwall
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 7852985096420220253}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 210}
+    label: Twin Pier
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 955993661885924685}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 388}
+    label: Wings
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 1182127144811484964}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 544}
+    label: Arch
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 4089668593551849180}
+    debugView: 0
+  - id: 7
+    type: Group/Node Group
+    position: {x: 290, y: 700}
+    label: Coping
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -8057391394442076748}
+    debugView: 0
+  - id: 8
+    type: Group/Node Group
+    position: {x: 290, y: 856}
+    label: Roof
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 8193370626746239319}
+    debugView: 0
+  - id: 9
+    type: Group/Node Group
+    position: {x: 290, y: 1012}
+    label: Transit Light
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -1477129065857243451}
+    debugView: 0
+  - id: 10
+    type: Group/Node Group
+    position: {x: 290, y: 1146}
+    label: Solid Sides
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 7270500825137491653}
+    debugView: 0
+  - id: 11
+    type: Group/Node Group
+    position: {x: 290, y: 1302}
+    label: Solid Top
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -6924570163868290816}
+    debugView: 0
+  - id: 12
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 264}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 66}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 3
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 3
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 4
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 4
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Twin
+    toNode: 4
+    toPort: Twin
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 5
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 5
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 6
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 6
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 7
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 7
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 8
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 8
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 9
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 10
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Twin
+    toNode: 10
+    toPort: Twin
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 11
+    toPort: Apart
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 5
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 6
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 7
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 8
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry 1
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry 1
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry 2
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  - name: Twin
+    kind: 2
+    defaultValue:
+      port: Twin
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: An opening for each track with a pier between (Portal, Twin), rather
+      than one wide opening (Portal, Double)
+    bodyInterface: {fileID: 0}
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The province's stone, for the wall, its wings, the arch and the coping
+      (PathStyle.Stone)
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 15
+  notes: 
+  formatVersion: 1
+--- !u!114 &955993661885924685
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -807,324 +3692,7 @@ MonoBehaviour:
   nextId: 23
   notes: 
   formatVersion: 1
---- !u!114 &-6105165783717899011
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Right Pier
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 176}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 3060, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 1250, y: 33}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 1630, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 5.45
-      y: 2.5
-      z: 1.8
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 4.1000004
-      y: 11
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Utility/Math
-    position: {x: 290, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Math
-    position: {x: 670, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 960, y: 131}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 332}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 9
-    type: Input/Position
-    position: {x: 0, y: 354}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Utility/Math
-    position: {x: 670, y: 309}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Clamp
-    position: {x: 960, y: 309}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Utility/Math
-    position: {x: 1250, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Utility/Combine XYZ
-    position: {x: 1630, y: 154}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Geometry/Set Position
-    position: {x: 2010, y: 0}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 15
-    type: Geometry/Box Collider
-    position: {x: 2390, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Pier
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Geometry/Delete Geometry
-    position: {x: 2770, y: 10}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: A
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
-    toPort: A
-  - fromNode: 6
-    fromPort: Value
-    toNode: 7
-    toPort: A
-  - fromNode: 9
-    fromPort: Position
-    toNode: 8
-    toPort: Vector
-  - fromNode: 8
-    fromPort: X
-    toNode: 10
-    toPort: A
-  - fromNode: 10
-    fromPort: Value
-    toNode: 11
-    toPort: Value
-  - fromNode: 11
-    fromPort: Result
-    toNode: 12
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 12
-    toPort: B
-  - fromNode: 12
-    fromPort: Value
-    toNode: 13
-    toPort: X
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Vector
-    toNode: 14
-    toPort: Offset
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &-5839412667384621016
+--- !u!114 &1182127144811484964
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1735,523 +4303,7 @@ MonoBehaviour:
   nextId: 31
   notes: 
   formatVersion: 1
---- !u!114 &-4254423964557242677
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Left Wing
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 176}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 3060, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 1250, y: 33}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 1630, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -11.478212
-      y: 1.4749999
-      z: 0.8081202
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 8.2
-      y: 8.95
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: -14
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Utility/Math
-    position: {x: 290, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Math
-    position: {x: 670, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 960, y: 131}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 332}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 9
-    type: Input/Position
-    position: {x: 0, y: 354}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Utility/Math
-    position: {x: 670, y: 309}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Clamp
-    position: {x: 960, y: 309}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Utility/Math
-    position: {x: 1250, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Utility/Combine XYZ
-    position: {x: 1630, y: 154}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Geometry/Set Position
-    position: {x: 2010, y: 0}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 15
-    type: Geometry/Box Collider
-    position: {x: 2390, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Wing
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Geometry/Delete Geometry
-    position: {x: 2770, y: 10}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: A
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
-    toPort: A
-  - fromNode: 6
-    fromPort: Value
-    toNode: 7
-    toPort: A
-  - fromNode: 9
-    fromPort: Position
-    toNode: 8
-    toPort: Vector
-  - fromNode: 8
-    fromPort: X
-    toNode: 10
-    toPort: A
-  - fromNode: 10
-    fromPort: Value
-    toNode: 11
-    toPort: Value
-  - fromNode: 11
-    fromPort: Result
-    toNode: 12
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 12
-    toPort: B
-  - fromNode: 12
-    fromPort: Value
-    toNode: 13
-    toPort: X
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Vector
-    toNode: 14
-    toPort: Offset
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &-3436241971536906044
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Solid Sides
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 360.33334}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 870, y: 55}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 32}
-    label: Left Pier
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 2363034664424819947}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 166}
-    label: Right Pier
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -6105165783717899011}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 290, y: 300}
-    label: Left Wing
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -4254423964557242677}
-    debugView: 0
-  - id: 6
-    type: Group/Node Group
-    position: {x: 290, y: 434}
-    label: Right Wing
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 6438433598708550876}
-    debugView: 0
-  - id: 7
-    type: Group/Node Group
-    position: {x: 290, y: 568}
-    label: Middle Pier
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -8102925762229433943}
-    debugView: 0
-  - id: 8
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 3
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 4
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 6
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 7
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Twin
-    toNode: 7
-    toPort: Twin
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 4
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 8
-    toPort: Geometry 5
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  - name: Twin
-    kind: 2
-    defaultValue:
-      port: Twin
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: An opening for each track with a pier between (Portal, Twin), rather
-      than one wide opening (Portal, Double)
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 9
-  notes: 
-  formatVersion: 1
---- !u!114 &-2466853267429378163
+--- !u!114 &4089668593551849180
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2588,7 +4640,7 @@ MonoBehaviour:
   nextId: 18
   notes: 
   formatVersion: 1
---- !u!114 &-1655562768102730132
+--- !u!114 &5197155595318405372
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2598,7 +4650,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Roof
+  m_Name: Right Pier
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -2638,1589 +4690,7 @@ MonoBehaviour:
     defaults:
     - port: Translation
       kind: 3
-      x: 0
-      y: 8.15
-      z: 4.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 16
-      y: 0.5
-      z: 7
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Utility/Math
-    position: {x: 290, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Math
-    position: {x: 670, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 960, y: 131}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 332}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 9
-    type: Input/Position
-    position: {x: 0, y: 354}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Utility/Math
-    position: {x: 670, y: 309}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Clamp
-    position: {x: 960, y: 309}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Utility/Math
-    position: {x: 1250, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Utility/Combine XYZ
-    position: {x: 1630, y: 154}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Geometry/Set Position
-    position: {x: 2010, y: 0}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 15
-    type: Geometry/Box Collider
-    position: {x: 2390, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Roof
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Geometry/Delete Geometry
-    position: {x: 2770, y: 10}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: A
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
-    toPort: A
-  - fromNode: 6
-    fromPort: Value
-    toNode: 7
-    toPort: A
-  - fromNode: 9
-    fromPort: Position
-    toNode: 8
-    toPort: Vector
-  - fromNode: 8
-    fromPort: X
-    toNode: 10
-    toPort: A
-  - fromNode: 10
-    fromPort: Value
-    toNode: 11
-    toPort: Value
-  - fromNode: 11
-    fromPort: Result
-    toNode: 12
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 12
-    toPort: B
-  - fromNode: 12
-    fromPort: Value
-    toNode: 13
-    toPort: X
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Vector
-    toNode: 14
-    toPort: Offset
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Rail Hill Portal
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 587}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1250, y: 88}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 54}
-    label: Headwall
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 5556054888778899923}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 210}
-    label: Twin Pier
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -6136293567214630583}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 290, y: 388}
-    label: Wings
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -5839412667384621016}
-    debugView: 0
-  - id: 6
-    type: Group/Node Group
-    position: {x: 290, y: 544}
-    label: Arch
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -2466853267429378163}
-    debugView: 0
-  - id: 7
-    type: Group/Node Group
-    position: {x: 290, y: 700}
-    label: Coping
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 3758155953814365100}
-    debugView: 0
-  - id: 8
-    type: Group/Node Group
-    position: {x: 290, y: 856}
-    label: Roof Garden
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 7595735506393851175}
-    debugView: 0
-  - id: 9
-    type: Group/Node Group
-    position: {x: 290, y: 990}
-    label: Transit Light
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 1869636763199627713}
-    debugView: 0
-  - id: 10
-    type: Group/Node Group
-    position: {x: 290, y: 1124}
-    label: Solid Sides
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -3436241971536906044}
-    debugView: 0
-  - id: 11
-    type: Group/Node Group
-    position: {x: 290, y: 1280}
-    label: Solid Top
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 879186103140494221}
-    debugView: 0
-  - id: 12
-    type: Geometry/Join Geometry
-    position: {x: 670, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Geometry/Join Geometry
-    position: {x: 670, y: 264}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Geometry/Join Geometry
-    position: {x: 960, y: 66}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Stone
-    toNode: 3
-    toPort: Stone
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 3
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Stone
-    toNode: 4
-    toPort: Stone
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 4
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Twin
-    toNode: 4
-    toPort: Twin
-  - fromNode: 1
-    fromPort: Stone
-    toNode: 5
-    toPort: Stone
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Stone
-    toNode: 6
-    toPort: Stone
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 6
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Stone
-    toNode: 7
-    toPort: Stone
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 7
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 8
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 9
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 10
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Twin
-    toNode: 10
-    toPort: Twin
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 11
-    toPort: Apart
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 4
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 5
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 6
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 7
-  - fromNode: 10
-    fromPort: Geometry
-    toNode: 12
-    toPort: Geometry 8
-  - fromNode: 11
-    fromPort: Geometry
-    toNode: 13
-    toPort: Geometry 1
-  - fromNode: 12
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry 1
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry 2
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 20
-    hasRange: 1
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  - name: Twin
-    kind: 2
-    defaultValue:
-      port: Twin
-      kind: 2
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: An opening for each track with a pier between (Portal, Twin), rather
-      than one wide opening (Portal, Double)
-    bodyInterface: {fileID: 0}
-  - name: Stone
-    kind: 4
-    defaultValue:
-      port: Stone
-      kind: 4
-      x: 0.66
-      y: 0.6
-      z: 0.5
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The province's stone, for the wall, its wings, the arch and the coping
-      (PathStyle.Stone)
-    bodyInterface: {fileID: 0}
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 100
-    hasRange: 1
-    live: 0
-    tooltip: Makes a different one
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 15
-  notes: 
-  formatVersion: 1
---- !u!114 &879186103140494221
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Solid Top
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 90}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 870, y: 23}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 0}
-    label: Lintel
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 6112811018918246102}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 134}
-    label: Roof
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: -1655562768102730132}
-    debugView: 0
-  - id: 5
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 1}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 3
-    toPort: Apart
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 4
-    toPort: Apart
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 6
-  notes: 
-  formatVersion: 1
---- !u!114 &1659677465538956330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Turf
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 201}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2480, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 670, y: 34}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 1050, y: 1}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 8.15
-      z: 4.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 16
-      y: 0.5
-      z: 7
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Mesh/Set Color
-    position: {x: 1430, y: 0}
-    label: Turf roof
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.46
-      y: 0.64
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Material
-    position: {x: 1810, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 290, y: 156}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Math
-    position: {x: 670, y: 156}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Utility/Math
-    position: {x: 1050, y: 156}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 357}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 11
-    type: Input/Position
-    position: {x: 0, y: 379}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 12
-    type: Utility/Math
-    position: {x: 670, y: 334}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Utility/Clamp
-    position: {x: 1050, y: 334}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Utility/Math
-    position: {x: 1430, y: 156}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 15
-    type: Utility/Combine XYZ
-    position: {x: 1810, y: 144}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 16
-    type: Geometry/Set Position
-    position: {x: 2100, y: 1}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 7
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 8
-    toPort: A
-  - fromNode: 8
-    fromPort: Value
-    toNode: 9
-    toPort: A
-  - fromNode: 11
-    fromPort: Position
-    toNode: 10
-    toPort: Vector
-  - fromNode: 10
-    fromPort: X
-    toNode: 12
-    toPort: A
-  - fromNode: 12
-    fromPort: Value
-    toNode: 13
-    toPort: Value
-  - fromNode: 13
-    fromPort: Result
-    toNode: 14
-    toPort: A
-  - fromNode: 9
-    fromPort: Value
-    toNode: 14
-    toPort: B
-  - fromNode: 14
-    fromPort: Value
-    toNode: 15
-    toPort: X
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Vector
-    toNode: 16
-    toPort: Offset
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &1869636763199627713
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Transit Light
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 201}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2770, y: 34}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Curve/Curve From Points
-    position: {x: 670, y: 22}
-    label: 
-    settings: []
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -4.25,-0.05,-0.06; -4.25,1.9,-0.06; -4.1434,2.8457,-0.06; -3.8291,3.744,-0.06;
-        -3.3228,4.5498,-0.06; -2.6498,5.2228,-0.06; -1.844,5.7291,-0.06; -0.9457,6.0434,-0.06;
-        -0.001,6.15,-0.06; 0.001,6.15,-0.06; 0.9457,6.0434,-0.06; 1.844,5.7291,-0.06;
-        2.6498,5.2228,-0.06; 3.3228,4.5498,-0.06; 3.8291,3.744,-0.06; 4.1434,2.8457,-0.06;
-        4.25,1.9,-0.06; 4.25,-0.05,-0.06
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Curve/Curve From Points
-    position: {x: 670, y: 334}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -0.07,-0.07,0; 0.07,-0.07,0; 0.07,0.07,0; -0.07,0.07,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Curve/Curve to Mesh
-    position: {x: 1050, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Fill Caps
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Color
-    position: {x: 1430, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.3
-      y: 0.8
-      z: 0.9
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Mesh/Set Material
-    position: {x: 1810, y: 12}
-    label: Cyan strip
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Math
-    position: {x: 290, y: 156}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Utility/Math
-    position: {x: 670, y: 156}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 10
-    type: Utility/Math
-    position: {x: 1050, y: 156}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 469}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 12
-    type: Input/Position
-    position: {x: 0, y: 491}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Utility/Math
-    position: {x: 670, y: 446}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Utility/Clamp
-    position: {x: 1050, y: 334}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 15
-    type: Utility/Math
-    position: {x: 1430, y: 156}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 16
-    type: Utility/Combine XYZ
-    position: {x: 1810, y: 144}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 17
-    type: Geometry/Set Position
-    position: {x: 2100, y: 1}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 18
-    type: Mesh/Cube
-    position: {x: 670, y: 624}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1.2
-      y: 0.16
-      z: 0.5
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 19
-    type: Geometry/Transform
-    position: {x: 1050, y: 466}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 6.7
-      z: -0.3
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 20
-    type: Mesh/Set Color
-    position: {x: 1430, y: 334}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.97
-      y: 0.97
-      z: 0.96
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 21
-    type: Mesh/Set Material
-    position: {x: 1810, y: 276}
-    label: Lamp fitting
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 22
-    type: Geometry/Point Light
-    position: {x: 2100, y: 155}
-    label: Portal lamp
-    settings: []
-    defaults:
-    - port: Position
-      kind: 3
-      x: 0
-      y: 6.5
-      z: -1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Color
-      kind: 4
-      x: 0.8
-      y: 0.92
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Range
-      kind: 0
-      x: 20
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Intensity
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 23
-    type: Geometry/Join Geometry
-    position: {x: 2480, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Curve
-    toNode: 5
-    toPort: Curve
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 5
-    toPort: Profile Curve
-  - fromNode: 5
-    fromPort: Mesh
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 8
-    toPort: A
-  - fromNode: 8
-    fromPort: Value
-    toNode: 9
-    toPort: A
-  - fromNode: 9
-    fromPort: Value
-    toNode: 10
-    toPort: A
-  - fromNode: 12
-    fromPort: Position
-    toNode: 11
-    toPort: Vector
-  - fromNode: 11
-    fromPort: X
-    toNode: 13
-    toPort: A
-  - fromNode: 13
-    fromPort: Value
-    toNode: 14
-    toPort: Value
-  - fromNode: 14
-    fromPort: Result
-    toNode: 15
-    toPort: A
-  - fromNode: 10
-    fromPort: Value
-    toNode: 15
-    toPort: B
-  - fromNode: 15
-    fromPort: Value
-    toNode: 16
-    toPort: X
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 17
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Vector
-    toNode: 17
-    toPort: Offset
-  - fromNode: 18
-    fromPort: Mesh
-    toNode: 19
-    toPort: Geometry
-  - fromNode: 19
-    fromPort: Geometry
-    toNode: 20
-    toPort: Geometry
-  - fromNode: 20
-    fromPort: Geometry
-    toNode: 21
-    toPort: Geometry
-  - fromNode: 21
-    fromPort: Geometry
-    toNode: 22
-    toPort: Geometry
-  - fromNode: 17
-    fromPort: Geometry
-    toNode: 23
-    toPort: Geometry 1
-  - fromNode: 22
-    fromPort: Geometry
-    toNode: 23
-    toPort: Geometry 2
-  - fromNode: 23
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 24
-  notes: 
-  formatVersion: 1
---- !u!114 &2363034664424819947
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Left Pier
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 176}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 3060, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 1250, y: 33}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 1630, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: -5.45
+      x: 5.45
       y: 2.5
       z: 1.8
       w: 1
@@ -4487,7 +4957,7 @@ MonoBehaviour:
   nextId: 17
   notes: 
   formatVersion: 1
---- !u!114 &3758155953814365100
+--- !u!114 &5913448904673026317
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4497,95 +4967,72 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Coping
+  m_Name: Right Wing
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 106.5}
+    position: {x: 0, y: 176}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 2300, y: 34}
+    position: {x: 3060, y: 33}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
-    type: Curve/Curve From Points
-    position: {x: 670, y: 22}
+    type: Mesh/Cube
+    position: {x: 1250, y: 33}
     label: 
     settings: []
     defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
       w: 1
-      s: -15.4564,3.95,-1.9838; -7.5,8.05,0; 7.5,8.05,0; 15.4564,3.95,-1.9838
+      s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 4
-    type: Curve/Curve From Points
-    position: {x: 670, y: 334}
+    type: Geometry/Transform
+    position: {x: 1630, y: 0}
     label: 
-    settings:
-    - name: Cyclic
-      value: true
+    settings: []
     defaults:
-    - port: Points
-      kind: 5
+    - port: Translation
+      kind: 3
+      x: 11.478212
+      y: 1.4749999
+      z: 0.8081202
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 8.2
+      y: 8.95
+      z: 3.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
       x: 0
-      y: 0
+      y: 14
       z: 0
       w: 1
-      s: -0.35,-0.2,0; 0.35,-0.2,0; 0.4,0.05,0; 0.25,0.22,0; -0.25,0.22,0; -0.4,0.05,0
+      s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 5
-    type: Curve/Curve to Mesh
-    position: {x: 960, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Fill Caps
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Mesh/Set Color
-    position: {x: 1250, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 7
-    type: Mesh/Set Material
-    position: {x: 1630, y: 12}
-    label: Coping
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
     type: Utility/Math
-    position: {x: 290, y: 156}
+    position: {x: 290, y: 131}
     label: 
     settings:
     - name: Operation
@@ -4600,9 +5047,9 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 9
+  - id: 6
     type: Utility/Math
-    position: {x: 670, y: 156}
+    position: {x: 670, y: 131}
     label: 
     settings:
     - name: Operation
@@ -4617,9 +5064,9 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 10
+  - id: 7
     type: Utility/Math
-    position: {x: 960, y: 156}
+    position: {x: 960, y: 131}
     label: How far each side moves
     settings:
     - name: Operation
@@ -4634,23 +5081,23 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 11
+  - id: 8
     type: Utility/Separate XYZ
-    position: {x: 290, y: 469}
+    position: {x: 290, y: 332}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  - id: 12
+  - id: 9
     type: Input/Position
-    position: {x: 0, y: 491}
+    position: {x: 0, y: 354}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  - id: 13
+  - id: 10
     type: Utility/Math
-    position: {x: 670, y: 446}
+    position: {x: 670, y: 309}
     label: 
     settings:
     - name: Operation
@@ -4665,9 +5112,9 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 14
+  - id: 11
     type: Utility/Clamp
-    position: {x: 960, y: 334}
+    position: {x: 960, y: 309}
     label: Its side
     settings: []
     defaults:
@@ -4688,117 +5135,123 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 15
+  - id: 12
     type: Utility/Math
-    position: {x: 1250, y: 156}
+    position: {x: 1250, y: 131}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
     debugView: 0
-  - id: 16
+  - id: 13
     type: Utility/Combine XYZ
-    position: {x: 1630, y: 144}
+    position: {x: 1630, y: 154}
     label: 
     settings: []
     defaults: []
     debugView: 0
-  - id: 17
+  - id: 14
     type: Geometry/Set Position
-    position: {x: 1920, y: 1}
+    position: {x: 2010, y: 0}
     label: Spread for the tracks apart
     settings: []
     defaults: []
     debugView: 0
+  - id: 15
+    type: Geometry/Box Collider
+    position: {x: 2390, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Portal Wing
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Geometry/Delete Geometry
+    position: {x: 2770, y: 10}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
   links:
   - fromNode: 3
-    fromPort: Curve
-    toNode: 5
-    toPort: Curve
-  - fromNode: 4
-    fromPort: Curve
-    toNode: 5
-    toPort: Profile Curve
-  - fromNode: 5
     fromPort: Mesh
-    toNode: 6
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Stone
-    toNode: 6
-    toPort: Color
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
+    toNode: 4
     toPort: Geometry
   - fromNode: 1
     fromPort: Apart
-    toNode: 8
+    toNode: 5
     toPort: A
-  - fromNode: 8
+  - fromNode: 5
     fromPort: Value
-    toNode: 9
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
     toPort: A
   - fromNode: 9
-    fromPort: Value
-    toNode: 10
-    toPort: A
-  - fromNode: 12
     fromPort: Position
-    toNode: 11
+    toNode: 8
     toPort: Vector
-  - fromNode: 11
+  - fromNode: 8
     fromPort: X
-    toNode: 13
-    toPort: A
-  - fromNode: 13
-    fromPort: Value
-    toNode: 14
-    toPort: Value
-  - fromNode: 14
-    fromPort: Result
-    toNode: 15
+    toNode: 10
     toPort: A
   - fromNode: 10
     fromPort: Value
-    toNode: 15
-    toPort: B
-  - fromNode: 15
-    fromPort: Value
-    toNode: 16
-    toPort: X
+    toNode: 11
+    toPort: Value
+  - fromNode: 11
+    fromPort: Result
+    toNode: 12
+    toPort: A
   - fromNode: 7
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 4
     fromPort: Geometry
-    toNode: 17
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Offset
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
     toPort: Geometry
   - fromNode: 16
-    fromPort: Vector
-    toNode: 17
-    toPort: Offset
-  - fromNode: 17
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
   inputs:
-  - name: Stone
-    kind: 4
-    defaultValue:
-      port: Stone
-      kind: 4
-      x: 0.66
-      y: 0.6
-      z: 0.5
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The province's stone, for the wall, its wings, the arch and the coping
-      (PathStyle.Stone)
-    bodyInterface: {fileID: 0}
   - name: Apart
     kind: 0
     defaultValue:
@@ -4818,10 +5271,209 @@ MonoBehaviour:
       0: one track)'
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 18
+  nextId: 17
   notes: 
   formatVersion: 1
---- !u!114 &5556054888778899923
+--- !u!114 &7270500825137491653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Solid Sides
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 360.33334}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 55}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 32}
+    label: Left Pier
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -6606693955750009860}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 166}
+    label: Right Pier
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 5197155595318405372}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 300}
+    label: Left Wing
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -342876843847653571}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 434}
+    label: Right Wing
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 5913448904673026317}
+    debugView: 0
+  - id: 7
+    type: Group/Node Group
+    position: {x: 290, y: 568}
+    label: Middle Pier
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -5816445559251059704}
+    debugView: 0
+  - id: 8
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 3
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 4
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 5
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 6
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Apart
+    toNode: 7
+    toPort: Apart
+  - fromNode: 1
+    fromPort: Twin
+    toNode: 7
+    toPort: Twin
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 5
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Apart
+    kind: 0
+    defaultValue:
+      port: Apart
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
+      0: one track)'
+    bodyInterface: {fileID: 0}
+  - name: Twin
+    kind: 2
+    defaultValue:
+      port: Twin
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: An opening for each track with a pier between (Portal, Twin), rather
+      than one wide opening (Portal, Double)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
+  notes: 
+  formatVersion: 1
+--- !u!114 &7852985096420220253
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5239,7 +5891,7 @@ MonoBehaviour:
   nextId: 22
   notes: 
   formatVersion: 1
---- !u!114 &6112811018918246102
+--- !u!114 &8193370626746239319
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5249,641 +5901,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Lintel
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 176}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 3060, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 1250, y: 33}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 1630, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 6.65
-      z: 1.8
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 6.7999997
-      y: 2.6999998
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Utility/Math
-    position: {x: 290, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Math
-    position: {x: 670, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 960, y: 131}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 332}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 9
-    type: Input/Position
-    position: {x: 0, y: 354}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Utility/Math
-    position: {x: 670, y: 309}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Clamp
-    position: {x: 960, y: 309}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Utility/Math
-    position: {x: 1250, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Utility/Combine XYZ
-    position: {x: 1630, y: 154}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Geometry/Set Position
-    position: {x: 2010, y: 0}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 15
-    type: Geometry/Box Collider
-    position: {x: 2390, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Lintel
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Geometry/Delete Geometry
-    position: {x: 2770, y: 10}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: A
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
-    toPort: A
-  - fromNode: 6
-    fromPort: Value
-    toNode: 7
-    toPort: A
-  - fromNode: 9
-    fromPort: Position
-    toNode: 8
-    toPort: Vector
-  - fromNode: 8
-    fromPort: X
-    toNode: 10
-    toPort: A
-  - fromNode: 10
-    fromPort: Value
-    toNode: 11
-    toPort: Value
-  - fromNode: 11
-    fromPort: Result
-    toNode: 12
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 12
-    toPort: B
-  - fromNode: 12
-    fromPort: Value
-    toNode: 13
-    toPort: X
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Vector
-    toNode: 14
-    toPort: Offset
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &6438433598708550876
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Right Wing
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 176}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 3060, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Mesh/Cube
-    position: {x: 1250, y: 33}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Geometry/Transform
-    position: {x: 1630, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 11.478212
-      y: 1.4749999
-      z: 0.8081202
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Scale
-      kind: 3
-      x: 8.2
-      y: 8.95
-      z: 3.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 14
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Utility/Math
-    position: {x: 290, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Math
-    position: {x: 670, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 960, y: 131}
-    label: How far each side moves
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Utility/Separate XYZ
-    position: {x: 290, y: 332}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 9
-    type: Input/Position
-    position: {x: 0, y: 354}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Utility/Math
-    position: {x: 670, y: 309}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 10000
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Clamp
-    position: {x: 960, y: 309}
-    label: Its side
-    settings: []
-    defaults:
-    - port: Min
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Utility/Math
-    position: {x: 1250, y: 131}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults: []
-    debugView: 0
-  - id: 13
-    type: Utility/Combine XYZ
-    position: {x: 1630, y: 154}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 14
-    type: Geometry/Set Position
-    position: {x: 2010, y: 0}
-    label: Spread for the tracks apart
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 15
-    type: Geometry/Box Collider
-    position: {x: 2390, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Portal Wing
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Geometry/Delete Geometry
-    position: {x: 2770, y: 10}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Apart
-    toNode: 5
-    toPort: A
-  - fromNode: 5
-    fromPort: Value
-    toNode: 6
-    toPort: A
-  - fromNode: 6
-    fromPort: Value
-    toNode: 7
-    toPort: A
-  - fromNode: 9
-    fromPort: Position
-    toNode: 8
-    toPort: Vector
-  - fromNode: 8
-    fromPort: X
-    toNode: 10
-    toPort: A
-  - fromNode: 10
-    fromPort: Value
-    toNode: 11
-    toPort: Value
-  - fromNode: 11
-    fromPort: Result
-    toNode: 12
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 12
-    toPort: B
-  - fromNode: 12
-    fromPort: Value
-    toNode: 13
-    toPort: X
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 13
-    fromPort: Vector
-    toNode: 14
-    toPort: Offset
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Apart
-    kind: 0
-    defaultValue:
-      port: Apart
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: 'How far apart two tracks sharing the portal stand across its face (m;
-      0: one track)'
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 17
-  notes: 
-  formatVersion: 1
---- !u!114 &7595735506393851175
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Roof Garden
+  m_Name: Roof
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -5895,7 +5913,7 @@ MonoBehaviour:
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 870, y: 23}
+    position: {x: 960, y: 34}
     label: 
     settings: []
     defaults: []
@@ -5903,7 +5921,7 @@ MonoBehaviour:
   - id: 3
     type: Group/Node Group
     position: {x: 290, y: 0}
-    label: Turf
+    label: Slab
     settings: []
     defaults:
     - port: Graph
@@ -5913,16 +5931,20 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 1659677465538956330}
+      obj: {fileID: -8029759051590245355}
     debugView: 0
   - id: 4
     type: Geometry/Join Geometry
-    position: {x: 580, y: 12}
+    position: {x: 670, y: 23}
     label: 
     settings: []
     defaults: []
     debugView: 0
   links:
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 3
+    toPort: Stone
   - fromNode: 1
     fromPort: Apart
     toNode: 3
@@ -5936,6 +5958,24 @@ MonoBehaviour:
     toNode: 2
     toPort: Geometry
   inputs:
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The province's stone, for the wall, its wings, the arch and the coping
+      (PathStyle.Stone)
+    bodyInterface: {fileID: 0}
   - name: Apart
     kind: 0
     defaultValue:
