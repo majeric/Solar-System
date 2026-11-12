@@ -6,7 +6,9 @@ stations so that they have integrated landing pads. I think that would be a good
 stepped terrain. Can you create a sloped terrain that has a stepped feature? Like stairs?" And the terraces rule, amended
 the same day: "minimize the use of terraces".
 
-**Status: three concepts drawn by an agent for Majeric to choose from; nothing built.** Drawings (plan and side, with
+**Decided by Majeric, 2026-11-11: Concept 2, the Pad Bridge** (chosen over the agent's recommendation of Concept 3): the
+landing pad on a round deck over the track, a glass hall beneath, its stairs doubling as the footbridge, the station
+itself on the ground. Nothing built yet. Drawings (plan and side, with
 the ground at 0, 10 and 25 per cent): `Snapshots/intersections/stations/concept-N-plan.svg` and `-side.svg`, with
 `draw_stations.py` to redraw them. The station is one piece of the intersections' kit (`docs/intersections-kit.md`).
 

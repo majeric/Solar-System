@@ -185,6 +185,13 @@ The reviewer's family: each must come out as one piece, or as pieces whose socke
   amended "No land terraces" to "minimize the use of terraces". This is what "All external edges should be stepped" means
   for stations, and it governs the stair piece for steep junctions too.
 
+- **The station and the accents, 2026-11-11:**
+  - The station is **Concept 2, the Pad Bridge** (`docs/station-concepts.md`): the landing pad on a round deck over the
+    track at mid-platform, a glass drum hall under it, its stairs also the footbridge; the forecourt at the town's
+    ground; every outer edge a stepped stone edge on a smooth graded slope.
+  - Accents: **no verges are drawn** on paths or tiles; the ground's own texture runs up to the paving. A street's
+    stone kerb stays.
+
 ## What a solution must say
 
 For each row: when it applies (level, angle, width, setting); what is built, as one piece; its footprint; where each
