@@ -343,7 +343,7 @@ their stations stand further apart in height than a grade can climb: routing's q
 **Heights over the real ground, built 2026-10-31** (`RailAlignment.FitHeights`, found running the train). The heights
 were the cells' means carried along, so they knew nothing of the ground between seeds: stations stood 125 m under or
 71 m over their towns, and grades changed at a point. Now the track is fitted to `WorldHeights` itself along the laid
-line (the sea's level, a lake's surface and a little, 14 m up over the elevator's drum at Central Station). Stations
+line (the sea's level, a lake's surface and a little). Stations
 take the level of their ground and give way a tenth as readily as a junction. **Vertical curves:** real lines use
 parabolas of 2000 m and more (about 0.35 V^2 at V km/h); here a moving average over 2 x grade x radius, which provably
 keeps both limits (the mean of grades can't exceed them, and changes by at most 2g over the window), 160 m at most, so
@@ -423,7 +423,8 @@ streets and benches, cell plans; a cell's plan carries its benches.
 
 **Stations, 2026-10-25.** Majeric: "We do need to ear-mark certain cells as train stations", then "have them end at
 the first cell it enters in the settlement." Each place's station is the first of its cells its first line enters;
-the capital's stays at its centre (Central Station, in the elevator base). Every later line to a place ends at that
+the capital's too (Central Station; it stood in the elevator base until Majeric, 2026-11-11: "Remove the station off
+the Space elevator"). Every later line to a place ends at that
 station and goes round the place's other cells (a step into a town cell costs four times as much). The station cell
 is claimed whole: no plots, one level bench at the track's height. Humble Abode: 42 stations.
 
@@ -940,8 +941,10 @@ bridge where it can, and carries the river over in a trough aqueduct where it ca
   Towns and villages reuse their own kits inside cities, so a city only adds the core and inner ring.
 - **The elevator base is a special case.** Majeric: "I love the shape of the elevator base... However, we need to
   integrate it... I would like it to house a train station, and incorporate the elevator room. There's a lot of
-  volume we can work with." A separate project to detail later (to-do `elevator-base-station`); in the layout, the
-  base is Teakside's centre and Central Station's site, not an obstacle beside them.
+  volume we can work with." **Set aside by Majeric, 2026-11-11:** "Remove the station off the Space elevator.
+  Originally I wanted you to redesign the space elevator base so that it had integrated paths... but I'm kind of over
+  it now." The base stays Teakside's centre (its Landmark cell); Central Station is an ordinary station in the
+  capital, found as a city's is, and the railway keeps off the base.
 
 ## How routing should work
 

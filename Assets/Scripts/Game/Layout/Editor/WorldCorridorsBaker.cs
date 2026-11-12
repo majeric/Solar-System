@@ -6,19 +6,6 @@ namespace Layout
 	/// Shapes a body's rivers and railways into curves and finds their crossings (Assets/Generated/Layout, out of git)
 	public static class WorldCorridorsBaker
 	{
-		/// How far over the ground the track stands at the elevator's base, and how far from Central Station that holds (m):
-		/// just over the drum's top (SpaceElevator's Base Station, 8 m), where the platform and the pad's deck meet
-		private const float OverBase = 9, OverBaseReach = 120;
-
-		/// How far Central Station may move from that height (m): hardly at all, since the base was built round it, and a climb
-		/// on a line out of it lifted it 8 m clear of the drum with no rule broken (Majeric, 2026-11-02)
-		private const float CentralOff = 0.5f;
-
-		/// How far from the elevator's axis Central Station stands (m): its line, straight past the station, then clears the
-		/// foot of the roof's sloped step (SpaceElevator's Base Station, 60 m) by more than a deck's half width. From the cell's
-		/// seed, 61 m out, it ran 56.6 m from the axis: 30 m of rails under the step, and a car standing in it
-		private const float BaseClear = 72;
-
 		/// How far over a lake's surface a line in its water stands, and how near its water it counts as in it (m: the height
 		/// grid's corners lie 18 m apart). Out to LakeReach a cutting's bed stays over that too, or it would be cut below the
 		/// water; past that the least height falls a metre for a metre out, as a cutting's face rises, so a face can't reach
@@ -58,16 +45,10 @@ namespace Layout
 			}
 			// The rivers' courses traced on the height grid (through the lakes) when they have been found; else cell to cell
 			WorldLakes lakes = WorldLakesBaker.Load(bodyName);
-			// The track is fitted to the ground it really crosses, not the cells' means; over the sea or a lake, to the water;
-			// and over the space elevator's base at the capital, whose drum stands round Central Station
+			// The track is fitted to the ground it really crosses, not the cells' means; over the sea or a lake, to the water
 			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
 			float seaLevel = WorldShoreBaker.Load(bodyName).Settings.SeaLevel;
 			WorldRoutes routes = WorldRoutesBaker.Load(bodyName);
-			Vector3 capital = default;
-			for (int s = 0; s < settlements.Places.Length; s++)
-			{
-				capital = settlements.Places[s].kind == SettlementKind.Capital ? cells.Seeds[routes.Stations[s]] : capital;
-			}
 			// The lakes' water, by the block, for the least height a cutting's bed may stand at, and how near the water it is
 			Dictionary<Vector3Int, List<(Vector3 at, float surface)>> water = Water(lakes);
 			float LakeAt(Vector3 at, out float nearest)
@@ -101,19 +82,10 @@ namespace Layout
 			}
 			float RailLake(Vector3 at) => LakeAt(at, out float _);
 			float RailBare(Vector3 at) => heights.HeightAt(at);
-			float RailMostOff(Vector3 at) => (at - capital).sqrMagnitude < OverBaseReach * OverBaseReach ? CentralOff : RailAlignment.MostOffGround;
 			float RailGround(Vector3 at)
 			{
 				float lake = LakeAt(at, out float nearest);
-				float ground = Mathf.Max(heights.HeightAt(at), seaLevel, nearest < InWater ? lake : seaLevel);
-				return ground + ((at - capital).sqrMagnitude < OverBaseReach * OverBaseReach ? OverBase : 0);
-			}
-
-			Vector3 axis = WorldSettlementsBaker.CapitalDirection(bodyName, LayoutSettingsAssets.For(bodyName).settlements).normalized * capital.magnitude;
-			Vector3 ClearOfBase(Vector3 at)
-			{
-				Vector3 away = Vector3.ProjectOnPlane(at - axis, axis.normalized);
-				return axis != Vector3.zero && away.sqrMagnitude < BaseClear * BaseClear ? (axis + away.normalized * BaseClear).normalized * at.magnitude : at;
+				return Mathf.Max(heights.HeightAt(at), seaLevel, nearest < InWater ? lake : seaLevel);
 			}
 
 			// How much the ground changes 100 m out from a spot, on average, and a spot by the water counted out
@@ -138,10 +110,6 @@ namespace Layout
 			// A station stays at its cell's seed unless the ground there is steep or wet, and then takes the best spot near it
 			Vector3 StationSpot(Vector3 at)
 			{
-				if ((at - capital).sqrMagnitude < OverBaseReach * OverBaseReach)
-				{
-					return ClearOfBase(at);
-				}
 				float best = Relief(at);
 				if (best <= SteepSpot)
 				{
@@ -169,7 +137,7 @@ namespace Layout
 				return spot;
 			}
 
-			return WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare, RailMostOff,
+			return WorldCorridors.Shape(cells, rivers, routes, settlements, settings, lakes?.Rivers, RailGround, RailLake, StationSpot, RailBare,
 				LayoutSettingsAssets.For(bodyName).groundEdits.ChannelDepth);
 		}
 

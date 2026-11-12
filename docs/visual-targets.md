@@ -204,7 +204,9 @@ Tower graphs.
 - **Layered cities.** A downtown of "ridiculously tall" towers, then inner city, suburbs, outskirts, farms
   (`world-plan.md` "Settlements"). Towns built in layers over time. Live.
 - **The elevator base.** "I love the shape of the elevator base... I would like it to house a train station, and
-  incorporate the elevator room" (2026-10-25, `elevator-base-station`). Live, idle.
+  incorporate the elevator room" (2026-10-25, `elevator-base-station`). **Set aside by Majeric** (2026-11-11: "Remove
+  the station off the Space elevator... I'm kind of over it now"): the base keeps its shape; Central Station is an
+  ordinary station in the capital.
 - **Six provinces.** "Start with 6 and see how we like it" (2026-10-22, `provinces`). Live.
 - **Provinces keep their names and path plans** alongside their architecture: Dryfield, Saltmere, Thwaite, Carrowmoor,
   Appleforth and Wintermarch, with radial or quayside plans (`docs/world-builder.html`). Confirmed 2026-11-03. Live.

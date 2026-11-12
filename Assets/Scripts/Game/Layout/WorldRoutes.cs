@@ -91,7 +91,7 @@ namespace Layout
 
 		public static RouteSettings Default => new RouteSettings
 		{
-			MainGrade = 0.03f, BranchGrade = 0.04f, EarthworkPerMetre = 0.15f, ViaductFrom = 10, ViaductCost = 3, ViaductPerMetre = 0.08f,
+			MainGrade = 0.03f, BranchGrade = 0.04f, EarthworkPerMetre = 0.15f, ViaductFrom = 6, ViaductCost = 3, ViaductPerMetre = 0.08f,
 			TunnelFrom = 10, TunnelCost = 6, BridgePerMetre = 8, LakeCost = 10, SeaCost = 25, MainWidth = 9, BranchWidth = 4.5f,
 		};
 	}
@@ -119,7 +119,8 @@ namespace Layout
 	/// earthworks, tunnel or viaduct it would need beyond the grade), so going round is weighed against going through;
 	/// then the track's profile is fitted within the grade and each stretch labelled from its height over the ground.
 	/// Each place's station is the first of its cells its first line enters (Majeric, 2026-10-25: "have them end at the
-	/// first cell it enters in the settlement"); the capital's stays at its centre, the elevator base's Central Station.
+	/// first cell it enters in the settlement"), the capital's too since its station left the space elevator's base
+	/// (Majeric, 2026-11-11: "Remove the station off the Space elevator").
 	/// Every later line to a place ends at that station, going round the place's other cells rather than through them
 	public class WorldRoutes
 	{
@@ -152,8 +153,7 @@ namespace Layout
 		public readonly Route[] Routes;
 
 		/// Each settlement's station cell, -1 where no line reaches it, and the ground's height there as routed: not the track,
-		/// which is fitted later (Corridor.track). The capital's floor is laid at it, the elevator's base standing on that
-		/// ground, and a track level there stood the floor 16 m over the base (Majeric, 2026-11-02)
+		/// which is fitted later (Corridor.track)
 		public readonly int[] Stations;
 		public readonly float[] StationLevels;
 
@@ -221,10 +221,7 @@ namespace Layout
 			int places = settlements.Places.Length;
 			int[] stations = new int[places];
 			float[] stationLevels = new float[places];
-			for (int s = 0; s < places; s++)
-			{
-				stations[s] = settlements.Places[s].kind == SettlementKind.Capital ? settlements.Places[s].centre : -1;
-			}
+			System.Array.Fill(stations, -1);
 
 			// A line between two places: from and to each one's station, or where there is none yet from its centre, cut
 			// back to the first of its cells the line enters, which becomes its station
@@ -319,7 +316,7 @@ namespace Layout
 					connected.Add(bestTown);
 				}
 			}
-			// The capital's station level, from the lines reaching it
+			// Each station's level, from the lines reaching it
 			for (int s = 0; s < places; s++)
 			{
 				foreach (Route route in routes)

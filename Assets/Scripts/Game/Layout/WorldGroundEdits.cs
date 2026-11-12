@@ -103,11 +103,6 @@ namespace Layout
 		/// How far an embankment's foot reaches past the bed (m): past this a hillside falling faster than the bank is left be
 		public const float RailBankReach = 30;
 
-		/// How far from the space elevator's axis a line stands on its deck, heaping up no ground (m): the drum's foot is 90 m out.
-		/// Central Station's track stands a metre over the drum's top, and a bed at that height came up through the deck beside it
-		/// (Majeric, 2026-11-02: "The ground really shouldn't show through the space elevator base")
-		private const float OverBaseReach = 100;
-
 		/// How often the ground is looked at, working out from the bed for where a face meets it (m)
 		private const float ReachStep = 5;
 
@@ -149,7 +144,7 @@ namespace Layout
 		private const float BridgeClear = 1.6f;
 
 		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
-			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null, float seaLevel = float.NaN, Vector3 elevator = default)
+			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null, float seaLevel = float.NaN)
 		{
 			List<Vector3> underpasses = new List<Vector3>();
 			if (lanes != null)
@@ -202,8 +197,7 @@ namespace Layout
 						bool tunnel = line.bore[i];
 						Vector3 at = corridor.points[i];
 						bool bridge = bridges.Exists(b => (b.centre - at).sqrMagnitude < b.radius * b.radius);
-						bool overBase = elevator != Vector3.zero && Vector3.Angle(elevator, at) * Mathf.Deg2Rad * at.magnitude < OverBaseReach;
-						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) || bridge || overBase;
+						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) || bridge;
 						line.height[i] = structure ? float.NaN : corridor.track[i];
 						bool carried = structure && !tunnel;
 						line.ceiling[i] = carried ? corridor.track[i] - BridgeClear : float.NaN;

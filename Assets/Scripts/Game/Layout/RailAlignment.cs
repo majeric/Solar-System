@@ -103,7 +103,9 @@ namespace Layout
 		/// How far over a river's bed the track stands on a culvert: its opening (the water's 1.2 m and air over it), its roof
 		/// and a metre of bank; and how far over the ground beside a river a bridge's track stands: the deck's depth and half
 		/// a metre clear, so the banks pass under it untouched (m)
-		private const float OverCulvert = 3.5f, OverBanks = 2;
+		/// (the culvert's 4.5 m, for a segmental stone arch, is Majeric's of 2026-11-11: "Lift the line, flatter arch"; it was
+		/// 3.5 m, too low for any arch)
+		private const float OverCulvert = 4.5f, OverBanks = 2;
 
 		/// The least a line held by its ends may stand over a stream's bed to cross it on a low culvert, a pipe under a bank at
 		/// the ground's own level (m): the water's 1.2 m and a little
@@ -175,7 +177,7 @@ namespace Layout
 		/// Aligns every railway among the corridors in place: merged links are removed from the list
 		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement, System.Func<Vector3, float> ground = null,
 			System.Func<Vector3, float> lake = null, System.Func<Vector3, Vector3> meetingAt = null, System.Func<Vector3, float> bare = null, float boreFrom = float.PositiveInfinity,
-			System.Func<Vector3, float> mostOff = null, float channelDepth = 2)
+			float channelDepth = 2)
 		{
 			Result result = new Result();
 			List<Meeting> meetings = Meetings(corridors);
@@ -301,7 +303,7 @@ namespace Layout
 					e.Line.endClear = e.Last ? clear : e.Line.endClear;
 				}
 			}
-			FitHeights(corridors, meetings, settings, ground, lake, bare, boreFrom, mostOff, channelDepth, result);
+			FitHeights(corridors, meetings, settings, ground, lake, bare, boreFrom, channelDepth, result);
 			return result;
 		}
 
@@ -1418,7 +1420,7 @@ namespace Layout
 		/// bore (boreFrom under the bare ground) it's left alone. Asked to clear every lake outright, a tarn on a ridge held a
 		/// line 5 km long up in the air on 100 m viaducts
 		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings, System.Func<Vector3, float> ground, System.Func<Vector3, float> lake,
-			System.Func<Vector3, float> bare, float boreFrom, System.Func<Vector3, float> mostOff, float channelDepth, Result result)
+			System.Func<Vector3, float> bare, float boreFrom, float channelDepth, Result result)
 		{
 			Dictionary<Corridor, List<RiverCrossing>> rivers = RiverCrossings(corridors, bare, channelDepth);
 			float[] levels = new float[meetings.Count];
@@ -1482,14 +1484,13 @@ namespace Layout
 			float[] lowest = new float[meetings.Count];
 			for (int m = 0; m < meetings.Count; m++)
 			{
-				float off = mostOff != null ? mostOff(meetings[m].At) : MostOffGround;
-				highest[m] = levels[m] + off;
+				highest[m] = levels[m] + MostOffGround;
 				if (least[m] > highest[m])
 				{
 					result.HeldDown++;
 					least[m] = highest[m];
 				}
-				lowest[m] = Mathf.Max(levels[m] - off, least[m]);
+				lowest[m] = Mathf.Max(levels[m] - MostOffGround, least[m]);
 				if (least[m] > levels[m])
 				{
 					result.Raised++;
@@ -1546,7 +1547,7 @@ namespace Layout
 			}
 			for (int m = 0; m < meetings.Count; m++)
 			{
-				float past = Mathf.Abs(levels[m] - grounds[m]) - (mostOff != null ? mostOff(meetings[m].At) : MostOffGround);
+				float past = Mathf.Abs(levels[m] - grounds[m]) - MostOffGround;
 				if (past > 0.5f)
 				{
 					result.PastBand++;

@@ -74,7 +74,7 @@ MonoBehaviour:
     MainGrade: 0.03
     BranchGrade: 0.04
     EarthworkPerMetre: 0.15
-    ViaductFrom: 10
+    ViaductFrom: 6
     ViaductCost: 3
     ViaductPerMetre: 0.08
     TunnelFrom: 10
@@ -222,6 +222,7 @@ MonoBehaviour:
     - kind: 22
       core: 255
       margin: 0
+    known: 0
   streets:
     StreetWidth: 6
     EdgePathWidth: 4

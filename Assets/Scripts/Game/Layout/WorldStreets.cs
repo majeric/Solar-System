@@ -193,9 +193,9 @@ namespace Layout
 				}
 
 				// A station's cell has no plots, and its ground stays its own but for a bench round the platform (PlatformBench);
-				// the capital's stands on the space elevator's base, one level floor at the base's own height
+				// before the railway is shaped, one level floor at the routed ground
 				int station = routes != null ? System.Array.IndexOf(routes.Stations, c) : -1;
-				if (station >= 0 && corridors != null && settlements.Places[s].kind != SettlementKind.Capital)
+				if (station >= 0 && corridors != null)
 				{
 					PlatformBenches(c, cells, corridors, benches);
 					continue;

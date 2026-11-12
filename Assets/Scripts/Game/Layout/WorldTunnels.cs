@@ -35,8 +35,9 @@ namespace Layout
 		/// Shorter than this a bore isn't worth two portals: the line stays in its cutting (m)
 		public const float ShortestBore = 60;
 
-		/// Daylight shorter than this between two bores: one bore, the ground carried over it (m)
-		public const float ShortestGap = 60;
+		/// Daylight shorter than this between two bores: one bore, the ground carried over it (m). 60 m until Majeric's
+		/// decision of 2026-11-11 ("Yes, Join them"), taken to rid the plan of pairs of tunnel mouths close together
+		public const float ShortestGap = 120;
 
 		/// A line that ends in a bore comes out to the daylight this far before its end (m)
 		public const float OpenAtEnd = 40;

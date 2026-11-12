@@ -22,8 +22,7 @@ namespace Layout
 			}
 			LayoutSettings layout = LayoutSettingsAssets.For(bodyName);
 			WorldLakes lakes = WorldLakesBaker.Load(bodyName);
-			WorldGroundEdits edits = WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings, WorldLanesBaker.Load(bodyName), lakes, layout.shore.SeaLevel,
-				WorldSettlementsBaker.CapitalDirection(bodyName, layout.settlements));
+			WorldGroundEdits edits = WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings, WorldLanesBaker.Load(bodyName), lakes, layout.shore.SeaLevel);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), edits.ToBytes());
 			return $"{bodyName}: {Summary(edits, heights)}; worked out in {timer.ElapsedMilliseconds} ms";
 		}
