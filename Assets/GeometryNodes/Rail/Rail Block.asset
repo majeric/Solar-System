@@ -29,7 +29,7 @@ MonoBehaviour:
     debugView: 0
   - id: 3
     type: Mesh/Cube
-    position: {x: 0, y: 100}
+    position: {x: 0, y: 122}
     label: 
     settings: []
     defaults:
@@ -78,15 +78,7 @@ MonoBehaviour:
     position: {x: 760, y: 0}
     label: Block
     settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
+    defaults: []
     debugView: 0
   - id: 6
     type: Mesh/Set Material
@@ -112,6 +104,10 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 5
     toPort: Geometry
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 5
+    toPort: Color
   - fromNode: 5
     fromPort: Geometry
     toNode: 6
@@ -120,7 +116,24 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
-  inputs: []
+  inputs:
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The province''s stone (PathStyle.Stone): piers, arches, deck and parapets'
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 7
   notes: 

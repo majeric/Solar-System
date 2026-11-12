@@ -26,6 +26,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Tall Pier", "Rail Pier Head", "Rail Bore", "Rail Hill Portal", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
 			"Lane Bridge", "Rail Level Crossing", "Rail Block", "Rail Block Dark",
+			"Rail Viaduct Arch", "Rail Arch Shop Head", "Rail Arch Shopfront", "Rail Pier Leg", "Rail Pier Lintel",
 		};
 
 		public const int GlassSlot = 3, LampSlot = 4, CyanSlot = 5;
@@ -65,6 +66,11 @@ namespace Heliopause.GeometryNodes.Editor
 			Add("Rail Pier", PierGraph);
 			Add("Rail Tall Pier", TallPierGraph);
 			Add("Rail Pier Head", PierHeadGraph);
+			Add("Rail Viaduct Arch", g => KitGraph(g, ViaductKit.Part.ArchBay));
+			Add("Rail Arch Shop Head", g => KitGraph(g, ViaductKit.Part.ShopHead));
+			Add("Rail Arch Shopfront", g => KitGraph(g, ViaductKit.Part.Shopfront));
+			Add("Rail Pier Leg", g => KitGraph(g, ViaductKit.Part.Leg));
+			Add("Rail Pier Lintel", g => KitGraph(g, ViaductKit.Part.Lintel));
 			Add("Rail Bore", BoreGraph);
 			Add("Rail Hill Portal", HillPortalGraph);
 			Add("Rail Mountain Portal", MountainPortalGraph);
@@ -274,7 +280,23 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private const float DeckDepth = 1.3f, ArchRise = 5.0f, ArchHalfSpan = 11.5f;
 
-		/// A light white viaduct for rivers and valleys: a slim deck with parapets carrying the track, paired arch ribs
+		/// The province's stone, the viaduct's every structural part's (PathStyle.Stone; Layout.LayoutEdges.ViaductInputs): no white
+		/// concrete on civil works (docs/intersections-kit.md)
+		private static void StoneParam(GraphBuilder b) =>
+			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone (PathStyle.Stone): piers, arches, deck and parapets");
+
+		/// A box of a size centred at a place, in the Stone input's colour
+		private static GraphBuilder.NodeRef StoneBox(GraphBuilder b, Vector3 size, Vector3 at) => Paint(b, Move(b, Box(b, size), at), "Stone");
+
+		/// One part of the viaduct kit (ViaductKit: the arcade's arch bay, a shop's head and front, a straddle's leg and lintel) in the
+		/// Stone input's colour; the builder copies and stretches it (Layout.LayoutEdges.Piers)
+		private static void KitGraph(GraphBuilder b, ViaductKit.Part part)
+		{
+			StoneParam(b);
+			b.Output(b.Node("World/Rail Viaduct").Setting("Part", part.ToString()).FromInput("Stone", "Stone").Label(part.ToString()), "Mesh");
+		}
+
+		/// A viaduct for rivers and valleys in the province's stone: a deck with parapets carrying the track, paired arch ribs
 		/// under it, and twin piers every Span that reach down to whatever ground the physics scene has below
 		private static void ViaductGraph(GraphBuilder b)
 		{
@@ -282,6 +304,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Segment Length", ValueKind.Float, 4f, "The longest piece swept at a time (m)", 1, 10, true);
 			Param(b, "Span", ValueKind.Float, 24f, "Between piers (m)", 12, 40, true);
 			Param(b, "Reach", ValueKind.Float, 120f, "How far below the deck to look for ground (m)", 10, 300, true);
+			StoneParam(b);
 			b.Output(Join(b, TrackGroup(b, 40f, 5.2f), Part(b, "Deck", ViaductDeck), Part(b, "Walkway", ViaductWalkway), Part(b, "Piers", ViaductPiers), Part(b, "Caps", ViaductCaps), Part(b, "Arches", ViaductArches)), "Geometry");
 		}
 
@@ -291,36 +314,50 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Param(b, "Curve", ValueKind.Geometry, null, "The line the viaduct carries: the top of the ballast");
 			Param(b, "Segment Length", ValueKind.Float, 4f, "The longest piece swept at a time (m)", 1, 10, true);
+			StoneParam(b);
 			b.Output(Join(b, TrackGroup(b, 40f, 5.2f), Part(b, "Deck", ViaductDeck), Part(b, "Walkway", ViaductWalkway)), "Geometry");
 		}
 
-		/// One pier: twin columns a metre high hanging from the deck's underside (the origin), a copy of it scaled to
-		/// reach the ground
-		/// A metre cube of concrete standing on its corner at the origin, and one of the shadowed concrete inside a culvert: a
-		/// river crossing's headwalls, wing walls and trough are copies of these stretched to size (LayoutEdges.RiverCrossings)
-		private static void BlockGraph(GraphBuilder b) => b.Output(Slot(b, BoxAt(b, Vector3.one, Vector3.one / 2, Concrete).Label("Block"), Plain), "Geometry");
+		/// A metre cube of stone standing on its corner at the origin, and one of the shadowed stone inside a culvert: a river
+		/// crossing's headwalls, wing walls and trough are copies of these stretched to size (LayoutEdges.RiverCrossings, which tints
+		/// them to the province's stone)
+		private static void BlockGraph(GraphBuilder b)
+		{
+			StoneParam(b);
+			b.Output(Slot(b, StoneBox(b, Vector3.one, Vector3.one / 2).Label("Block"), Plain), "Geometry");
+		}
 
 		private static void DarkBlockGraph(GraphBuilder b) => b.Output(Slot(b, BoxAt(b, Vector3.one, Vector3.one / 2, Barrel).Label("Block"), Plain), "Geometry");
 
-		private static void PierGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Pier Columns", PierColumns), Plain), "Geometry");
+		/// One pier: a stone pier a metre high hanging from the deck's underside (the origin), its foot a little wider, a copy of it
+		/// scaled to reach the ground (ViaductKit's; the viaduct's arcade and its deck spans both stand on it)
+		private static void PierGraph(GraphBuilder b) => KitGraph(b, ViaductKit.Part.Pier);
 
-		/// A tall viaduct's tower (Layout.RailPiers): three white tiers a metre tall in all, hanging from the deck's underside
+		/// A tall viaduct's tower (Layout.RailPiers): three stone tiers a metre tall in all, hanging from the deck's underside
 		/// (the origin), a copy of it scaled to reach the ground, so a tall tower has tall tiers
-		private static void TallPierGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Tower Tiers", TowerTiers), Plain), "Geometry");
+		private static void TallPierGraph(GraphBuilder b)
+		{
+			StoneParam(b);
+			b.Output(Slot(b, Part(b, "Tower Tiers", TowerTiers), Plain), "Geometry");
+		}
 
-		private static GraphBuilder.NodeRef TowerTiers(GraphBuilder b) => Join(b, BoxAt(b, new Vector3(4.4f, 0.5f, 2.6f), new Vector3(0, -0.25f, 0), Concrete).Label("Top tier"),
-			BoxAt(b, new Vector3(5.8f, 0.3f, 3.6f), new Vector3(0, -0.65f, 0), Concrete).Label("Middle tier"), BoxAt(b, new Vector3(7.4f, 0.2f, 4.8f), new Vector3(0, -0.9f, 0), Concrete).Label("Foot tier"));
+		private static GraphBuilder.NodeRef TowerTiers(GraphBuilder b) => Join(b, StoneBox(b, new Vector3(4.4f, 0.5f, 2.6f), new Vector3(0, -0.25f, 0)).Label("Top tier"),
+			StoneBox(b, new Vector3(5.8f, 0.3f, 3.6f), new Vector3(0, -0.65f, 0)).Label("Middle tier"), StoneBox(b, new Vector3(7.4f, 0.2f, 4.8f), new Vector3(0, -0.9f, 0)).Label("Foot tier"));
 
 		/// The girder a tower carries, 60 m long and deepest over the tower (haunched, as a balanced cantilever is), its top at
 		/// the deck's underside: the deck alone can't span so far
-		private static void PierHeadGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Haunched Girder", HaunchedGirder), Plain), "Geometry");
+		private static void PierHeadGraph(GraphBuilder b)
+		{
+			StoneParam(b);
+			b.Output(Slot(b, Part(b, "Haunched Girder", HaunchedGirder), Plain), "Geometry");
+		}
 
 		private static GraphBuilder.NodeRef HaunchedGirder(GraphBuilder b)
 		{
 			const float half = 30, shallow = 0.6f, deep = 5, haunch = 4;
 			GraphBuilder.NodeRef across = Path(b, new[] { new Vector3(-2.4f, 0, 0), new Vector3(2.4f, 0, 0) });
 			GraphBuilder.NodeRef side = Poly(b, -half, 0, half, 0, half, -shallow, haunch, -deep, -haunch, -deep, -half, -shallow);
-			return Paint(b, Sweep(b, across, side), Concrete).Label("Girder");
+			return Paint(b, Sweep(b, across, side), "Stone").Label("Girder");
 		}
 
 		/// The deck: a slab and two parapets, and a planted strip each side of the ballast. Three closed sections rather than one
@@ -328,7 +365,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
-			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), Concrete), Plain)
+			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), "Stone"), Plain)
 				.Label("Deck with parapets");
 			GraphBuilder.NodeRef planting = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f, 0.12f))), Grass), Dappled)
 				.Label("Planted deck edges");
@@ -372,13 +409,13 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			(GraphBuilder.NodeRef line, GraphBuilder.NodeRef _, GraphBuilder.NodeRef count, F _) = Spans(b);
 			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").Setting("Mode", "Count").From(line, "Curve", "Curve").From(Math(b, "Add", new F(count, "Integer"), 1f).Node, "Value", "Count");
-			GraphBuilder.NodeRef beam = BoxAt(b, new Vector3(6.4f, 0.9f, 2.2f), new Vector3(0, -DeckDepth - 0.45f, 0), Concrete).Label("Cross beam");
+			GraphBuilder.NodeRef beam = StoneBox(b, new Vector3(6.4f, 0.9f, 2.2f), new Vector3(0, -DeckDepth - 0.45f, 0)).Label("Cross beam");
 			return Slot(b, Along(b, spots, beam, "Cross beams"), Plain);
 		}
 
 		/// A pair of columns one metre high, hanging from the origin, scaled to the ground by the pier
-		private static GraphBuilder.NodeRef PierColumns(GraphBuilder b) => Join(b, BoxAt(b, new Vector3(1.0f, 1f, 1.8f), new Vector3(2.3f, -0.5f, 0), Concrete),
-			BoxAt(b, new Vector3(1.0f, 1f, 1.8f), new Vector3(-2.3f, -0.5f, 0), Concrete));
+		private static GraphBuilder.NodeRef PierColumns(GraphBuilder b) => Join(b, StoneBox(b, new Vector3(1.0f, 1f, 1.8f), new Vector3(2.3f, -0.5f, 0)),
+			StoneBox(b, new Vector3(1.0f, 1f, 1.8f), new Vector3(-2.3f, -0.5f, 0)));
 
 		/// Paired arch ribs half a span after each pier: half ellipses whose crown touches the deck
 		private static GraphBuilder.NodeRef ViaductArches(GraphBuilder b)
@@ -405,7 +442,7 @@ namespace Heliopause.GeometryNodes.Editor
 				return points;
 			}
 
-			return Paint(b, Sweep(b, Join(b, Path(b, Rib(2.3f)), Path(b, Rib(-2.3f))), Rect(b, -0.35f, 0.35f, -0.35f, 0.35f)), Concrete).Label("Two ribs");
+			return Paint(b, Sweep(b, Join(b, Path(b, Rib(2.3f)), Path(b, Rib(-2.3f))), Rect(b, -0.35f, 0.35f, -0.35f, 0.35f)), "Stone").Label("Two ribs");
 		}
 
 		// ------------------------------------------------------------------------------------------------------------

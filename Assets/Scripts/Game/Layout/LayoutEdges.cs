@@ -1550,7 +1550,8 @@ namespace Layout
 				}
 				foreach (Vector3[] laid in decks)
 				{
-					IEnumerator run = Run(holder.transform, graph, EdgeKind.None, laid, 0, laid.Length, what, materials: bored ? boreMaterials : null, appear: !bored);
+					IEnumerator run = Run(holder.transform, graph, EdgeKind.None, laid, 0, laid.Length, what, materials: bored ? boreMaterials : null, appear: !bored,
+						extra: structure && !bored ? ViaductInputs(prepared.plan) : null);
 					while (run.MoveNext())
 					{
 						Spent(3);

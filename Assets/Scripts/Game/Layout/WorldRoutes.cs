@@ -21,11 +21,14 @@ namespace Layout
 	{
 		None,
 
-		/// The twin columns of a trestle, every 20 m
+		/// A stone pier carrying the deck over spans to 30 m, every 20 m (a viaduct too tall for an arcade)
 		Column,
 
 		/// A stepped tower carrying a haunched girder, every 60 m
 		Tower,
+
+		/// A stone arcade's pier, every 10 m, the arches between (ViaductKit; LayoutEdges.Piers)
+		Arch,
 	}
 
 	/// Which structure carries a line at which height. Real trestles stop at about 40 m, where slender columns every 20 m
@@ -36,11 +39,20 @@ namespace Layout
 		/// The tallest pier of a trestle (m): above it, towers
 		public const float TrestleLimit = 40;
 
-		/// Plan points between a trestle's columns and a tower's piers
-		public const int ColumnEvery = 2, TowerEvery = 6;
+		/// The tallest an arcade stands (m, the line over the ground): low viaducts are stone arches on piers every point, taller ones
+		/// stone piers every DeckEvery points carrying the deck (docs/intersections-kit.md, piece 13: "low and short spans: arches")
+		public const float ArcadeLimit = 20;
+
+		/// Plan points between piers: ColumnEvery is the finest, every point offered to At (LayoutEdges, RailPierCheck), an arcade's;
+		/// DeckEvery a tall viaduct's stone piers; TowerEvery a tower's
+		public const int ColumnEvery = 1, DeckEvery = 2, TowerEvery = 6;
+
+		/// The plan points between piers of a kind
+		public static int Every(RailPier kind) => kind == RailPier.Tower ? TowerEvery : kind == RailPier.Column ? DeckEvery : ColumnEvery;
 
 		public static RailPier At(int point, float height) =>
-			height > TrestleLimit ? point % TowerEvery == 0 ? RailPier.Tower : RailPier.None : point % ColumnEvery == 0 ? RailPier.Column : RailPier.None;
+			height > TrestleLimit ? point % TowerEvery == 0 ? RailPier.Tower : RailPier.None
+			: height > ArcadeLimit ? point % DeckEvery == 0 ? RailPier.Column : RailPier.None : RailPier.Arch;
 	}
 
 	/// The routes layer's settings: what each way of crossing the land costs per metre (plain track on gentle ground

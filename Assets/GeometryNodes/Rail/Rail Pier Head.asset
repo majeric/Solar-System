@@ -15,21 +15,21 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 22}
+    position: {x: 0, y: 23}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 580, y: 22}
+    position: {x: 960, y: 23}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Group/Node Group
-    position: {x: 0, y: 88}
+    position: {x: 290, y: 0}
     label: Haunched Girder
     settings: []
     defaults:
@@ -40,11 +40,11 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 1224705786433259285}
+      obj: {fileID: 1186718435255373465}
     debugView: 0
   - id: 4
     type: Mesh/Set Material
-    position: {x: 290, y: 0}
+    position: {x: 670, y: 1}
     label: 
     settings: []
     defaults:
@@ -58,6 +58,10 @@ MonoBehaviour:
       obj: {fileID: 0}
     debugView: 0
   links:
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 3
+    toPort: Stone
   - fromNode: 3
     fromPort: Geometry
     toNode: 4
@@ -66,12 +70,29 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
-  inputs: []
+  inputs:
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The province''s stone (PathStyle.Stone): piers, arches, deck and parapets'
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 5
   notes: 
   formatVersion: 1
---- !u!114 &1224705786433259285
+--- !u!114 &1186718435255373465
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -100,7 +121,7 @@ MonoBehaviour:
     debugView: 0
   - id: 3
     type: Curve/Curve From Points
-    position: {x: 0, y: 100}
+    position: {x: 0, y: 122}
     label: 
     settings: []
     defaults:
@@ -115,7 +136,7 @@ MonoBehaviour:
     debugView: 0
   - id: 4
     type: Curve/Curve From Points
-    position: {x: 0, y: 212}
+    position: {x: 0, y: 234}
     label: 
     settings:
     - name: Cyclic
@@ -150,15 +171,7 @@ MonoBehaviour:
     position: {x: 580, y: 0}
     label: Girder
     settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
+    defaults: []
     debugView: 0
   links:
   - fromNode: 3
@@ -173,11 +186,32 @@ MonoBehaviour:
     fromPort: Mesh
     toNode: 6
     toPort: Geometry
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 6
+    toPort: Color
   - fromNode: 6
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
-  inputs: []
+  inputs:
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The province''s stone (PathStyle.Stone): piers, arches, deck and parapets'
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 7
   notes: 
