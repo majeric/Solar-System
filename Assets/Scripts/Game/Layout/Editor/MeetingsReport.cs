@@ -211,6 +211,219 @@ namespace Layout
 			return $"{turnouts.Count} turnouts, {crossings.Count} crossings of rivers, {onRivers} turnouts on a crossing's ground, {together} pairs of turnouts in a ladder{portals}";
 		}
 
+		public const string VariantsOutput = "Temp/meetings-variants.txt";
+
+		/// Which piece of the kit each railway's crossing of water would get, and what the riverside walks beside it would do,
+		/// counted from the baked plan by the rules of docs/intersections-kit.md, 1a and 1b (Majeric's decisions of 2026-11-11:
+		/// a viaduct from 6 m, the line lifted to 4.5 m over a stream's bed for a segmental arch, a walk under the line where
+		/// the line stands over half a person's height above it and by steps over it where less, stations on the ground). So
+		/// that most places get the piece and not its fallback, this is counted before anything is modelled. Writes
+		/// Temp/meetings-variants.txt and gives back the counts
+		public static string Variants(string body)
+		{
+			// The kit's numbers: a viaduct from this height over the ground; the bank top over the bed; the line over the bed
+			// for the arch; the least for a low arch and for a slab; a walk's headroom, the arch's depth, and how far it may dip
+			const float viaductFrom = 6, bankOverBed = 2, archOver = 4.5f, lowOver = 2.4f, headroom = 2.7f, depth = 0.9f, dip = 0.3f, halfAPerson = 0.9f;
+			// A lift is allowed outside a station's level stretch and a turnout's, with the climb and the curve's window past it
+			const float stationLevel = 190, turnoutLevel = 60, climb = 155, walkNear = 40, turnoutKeepOff = 70;
+
+			List<CellPlan> plans = new List<CellPlan>();
+			using (CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
+			{
+				for (int c = 0; c < reader.Count; c++)
+				{
+					plans.Add(reader.Read(c));
+				}
+			}
+
+			List<Vector3> stations = new List<Vector3>(), turnouts = new List<Vector3>();
+			foreach (CellPlan plan in plans)
+			{
+				if (plan.station)
+				{
+					stations.Add(plan.ToWorld(Vector2.zero));
+				}
+
+				foreach (CellTurnout turnout in plan.turnouts)
+				{
+					turnouts.Add(plan.ToWorld(turnout.centre));
+				}
+			}
+
+			float Nearest(List<Vector3> points, Vector3 at)
+			{
+				float best = float.PositiveInfinity;
+				foreach (Vector3 point in points)
+				{
+					best = Mathf.Min(best, (point - at).magnitude);
+				}
+
+				return best;
+			}
+
+			SortedDictionary<string, List<string>> crossings = new SortedDictionary<string, List<string>>(), walks = new SortedDictionary<string, List<string>>();
+			void Count(SortedDictionary<string, List<string>> table, string variant, string place)
+			{
+				if (!table.TryGetValue(variant, out List<string> list))
+				{
+					table[variant] = list = new List<string>();
+				}
+
+				list.Add(place);
+			}
+
+			foreach (CellPlan plan in plans)
+			{
+				foreach (CellPiece rail in plan.pieces)
+				{
+					if (!WorldCorridors.IsRailway(rail.kind) || rail.track == null)
+					{
+						continue;
+					}
+
+					foreach (CellPiece river in plan.pieces)
+					{
+						if (river.kind != ClaimKind.River || river.editHeight == null)
+						{
+							continue;
+						}
+
+						for (int a = 0; a + 1 < rail.points.Length; a++)
+						{
+							for (int b = 0; b + 1 < river.points.Length; b++)
+							{
+								if (!Meet(rail.points[a], rail.points[a + 1], river.points[b], river.points[b + 1], out float s, out float u))
+								{
+									continue;
+								}
+
+								Vector2 at = Vector2.Lerp(rail.points[a], rail.points[a + 1], s);
+								if (!WorldStreets.Inside(plan.corners, at))
+								{
+									continue;
+								}
+
+								Vector3 world = plan.ToWorld(at);
+								float over = Mathf.Lerp(rail.track[a], rail.track[a + 1], s) - Mathf.Lerp(river.editHeight[b], river.editHeight[b + 1], u);
+								float width = Mathf.Lerp(river.widths[b], river.widths[b + 1], u);
+								bool town = plan.settlement >= 0;
+								float toStation = Nearest(stations, world), toTurnout = Nearest(turnouts, world);
+								bool lift = toStation > stationLevel + climb && toTurnout > turnoutLevel + climb;
+								string place = string.Format(CultureInfo.InvariantCulture, "cell {0} ({1}, water {2:F1} m wide, line {3:F1} m over the bed, station {4:F0} m, turnout {5:F0} m)",
+									plan.cell, town ? "town" : "country", width, over, toStation, toTurnout > 9999 ? 9999 : toTurnout);
+								string variant;
+								float after = over;
+								if (rail.bore != null && rail.bore[a] && rail.bore[a + 1])
+								{
+									variant = "0 in a tunnel under the water: nothing built";
+								}
+								else if (over - bankOverBed >= viaductFrom)
+								{
+									variant = "1 Viaduct: the water and each way under their own spans";
+								}
+								else if (width > 5)
+								{
+									variant = "2 Rail Bridge over a river, a land span each side for the walks";
+								}
+								else if (over >= archOver)
+								{
+									variant = "3 Stream Arch in a Bank Face, the line high enough already";
+								}
+								else if (lift)
+								{
+									variant = "4 Stream Arch in a Bank Face, the line lifted to 4.5 m";
+									after = archOver;
+								}
+								else if (over >= lowOver + (town ? width : width + 1.2f) / 5)
+								{
+									variant = "5 Low Arch (no lift allowed: by a station or a turnout)";
+								}
+								else if (over >= lowOver)
+								{
+									variant = "6 Rail Bridge, short slab span (no lift allowed)";
+								}
+								else
+								{
+									variant = "7 unresolved: the line under 2.4 m over the bed and no lift allowed";
+								}
+
+								Count(crossings, variant, place);
+
+								// The riverside walks beside it, where there are any within reach
+								int near = 0;
+								foreach (CellPath path in plan.paths)
+								{
+									near += path.kind == PathKind.RiverWalk && (Mathf.Min((path.a - at).magnitude, (path.b - at).magnitude) < walkNear) ? 1 : 0;
+								}
+
+								if (near == 0 || variant[0] == '0')
+								{
+									continue;
+								}
+
+								float h = after - bankOverBed;
+								string walk;
+								if (toTurnout < turnoutKeepOff)
+								{
+									walk = "f inside a turnout's keep-off: the walk turns to the nearest crossing, or ends at a landing";
+								}
+								else if (h >= viaductFrom)
+								{
+									walk = "a between the viaduct's piers: nothing built";
+								}
+								else if (h >= headroom + depth)
+								{
+									walk = "b Passage at the walk's own level, 2.7 m headroom";
+								}
+								else if (h > halfAPerson && lift)
+								{
+									walk = "c line lifted to 3.0 m over the walk, walk lowered 0.3 m: passes under (Majeric's rule)";
+								}
+								else if (h > halfAPerson && h >= headroom - 0.3f + depth - dip)
+								{
+									walk = "d Passage with the walk lowered 0.3 m, no lift";
+								}
+								else
+								{
+									walk = "e Stone Steps over the line (under half a person's height, or no room to lift)";
+								}
+
+								Count(walks, walk, place + string.Format(CultureInfo.InvariantCulture, ", {0} walk pieces near, line {1:F1} m over the walk", near, h));
+							}
+						}
+					}
+				}
+			}
+
+			StringBuilder head = new StringBuilder($"Which piece each railway crossing of water would get in {body}'s plan (docs/intersections-kit.md, 1a and 1b):\n");
+			foreach (KeyValuePair<string, List<string>> row in crossings)
+			{
+				head.AppendLine($"  {row.Value.Count,4}  {row.Key.Substring(2)}");
+			}
+
+			head.AppendLine("Riverside walks at those crossings:");
+			foreach (KeyValuePair<string, List<string>> row in walks)
+			{
+				head.AppendLine($"  {row.Value.Count,4}  {row.Key.Substring(2)}");
+			}
+
+			StringBuilder all = new StringBuilder(head.ToString());
+			foreach (SortedDictionary<string, List<string>> table in new[] { crossings, walks })
+			{
+				foreach (KeyValuePair<string, List<string>> row in table)
+				{
+					all.AppendLine().AppendLine(row.Key.Substring(2) + ":");
+					foreach (string place in row.Value)
+					{
+						all.AppendLine("    " + place);
+					}
+				}
+			}
+
+			File.WriteAllText(VariantsOutput, all.ToString());
+			return head.ToString();
+		}
+
 		private static string Write(string body, List<CellPlan> plans, string path)
 		{
 			List<Site> sites = new List<Site>();
