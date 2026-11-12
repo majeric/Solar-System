@@ -8,7 +8,8 @@ namespace Layout
 	/// The ring's ground as LayoutCellGround needs it, the ring's equal of PlanetRenderTiles.HideCells: the terrain's own
 	/// triangles of the cells the fine ground covers clipped away (FairWeather/Terrain works out each pixel's triangle from
 	/// its s and a, as StripGrid.Locate does, so every level of detail cuts alike), and a material for the fine meshes that
-	/// paints them from the same 2 m grids as the terrain, so the two can't differ where they meet.
+	/// paints them from the same 2 m grids as the terrain, so the two can't differ where they meet. A cell's triangles
+	/// dissolve out and in (GroundFade) rather than go and come in a frame.
 	///
 	/// The terrain's material is replaced when the terrain is disabled or rebuilt whole, so make a new one then
 	public sealed class RingCellHiding : IDisposable
@@ -26,7 +27,7 @@ namespace Layout
 		private readonly Material terrain;
 		private readonly StripGrid grid;
 		private Texture2D cellOf, hidden, paint, kind;
-		private byte[] flags;
+		private GroundFade.Cells times;
 
 		/// For the fine meshes: vertices in the terrain's frame, TEXCOORD0 (s, a, h, 0), and the terrain's normals (made
 		/// from the height grid, as FairWeatherTerrain does), or the steep-ground colouring will differ
@@ -72,30 +73,35 @@ namespace Layout
 			cellOf.Apply(false, true);
 
 			Release(ref hidden);
-			hidden = new Texture2D(cellCount, 1, TextureFormat.R8, false, true)
+			// (a texel a cell: when its triangles began to come back and when they began to go)
+			hidden = new Texture2D(cellCount, 1, TextureFormat.RGFloat, false, true)
 			{
 				name = "Ring Hidden Cells", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
 			};
-			flags = new byte[cellCount];
+			times = new GroundFade.Cells(cellCount);
+			hidden.SetPixelData(times.Times, 0);
+			hidden.Apply(false);
 			terrain.SetTexture(CellsId, cellOf);
 			terrain.SetTexture(HiddenId, hidden);
 			terrain.SetFloat(CellCountId, cellCount);
-			Hide(Array.Empty<int>());
+			terrain.SetFloat(HidingId, 0);
 		}
 
-		/// The cells to hide from now on, replacing those hidden before
-		public void Hide(IEnumerable<int> cells)
+		/// The cells to hide from now on, replacing those hidden before. Those newly hidden dissolve out from a time on the
+		/// ground's clock and those given back dissolve in (GroundFade.Now; 0: at once)
+		public void Hide(IEnumerable<int> cells, float now)
 		{
-			Array.Clear(flags, 0, flags.Length);
-			bool any = false;
-			foreach (int cell in cells)
+			if (times == null)
 			{
-				flags[cell] = 255;
-				any = true;
+				return;
 			}
-			hidden.LoadRawTextureData(flags);
-			hidden.Apply(false);
-			terrain.SetFloat(HidingId, any ? 1 : 0);
+			if (times.Hide(cells, now))
+			{
+				hidden.SetPixelData(times.Times, 0);
+				hidden.Apply(false);
+			}
+			// (on while any cell is hidden, and while cells given back may still be dissolving in)
+			terrain.SetFloat(HidingId, times.Hidden > 0 || now > 0 ? 1 : 0);
 		}
 
 		public void Dispose()

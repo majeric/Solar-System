@@ -1183,6 +1183,22 @@ First step when work starts: the fixed fine ground per cell.
   `LayoutCellGround.HideOnGpu` (default true) switches it back to cutting. It recentres every 80 m (was 30) and waits
   for the planet's cut before a new round. On a 1.5 km fly-over: render-tile re-meshes 350 to 0, main-thread cut time
   548 to 67 ms.
+- **The ground dissolves in** (2026-11-11, awaiting Majeric's look). Majeric: "Instead of the land changes popping in.
+  Can we cross fade them too?" Asked which way, they chose the dissolve the buildings and trees already use over a
+  geometric morph (the morph leaves colours and crops switching in a frame, does nothing on the ring, whose fine ground
+  has the terrain's own shape, and moves the ground under lanes laid meanwhile). Everything that draws ground holds two
+  times on one clock: when it began to appear and when it began to go (`GroundFade`, `Assets/Rendering/URP/GroundFade.hlsl`).
+  A swap gives what comes and what goes the same time, and both shaders (Celestial/Earth, FairWeather/Terrain) keep or drop
+  each pixel by the same dither, so a pixel shows the old ground or the new, never both and never neither; an earlier
+  swap is always further on than a later one, so overlapping swaps sort out pixel by pixel too, and every seam stays
+  between pieces of the same moment. The planet's own triangles have their times per cell in `_HiddenCells` (two floats a
+  cell now, was a byte), the ring's in `_RingHidden`; a fine or border piece has its in a property block, taken off when
+  it is whole (so it is batched again). An old piece is drawn 1.5 s longer, then put away or destroyed. Colliders change
+  at once, as before. Shadows change over at the middle of the dissolve (a dither would hole the shadow map; they
+  reach 90 m, the ground arrives at up to 1 km). Cost: nothing per round; per frame the clock and a look down the list
+  of dissolving pieces; per swap a block on each piece that changed and the cells' texture (about 160 KB on Humble
+  Abode) uploaded; on the GPU the changing cells drawn twice for 1.5 s. `GroundFade.Enabled = false` brings the old
+  swap back for comparing. Cut as holes instead (`HideOnGpu` false) the ground still changes at once.
 - **Laid on the ground, never through it:** `LayoutCellGround.GroundSurface.ConformTriangles` cuts flat things at every
   edge of the fine ground they cross; each piece lies in its small triangle's plane, lifted 4 cm straight up (not along
   the normal: that leaned into the next triangle where the ground folds), pieces welded. The lanes, town ways, verges

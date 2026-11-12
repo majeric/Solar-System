@@ -24,7 +24,8 @@ namespace Layout
 	/// Round the fine cells, a border ring of cells is cut out too and drawn with the near mesh's own triangles, only the
 	/// edges that touch a fine cell split at the fine points (each such triangle a fan from its middle): exact against
 	/// the fine cells on one side and the planet's untouched triangles on the other. Fine cells never change; only the
-	/// border is rebuilt as the player moves. Everything is built before it is shown, then swapped in at once
+	/// border is rebuilt as the player moves. Everything is built before it is shown, then swapped in together: the new
+	/// ground dissolves in as the old dissolves out, pixel for pixel (GroundFade), the colliders changing at once
 	public class LayoutCellGround : MonoBehaviour
 	{
 		/// Set false to leave the planet's coarse ground alone
@@ -140,6 +141,12 @@ namespace Layout
 			public Mesh colliderMesh;
 			public string around = "";
 
+			/// Its dissolve (GroundFade): when its drawing began to appear and to go (0: never), whether it is on its way
+			/// out, whether it is destroyed once out, and whether its renderer holds a block with those times
+			public MeshRenderer renderer;
+			public float born, died;
+			public bool leaving, destroyWhenGone, fading;
+
 			/// A fine cell's ground, for laying things on it exactly
 			public FineData data;
 		}
@@ -176,6 +183,11 @@ namespace Layout
 		/// The fine and border cells shown now
 		private readonly HashSet<int> shownFine = new HashSet<int>();
 		private readonly HashSet<int> shownBorder = new HashSet<int>();
+
+		/// The pieces dissolving in or out. Each one's renderer holds a block with its times meanwhile, taken off when it
+		/// is whole again: a renderer with a block is not batched with its fellows
+		private readonly List<Piece> fading = new List<Piece>();
+		private MaterialPropertyBlock fadeBlock;
 
 		private Vector3 centre;
 		private float nextCheck;
@@ -245,6 +257,8 @@ namespace Layout
 
 		private void Update()
 		{
+			GroundFade.Tick();
+			StepFades();
 			if (cells == null || !host.Ready)
 			{
 				return;
@@ -583,7 +597,9 @@ namespace Layout
 			return string.Join(",", list);
 		}
 
-		/// Shows the new set: the new meshes on and the old ones off at once where a cell's hole is already cut; where it
+		/// Shows the new set. Where the planet hides its own triangles on the GPU (the usual way), the new drawing dissolves
+		/// in and the old out from the same moment (GroundFade). Cut as holes instead: the new meshes on and the old ones
+		/// off at once where a cell's hole is already cut; where it
 		/// is newly cut, on once the planet's own triangles are out (so the two never draw over each other); anything whose
 		/// hole closes stays until the planet's own ground is back under it
 		private void Swap(HashSet<int> wantFine, HashSet<int> wantBorder, Dictionary<int, Piece> newBorder)
@@ -593,13 +609,16 @@ namespace Layout
 			List<Piece> afterCut = new List<Piece>();
 			List<Piece> showAfterCut = new List<Piece>();
 			bool hiding = Hiding;
+			// The time on the ground's clock from which the new set dissolves in and the old out; 0 for at once (cut as
+			// holes, when the drawing changes as each cut is done, or the dissolve switched off)
+			float now = hiding && GroundFade.Enabled ? GroundFade.Now : 0;
 			string change = $"swap: fine +[{Except(wantFine, shownFine)}] -[{Except(shownFine, wantFine)}], border +[{Except(wantBorder, shownBorder)}] -[{Except(shownBorder, wantBorder)}], {newBorder.Count} border made";
 
 			foreach (int c in wantFine)
 			{
 				if (hiding || holes.ContainsKey(c))
 				{
-					Show(fine[c], true);
+					Show(fine[c], true, now);
 				}
 				else
 				{
@@ -612,7 +631,7 @@ namespace Layout
 			{
 				if (border.TryGetValue(entry.Key, out Piece old))
 				{
-					Destroy(old);
+					Destroy(old, now);
 				}
 				border[entry.Key] = entry.Value;
 			}
@@ -620,7 +639,7 @@ namespace Layout
 			{
 				if (hiding || holes.ContainsKey(b))
 				{
-					Show(border[b], true);
+					Show(border[b], true, now);
 				}
 				else
 				{
@@ -635,7 +654,7 @@ namespace Layout
 				{
 					if (wantBorder.Contains(c))
 					{
-						Show(fine[c], false);
+						Show(fine[c], false, now);
 					}
 					else
 					{
@@ -653,7 +672,7 @@ namespace Layout
 				goneBorder.Add(entry.Key);
 				if (wantFine.Contains(entry.Key))
 				{
-					Destroy(entry.Value);
+					Destroy(entry.Value, now);
 				}
 				else
 				{
@@ -670,15 +689,12 @@ namespace Layout
 			wantCut.UnionWith(wantBorder);
 			if (hiding)
 			{
-				// The drawing changes now, all at once: the planet's own triangles hidden under the new set and shown again
-				// under what goes, whose drawing goes with them; only their colliders stay until the planet's are back
-				near.HideCells(wantCut);
+				// The drawing changes from now, all together: the planet's own triangles go from under the new set and come
+				// back under what goes, whose drawing goes with them; only their colliders stay until the planet's are back
+				near.HideCells(wantCut, now);
 				foreach (Piece piece in afterCut)
 				{
-					if (piece.render)
-					{
-						piece.render.SetActive(false);
-					}
+					FadeOut(piece, now, false);
 				}
 			}
 			foreach (int c in wantCut)
@@ -1487,11 +1503,16 @@ namespace Layout
 			}
 		}
 
-		private static void Show(Piece piece, bool on)
+		/// A piece on or off: its collider at once, its drawing dissolving from a time on the ground's clock (0: at once)
+		private void Show(Piece piece, bool on, float now = 0)
 		{
-			if (piece.render)
+			if (on)
 			{
-				piece.render.SetActive(on);
+				FadeIn(piece, now);
+			}
+			else
+			{
+				FadeOut(piece, now, false);
 			}
 			if (piece.collider)
 			{
@@ -1499,23 +1520,135 @@ namespace Layout
 			}
 		}
 
-		private static void Destroy(Piece piece)
+		/// A piece gone for good: its collider at once, its drawing when it has dissolved out from a time on the ground's
+		/// clock (0: at once, or as soon as it has finished going if it is on its way out)
+		private void Destroy(Piece piece, float now = 0)
 		{
-			if (piece.render)
-			{
-				Object.Destroy(piece.render);
-			}
 			if (piece.collider)
 			{
 				Object.Destroy(piece.collider);
+			}
+			if (piece.colliderMesh)
+			{
+				Object.Destroy(piece.colliderMesh);
+			}
+			FadeOut(piece, now, true);
+		}
+
+		/// A piece's drawing on, dissolving in from a time (0: at once), unless it is drawn already. One on its way out
+		/// comes back: drawn before it began to go and after it began to return
+		private void FadeIn(Piece piece, float now)
+		{
+			if (!piece.render || (piece.render.activeSelf && !piece.leaving))
+			{
+				return;
+			}
+			if (now <= 0)
+			{
+				Settle(piece);
+				piece.render.SetActive(true);
+				return;
+			}
+			piece.born = now;
+			if (!piece.leaving)
+			{
+				piece.died = 0;
+			}
+			piece.leaving = false;
+			piece.render.SetActive(true);
+			GiveTimes(piece);
+		}
+
+		/// A piece's drawing off, dissolving out from a time (0: at once), then put away, or destroyed. One already on its
+		/// way out finishes as it was going
+		private void FadeOut(Piece piece, float now, bool destroy)
+		{
+			piece.destroyWhenGone |= destroy;
+			bool drawn = piece.render && piece.render.activeSelf;
+			if (drawn && piece.leaving)
+			{
+				return;
+			}
+			if (!drawn || now <= 0)
+			{
+				Gone(piece);
+				return;
+			}
+			piece.died = now;
+			piece.leaving = true;
+			GiveTimes(piece);
+		}
+
+		/// A piece's times given to its renderer, in a block of its own until the dissolve is done
+		private void GiveTimes(Piece piece)
+		{
+			fadeBlock ??= new MaterialPropertyBlock();
+			fadeBlock.SetVector(GroundFade.TimesId, new Vector4(piece.born, piece.died));
+			piece.renderer.SetPropertyBlock(fadeBlock);
+			if (!piece.fading)
+			{
+				piece.fading = true;
+				fading.Add(piece);
+			}
+		}
+
+		/// A piece whole again, or out of sight: its renderer's block off, so that it is batched with its fellows
+		private void Settle(Piece piece)
+		{
+			if (piece.fading)
+			{
+				piece.fading = false;
+				fading.Remove(piece);
+				if (piece.renderer)
+				{
+					piece.renderer.SetPropertyBlock(null);
+				}
+			}
+			piece.born = piece.died = 0;
+			piece.leaving = false;
+		}
+
+		/// A piece's drawing out of sight: put away, or destroyed if it was to be
+		private void Gone(Piece piece)
+		{
+			bool destroy = piece.destroyWhenGone;
+			Settle(piece);
+			if (!destroy)
+			{
+				if (piece.render)
+				{
+					piece.render.SetActive(false);
+				}
+				return;
+			}
+			if (piece.render)
+			{
+				Object.Destroy(piece.render);
 			}
 			if (piece.renderMesh)
 			{
 				Object.Destroy(piece.renderMesh);
 			}
-			if (piece.colliderMesh)
+		}
+
+		/// The dissolves that have finished, looked for each frame: a piece that came in is whole, one that went is put away
+		private void StepFades()
+		{
+			for (int i = fading.Count - 1; i >= 0; i--)
 			{
-				Object.Destroy(piece.colliderMesh);
+				Piece piece = fading[i];
+				if (!GroundFade.Done(piece.leaving ? piece.died : piece.born))
+				{
+					continue;
+				}
+				if (piece.leaving)
+				{
+					Gone(piece);
+				}
+				else
+				{
+					Settle(piece);
+				}
 			}
 		}
 
@@ -2259,7 +2392,8 @@ namespace Layout
 			piece.render.SetActive(false);
 			piece.render.transform.SetParent(holder, false);
 			piece.render.AddComponent<MeshFilter>().sharedMesh = piece.renderMesh;
-			piece.render.AddComponent<MeshRenderer>().sharedMaterial = FineMaterial;
+			piece.renderer = piece.render.AddComponent<MeshRenderer>();
+			piece.renderer.sharedMaterial = FineMaterial;
 			if (!piece.colliderMesh)
 			{
 				return;

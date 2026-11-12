@@ -15,6 +15,9 @@ Shader "Celestial/Earth"
 		// The world layout's cells whose triangles are folded away (PlanetRenderTiles.HideCells): the fine ground's
 		[HideInInspector] _CellHiding ("Cell hiding", Float) = 0
 		[HideInInspector] _HiddenCells ("Hidden cells", 2D) = "black" {}
+		// The ground's dissolve (GroundFade): when this began to appear (x) and to go (y); 0 for never. The fine ground's
+		// pieces are given theirs by their renderers; a tile's cells have theirs in _HiddenCells
+		[HideInInspector] _GroundFade ("Ground fade times", Vector) = (0, 0, 0, 0)
 
 		[Header(Flat Terrain)]
 		_ShoreLow("Shore Low", Color) = (0,0,0,1)
@@ -105,6 +108,7 @@ Shader "Celestial/Earth"
 			float _PolarIce, _IceLatitude, _SnowLine;
 			float4 _IceColour;
 			float _CellHiding;
+			float4 _GroundFade;
 			float4 _HiddenCells_TexelSize, _CoastMap_TexelSize;
 			float4 _ShoreLow, _ShoreHigh, _FlatLowA, _FlatHighA, _FlatLowB, _FlatHighB, _FlatLowC, _FlatHighC;
 			float _BiomeLatitude, _BiomeBlend, _BiomeNoise;
@@ -142,23 +146,30 @@ Shader "Celestial/Earth"
 			UNITY_VERTEX_INPUT_INSTANCE_ID
 		};
 
-		// A hidden cell's vertex (uv3.x is its cell plus one; 0 for none) moves to the centre: its triangles, whose
-		// corners are all that cell's, fold to nothing and are not drawn
-		float4 FoldedPosition(Attributes v)
+		#include "Assets/Rendering/URP/GroundFade.hlsl"
+
+		// A vertex's two times for the ground's dissolve. A tile's are its cell's (uv3.x is its cell plus one; 0 for none),
+		// which the fine ground takes over and gives back; anything else's are its material's or its renderer's own (the
+		// fine ground's pieces)
+		float2 FadeTimes(Attributes v)
 		{
-			float4 p = v.positionOS;
+			float2 times = _GroundFade.xy;
 			if (_CellHiding > 0.5 && v.uv3.x > 0.5)
 			{
 				float c = v.uv3.x - 1;
 				float width = _HiddenCells_TexelSize.z;
 				float row = floor((c + 0.5) / width);
 				float2 uv = (float2(c - row * width, row) + 0.5) * _HiddenCells_TexelSize.xy;
-				if (tex2Dlod(_HiddenCells, float4(uv, 0, 0)).r > 0.5)
-				{
-					p = float4(0, 0, 0, 1);
-				}
+				times = tex2Dlod(_HiddenCells, float4(uv, 0, 0)).rg;
 			}
-			return p;
+			return times;
+		}
+
+		// A vertex of ground that has wholly gone moves to the centre: its triangles, whose corners all have the same
+		// times, fold to nothing and are not drawn
+		float4 FoldedPosition(Attributes v, float2 times)
+		{
+			return GroundFadeGone(times) ? float4(0, 0, 0, 1) : v.positionOS;
 		}
 		ENDHLSL
 
@@ -185,6 +196,8 @@ Shader "Celestial/Earth"
 				float4 terrainData : TEXCOORD4;
 				float fresnel : TEXCOORD5;
 				float4 crop : TEXCOORD6;
+				// (the same at a triangle's three corners: not interpolated, so every pixel gets the very numbers)
+				nointerpolation float2 fade : TEXCOORD7;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -193,7 +206,8 @@ Shader "Celestial/Earth"
 				Varyings o;
 				UNITY_SETUP_INSTANCE_ID(v);
 				UNITY_TRANSFER_INSTANCE_ID(v, o);
-				float4 p = FoldedPosition(v);
+				o.fade = FadeTimes(v);
+				float4 p = FoldedPosition(v, o.fade);
 				o.vertPos = p.xyz;
 				o.normal = v.normalOS;
 				o.terrainData = v.uv0;
@@ -221,6 +235,7 @@ Shader "Celestial/Earth"
 			half4 frag(Varyings i) : SV_Target
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
+				GroundFadeClip(i.fade, i.positionCS);
 				EarthInput input;
 				input.vertPos = i.vertPos;
 				input.normal = i.normal;
@@ -250,7 +265,8 @@ Shader "Celestial/Earth"
 			float4 vert(Attributes v) : SV_POSITION
 			{
 				UNITY_SETUP_INSTANCE_ID(v);
-				float4 p = FoldedPosition(v);
+				// (a shadow is cast by the old ground or the new, changing at the middle of the dissolve)
+				float4 p = GroundFadeCasts(FadeTimes(v)) ? v.positionOS : float4(0, 0, 0, 1);
 				FoldFarSunShadowCaster(p);
 				return ShadowClipPosition(p.xyz, v.normalOS);
 			}
@@ -273,15 +289,26 @@ Shader "Celestial/Earth"
 			#pragma vertex vert
 			#pragma fragment frag
 
-			float4 vert(Attributes v) : SV_POSITION
+			struct DepthVaryings
+			{
+				float4 positionCS : SV_POSITION;
+				nointerpolation float2 fade : TEXCOORD0;
+			};
+
+			DepthVaryings vert(Attributes v)
 			{
 				UNITY_SETUP_INSTANCE_ID(v);
-				return TransformObjectToHClip(FoldedPosition(v).xyz);
+				DepthVaryings o;
+				o.fade = FadeTimes(v);
+				o.positionCS = TransformObjectToHClip(FoldedPosition(v, o.fade).xyz);
+				return o;
 			}
 
-			half frag(float4 p : SV_POSITION) : SV_Target
+			// (the depth agrees with what is drawn, pixel for pixel)
+			half frag(DepthVaryings i) : SV_Target
 			{
-				return p.z;
+				GroundFadeClip(i.fade, i.positionCS);
+				return i.positionCS.z;
 			}
 			ENDHLSL
 		}

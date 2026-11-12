@@ -262,7 +262,7 @@ namespace Layout
 		{
 		}
 
-		public void HideCells(IEnumerable<int> cells) => Hiding.Hide(cells);
+		public void HideCells(IEnumerable<int> cells, float now) => Hiding.Hide(cells, now);
 
 		public bool HolesBusy => false;
 

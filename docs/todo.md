@@ -1355,6 +1355,20 @@ top. Order is by priority (the user can move anything up). Done items move to th
     (session notes, perf-capital2/capital-look-south.png) the nearest tower has a dithered second outline beside its
     upper part. Probably a far level or stand-in mid-dissolve from the distance rules, but the new walk isn't ruled
     out: when looking, set LayoutTiles.Legacy = true and see whether the outline stays. Awaiting Majeric's look
+  - **test-rendering-ground-dissolve. The ground dissolves in instead of popping** [look] (Majeric, 2026-11-11):
+    Majeric (2026-11-11): 'Instead of the land changes popping in. Can we cross fade them too?' Chosen: the same
+    dissolve as buildings and trees. The fine ground (LayoutCellGround) now dissolves in over 1.5 s while the coarse
+    ground under it dissolves out, each pixel showing one or the other (GroundFade, GroundFade.hlsl; Earth and
+    FairWeatherTerrain shaders). What to do: on Humble Abode fly or walk toward ground not yet built, or F7 to a far
+    cell so a lot arrives at once (the Planet Workshop's explorer, F, shows it without the ship); then the same on
+    Fair Weather. What to look for: river channels, rail beds, pads and field colours fading in over about a second
+    and a half, with no one-frame change of shape; no holes or sparkling pixels through the ground while it fades; no
+    stripes or flicker where cells meet; lanes and rivers still sitting on the ground; ground going back to coarse
+    behind you fading too. On Fair Weather the shape doesn't change, so look at the fields' crop colours. Known:
+    within 90 m the ground's shadow changes over at the middle of the fade rather than dithering; while the game is
+    paused a fade waits. Cost: nothing added per round of cells; per swap one small upload and a property block on
+    each changed piece; on the GPU the changing cells are drawn twice for 1.5 s. Not measured in play. To compare with
+    the old swap, GroundFade.Enabled = false in play. Compiled; not seen in play. Awaiting Majeric's look
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.

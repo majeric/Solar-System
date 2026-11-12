@@ -13,7 +13,8 @@ Shader "FairWeather/Terrain"
 	// Near the player the world layout's fine meshes stand in for the cells it covers (RingCellHiding): this shader clips
 	// those cells' triangles away, and RING_FINE_GROUND is the variant the fine meshes draw with, taking the same colour and
 	// uv1 from the grids at their vertices, which are the grid's own corners. A variant, not a shader of its own, so
-	// the two can't differ where they meet
+	// the two can't differ where they meet. A cell changes hands by a dissolve (GroundFade): the terrain's pixels of it and
+	// the fine mesh's are kept or dropped by the same dither, the one where the other isn't
 	Properties
 	{
 		[Header(Flat Terrain)]
@@ -91,6 +92,7 @@ Shader "FairWeather/Terrain"
 		[HideInInspector] _RingGrid ("Ring: length, half width, squares along, squares across", Vector) = (1, 1, 1, 1)
 		[HideInInspector] _RingCells ("Each triangle's cell", 2D) = "black" {}
 		[HideInInspector] _RingHidden ("Hidden cells", 2D) = "black" {}
+		[HideInInspector] _GroundFade ("Ground fade times", Vector) = (0, 0, 0, 0)
 		[HideInInspector] _RingPaint ("The colour grid", 2D) = "black" {}
 		[HideInInspector] _RingKind ("The ground grid", 2D) = "black" {}
 	}
@@ -114,7 +116,7 @@ Shader "FairWeather/Terrain"
 			float _NoiseRepeats, _NoiseRepeats2;
 			float _Glossiness;
 			float _RingHiding, _RingCellCount;
-			float4 _RingGrid;
+			float4 _RingGrid, _GroundFade;
 			float4 _Soil, _PathGrey, _PathBrown;
 			float _NoiseRepeats3;
 			float4 _CropLeaf0, _CropFruit0, _CropRows0;
@@ -157,6 +159,7 @@ Shader "FairWeather/Terrain"
 			#include "Assets/Graphics/Materials/FairWeatherBounce.cginc"
 			#include "Assets/Graphics/Materials/FairWeatherTerrainSurface.hlsl"
 			#include "Assets/Rendering/URP/CropRows.hlsl"
+			#include "Assets/Rendering/URP/GroundFade.hlsl"
 
 			struct Varyings
 			{
@@ -197,9 +200,9 @@ Shader "FairWeather/Terrain"
 				return o;
 			}
 
-			// Clips a pixel of a cell the fine ground has taken over: its square on the lattice, and which of the square's two
-			// triangles, as StripGrid.Locate finds them
-			void ClipHiddenCell(float2 sa)
+			// Clips a pixel of a cell the fine ground has taken over, or is taking over or giving back (the cell's two times,
+			// GroundFade): its square on the lattice, and which of the square's two triangles, as StripGrid.Locate finds them
+			void ClipHiddenCell(float2 sa, float4 positionCS)
 			{
 				float x = frac(sa.x / _RingGrid.x) * _RingGrid.z;
 				float y = clamp((sa.y + _RingGrid.y) / (2 * _RingGrid.y) * _RingGrid.w, 0, _RingGrid.w - 0.001);
@@ -207,19 +210,21 @@ Shader "FairWeather/Terrain"
 				float second = y - across >= x - along ? 0 : 1;
 				float2 uv = (float2(along * 2 + second, across) + 0.5) / float2(_RingGrid.z * 2, _RingGrid.w);
 				float cell = round(tex2Dlod(_RingCells, float4(uv, 0, 0)).r * 65535);
-				if (cell > 0 && tex2Dlod(_RingHidden, float4((cell - 0.5) / _RingCellCount, 0.5, 0, 0)).r > 0.5)
+				if (cell > 0)
 				{
-					discard;
+					GroundFadeClip(tex2Dlod(_RingHidden, float4((cell - 0.5) / _RingCellCount, 0.5, 0, 0)).rg, positionCS);
 				}
 			}
 
 			half4 frag(Varyings i) : SV_Target
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
-				#ifndef RING_FINE_GROUND
+				#ifdef RING_FINE_GROUND
+				GroundFadeClip(_GroundFade.xy, i.positionCS);
+				#else
 				if (_RingHiding > 0.5)
 				{
-					ClipHiddenCell(i.ring.xy);
+					ClipHiddenCell(i.ring.xy, i.positionCS);
 				}
 				#endif
 				TerrainInput input;

@@ -42,7 +42,9 @@ namespace Layout
 
 		void RelabelCells(double budget);
 
-		void HideCells(IEnumerable<int> cells);
+		/// The cells hidden from the near mesh's drawing from now on, replacing those hidden before. Those newly hidden
+		/// dissolve out from a time on the ground's clock and those given back dissolve in (GroundFade.Now; 0: at once)
+		void HideCells(IEnumerable<int> cells, float now);
 
 		/// How many times a near triangle's edge is cut for the fine ground
 		int Cuts { get; }
@@ -252,7 +254,7 @@ namespace Layout
 
 		public void RelabelCells(double budget) => Generator.RenderTiles.Relabel(budget);
 
-		public void HideCells(IEnumerable<int> cells) => Generator.RenderTiles.HideCells(cells);
+		public void HideCells(IEnumerable<int> cells, float now) => Generator.RenderTiles.HideCells(cells, now);
 
 		public bool HolesBusy => Generator.HolesBusy;
 

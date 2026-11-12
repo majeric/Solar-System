@@ -16,7 +16,8 @@ using UnityEngine.Rendering;
 /// Given each near triangle's world layout cell (SetCells), every fine vertex carries its cell's number (vertices on a
 /// cell's edge copied, one for each cell), and the shader (Celestial/Earth) folds away the triangles of the cells
 /// HideCells names: the fine ground's cells move with the player without re-meshing a tile (cutting them as holes
-/// re-meshed two to four tiles, both levels, about 14 ms, at every move).
+/// re-meshed two to four tiles, both levels, about 14 ms, at every move). A cell's triangles dissolve out and in
+/// (GroundFade) rather than go and come in a frame.
 public sealed class PlanetRenderTiles
 {
 	/// Switch for comparing (false draws the whole near mesh as before)
@@ -68,7 +69,7 @@ public sealed class PlanetRenderTiles
 		new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
 	};
 
-	/// The hidden cells' texture is this many texels wide (one byte a cell)
+	/// The hidden cells' texture is this many texels wide (a texel a cell: its two times, GroundFade)
 	private const int HiddenWidth = 256;
 
 	private static readonly int CellHidingId = Shader.PropertyToID("_CellHiding");
@@ -117,11 +118,11 @@ public sealed class PlanetRenderTiles
 	private readonly Material _material;
 
 	/// Each near triangle's cell (null until SetCells), the tiles whose fine meshes are still to be given them, and
-	/// the hidden cells, a byte each
+	/// each cell's times: when its triangles began to come back and when they began to go
 	private int[] _triangleCell;
 	private readonly Queue<Tile> _relabel = new();
 	private Texture2D _hidden;
-	private byte[] _hiddenBytes;
+	private GroundFade.Cells _hiddenCells;
 
 	/// Tiles for a body whose near mesh is big enough to need them, or null (small bodies, or meshes laid out
 	/// otherwise, keep their one renderer)
@@ -355,10 +356,10 @@ public sealed class PlanetRenderTiles
 	{
 		_triangleCell = triangleCell;
 		int rows = (cellCount + HiddenWidth - 1) / HiddenWidth;
-		_hidden = new Texture2D(HiddenWidth, Mathf.Max(1, rows), TextureFormat.R8, false, true)
+		_hidden = new Texture2D(HiddenWidth, Mathf.Max(1, rows), TextureFormat.RGFloat, false, true)
 			{ name = "Hidden Cells", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
-		_hiddenBytes = new byte[HiddenWidth * Mathf.Max(1, rows)];
-		_hidden.SetPixelData(_hiddenBytes, 0);
+		_hiddenCells = new GroundFade.Cells(HiddenWidth * Mathf.Max(1, rows));
+		_hidden.SetPixelData(_hiddenCells.Times, 0);
 		_hidden.Apply(false);
 		_material.SetTexture(HiddenCellsId, _hidden);
 		_material.SetFloat(CellHidingId, 1);
@@ -402,22 +403,15 @@ public sealed class PlanetRenderTiles
 		}
 	}
 
-	/// The cells whose fine triangles are not drawn, from now on (all others drawn)
-	public void HideCells(IEnumerable<int> cells)
+	/// The cells whose fine triangles are not drawn, from now on (all others drawn). Those newly hidden dissolve out
+	/// from a time on the ground's clock and those given back dissolve in (GroundFade.Now; 0: at once)
+	public void HideCells(IEnumerable<int> cells, float now = 0)
 	{
-		if (_hidden == null)
+		if (_hidden == null || !_hiddenCells.Hide(cells, now))
 		{
 			return;
 		}
-		System.Array.Clear(_hiddenBytes, 0, _hiddenBytes.Length);
-		foreach (int c in cells)
-		{
-			if (c >= 0 && c < _hiddenBytes.Length)
-			{
-				_hiddenBytes[c] = 255;
-			}
-		}
-		_hidden.SetPixelData(_hiddenBytes, 0);
+		_hidden.SetPixelData(_hiddenCells.Times, 0);
 		_hidden.Apply(false);
 	}
 
