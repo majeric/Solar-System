@@ -91,6 +91,28 @@ namespace Layout
 		/// A kit part's graph, the town's or the village's
 		private static string PartGraph(int part, bool village) => village ? Heliopause.GeometryNodes.VillageKit.Graph(part) : Heliopause.GeometryNodes.TownKit.Parts[part].Graph;
 
+		/// A building part's kind in the tiles. A sky tower's storeys, bands, fins and roofs are kinds of their own, drawn at their near
+		/// level out to the tiles' reach (Majeric, 2026-11-12: "Full model to 1 km"): the far level snaps a part to a 2 m grid before the
+		/// tower stretches it fifty times, so a fin stood 30 m past the roof. Its trees, entrance and foundation keep their levels
+		private static string PartKit(int part, bool village, bool skyTower) => skyTower && StretchedPart(part, village) ? PartGraph(part, village) + " (sky tower)" : PartGraph(part, village);
+
+		/// Whether a part is one of the tower or terrace kits' storeys, bands, fins and roofs, which a tall building stretches
+		private static bool StretchedPart(int part, bool village)
+		{
+			if (!village)
+			{
+				return false;
+			}
+			string name = Heliopause.GeometryNodes.VillageKit.Names[part];
+			int space = name.LastIndexOf(' ');
+			string kind = space > 0 && System.Array.IndexOf(Heliopause.GeometryNodes.VillageKit.Earths, name.Substring(space + 1)) >= 0 ? name.Substring(0, space) : name;
+			return Heliopause.GeometryNodes.VillageKit.TowerPart.ContainsKey(kind) || Heliopause.GeometryNodes.VillageKit.TerracePart.ContainsKey(kind);
+		}
+
+		/// Whether a feature is a city's sky tower (CityPlanner)
+		private static bool IsSkyTower(CellFeature feature, bool village) =>
+			village && (int)feature.size.y - 2 == (int)Heliopause.GeometryNodes.CityComposer.Form.SkyTower;
+
 		/// The materials the buildings' graphs ask for by index: the default, the Landscape's plants and its earth (the village walls,
 		/// the field barn), as the Landscape scene draws them. Asked for once
 		private static Material[] BuildingMaterials => buildingMaterials ??= new[]
@@ -1807,9 +1829,10 @@ namespace Layout
 							? Heliopause.GeometryNodes.CityComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], (Heliopause.GeometryNodes.CityComposer.Form)((int)feature.size.y - 2), feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces, feature.scale)
 							: Heliopause.GeometryNodes.VillageComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
 						: Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
+					bool skyTower = IsSkyTower(feature, village);
 					foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 					{
-						string kitGraph = PartGraph(piece.Part, village);
+						string kitGraph = PartKit(piece.Part, village, skyTower);
 						if (featureKits.ContainsKey(kitGraph))
 						{
 							continue;
@@ -1817,7 +1840,8 @@ namespace Layout
 						lastStep = $"cell {cell}, starting {kitGraph}'s job";
 						if (!featureGraphs.TryGetValue(kitGraph, out GeometryGraph partGraph))
 						{
-							featureGraphs[kitGraph] = partGraph = PartGraphWithLevels(piece.Part, village);
+							// (a sky tower's stretched part without its levels: the near model, drawn to the tiles' reach)
+							featureGraphs[kitGraph] = partGraph = kitGraph != PartGraph(piece.Part, village) ? FeatureGraph(PartGraph(piece.Part, village)) : PartGraphWithLevels(piece.Part, village);
 						}
 						GraphJob partJob = partGraph ? GraphJob.Start(partGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
 						while (partJob != null && !partJob.IsDone)
@@ -2556,9 +2580,10 @@ namespace Layout
 		{
 			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
 			Matrix4x4 root = Matrix4x4.TRS(at, turned, Vector3.one);
+			bool skyTower = IsSkyTower(feature, village);
 			foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 			{
-				if (featureKits.TryGetValue(PartGraph(piece.Part, village), out int kit) && kit >= 0)
+				if (featureKits.TryGetValue(PartKit(piece.Part, village, skyTower), out int kit) && kit >= 0)
 				{
 					tiles.Add(cell, kit, root * piece.Local).born = float.NegativeInfinity;
 				}

@@ -65,7 +65,7 @@ holds what waits for Majeric's look (`test-*` items).
 | Clean power in meadows (`meadow-energy`) | — | Held until the settlements are built (Majeric's order); recipe in commit `9c6088d` |
 | Old code | fair-weather | Deleted (`8d99fd98`, `d85034bd`). Kept and open: the old rail beds (RailBeds, `HumbleAbodePlan.json`), The old wild scatter, settlements, ruins, their pads and the pilot town were removed 2026-11-11 |
 | Dropping the Terraces land use | — | To-do `no-land-terraces`; paddy and tea stay |
-| Distance rule (3 m and up to 1 km, ranges, near only) | rendering | Built (`fa6e9261`, review section 8): tiles 3 m and up to 1 km, smaller kinds to their measured range, walls, hedges and fences dissolving per pixel, lane trees on their levels, towers' stand-ins past 990 m. Checksums match. Next: a play capture at 300 m, 800 m and 1 km for its cost, with Majeric's OK |
+| Distance rule (3 m and up to 1 km, ranges, near only) | rendering | Built (`fa6e9261`, review section 8): tiles 3 m and up to 1 km, smaller kinds to their measured range, walls, hedges and fences dissolving per pixel, lane trees on their levels, towers' stand-ins past 990 m. Sky towers: their stretched parts at the near model to 1 km in kits of their own (`LayoutEdges.PartKit`; Majeric, 2026-11-12, "Full model to 1 km", knowing the cost: the snapped far level stood a fin 30 m past a roof), stand-ins (`CitySkyline`, every family's parts) past it; worst city adds about 140k triangles. Checksums match. Next: a play capture at 300 m, 800 m and 1 km for its cost, with Majeric's OK |
 | Cell design plan questions | Majeric | Shore use, Kerr seeding for all woods, farms' family, icebergs |
 
 ## Constraints (decided; see source)

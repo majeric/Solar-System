@@ -3268,25 +3268,6 @@ The home planet: the wild, the towns, the space elevator.
   bank is tall (line 7.5 m over the bed). 3005 (after-bake2-2026-11-12/sheet-arch-3005.png): the sheet of water is
   gone, but the gravel bed now wanders to the right-hand Passage, the ground before it is spiked, a walk crosses the
   line on the level beside its own Passage, and a station's forecourt has arrived in the foreground.
-- **Tall towers stand before their cell spawns, then vanish and come back a different shape; their distant model has
-  something sticking up past the top** [bug] [high priority] (Majeric, 2026-11-12): Majeric, 2026-11-12, playing the
-  Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and then they
-  disappear and respawn in with a different shape." "Also the distant LOD for these buildings are horrible: SOmething
-  sticks up past the top and it makes no senses." His picture shows a round white tower, and beside it a tower with a
-  tall wood-coloured slab standing well past its roof with white strips torn across it. 2026-11-12, diagnosed (agent):
-  two causes. (1) The stand-ins (CitySkyline) were built only from TowerParts, so every Appleforth sky tower and
-  Carrowmoor's banded and stepped ones had an empty stand-in (0 vertices, measured for cells 7062, 8368, 10335,
-  12105), and Carrowmoor's round ones lost their fins and dome; Saltmere's matched. Fixed: LowPart now makes the
-  terrace parts too, and every stand-in now stands to its tower's height (175 m tower, 174.6 m stand-in). Compiles.
-  (2) Not fixed, needs Majeric's call: a built tower's far level (LodGraphs, 300 to 1000 m) snaps each kit part's
-  points to a 2 m grid in the part's own space before the part is stretched up the tower. A storey 3.4 m tall becomes
-  4 m, so storeys overlap and flicker (the white strips); a fin 3.4 m tall becomes 4 m and is stretched 51 times, so
-  on a 175 m Carrowmoor tower it stands 31 m past the roof, and its 0.6 m thickness snaps to nothing (the flat slab).
-  The same snapping squashes tower storeys from 2.6 to 2 m. Options: A, the stand-in takes over from 300 m (sky
-  towers' parts in kits of their own drawn to 300 m, CitySkyline hands over at 300 m); B, no far level for tower parts
-  (about 86,000 vertices a tower out to 1 km, too costly); C, a grid that divides the storey (1.7 m), regenerating the
-  kit's levels graphs (a band-aid, fins still flat). Recommended: A. Terraces and mid-rises have the same overlap at
-  300 m or more, smaller because they are stretched less
 
 ### Fair Weather
 
@@ -7361,6 +7342,34 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-12: [awaiting your look] **Tall towers stand before their cell spawns, then vanish and come back a different
+  shape; their distant model has something sticking up past the top** (Majeric, 2026-11-12): Majeric, 2026-11-12,
+  playing the Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and
+  then they disappear and respawn in with a different shape." "Also the distant LOD for these buildings are horrible:
+  SOmething sticks up past the top and it makes no senses." His picture shows a round white tower, and beside it a
+  tower with a tall wood-coloured slab standing well past its roof with white strips torn across it. 2026-11-12,
+  diagnosed (agent): two causes. (1) The stand-ins (CitySkyline) were built only from TowerParts, so every Appleforth
+  sky tower and Carrowmoor's banded and stepped ones had an empty stand-in (0 vertices, measured for cells 7062, 8368,
+  10335, 12105), and Carrowmoor's round ones lost their fins and dome; Saltmere's matched. Fixed: LowPart now makes
+  the terrace parts too, and every stand-in now stands to its tower's height (175 m tower, 174.6 m stand-in).
+  Compiles. (2) Not fixed, needs Majeric's call: a built tower's far level (LodGraphs, 300 to 1000 m) snaps each kit
+  part's points to a 2 m grid in the part's own space before the part is stretched up the tower. A storey 3.4 m tall
+  becomes 4 m, so storeys overlap and flicker (the white strips); a fin 3.4 m tall becomes 4 m and is stretched 51
+  times, so on a 175 m Carrowmoor tower it stands 31 m past the roof, and its 0.6 m thickness snaps to nothing (the
+  flat slab). The same snapping squashes tower storeys from 2.6 to 2 m. Options: A, the stand-in takes over from 300 m
+  (sky towers' parts in kits of their own drawn to 300 m, CitySkyline hands over at 300 m); B, no far level for tower
+  parts (about 86,000 vertices a tower out to 1 km, too costly); C, a grid that divides the storey (1.7 m),
+  regenerating the kit's levels graphs (a band-aid, fins still flat). Recommended: A. Terraces and mid-rises have the
+  same overlap at 300 m or more, smaller because they are stretched less 2026-11-12, cause 2 fixed by Majeric's choice
+  "Full model to 1 km" (agent): a sky tower's storeys, bands, fins and roofs (every TowerParts and TerraceParts part)
+  are kinds of their own in the tiles (LayoutEdges.PartKit), made from the part's plain graph without levels, so they
+  draw at the near model out to the tiles' reach (1 km); terraces, mid-rises and every other building keep their
+  levels, and a tower's trees, entrance and foundation keep theirs. The stand-in takes over past 990 m as before, now
+  with the true shape for every family. Measured in edit mode, near against today's far level per tower: Saltmere
+  35,000 to 45,000 triangles (far level 5,800 to 9,900), Carrowmoor's round 45,400 (6,700) and its banded and stepped
+  10,300 to 11,500 (3,900 to 4,200), Appleforth 10,800 to 13,800 (4,900 to 6,000). The worst place, Saltmere's tower
+  cell 6776, has 5 towers within 1 km: 173,000 triangles against 33,000 today, about 140,000 more in view (shadows
+  draw them again). Compiles; awaiting Majeric's look
 - 2026-11-11: **The old settlements, ruins, their pads and jump sites are removed** (Majeric, 2026-11-11): Majeric,
   2026-11-11: "We have new jump locations.. we don't need those anymore. We don't need the old landing pads. We don't
   need the old settlements and ruins. Please remove them all." Removed: the settlement and ruin streamers with their
