@@ -1690,6 +1690,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     material from strip through the ease onto the tile and round every patch corner; no square street ends without a
     kerb; at Carrowmoor the street crossing the stream on a bridge, the river walk meeting it at one junction on each
     bank. Known: the ground steps where the walk's bank meets the bridge approach. Awaiting Majeric's look.
+  - **test-town-ways-ask. Town ways stop short where a crossing has no room** [look] (Majeric, 2026-11-11): Baked
+    2026-11-11 (streets and cell plans). F7 to cell 9581 (a confluence in a town): the river walks no longer hop
+    across the water at the confluence, and the way that crossed the west channel just south of it now stops at each
+    bank. F7 to cell 7459: the river walks stop short of the railway's bridge on both banks instead of running under
+    it. Look at how the stopped ends read: they are plain ends, with no end cap or turning place checked. Also gone:
+    four river walks that ran 8 to 12 km straight through the planet (cells 7868, 3238, 3471, 11513). Before and after
+    pictures: Snapshots/meetings-compare. Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2388,7 +2395,9 @@ The home planet: the wild, the towns, the space elevator.
   refused, the way stops short each side. Dry run (MeetingsReport.DryRun, in memory): 84 stacked places to 38; 116 of
   380 crossings refused; about 3 km of 258 km of ways left out; Fair Weather unchanged. Left: the railway's own layer
   (culverts with no claim, turnouts, portals' cuttings), lanes, tiles. The table is in docs/world-plan.md, Meetings
-  hold their ground.
+  hold their ground. Baked 2026-11-11 (streets and cell plans, 69 s): the count on the baked plan is 38 stacked places
+  (was 84), as the dry run said. Layout checksums saved as after-town-ways-ask-2026-11-11; the plan checksum's
+  baseline is not retaken (a run of under 2 minutes, wants Majeric's OK).
 
 ### Fair Weather
 
