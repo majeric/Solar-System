@@ -2521,6 +2521,8 @@ The home planet: the wild, the towns, the space elevator.
   2026-11-12: "Most buildings can have a foundation base that intersects with the ground." So the default strategy for
   a building is a foundation base that runs down into the ground (not ground levelled to meet it); the other
   strategies are for what a base can't serve (piers and legs, stepped courses, a reserved bed, following the ground).
+  Inventory is at docs/props-ground-strategies.md: 49 kinds, 29 fine, 17 at risk, 3 lacking (agent catalogue from the
+  code, 2026-11-12; not seen in play)
 
 ### Fair Weather
 
