@@ -3244,7 +3244,11 @@ The home planet: the wild, the towns, the space elevator.
   over the land there (RailAlignment.MostOffGround allows it), a way's end at the foot of the platform cuts a dark pit
   into the graded slope, and the forecourt sits on the river walk. The count of meetings has no station kind: the
   plinth, its graded slope, the forecourt and the street to it should be one held ground (MeetingGrounds) that walks,
-  lanes and streets ask before they are laid. Majeric: favour stations that stay on the ground.
+  lanes and streets ask before they are laid. Majeric: favour stations that stay on the ground. 2026-11-12, baked
+  (b5a4c70c): the station's ground is held and ways stop short of it; the pit at 7459 is gone
+  (after-bake2-2026-11-12/sheet-station-7459.png). Still wrong: the forecourt there stands on the river's bank, every
+  way round the station ends in a turning head and none reaches the forecourt, and 16 of 42 stations stand more than 3
+  m off the land (7459 14.4 m): the railway's level at a station, or a raised station on arches, is the cure.
 - **A stream arch near a station is half buried, and the water lies as a flat sheet past its banks** [bug] (Claude's
   suggestion, 2026-11-12): Seen 2026-11-12 after the rebake. Cell 8457 (workshop-crossing-8457-40-14.png): the Bank
   Face stands 15 m from the track with the ground over most of it, a dry gravel bed before it and blue showing over
@@ -3255,6 +3259,10 @@ The home planet: the wild, the towns, the space elevator.
   arrives (cell 6513 reads well: bank-face/after3/workshop-crossing-6513-35-12.png). Still open: the sheet at 3005 (a
   fix for neighbouring cells' faces compiles, unseen), 8457 waits on the station's held ground, the face stands 10 m
   off the track behind a lumpy turf strip (BankFace.LeastTurf), the far face's coping reads as a floating slab.
+  2026-11-12, second bake: 8457 is unchanged and the station is 73 m off, so the face itself is at fault where the
+  bank is tall (line 7.5 m over the bed). 3005 (after-bake2-2026-11-12/sheet-arch-3005.png): the sheet of water is
+  gone, but the gravel bed now wanders to the right-hand Passage, the ground before it is spiked, a walk crosses the
+  line on the level beside its own Passage, and a station's forecourt has arrived in the foreground.
 
 ### Fair Weather
 
