@@ -713,7 +713,8 @@ public class SpaceElevator : MonoBehaviour
 		{
 			float x = s * half;
 			white.Box(At(x, midN, 0.4f), north * length / 2, up * 0.4f, east * 0.1f);
-			glass.Box(At(x, midN, (0.8f + top - 0.6f) / 2), north * length / 2, up * (top - 0.6f - 0.8f) / 2, east * 0.05f);
+			// The glass runs 2 cm into the white below and above it, as the house's does
+			glass.Box(At(x, midN, (0.8f + top - 0.6f) / 2), north * length / 2, up * ((top - 0.6f - 0.8f) / 2 + 0.02f), east * 0.05f);
 			white.Box(At(x, midN, top - 0.3f), north * length / 2, up * 0.3f, east * 0.1f);
 			solid.Box(At(x, midN, top / 2), north * length / 2, up * top / 2, east * 0.1f);
 			for (float n = near + 2.25f; n < far - 0.5f; n += 2.25f)
@@ -730,7 +731,9 @@ public class SpaceElevator : MonoBehaviour
 		}
 
 		// The end wall, with the round opening the collar slides out through
-		RoundHoledWall(white, At(0, far, AirlockAxis), east, up, north, half, AirlockAxis, top - AirlockAxis, AirlockPort.OpeningRadius, 0.1f);
+		// The drawn wall's opening is the port's flange's own outline, and the flange lines it: a round opening with a
+		// lining of its own lay just inside and outside the flange's, facet against facet
+		RoundHoledWall(white, At(0, far, AirlockAxis), east, up, north, half, AirlockAxis, top - AirlockAxis, AirlockPort.OpeningRadius, 0.1f, AirlockPort.FlangeSides);
 		RoundHoledWall(solid, At(0, far, AirlockAxis), east, up, north, half, AirlockAxis, top - AirlockAxis, AirlockPort.OpeningRadius, 0.1f);
 
 		Part("Top Airlock", white, _white, false);
@@ -753,10 +756,11 @@ public class SpaceElevator : MonoBehaviour
 	}
 
 	/// A slab of wall (half width halfE along e, from below under the centre to above over it, thick along n) with a
-	/// round hole of radius r at its centre, the hole lined
-	private static void RoundHoledWall(Kit kit, Vector3 centre, Vector3 e, Vector3 u, Vector3 n, float halfE, float below, float above, float r, float thick)
+	/// round hole of radius r at its centre, the hole lined. With flangeSides, the hole is instead the outline of a
+	/// flange of that many sides (corners at radius r, the first along e) and is left unlined, for the flange to line
+	private static void RoundHoledWall(Kit kit, Vector3 centre, Vector3 e, Vector3 u, Vector3 n, float halfE, float below, float above, float r, float thick, int flangeSides = 0)
 	{
-		const int sides = 24;
+		int sides = flangeSides > 0 ? flangeSides : 24;
 		List<float> angles = new List<float>();
 		for (int k = 0; k < sides; k++)
 		{
@@ -777,7 +781,20 @@ public class SpaceElevator : MonoBehaviour
 			return (e * c + u * s) * t;
 		}
 
-		Vector3 Rim(float a) => (e * Mathf.Cos(a) + u * Mathf.Sin(a)) * r;
+		Vector3 Rim(float a)
+		{
+			float reach = r;
+			if (flangeSides > 0)
+			{
+				// On the flange's straight side, not the circle through its corners
+				float step = 2 * Mathf.PI / flangeSides;
+				float fromMiddle = a - (Mathf.Floor(a / step) + 0.5f) * step;
+				reach = r * Mathf.Cos(step / 2) / Mathf.Cos(fromMiddle);
+			}
+
+			return (e * Mathf.Cos(a) + u * Mathf.Sin(a)) * reach;
+		}
+
 		foreach (float side in new[] { 1f, -1f })
 		{
 			Vector3 face = centre + n * (side * thick);
@@ -794,7 +811,7 @@ public class SpaceElevator : MonoBehaviour
 		}
 
 		// The hole's lining, facing in
-		for (int k = 0; k < angles.Count; k++)
+		for (int k = 0; k < angles.Count && flangeSides == 0; k++)
 		{
 			float a0 = angles[k];
 			float a1 = k + 1 < angles.Count ? angles[k + 1] : angles[0] + 2 * Mathf.PI;
@@ -1275,7 +1292,10 @@ public class SpaceElevator : MonoBehaviour
 		B(glass, new Vector3(0, h + 0.15f, 0), new Vector3(w - 0.4f, 0.15f, d - 0.4f));
 
 		// Corner posts, sills and head rails, glass side walls, and the outward face's glass either side of the door
-		float pane = (w - 0.15f - door) / 2;
+		// The outward face's panes start inside the door's jambs (at their middle): started at the jambs' door-side
+		// faces, each pane's end lay in that face and fought with it
+		const float paneFrom = door + 0.05f;
+		float pane = (w - 0.15f - paneFrom) / 2;
 		foreach (float sx in new[] { 1f, -1f })
 		{
 			foreach (float sz in new[] { 1f, -1f })
@@ -1285,7 +1305,7 @@ public class SpaceElevator : MonoBehaviour
 			B(frame, new Vector3(sx * (w - 0.05f), 0.05f, 0), new Vector3(0.05f, 0.05f, d));
 			B(frame, new Vector3(sx * (w - 0.05f), h - 0.05f, 0), new Vector3(0.05f, 0.05f, d));
 			B(glass, new Vector3(sx * (w - 0.05f), h / 2, 0), new Vector3(0.02f, h / 2 - 0.1f, d - 0.15f));
-			B(glass, new Vector3(sx * (door + pane), h / 2, d - 0.05f), new Vector3(pane, h / 2 - 0.1f, 0.02f));
+			B(glass, new Vector3(sx * (paneFrom + pane), h / 2, d - 0.05f), new Vector3(pane, h / 2 - 0.1f, 0.02f));
 			B(frame, new Vector3(sx * (door + 0.05f), h / 2, d - 0.05f), new Vector3(0.05f, h / 2, 0.06f));   // door jambs
 		}
 
@@ -1329,12 +1349,13 @@ public class SpaceElevator : MonoBehaviour
 		leaf.transform.SetParent(go.transform, false);
 		Kit leafGlass = new Kit();
 		Kit leafFrame = new Kit();
-		B(leafGlass, new Vector3(0, doorHeight / 2, d + 0.03f), new Vector3(door, doorHeight / 2, 0.02f));
+		// As the platform doors' leaves: the glass ends inside the stiles and the top bar, the top bar between the stiles
+		B(leafGlass, new Vector3(0, doorHeight / 2 - 0.02f, d + 0.03f), new Vector3(door - 0.03f, doorHeight / 2 - 0.02f, 0.02f));
 		foreach (float s in new[] { 1f, -1f })
 		{
 			B(leafFrame, new Vector3(s * (door - 0.03f), doorHeight / 2, d + 0.03f), new Vector3(0.03f, doorHeight / 2, 0.03f));
 		}
-		B(leafFrame, new Vector3(0, doorHeight - 0.04f, d + 0.03f), new Vector3(door, 0.04f, 0.03f));
+		B(leafFrame, new Vector3(0, doorHeight - 0.04f, d + 0.03f), new Vector3(door - 0.06f, 0.04f, 0.03f));
 		Part("Glass", leafGlass, _clear, false, leaf.transform);
 		Part("Frame", leafFrame, _white, false, leaf.transform);
 

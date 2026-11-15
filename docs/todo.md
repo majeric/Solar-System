@@ -7400,7 +7400,21 @@ The home planet: the wild, the towns, the space elevator.
   door leaf's glass ends inside its stiles and top bar, and the top bar between the stiles. Type-checks; not compiled
   in the editor, not seen in play, Z-Fighting Detector not run. To look: both stations (base and top), the wall's
   corners and glass band, the shaft's corners, the platform doors. The floor, ramp, pad and airlock builders were not
-  read. Awaiting Majeric's look
+  read. Awaiting Majeric's look 2026-11-15, second pass (Majeric: 'Don't half-ass it. Do it all'): read the rest of
+  the elevator (Build, BuildFloor, BuildAirlock, RoundHoledWall, BuildRamp, BuildPad, BuildCar) and AirlockPort.Build.
+  Fixed five more, drawn parts only: the collar's dark floor was drawn with its top in the top of the station's white
+  floor over the whole airlock chamber (now 5 mm proud; colliders unchanged); the airlock end wall's round, lined
+  opening lay facet against facet with the port's 20-sided flange (the drawn wall is now cut to the flange's outline
+  and left for the flange to line; the collider's wall is as it was); each car's outward panes ended in the door
+  jambs' door-side faces (now start at the jambs' middle); the cars' door leaves had the platform leaves' fault (glass
+  in the frame's outer faces); the airlock's side glass runs 2 cm into its white bands. Found clean: the ramp, the
+  pad's apron and columns, the floor slab, the hub, the base drum, the counterweight. The glass material culls back
+  faces and writes no depth, so glass meeting white back to back (car floor, roof and wall panes) does not fight and
+  was left. Left as they are, not fights: white parts whose faces lie in other white faces (car sills and rails in the
+  corner posts, jamb and post tops level with rails), the airlock's side walls and roof poking 0.1 to 0.4 m into the
+  house, the end wall's open edge at its corners. Not read: the Landing Pad kit's baked deck. Type-checks; not
+  compiled in the editor, not seen in play, Z-Fighting Detector not run. To look as well: the airlock chamber's floor
+  and end wall, both cars' fronts and doors. Awaiting Majeric's look
 - 2026-11-12: [awaiting your look] **Tall towers stand before their cell spawns, then vanish and come back a different
   shape; their distant model has something sticking up past the top** (Majeric, 2026-11-12): Majeric, 2026-11-12,
   playing the Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and

@@ -34,6 +34,9 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	public const float CollarOuter = 1.58f;
 	/// The hole in the station's wall the collar slides through (the station makes it)
 	public const float OpeningRadius = 1.64f;
+	/// How many sides the flange lining that hole has (its corners at OpeningRadius, the first to the side), so the
+	/// station can cut its wall to the same outline
+	public const int FlangeSides = 20;
 	/// The collar's floor, below its line (the ship's iris is 1.3 m in radius, its threshold 1.15 m below its centre)
 	public const float FloorBelowAxis = 1.03f;
 	/// Where the collar's end sits retracted, out from the wall, and how long the sliding section is
@@ -504,7 +507,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		_lamp.EnableKeyword("_EMISSION");
 		_lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
 
-		const int sides = 20;
+		const int sides = FlangeSides;
 		Vector3 right = Vector3.right;
 
 		// The fixed flange round the wall's opening
@@ -550,8 +553,11 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 		// The floor, and its tongue reaching over to the ship's porch
 		float floorTop = -FloorBelowAxis;
-		floor.Box(new Vector3(0, floorTop - 0.05f, (back + RetractedEnd) / 2), right * 1.05f, Vector3.up * 0.05f, Vector3.forward * (SectionLength / 2));
-		floor.Box(new Vector3(0, floorTop - 0.03f, RetractedEnd + TongueLength / 2), right * 0.6f, Vector3.up * 0.03f, Vector3.forward * (TongueLength / 2));
+		// Drawn 5 mm proud of the floor the colliders give: drawn level, its top lay in the top of the station's own
+		// floor, which reaches out under the collar, and the two fought over the whole chamber
+		const float proud = 0.005f;
+		floor.Box(new Vector3(0, floorTop - 0.05f + proud / 2, (back + RetractedEnd) / 2), right * 1.05f, Vector3.up * (0.05f + proud / 2), Vector3.forward * (SectionLength / 2));
+		floor.Box(new Vector3(0, floorTop - 0.03f + proud / 2, RetractedEnd + TongueLength / 2), right * 0.6f, Vector3.up * (0.03f + proud / 2), Vector3.forward * (TongueLength / 2));
 		Part("Frame", frame, white, _section);
 		Part("Glass", panes, glass, _section);
 		Part("Floor", floor, dark, _section);
