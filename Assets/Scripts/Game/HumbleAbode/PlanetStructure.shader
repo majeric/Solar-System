@@ -115,7 +115,9 @@ Shader "HumbleAbode/Structure"
 					float night = StructureNight(i.positionWS);
 					if (night > 0.001 && i.color.a < 0.02 && abs(dot(n, StructureUp(i.positionWS))) < 0.5)
 					{
-						float seed = i.normalSeed.w;
+						// Rounded: the seed arrives interpolated, a hair off a whole number and differently at each pixel, and
+						// the hash turns that hair into speckle
+						float seed = round(i.normalSeed.w);
 						float share = _KitLitShare * (0.35 + 1.3 * StructureHash(float3(seed, 3.1, 7.7)));
 						emission = WindowCellLight(i.positionOS, i.normalSeed.xyz, _KitWindowWidth, _KitStorey, seed, share) * _WindowStrength * night;
 					}
