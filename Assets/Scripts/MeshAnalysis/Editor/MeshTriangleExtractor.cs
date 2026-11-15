@@ -22,6 +22,8 @@ namespace Heliopause.MeshAnalysis.Editor
 			public string Title = "";
 			/// Geometry not in the scene (a mesh asset or a graph), drawn at the world origin
 			public bool AtOrigin;
+			/// Over the caller's triangle limit, so nothing was gathered: how many triangles there were
+			public long TooLarge;
 		}
 
 		/// The objects given and everything under them; inactive objects and disabled renderers are skipped
@@ -76,23 +78,25 @@ namespace Heliopause.MeshAnalysis.Editor
 		}
 
 		/// A graph built with its defaults, every piece of its nearest level of detail: the loose meshes, node groups' parts,
-		/// named objects and each instanced copy where it was placed. The meshes the build made are destroyed after
-		public static Extraction FromGraph(GeometryGraph graph)
+		/// named objects and each instanced copy where it was placed. The meshes the build made are destroyed after.
+		/// A build of more than maxTriangles (a whole landscape, say) is counted and left out: see Extraction.TooLarge
+		public static Extraction FromGraph(GeometryGraph graph, long maxTriangles = long.MaxValue)
 		{
 			Extraction e = new Extraction { Title = graph.name, AtOrigin = true };
 			GeometryOutput output = graph.Build(new Dictionary<string, object>());
 			HashSet<Mesh> made = new HashSet<Mesh>();
+			List<(Mesh Mesh, Matrix4x4 Transform, string Name)> pieces = new List<(Mesh, Matrix4x4, string)>();
 			try
 			{
-				AddParts(e, graph, graph.name, output.Meshes, made);
+				AddParts(pieces, graph.name, output.Meshes, made);
 				foreach ((string name, List<GeometryOutput.MeshPart> meshes) in output.Parts)
 				{
-					AddParts(e, graph, graph.name + "/" + name, meshes, made);
+					AddParts(pieces, graph.name + "/" + name, meshes, made);
 				}
 
 				foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in output.Objects)
 				{
-					AddParts(e, graph, graph.name + "/" + name, meshes, made);
+					AddParts(pieces, graph.name + "/" + name, meshes, made);
 				}
 
 				foreach (GeometryOutput.Instance instance in output.Instances)
@@ -103,8 +107,31 @@ namespace Heliopause.MeshAnalysis.Editor
 					}
 
 					made.Add(instance.Mesh);
-					string name = $"{graph.name}/{instance.Placement ?? instance.Mesh.name} {instance.Copy}";
-					Add(e, graph, instance.Mesh, instance.Transform, name);
+					pieces.Add((instance.Mesh, instance.Transform, $"{graph.name}/{instance.Placement ?? instance.Mesh.name} {instance.Copy}"));
+				}
+
+				long triangles = 0;
+				foreach ((Mesh mesh, Matrix4x4 _, string _) in pieces)
+				{
+					for (int sub = 0; sub < mesh.subMeshCount; sub++)
+					{
+						if (mesh.GetTopology(sub) == MeshTopology.Triangles)
+						{
+							triangles += mesh.GetIndexCount(sub) / 3;
+						}
+					}
+				}
+
+				if (triangles > maxTriangles)
+				{
+					e.TooLarge = triangles;
+				}
+				else
+				{
+					foreach ((Mesh mesh, Matrix4x4 transform, string name) in pieces)
+					{
+						Add(e, graph, mesh, transform, name);
+					}
 				}
 			}
 			finally
@@ -122,7 +149,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			return e;
 		}
 
-		private static void AddParts(Extraction e, GeometryGraph graph, string name, List<GeometryOutput.MeshPart> parts, HashSet<Mesh> made)
+		private static void AddParts(List<(Mesh, Matrix4x4, string)> pieces, string name, List<GeometryOutput.MeshPart> parts, HashSet<Mesh> made)
 		{
 			foreach (GeometryOutput.MeshPart part in parts)
 			{
@@ -132,7 +159,7 @@ namespace Heliopause.MeshAnalysis.Editor
 				}
 
 				made.Add(part.Mesh);
-				Add(e, graph, part.Mesh, Matrix4x4.identity, name);
+				pieces.Add((part.Mesh, Matrix4x4.identity, name));
 			}
 		}
 

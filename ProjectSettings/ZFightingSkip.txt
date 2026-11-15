@@ -1,0 +1,14 @@
+# Graphs and prefabs the Z-fighting asset check leaves out (Tools > Mesh Analysis; docs/z-fighting-detector.md).
+# One asset path or folder a line. These are whole landscapes: compositions of other graphs that take from 17 s to
+# 8 minutes each just to build and analyse (measured 2026-11-15), while the other thousand take about 8 s together.
+Assets/GeometryNodes/Landscape/Graphs/Landscape.asset
+Assets/GeometryNodes/Landscape/Graphs/Farmland.asset
+Assets/GeometryNodes/Landscape/Graphs/Forest.asset
+Assets/GeometryNodes/Landscape/Graphs/City.asset
+Assets/GeometryNodes/Landscape/Graphs/Grassland.asset
+# Skipped for their size by the check's 250,000-triangle limit anyway, but only after a slow build (2 to 22 s each):
+Assets/GeometryNodes/Landscape/Graphs/Orchard.asset
+Assets/GeometryNodes/Landscape/Graphs/Town.asset
+Assets/GeometryNodes/Landscape/Graphs/Marsh.asset
+Assets/GeometryNodes/Landscape/Graphs/Meadow.asset
+Assets/GeometryNodes/Landscape/Graphs/Tundra.asset

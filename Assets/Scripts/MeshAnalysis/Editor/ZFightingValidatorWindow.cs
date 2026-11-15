@@ -21,6 +21,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		Error,
 		/// Only potential artefacts: nearly coplanar, back to back, shallow crossings, or faces built twice to show from both sides
 		Warn,
+		/// Left out for its size: a graph that builds more triangles than the caller's limit (a whole landscape)
+		Skipped,
 		/// Nothing to check: a graph that builds nothing from its defaults, or no readable mesh
 		Empty,
 		Pass
@@ -90,8 +92,9 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		private static bool IsModel(Object item) => item is GeometryGraph || item is GameObject || item is Mesh;
 
-		/// Analyses one model on its own. Never throws: a model that can't be built or read comes back as an Error
-		public static ZFightingValidation Validate(Object model, ZFightingSettings settings)
+		/// Analyses one model on its own. Never throws: a model that can't be built or read comes back as an Error. A graph
+		/// that builds more than maxTriangles comes back Skipped, built but not analysed
+		public static ZFightingValidation Validate(Object model, ZFightingSettings settings, long maxTriangles = long.MaxValue)
 		{
 			ZFightingValidation result = new ZFightingValidation { Model = model, Name = model.name, Path = AssetDatabase.GetAssetPath(model) };
 			Stopwatch watch = Stopwatch.StartNew();
@@ -101,7 +104,7 @@ namespace Heliopause.MeshAnalysis.Editor
 				switch (model)
 				{
 					case GeometryGraph graph:
-						extraction = MeshTriangleExtractor.FromGraph(graph);
+						extraction = MeshTriangleExtractor.FromGraph(graph, maxTriangles);
 						break;
 					case Mesh mesh:
 						extraction = MeshTriangleExtractor.FromMesh(mesh);
@@ -117,7 +120,13 @@ namespace Heliopause.MeshAnalysis.Editor
 					result.Note = $"Not readable (Read/Write off): {string.Join(", ", extraction.Unreadable)}";
 				}
 
-				if (extraction.Set.Count == 0)
+				if (extraction.TooLarge > 0)
+				{
+					result.Verdict = ZFightingVerdict.Skipped;
+					result.Triangles = (int)Math.Min(extraction.TooLarge, int.MaxValue);
+					result.Note = $"{extraction.TooLarge:N0} triangles, over the limit of {maxTriangles:N0}: not analysed";
+				}
+				else if (extraction.Set.Count == 0)
 				{
 					result.Verdict = ZFightingVerdict.Empty;
 					if (result.Note.Length == 0)
@@ -239,7 +248,8 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		public static string Summary(List<ZFightingValidation> results) =>
 			$"{results.Count} models: {Count(results, ZFightingVerdict.Fail)} fail, {Count(results, ZFightingVerdict.Warn)} warn, " +
-			$"{Count(results, ZFightingVerdict.Pass)} pass, {Count(results, ZFightingVerdict.Empty)} empty, {Count(results, ZFightingVerdict.Error)} errors";
+			$"{Count(results, ZFightingVerdict.Pass)} pass, {Count(results, ZFightingVerdict.Skipped)} skipped, {Count(results, ZFightingVerdict.Empty)} empty, " +
+			$"{Count(results, ZFightingVerdict.Error)} errors";
 
 		public static string ToTsv(List<ZFightingValidation> results)
 		{

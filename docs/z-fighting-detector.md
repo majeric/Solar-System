@@ -83,6 +83,30 @@ origin picks up float error of about a millimetre at 10 km. From a script:
 `ZFightingValidator.ValidatePaths(paths, reportPath)` returns the summary line and writes the table;
 `ZFightingValidator.Validate(model, settings)` gives one model's result.
 
+### The asset check: every graph and prefab, on each build
+
+Majeric (2026-11-15): "iterate through the assets as a part of the build process so that we can catch them early."
+`ZFightingAssetCheck` runs the validator over every Geometry Nodes graph and prefab under `Assets/`:
+
+- **On each player build**, before it starts. It only warns and never stops a build (Majeric: "Warn, never stop").
+  **Tools > Mesh Analysis > Check Assets on Build** turns it off and on (on by default, kept per machine).
+- **Tools > Mesh Analysis > Validate All Graphs and Prefabs** runs it now, with a Cancel, and shows the report.
+
+It writes the whole table to `Logs/z-fighting-assets.tsv` (verdict, counts, areas, the worst group, seconds per model),
+logs one summary line, and gives the 25 worst failing models a Console warning each; click one to select the asset.
+
+What it leaves out, and its limits:
+- `ProjectSettings/ZFightingSkip.txt` lists asset paths and folders to skip, one a line. The ten whole-landscape
+  graphs of the Landscape scene are in it: they take from 2 s to 8 minutes each. Skipped rows are in the report.
+- A graph that builds more than 250,000 triangles is built and counted but not analysed ("Skipped").
+- A build's check stops after 120 s and says how many assets it didn't reach. It can't interrupt one graph's own
+  build; while it works, `Logs/z-fighting-assets.current.txt` names the asset in hand, so a hang names its cause.
+- Imported pack models aren't walked, and nothing built only in play (the space elevator) can be: it is no asset.
+- Graphs that need a Region or Footprint come back Empty.
+
+Measured 2026-11-15: 1,012 assets in 68 s with five landscapes in the skip list, of which 42 s was five more now
+listed too, so about 26 s a build. First result: 309 fail, 310 warn, 353 pass, 30 empty.
+
 ### From code
 
 ```csharp
@@ -100,7 +124,7 @@ Assets/Scripts/MeshAnalysis/
   Core/    Heliopause.MeshAnalysis (editor only, no engine references): Double3, TriangleSet,
            TriangleSpatialIndex, TriangleOverlapAnalyzer, ZFightingConflict (and the group and report), ZFightingSettings,
            ZFightingReportExporter
-  Editor/  Heliopause.MeshAnalysis.Editor: ZFightingDetectorWindow, ZFightingValidatorWindow (and ZFightingValidator),
+  Editor/  Heliopause.MeshAnalysis.Editor: ZFightingDetectorWindow, ZFightingValidatorWindow (and ZFightingValidator), ZFightingAssetCheck (and the build step),
            MeshTriangleExtractor, ZFightingSceneVisualizer
   Tests/   Heliopause.MeshAnalysis.Tests: NUnit edit-mode tests of the core
 ```
