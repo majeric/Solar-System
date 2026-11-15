@@ -393,6 +393,21 @@ public class SpaceElevator : MonoBehaviour
 			}
 		}
 
+		/// A piece of wall standing on a four-cornered footprint (inner and outer corner at each end) and rising by
+		/// rise. Pieces round a ring that share their corners meet on shared edges, where boxes would pass through
+		/// each other at every corner
+		public void Panel(Vector3 in0, Vector3 out0, Vector3 out1, Vector3 in1, Vector3 rise)
+		{
+			Vector3 outward = out0 + out1 - in0 - in1;
+			Vector3 along = in1 + out1 - in0 - out0;
+			Quad(out0, out1, out1 + rise, out0 + rise, outward);
+			Quad(in0, in1, in1 + rise, in0 + rise, -outward);
+			Quad(in0, out0, out0 + rise, in0 + rise, -along);
+			Quad(in1, out1, out1 + rise, in1 + rise, along);
+			Quad(in0, out0, out1, in1, -rise);
+			Quad(in0 + rise, out0 + rise, out1 + rise, in1 + rise, rise);
+		}
+
 		/// A flat disc of a radius with a rectangular hole in its middle (half sizes holeE along e, holeN along n; 0
 		/// for none), facing one way
 		public void HoledDisc(Vector3 centre, Vector3 e, Vector3 n, float holeE, float holeN, float radius, int sides, Vector3 facing)
@@ -1037,6 +1052,18 @@ public class SpaceElevator : MonoBehaviour
 
 		// The house's wall: panels round, white below and above a band of glass; the east and west panels are doorways
 		Vector3 Dir(float degrees) => east * Mathf.Cos(degrees * Mathf.Deg2Rad) + north * Mathf.Sin(degrees * Mathf.Deg2Rad);
+		// The drawn wall's pieces are cut on the corner lines they share with their neighbours (they were boxes 3 per
+		// cent over long, which passed through each other at every corner and fought there: Majeric, 2026-11-15)
+		float mitre = 1 / Mathf.Cos(Mathf.PI / panels);
+		void Wall(Kit kit, Vector3 d0, Vector3 d1, float y0, float y1, float halfThick)
+		{
+			float t = halfThick * mitre;
+			Vector3 foot = floor + up * y0;
+			kit.Panel(foot + d0 * (HouseRadius - t), foot + d0 * (HouseRadius + t), foot + d1 * (HouseRadius + t), foot + d1 * (HouseRadius - t), up * (y1 - y0));
+		}
+
+		// How far glass runs into the white above and below it, so no face of one lies in a face of the other
+		const float inset = 0.02f;
 		for (int k = 0; k < panels; k++)
 		{
 			Vector3 d0 = Dir((k - 0.5f) * 360f / panels);
@@ -1048,14 +1075,14 @@ public class SpaceElevator : MonoBehaviour
 			Vector3 thick = (d0 + d1).normalized * 0.1f;
 			if (k == 0 || k == panels / 2 || (northDoor && k == panels / 4))
 			{
-				white.Box(mid + up * (doorHeight + h) / 2, along, up * (h - doorHeight) / 2, thick);
+				Wall(white, d0, d1, doorHeight, h, 0.1f);
 				solid.Box(mid + up * (doorHeight + h) / 2, along, up * (h - doorHeight) / 2, thick);
 				continue;
 			}
 
-			white.Box(mid + up * 0.4f, along, up * 0.4f, thick);
-			glass.Box(mid + up * 2.6f, along, up * 1.8f, thick * 0.5f);
-			white.Box(mid + up * (h - 0.3f), along, up * 0.3f, thick);
+			Wall(white, d0, d1, 0, 0.8f, 0.1f);
+			Wall(glass, d0, d1, 0.8f - inset, h - 0.6f + inset, 0.05f);
+			Wall(white, d0, d1, h - 0.6f, h, 0.1f);
 			solid.Box(mid + up * h / 2, along, up * h / 2, thick);
 		}
 
@@ -1074,11 +1101,15 @@ public class SpaceElevator : MonoBehaviour
 		// The screen round the shaft, floor to roof, with a doorway facing each car's door
 		float ex = ShaftEast + 0.05f;
 		float nx = ShaftNorth + 0.05f;
-		void Screen(Vector3 foot, Vector3 alongHalf, Vector3 thickHalf, float y0, float y1)
+		void Screen(Vector3 foot, Vector3 alongHalf, Vector3 thickHalf, float y0, float y1, float trim = 0)
 		{
-			white.Box(foot + up * (y0 + 0.08f), alongHalf, up * 0.08f, thickHalf);
-			screens.Box(foot + up * (y0 + 0.16f + y1 - 0.3f) / 2, alongHalf, up * (y1 - 0.3f - y0 - 0.16f) / 2, thickHalf * 0.6f);
-			white.Box(foot + up * (y1 - 0.15f), alongHalf, up * 0.15f, thickHalf);
+			// What is drawn stops short by trim at each end, where another screen crosses; the collider keeps its length
+			Vector3 drawn = alongHalf * (1 - trim / alongHalf.magnitude);
+			float glass0 = y0 + 0.16f - inset;
+			float glass1 = y1 - 0.3f + inset;
+			white.Box(foot + up * (y0 + 0.08f), drawn, up * 0.08f, thickHalf);
+			screens.Box(foot + up * (glass0 + glass1) / 2, drawn, up * (glass1 - glass0) / 2, thickHalf * 0.6f);
+			white.Box(foot + up * (y1 - 0.15f), drawn, up * 0.15f, thickHalf);
 			// A box collider, not a piece of the walls' mesh: the cars come up the shaft past these at speed, with a
 			// rider whose head passes within a metre or two of their feet, and against a triangle mesh on a body
 			// moving several metres a physics step PhysX's speculative sweep handed back bogus contacts with the
@@ -1090,13 +1121,14 @@ public class SpaceElevator : MonoBehaviour
 		const float doorHalf = 0.9f;
 		foreach (float s in new[] { 1f, -1f })
 		{
-			Screen(floor + north * s * nx, east * (ex + 0.05f), north * 0.05f, 0, h);
+			// Stopped at the inner faces of the east and west screens: run on to their outer faces, both filled the corner
+			Screen(floor + north * s * nx, east * (ex + 0.05f), north * 0.05f, 0, h, 0.1f);
 			float piece = (nx + 0.05f - doorHalf) / 2;
 			foreach (float t in new[] { 1f, -1f })
 			{
 				Screen(floor + east * s * ex + north * t * (doorHalf + piece), north * piece, east * 0.05f, 0, h);
 				white.Box(floor + east * s * ex + north * t * doorHalf + up * h / 2, north * 0.05f, up * h / 2, east * 0.07f);   // jamb
-				white.Box(floor + east * s * ex + north * t * (nx + 0.05f) + up * h / 2, north * 0.07f, up * h / 2, east * 0.07f);   // corner
+				white.Box(floor + east * s * ex + north * t * nx + up * h / 2, north * 0.07f, up * h / 2, east * 0.07f);   // corner, round both screens' ends
 			}
 
 			Screen(floor + east * s * ex, north * doorHalf, east * 0.05f, ElevatorCar.DoorHeight, h);   // over the doorway
@@ -1140,12 +1172,14 @@ public class SpaceElevator : MonoBehaviour
 			Kit leafGlass = new Kit();
 			Kit leafFrame = new Kit();
 			Vector3 leafCentre = floor + east * s * (ex + 0.14f) + up * (ElevatorCar.DoorHeight / 2);
-			leafGlass.Box(leafCentre, north * doorHalf, up * ElevatorCar.DoorHeight / 2, east * 0.02f);
+			// The glass ends inside its frame's stiles and top bar, and the top bar between the stiles: with all three
+			// run to the leaf's edges, their faces lay in one another's
+			leafGlass.Box(leafCentre - up * 0.02f, north * (doorHalf - 0.03f), up * (ElevatorCar.DoorHeight / 2 - 0.02f), east * 0.02f);
 			foreach (float t in new[] { 1f, -1f })
 			{
 				leafFrame.Box(leafCentre + north * t * (doorHalf - 0.03f), north * 0.03f, up * ElevatorCar.DoorHeight / 2, east * 0.03f);
 			}
-			leafFrame.Box(leafCentre + up * (ElevatorCar.DoorHeight / 2 - 0.04f), north * doorHalf, up * 0.04f, east * 0.03f);
+			leafFrame.Box(leafCentre + up * (ElevatorCar.DoorHeight / 2 - 0.04f), north * (doorHalf - 0.06f), up * 0.04f, east * 0.03f);
 			Part("Glass", leafGlass, _clear, false, leaf.transform);
 			Part("Frame", leafFrame, _white, false, leaf.transform);
 			_platformDoors[stop, i] = new PlatformDoor(box, leaf.transform, north * doorHalf * 2);

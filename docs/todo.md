@@ -7383,6 +7383,24 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-15: [awaiting your look] **Space elevator stations: z-fighting from overlapping geometry** (Majeric,
+  2026-11-15): Majeric, 2026-11-15: the space elevator's buildings z-fight; 'I think the space elevator buildings are
+  just overlapping geometry.' Read of SpaceElevator.BuildStation (not run, not seen in play) found: (1) each of the 24
+  wall panels is 3 per cent longer than its chord (along * 1.03), so neighbours pass through each other at 15 degrees
+  at every corner, white and glass; (2) the wall's glass band meets the white bands on shared faces at 0.8 m and 4.4 m
+  (HouseHeight 5), seen through the clear material, and the shaft screens' glass meets its rails the same way; (3) the
+  platform door leaf's glass has its edges and top in the same planes as its frame's outer faces; (4) the shaft
+  screens' north and south ends run through the east and west ones at the corners, 3 cm of it outside the corner post.
+  Fix: mitre the panels on shared edges rather than overlapping, inset glass a few millimetres inside its frames or
+  end it short. BuildFloor, BuildRamp, BuildPad and BuildAirlock not read. Confirm with Tools > Mesh Analysis >
+  Z-Fighting Detector on the built elevator. Fixed 2026-11-15 in SpaceElevator.BuildStation, drawn parts only
+  (colliders unchanged): the wall's pieces are mitred on the corner lines they share (Kit.Panel) instead of boxes 3
+  per cent over long; glass in the wall and the shaft screens runs 2 cm into the white above and below; the north and
+  south shaft screens stop at the east and west screens' inner faces and the corner post is centred on the corner; the
+  door leaf's glass ends inside its stiles and top bar, and the top bar between the stiles. Type-checks; not compiled
+  in the editor, not seen in play, Z-Fighting Detector not run. To look: both stations (base and top), the wall's
+  corners and glass band, the shaft's corners, the platform doors. The floor, ramp, pad and airlock builders were not
+  read. Awaiting Majeric's look
 - 2026-11-12: [awaiting your look] **Tall towers stand before their cell spawns, then vanish and come back a different
   shape; their distant model has something sticking up past the top** (Majeric, 2026-11-12): Majeric, 2026-11-12,
   playing the Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and
