@@ -7414,7 +7414,13 @@ The home planet: the wild, the towns, the space elevator.
   corner posts, jamb and post tops level with rails), the airlock's side walls and roof poking 0.1 to 0.4 m into the
   house, the end wall's open edge at its corners. Not read: the Landing Pad kit's baked deck. Type-checks; not
   compiled in the editor, not seen in play, Z-Fighting Detector not run. To look as well: the airlock chamber's floor
-  and end wall, both cars' fronts and doors. Awaiting Majeric's look
+  and end wall, both cars' fronts and doors. Awaiting Majeric's look 2026-11-15: Z-fighting analysis run in play on
+  the built elevator (Temp/z-fighting-space-elevator.tsv). Same-facing coplanar overlaps remain: Dock against Top
+  Airlock (19 pairs, 0.99 m2), station white against its glass (Base 56 pairs 0.11 m2, Top 24 pairs 0.05 m2) and
+  against the shaft screens (28 pairs each, 0.03 m2), Top Station against itself (30 pairs, 0.07 m2), Top Airlock
+  against itself and its glass (8 pairs each), the airlock collar's frame against its floor (8 pairs), each platform
+  door leaf's glass against its frame (4 pairs). The 244 duplicates reported are all two-sided faces (opposite
+  facing), not fighting. Not fixed.
 - 2026-11-12: [awaiting your look] **Tall towers stand before their cell spawns, then vanish and come back a different
   shape; their distant model has something sticking up past the top** (Majeric, 2026-11-12): Majeric, 2026-11-12,
   playing the Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and
