@@ -68,16 +68,18 @@ its own, and says which need the detector.
 
    | Verdict | Meaning |
    |---|---|
-   | Fail | Confirmed overlaps: duplicates or coplanar overlaps |
+   | Fail | Confirmed overlaps facing the same way: duplicates or coplanar overlaps |
    | Error | The model couldn't be built or read; the row says why |
-   | Warn | Potential artefacts only: nearly coplanar, back to back, shallow crossings |
+   | Warn | Potential artefacts only: nearly coplanar, back to back, shallow crossings, and faces built twice to show from both sides (the detector lists those as duplicates; culling draws only one) |
    | Empty | Nothing to check: a graph that builds nothing from its defaults (one that needs a Region or Footprint), or no readable mesh |
    | Pass | Neither |
 
    Each row has the counts and the worst group (its kind, the two parts, its area). Click the name to select the model.
    **Detector** opens the detector on it and analyses it, to show where. **Export TSV** writes the table.
 
-It runs on the main thread, so the editor waits while it works, and it won't start in play mode. From a script:
+It runs on the main thread, so the editor waits while it works. It runs in play mode too, for models built at run time
+(the space elevator's stations): select them in the Hierarchy. Scene objects are read in world space, so one far from the
+origin picks up float error of about a millimetre at 10 km. From a script:
 `ZFightingValidator.ValidatePaths(paths, reportPath)` returns the summary line and writes the table;
 `ZFightingValidator.Validate(model, settings)` gives one model's result.
 

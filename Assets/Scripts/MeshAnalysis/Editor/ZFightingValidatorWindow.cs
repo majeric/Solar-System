@@ -15,11 +15,11 @@ namespace Heliopause.MeshAnalysis.Editor
 	/// A model's verdict, worst first, so a sorted list starts with what needs fixing
 	public enum ZFightingVerdict
 	{
-		/// Faces really overlap (duplicates, coplanar overlaps): they fight wherever both are drawn
+		/// Faces really overlap and face the same way (duplicates, coplanar overlaps): they fight wherever both are drawn
 		Fail,
 		/// The model couldn't be built or read
 		Error,
-		/// Only potential artefacts: nearly coplanar, back to back or shallow crossings
+		/// Only potential artefacts: nearly coplanar, back to back, shallow crossings, or faces built twice to show from both sides
 		Warn,
 		/// Nothing to check: a graph that builds nothing from its defaults, or no readable mesh
 		Empty,
@@ -142,28 +142,49 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		private static void Judge(ZFightingValidation result, ZFightingReport report, TriangleSet set)
 		{
+			// The groups come sorted, confirmed first and largest area first within each, so the first of each sort is its worst
+			ZFightingGroup worstFighting = null, worstPotential = null;
 			foreach (ZFightingGroup group in report.Groups)
 			{
-				switch (group.Evidence)
+				if (group.Evidence == ConflictEvidence.Ordinary)
 				{
-					case ConflictEvidence.ConfirmedOverlap:
-						result.Confirmed += group.Members.Count;
-						result.ConfirmedArea += group.TotalArea;
-						break;
-					case ConflictEvidence.PotentialArtifact:
-						result.Potential += group.Members.Count;
-						result.PotentialArea += group.TotalArea;
-						break;
+					continue;
+				}
+
+				bool fighting = false;
+				foreach (int member in group.Members)
+				{
+					ZFightingConflict conflict = report.Conflicts[member];
+					if (conflict.Evidence == ConflictEvidence.ConfirmedOverlap && !TwoSided(conflict))
+					{
+						fighting = true;
+						result.Confirmed++;
+						result.ConfirmedArea += conflict.Area;
+					}
+					else
+					{
+						result.Potential++;
+						result.PotentialArea += conflict.Area;
+					}
+				}
+
+				if (fighting)
+				{
+					worstFighting ??= group;
+				}
+				else
+				{
+					worstPotential ??= group;
 				}
 			}
 
-			// The groups come sorted, confirmed first and largest area first within each
-			if (report.Groups.Count > 0 && report.Groups[0].Evidence != ConflictEvidence.Ordinary)
+			ZFightingGroup worst = worstFighting ?? worstPotential;
+			if (worst != null)
 			{
-				ZFightingGroup worst = report.Groups[0];
 				string a = set.Sources[worst.SourceA].ObjectName, b = set.Sources[worst.SourceB].ObjectName;
 				string where = worst.SourceA == worst.SourceB ? $"within {a}" : $"{a} and {b}";
-				result.Worst = string.Format(CultureInfo.InvariantCulture, "{0}: {1}, {2} pairs, {3:0.###} m²", worst.Kind, where, worst.Members.Count, worst.TotalArea);
+				string kind = worst == worstFighting || worst.Kind != ConflictKind.Duplicate ? worst.Kind.ToString() : "Two-sided faces";
+				result.Worst = string.Format(CultureInfo.InvariantCulture, "{0}: {1}, {2} pairs, {3:0.###} m²", kind, where, worst.Members.Count, worst.TotalArea);
 			}
 
 			if (report.Dropped > 0)
@@ -173,6 +194,10 @@ namespace Heliopause.MeshAnalysis.Editor
 
 			result.Verdict = result.Confirmed > 0 ? ZFightingVerdict.Fail : result.Potential > 0 ? ZFightingVerdict.Warn : ZFightingVerdict.Pass;
 		}
+
+		/// A face built twice, once each way round, to show from both sides: the analyser calls it a duplicate, but back-face
+		/// culling only ever draws one of the two, so it counts as potential (it fights only under a material that draws both sides)
+		private static bool TwoSided(ZFightingConflict conflict) => conflict.Kind == ConflictKind.Duplicate && conflict.OppositeFacing;
 
 		/// For scripts: validates the assets (or folders of them) at these paths with the default tolerances, writes the
 		/// table to reportPath when one is given, and returns the summary line
@@ -259,10 +284,10 @@ namespace Heliopause.MeshAnalysis.Editor
 			EditorGUILayout.LabelField("Select graphs, prefabs, models, meshes, scene objects, or folders of them. Each is checked on its own.", EditorStyles.wordWrappedMiniLabel);
 			settings.DistanceTolerance = EditorGUILayout.DoubleField(new GUIContent("Distance (m)", "Surfaces closer than this over an overlap count as a potential artefact"), settings.DistanceTolerance);
 			settings.MinimumArea = EditorGUILayout.DoubleField(new GUIContent("Minimum area (m²)", "Smaller overlaps are left out"), settings.MinimumArea);
-			bool playing = EditorApplication.isPlayingOrWillChangePlaymode;
-			using (new EditorGUI.DisabledScope(Selection.objects.Length == 0 || playing))
+			// Allowed in play too: models built at run time (the space elevator's stations) exist nowhere else
+			using (new EditorGUI.DisabledScope(Selection.objects.Length == 0))
 			{
-				if (GUILayout.Button(playing ? "Not while playing" : $"Validate selection ({Selection.objects.Length})", GUILayout.Height(24)))
+				if (GUILayout.Button($"Validate selection ({Selection.objects.Length})", GUILayout.Height(24)))
 				{
 					Run();
 					GUIUtility.ExitGUI();
