@@ -55,6 +55,35 @@ namespace Heliopause.MeshAnalysis.Editor
 			GetWindow<ZFightingDetectorWindow>("Z-Fighting Detector");
 		}
 
+		/// Opens the window on one model and analyses it: a mesh, a graph, or an object (a prefab or scene object, which is
+		/// selected, as the window reads objects from the selection)
+		public static void OpenOn(Object target)
+		{
+			ZFightingDetectorWindow window = GetWindow<ZFightingDetectorWindow>("Z-Fighting Detector");
+			if (window.running != null)
+			{
+				return;
+			}
+
+			switch (target)
+			{
+				case Mesh meshAsset:
+					window.input = Source.MeshAsset;
+					window.mesh = meshAsset;
+					break;
+				case GeometryGraph graphAsset:
+					window.input = Source.Graph;
+					window.graph = graphAsset;
+					break;
+				default:
+					window.input = Source.Selection;
+					Selection.activeObject = target;
+					break;
+			}
+
+			window.Analyse();
+		}
+
 		private void OnEnable()
 		{
 			ZFightingSceneVisualizer.Picked += OnPicked;

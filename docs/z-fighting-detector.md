@@ -56,6 +56,31 @@ artefact" means they may fight depending on camera distance and depth precision.
 Triangles that only share an edge or a corner are never reported. They have no overlapping area, and crossings that
 share a corner are skipped. Faces of objects with negative scale are compared by the side Unity actually draws.
 
+### The validator: pass or fail for many models
+
+Majeric (2026-11-15). **Tools > Mesh Analysis > Z-Fighting Validator** runs the same analysis over many models, each on
+its own, and says which need the detector.
+
+1. Select graphs, prefabs, imported models, meshes, scene objects, or folders of them (a folder gives every graph, prefab,
+   model and mesh under it).
+2. Press **Validate selection**. A progress bar names each model, and its Cancel stops after the current one.
+3. Read the list, worst first:
+
+   | Verdict | Meaning |
+   |---|---|
+   | Fail | Confirmed overlaps: duplicates or coplanar overlaps |
+   | Error | The model couldn't be built or read; the row says why |
+   | Warn | Potential artefacts only: nearly coplanar, back to back, shallow crossings |
+   | Empty | Nothing to check: a graph that builds nothing from its defaults (one that needs a Region or Footprint), or no readable mesh |
+   | Pass | Neither |
+
+   Each row has the counts and the worst group (its kind, the two parts, its area). Click the name to select the model.
+   **Detector** opens the detector on it and analyses it, to show where. **Export TSV** writes the table.
+
+It runs on the main thread, so the editor waits while it works, and it won't start in play mode. From a script:
+`ZFightingValidator.ValidatePaths(paths, reportPath)` returns the summary line and writes the table;
+`ZFightingValidator.Validate(model, settings)` gives one model's result.
+
 ### From code
 
 ```csharp
@@ -73,7 +98,8 @@ Assets/Scripts/MeshAnalysis/
   Core/    Heliopause.MeshAnalysis (editor only, no engine references): Double3, TriangleSet,
            TriangleSpatialIndex, TriangleOverlapAnalyzer, ZFightingConflict (and the group and report), ZFightingSettings,
            ZFightingReportExporter
-  Editor/  Heliopause.MeshAnalysis.Editor: ZFightingDetectorWindow, MeshTriangleExtractor, ZFightingSceneVisualizer
+  Editor/  Heliopause.MeshAnalysis.Editor: ZFightingDetectorWindow, ZFightingValidatorWindow (and ZFightingValidator),
+           MeshTriangleExtractor, ZFightingSceneVisualizer
   Tests/   Heliopause.MeshAnalysis.Tests: NUnit edit-mode tests of the core
 ```
 
