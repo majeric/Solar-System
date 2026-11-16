@@ -294,7 +294,8 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				if (plan.Cab)
 				{
-					list.Add(Sd(s, InnerX, OuterX, SlabBottom, 1.90f, 10f, CabFront, White, "Cab Side"));
+					// Up to the cab front's back face, which closes the corner: run on to its front, the two shared their outer faces there
+					list.Add(Sd(s, InnerX, OuterX, SlabBottom, 1.90f, 10f, CabFront - 0.2f, White, "Cab Side"));
 				}
 			}
 			return list;
@@ -637,11 +638,13 @@ namespace Heliopause.GeometryNodes.Editor
 			for (int i = -1; i <= 1; i++)
 			{
 				float z = i * 0.34f;
-				// A centimetre past the bellows above and below: ended level with them, the ribs' undersides and heads lay in theirs
+				// The bar starts a centimetre under the bellows' roof and the side ribs a centimetre under its walls, and the side
+				// ribs stop at the bar's underside: level with the bellows, their undersides lay in its, and run up into the
+				// bar, their faces lay in the bar's
 				ribs.Add(new Bx(-0.82f, 0.82f, 2.99f, 3.14f, z - 0.05f, z + 0.05f, Metal));
 				foreach (int s in Sides)
 				{
-					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop - 0.01f, 3.07f, z - 0.05f, z + 0.05f, Metal));
+					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop - 0.01f, 2.99f, z - 0.05f, z + 0.05f, Metal));
 				}
 			}
 			List<Bx> plate = new List<Bx> { new(-0.72f, 0.72f, 0.88f, 0.945f, -0.65f, 0.65f, Metal) };

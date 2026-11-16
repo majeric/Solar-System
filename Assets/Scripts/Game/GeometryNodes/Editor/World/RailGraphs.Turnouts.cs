@@ -99,7 +99,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef Rail(Vector3 position, float length, float turn, string name) =>
 				Slot(b, Paint(b, Move(b, Box(b, Vector3.one), position, new Vector3(0.09f, 0.17f, length), new Vector3(0, turn, 0)), Steel), Plain).Label(name);
 			float frogX = side * RailOffset;
-			GraphBuilder.NodeRef casting = Slot(b, Paint(b, Move(b, Box(b, Vector3.one), new Vector3(frogX, 0.2f, at + 0.6f), new Vector3(0.34f, 0.26f, 3.2f), new Vector3(0, side * angle / 2, 0)), Dark), Plain)
+			// Its top is 1 cm under the rails' (0.33): level with them, the dark casting's top lay in the steel wing rails' where they cross it
+			GraphBuilder.NodeRef casting = Slot(b, Paint(b, Move(b, Box(b, Vector3.one), new Vector3(frogX, 0.195f, at + 0.6f), new Vector3(0.34f, 0.25f, 3.2f), new Vector3(0, side * angle / 2, 0)), Dark), Plain)
 				.Label("Frog casting");
 			GraphBuilder.NodeRef wing = Join(b, Rail(new Vector3(frogX - side * 0.22f, 0.245f, at - 1.1f), 2.6f, 0, "Wing rail"), Rail(new Vector3(frogX + side * 0.22f, 0.245f, at - 1.1f), 2.6f, side * angle, "Wing rail, far"));
 			GraphBuilder.NodeRef checks = Join(b, Rail(new Vector3(-frogX + side * 0.09f, 0.245f, at), 4.2f, 0, "Straight road's check rail"),

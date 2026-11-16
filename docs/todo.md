@@ -3485,7 +3485,14 @@ The editor tools, the test suites, the to-do window, tidying.
   again: the train has about 3 m2 left in smaller places (floor deck under the end doorways, sills against the cab
   front, doorways against the bellows, ribs), the crossing 0.15 m2 (the strips' and panels' end faces). Not seen in
   play. Still to do in rail: Rail Viaduct Deck, Rail Station, Rail Bank Face, the four turnouts' frogs, Rail Bore's
-  lighting; and Tile Level Crossing to read again.
+  lighting; and Tile Level Crossing to read again. 2026-11-15, rail, second pass: the four turnouts' frog castings'
+  tops lay in the wing rails' tops, dark in steel (now 1 cm under; all four read clean). The train's cab side sills
+  ran on into the cab front's corner, and the gangway's side ribs up into their bar: both stopped at the other's face.
+  Left in rail, all small and mostly unseen: the train's floor deck, end doorways and bellows undersides lying
+  together on the slab (about 2 m2), its dado against the end doorways (0.3 m2), the slab's ends against the sills';
+  sweeps' end faces at a run's end (Rail Viaduct Deck's ballast in its deck 3.8 m2, Rail Level Crossing and Tile Level
+  Crossing 0.15, Rail Bore's light strips 0.02); Rail Station's lowest deck stair lying in the plinth's top (0.67 m2),
+  its fittings and canopy; Rail Bank Face's coping (0.16 m2). Not seen in play.
 
 ### Performance
 
