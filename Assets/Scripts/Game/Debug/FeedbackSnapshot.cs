@@ -17,8 +17,9 @@ using UnityEngine;
 /// F8 then opens a box to type a note in (Majeric, 2026-11-15: "add a note with a snapshot after taking it"; "I was
 /// expecting that when I press F8 that I would get a little window with a text area"): the game stands still while it
 /// is typed, Enter adds it to the snapshot's text file as a "Note:" line, Escape leaves without. The box opens a frame
-/// after the picture is taken, so it is never in it. Shift+F8 opens it again for another note on the last snapshot
-/// (F9's too). Under the same debug switch as the snapshot itself.
+/// after the picture is taken, so it is never in it. F9 opens it too. No other key adds a note (Majeric, 2026-11-15:
+/// "Just make the note on F8.... not shift-F8... I can always leave an empty note"). Under the same debug switch as
+/// the snapshot itself.
 public class FeedbackSnapshot : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F8;
@@ -110,14 +111,7 @@ public class FeedbackSnapshot : MonoBehaviour
 
 		if (GameConsole.Listening && Input.GetKeyDown(Key))
 		{
-			if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-			{
-				BeginNote();
-			}
-			else
-			{
-				Save();
-			}
+			Save();
 		}
 		if (GameConsole.Listening && Input.GetKeyDown(CellKey))
 		{
@@ -253,7 +247,8 @@ public class FeedbackSnapshot : MonoBehaviour
 		File.WriteAllText(Path.Combine(folder, name + ".txt"), Describe(id) + $"Cell capture from above: {about}\n");
 		RenderView(eye, look, Path.Combine(folder, name + ".png"), CellFieldOfView, CellSize, CellSize);
 		Debug.Log($"Cell capture {id} saved: Snapshots/{name}.txt and .png");
-		_caption = $"Cell {cell}: {id}  (Shift+F8: add a note)";
+		_caption = $"Cell {cell}: {id}";
+		_openNote = true;
 		_lastId = id;
 		_lastText = Path.Combine(folder, name + ".txt");
 	}
