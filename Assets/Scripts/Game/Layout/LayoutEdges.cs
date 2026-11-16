@@ -266,6 +266,8 @@ namespace Layout
 
 		/// What the last step built, and what the slowest settled step was, for the report
 		private string lastStep = "";
+		/// A step longer than this (ms) is a hitch the player feels: written to the refresh log with what it was doing
+		private const double SlowStepMs = 20;
 		private string slowestStep = "";
 
 		/// Each tree's and signpost's built objects, made once and copied (inactive, under Templates)
@@ -540,6 +542,10 @@ namespace Layout
 				double ms = step.Elapsed.TotalMilliseconds;
 				cellMs += ms;
 				slowestStepMs = System.Math.Max(slowestStepMs, ms);
+				if (ms > SlowStepMs)
+				{
+					RefreshLog.Write("edges", $"slow step {ms:F0} ms: {lastStep}" + (collected ? ", with a garbage collection" : ""));
+				}
 				if (cellsMade >= 5 && ms > slowestSettledMs)
 				{
 					slowestSettledMs = ms;
