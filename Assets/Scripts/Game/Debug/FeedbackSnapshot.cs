@@ -333,6 +333,46 @@ public class FeedbackSnapshot : MonoBehaviour
 
 		var target = Hud.Instance ? Hud.Instance.LockedTarget : null;
 		sb.AppendLine($"Target locked: {(target != null ? target.Name : "none")}");
+		if (ship)
+		{
+			sb.AppendLine($"Ship parking: {ship.ParkingReport}");
+		}
+
+		Performance(sb);
 		return sb.ToString();
+	}
+
+	/// When since the game started, and how it was running (Majeric, 2026-11-15: "Snapshot should take a timestamp from
+	/// the game launch.. it should also record framerate.. and any other useful performance information"). Each line
+	/// starts with the same words every time, so snapshots can be searched and set side by side
+	private static void Performance(StringBuilder sb)
+	{
+		// (unscaled time runs from the game's start, the loading included, in a build and in the editor's play alike;
+		// game time, on the first line, stops with the clock and loses long frames)
+		sb.AppendLine($"Since launch: {Time.unscaledTime:F1} s, in this scene {Time.timeSinceLevelLoad:F1} s, frame {Time.frameCount}, clock x{Time.timeScale:0.##}");
+		foreach (string line in DebugOverlay.Readout.Split('\n'))
+		{
+			if (line.Trim() != "")
+			{
+				sb.AppendLine("Performance: " + line.Trim());
+			}
+		}
+
+		sb.AppendLine($"Performance: this frame {Time.unscaledDeltaTime * 1000:F1} ms, physics step {Time.fixedDeltaTime * 1000:F0} ms, screen {Screen.width}x{Screen.height}");
+		sb.AppendLine($"Performance: builders' budget {Layout.FrameBudget.Milliseconds:F0} ms a frame, the most one took {Layout.FrameBudget.Worst:F1} ms ({Layout.FrameBudget.WorstBy})");
+#if UNITY_EDITOR
+		sb.AppendLine($"Performance: drawing {UnityEditor.UnityStats.batches} batches, {UnityEditor.UnityStats.setPassCalls} set-pass calls, {UnityEditor.UnityStats.triangles} triangles, {UnityEditor.UnityStats.shadowCasters} shadow casters");
+#endif
+		const long megabyte = 1024 * 1024;
+		sb.AppendLine($"Performance: memory {System.GC.GetTotalMemory(false) / megabyte} MB of scripts' heap, {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / megabyte} MB Unity's, {System.GC.CollectionCount(0)} garbage collections so far");
+		sb.AppendLine($"Performance: {FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Length} rigidbodies, {FindObjectsByType<Light>(FindObjectsSortMode.None).Count(l => l.enabled)} lights on");
+		// The builders' and the ground's last lines (Temp/refresh.log), the slow steps among them
+		System.Collections.Generic.List<string> recent = RefreshLog.Recent(10);
+		int slow = recent.Count(l => l.Contains("slow step"));
+		sb.AppendLine($"Performance: {recent.Count} refresh log lines in the last 10 s, {slow} of them slow steps");
+		foreach (string line in recent.Where(l => l.Contains("slow step")).TakeLast(5))
+		{
+			sb.AppendLine("Performance: " + line.Replace('\t', ' '));
+		}
 	}
 }

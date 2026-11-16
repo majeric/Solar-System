@@ -173,6 +173,24 @@ public class DebugOverlay : MonoBehaviour
 		}
 	}
 
+	/// What the frame rate and cells-loading readouts show now, for a snapshot's text (FeedbackSnapshot); empty when
+	/// there is no overlay. The frame rate is worked out afresh, so it is there with the readout switched off
+	public static string Readout
+	{
+		get
+		{
+			if (!_instance || _instance._fps == null)
+			{
+				return "";
+			}
+
+			string rate = _instance.FrameRateText();
+			int keys = rate.IndexOf("\nF7", System.StringComparison.Ordinal);
+			string loading = _instance._streaming != null ? _instance._streaming.text : "";
+			return (keys >= 0 ? rate.Substring(0, keys) : rate) + (string.IsNullOrEmpty(loading) ? "" : "\n" + loading);
+		}
+	}
+
 	private string FrameRateText()
 	{
 		var count = Mathf.Min(_frame, FrameWindow);
