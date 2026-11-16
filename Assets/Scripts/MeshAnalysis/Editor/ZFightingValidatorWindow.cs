@@ -42,6 +42,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		public string Worst = "";
 		public string Note = "";
 		public double Seconds;
+		/// The game uses it (ZFightingAssetCheck.MarkInGame), where the rest are demos, examples and parts not yet placed
+		public bool InGame;
 	}
 
 	/// Pass or fail for many models at once (Majeric, 2026-11-15), on top of the Z-Fighting Detector's analyser: each model
@@ -254,11 +256,12 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		public static string ToTsv(List<ZFightingValidation> results)
 		{
-			StringBuilder text = new StringBuilder("verdict\tname\tpath\ttriangles\tconfirmed\tconfirmed m2\tpotential\tpotential m2\tworst\tnote\tseconds\n");
+			StringBuilder text = new StringBuilder("verdict\tname\tpath\ttriangles\tconfirmed\tconfirmed m2\tpotential\tpotential m2\tworst\tnote\tseconds\tin game\n");
 			foreach (ZFightingValidation r in results)
 			{
-				text.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5:0.####}\t{6}\t{7:0.####}\t{8}\t{9}\t{10:0.00}\n",
-					r.Verdict, Cell(r.Name), Cell(r.Path), r.Triangles, r.Confirmed, r.ConfirmedArea, r.Potential, r.PotentialArea, Cell(r.Worst), Cell(r.Note), r.Seconds));
+				text.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5:0.####}\t{6}\t{7:0.####}\t{8}\t{9}\t{10:0.00}\t{11}\n",
+					r.Verdict, Cell(r.Name), Cell(r.Path), r.Triangles, r.Confirmed, r.ConfirmedArea, r.Potential, r.PotentialArea, Cell(r.Worst), Cell(r.Note), r.Seconds,
+					r.InGame ? "yes" : ""));
 			}
 
 			return text.ToString();
@@ -283,7 +286,8 @@ namespace Heliopause.MeshAnalysis.Editor
 				results.Add(new ZFightingValidation
 				{
 					Verdict = verdict, Name = cells[1], Path = cells[2], Triangles = triangles, Confirmed = confirmed, ConfirmedArea = Number(cells[5]),
-					Potential = potential, PotentialArea = Number(cells[7]), Worst = cells[8], Note = cells[9], Seconds = Number(cells[10])
+					Potential = potential, PotentialArea = Number(cells[7]), Worst = cells[8], Note = cells[9], Seconds = Number(cells[10]),
+					InGame = cells.Length > 11 && cells[11] == "yes"
 				});
 			}
 
@@ -307,6 +311,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		[SerializeField] private ZFightingSettings settings = new ZFightingSettings();
 		[SerializeField] private bool[] show = { true, true, true, true };
 		[SerializeField] private string search = "";
+		[SerializeField] private bool inGameOnly;
 
 		private readonly List<ZFightingValidation> results = new List<ZFightingValidation>();
 		private readonly List<ZFightingValidation> shown = new List<ZFightingValidation>();
@@ -338,8 +343,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		{
 			MultiColumnHeaderState.Column[] columns =
 			{
-				Column("Verdict", 60), Column("Model", 220), Column("Folder", 230), Column("Triangles", 70), Column("Overlaps", 65), Column("Overlap m²", 80),
-				Column("Potential", 65), Column("Worst, or why not checked", 420), Column("Seconds", 60)
+				Column("Verdict", 60), Column("In game", 60), Column("Model", 220), Column("Folder", 230), Column("Triangles", 70), Column("Overlaps", 65),
+				Column("Overlap m²", 80), Column("Potential", 65), Column("Worst, or why not checked", 420), Column("Seconds", 60)
 			};
 			header = new MultiColumnHeader(new MultiColumnHeaderState(columns)) { height = RowHeight + 4 };
 			header.sortingChanged += _ => Refilter();
@@ -374,6 +379,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		{
 			results.Clear();
 			results.AddRange(rows);
+			// From the list as it is now, not as it was when a report was written: it grows with every play
+			ZFightingAssetCheck.MarkInGame(results);
 			what = title;
 			fromReport = report;
 			reportTime = File.Exists(ZFightingAssetCheck.ReportPath) ? File.GetLastWriteTimeUtc(ZFightingAssetCheck.ReportPath) : default;
@@ -415,6 +422,11 @@ namespace Heliopause.MeshAnalysis.Editor
 			shown.Clear();
 			foreach (ZFightingValidation result in results)
 			{
+				if (inGameOnly && !result.InGame)
+				{
+					continue;
+				}
+
 				int bucket = Bucket(result.Verdict);
 				counts[bucket]++;
 				bool named = string.IsNullOrEmpty(search) || result.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
@@ -435,24 +447,27 @@ namespace Heliopause.MeshAnalysis.Editor
 			switch (column)
 			{
 				case 1:
-					return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+					return x.InGame.CompareTo(y.InGame);
 				case 2:
-					return string.Compare(Folder(x), Folder(y), StringComparison.OrdinalIgnoreCase);
+					return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
 				case 3:
-					return x.Triangles.CompareTo(y.Triangles);
+					return string.Compare(Folder(x), Folder(y), StringComparison.OrdinalIgnoreCase);
 				case 4:
-					return x.Confirmed.CompareTo(y.Confirmed);
+					return x.Triangles.CompareTo(y.Triangles);
 				case 5:
-					return x.ConfirmedArea.CompareTo(y.ConfirmedArea);
+					return x.Confirmed.CompareTo(y.Confirmed);
 				case 6:
-					return x.Potential.CompareTo(y.Potential);
+					return x.ConfirmedArea.CompareTo(y.ConfirmedArea);
 				case 7:
-					return string.Compare(x.Worst + x.Note, y.Worst + y.Note, StringComparison.OrdinalIgnoreCase);
+					return x.Potential.CompareTo(y.Potential);
 				case 8:
+					return string.Compare(x.Worst + x.Note, y.Worst + y.Note, StringComparison.OrdinalIgnoreCase);
+				case 9:
 					return x.Seconds.CompareTo(y.Seconds);
 				default:
-					// Worst first, and the largest overlap first within a verdict
-					return x.Verdict != y.Verdict ? x.Verdict.CompareTo(y.Verdict) : y.ConfirmedArea.CompareTo(x.ConfirmedArea);
+					// Worst first; within a verdict what the game uses before the rest, then the largest overlap
+					return x.Verdict != y.Verdict ? x.Verdict.CompareTo(y.Verdict)
+						: x.InGame != y.InGame ? y.InGame.CompareTo(x.InGame) : y.ConfirmedArea.CompareTo(x.ConfirmedArea);
 			}
 		}
 
@@ -477,18 +492,20 @@ namespace Heliopause.MeshAnalysis.Editor
 				case 0:
 					return result.Verdict.ToString();
 				case 1:
-					return result.Name;
+					return result.InGame ? "yes" : "";
 				case 2:
-					return Folder(result);
+					return result.Name;
 				case 3:
-					return result.Triangles.ToString("N0");
+					return Folder(result);
 				case 4:
-					return result.Confirmed.ToString("N0");
+					return result.Triangles.ToString("N0");
 				case 5:
-					return result.ConfirmedArea.ToString("0.###", CultureInfo.InvariantCulture);
+					return result.Confirmed.ToString("N0");
 				case 6:
-					return result.Potential.ToString("N0");
+					return result.ConfirmedArea.ToString("0.###", CultureInfo.InvariantCulture);
 				case 7:
+					return result.Potential.ToString("N0");
+				case 8:
 					return Detail(result);
 				default:
 					return result.Seconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -521,7 +538,10 @@ namespace Heliopause.MeshAnalysis.Editor
 
 			using (new EditorGUILayout.HorizontalScope())
 			{
-				EditorGUILayout.LabelField($"{what}. {ZFightingValidator.Summary(results)}", EditorStyles.wordWrappedLabel);
+				List<ZFightingValidation> inGame = results.FindAll(r => r.InGame);
+				string game = inGame.Count > 0 ? $" In game: {ZFightingValidator.Summary(inGame)}"
+					: File.Exists(ZFightingAssetCheck.UsedListPath) ? "" : " No list of the game's graphs yet: play the game in the editor.";
+				EditorGUILayout.LabelField($"{what}. {ZFightingValidator.Summary(results)}.{game}", EditorStyles.wordWrappedLabel);
 				if (GUILayout.Button("Export TSV", GUILayout.Width(90)))
 				{
 					string path = EditorUtility.SaveFilePanel("Export the validation", "Temp", "z-fighting-validation", "tsv");
@@ -580,6 +600,8 @@ namespace Heliopause.MeshAnalysis.Editor
 			using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
 			{
 				EditorGUI.BeginChangeCheck();
+				inGameOnly = GUILayout.Toggle(inGameOnly, new GUIContent("In game only", "Only the models the game has loaded while played in the editor, the graphs they are built from, and the prefabs"),
+					EditorStyles.toolbarButton, GUILayout.Width(90));
 				for (int bucket = 0; bucket < FilterNames.Length; bucket++)
 				{
 					show[bucket] = GUILayout.Toggle(show[bucket], $"{FilterNames[bucket]} {counts[bucket]}", EditorStyles.toolbarButton, GUILayout.Width(80));

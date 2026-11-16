@@ -30,7 +30,13 @@ public class GameAssets : ScriptableObject
 		// Graphs are named by the folder they were made in; GraphFolders knows where they are now
 		path = GeometryNodes.GraphFolders.Resolve(path);
 #if UNITY_EDITOR
-		return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
+		T asset = UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
+		if (asset is GeometryNodes.GeometryGraph)
+		{
+			NoteUsed(path);
+		}
+
+		return asset;
 #else
 		if (_byPath == null)
 		{
@@ -62,6 +68,56 @@ public class GameAssets : ScriptableObject
 		return null;
 #endif
 	}
+
+#if UNITY_EDITOR
+	/// The graphs the game has asked for while played in the editor, one path a line, sorted (Majeric, 2026-11-15:
+	/// "isolate demo models from models we use in game"). It only grows, a session's new ones added when play ends, so
+	/// it knows the places that have been played and no others. The Z-fighting asset check reads it to tell the
+	/// models in the game from the rest; delete a line, or the file, to start again
+	public const string UsedPath = "ProjectSettings/GameGraphsUsed.txt";
+
+	private static HashSet<string> _used;
+	private static bool _usedChanged;
+
+	private static void NoteUsed(string path)
+	{
+		if (!Application.isPlaying)
+		{
+			return;
+		}
+
+		if (_used == null)
+		{
+			_used = new HashSet<string>(System.IO.File.Exists(UsedPath) ? System.IO.File.ReadAllLines(UsedPath) : Array.Empty<string>());
+			UnityEditor.EditorApplication.playModeStateChanged += state =>
+			{
+				if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode)
+				{
+					SaveUsed();
+				}
+			};
+		}
+
+		if (_used.Add(path))
+		{
+			_usedChanged = true;
+		}
+	}
+
+	private static void SaveUsed()
+	{
+		if (!_usedChanged)
+		{
+			return;
+		}
+
+		List<string> sorted = new List<string>(_used);
+		sorted.RemoveAll(string.IsNullOrWhiteSpace);
+		sorted.Sort(StringComparer.Ordinal);
+		System.IO.File.WriteAllLines(UsedPath, sorted);
+		_usedChanged = false;
+	}
+#endif
 
 	/// Where a generated file with this project path (Assets/Generated/...) is to be read from
 	public static string Data(string path)

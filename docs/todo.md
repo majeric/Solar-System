@@ -3466,7 +3466,12 @@ The editor tools, the test suites, the to-do window, tidying.
   Logs/z-fighting-assets.tsv): of 1,012 graphs and prefabs, 309 fail (same-facing coplanar overlaps), 310 warn, 353
   pass, 30 empty, 10 skipped. Most failures: Kit Parts 102, Buildings 98, Examples 24, Rail 19, Towers 18. Largest
   overlapping areas: Rail Demo and Rail Bore (the bore's floor), Hill Town, Quarry, Stolp Farmhouse's walls. None
-  fixed; the verdicts are unreviewed, so some may be deliberate or false.
+  fixed; the verdicts are unreviewed, so some may be deliberate or false. 2026-11-15: models in the game told from the
+  rest (the game notes the graphs it loads, ProjectSettings/GameGraphsUsed.txt; the validator's In game column). In
+  game after one play session at the start: 700 models, 149 fail (Kit Parts 102, Buildings 28, Rail 11, 3 prefabs,
+  Boundaries 2, Join Tiles and Paths 2, Bridges 1), 231 warn, 302 pass. Largest: Rail Bore's floor (856 m2), Stolp
+  Farmhouse's walls (343 m2), Gassho Farmhouse's walls (178 m2), Rail Train Walk-in (58 m2), Village Kit's Eave Front
+  in every colour (duplicates, 49 m2 each). Majeric: fix only what the game uses.
 
 ### Performance
 

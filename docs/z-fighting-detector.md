@@ -101,6 +101,14 @@ Majeric (2026-11-15): "iterate through the assets as a part of the build process
 It writes the whole table to `Logs/z-fighting-assets.tsv` (verdict, counts, areas, the worst group, seconds per model),
 logs one summary line, and gives the 25 worst failing models a Console warning each; click one to select the asset.
 
+**In the game, or not** (Majeric, 2026-11-15: "isolate demo models from models we use in game... only focus on fixing
+the assets that are used in game"). Every graph the game uses is loaded through `GameAssets.Load`, which, played in the
+editor, notes each one in `ProjectSettings/GameGraphsUsed.txt` when play ends. The check marks a model **in game** when it
+is in that list, is a graph one of those is built from, or is a prefab. The table has an **In game** column and an
+**In game only** filter, the summary counts them apart, and in-game failures come first. The list only grows, and
+knows only the places played: one session at the start gave 365 graphs, 684 with their parts. A graph the game uses
+only through a bake (the shuttle's) isn't in it. Delete a line, or the file, to start again.
+
 What it leaves out, and its limits:
 - `ProjectSettings/ZFightingSkip.txt` lists asset paths and folders to skip, one a line. The ten whole-landscape
   graphs of the Landscape scene are in it: they take from 2 s to 8 minutes each. Skipped rows are in the report.
@@ -111,7 +119,8 @@ What it leaves out, and its limits:
 - Graphs that need a Region or Footprint come back Empty.
 
 Measured 2026-11-15: 1,012 assets in 68 s with five landscapes in the skip list, of which 42 s was five more now
-listed too, so about 26 s a build. First result: 309 fail, 310 warn, 353 pass, 30 empty.
+listed too, so about 26 s a build. First result: 309 fail, 310 warn, 353 pass, 30 empty. In game: 700 models, 149 fail,
+231 warn, 302 pass; 102 of the failures are Kit Parts, many the same part in several colours and levels.
 
 ### From code
 

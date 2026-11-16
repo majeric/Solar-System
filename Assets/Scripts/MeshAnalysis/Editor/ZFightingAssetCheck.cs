@@ -23,6 +23,9 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// Asset paths and folders left out, one a line, # for a comment: the graphs too slow to build for a check
 		public const string SkipPath = "ProjectSettings/ZFightingSkip.txt";
 
+		/// The graphs the game has loaded while played in the editor, one asset path a line (the game's GameAssets writes it)
+		public const string UsedListPath = "ProjectSettings/GameGraphsUsed.txt";
+
 		private const string OnBuildMenu = "Tools/Mesh Analysis/Check Assets on Build";
 		private const string OnBuildKey = "Heliopause.ZFighting.CheckOnBuild";
 		/// The most failing models given a Console line each; the report has them all
@@ -58,6 +61,47 @@ namespace Heliopause.MeshAnalysis.Editor
 		private static void RunFromMenu()
 		{
 			ZFightingValidatorWindow.ShowAssetCheck(Run(true));
+		}
+
+		/// The assets the game uses, by path: the graphs the used list names and every graph those are built from
+		public static HashSet<string> InGame()
+		{
+			HashSet<string> used = new HashSet<string>(StringComparer.Ordinal);
+			if (!File.Exists(UsedListPath))
+			{
+				return used;
+			}
+
+			foreach (string line in File.ReadAllLines(UsedListPath))
+			{
+				string path = line.Trim();
+				if (path.Length > 0 && path[0] != '#')
+				{
+					used.Add(path);
+				}
+			}
+
+			string[] named = new string[used.Count];
+			used.CopyTo(named);
+			foreach (string dependency in AssetDatabase.GetDependencies(named, true))
+			{
+				if (dependency.EndsWith(".asset", StringComparison.OrdinalIgnoreCase) && AssetDatabase.GetMainAssetTypeAtPath(dependency) == typeof(GeometryGraph))
+				{
+					used.Add(dependency);
+				}
+			}
+
+			return used;
+		}
+
+		/// Marks each result whose model the game uses: a graph in InGame, or a prefab (the project's few are the game's own)
+		public static void MarkInGame(List<ZFightingValidation> results)
+		{
+			HashSet<string> used = InGame();
+			foreach (ZFightingValidation result in results)
+			{
+				result.InGame = !string.IsNullOrEmpty(result.Path) && (used.Contains(result.Path) || (used.Count > 0 && result.Path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)));
+			}
 		}
 
 		/// The paths and folders listed in SkipPath
@@ -164,7 +208,9 @@ namespace Heliopause.MeshAnalysis.Editor
 				File.Delete(CurrentPath);
 			}
 
-			results.Sort((x, y) => x.Verdict != y.Verdict ? x.Verdict.CompareTo(y.Verdict) : y.ConfirmedArea.CompareTo(x.ConfirmedArea));
+			MarkInGame(results);
+			// Worst first, and within a verdict what the game uses before the rest
+			results.Sort((x, y) => x.Verdict != y.Verdict ? x.Verdict.CompareTo(y.Verdict) : x.InGame != y.InGame ? y.InGame.CompareTo(x.InGame) : y.ConfirmedArea.CompareTo(x.ConfirmedArea));
 			File.WriteAllText(ReportPath, ZFightingValidator.ToTsv(results));
 			string partial = cancelled ? " (cancelled part way)" : reached < paths.Count ? $" (stopped at its {BuildBudgetSeconds:0} s limit, {paths.Count - reached} not reached)" : "";
 			Report(results, watch.Elapsed.TotalSeconds, partial);
@@ -173,7 +219,9 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		private static void Report(List<ZFightingValidation> results, double seconds, string partial)
 		{
-			string summary = $"Z-fighting check{partial}: {ZFightingValidator.Summary(results)}, in {seconds:0.0} s. Table: {ReportPath}";
+			List<ZFightingValidation> inGame = results.FindAll(r => r.InGame);
+			string game = inGame.Count > 0 ? $" In game: {ZFightingValidator.Summary(inGame)}." : $" No list of the game's graphs yet ({UsedListPath}: play the game in the editor).";
+			string summary = $"Z-fighting check{partial}: {ZFightingValidator.Summary(results)}, in {seconds:0.0} s.{game} Table: {ReportPath}";
 			int bad = ZFightingValidator.Count(results, ZFightingVerdict.Fail) + ZFightingValidator.Count(results, ZFightingVerdict.Error);
 			if (bad == 0)
 			{
