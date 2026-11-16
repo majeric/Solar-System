@@ -14,9 +14,11 @@ using UnityEngine;
 /// In a build too (Majeric, 2026-11-11), with the debug tools on, as F7 is: a build can't know the project, so its
 /// snapshots go to a Snapshots folder in the game's own data folder (Folder), and F9's render needs the editor.
 /// In the Planet Workshop too (Majeric, 2026-11-12), which has no astronaut: the place saved is its camera's.
-/// Shift+F8 adds a typed note to the last snapshot taken (Majeric, 2026-11-15: "add a note with a snapshot after taking
-/// it"): the game stands still while it is typed, Enter adds it to the snapshot's text file as a "Note:" line, Escape
-/// leaves without. Under the same debug switch as the snapshot itself.
+/// F8 then opens a box to type a note in (Majeric, 2026-11-15: "add a note with a snapshot after taking it"; "I was
+/// expecting that when I press F8 that I would get a little window with a text area"): the game stands still while it
+/// is typed, Enter adds it to the snapshot's text file as a "Note:" line, Escape leaves without. The box opens a frame
+/// after the picture is taken, so it is never in it. Shift+F8 opens it again for another note on the last snapshot
+/// (F9's too). Under the same debug switch as the snapshot itself.
 public class FeedbackSnapshot : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F8;
@@ -49,6 +51,10 @@ public class FeedbackSnapshot : MonoBehaviour
 	/// The clock as it was before the note stopped it, and whether to start it again next frame
 	private float _clock;
 	private bool _restart;
+	/// Set by F8: the note's box opens next frame, once the picture has been taken without it
+	private bool _openNote;
+	private const string NoteControl = "Snapshot Note";
+	private GUIStyle _noteStyle, _labelStyle;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -90,9 +96,15 @@ public class FeedbackSnapshot : MonoBehaviour
 			}
 		}
 
+		if (_openNote)
+		{
+			_openNote = false;
+			BeginNote();
+		}
+
 		if (_note != null)
 		{
-			TypeNote();
+			// (the box, in OnGUI, has the keys)
 			return;
 		}
 
@@ -132,7 +144,8 @@ public class FeedbackSnapshot : MonoBehaviour
 		ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
 		Debug.Log($"Feedback snapshot {id} saved: {folder}/{name}.txt and .png");
 		_savedAt = Time.unscaledTime;
-		_caption = $"Snapshot {id}  (Shift+F8: add a note)";
+		_caption = $"Snapshot {id}";
+		_openNote = true;
 		_lastId = id;
 		_lastText = Path.Combine(folder, name + ".txt");
 	}
@@ -159,32 +172,49 @@ public class FeedbackSnapshot : MonoBehaviour
 		PlanetWorkshop.KeysHeld = true;
 	}
 
-	private void TypeNote()
+	/// The note's box: a text area in the middle of the screen, with the keys to itself
+	private void OnGUI()
 	{
-		bool save = false, leave = Input.GetKeyDown(KeyCode.Escape);
-		foreach (char c in Input.inputString)
+		if (_note == null)
 		{
-			if (c == '\b')
-			{
-				_note = _note.Length > 0 ? _note.Substring(0, _note.Length - 1) : _note;
-			}
-			else if (c == '\n' || c == '\r')
-			{
-				save = true;
-			}
-			else if (c >= ' ' && _note.Length < LongestNote)
-			{
-				_note += c;
-			}
-		}
-
-		if (!save && !leave)
-		{
-			GameUI.DisplayInteractionInfo($"Note for {_lastId}: {_note}_   (Enter saves, Esc leaves)");
 			return;
 		}
 
-		string note = _note.Trim();
+		Event e = Event.current;
+		if (e.type == EventType.KeyDown)
+		{
+			if (e.keyCode is KeyCode.Return or KeyCode.KeypadEnter)
+			{
+				e.Use();
+				EndNote(true);
+				return;
+			}
+
+			if (e.keyCode == KeyCode.Escape)
+			{
+				e.Use();
+				EndNote(false);
+				return;
+			}
+		}
+
+		_noteStyle ??= new GUIStyle(GUI.skin.textArea) { wordWrap = true, fontSize = 18, padding = new RectOffset(8, 8, 8, 8) };
+		_labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16 };
+		float width = Mathf.Min(640, Screen.width - 40), height = 200;
+		Rect box = new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
+		// (twice: the skin's box is half clear, and the note has to be read over any ground)
+		GUI.Box(box, GUIContent.none);
+		GUI.Box(box, GUIContent.none);
+		GUI.Label(new Rect(box.x + 12, box.y + 8, width - 24, 24), $"Note for snapshot {_lastId}", _labelStyle);
+		GUI.SetNextControlName(NoteControl);
+		_note = GUI.TextArea(new Rect(box.x + 12, box.y + 38, width - 24, height - 76), _note, LongestNote, _noteStyle);
+		GUI.FocusControl(NoteControl);
+		GUI.Label(new Rect(box.x + 12, box.yMax - 32, width - 24, 24), "Enter saves    Esc leaves without a note", _labelStyle);
+	}
+
+	private void EndNote(bool save)
+	{
+		string note = _note.Replace('\n', ' ').Replace('\r', ' ').Trim();
 		_note = null;
 		PlanetWorkshop.KeysHeld = false;
 		_restart = true;
@@ -197,7 +227,7 @@ public class FeedbackSnapshot : MonoBehaviour
 		}
 		else
 		{
-			_caption = $"No note added to {_lastId}";
+			_caption = $"Snapshot {_lastId}, no note";
 		}
 	}
 
