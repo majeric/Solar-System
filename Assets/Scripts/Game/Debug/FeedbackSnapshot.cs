@@ -14,6 +14,9 @@ using UnityEngine;
 /// In a build too (Majeric, 2026-11-11), with the debug tools on, as F7 is: a build can't know the project, so its
 /// snapshots go to a Snapshots folder in the game's own data folder (Folder), and F9's render needs the editor.
 /// In the Planet Workshop too (Majeric, 2026-11-12), which has no astronaut: the place saved is its camera's.
+/// Shift+F8 adds a typed note to the last snapshot taken (Majeric, 2026-11-15: "add a note with a snapshot after taking
+/// it"): the game stands still while it is typed, Enter adds it to the snapshot's text file as a "Note:" line, Escape
+/// leaves without. Under the same debug switch as the snapshot itself.
 public class FeedbackSnapshot : MonoBehaviour
 {
 	private const KeyCode Key = KeyCode.F8;
@@ -35,6 +38,17 @@ public class FeedbackSnapshot : MonoBehaviour
 	private static readonly System.Random IdRandom = new();
 	private float _savedAt = -10;
 	private string _caption;
+
+	/// The longest note (characters)
+	private const int LongestNote = 300;
+
+	/// The last snapshot taken, for a note: its ID and its text file
+	private string _lastId, _lastText;
+	/// The note being typed; null when none is
+	private string _note;
+	/// The clock as it was before the note stopped it, and whether to start it again next frame
+	private float _clock;
+	private bool _restart;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -61,11 +75,37 @@ public class FeedbackSnapshot : MonoBehaviour
 		? Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Snapshots")
 		: Path.Combine(Application.persistentDataPath, "Snapshots");
 
+	private static bool Playing => !Frontend.Instance || Frontend.Instance.CurrentPage == Frontend.Page.Playing;
+
 	private void Update()
 	{
+		if (_restart)
+		{
+			// A frame after the note ended, the clock stopped until now: Enter and Escape are the game's keys too
+			// (Escape: the pause menu has taken the clock over if it got there first)
+			_restart = false;
+			if (Playing)
+			{
+				Time.timeScale = _clock;
+			}
+		}
+
+		if (_note != null)
+		{
+			TypeNote();
+			return;
+		}
+
 		if (GameConsole.Listening && Input.GetKeyDown(Key))
 		{
-			Save();
+			if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+			{
+				BeginNote();
+			}
+			else
+			{
+				Save();
+			}
 		}
 		if (GameConsole.Listening && Input.GetKeyDown(CellKey))
 		{
@@ -92,7 +132,73 @@ public class FeedbackSnapshot : MonoBehaviour
 		ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
 		Debug.Log($"Feedback snapshot {id} saved: {folder}/{name}.txt and .png");
 		_savedAt = Time.unscaledTime;
-		_caption = $"Snapshot {id}";
+		_caption = $"Snapshot {id}  (Shift+F8: add a note)";
+		_lastId = id;
+		_lastText = Path.Combine(folder, name + ".txt");
+	}
+
+	/// Starts a note for the last snapshot: the game stands still, as it does for F7's jump, while keys are text
+	private void BeginNote()
+	{
+		_savedAt = Time.unscaledTime;
+		if (_lastText == null || !File.Exists(_lastText))
+		{
+			_caption = "No snapshot to note yet: F8 takes one";
+			return;
+		}
+
+		if (Time.timeScale <= 0 || !Playing)
+		{
+			return;
+		}
+
+		_note = "";
+		_caption = null;
+		_clock = Time.timeScale;
+		Time.timeScale = 0;
+		PlanetWorkshop.KeysHeld = true;
+	}
+
+	private void TypeNote()
+	{
+		bool save = false, leave = Input.GetKeyDown(KeyCode.Escape);
+		foreach (char c in Input.inputString)
+		{
+			if (c == '\b')
+			{
+				_note = _note.Length > 0 ? _note.Substring(0, _note.Length - 1) : _note;
+			}
+			else if (c == '\n' || c == '\r')
+			{
+				save = true;
+			}
+			else if (c >= ' ' && _note.Length < LongestNote)
+			{
+				_note += c;
+			}
+		}
+
+		if (!save && !leave)
+		{
+			GameUI.DisplayInteractionInfo($"Note for {_lastId}: {_note}_   (Enter saves, Esc leaves)");
+			return;
+		}
+
+		string note = _note.Trim();
+		_note = null;
+		PlanetWorkshop.KeysHeld = false;
+		_restart = true;
+		_savedAt = Time.unscaledTime;
+		if (save && note != "")
+		{
+			File.AppendAllText(_lastText, "Note: " + note + System.Environment.NewLine);
+			Debug.Log($"Feedback snapshot {_lastId}: note added: {note}");
+			_caption = $"Note added to {_lastId}";
+		}
+		else
+		{
+			_caption = $"No note added to {_lastId}";
+		}
 	}
 
 	/// The cell the player is in, from above: saved as a snapshot is, with the place it was taken from in its text
@@ -117,7 +223,9 @@ public class FeedbackSnapshot : MonoBehaviour
 		File.WriteAllText(Path.Combine(folder, name + ".txt"), Describe(id) + $"Cell capture from above: {about}\n");
 		RenderView(eye, look, Path.Combine(folder, name + ".png"), CellFieldOfView, CellSize, CellSize);
 		Debug.Log($"Cell capture {id} saved: Snapshots/{name}.txt and .png");
-		_caption = $"Cell {cell}: {id}";
+		_caption = $"Cell {cell}: {id}  (Shift+F8: add a note)";
+		_lastId = id;
+		_lastText = Path.Combine(folder, name + ".txt");
 	}
 
 	/// An ID no snapshot in the folder has
