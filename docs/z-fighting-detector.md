@@ -109,6 +109,18 @@ is in that list, is a graph one of those is built from, or is a prefab. The tabl
 knows only the places played: one session at the start gave 365 graphs, 684 with their parts. A graph the game uses
 only through a bake (the shuttle's) isn't in it. Delete a line, or the file, to start again.
 
+**Overlaps that can't show** (Majeric, 2026-11-15: "Find the visible ones first"). The five largest in-game failures
+turned out to be nothing anyone could see, so the validator sets two sorts of same-facing overlap aside. They are
+counted in the **Can't show** column and no longer fail a model:
+- two faces drawn alike, one material and one colour (vertex colours and the material slot, read with the triangles):
+  whichever wins a pixel, it looks the same. Rail Bore's floor slabs, laid overlapping on purpose, and faces built twice;
+- in an asset, two undersides within 2 cm of the model's own ground: the ground, or the part it stands on, covers them.
+  The farm buildings' wall and plinth undersides. A model whose foot can be seen from below (a train, a bridge) is
+  wrongly excused by this one. Scene objects don't get this rule.
+
+The detector's own list is unchanged and still shows them. With the rule: 178 fail of 1,012, and in game 81 of 700,
+which are 30 distinct models once colours and detail levels are folded together.
+
 What it leaves out, and its limits:
 - `ProjectSettings/ZFightingSkip.txt` lists asset paths and folders to skip, one a line. The ten whole-landscape
   graphs of the Landscape scene are in it: they take from 2 s to 8 minutes each. Skipped rows are in the report.

@@ -3471,7 +3471,14 @@ The editor tools, the test suites, the to-do window, tidying.
   game after one play session at the start: 700 models, 149 fail (Kit Parts 102, Buildings 28, Rail 11, 3 prefabs,
   Boundaries 2, Join Tiles and Paths 2, Bridges 1), 231 warn, 302 pass. Largest: Rail Bore's floor (856 m2), Stolp
   Farmhouse's walls (343 m2), Gassho Farmhouse's walls (178 m2), Rail Train Walk-in (58 m2), Village Kit's Eave Front
-  in every colour (duplicates, 49 m2 each). Majeric: fix only what the game uses.
+  in every colour (duplicates, 49 m2 each). Majeric: fix only what the game uses. 2026-11-15, later: the five largest
+  in-game failures couldn't show (same-coloured slabs laid overlapping, undersides below ground, faces built twice),
+  so the validator now sets such overlaps aside (Can't show column). In game: 81 fail of 700, 30 distinct models.
+  Largest: Rail Train Walk-in (55 m2, the cars' floor slab), Rail Level Crossing's panels (38 m2), Bridge (5.3), Tile
+  Level Crossing (5.1), Rail Viaduct Deck's ballast on its deck (3.8), Oast Barn's walls (2.8), Village Kit's Shop
+  Front (2.1, 12 colours) and Workshop Front (1.0, 12 colours), Einhof (1.3), Rail Station's plinth and stairs (0.9),
+  Bale Tani, Stadel, the three ship prefabs, the greenhouses, Vault Byre, Entrance, Rail Bank Face, Gassho Farmhouse,
+  the four turnouts' frogs, Burstabaer, Rail Bore's lighting, Glazing. None fixed yet.
 
 ### Performance
 

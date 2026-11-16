@@ -38,6 +38,10 @@ namespace Heliopause.MeshAnalysis.Editor
 		public int Triangles, Confirmed, Potential;
 		/// Overlapping area by evidence, square metres
 		public double ConfirmedArea, PotentialArea;
+		/// Overlaps facing the same way that can't show, left out of Confirmed: the two faces are drawn alike (one material,
+		/// one colour), or both are undersides at the foot of a model that stands on something
+		public int Hidden;
+		public double HiddenArea;
 		/// The largest group of the worst evidence: its kind, the two parts and its area
 		public string Worst = "";
 		public string Note = "";
@@ -139,7 +143,8 @@ namespace Heliopause.MeshAnalysis.Editor
 				}
 				else
 				{
-					Judge(result, TriangleOverlapAnalyzer.Analyze(extraction.Set, settings), extraction.Set);
+					// An asset stands on the ground or on the part below it; a scene object is wherever it was put
+					Judge(result, TriangleOverlapAnalyzer.Analyze(extraction.Set, settings), extraction.Set, !string.IsNullOrEmpty(result.Path));
 				}
 			}
 			catch (Exception e)
@@ -152,7 +157,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			return result;
 		}
 
-		private static void Judge(ZFightingValidation result, ZFightingReport report, TriangleSet set)
+		private static void Judge(ZFightingValidation result, ZFightingReport report, TriangleSet set, bool standing)
 		{
 			// The groups come sorted, confirmed first and largest area first within each, so the first of each sort is its worst
 			ZFightingGroup worstFighting = null, worstPotential = null;
@@ -163,20 +168,26 @@ namespace Heliopause.MeshAnalysis.Editor
 					continue;
 				}
 
-				bool fighting = false;
+				bool fighting = false, potential = false;
 				foreach (int member in group.Members)
 				{
 					ZFightingConflict conflict = report.Conflicts[member];
-					if (conflict.Evidence == ConflictEvidence.ConfirmedOverlap && !TwoSided(conflict))
+					if (conflict.Evidence != ConflictEvidence.ConfirmedOverlap || TwoSided(conflict))
+					{
+						potential = true;
+						result.Potential++;
+						result.PotentialArea += conflict.Area;
+					}
+					else if (CantShow(conflict, set, standing))
+					{
+						result.Hidden++;
+						result.HiddenArea += conflict.Area;
+					}
+					else
 					{
 						fighting = true;
 						result.Confirmed++;
 						result.ConfirmedArea += conflict.Area;
-					}
-					else
-					{
-						result.Potential++;
-						result.PotentialArea += conflict.Area;
 					}
 				}
 
@@ -184,7 +195,7 @@ namespace Heliopause.MeshAnalysis.Editor
 				{
 					worstFighting ??= group;
 				}
-				else
+				else if (potential)
 				{
 					worstPotential ??= group;
 				}
@@ -199,6 +210,11 @@ namespace Heliopause.MeshAnalysis.Editor
 				result.Worst = string.Format(CultureInfo.InvariantCulture, "{0}: {1}, {2} pairs, {3:0.###} m²", kind, where, worst.Members.Count, worst.TotalArea);
 			}
 
+			if (result.Hidden > 0)
+			{
+				result.Note = $"{result.Hidden:N0} overlaps that can't show (one material and colour, or undersides at the ground). {result.Note}".Trim();
+			}
+
 			if (report.Dropped > 0)
 			{
 				result.Note = $"{report.Dropped:N0} more conflicts found than kept. {result.Note}".Trim();
@@ -210,6 +226,34 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// A face built twice, once each way round, to show from both sides: the analyser calls it a duplicate, but back-face
 		/// culling only ever draws one of the two, so it counts as potential (it fights only under a material that draws both sides)
 		private static bool TwoSided(ZFightingConflict conflict) => conflict.Kind == ConflictKind.Duplicate && conflict.OppositeFacing;
+
+		/// An overlap nobody can see (Majeric, 2026-11-15: "Find the visible ones first"). Two faces drawn alike, one
+		/// material and one colour, lying in one another: whichever wins a pixel, it looks the same. Or, in a model that
+		/// stands on something, two undersides at its foot (within 2 cm of its own ground): the ground or the part below
+		/// covers them
+		private static bool CantShow(ZFightingConflict conflict, TriangleSet set, bool standing)
+		{
+			int look = set.Look(conflict.TriangleA);
+			if (look != 0 && look == set.Look(conflict.TriangleB))
+			{
+				return true;
+			}
+
+			return standing && conflict.Position.Y <= 0.02 && FacesDown(set, conflict.TriangleA) && FacesDown(set, conflict.TriangleB);
+		}
+
+		private static bool FacesDown(TriangleSet set, int triangle)
+		{
+			Double3 a = set.Corner(triangle, 0), b = set.Corner(triangle, 1), c = set.Corner(triangle, 2);
+			double ux = b.X - a.X, uy = b.Y - a.Y, uz = b.Z - a.Z, vx = c.X - a.X, vy = c.Y - a.Y, vz = c.Z - a.Z;
+			double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+			if (set.Sources[set.Source(triangle)].Mirrored)
+			{
+				ny = -ny;
+			}
+
+			return ny < -0.99 * Math.Sqrt(nx * nx + ny * ny + nz * nz);
+		}
 
 		/// For scripts: validates the assets (or folders of them) at these paths with the default tolerances, writes the
 		/// table to reportPath when one is given, and returns the summary line
@@ -256,12 +300,12 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		public static string ToTsv(List<ZFightingValidation> results)
 		{
-			StringBuilder text = new StringBuilder("verdict\tname\tpath\ttriangles\tconfirmed\tconfirmed m2\tpotential\tpotential m2\tworst\tnote\tseconds\tin game\n");
+			StringBuilder text = new StringBuilder("verdict\tname\tpath\ttriangles\tconfirmed\tconfirmed m2\tpotential\tpotential m2\tworst\tnote\tseconds\tin game\thidden\thidden m2\n");
 			foreach (ZFightingValidation r in results)
 			{
-				text.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5:0.####}\t{6}\t{7:0.####}\t{8}\t{9}\t{10:0.00}\t{11}\n",
+				text.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5:0.####}\t{6}\t{7:0.####}\t{8}\t{9}\t{10:0.00}\t{11}\t{12}\t{13:0.####}\n",
 					r.Verdict, Cell(r.Name), Cell(r.Path), r.Triangles, r.Confirmed, r.ConfirmedArea, r.Potential, r.PotentialArea, Cell(r.Worst), Cell(r.Note), r.Seconds,
-					r.InGame ? "yes" : ""));
+					r.InGame ? "yes" : "", r.Hidden, r.HiddenArea));
 			}
 
 			return text.ToString();
@@ -287,7 +331,8 @@ namespace Heliopause.MeshAnalysis.Editor
 				{
 					Verdict = verdict, Name = cells[1], Path = cells[2], Triangles = triangles, Confirmed = confirmed, ConfirmedArea = Number(cells[5]),
 					Potential = potential, PotentialArea = Number(cells[7]), Worst = cells[8], Note = cells[9], Seconds = Number(cells[10]),
-					InGame = cells.Length > 11 && cells[11] == "yes"
+					InGame = cells.Length > 11 && cells[11] == "yes", Hidden = cells.Length > 13 && int.TryParse(cells[12], out int hidden) ? hidden : 0,
+					HiddenArea = cells.Length > 13 ? Number(cells[13]) : 0
 				});
 			}
 
@@ -344,7 +389,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			MultiColumnHeaderState.Column[] columns =
 			{
 				Column("Verdict", 60), Column("In game", 60), Column("Model", 220), Column("Folder", 230), Column("Triangles", 70), Column("Overlaps", 65),
-				Column("Overlap m²", 80), Column("Potential", 65), Column("Worst, or why not checked", 420), Column("Seconds", 60)
+				Column("Overlap m²", 80), Column("Potential", 65), Column("Can't show", 70), Column("Worst, or why not checked", 420), Column("Seconds", 60)
 			};
 			header = new MultiColumnHeader(new MultiColumnHeaderState(columns)) { height = RowHeight + 4 };
 			header.sortingChanged += _ => Refilter();
@@ -461,8 +506,10 @@ namespace Heliopause.MeshAnalysis.Editor
 				case 7:
 					return x.Potential.CompareTo(y.Potential);
 				case 8:
-					return string.Compare(x.Worst + x.Note, y.Worst + y.Note, StringComparison.OrdinalIgnoreCase);
+					return x.Hidden.CompareTo(y.Hidden);
 				case 9:
+					return string.Compare(x.Worst + x.Note, y.Worst + y.Note, StringComparison.OrdinalIgnoreCase);
+				case 10:
 					return x.Seconds.CompareTo(y.Seconds);
 				default:
 					// Worst first; within a verdict what the game uses before the rest, then the largest overlap
@@ -506,6 +553,8 @@ namespace Heliopause.MeshAnalysis.Editor
 				case 7:
 					return result.Potential.ToString("N0");
 				case 8:
+					return result.Hidden.ToString("N0");
+				case 9:
 					return Detail(result);
 				default:
 					return result.Seconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -696,7 +745,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			EditorGUILayout.Space();
 			EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(chosen.Path) ? chosen.Name : chosen.Path, EditorStyles.boldLabel, GUILayout.Height(RowHeight));
 			string numbers = $"{chosen.Verdict}: {chosen.Triangles:N0} triangles, {chosen.Confirmed:N0} overlapping pairs ({chosen.ConfirmedArea:0.###} m²), " +
-				$"{chosen.Potential:N0} potential ({chosen.PotentialArea:0.###} m²).";
+				$"{chosen.Potential:N0} potential ({chosen.PotentialArea:0.###} m²), {chosen.Hidden:N0} that can't show ({chosen.HiddenArea:0.###} m²).";
 			EditorGUILayout.LabelField($"{numbers} {Detail(chosen)}", EditorStyles.wordWrappedLabel);
 			using (new EditorGUILayout.HorizontalScope())
 			{

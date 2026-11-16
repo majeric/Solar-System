@@ -23,6 +23,7 @@ namespace Heliopause.MeshAnalysis
 		private int[] source = new int[16];
 		private int[] submesh = new int[16];
 		private int[] index = new int[16];
+		private int[] look = new int[16];
 
 		public int Count { get; private set; }
 
@@ -32,7 +33,9 @@ namespace Heliopause.MeshAnalysis
 			return Sources.Count - 1;
 		}
 
-		public void Add(int sourceIndex, int submeshIndex, int triangleIndex, Double3 a, Double3 b, Double3 c)
+		/// lookKey says how the triangle is drawn (its material and colour, hashed): two triangles with the same key, not
+		/// 0, look the same, so where they overlap facing the same way nothing can be seen of it. 0 when not known
+		public void Add(int sourceIndex, int submeshIndex, int triangleIndex, Double3 a, Double3 b, Double3 c, int lookKey = 0)
 		{
 			if (Count == source.Length)
 			{
@@ -41,6 +44,7 @@ namespace Heliopause.MeshAnalysis
 				Array.Resize(ref source, size);
 				Array.Resize(ref submesh, size);
 				Array.Resize(ref index, size);
+				Array.Resize(ref look, size);
 			}
 
 			corners[Count * 3] = a;
@@ -49,6 +53,7 @@ namespace Heliopause.MeshAnalysis
 			source[Count] = sourceIndex;
 			submesh[Count] = submeshIndex;
 			index[Count] = triangleIndex;
+			look[Count] = lookKey;
 			Count++;
 		}
 
@@ -61,5 +66,8 @@ namespace Heliopause.MeshAnalysis
 
 		/// The triangle's index within its submesh
 		public int Index(int triangle) => index[triangle];
+
+		/// How the triangle is drawn, as a key (see Add); 0 when not known
+		public int Look(int triangle) => look[triangle];
 	}
 }
