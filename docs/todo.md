@@ -1369,6 +1369,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     paused a fade waits. Cost: nothing added per round of cells; per swap one small upload and a property block on
     each changed piece; on the GPU the changing cells are drawn twice for 1.5 s. Not measured in play. To compare with
     the old swap, GroundFade.Enabled = false in play. Compiled; not seen in play. Awaiting Majeric's look
+  - **test-lamp-fade. Lamps fade on and off** (Majeric, 2026-11-15): LampFade (f210cf83): ride the train at night,
+    through a bore and past a station. The railway's lamps, the bores' lamps and the train's own should come up over
+    about a second and go down over half a second, not snap. At dusk a landmark's lamps and the space elevator pad's
+    should fade on. Look for: any lamp that still snaps, a lamp left dim or stuck on, flicker where the nearest few
+    lamps change as the train moves. Not changed: the torch, beacons, Fair Weather's street lamps, the ship's lights.
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.

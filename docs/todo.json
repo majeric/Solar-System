@@ -1856,6 +1856,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "Majeric (2026-11-11): 'Instead of the land changes popping in. Can we cross fade them too?' Chosen: the same dissolve as buildings and trees. The fine ground (LayoutCellGround) now dissolves in over 1.5 s while the coarse ground under it dissolves out, each pixel showing one or the other (GroundFade, GroundFade.hlsl; Earth and FairWeatherTerrain shaders). What to do: on Humble Abode fly or walk toward ground not yet built, or F7 to a far cell so a lot arrives at once (the Planet Workshop's explorer, F, shows it without the ship); then the same on Fair Weather. What to look for: river channels, rail beds, pads and field colours fading in over about a second and a half, with no one-frame change of shape; no holes or sparkling pixels through the ground while it fades; no stripes or flicker where cells meet; lanes and rivers still sitting on the ground; ground going back to coarse behind you fading too. On Fair Weather the shape doesn't change, so look at the fields' crop colours. Known: within 90 m the ground's shadow changes over at the middle of the fade rather than dithering; while the game is paused a fade waits. Cost: nothing added per round of cells; per swap one small upload and a property block on each changed piece; on the GPU the changing cells are drawn twice for 1.5 s. Not measured in play. To compare with the old swap, GroundFade.Enabled = false in play. Compiled; not seen in play. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-lamp-fade",
+              "title": "Lamps fade on and off",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-15",
+              "body": "LampFade (f210cf83): ride the train at night, through a bore and past a station. The railway's lamps, the bores' lamps and the train's own should come up over about a second and go down over half a second, not snap. At dusk a landmark's lamps and the space elevator pad's should fade on. Look for: any lamp that still snaps, a lamp left dim or stuck on, flicker where the nearest few lamps change as the train moves. Not changed: the torch, beacons, Fair Weather's street lamps, the ship's lights."
             }
           ]
         },
