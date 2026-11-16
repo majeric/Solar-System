@@ -82,8 +82,10 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef line = Line(b);
 			GraphBuilder.NodeRef section = Place(b, Rect(b, -0.5f, 0.5f, -0.3f, 0.31f), Vector3.zero, null, Wide(b, 0, 1, 1)).Label("Panel section");
 			GraphBuilder.NodeRef panels = Slot(b, Paint(b, Sweep(b, line, section), Sleeper), TileKit.PathSlot).Label("Panels");
-			GraphBuilder.NodeRef sides = Join(b, Place(b, Rect(b, 0f, 0.12f, 0f, 0.315f), Vec(b, Beside(b, 0f, -1), 0f, 0f)),
-				Place(b, Rect(b, -0.12f, 0f, 0f, 0.315f), Vec(b, Beside(b, 0f, 1), 0f, 0f)));
+			// The strips stand 5 mm proud of the panels' sides as they do of their top: flush, their outer faces lay in the
+			// panels' side faces, cyan against sleeper brown
+			GraphBuilder.NodeRef sides = Join(b, Place(b, Rect(b, -0.005f, 0.12f, 0f, 0.315f), Vec(b, Beside(b, 0f, -1), 0f, 0f)),
+				Place(b, Rect(b, -0.12f, 0.005f, 0f, 0.315f), Vec(b, Beside(b, 0f, 1), 0f, 0f)));
 			GraphBuilder.NodeRef edges = Slot(b, Paint(b, Sweep(b, line, sides), Accent), CyanSlot).Label("Cyan edges");
 			return Join(b, panels, edges);
 		}

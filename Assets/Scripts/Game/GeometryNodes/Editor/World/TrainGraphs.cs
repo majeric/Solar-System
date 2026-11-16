@@ -263,7 +263,12 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Roof", p => Join(p, Cluster(p, "Ceiling and Eaves", RoofBody(plan)), Cluster(p, "Solar Panels", RoofSolar(plan)), Cluster(p, "Planted Strips", RoofGreen(plan), 1))),
 				Part(b, "End Walls", p => Cluster(p, "Doorways", EndWalls(plan))));
 
-		private static List<Bx> FloorSlab(CarPlan plan) => new() { new Bx(-OuterX, OuterX, SlabBottom, SlabTop, -10f, plan.FloorEnd, Underframe, "Floor") };
+		/// The slab stops 12 mm inside the car's skin and above its foot: run out to them, its sides lay in the white sills'
+		/// outer faces along the whole car and its underside in theirs and the cab front's, dark against white, and fought
+		private const float SlabInset = 0.012f;
+
+		private static List<Bx> FloorSlab(CarPlan plan) =>
+			new() { new Bx(-OuterX + SlabInset, OuterX - SlabInset, SlabBottom + SlabInset, SlabTop, -10f, plan.FloorEnd, Underframe, "Floor") };
 
 		private static List<Bx> FloorDeck(CarPlan plan)
 		{
@@ -632,10 +637,11 @@ namespace Heliopause.GeometryNodes.Editor
 			for (int i = -1; i <= 1; i++)
 			{
 				float z = i * 0.34f;
-				ribs.Add(new Bx(-0.82f, 0.82f, 3.00f, 3.14f, z - 0.05f, z + 0.05f, Metal));
+				// A centimetre past the bellows above and below: ended level with them, the ribs' undersides and heads lay in theirs
+				ribs.Add(new Bx(-0.82f, 0.82f, 2.99f, 3.14f, z - 0.05f, z + 0.05f, Metal));
 				foreach (int s in Sides)
 				{
-					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop, 3.06f, z - 0.05f, z + 0.05f, Metal));
+					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop - 0.01f, 3.07f, z - 0.05f, z + 0.05f, Metal));
 				}
 			}
 			List<Bx> plate = new List<Bx> { new(-0.72f, 0.72f, 0.88f, 0.945f, -0.65f, 0.65f, Metal) };

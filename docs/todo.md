@@ -3478,7 +3478,14 @@ The editor tools, the test suites, the to-do window, tidying.
   Level Crossing (5.1), Rail Viaduct Deck's ballast on its deck (3.8), Oast Barn's walls (2.8), Village Kit's Shop
   Front (2.1, 12 colours) and Workshop Front (1.0, 12 colours), Einhof (1.3), Rail Station's plinth and stairs (0.9),
   Bale Tani, Stadel, the three ship prefabs, the greenhouses, Vault Byre, Entrance, Rail Bank Face, Gassho Farmhouse,
-  the four turnouts' frogs, Burstabaer, Rail Bore's lighting, Glazing. None fixed yet.
+  the four turnouts' frogs, Burstabaer, Rail Bore's lighting, Glazing. None fixed yet. 2026-11-15, rail, first two:
+  Rail Train Walk-in's floor slab ran out through the white sills to the car's skin and foot (55 m2 of dark in white
+  along every car): it stops 12 mm inside; the gangway's ribs run a centimetre past the bellows. Rail Level Crossing's
+  cyan strips lay flush in the panels' sides (38 m2): they stand 5 mm proud. Rebuilt from their builders and read
+  again: the train has about 3 m2 left in smaller places (floor deck under the end doorways, sills against the cab
+  front, doorways against the bellows, ribs), the crossing 0.15 m2 (the strips' and panels' end faces). Not seen in
+  play. Still to do in rail: Rail Viaduct Deck, Rail Station, Rail Bank Face, the four turnouts' frogs, Rail Bore's
+  lighting; and Tile Level Crossing to read again.
 
 ### Performance
 
