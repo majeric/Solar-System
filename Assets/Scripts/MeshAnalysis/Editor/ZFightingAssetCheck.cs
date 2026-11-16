@@ -57,8 +57,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		[MenuItem("Tools/Mesh Analysis/Validate All Graphs and Prefabs")]
 		private static void RunFromMenu()
 		{
-			Run(true);
-			EditorUtility.RevealInFinder(ReportPath);
+			ZFightingValidatorWindow.ShowAssetCheck(Run(true));
 		}
 
 		/// The paths and folders listed in SkipPath

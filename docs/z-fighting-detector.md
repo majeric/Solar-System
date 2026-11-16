@@ -74,8 +74,13 @@ its own, and says which need the detector.
    | Empty | Nothing to check: a graph that builds nothing from its defaults (one that needs a Region or Footprint), or no readable mesh |
    | Pass | Neither |
 
-   Each row has the counts and the worst group (its kind, the two parts, its area). Click the name to select the model.
-   **Detector** opens the detector on it and analyses it, to show where. **Export TSV** writes the table.
+   The table has a row a model: verdict, name, folder, triangles, overlapping pairs and their area, potential pairs,
+   the worst group (its kind, the two parts, its area) and seconds. Click a column to sort by it, use the **Fail**,
+   **Warn**, **Pass** and **Other** buttons and the search box to filter, click a row to select the asset, and
+   double-click it to open the detector on it. The panel under the table has the row in full, with **Select** and
+   **Open in Detector**. **Export TSV** writes the table.
+4. **Validate every graph and prefab** runs the asset check below and shows its table. **Show last check** shows the
+   table the last such run wrote, a build's included; the window opens on it, and rereads it when a newer one appears.
 
 It runs on the main thread, so the editor waits while it works. It runs in play mode too, for models built at run time
 (the space elevator's stations): select them in the Hierarchy. Scene objects are read in world space, so one far from the
@@ -90,7 +95,8 @@ Majeric (2026-11-15): "iterate through the assets as a part of the build process
 
 - **On each player build**, before it starts. It only warns and never stops a build (Majeric: "Warn, never stop").
   **Tools > Mesh Analysis > Check Assets on Build** turns it off and on (on by default, kept per machine).
-- **Tools > Mesh Analysis > Validate All Graphs and Prefabs** runs it now, with a Cancel, and shows the report.
+- **Tools > Mesh Analysis > Validate All Graphs and Prefabs** runs it now, with a Cancel, and shows the table in the
+  Z-Fighting Validator window (Majeric, 2026-11-15: "we need to display the table in an editor").
 
 It writes the whole table to `Logs/z-fighting-assets.tsv` (verdict, counts, areas, the worst group, seconds per model),
 logs one summary line, and gives the 25 worst failing models a Console warning each; click one to select the asset.

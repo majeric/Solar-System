@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using GeometryNodes;
 using UnityEditor;
+using UnityEditor.IMGUI.Controls;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
@@ -263,19 +264,61 @@ namespace Heliopause.MeshAnalysis.Editor
 			return text.ToString();
 		}
 
+		/// Reads a table ToTsv wrote. The models aren't loaded: each row keeps its path, for whoever shows it to load
+		public static List<ZFightingValidation> FromTsv(string text)
+		{
+			List<ZFightingValidation> results = new List<ZFightingValidation>();
+			string[] lines = text.Split('\n');
+			for (int i = 1; i < lines.Length; i++)
+			{
+				string[] cells = lines[i].TrimEnd('\r').Split('\t');
+				if (cells.Length < 11 || !Enum.TryParse(cells[0], out ZFightingVerdict verdict))
+				{
+					continue;
+				}
+
+				int.TryParse(cells[3], out int triangles);
+				int.TryParse(cells[4], out int confirmed);
+				int.TryParse(cells[6], out int potential);
+				results.Add(new ZFightingValidation
+				{
+					Verdict = verdict, Name = cells[1], Path = cells[2], Triangles = triangles, Confirmed = confirmed, ConfirmedArea = Number(cells[5]),
+					Potential = potential, PotentialArea = Number(cells[7]), Worst = cells[8], Note = cells[9], Seconds = Number(cells[10])
+				});
+			}
+
+			return results;
+		}
+
+		private static double Number(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0;
+
 		private static string Cell(string text) => (text ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
 	}
 
-	/// Tools &gt; Mesh Analysis &gt; Z-Fighting Validator: select models or folders of them, press Validate, and read
-	/// which pass and which fail. A row's Detector button opens the Z-Fighting Detector on that model to show where
+	/// Tools &gt; Mesh Analysis &gt; Z-Fighting Validator: a table of models and whether each passes. It fills from the
+	/// selection (models, or folders of them), from a run over every graph and prefab, or from the last such run's report,
+	/// a build's included, which it shows when opened. Filter by verdict or name, click a column to sort, click a row to
+	/// select the asset, double-click to open the Z-Fighting Detector on it
 	public class ZFightingValidatorWindow : EditorWindow
 	{
-		private const float VerdictWidth = 44, NameWidth = 220, NumberWidth = 64, ButtonWidth = 64;
+		private const float RowHeight = 18;
+		private static readonly string[] FilterNames = { "Fail", "Warn", "Pass", "Other" };
 
 		[SerializeField] private ZFightingSettings settings = new ZFightingSettings();
+		[SerializeField] private bool[] show = { true, true, true, true };
+		[SerializeField] private string search = "";
 
 		private readonly List<ZFightingValidation> results = new List<ZFightingValidation>();
+		private readonly List<ZFightingValidation> shown = new List<ZFightingValidation>();
+		private readonly int[] counts = new int[4];
+		private MultiColumnHeader header;
+		private ZFightingValidation chosen;
+		/// What the table holds, for its summary line
+		private string what = "";
 		private string message;
+		/// The table is the asset check's report, read when the file had this time: a newer file (a build's) is read on focus
+		private bool fromReport;
+		private DateTime reportTime;
 		private Vector2 scroll;
 
 		[MenuItem("Tools/Mesh Analysis/Z-Fighting Validator")]
@@ -284,26 +327,188 @@ namespace Heliopause.MeshAnalysis.Editor
 			GetWindow<ZFightingValidatorWindow>("Z-Fighting Validator");
 		}
 
+		/// Opens the window on the asset check's results, just run
+		public static void ShowAssetCheck(List<ZFightingValidation> checkedNow)
+		{
+			ZFightingValidatorWindow window = GetWindow<ZFightingValidatorWindow>("Z-Fighting Validator");
+			window.Set(checkedNow, "Every graph and prefab, checked just now", true);
+		}
+
+		private void OnEnable()
+		{
+			MultiColumnHeaderState.Column[] columns =
+			{
+				Column("Verdict", 60), Column("Model", 220), Column("Folder", 230), Column("Triangles", 70), Column("Overlaps", 65), Column("Overlap m²", 80),
+				Column("Potential", 65), Column("Worst, or why not checked", 420), Column("Seconds", 60)
+			};
+			header = new MultiColumnHeader(new MultiColumnHeaderState(columns)) { height = RowHeight + 4 };
+			header.sortingChanged += _ => Refilter();
+			if (show == null || show.Length != FilterNames.Length)
+			{
+				show = new[] { true, true, true, true };
+			}
+
+			if (results.Count == 0)
+			{
+				LoadReport();
+			}
+		}
+
+		private static MultiColumnHeaderState.Column Column(string title, float width) =>
+			new MultiColumnHeaderState.Column { headerContent = new GUIContent(title), width = width, minWidth = 40, canSort = true, autoResize = false };
+
+		private void OnFocus()
+		{
+			if (fromReport && File.Exists(ZFightingAssetCheck.ReportPath) && File.GetLastWriteTimeUtc(ZFightingAssetCheck.ReportPath) > reportTime)
+			{
+				LoadReport();
+			}
+		}
+
 		private void OnSelectionChange()
 		{
 			Repaint();
 		}
 
-		private void OnGUI()
+		private void Set(List<ZFightingValidation> rows, string title, bool report)
 		{
-			EditorGUILayout.LabelField("Select graphs, prefabs, models, meshes, scene objects, or folders of them. Each is checked on its own.", EditorStyles.wordWrappedMiniLabel);
-			settings.DistanceTolerance = EditorGUILayout.DoubleField(new GUIContent("Distance (m)", "Surfaces closer than this over an overlap count as a potential artefact"), settings.DistanceTolerance);
-			settings.MinimumArea = EditorGUILayout.DoubleField(new GUIContent("Minimum area (m²)", "Smaller overlaps are left out"), settings.MinimumArea);
-			// Allowed in play too: models built at run time (the space elevator's stations) exist nowhere else
-			using (new EditorGUI.DisabledScope(Selection.objects.Length == 0))
+			results.Clear();
+			results.AddRange(rows);
+			what = title;
+			fromReport = report;
+			reportTime = File.Exists(ZFightingAssetCheck.ReportPath) ? File.GetLastWriteTimeUtc(ZFightingAssetCheck.ReportPath) : default;
+			chosen = null;
+			scroll = Vector2.zero;
+			Refilter();
+			Repaint();
+		}
+
+		private void LoadReport()
+		{
+			string path = ZFightingAssetCheck.ReportPath;
+			if (File.Exists(path))
 			{
-				if (GUILayout.Button($"Validate selection ({Selection.objects.Length})", GUILayout.Height(24)))
+				Set(ZFightingValidator.FromTsv(File.ReadAllText(path)), $"Every graph and prefab, checked {File.GetLastWriteTime(path):yyyy-MM-dd HH:mm}", true);
+			}
+		}
+
+		/// Which filter a verdict is under: Fail (errors too), Warn, Pass, or Other (skipped, empty)
+		private static int Bucket(ZFightingVerdict verdict)
+		{
+			switch (verdict)
+			{
+				case ZFightingVerdict.Fail:
+				case ZFightingVerdict.Error:
+					return 0;
+				case ZFightingVerdict.Warn:
+					return 1;
+				case ZFightingVerdict.Pass:
+					return 2;
+				default:
+					return 3;
+			}
+		}
+
+		private void Refilter()
+		{
+			Array.Clear(counts, 0, counts.Length);
+			shown.Clear();
+			foreach (ZFightingValidation result in results)
+			{
+				int bucket = Bucket(result.Verdict);
+				counts[bucket]++;
+				bool named = string.IsNullOrEmpty(search) || result.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
+					|| result.Path.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+				if (show[bucket] && named)
 				{
-					Run();
-					GUIUtility.ExitGUI();
+					shown.Add(result);
 				}
 			}
 
+			int column = header.sortedColumnIndex;
+			int sign = column >= 0 && !header.IsSortedAscending(column) ? -1 : 1;
+			shown.Sort((x, y) => sign * Compare(x, y, column));
+		}
+
+		private static int Compare(ZFightingValidation x, ZFightingValidation y, int column)
+		{
+			switch (column)
+			{
+				case 1:
+					return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+				case 2:
+					return string.Compare(Folder(x), Folder(y), StringComparison.OrdinalIgnoreCase);
+				case 3:
+					return x.Triangles.CompareTo(y.Triangles);
+				case 4:
+					return x.Confirmed.CompareTo(y.Confirmed);
+				case 5:
+					return x.ConfirmedArea.CompareTo(y.ConfirmedArea);
+				case 6:
+					return x.Potential.CompareTo(y.Potential);
+				case 7:
+					return string.Compare(x.Worst + x.Note, y.Worst + y.Note, StringComparison.OrdinalIgnoreCase);
+				case 8:
+					return x.Seconds.CompareTo(y.Seconds);
+				default:
+					// Worst first, and the largest overlap first within a verdict
+					return x.Verdict != y.Verdict ? x.Verdict.CompareTo(y.Verdict) : y.ConfirmedArea.CompareTo(x.ConfirmedArea);
+			}
+		}
+
+		private static string Folder(ZFightingValidation result)
+		{
+			if (string.IsNullOrEmpty(result.Path))
+			{
+				return "(in the scene)";
+			}
+
+			string folder = (Path.GetDirectoryName(result.Path) ?? "").Replace('\\', '/');
+			return folder.StartsWith("Assets/", StringComparison.Ordinal) ? folder.Substring(7) : folder;
+		}
+
+		private static string Detail(ZFightingValidation result) =>
+			result.Worst.Length > 0 && result.Note.Length > 0 ? result.Worst + ". " + result.Note : result.Worst + result.Note;
+
+		private static string Cell(ZFightingValidation result, int column)
+		{
+			switch (column)
+			{
+				case 0:
+					return result.Verdict.ToString();
+				case 1:
+					return result.Name;
+				case 2:
+					return Folder(result);
+				case 3:
+					return result.Triangles.ToString("N0");
+				case 4:
+					return result.Confirmed.ToString("N0");
+				case 5:
+					return result.ConfirmedArea.ToString("0.###", CultureInfo.InvariantCulture);
+				case 6:
+					return result.Potential.ToString("N0");
+				case 7:
+					return Detail(result);
+				default:
+					return result.Seconds.ToString("0.00", CultureInfo.InvariantCulture);
+			}
+		}
+
+		/// The row's asset or scene object; a row read from the report loads its asset the first time it's wanted
+		private static Object Model(ZFightingValidation result)
+		{
+			if (result.Model == null && !string.IsNullOrEmpty(result.Path))
+			{
+				result.Model = AssetDatabase.LoadMainAssetAtPath(result.Path);
+			}
+
+			return result.Model;
+		}
+
+		private void OnGUI()
+		{
+			DrawInput();
 			if (!string.IsNullOrEmpty(message))
 			{
 				EditorGUILayout.HelpBox(message, MessageType.Info);
@@ -316,7 +521,7 @@ namespace Heliopause.MeshAnalysis.Editor
 
 			using (new EditorGUILayout.HorizontalScope())
 			{
-				EditorGUILayout.LabelField(ZFightingValidator.Summary(results), EditorStyles.boldLabel);
+				EditorGUILayout.LabelField($"{what}. {ZFightingValidator.Summary(results)}", EditorStyles.wordWrappedLabel);
 				if (GUILayout.Button("Export TSV", GUILayout.Width(90)))
 				{
 					string path = EditorUtility.SaveFilePanel("Export the validation", "Temp", "z-fighting-validation", "tsv");
@@ -329,54 +534,171 @@ namespace Heliopause.MeshAnalysis.Editor
 				}
 			}
 
-			using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-			{
-				GUILayout.Label("Verdict", GUILayout.Width(VerdictWidth));
-				GUILayout.Label("Model", GUILayout.Width(NameWidth));
-				GUILayout.Label("Triangles", GUILayout.Width(NumberWidth));
-				GUILayout.Label("Overlaps", GUILayout.Width(NumberWidth));
-				GUILayout.Label("Potential", GUILayout.Width(NumberWidth));
-				GUILayout.Label("Worst, or why not checked");
-			}
-
-			scroll = EditorGUILayout.BeginScrollView(scroll);
-			foreach (ZFightingValidation result in results)
-			{
-				DrawRow(result);
-			}
-
-			EditorGUILayout.EndScrollView();
+			DrawFilters();
+			DrawTable();
+			DrawChosen();
 		}
 
-		private static void DrawRow(ZFightingValidation result)
+		private void DrawInput()
 		{
+			EditorGUILayout.LabelField("Select graphs, prefabs, models, meshes, scene objects, or folders of them, or check every graph and prefab. Each is checked on its own.",
+				EditorStyles.wordWrappedMiniLabel);
+			settings.DistanceTolerance = EditorGUILayout.DoubleField(new GUIContent("Distance (m)", "Surfaces closer than this over an overlap count as a potential artefact. For the selection; the check of everything uses the defaults"),
+				settings.DistanceTolerance);
+			settings.MinimumArea = EditorGUILayout.DoubleField(new GUIContent("Minimum area (m²)", "Smaller overlaps are left out. For the selection; the check of everything uses the defaults"), settings.MinimumArea);
 			using (new EditorGUILayout.HorizontalScope())
 			{
-				Color before = GUI.contentColor;
-				GUI.contentColor = Colour(result.Verdict);
-				GUILayout.Label(result.Verdict.ToString(), EditorStyles.boldLabel, GUILayout.Width(VerdictWidth));
-				GUI.contentColor = before;
-				if (GUILayout.Button(new GUIContent(result.Name, result.Path), EditorStyles.label, GUILayout.Width(NameWidth)) && result.Model != null)
+				// Allowed in play too: models built at run time (the space elevator's stations) exist nowhere else
+				using (new EditorGUI.DisabledScope(Selection.objects.Length == 0))
 				{
-					Selection.activeObject = result.Model;
-					EditorGUIUtility.PingObject(result.Model);
+					if (GUILayout.Button($"Validate selection ({Selection.objects.Length})", GUILayout.Height(24)))
+					{
+						RunSelection();
+						GUIUtility.ExitGUI();
+					}
 				}
 
-				GUILayout.Label(result.Triangles.ToString("N0"), GUILayout.Width(NumberWidth));
-				GUILayout.Label(result.Confirmed.ToString("N0"), GUILayout.Width(NumberWidth));
-				GUILayout.Label(result.Potential.ToString("N0"), GUILayout.Width(NumberWidth));
-				string detail = result.Worst.Length > 0 && result.Note.Length > 0 ? result.Worst + ". " + result.Note : result.Worst + result.Note;
-				GUILayout.Label(new GUIContent(detail, detail), EditorStyles.miniLabel, GUILayout.MinWidth(80));
-				bool found = result.Confirmed + result.Potential > 0 && result.Model != null;
-				using (new EditorGUI.DisabledScope(!found))
+				if (GUILayout.Button(new GUIContent("Validate every graph and prefab", "The check a build runs, about half a minute, with a Cancel"), GUILayout.Height(24)))
 				{
-					if (GUILayout.Button("Detector", EditorStyles.miniButton, GUILayout.Width(ButtonWidth)))
+					Set(ZFightingAssetCheck.Run(true), "Every graph and prefab, checked just now", true);
+					GUIUtility.ExitGUI();
+				}
+
+				using (new EditorGUI.DisabledScope(!File.Exists(ZFightingAssetCheck.ReportPath)))
+				{
+					if (GUILayout.Button(new GUIContent("Show last check", "The table the last check of everything wrote, a build's included"), GUILayout.Height(24), GUILayout.Width(120)))
 					{
-						ZFightingDetectorWindow.OpenOn(result.Model);
+						message = null;
+						LoadReport();
+					}
+				}
+			}
+		}
+
+		private void DrawFilters()
+		{
+			using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+			{
+				EditorGUI.BeginChangeCheck();
+				for (int bucket = 0; bucket < FilterNames.Length; bucket++)
+				{
+					show[bucket] = GUILayout.Toggle(show[bucket], $"{FilterNames[bucket]} {counts[bucket]}", EditorStyles.toolbarButton, GUILayout.Width(80));
+				}
+
+				GUILayout.FlexibleSpace();
+				search = GUILayout.TextField(search ?? "", EditorStyles.toolbarSearchField, GUILayout.Width(240));
+				if (EditorGUI.EndChangeCheck())
+				{
+					Refilter();
+				}
+
+				GUILayout.Label($"{shown.Count} shown", EditorStyles.miniLabel, GUILayout.Width(70));
+			}
+		}
+
+		private void DrawTable()
+		{
+			Rect headerRect = GUILayoutUtility.GetRect(0, header.height, GUILayout.ExpandWidth(true));
+			header.OnGUI(headerRect, scroll.x);
+			Rect area = GUILayoutUtility.GetRect(0, 100000, 120, 100000, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+			Rect content = new Rect(0, 0, header.state.widthOfAllVisibleColumns, shown.Count * RowHeight);
+			scroll = GUI.BeginScrollView(area, scroll, content);
+			int first = Mathf.Max(0, (int)(scroll.y / RowHeight));
+			int last = Mathf.Min(shown.Count, first + (int)(area.height / RowHeight) + 2);
+			for (int r = first; r < last; r++)
+			{
+				DrawRow(shown[r], r, new Rect(0, r * RowHeight, Mathf.Max(content.width, area.width), RowHeight));
+			}
+
+			GUI.EndScrollView();
+		}
+
+		private void DrawRow(ZFightingValidation result, int index, Rect rect)
+		{
+			if (result == chosen)
+			{
+				EditorGUI.DrawRect(rect, new Color(0.24f, 0.37f, 0.59f, 0.6f));
+			}
+			else if (index % 2 == 1)
+			{
+				EditorGUI.DrawRect(rect, new Color(0, 0, 0, 0.06f));
+			}
+
+			int[] visible = header.state.visibleColumns;
+			for (int v = 0; v < visible.Length; v++)
+			{
+				Rect cell = header.GetColumnRect(v);
+				cell.y = rect.y;
+				cell.height = rect.height;
+				cell.xMin += 4;
+				if (visible[v] == 0)
+				{
+					Color before = GUI.contentColor;
+					GUI.contentColor = Colour(result.Verdict);
+					GUI.Label(cell, Cell(result, 0), EditorStyles.boldLabel);
+					GUI.contentColor = before;
+				}
+				else
+				{
+					GUI.Label(cell, Cell(result, visible[v]), EditorStyles.label);
+				}
+			}
+
+			Event e = Event.current;
+			if (e.type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
+			{
+				chosen = result;
+				Object model = Model(result);
+				if (model != null)
+				{
+					Selection.activeObject = model;
+					EditorGUIUtility.PingObject(model);
+					if (e.clickCount == 2 && result.Confirmed + result.Potential > 0)
+					{
+						ZFightingDetectorWindow.OpenOn(model);
+					}
+				}
+
+				e.Use();
+				Repaint();
+			}
+		}
+
+		private void DrawChosen()
+		{
+			if (chosen == null)
+			{
+				return;
+			}
+
+			EditorGUILayout.Space();
+			EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(chosen.Path) ? chosen.Name : chosen.Path, EditorStyles.boldLabel, GUILayout.Height(RowHeight));
+			string numbers = $"{chosen.Verdict}: {chosen.Triangles:N0} triangles, {chosen.Confirmed:N0} overlapping pairs ({chosen.ConfirmedArea:0.###} m²), " +
+				$"{chosen.Potential:N0} potential ({chosen.PotentialArea:0.###} m²).";
+			EditorGUILayout.LabelField($"{numbers} {Detail(chosen)}", EditorStyles.wordWrappedLabel);
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				Object model = Model(chosen);
+				using (new EditorGUI.DisabledScope(model == null))
+				{
+					if (GUILayout.Button("Select", GUILayout.Width(110)))
+					{
+						Selection.activeObject = model;
+						EditorGUIUtility.PingObject(model);
+					}
+				}
+
+				using (new EditorGUI.DisabledScope(model == null || chosen.Confirmed + chosen.Potential == 0))
+				{
+					if (GUILayout.Button(new GUIContent("Open in Detector", "Analyses it in the Z-Fighting Detector, which shows where"), GUILayout.Width(130)))
+					{
+						ZFightingDetectorWindow.OpenOn(model);
 						GUIUtility.ExitGUI();
 					}
 				}
 			}
+
+			EditorGUILayout.Space();
 		}
 
 		private static Color Colour(ZFightingVerdict verdict)
@@ -395,10 +717,10 @@ namespace Heliopause.MeshAnalysis.Editor
 			}
 		}
 
-		private void Run()
+		private void RunSelection()
 		{
 			List<Object> models = ZFightingValidator.Models(Selection.objects);
-			results.Clear();
+			List<ZFightingValidation> done = new List<ZFightingValidation>();
 			message = models.Count == 0 ? "Nothing in the selection is a graph, prefab, model, mesh or scene object." : null;
 			Stopwatch watch = Stopwatch.StartNew();
 			try
@@ -411,7 +733,7 @@ namespace Heliopause.MeshAnalysis.Editor
 						break;
 					}
 
-					results.Add(ZFightingValidator.Validate(models[i], settings.Copy()));
+					done.Add(ZFightingValidator.Validate(models[i], settings.Copy()));
 				}
 			}
 			finally
@@ -419,13 +741,13 @@ namespace Heliopause.MeshAnalysis.Editor
 				EditorUtility.ClearProgressBar();
 			}
 
-			results.Sort((x, y) => x.Verdict != y.Verdict ? x.Verdict.CompareTo(y.Verdict) : y.ConfirmedArea + y.PotentialArea != x.ConfirmedArea + x.PotentialArea
-				? (y.ConfirmedArea + y.PotentialArea).CompareTo(x.ConfirmedArea + x.PotentialArea)
-				: string.CompareOrdinal(x.Name, y.Name));
-			if (results.Count > 0)
+			if (models.Count == 0)
 			{
-				Debug.Log($"Z-Fighting Validator: {ZFightingValidator.Summary(results)}, in {watch.Elapsed.TotalSeconds:0.0} s");
+				return;
 			}
+
+			Set(done, "The selection", false);
+			Debug.Log($"Z-Fighting Validator: {ZFightingValidator.Summary(done)}, in {watch.Elapsed.TotalSeconds:0.0} s");
 		}
 	}
 }
