@@ -7426,7 +7426,13 @@ The home planet: the wild, the towns, the space elevator.
   against the shaft screens (28 pairs each, 0.03 m2), Top Station against itself (30 pairs, 0.07 m2), Top Airlock
   against itself and its glass (8 pairs each), the airlock collar's frame against its floor (8 pairs), each platform
   door leaf's glass against its frame (4 pairs). The 244 duplicates reported are all two-sided faces (opposite
-  facing), not fighting. Not fixed.
+  facing), not fighting. Not fixed. 2026-11-15, later: the same-facing overlaps taken out and counted again in play:
+  227 pairs before, 6 after. Causes: glass run 2 cm into the white shared its end faces with the white's (house wall,
+  shaft screens, airlock walls); the screens' rails ran into their jambs and corner posts; the door leaf's glass ran
+  into its stiles; the airlock's posts ended in the wall bands' feet; the airlock's drawn end wall was drawn inside
+  out below the floor, in the floor slab's end face (0.99 m2 under the port); the collar's floor came through its
+  inner wall. Of the 6 left, 4 were the collar's floor (made smaller again after the count, not counted since) and 2
+  are float rounding where a screen's rail stands on the shaft's edge. Awaiting Majeric's look
 - 2026-11-12: [awaiting your look] **Tall towers stand before their cell spawns, then vanish and come back a different
   shape; their distant model has something sticking up past the top** (Majeric, 2026-11-12): Majeric, 2026-11-12,
   playing the Planet Workshop at night by a viaduct: "Some tall towers already exist before a cell spawns in... and

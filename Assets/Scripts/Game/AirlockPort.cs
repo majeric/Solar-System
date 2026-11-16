@@ -556,7 +556,10 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		// Drawn 5 mm proud of the floor the colliders give: drawn level, its top lay in the top of the station's own
 		// floor, which reaches out under the collar, and the two fought over the whole chamber
 		const float proud = 0.005f;
-		floor.Box(new Vector3(0, floorTop - 0.05f + proud / 2, (back + RetractedEnd) / 2), right * 1.05f, Vector3.up * (0.05f + proud / 2), Vector3.forward * (SectionLength / 2));
+		// 3 cm deep and 1.04 m to each side, not 10 cm and 1.05 m: its lower corners came through the collar's inner wall
+		// (1.48 m from the axis at a facet's middle; they are 1.47 m out now), and its ends lay in the white rings on the
+		// collar's ends there
+		floor.Box(new Vector3(0, floorTop - 0.015f + proud / 2, (back + RetractedEnd) / 2), right * 1.04f, Vector3.up * (0.015f + proud / 2), Vector3.forward * (SectionLength / 2));
 		floor.Box(new Vector3(0, floorTop - 0.03f + proud / 2, RetractedEnd + TongueLength / 2), right * 0.6f, Vector3.up * (0.03f + proud / 2), Vector3.forward * (TongueLength / 2));
 		Part("Frame", frame, white, _section);
 		Part("Glass", panes, glass, _section);

@@ -713,13 +713,14 @@ public class SpaceElevator : MonoBehaviour
 		{
 			float x = s * half;
 			white.Box(At(x, midN, 0.4f), north * length / 2, up * 0.4f, east * 0.1f);
-			// The glass runs 2 cm into the white below and above it, as the house's does
-			glass.Box(At(x, midN, (0.8f + top - 0.6f) / 2), north * length / 2, up * ((top - 0.6f - 0.8f) / 2 + 0.02f), east * 0.05f);
+			// The glass stops where the white below and above it starts, as the house's does
+			glass.Box(At(x, midN, (0.8f + top - 0.6f) / 2), north * length / 2, up * (top - 0.6f - 0.8f) / 2, east * 0.05f);
 			white.Box(At(x, midN, top - 0.3f), north * length / 2, up * 0.3f, east * 0.1f);
 			solid.Box(At(x, midN, top / 2), north * length / 2, up * top / 2, east * 0.1f);
 			for (float n = near + 2.25f; n < far - 0.5f; n += 2.25f)
 			{
-				white.Box(At(x, n, top / 2), north * 0.08f, up * top / 2, east * 0.12f);
+				// A centimetre into the floor and the roof: ended at them, its foot and head lay in the wall bands' own
+				white.Box(At(x, n, top / 2), north * 0.08f, up * (top / 2 + 0.01f), east * 0.12f);
 			}
 		}
 
@@ -772,28 +773,65 @@ public class SpaceElevator : MonoBehaviour
 			angles.Add(a < 0 ? a + 2 * Mathf.PI : a);
 		}
 
+		// The drawn wall is cut off where its opening passes its own edge. The elevator's port sits 1.03 m over the floor
+		// with an opening 1.64 m in radius, so the opening dips below the wall's foot: left alone, the wall there was drawn
+		// from the opening back up to its foot, inside out, in the face of the floor slab's end, and fought with it over
+		// a square metre under the port. The collider's wall is left as it was
+		bool clip = flangeSides > 0;
+		if (clip)
+		{
+			const int steps = 1440;
+			for (int k = 0; k < steps; k++)
+			{
+				float a0 = 2 * Mathf.PI * k / steps;
+				float a1 = 2 * Mathf.PI * (k + 1) / steps;
+				bool inside = RimReach(a0) < EdgeReach(a0);
+				if (inside == RimReach(a1) < EdgeReach(a1))
+				{
+					continue;
+				}
+
+				for (int i = 0; i < 30; i++)
+				{
+					float middle = (a0 + a1) / 2;
+					if (RimReach(middle) < EdgeReach(middle) == inside)
+					{
+						a0 = middle;
+					}
+					else
+					{
+						a1 = middle;
+					}
+				}
+
+				angles.Add((a0 + a1) / 2);
+			}
+		}
+
 		angles.Sort();
-		Vector3 Edge(float a)
+		float EdgeReach(float a)
 		{
 			float c = Mathf.Cos(a);
 			float s = Mathf.Sin(a);
-			float t = Mathf.Min(c > 1e-5f ? halfE / c : c < -1e-5f ? halfE / -c : float.MaxValue, s > 1e-5f ? above / s : s < -1e-5f ? below / -s : float.MaxValue);
-			return (e * c + u * s) * t;
+			return Mathf.Min(c > 1e-5f ? halfE / c : c < -1e-5f ? halfE / -c : float.MaxValue, s > 1e-5f ? above / s : s < -1e-5f ? below / -s : float.MaxValue);
 		}
 
-		Vector3 Rim(float a)
+		Vector3 Edge(float a) => (e * Mathf.Cos(a) + u * Mathf.Sin(a)) * EdgeReach(a);
+
+		float RimReach(float a)
 		{
-			float reach = r;
-			if (flangeSides > 0)
+			if (flangeSides == 0)
 			{
-				// On the flange's straight side, not the circle through its corners
-				float step = 2 * Mathf.PI / flangeSides;
-				float fromMiddle = a - (Mathf.Floor(a / step) + 0.5f) * step;
-				reach = r * Mathf.Cos(step / 2) / Mathf.Cos(fromMiddle);
+				return r;
 			}
 
-			return (e * Mathf.Cos(a) + u * Mathf.Sin(a)) * reach;
+			// On the flange's straight side, not the circle through its corners
+			float step = 2 * Mathf.PI / flangeSides;
+			float fromMiddle = a - (Mathf.Floor(a / step) + 0.5f) * step;
+			return r * Mathf.Cos(step / 2) / Mathf.Cos(fromMiddle);
 		}
+
+		Vector3 Rim(float a) => (e * Mathf.Cos(a) + u * Mathf.Sin(a)) * (clip ? Mathf.Min(RimReach(a), EdgeReach(a)) : RimReach(a));
 
 		foreach (float side in new[] { 1f, -1f })
 		{
@@ -802,7 +840,7 @@ public class SpaceElevator : MonoBehaviour
 			{
 				float a0 = angles[k];
 				float a1 = k + 1 < angles.Count ? angles[k + 1] : angles[0] + 2 * Mathf.PI;
-				if (a1 - a0 < 1e-5f)
+				if (a1 - a0 < 1e-5f || (clip && RimReach((a0 + a1) / 2) >= EdgeReach((a0 + a1) / 2)))
 				{
 					continue;
 				}
@@ -1079,8 +1117,9 @@ public class SpaceElevator : MonoBehaviour
 			kit.Panel(foot + d0 * (HouseRadius - t), foot + d0 * (HouseRadius + t), foot + d1 * (HouseRadius + t), foot + d1 * (HouseRadius - t), up * (y1 - y0));
 		}
 
-		// How far glass runs into the white above and below it, so no face of one lies in a face of the other
-		const float inset = 0.02f;
+		// Glass stops where the white above and below it starts. Run 2 cm into the white, its end faces lay in the white's
+		// end faces over those 2 cm, both facing the same way, and fought at every doorway's reveal. Stopped at the white,
+		// its top and bottom lie against the white's facing the other way, and of two faces back to back only one is drawn
 		for (int k = 0; k < panels; k++)
 		{
 			Vector3 d0 = Dir((k - 0.5f) * 360f / panels);
@@ -1098,7 +1137,7 @@ public class SpaceElevator : MonoBehaviour
 			}
 
 			Wall(white, d0, d1, 0, 0.8f, 0.1f);
-			Wall(glass, d0, d1, 0.8f - inset, h - 0.6f + inset, 0.05f);
+			Wall(glass, d0, d1, 0.8f, h - 0.6f, 0.05f);
 			Wall(white, d0, d1, h - 0.6f, h, 0.1f);
 			solid.Box(mid + up * h / 2, along, up * h / 2, thick);
 		}
@@ -1118,15 +1157,19 @@ public class SpaceElevator : MonoBehaviour
 		// The screen round the shaft, floor to roof, with a doorway facing each car's door
 		float ex = ShaftEast + 0.05f;
 		float nx = ShaftNorth + 0.05f;
-		void Screen(Vector3 foot, Vector3 alongHalf, Vector3 thickHalf, float y0, float y1, float trim = 0)
+		void Screen(Vector3 foot, Vector3 alongHalf, Vector3 thickHalf, float y0, float y1, float trimLow, float trimHigh)
 		{
-			// What is drawn stops short by trim at each end, where another screen crosses; the collider keeps its length
-			Vector3 drawn = alongHalf * (1 - trim / alongHalf.magnitude);
-			float glass0 = y0 + 0.16f - inset;
-			float glass1 = y1 - 0.3f + inset;
-			white.Box(foot + up * (y0 + 0.08f), drawn, up * 0.08f, thickHalf);
-			screens.Box(foot + up * (glass0 + glass1) / 2, drawn, up * (glass1 - glass0) / 2, thickHalf * 0.6f);
-			white.Box(foot + up * (y1 - 0.15f), drawn, up * 0.15f, thickHalf);
+			// What is drawn stops at the face of the post at each end (trimLow short of the end against alongHalf, trimHigh
+			// short of the end along it); the collider keeps its length. Run on into the posts, the rails' tops, bottoms and
+			// ends lay in the posts' and in each other's
+			Vector3 along = alongHalf.normalized;
+			Vector3 centre = foot + along * (trimLow - trimHigh) / 2;
+			Vector3 drawn = alongHalf - along * (trimLow + trimHigh) / 2;
+			float glass0 = y0 + 0.16f;
+			float glass1 = y1 - 0.3f;
+			white.Box(centre + up * (y0 + 0.08f), drawn, up * 0.08f, thickHalf);
+			screens.Box(centre + up * (glass0 + glass1) / 2, drawn, up * (glass1 - glass0) / 2, thickHalf * 0.6f);
+			white.Box(centre + up * (y1 - 0.15f), drawn, up * 0.15f, thickHalf);
 			// A box collider, not a piece of the walls' mesh: the cars come up the shaft past these at speed, with a
 			// rider whose head passes within a metre or two of their feet, and against a triangle mesh on a body
 			// moving several metres a physics step PhysX's speculative sweep handed back bogus contacts with the
@@ -1136,19 +1179,22 @@ public class SpaceElevator : MonoBehaviour
 		}
 
 		const float doorHalf = 0.9f;
+		// From a screen's end to the near face of its corner post (0.07 either side of the corner), and of a door jamb (0.05)
+		const float toCorner = 0.05f + 0.07f;
+		const float toJamb = 0.05f;
 		foreach (float s in new[] { 1f, -1f })
 		{
-			// Stopped at the inner faces of the east and west screens: run on to their outer faces, both filled the corner
-			Screen(floor + north * s * nx, east * (ex + 0.05f), north * 0.05f, 0, h, 0.1f);
+			Screen(floor + north * s * nx, east * (ex + 0.05f), north * 0.05f, 0, h, toCorner, toCorner);
 			float piece = (nx + 0.05f - doorHalf) / 2;
 			foreach (float t in new[] { 1f, -1f })
 			{
-				Screen(floor + east * s * ex + north * t * (doorHalf + piece), north * piece, east * 0.05f, 0, h);
+				// The jamb is at the end nearer the door, the corner post at the other
+				Screen(floor + east * s * ex + north * t * (doorHalf + piece), north * piece, east * 0.05f, 0, h, t > 0 ? toJamb : toCorner, t > 0 ? toCorner : toJamb);
 				white.Box(floor + east * s * ex + north * t * doorHalf + up * h / 2, north * 0.05f, up * h / 2, east * 0.07f);   // jamb
 				white.Box(floor + east * s * ex + north * t * nx + up * h / 2, north * 0.07f, up * h / 2, east * 0.07f);   // corner, round both screens' ends
 			}
 
-			Screen(floor + east * s * ex, north * doorHalf, east * 0.05f, ElevatorCar.DoorHeight, h);   // over the doorway
+			Screen(floor + east * s * ex, north * doorHalf, east * 0.05f, ElevatorCar.DoorHeight, h, toJamb, toJamb);   // over the doorway, between the jambs
 		}
 
 		// Lamps under the roof: a ring of round fittings, four of them with a real light, so the house is lit at night
@@ -1189,9 +1235,9 @@ public class SpaceElevator : MonoBehaviour
 			Kit leafGlass = new Kit();
 			Kit leafFrame = new Kit();
 			Vector3 leafCentre = floor + east * s * (ex + 0.14f) + up * (ElevatorCar.DoorHeight / 2);
-			// The glass ends inside its frame's stiles and top bar, and the top bar between the stiles: with all three
-			// run to the leaf's edges, their faces lay in one another's
-			leafGlass.Box(leafCentre - up * 0.02f, north * (doorHalf - 0.03f), up * (ElevatorCar.DoorHeight / 2 - 0.02f), east * 0.02f);
+			// The glass fills the opening its frame leaves, from stile to stile and up to the top bar's underside, and the
+			// top bar runs between the stiles: run on into the stiles, its foot lay in theirs
+			leafGlass.Box(leafCentre - up * 0.04f, north * (doorHalf - 0.06f), up * (ElevatorCar.DoorHeight / 2 - 0.04f), east * 0.02f);
 			foreach (float t in new[] { 1f, -1f })
 			{
 				leafFrame.Box(leafCentre + north * t * (doorHalf - 0.03f), north * 0.03f, up * ElevatorCar.DoorHeight / 2, east * 0.03f);
