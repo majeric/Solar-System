@@ -5592,6 +5592,10 @@
             {
               "date": "2026-11-15",
               "text": "2026-11-15: BoxSeparation wired into the province and farm forms' kit (FormKitB, round each form's build) and the walk-in train's clusters. In game 45 fail of 700: Bale Tani and Vault Byre pass, Stadel 0.64 to 0.09 m2, the train 0.41 to 0.27. Unchanged, as their overlaps aren't between plain boxes: Oast Barn (2.8 m2), Einhof (1.3), the two greenhouses, Gassho Farmhouse, Burstabaer; Bridge; the ship prefabs; Village Kit's Entrance and Glazing. Before and after pictures of Bale Tani in edit mode look the same. Next: the node that does it for any mesh."
+            },
+            {
+              "date": "2026-11-15",
+              "text": "2026-11-15: the node Mesh/Separate Coplanar Faces built (CoplanarSeparation: the later solid squashed inside the earlier, for any mesh under 20,000 faces); tried inside the kits and taken out, as it pulls fittings' backs off their wall; kit boxes' backs now sink into the wall instead; the validator sets hairlines under 5 mm aside. In game 38 fail of 700, 12 distinct: Bridge (5.3 m2), Shuttle, Field Greenhouse, Einhof's details, Space Ship (Geometry), Village Entrance (7 colours, backs on the wall), Rail Bank Face, Greenhouse, Solarpunk Shuttle, Gassho Farmhouse's roof, Rail Bore, Glazing (7 colours, 0.003 m2)."
             }
           ]
         }

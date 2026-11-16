@@ -135,7 +135,20 @@ The validator's "drawn alike" test now compares the two faces' colours at the pl
 their corners' colours, not the corners' colours themselves: a wall shaded from foot to top has corners unlike a smaller
 face lying in it, yet they are one colour where they overlap.
 
-With both: 142 fail of 1,012; in game 47 of 700, 19 distinct models. With the farm kit and the train wired: 140, and 45 in game.
+**For any mesh: the node `Mesh/Separate Coplanar Faces`** (`CoplanarSeparation`). Where a face of one solid lies in a
+face of an earlier one, within 5 mm, facing the same way and of another look, the later solid is squashed along that
+face's normal: nothing at its far side, the full move at the face, so it stays closed. A solid is the faces joined edge
+to edge; meshes over 20,000 faces pass through untouched. It is a node to put in a graph and look at, not something the
+kits run on every part: it can't tell a face that shows from one set against something, and would pull the later of two
+fittings' backs 12 mm off their wall. It was tried inside the kits and taken out again for that. For the same reason the
+tower and village kits' boxes say which face is their back, and `BoxSeparation` pushes a back into the wall where it pulls
+any other face in.
+
+**Hairlines.** The validator also sets aside an overlap under 5 mm across, however long (its area over the shorter of the
+two triangles' longest edges). Kits slide their solids a fraction of a millimetre apart, or grow them by one, to keep
+them closed, which leaves such lines where one band of wall meets the next: Oast Barn's 2.8 m2 was all of this kind.
+
+With both: 142 fail of 1,012; in game 47 of 700, 19 distinct models. With the farm kit and the train wired: 140, and 45 in game. With backs sunk and hairlines set aside: 116, and 38 in game, 12 distinct models.
 
 What it leaves out, and its limits:
 - `ProjectSettings/ZFightingSkip.txt` lists asset paths and folders to skip, one a line. The ten whole-landscape

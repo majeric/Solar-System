@@ -2,18 +2,19 @@
 
 The node types Heliopause adds to the Geometry Nodes package (assembly Heliopause.GeometryNodes, registered by its own module): what each does, its ports and its settings. The package's own nodes are in the [node reference](reference.md); start with the [guide](README.md).
 
-41 node types in 6 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
+46 node types in 7 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
 
 The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what a graph asset saves. Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.
 
 ## Groups
 
-- [Building](#building): Barrel Vault, Crown, Doors, Floors, Footprint, Foundation, Ground Floor, Inset Sweep, Pitched Roof, Plant Rim, Plot Frame, Prism, Roof Garden, Row Units, Settle on Ground
+- [Building](#building): Barrel Vault, Crown, Doors, Floors, Footprint, Foundation, Ground Floor, Inset Sweep, Pitched Roof, Plant Rim, Plot Frame, Prism, Roof Garden, Row Units, Settle on Ground, Terrace Part, Tower Part
 - [Region](#region): Land Use
 - [Ruins](#ruins): Arcology Frame, Hill Castle, Launch Gantry, Mountain Temple, Sea Lighthouse, Step Pyramid, Viaduct
 - [Terrain](#terrain): Biome At, Biome Cells, Kerr Seeding, Planet Cells, Wild Plants
 - [Tile](#tile): Dead End Plate, Ground Patch, Junction Plate, Socket Section, Verge Ramps, Yard Runs, Yard Spots
 - [Town](#town): Along Way, Plots Along Way, Ruin Wall, Stairs, Way, Worn Paving
+- [World](#world): Bank Face, Bridge, Rail Viaduct
 
 ## Building
 
@@ -394,6 +395,42 @@ Sets loose pieces (garden props, posts, beds, walls, shrubs) on uneven ground on
 |---|---|---|
 | Mode | Settle, Reach Down | Settle |
 
+### Terrace Part
+
+Key: `Building/Terrace Part` · Source: [TerracePartNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/TerracePartNode.cs)
+
+One of the city's terraces' parts (TerraceParts), for the village kit's graphs (VillageKit)
+
+| Input | Kind | Default |
+|---|---|---|
+| Color | Color | (0.97, 0.97, 0.96) |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+| Setting | Options | Default |
+|---|---|---|
+| Part | BayStorey, BayBand, BayRoof, EndStorey, EndBand, EndRoof, ShopFront, WorkshopFront, HomeFront, Balcony, Awning, Sign, Fountain, LampPost, Dome, Column, FinStorey, FinEndStorey, Lintel, VaultRoof, Fin, Trough, GlazedStorey, EaveFront, EaveRing, PitchRoof, HipRoof | BayStorey |
+
+### Tower Part
+
+Key: `Building/Tower Part` · Source: [TowerPartNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/TowerPartNode.cs)
+
+One of the city's tall buildings' parts (TowerParts), for the village kit's graphs (VillageKit)
+
+| Input | Kind | Default |
+|---|---|---|
+| Color | Color | (0.97, 0.97, 0.96) |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+| Setting | Options | Default |
+|---|---|---|
+| Part | Storey, RoundStorey, Ledge, Terrace, RoundLedge, Tray, Platform, Roof, RoundRoof | Storey |
+
 ## Region
 
 ### Land Use
@@ -661,13 +698,16 @@ The wild's own plants on a planet's points (Terrain/Planet Cells, Kerr Seeding's
 
 Key: `Tile/Dead End Plate` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
 
-A dead end's paving (Majeric: "if you can't make an intersection fit. Just end one of the paths"): the way in from side 4 at the socket's width, opening into a round head to turn in, with the junction's verges and white kerb running round it and planters behind
+A dead end's paving (Majeric: "if you can't make an intersection fit. Just end one of the paths"): the way in from side 4 at the socket's width, opening into a round head to turn in, with the junction's verges and white kerb running round it and planters behind. Landing: a path's Walk Landing instead, an octagon of its paving (EndPieces.LandingDeck), no spots. Stone and Timber: what the end's Variant stands on it (EndPieces.Furniture; docs/intersections-kit.md, pieces 28, 29)
 
 | Input | Kind | Default |
 |---|---|---|
 | Size | Float | 20 |
 | Socket | Int | 0 |
 | Head Radius | Float | 5.5 |
+| Variant | Int | 0 |
+| Arms | Int | 0 |
+| Landing | Bool | false |
 
 | Output | Kind |
 |---|---|
@@ -675,6 +715,8 @@ A dead end's paving (Majeric: "if you can't make an intersection fit. Just end o
 | Verges | Geometry |
 | Kerbs | Geometry |
 | Spots | Geometry |
+| Stone | Geometry |
+| Timber | Geometry |
 
 ### Ground Patch
 
@@ -697,13 +739,14 @@ A tile's ground: its whole octagon at the ground's level, with a Channel socket'
 
 Key: `Tile/Junction Plate` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
 
-The paved middle of a junction: a deck reaching every used side (Sides, a bit each) at the socket's exact width, its corners curved, with planted verges running round them. Each pair of neighbouring arms under 180 degrees apart gets a curved corner of the Corner Radius, whose verge edge comes out as a Kerb curve; a Spot stands in it
+The paved middle of a junction: a deck reaching every used side (Sides, a bit each) at its arm's socket's exact width (Arms, packed a side at a time: Socket.PackArms; the Socket where a side isn't given), its corners curved, with verges running round them. Each pair of neighbouring arms under 180 degrees apart gets a curved corner of the Corner Radius, whose verge edge comes out as a Kerb curve; a Spot stands in it
 
 | Input | Kind | Default |
 |---|---|---|
 | Size | Float | 40 |
 | Socket | Int | 0 |
 | Sides | Int | 84 |
+| Arms | Int | 0 |
 | Corner Radius | Float | 4 |
 
 | Output | Kind |
@@ -777,7 +820,7 @@ Where the test yard puts one tile of the kit (TileKit.YardTiles), as points with
 
 Key: `Town/Along Way` · Source: [AlongWayNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Town/AlongWayNode.cs)
 
-Points beside a way, the way Fair Weather's props are placed (PropNode.Along): every Spacing along each curve, the first half a spacing in, Offset beyond the way's edge, on alternating sides, both, or one; every Nth left out (Skip Every: the hedges' gaps) and any within Clearance of Keep Clear's curves (crossings). Each point faces the way (its rotation's forward points at it, so a model's length lies along the way) and carries its side (-1 left, 1 right) and its count along the curve. Numbers: lamps 0.8 m off every 22 m in a city, 30 in a suburb, 70 on lanes; benches 1.2 m off every 45 m; hedges 1.6 m off every 6.5 m on both sides, every 4th left out. Layer Mask limits which scene colliders count as the ground (the terrain's layer, not trees or buildings).
+Points beside a way, the way Fair Weather's props are placed: every Spacing along each curve, the first half a spacing in, Offset beyond the way's edge, on alternating sides, both, or one; every Nth left out (Skip Every: the hedges' gaps) and any within Clearance of Keep Clear's curves (crossings). Each point faces the way (its rotation's forward points at it, so a model's length lies along the way) and carries its side (-1 left, 1 right) and its count along the curve. Numbers: lamps 0.8 m off every 22 m in a city, 30 in a suburb, 70 on lanes; benches 1.2 m off every 45 m; hedges 1.6 m off every 6.5 m on both sides, every 4th left out. Layer Mask limits which scene colliders count as the ground (the terrain's layer, not trees or buildings).
 
 | Input | Kind | Default |
 |---|---|---|
@@ -886,7 +929,7 @@ Stairs along a curve whose points carry the heights (FairWeatherStructures.Stair
 
 Key: `Town/Way` · Source: [WayNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Town/WayNode.cs)
 
-Fair Weather's ways swept along curves (FairWeatherPaths and FairWeatherStructures' numbers). Ground: a low deck following the ground, 0.1 m proud with a bevel down into it and round ends. Raised: a 0.5 m deck Height above the curve, glass railings with a cap rail, round landings where it turns sharply or where an end meets another of its ways, and piers down to the ground every Pier Spacing, slid up to 4 m to keep Clearance off Keep Clear's ways (off their edges, where they carry a width: WidthAttribute). Union makes the decks and landings one solid and opens the railings wherever another way's walking space crosses them, so a way joining from the side meets an opening, not a wall of glass. Openings: curves at their own heights (a Stairs flight's curve, whose top meets the deck) that open the railings where they arrive, Opening Width wide (0: 0.4 m wider than the way, so the cutter's sides aren't in the railing's outer glass and leave no sliver of cap rail). Layer Mask limits which scene colliders count as the ground (the terrain's layer, so a deck doesn't climb over the trees or buildings standing on it).
+Fair Weather's ways swept along curves (FairWeatherStructures' numbers). Ground: a low deck following the ground, 0.1 m proud with a bevel down into it and round ends. Raised: a 0.5 m deck Height above the curve, glass railings with a cap rail, round landings where it turns sharply or where an end meets another of its ways, and piers down to the ground every Pier Spacing, slid up to 4 m to keep Clearance off Keep Clear's ways (off their edges, where they carry a width: WidthAttribute). Union makes the decks and landings one solid and opens the railings wherever another way's walking space crosses them, so a way joining from the side meets an opening, not a wall of glass. Openings: curves at their own heights (a Stairs flight's curve, whose top meets the deck) that open the railings where they arrive, Opening Width wide (0: 0.4 m wider than the way, so the cutter's sides aren't in the railing's outer glass and leave no sliver of cap rail). Layer Mask limits which scene colliders count as the ground (the terrain's layer, so a deck doesn't climb over the trees or buildings standing on it).
 
 | Input | Kind | Default |
 |---|---|---|
@@ -941,3 +984,85 @@ A way paved in slabs and left to the grass, as Humble Abode's abandoned towns ar
 |---|---|
 | Mesh | Geometry |
 | Tufts | Geometry |
+
+## World
+
+### Bank Face
+
+Key: `World/Bank Face` · Source: [BankFaceKit.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/World/BankFaceKit.cs)
+
+A Bank Face from the kit (BankFace): the stream's arch and up to two Passages for riverside walks, in the province's stone
+
+| Input | Kind | Default |
+|---|---|---|
+| Span | Float | 4.2 |
+| Springing | Float | 2 |
+| Inner | Float | 8 |
+| Left End | Float | 6 |
+| Right End | Float | 6 |
+| Skew | Float | 0 |
+| Least Coping | Float | 0 |
+| Left Passage | Float | 0 |
+| Left Floor | Float | 2 |
+| Left Headroom | Float | 2.7 |
+| Right Passage | Float | 0 |
+| Right Floor | Float | 2 |
+| Right Headroom | Float | 2.7 |
+| Passage Width | Float | 3.5 |
+| Stone | Color | (0.66, 0.6, 0.5) |
+| Surface | Color | (0.62, 0.55, 0.42) |
+| Lamps | Bool | false |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+### Bridge
+
+Key: `World/Bridge` · Source: [BridgeKit.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/World/BridgeKit.cs)
+
+A bridge from the kit (BridgeKit): it follows its curve on plan, its span the curve's length and its deck's height at each end the curve's there; the way's look and the province's stone come in as colours
+
+| Input | Kind | Default |
+|---|---|---|
+| Curve | Geometry |  |
+| Style | Int | 0 |
+| Width | Float | 4 |
+| Verge | Float | 1 |
+| Water | Float | 1.6 |
+| Bed | Float | 2.6 |
+| Surface | Color | (0.62, 0.55, 0.42) |
+| Edge | Color | (0.3, 0.5, 0.22) |
+| Stone | Color | (0.66, 0.6, 0.5) |
+| Colliders | Bool | true |
+| Longest | Float | 30 |
+| Channel From | Float | 0 |
+| Channel To | Float | 0 |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+| Setting | Options | Default |
+|---|---|---|
+| Part | Bridge, GirderSpan, Pier, Abutment | Bridge |
+
+### Rail Viaduct
+
+Key: `World/Rail Viaduct` · Source: [ViaductKit.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/World/ViaductKit.cs)
+
+A part of the viaduct kit (ViaductKit) in the province's stone
+
+| Input | Kind | Default |
+|---|---|---|
+| Stone | Color | (0.66, 0.6, 0.5) |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+| Setting | Options | Default |
+|---|---|---|
+| Part | Pier, ArchBay, ShopHead, Shopfront, Leg, Lintel | Pier |

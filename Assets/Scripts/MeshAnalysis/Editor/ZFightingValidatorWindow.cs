@@ -230,7 +230,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// An overlap nobody can see (Majeric, 2026-11-15: "Find the visible ones first"). Two faces drawn alike, one
 		/// material and one colour, lying in one another: whichever wins a pixel, it looks the same. Or, in a model that
 		/// stands on something, two undersides at its foot (within 2 cm of its own ground): the ground or the part below
-		/// covers them
+		/// covers them. Or a hairline
 		private static bool CantShow(ZFightingConflict conflict, TriangleSet set, bool standing)
 		{
 			int material = set.Material(conflict.TriangleA);
@@ -239,7 +239,21 @@ namespace Heliopause.MeshAnalysis.Editor
 				return true;
 			}
 
-			return standing && conflict.Position.Y <= 0.02 && FacesDown(set, conflict.TriangleA) && FacesDown(set, conflict.TriangleB);
+			if (standing && conflict.Position.Y <= 0.02 && FacesDown(set, conflict.TriangleA) && FacesDown(set, conflict.TriangleB))
+			{
+				return true;
+			}
+
+			// A hairline: an overlap under 5 mm across, however long. Kits slide their solids a fraction of a millimetre
+			// apart, or grow them by one, to keep them closed, which leaves such lines where one band of wall meets the
+			// next; the rules that fix overlaps leave them too (BoxSeparation.LeastOverlap)
+			return conflict.Area / Math.Min(LongestEdge(set, conflict.TriangleA), LongestEdge(set, conflict.TriangleB)) < 0.005;
+		}
+
+		private static double LongestEdge(TriangleSet set, int triangle)
+		{
+			Double3 a = set.Corner(triangle, 0), b = set.Corner(triangle, 1), c = set.Corner(triangle, 2);
+			return Math.Sqrt(Math.Max((a - b).SqrLength, Math.Max((b - c).SqrLength, (c - a).SqrLength)));
 		}
 
 		/// A triangle's colour at a point in it, between its corners' colours: red, green, blue, alpha, 0 to 255. A face

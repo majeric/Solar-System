@@ -22,9 +22,11 @@ namespace GeometryNodes
 
 		/// min and max are each box's corners in the shared frame, changed in place; look says how each box is drawn (0: not
 		/// known, never taken as alike); faces, when given, says which faces each box draws (FaceBit), and a face not
-		/// drawn can't lie in another; the first settled boxes are already drawn and are never changed, only yielded to.
-		/// Returns which boxes were changed
-		public static bool[] Apply(Vector3[] min, Vector3[] max, int[] look, float inset = Inset, int[] faces = null, int settled = 0)
+		/// drawn can't lie in another; the first settled boxes are already drawn and are never changed, only yielded to;
+		/// sunk, when given, says which of a box's faces stand against something it is fixed to (its back on a wall):
+		/// such a face is pushed out by the inset, into what it stands against, where pulling it in would leave a slit
+		/// behind the box. Returns which boxes were changed
+		public static bool[] Apply(Vector3[] min, Vector3[] max, int[] look, float inset = Inset, int[] faces = null, int settled = 0, int[] sunk = null)
 		{
 			int count = min.Length;
 			bool[] moved = new bool[count];
@@ -45,23 +47,25 @@ namespace GeometryNodes
 						{
 							int a = (axis + 1) % 3, b = (axis + 2) % 3;
 							if (Mathf.Min(max[earlier][a], max[later][a]) - Mathf.Max(min[earlier][a], min[later][a]) < LeastOverlap
-								|| Mathf.Min(max[earlier][b], max[later][b]) - Mathf.Max(min[earlier][b], min[later][b]) < LeastOverlap
-								|| max[later][axis] - min[later][axis] < 3 * inset)
+								|| Mathf.Min(max[earlier][b], max[later][b]) - Mathf.Max(min[earlier][b], min[later][b]) < LeastOverlap)
 							{
 								continue;
 							}
 
+							int sinks = sunk == null ? 0 : sunk[later];
+							bool thick = max[later][axis] - min[later][axis] >= 3 * inset;
+
 							int atMax = FaceBit(axis, true), atMin = FaceBit(axis, false);
 							int both = faces == null ? atMax | atMin : faces[earlier] & faces[later];
-							if ((both & atMax) != 0 && Mathf.Abs(max[earlier][axis] - max[later][axis]) < Same)
+							if ((both & atMax) != 0 && Mathf.Abs(max[earlier][axis] - max[later][axis]) < Same && ((sinks & atMax) != 0 || thick))
 							{
-								max[later][axis] -= inset;
+								max[later][axis] += (sinks & atMax) != 0 ? inset : -inset;
 								moved[later] = any = true;
 							}
 
-							if ((both & atMin) != 0 && Mathf.Abs(min[earlier][axis] - min[later][axis]) < Same)
+							if ((both & atMin) != 0 && Mathf.Abs(min[earlier][axis] - min[later][axis]) < Same && ((sinks & atMin) != 0 || thick))
 							{
-								min[later][axis] += inset;
+								min[later][axis] += (sinks & atMin) != 0 ? -inset : inset;
 								moved[later] = any = true;
 							}
 						}

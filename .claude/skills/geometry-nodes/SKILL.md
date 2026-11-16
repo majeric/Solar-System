@@ -251,6 +251,9 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
   facing the same way; boxes of one look are left flush. A kit keeps its boxes until its part is finished, applies it, then
   draws them: `TowerParts.Writer` does (every tower and village kit part). Wire a new box kit the same way rather than
   nudging boxes by hand. Check with Tools > Mesh Analysis > Z-Fighting Validator (the In game filter).
+  A box's back, against the wall it is fixed to, goes in `sunk`: it is pushed into the wall, never pulled off it. For
+  parts that aren't boxes there is the node `Mesh/Separate Coplanar Faces` (`CoplanarSeparation.Apply(mesh)`): it squashes
+  the later solid inside the earlier, but can't tell a hidden back from a face that shows, so look at what it did.
 - **Numbers without the editor:** `python tools/geonodes-harness.py <file.cs>` compiles the runtime code and runs a
   C# file against it outside Unity (seconds, fine while someone plays). Helpers in `tools/geonodes-harness/Harness.cs`:
   `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by menu path; `Volume`, `Area`, `OpenEdges`, `Box`,

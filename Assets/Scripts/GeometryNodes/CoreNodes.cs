@@ -90,6 +90,7 @@ namespace GeometryNodes
 			m.Add(() => new ExtrudeEdgesNode());
 			m.Add(() => new ExtrudeFacesNode());
 			m.Add(() => new FlipFacesNode());
+			m.Add(() => new SeparateCoplanarFacesNode());
 			m.Add(() => new GridNode());
 			m.Add(() => new IcoSphereNode());
 			m.Add(() => new InsetFacesNode());

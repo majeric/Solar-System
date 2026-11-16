@@ -262,7 +262,7 @@ namespace Heliopause.GeometryNodes
 					poly.Reverse();
 				}
 
-				boxes.Add(new Kept { Poly = poly, Y0 = y0, Y1 = y1, Colour = colour, Slot = slot, Along = along, Square = Mathf.Abs(Vector2.Dot(along, out1)) < 1e-3f });
+				boxes.Add(new Kept { Poly = poly, Y0 = y0, Y1 = y1, Colour = colour, Slot = slot, Along = along, Out = out1, Square = Mathf.Abs(Vector2.Dot(along, out1)) < 1e-3f });
 			}
 
 			/// A box kept until Finish, when the part's boxes are known together (BoxSeparation)
@@ -272,7 +272,7 @@ namespace Heliopause.GeometryNodes
 				public float Y0, Y1;
 				public Color Colour;
 				public int Slot;
-				public Vector2 Along;
+				public Vector2 Along, Out;
 				public bool Square;
 			}
 
@@ -311,10 +311,14 @@ namespace Heliopause.GeometryNodes
 					}
 
 					Vector3[] min = new Vector3[group.Count], max = new Vector3[group.Count];
-					int[] look = new int[group.Count];
+					int[] look = new int[group.Count], backs = new int[group.Count];
 					for (int g = 0; g < group.Count; g++)
 					{
 						Kept box = boxes[group[g]];
+						// Its back stands against the wall it is fixed to: where two backs lie together there, the later is
+						// pushed into the wall, not pulled off it, which would leave a slit behind the box
+						bool alongE1 = Mathf.Abs(Vector2.Dot(box.Out, e1)) > 0.5f;
+						backs[g] = BoxSeparation.FaceBit(alongE1 ? 0 : 2, Vector2.Dot(box.Out, alongE1 ? e1 : e2) < 0);
 						min[g] = new Vector3(float.MaxValue, box.Y0, float.MaxValue);
 						max[g] = new Vector3(float.MinValue, box.Y1, float.MinValue);
 						foreach (Vector2 corner in box.Poly)
@@ -327,7 +331,7 @@ namespace Heliopause.GeometryNodes
 						look[g] = (box.Colour, box.Slot).GetHashCode() | 1;
 					}
 
-					bool[] moved = BoxSeparation.Apply(min, max, look);
+					bool[] moved = BoxSeparation.Apply(min, max, look, BoxSeparation.Inset, null, 0, backs);
 					for (int g = 0; g < group.Count; g++)
 					{
 						if (!moved[g])
