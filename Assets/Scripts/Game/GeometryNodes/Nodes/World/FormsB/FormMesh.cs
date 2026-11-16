@@ -49,6 +49,9 @@ namespace Heliopause.GeometryNodes
 			g.Depth++;
 		}
 
+		/// Whether a solid is being written (between Begin and End)
+		public static bool Inside(PrismWriter w) => States.TryGetValue(w, out Groups g) && g.Depth > 0;
+
 		/// Ends the solid Begin started
 		public static void End(PrismWriter w)
 		{

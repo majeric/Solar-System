@@ -17,9 +17,14 @@ namespace GeometryNodes
 		/// Planes this close are one plane
 		private const float Same = 1e-4f;
 
+		/// A box's face in the faces bit mask: the one at its max (or its min) along an axis (0 x, 1 y, 2 z)
+		public static int FaceBit(int axis, bool atMax) => 1 << (axis * 2 + (atMax ? 0 : 1));
+
 		/// min and max are each box's corners in the shared frame, changed in place; look says how each box is drawn (0: not
-		/// known, never taken as alike). Returns which boxes were changed
-		public static bool[] Apply(Vector3[] min, Vector3[] max, int[] look, float inset = Inset)
+		/// known, never taken as alike); faces, when given, says which faces each box draws (FaceBit), and a face not
+		/// drawn can't lie in another; the first settled boxes are already drawn and are never changed, only yielded to.
+		/// Returns which boxes were changed
+		public static bool[] Apply(Vector3[] min, Vector3[] max, int[] look, float inset = Inset, int[] faces = null, int settled = 0)
 		{
 			int count = min.Length;
 			bool[] moved = new bool[count];
@@ -27,7 +32,7 @@ namespace GeometryNodes
 			for (int pass = 0; pass < 4; pass++)
 			{
 				bool any = false;
-				for (int later = 1; later < count; later++)
+				for (int later = Mathf.Max(1, settled); later < count; later++)
 				{
 					for (int earlier = 0; earlier < later; earlier++)
 					{
@@ -46,13 +51,15 @@ namespace GeometryNodes
 								continue;
 							}
 
-							if (Mathf.Abs(max[earlier][axis] - max[later][axis]) < Same)
+							int atMax = FaceBit(axis, true), atMin = FaceBit(axis, false);
+							int both = faces == null ? atMax | atMin : faces[earlier] & faces[later];
+							if ((both & atMax) != 0 && Mathf.Abs(max[earlier][axis] - max[later][axis]) < Same)
 							{
 								max[later][axis] -= inset;
 								moved[later] = any = true;
 							}
 
-							if (Mathf.Abs(min[earlier][axis] - min[later][axis]) < Same)
+							if ((both & atMin) != 0 && Mathf.Abs(min[earlier][axis] - min[later][axis]) < Same)
 							{
 								min[later][axis] += inset;
 								moved[later] = any = true;

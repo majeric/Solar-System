@@ -68,11 +68,66 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
+		private struct KeptBox
+		{
+			public PrismWriter Writer;
+			public Vector3 Min, Max;
+			public Color Colour;
+			public BoxSides Sides;
+			public Color? Top;
+		}
+
+		/// The boxes of the form being built on this thread, kept from KeepBoxes to DrawBoxes; null when none is
+		[System.ThreadStatic] private static List<KeptBox> kept;
+
+		/// From here until DrawBoxes, boxes are kept, not drawn, so that a form's boxes are known together, whichever of
+		/// its drawings (walls, roof, details) each belongs to. A box that is part of a larger solid being written is
+		/// drawn at once as before, to stay in that solid
+		public static void KeepBoxes() => kept = new List<KeptBox>();
+
+		/// Draws the kept boxes, first putting them through BoxSeparation in the order they were made: a later box's
+		/// face lying in an earlier box's, facing the same way and of another colour, is pulled inside it, so the two
+		/// don't fight. Structure is written before what is fixed to it, so it is the structure's face that shows
+		public static void DrawBoxes()
+		{
+			List<KeptBox> boxes = kept;
+			kept = null;
+			if (boxes == null || boxes.Count == 0)
+			{
+				return;
+			}
+
+			Vector3[] min = new Vector3[boxes.Count], max = new Vector3[boxes.Count];
+			int[] look = new int[boxes.Count], faces = new int[boxes.Count];
+			for (int i = 0; i < boxes.Count; i++)
+			{
+				min[i] = boxes[i].Min;
+				max[i] = boxes[i].Max;
+				look[i] = boxes[i].Colour.GetHashCode() | 1;
+				BoxSides sides = boxes[i].Sides;
+				faces[i] = ((sides & BoxSides.Right) != 0 ? BoxSeparation.FaceBit(0, true) : 0) | ((sides & BoxSides.Left) != 0 ? BoxSeparation.FaceBit(0, false) : 0)
+					| ((sides & BoxSides.Top) != 0 ? BoxSeparation.FaceBit(1, true) : 0) | ((sides & BoxSides.Bottom) != 0 ? BoxSeparation.FaceBit(1, false) : 0)
+					| ((sides & BoxSides.Front) != 0 ? BoxSeparation.FaceBit(2, true) : 0) | ((sides & BoxSides.Back) != 0 ? BoxSeparation.FaceBit(2, false) : 0);
+			}
+
+			BoxSeparation.Apply(min, max, look, BoxSeparation.Inset, faces);
+			for (int i = 0; i < boxes.Count; i++)
+			{
+				Box(boxes[i].Writer, min[i], max[i], boxes[i].Colour, boxes[i].Sides, boxes[i].Top);
+			}
+		}
+
 		/// A closed box between two corners, the sides given
 		public static void Box(PrismWriter w, Vector3 min, Vector3 max, Color c, BoxSides sides = BoxSides.Standing, Color? top = null)
 		{
 			if (max.x - min.x < 1e-4f || max.y - min.y < 1e-4f || max.z - min.z < 1e-4f)
 			{
+				return;
+			}
+
+			if (kept != null && !FormMesh.Inside(w))
+			{
+				kept.Add(new KeptBox { Writer = w, Min = min, Max = max, Colour = c, Sides = sides, Top = top });
 				return;
 			}
 

@@ -127,7 +127,7 @@ where a face of one box lies in a face of another facing the same way, pull one 
 does it: given a kit's boxes in the order made, a later box's face lying in an earlier box's is pulled 12 mm inside, boxes
 of one look are left flush, and overlaps under 5 mm are left alone. It costs nothing in the game beyond the arithmetic when
 a part is made, and the solids stay closed. Wired into `TowerParts.Writer`, so into every tower and village kit part: the
-Shop Front and Workshop Front, failing in all twelve colours, pass. Still to wire: the farm kit and the train's box lists;
+Shop Front and Workshop Front, failing in all twelve colours, pass. Also wired (2026-11-15): the province and farm forms' kit (`FormKitB.KeepBoxes` and `DrawBoxes` round each form's build in `FormNodeB`, across its walls, roof and details) and the walk-in train's clusters (`TrainGraphs.InFrame`: a car, a door's leaf and a gangway each its own frame, a cluster yielding to those drawn before it). Bale Tani and Vault Byre pass with it. Not reached by it: walls that aren't plain boxes (Oast Barn's kilns, Einhof), faces written one at a time, and the train's 1 mm growth. Still to build:
 and a node that does the same for any mesh, for swept and round parts, kept to small ones as it runs when the game builds
 the graph.
 
@@ -135,7 +135,7 @@ The validator's "drawn alike" test now compares the two faces' colours at the pl
 their corners' colours, not the corners' colours themselves: a wall shaded from foot to top has corners unlike a smaller
 face lying in it, yet they are one colour where they overlap.
 
-With both: 142 fail of 1,012; in game 47 of 700, 19 distinct models.
+With both: 142 fail of 1,012; in game 47 of 700, 19 distinct models. With the farm kit and the train wired: 140, and 45 in game.
 
 What it leaves out, and its limits:
 - `ProjectSettings/ZFightingSkip.txt` lists asset paths and folders to skip, one a line. The ten whole-landscape

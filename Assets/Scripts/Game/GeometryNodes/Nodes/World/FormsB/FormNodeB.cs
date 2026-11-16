@@ -64,7 +64,18 @@ namespace Heliopause.GeometryNodes
 		{
 			FormSpec spec = new FormSpec(Mathf.Max(3f, ctx.Float("Width")), Mathf.Max(3f, ctx.Float("Depth")), Mathf.Clamp(ctx.Int("Storeys"), 1, 6), ctx.Int("Seed"));
 			FormParts parts = new FormParts();
-			float height = Build(ctx, spec, parts);
+			float height;
+			// The form's boxes are kept while it is built and drawn together after, so none fights another (FormKitB.DrawBoxes)
+			FormKitB.KeepBoxes();
+			try
+			{
+				height = Build(ctx, spec, parts);
+			}
+			finally
+			{
+				FormKitB.DrawBoxes();
+			}
+
 			PrismWriter pick = ctx.Setting("Part") switch
 			{
 				"Roof" => parts.Roof,

@@ -118,7 +118,73 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// Boxes that share a material slot, as a named group; more than a screenful is split into named groups inside
-		private static GraphBuilder.NodeRef Cluster(GraphBuilder b, string name, List<Bx> specs, int slot = 0) => Chunks(b, name, specs, slot, false);
+		private static GraphBuilder.NodeRef Cluster(GraphBuilder b, string name, List<Bx> specs, int slot = 0) => Chunks(b, name, Separated(specs, slot), slot, false);
+
+		/// The boxes drawn so far in each frame being built (a car, a door's leaf, a gangway: each has its own measures),
+		/// innermost last, with how each is drawn
+		private static readonly Stack<(List<Bx> Boxes, List<int> Looks)> Frames = new Stack<(List<Bx>, List<int>)>();
+
+		/// Builds something whose boxes share one frame, so that none of them is drawn with a face in another's
+		private static T InFrame<T>(System.Func<T> build)
+		{
+			Frames.Push((new List<Bx>(), new List<int>()));
+			try
+			{
+				return build();
+			}
+			finally
+			{
+				Frames.Pop();
+			}
+		}
+
+		/// A cluster's boxes after BoxSeparation against one another and every box already drawn in the frame: where a
+		/// face of one lies in a face of an earlier one of another colour, facing the same way, it is pulled inside.
+		/// Poles, blobs and tilted boxes are left as they are and yielded to by nothing. Outside a frame, nothing is changed
+		private static List<Bx> Separated(List<Bx> specs, int slot)
+		{
+			if (Frames.Count == 0)
+			{
+				return specs;
+			}
+
+			(List<Bx> drawn, List<int> looks) = Frames.Peek();
+			List<int> plain = new List<int>();
+			for (int i = 0; i < specs.Count; i++)
+			{
+				if (specs[i].Kind == Shape.Box && specs[i].Tilt == 0)
+				{
+					plain.Add(i);
+				}
+			}
+
+			int settled = drawn.Count, count = settled + plain.Count;
+			Vector3[] min = new Vector3[count], max = new Vector3[count];
+			int[] look = new int[count];
+			for (int i = 0; i < count; i++)
+			{
+				Bx box = i < settled ? drawn[i] : specs[plain[i - settled]];
+				min[i] = new Vector3(box.X0, box.Y0, box.Z0);
+				max[i] = new Vector3(box.X1, box.Y1, box.Z1);
+				look[i] = i < settled ? looks[i] : (box.Colour, slot).GetHashCode() | 1;
+			}
+
+			bool[] moved = global::GeometryNodes.BoxSeparation.Apply(min, max, look, global::GeometryNodes.BoxSeparation.Inset, null, settled);
+			List<Bx> result = new List<Bx>(specs);
+			for (int i = settled; i < count; i++)
+			{
+				int at = plain[i - settled];
+				if (moved[i])
+				{
+					result[at] = new Bx(min[i].x, max[i].x, min[i].y, max[i].y, min[i].z, max[i].z, specs[at].Colour, specs[at].Name);
+				}
+
+				drawn.Add(result[at]);
+				looks.Add(look[i]);
+			}
+
+			return result;
+		}
 
 		/// Box colliders for the boxes, not drawn
 		private static GraphBuilder.NodeRef Colliders(GraphBuilder b, string name, List<Bx> specs) => Chunks(b, name, specs, 0, true);
@@ -245,7 +311,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// One whole car placed on the track: its body and its fittings (the named doors, anchors and lights)
 		private static GraphBuilder.NodeRef Car(GraphBuilder b, CarPlan plan, Vector3 at, float turn)
 		{
-			GraphBuilder.NodeRef car = Part(b, plan.Name, p => Join(p, Body(p, plan), Fittings(p, plan)));
+			GraphBuilder.NodeRef car = InFrame(() => Part(b, plan.Name, p => Join(p, Body(p, plan), Fittings(p, plan))));
 			return Move(b, car, at, null, new Vector3(0, turn, 0)).Label(plan.Name + " in place");
 		}
 
@@ -658,7 +724,7 @@ namespace Heliopause.GeometryNodes.Editor
 				new(-0.78f, -0.60f, FloorTop, 3.0f, -0.60f, 0.60f, Metal, "Gangway Wall"),
 				new(0.60f, 0.78f, FloorTop, 3.0f, -0.60f, 0.60f, Metal, "Gangway Wall"),
 			};
-			return Join(b, Cluster(b, "Bellows", bellows), Cluster(b, "Ribs", ribs), Cluster(b, "Plate", plate), Colliders(b, "Gangway Colliders", solid));
+			return InFrame(() => Join(b, Cluster(b, "Bellows", bellows), Cluster(b, "Ribs", ribs), Cluster(b, "Plate", plate), Colliders(b, "Gangway Colliders", solid)));
 		}
 
 		private static GraphBuilder.NodeRef Pantograph(GraphBuilder b)
@@ -813,7 +879,7 @@ namespace Heliopause.GeometryNodes.Editor
 			List<Bx> glass = new List<Bx> { Sd(s, 1.49f, 1.51f, 1.15f, 2.87f, z0 + 0.09f, z1 - 0.09f, LeafGlass) };
 			return Part(b, name, p =>
 			{
-				GraphBuilder.NodeRef leaf = Join(p, Cluster(p, "Frame", frame), Cluster(p, "Glass", glass, RailGraphs.GlassSlot));
+				GraphBuilder.NodeRef leaf = InFrame(() => Join(p, Cluster(p, "Frame", frame), Cluster(p, "Glass", glass, RailGraphs.GlassSlot)));
 				GraphBuilder.NodeRef named = p.Node("Geometry/Named Object").Set("Name", name).From(leaf, Out(leaf), "Geometry");
 				return Place(p, named, Vec(p, null, null, Math(p, "Multiply", "Doors Open", DoorTravel)));
 			});
