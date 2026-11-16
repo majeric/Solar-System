@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-15",
+  "updated": "2026-11-16",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -3140,6 +3140,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "In the solar system scene it stands 30 m to the main ship's left at the start. Climb the rear stair, open the iris (F), walk to the seat, fly it (F), use the afterburner (Shift), land so the stair comes out, and look at the trim lights and floodlights at night. Rough, by its builder's own account: the eye height and seat are estimated; the console makes a raised floor box; the walls are straight inside the curved hull; the glass may vanish from inside; the wing lift is tuned for the small shuttle; the door and stair move in steps. Its builder's menu is Tools > Solarpunk Shuttle. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-ships-pad-hold",
+              "title": "The ship held over its pad while you start elsewhere",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-16",
+              "body": "Start on Humble Abode's train with the ship on Fair Weather (Start Places). Look for: the frame rate after loading no longer poor for the first minute or two (F8 snapshot: Ship parking should say kinematic True). Then fly or ride to the ship: within 2 km it drops the last 7 m onto its pad, parks, its door opens and the ladder comes out. Also start beside the ship as before: nothing should differ."
             }
           ]
         },

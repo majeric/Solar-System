@@ -2030,6 +2030,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     makes a raised floor box; the walls are straight inside the curved hull; the glass may vanish from inside; the
     wing lift is tuned for the small shuttle; the door and stair move in steps. Its builder's menu is Tools >
     Solarpunk Shuttle. Awaiting Majeric's look
+  - **test-ships-pad-hold. The ship held over its pad while you start elsewhere** (Majeric, 2026-11-16): Start on
+    Humble Abode's train with the ship on Fair Weather (Start Places). Look for: the frame rate after loading no
+    longer poor for the first minute or two (F8 snapshot: Ship parking should say kinematic True). Then fly or ride to
+    the ship: within 2 km it drops the last 7 m onto its pad, parks, its door opens and the ladder comes out. Also
+    start beside the ship as before: nothing should differ.
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [blocked] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so

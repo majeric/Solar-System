@@ -184,6 +184,9 @@ public static class TestSites
 	/// Whether a pad can be used yet
 	public static bool PadReady(string pad) => FindPad(pad, out IRotatingFrame _, out Vector3 _, out Vector3 _, out Vector3 _);
 
+	/// The frame a pad turns with, or null if the pad isn't ready
+	public static IRotatingFrame PadFrame(string pad) => FindPad(pad, out IRotatingFrame frame, out Vector3 _, out Vector3 _, out Vector3 _) ? frame : null;
+
 	/// Sets a craft down on a pad, moving with it. False if the pad isn't ready, with the craft left where it was
 	public static bool PutOnPad(Ship craft, string pad)
 	{

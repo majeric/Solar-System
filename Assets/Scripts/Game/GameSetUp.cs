@@ -176,6 +176,8 @@ public class GameSetUp : MonoBehaviour
 		{
 			ship.ToggleHatch();
 		}
+		// With the astronaut somewhere else, held over its pad until they come: far from the origin it never parked (PadHold)
+		PadHold.IfFar(ship, TestSites.PadFrame(places.ship));
 
 		if (shuttle && !sharing)
 		{
@@ -190,6 +192,7 @@ public class GameSetUp : MonoBehaviour
 					berth.TakeOver();
 				}
 				TestSites.PutOnPad(shuttle, places.shuttle);
+				PadHold.IfFar(shuttle, TestSites.PadFrame(places.shuttle));
 			}
 			else
 			{
