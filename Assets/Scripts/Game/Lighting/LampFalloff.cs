@@ -25,6 +25,8 @@ public class LampFalloff : MonoBehaviour
 	private static Dictionary<Light, Seen> _seen = new Dictionary<Light, Seen>();
 	private Dictionary<Light, Seen> _spare = new Dictionary<Light, Seen>();
 	private float _next;
+	/// Whether the lamps there from the start have been counted: only ones made later fade in when first seen
+	private bool _counted;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 	private static void ResetStatics()
@@ -48,6 +50,7 @@ public class LampFalloff : MonoBehaviour
 
 	private void Update()
 	{
+		LampFade.Step(Time.deltaTime);
 		if (Time.unscaledTime < _next)
 		{
 			return;
@@ -64,6 +67,11 @@ public class LampFalloff : MonoBehaviour
 			if (!_seen.TryGetValue(light, out Seen seen))
 			{
 				seen = new Seen { Authored = light.color, Written = light.color, Range = -1 };
+				// A lamp made already lit, after the scene's own were first counted: brought up from nothing (LampFade)
+				if (_counted)
+				{
+					LampFade.Begin(light);
+				}
 			}
 			if (light.color != seen.Written)
 			{
@@ -80,5 +88,6 @@ public class LampFalloff : MonoBehaviour
 			_spare[light] = seen;
 		}
 		(_seen, _spare) = (_spare, _seen);
+		_counted = true;
 	}
 }

@@ -685,7 +685,7 @@ namespace World
 					}
 
 					float d = (lamp.transform.position - camPos).sqrMagnitude;
-					lamp.enabled = false;
+					LampFade.Switch(lamp, false);
 					if (d < LampReach * LampReach)
 					{
 						near.Add((d, lamp));
@@ -696,7 +696,7 @@ namespace World
 			near.Sort((a, b) => a.d.CompareTo(b.d));
 			for (int k = 0; k < near.Count && k < NearLamps; k++)
 			{
-				near[k].l.enabled = true;
+				LampFade.Switch(near[k].l, true);
 			}
 		}
 

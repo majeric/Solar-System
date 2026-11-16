@@ -368,9 +368,9 @@ namespace World
 			bool near = cam && (cam.transform.position - transform.position).sqrMagnitude < LightReach * LightReach;
 			foreach (Light lamp in _lamps)
 			{
-				if (lamp && lamp.enabled != near)
+				if (lamp)
 				{
-					lamp.enabled = near;
+					LampFade.Switch(lamp, near);
 				}
 			}
 		}

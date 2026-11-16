@@ -126,7 +126,7 @@ namespace Layout
 					{
 						continue;
 					}
-					light.enabled = false;
+					LampFade.Switch(light, false);
 					float distance = live ? (light.transform.position - camera).sqrMagnitude : float.PositiveInfinity;
 					if (distance < LampReach * LampReach)
 					{
@@ -143,7 +143,7 @@ namespace Layout
 				sent[i] = near[i].light;
 				if (i < RealLights && cameraHeight < (sent[i].transform.position - planetCentre).magnitude + OverTheHill)
 				{
-					sent[i].enabled = true;
+					LampFade.Switch(sent[i], true);
 				}
 			}
 			if (count == 0 && previous > 0)

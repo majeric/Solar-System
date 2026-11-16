@@ -600,7 +600,7 @@ namespace HumbleAbode
 				bool night = sun < 0.05f;
 				foreach (Light lamp in l.Lamps)
 				{
-					lamp.enabled = night;
+					LampFade.Switch(lamp, night);
 				}
 				foreach (Light beacon in l.Beacons)
 				{

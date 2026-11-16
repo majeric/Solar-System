@@ -1069,7 +1069,7 @@ public class SpaceElevator : MonoBehaviour
 		bool night = _sun && Vector3.Dot(_body.transform.TransformDirection(Pad.Up), toSun) < 0.05f;
 		foreach (Light lamp in _padLights)
 		{
-			lamp.enabled = night;
+			LampFade.Switch(lamp, night);
 		}
 	}
 
