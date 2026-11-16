@@ -3502,7 +3502,12 @@ The editor tools, the test suites, the to-do window, tidying.
   slab stops short of the car's ends: 0.41 m2 left in it, the 1 mm overlaps its boxes are grown by to be solid. Left
   failing: Rail Bank Face (0.16 m2, the headwall's ends, in the bank), Rail Bore (0.02 m2, the light strips' ends, at
   the portals), and three the game doesn't load: Rail Glass Tunnel (ballast in its frame, 3.8 m2, as the viaduct's
-  was), Tram Stop, Tram Track. Not seen in play.
+  was), Tram Stop, Tram Track. Not seen in play. 2026-11-15: the fix made a rule (GeometryNodes.BoxSeparation: a later
+  box's face lying in an earlier box's is pulled 12 mm inside), wired into the tower and village kits' writer; and the
+  validator compares colours where two faces overlap. In game now 47 fail of 700, 19 distinct: Bridge (5.3 m2), Oast
+  Barn (2.8), Einhof (1.3), Bale Tani, Stadel, the three ship prefabs, the two greenhouses, the train (its 1 mm
+  growth), Village Kit's Entrance (12 colours) and Glazing (12), Gassho Farmhouse, Rail Bank Face, Burstabaer, Rail
+  Bore. Next: wire the rule into the farm kit and the train's box lists, then the node for any mesh.
 
 ### Performance
 

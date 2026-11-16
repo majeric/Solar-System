@@ -261,12 +261,100 @@ namespace Heliopause.GeometryNodes
 				{
 					poly.Reverse();
 				}
-				prisms.Prism(poly, y0, y1, colour, colour, colour);
-				Slot(slot, Faces);
+
+				boxes.Add(new Kept { Poly = poly, Y0 = y0, Y1 = y1, Colour = colour, Slot = slot, Along = along, Square = Mathf.Abs(Vector2.Dot(along, out1)) < 1e-3f });
+			}
+
+			/// A box kept until Finish, when the part's boxes are known together (BoxSeparation)
+			private struct Kept
+			{
+				public List<Vector2> Poly;
+				public float Y0, Y1;
+				public Color Colour;
+				public int Slot;
+				public Vector2 Along;
+				public bool Square;
+			}
+
+			private readonly List<Kept> boxes = new List<Kept>();
+
+			/// Draws the kept boxes. Those standing square to one another (a front's frame, glass and boards; the same frame
+			/// turned a quarter) are first put through BoxSeparation in their shared frame, so no face of one is drawn in a
+			/// face of another; a box it changed is redrawn from its new corners, the rest exactly as they were given
+			private void DrawBoxes()
+			{
+				bool[] done = new bool[boxes.Count];
+				for (int first = 0; first < boxes.Count; first++)
+				{
+					if (done[first] || !boxes[first].Square)
+					{
+						continue;
+					}
+
+					// The frame: the first box's along, turned into the first quarter so its quarter turns share it
+					float turn = Mathf.Repeat(Mathf.Atan2(boxes[first].Along.y, boxes[first].Along.x), Mathf.PI / 2);
+					Vector2 e1 = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)), e2 = new Vector2(-e1.y, e1.x);
+					List<int> group = new List<int>();
+					for (int k = first; k < boxes.Count; k++)
+					{
+						float across = Mathf.Abs(Vector2.Dot(boxes[k].Along.normalized, e1));
+						if (!done[k] && boxes[k].Square && (across < 1e-3f || across > 1 - 1e-6f))
+						{
+							group.Add(k);
+							done[k] = true;
+						}
+					}
+
+					if (group.Count < 2)
+					{
+						continue;
+					}
+
+					Vector3[] min = new Vector3[group.Count], max = new Vector3[group.Count];
+					int[] look = new int[group.Count];
+					for (int g = 0; g < group.Count; g++)
+					{
+						Kept box = boxes[group[g]];
+						min[g] = new Vector3(float.MaxValue, box.Y0, float.MaxValue);
+						max[g] = new Vector3(float.MinValue, box.Y1, float.MinValue);
+						foreach (Vector2 corner in box.Poly)
+						{
+							float u = Vector2.Dot(corner, e1), v = Vector2.Dot(corner, e2);
+							min[g] = new Vector3(Mathf.Min(min[g].x, u), box.Y0, Mathf.Min(min[g].z, v));
+							max[g] = new Vector3(Mathf.Max(max[g].x, u), box.Y1, Mathf.Max(max[g].z, v));
+						}
+
+						look[g] = (box.Colour, box.Slot).GetHashCode() | 1;
+					}
+
+					bool[] moved = BoxSeparation.Apply(min, max, look);
+					for (int g = 0; g < group.Count; g++)
+					{
+						if (!moved[g])
+						{
+							continue;
+						}
+
+						Kept box = boxes[group[g]];
+						box.Poly = new List<Vector2> { e1 * min[g].x + e2 * min[g].z, e1 * max[g].x + e2 * min[g].z, e1 * max[g].x + e2 * max[g].z, e1 * min[g].x + e2 * max[g].z };
+						box.Y0 = min[g].y;
+						box.Y1 = max[g].y;
+						boxes[group[g]] = box;
+					}
+				}
+
+				foreach (Kept box in boxes)
+				{
+					prisms.Prism(box.Poly, box.Y0, box.Y1, box.Colour, box.Colour, box.Colour);
+					Slot(box.Slot, Faces);
+				}
+
+				boxes.Clear();
 			}
 
 			public MeshData Finish()
 			{
+				DrawBoxes();
 				MeshData mesh = prisms.Finish(null);
 				mesh.FaceAttrs.Set("material", slots.ToArray());
 				return mesh;

@@ -5584,6 +5584,10 @@
             {
               "date": "2026-11-15",
               "text": "2026-11-15, rail, third pass, read with the validator over the Rail folder (32 graphs: 6 fail, was 10 of the in-game ones): Rail Viaduct Deck's slab now stops under the ballast with a stone shoulder each side (it read clean; Rail Viaduct too); Rail Station reads clean (the deck stair's last step, which lay in the platform's top, isn't made; the signs' boards stand proud of their posts; the canopies' planted edge is 4 cm shorter than its frame); Rail Level Crossing and Tile Level Crossing read clean (the panels are full width only below a shelf 2 cm over the ballast, the strips stand on it); the train's end walls stand in the deck, its bellows and ribs start below the slab's top, its dado stands 5 mm off the sill, its slab stops short of the car's ends: 0.41 m2 left in it, the 1 mm overlaps its boxes are grown by to be solid. Left failing: Rail Bank Face (0.16 m2, the headwall's ends, in the bank), Rail Bore (0.02 m2, the light strips' ends, at the portals), and three the game doesn't load: Rail Glass Tunnel (ballast in its frame, 3.8 m2, as the viaduct's was), Tram Stop, Tram Track. Not seen in play."
+            },
+            {
+              "date": "2026-11-15",
+              "text": "2026-11-15: the fix made a rule (GeometryNodes.BoxSeparation: a later box's face lying in an earlier box's is pulled 12 mm inside), wired into the tower and village kits' writer; and the validator compares colours where two faces overlap. In game now 47 fail of 700, 19 distinct: Bridge (5.3 m2), Oast Barn (2.8), Einhof (1.3), Bale Tani, Stadel, the three ship prefabs, the two greenhouses, the train (its 1 mm growth), Village Kit's Entrance (12 colours) and Glazing (12), Gassho Farmhouse, Rail Bank Face, Burstabaer, Rail Bore. Next: wire the rule into the farm kit and the train's box lists, then the node for any mesh."
             }
           ]
         }

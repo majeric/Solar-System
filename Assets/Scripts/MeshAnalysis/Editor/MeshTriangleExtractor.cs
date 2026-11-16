@@ -217,23 +217,8 @@ namespace Heliopause.MeshAnalysis.Editor
 				for (int t = 0; t + 2 < indices.Count; t += 3)
 				{
 					int i0 = indices[t], i1 = indices[t + 1], i2 = indices[t + 2];
-					int look = 0;
-					if (material != 0)
-					{
-						// The three corners' colours whatever their order, with the material
-						uint c0 = coloured ? Packed(colours[i0]) : uint.MaxValue, c1 = coloured ? Packed(colours[i1]) : uint.MaxValue, c2 = coloured ? Packed(colours[i2]) : uint.MaxValue;
-						unchecked
-						{
-							look = (material * 31 + (int)(c0 ^ c1 ^ c2)) * 31 + (int)(c0 + c1 + c2);
-						}
-
-						if (look == 0)
-						{
-							look = 1;
-						}
-					}
-
-					e.Set.Add(source, sub, t / 3, world[i0], world[i1], world[i2], look);
+					e.Set.Add(source, sub, t / 3, world[i0], world[i1], world[i2], material, coloured ? Packed(colours[i0]) : uint.MaxValue,
+						coloured ? Packed(colours[i1]) : uint.MaxValue, coloured ? Packed(colours[i2]) : uint.MaxValue);
 				}
 			}
 		}

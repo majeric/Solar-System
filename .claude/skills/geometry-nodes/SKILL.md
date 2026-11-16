@@ -246,6 +246,11 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
   selection or the scene, and lists duplicate, coplanar, nearly coplanar and shallow-crossing triangle pairs, shown red in
   the Scene View. From code: `MeshTriangleExtractor.FromGraph(graph)`, then `TriangleOverlapAnalyzer.Analyze(e.Set,
   new ZFightingSettings())`. See `docs/z-fighting-detector.md`.
+- **No face of one box in a face of another** (Majeric, 2026-11-15): `GeometryNodes.BoxSeparation.Apply(min, max, look)` takes a
+  kit's boxes in the order made, in one frame, and pulls a later box's face 12 mm inside wherever it lies in an earlier box's
+  facing the same way; boxes of one look are left flush. A kit keeps its boxes until its part is finished, applies it, then
+  draws them: `TowerParts.Writer` does (every tower and village kit part). Wire a new box kit the same way rather than
+  nudging boxes by hand. Check with Tools > Mesh Analysis > Z-Fighting Validator (the In game filter).
 - **Numbers without the editor:** `python tools/geonodes-harness.py <file.cs>` compiles the runtime code and runs a
   C# file against it outside Unity (seconds, fine while someone plays). Helpers in `tools/geonodes-harness/Harness.cs`:
   `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by menu path; `Volume`, `Area`, `OpenEdges`, `Box`,

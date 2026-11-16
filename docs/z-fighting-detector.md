@@ -121,6 +121,22 @@ counted in the **Can't show** column and no longer fail a model:
 The detector's own list is unchanged and still shows them. With the rule: 178 fail of 1,012, and in game 81 of 700,
 which are 30 distinct models once colours and detail levels are folded together.
 
+**The fix as a rule the builders apply** (Majeric, 2026-11-15: "capture fixes that can be encapsulated as procedural
+fixes that can be applied universally across models"; "Both, kits first"). Nearly every fix made by hand was one move:
+where a face of one box lies in a face of another facing the same way, pull one 1 cm inside. `GeometryNodes.BoxSeparation`
+does it: given a kit's boxes in the order made, a later box's face lying in an earlier box's is pulled 12 mm inside, boxes
+of one look are left flush, and overlaps under 5 mm are left alone. It costs nothing in the game beyond the arithmetic when
+a part is made, and the solids stay closed. Wired into `TowerParts.Writer`, so into every tower and village kit part: the
+Shop Front and Workshop Front, failing in all twelve colours, pass. Still to wire: the farm kit and the train's box lists;
+and a node that does the same for any mesh, for swept and round parts, kept to small ones as it runs when the game builds
+the graph.
+
+The validator's "drawn alike" test now compares the two faces' colours at the place they overlap, worked out between
+their corners' colours, not the corners' colours themselves: a wall shaded from foot to top has corners unlike a smaller
+face lying in it, yet they are one colour where they overlap.
+
+With both: 142 fail of 1,012; in game 47 of 700, 19 distinct models.
+
 What it leaves out, and its limits:
 - `ProjectSettings/ZFightingSkip.txt` lists asset paths and folders to skip, one a line. The ten whole-landscape
   graphs of the Landscape scene are in it: they take from 2 s to 8 minutes each. Skipped rows are in the report.

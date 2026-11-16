@@ -233,13 +233,55 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// covers them
 		private static bool CantShow(ZFightingConflict conflict, TriangleSet set, bool standing)
 		{
-			int look = set.Look(conflict.TriangleA);
-			if (look != 0 && look == set.Look(conflict.TriangleB))
+			int material = set.Material(conflict.TriangleA);
+			if (material != 0 && material == set.Material(conflict.TriangleB) && SameColour(ColourAt(set, conflict.TriangleA, conflict.Position), ColourAt(set, conflict.TriangleB, conflict.Position)))
 			{
 				return true;
 			}
 
 			return standing && conflict.Position.Y <= 0.02 && FacesDown(set, conflict.TriangleA) && FacesDown(set, conflict.TriangleB);
+		}
+
+		/// A triangle's colour at a point in it, between its corners' colours: red, green, blue, alpha, 0 to 255. A face
+		/// shaded from top to bottom has corners unlike those of a smaller face lying in it, yet the two are one colour
+		/// wherever they overlap, which is what is compared
+		private static double[] ColourAt(TriangleSet set, int triangle, Double3 point)
+		{
+			Double3 a = set.Corner(triangle, 0), b = set.Corner(triangle, 1), c = set.Corner(triangle, 2);
+			double wa = Area(point, b, c), wb = Area(a, point, c), wc = Area(a, b, point), sum = wa + wb + wc;
+			double[] colour = new double[4];
+			for (int corner = 0; corner < 3; corner++)
+			{
+				double weight = sum > 0 ? (corner == 0 ? wa : corner == 1 ? wb : wc) / sum : 1.0 / 3;
+				uint packed = set.Colour(triangle, corner);
+				for (int channel = 0; channel < 4; channel++)
+				{
+					colour[channel] += weight * ((packed >> (8 * channel)) & 255);
+				}
+			}
+
+			return colour;
+		}
+
+		private static double Area(Double3 a, Double3 b, Double3 c)
+		{
+			double ux = b.X - a.X, uy = b.Y - a.Y, uz = b.Z - a.Z, vx = c.X - a.X, vy = c.Y - a.Y, vz = c.Z - a.Z;
+			double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+			return Math.Sqrt(nx * nx + ny * ny + nz * nz);
+		}
+
+		/// Within 4 in 255 a channel: nearer than anyone could tell two flickering faces apart
+		private static bool SameColour(double[] a, double[] b)
+		{
+			for (int channel = 0; channel < 4; channel++)
+			{
+				if (Math.Abs(a[channel] - b[channel]) > 4)
+				{
+					return false;
+				}
+			}
+
+			return true;
 		}
 
 		private static bool FacesDown(TriangleSet set, int triangle)
