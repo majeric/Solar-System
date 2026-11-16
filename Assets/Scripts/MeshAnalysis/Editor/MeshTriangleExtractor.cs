@@ -26,6 +26,8 @@ namespace Heliopause.MeshAnalysis.Editor
 			public bool AtOrigin;
 			/// Over the caller's triangle limit, so nothing was gathered: how many triangles there were
 			public long TooLarge;
+			/// A graph some of whose geometry has levels of detail: its middle and far levels are other meshes, to be read too
+			public bool HasLevels;
 		}
 
 		/// The objects given and everything under them; inactive objects and disabled renderers are skipped
@@ -81,8 +83,9 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		/// A graph built with its defaults, every piece of its nearest level of detail: the loose meshes, node groups' parts,
 		/// named objects and each instanced copy where it was placed. The meshes the build made are destroyed after.
-		/// A build of more than maxTriangles (a whole landscape, say) is counted and left out: see Extraction.TooLarge
-		public static Extraction FromGraph(GeometryGraph graph, long maxTriangles = long.MaxValue)
+		/// A build of more than maxTriangles (a whole landscape, say) is counted and left out: see Extraction.TooLarge.
+		/// level picks the level of detail: 0 the nearest, 1 the middle, 2 the far; what has no levels is in every one
+		public static Extraction FromGraph(GeometryGraph graph, long maxTriangles = long.MaxValue, int level = 0)
 		{
 			Extraction e = new Extraction { Title = graph.name, AtOrigin = true };
 			GeometryOutput output = graph.Build(new Dictionary<string, object>());
@@ -90,26 +93,37 @@ namespace Heliopause.MeshAnalysis.Editor
 			List<(Mesh Mesh, Matrix4x4 Transform, string Name, int Material)> pieces = new List<(Mesh, Matrix4x4, string, int)>();
 			try
 			{
-				AddParts(pieces, graph.name, output.Meshes, made);
+				e.HasLevels = AddParts(pieces, graph.name, output.Meshes, made, level);
 				foreach ((string name, List<GeometryOutput.MeshPart> meshes) in output.Parts)
 				{
-					AddParts(pieces, graph.name + "/" + name, meshes, made);
+					e.HasLevels |= AddParts(pieces, graph.name + "/" + name, meshes, made, level);
 				}
 
 				foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in output.Objects)
 				{
-					AddParts(pieces, graph.name + "/" + name, meshes, made);
+					e.HasLevels |= AddParts(pieces, graph.name + "/" + name, meshes, made, level);
 				}
 
 				foreach (GeometryOutput.Instance instance in output.Instances)
 				{
-					if (instance.Mesh == null)
+					foreach (Mesh every in new[] { instance.Mesh, instance.Middle, instance.Far })
+					{
+						if (every != null)
+						{
+							made.Add(every);
+						}
+					}
+
+					// A copy with levels is drawn at one of them; one without is its only mesh at every distance
+					bool levelled = instance.Middle != null || instance.Far != null;
+					e.HasLevels |= levelled;
+					Mesh shown = !levelled || level == 0 ? instance.Mesh : level == 1 ? instance.Middle : instance.Far;
+					if (shown == null)
 					{
 						continue;
 					}
 
-					made.Add(instance.Mesh);
-					pieces.Add((instance.Mesh, instance.Transform, $"{graph.name}/{instance.Placement ?? instance.Mesh.name} {instance.Copy}", instance.Material));
+					pieces.Add((shown, instance.Transform, $"{graph.name}/{instance.Placement ?? shown.name} {instance.Copy}", instance.Material));
 				}
 
 				long triangles = 0;
@@ -152,11 +166,15 @@ namespace Heliopause.MeshAnalysis.Editor
 			return e;
 		}
 
-		private static void AddParts(List<(Mesh, Matrix4x4, string, int)> pieces, string name, List<GeometryOutput.MeshPart> parts, HashSet<Mesh> made)
+		/// Adds the parts of one level; returns whether any of them has levels
+		private static bool AddParts(List<(Mesh, Matrix4x4, string, int)> pieces, string name, List<GeometryOutput.MeshPart> parts, HashSet<Mesh> made, int level)
 		{
+			bool levels = false;
 			foreach (GeometryOutput.MeshPart part in parts)
 			{
-				if (part.Mesh == null || part.Level != 0)
+				levels |= part.Lod.Has;
+				// Geometry without levels (Lod.Has false) is drawn at every distance, so it is in every level
+				if (part.Mesh == null || part.Level != (part.Lod.Has ? level : 0))
 				{
 					continue;
 				}
@@ -164,6 +182,8 @@ namespace Heliopause.MeshAnalysis.Editor
 				made.Add(part.Mesh);
 				pieces.Add((part.Mesh, Matrix4x4.identity, name, part.Material));
 			}
+
+			return levels;
 		}
 
 		/// A renderer's materials as keys, by submesh

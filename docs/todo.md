@@ -3518,7 +3518,13 @@ The editor tools, the test suites, the to-do window, tidying.
   boxes' backs now sink into the wall instead; the validator sets hairlines under 5 mm aside. In game 38 fail of 700,
   12 distinct: Bridge (5.3 m2), Shuttle, Field Greenhouse, Einhof's details, Space Ship (Geometry), Village Entrance
   (7 colours, backs on the wall), Rail Bank Face, Greenhouse, Solarpunk Shuttle, Gassho Farmhouse's roof, Rail Bore,
-  Glazing (7 colours, 0.003 m2).
+  Glazing (7 colours, 0.003 m2). 2026-11-15: windows flickering at a distance (Majeric: the worst offender; it
+  switches on at a set distance) were the levels of detail: snapping corners to a grid laid windows flat in their
+  walls at the middle and far levels, which the check never read. Geometry/Level of Detail now lifts such details 2 cm
+  off what they lie in (CoplanarSeparation.LiftDetails) and the validator reads all three levels. Glazed Storey, Shop
+  Front and Stolp Farmhouse read clean at distance. In game 53 fail of 709; 15 only at a distant level, none a window
+  (Round Roof and Terrace in six colours, Fountain, Trullo Store, Water Barrel). Awaiting Majeric's look in play: walk
+  away from a village past 80 m.
 
 ### Performance
 

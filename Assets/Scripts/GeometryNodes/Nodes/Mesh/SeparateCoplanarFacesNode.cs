@@ -62,6 +62,101 @@ namespace GeometryNodes
 			return squashes;
 		}
 
+		/// How far LiftDetails stands a detail off what it lies in (m)
+		public const float Lift = 0.02f;
+
+		/// For a model simplified for distance (Majeric, 2026-11-15: "Windows are the worse offender of z-fighting..
+		/// particularly at a distance"). Simplifying snaps corners to a grid, and a window standing 3 cm proud of its wall
+		/// lands in the wall's own plane, glass in stone, flickering from the distance where that level takes over. Here
+		/// the smaller of two such faces, the detail, is cut loose on corners of its own and stood Lift off the larger; a
+		/// detail on a detail (a glazing bar on its glass) is lifted again. The simplified model is no longer one closed
+		/// surface, which at its distance nobody can see. Returns how many faces were lifted, or -1 for a mesh too large
+		public static int LiftDetails(MeshData mesh, float lift = Lift)
+		{
+			int faces = mesh.FaceCount;
+			if (faces < 2)
+			{
+				return 0;
+			}
+
+			if (faces > MostFaces)
+			{
+				return -1;
+			}
+
+			Color[] colours = mesh.FaceAttrs.Has("color") ? mesh.FaceAttrs.Get("color").Colors() : null;
+			int[] materials = mesh.FaceAttrs.Has("material") ? mesh.FaceAttrs.Get("material").Ints() : null;
+			int lifted = 0;
+			// A pass a layer: wall, band, frame, glass, bar (Oast Barn's front has four layers, and three passes left one flat)
+			for (int pass = 0; pass < 6; pass++)
+			{
+				Vector3[] normal = new Vector3[faces];
+				float[] at = new float[faces], area = new float[faces];
+				Dictionary<Vector3Int, List<int>> byFacing = new Dictionary<Vector3Int, List<int>>();
+				for (int f = 0; f < faces; f++)
+				{
+					area[f] = mesh.FaceSize[f] < 3 ? 0 : mesh.FaceArea(f);
+					if (area[f] < 1e-6f)
+					{
+						continue;
+					}
+
+					normal[f] = mesh.FaceNormal(f);
+					at[f] = Vector3.Dot(normal[f], mesh.Positions[mesh.Corner(f, 0)]);
+					Vector3 n = normal[f] * 500;
+					Vector3Int key = new Vector3Int(Mathf.RoundToInt(n.x), Mathf.RoundToInt(n.y), Mathf.RoundToInt(n.z));
+					if (!byFacing.TryGetValue(key, out List<int> list))
+					{
+						list = new List<int>();
+						byFacing[key] = list;
+					}
+
+					list.Add(f);
+				}
+
+				HashSet<int> details = new HashSet<int>();
+				foreach (List<int> list in byFacing.Values)
+				{
+					list.Sort((x, y) => at[x].CompareTo(at[y]));
+					for (int i = 0; i < list.Count; i++)
+					{
+						for (int j = i + 1; j < list.Count && at[list[j]] - at[list[i]] <= Near; j++)
+						{
+							int a = list[i], b = list[j];
+							if (Vector3.Dot(normal[a], normal[b]) < 0.9999f || Alike(a, b, colours, materials))
+							{
+								continue;
+							}
+
+							// The larger is cut by the smaller only when it is convex; either way round finds an overlap
+							if (Overlapping(mesh, a, b, normal[a]) || Overlapping(mesh, b, a, normal[b]))
+							{
+								details.Add(area[a] < area[b] || (area[a] == area[b] && a > b) ? a : b);
+							}
+						}
+					}
+				}
+
+				if (details.Count == 0)
+				{
+					break;
+				}
+
+				foreach (int f in details)
+				{
+					for (int i = 0; i < mesh.FaceSize[f]; i++)
+					{
+						int own = mesh.AddPoint(mesh.Positions[mesh.Corner(f, i)] + normal[f] * lift);
+						mesh.Corners[mesh.FaceStart[f] + i] = own;
+					}
+				}
+
+				lifted += details.Count;
+			}
+
+			return lifted;
+		}
+
 		/// Each face's solid: faces that share an edge, corner for corner, are one solid
 		private static int[] Solids(MeshData mesh)
 		{
@@ -202,7 +297,9 @@ namespace GeometryNodes
 			}
 
 			Color x = colours[a], y = colours[b];
-			return Mathf.Abs(x.r - y.r) < 0.02f && Mathf.Abs(x.g - y.g) < 0.02f && Mathf.Abs(x.b - y.b) < 0.02f && Mathf.Abs(x.a - y.a) < 0.02f;
+			// (3 in 255 a channel: inside the 4 the Z-fighting validator allows, so what it would fail is never passed here)
+			const float same = 3f / 255;
+			return Mathf.Abs(x.r - y.r) < same && Mathf.Abs(x.g - y.g) < same && Mathf.Abs(x.b - y.b) < same && Mathf.Abs(x.a - y.a) < same;
 		}
 
 		/// Whether two faces in one plane overlap by more than BoxSeparation.LeastOverlap each way. The second is cut

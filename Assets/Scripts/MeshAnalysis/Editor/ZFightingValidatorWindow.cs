@@ -145,6 +145,31 @@ namespace Heliopause.MeshAnalysis.Editor
 				{
 					// An asset stands on the ground or on the part below it; a scene object is wherever it was put
 					Judge(result, TriangleOverlapAnalyzer.Analyze(extraction.Set, settings), extraction.Set, !string.IsNullOrEmpty(result.Path));
+					// The levels drawn from a distance are other meshes, simplified, and that is where a window laid flat in its
+					// wall was found (Majeric, 2026-11-15: "particularly at a distance"): they count towards the model's verdict
+					for (int level = 1; level <= 2 && model is GeometryGraph levelled && extraction.HasLevels; level++)
+					{
+						MeshTriangleExtractor.Extraction far = MeshTriangleExtractor.FromGraph(levelled, maxTriangles, level);
+						if (far.Set.Count == 0)
+						{
+							continue;
+						}
+
+						ZFightingValidation at = new ZFightingValidation();
+						Judge(at, TriangleOverlapAnalyzer.Analyze(far.Set, settings), far.Set, true);
+						if (at.Confirmed > 0 && result.Confirmed == 0 || at.Potential > 0 && result.Confirmed + result.Potential == 0)
+						{
+							result.Worst = $"At the {(level == 1 ? "middle" : "far")} level: {at.Worst}";
+						}
+
+						result.Confirmed += at.Confirmed;
+						result.ConfirmedArea += at.ConfirmedArea;
+						result.Potential += at.Potential;
+						result.PotentialArea += at.PotentialArea;
+						result.Hidden += at.Hidden;
+						result.HiddenArea += at.HiddenArea;
+						result.Verdict = result.Confirmed > 0 ? ZFightingVerdict.Fail : result.Potential > 0 ? ZFightingVerdict.Warn : ZFightingVerdict.Pass;
+					}
 				}
 			}
 			catch (Exception e)

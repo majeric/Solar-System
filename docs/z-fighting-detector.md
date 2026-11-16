@@ -144,6 +144,21 @@ fittings' backs 12 mm off their wall. It was tried inside the kits and taken out
 tower and village kits' boxes say which face is their back, and `BoxSeparation` pushes a back into the wall where it pulls
 any other face in.
 
+**Windows at a distance** (Majeric, 2026-11-15: "Windows are the worse offender of z-fighting.. particularly at a
+distance"; and that it switches on at a set distance). The depth buffer isn't the cause: it is 32-bit float, reversed,
+good to a tenth of a millimetre at a kilometre. The levels of detail are. A building's middle and far levels are made by
+snapping its corners to a grid (0.5 m, then 2 m), and a window standing 3 cm proud of its wall lands exactly in the wall's
+plane: glass in stone, from the distance that level takes over. The check had only ever read the near level.
+- `CoplanarSeparation.LiftDetails` cuts the smaller of two such faces, the detail, loose on corners of its own and stands
+  it 2 cm off the larger; a detail on a detail is lifted again, up to six layers. `Geometry/Level of Detail` does it to
+  its Middle and Far inputs, so every graph with levels has it with no graph rebuilt.
+- The validator reads a graph's middle and far levels too when it has any (`MeshTriangleExtractor.FromGraph(graph, max,
+  level)`), and says "At the far level: ..." when that is where the worst is. The asset check takes about 65 s for it,
+  where it took 26.
+
+After it, in game: 53 fail of 709, 15 of them only at a distant level, and none of those a window: Round Roof and Terrace
+in six colours each, the Fountain, Trullo Store and Water Barrel, round shapes whose faces fold onto one another.
+
 **Hairlines.** The validator also sets aside an overlap under 5 mm across, however long (its area over the shorter of the
 two triangles' longest edges). Kits slide their solids a fraction of a millimetre apart, or grow them by one, to keep
 them closed, which leaves such lines where one band of wall meets the next: Oast Barn's 2.8 m2 was all of this kind.

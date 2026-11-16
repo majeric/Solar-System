@@ -68,18 +68,31 @@ namespace GeometryNodes
 			var parts = new List<Geometry> { Tagged(near.Clone(), 0, key) };
 			if (lod.middle > 0)
 			{
-				parts.Add(Tagged(new Geometry { Mesh = middle.Mesh?.Clone() }, 1, key));
+				parts.Add(Tagged(new Geometry { Mesh = Simplified(middle.Mesh) }, 1, key));
 			}
 
 			if (lod.far > 0)
 			{
-				parts.Add(Tagged(new Geometry { Mesh = far.Mesh?.Clone() }, 2, key));
+				parts.Add(Tagged(new Geometry { Mesh = Simplified(far.Mesh) }, 2, key));
 			}
 
 			var g = Geometry.Join(parts);
 			g.LodSets ??= new Dictionary<int, LodDistances>();
 			g.LodSets[key] = lod;
 			return g;
+		}
+
+		/// A copy of a distant level's mesh with the details that simplifying laid flat in their walls stood off them
+		/// again (CoplanarSeparation.LiftDetails): windows in walls flickered from the distance the level took over
+		private static MeshData Simplified(MeshData mesh)
+		{
+			MeshData copy = mesh?.Clone();
+			if (copy != null)
+			{
+				CoplanarSeparation.LiftDetails(copy);
+			}
+
+			return copy;
 		}
 
 		private static Geometry Tagged(Geometry g, int level, int key)
