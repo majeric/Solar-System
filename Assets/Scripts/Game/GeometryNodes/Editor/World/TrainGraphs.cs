@@ -268,7 +268,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private const float SlabInset = 0.012f;
 
 		private static List<Bx> FloorSlab(CarPlan plan) =>
-			new() { new Bx(-OuterX + SlabInset, OuterX - SlabInset, SlabBottom + SlabInset, SlabTop, -10f, plan.FloorEnd, Underframe, "Floor") };
+			new() { new Bx(-OuterX + SlabInset, OuterX - SlabInset, SlabBottom + SlabInset, SlabTop, -10f + SlabInset, plan.FloorEnd - SlabInset, Underframe, "Floor") };
 
 		private static List<Bx> FloorDeck(CarPlan plan)
 		{
@@ -352,7 +352,8 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				foreach ((float from, float to) in plan.Solids())
 				{
-					list.Add(Sd(s, InnerX - 0.03f, InnerX, FloorTop, SillTop - 0.03f, from + 0.05f, to - 0.05f, CutWood));
+					// (5 mm off the sill behind it: against it, its back lay in the end walls' backs)
+					list.Add(Sd(s, InnerX - 0.03f, InnerX - 0.005f, FloorTop, SillTop - 0.03f, from + 0.05f, to - 0.05f, CutWood));
 				}
 			}
 			return list;
@@ -420,13 +421,15 @@ namespace Heliopause.GeometryNodes.Editor
 				float z0 = e > 0 ? e - 0.15f : e;
 				foreach (int s in Sides)
 				{
-					list.Add(Sd(s, 0.60f, InnerX, SlabTop, CeilingY, z0, z0 + 0.15f, White, "End Wall"));
+					// The end walls and the bulkhead stand a centimetre into the floor's deck, not on the slab beside it: on the slab,
+					// their feet lay in the deck's underside and the bellows' feet
+					list.Add(Sd(s, 0.60f, InnerX, FloorTop - 0.01f, CeilingY, z0, z0 + 0.15f, White, "End Wall"));
 				}
 				list.Add(new Bx(-0.60f, 0.60f, 3.00f, CeilingY, z0, z0 + 0.15f, White, "End Wall Lintel"));
 			}
 			if (plan.Cab)
 			{
-				list.Add(new Bx(-0.35f, InnerX, SlabTop, CeilingY, 5.90f, 6.05f, White, "Cab Bulkhead"));
+				list.Add(new Bx(-0.35f, InnerX, FloorTop - 0.01f, CeilingY, 5.90f, 6.05f, White, "Cab Bulkhead"));
 				list.Add(new Bx(-InnerX, -0.35f, 3.00f, CeilingY, 5.90f, 6.05f, White, "Cab Bulkhead Lintel"));
 			}
 			return list;
@@ -630,10 +633,11 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			List<Bx> bellows = new List<Bx>();
 			List<Bx> ribs = new List<Bx>();
-			bellows.Add(new Bx(-0.80f, 0.80f, 3.00f, 3.12f, -0.55f, 0.55f, Dark));
+			// (from 3.01: at 3.00 its underside lay in the end doorways' lintels' undersides)
+			bellows.Add(new Bx(-0.80f, 0.80f, 3.01f, 3.12f, -0.55f, 0.55f, Dark));
 			foreach (int s in Sides)
 			{
-				bellows.Add(Sd(s, 0.62f, 0.76f, SlabTop, 3.06f, -0.60f, 0.60f, Dark));
+				bellows.Add(Sd(s, 0.62f, 0.76f, SlabTop - 0.02f, 3.06f, -0.60f, 0.60f, Dark));
 			}
 			for (int i = -1; i <= 1; i++)
 			{
@@ -644,7 +648,7 @@ namespace Heliopause.GeometryNodes.Editor
 				ribs.Add(new Bx(-0.82f, 0.82f, 2.99f, 3.14f, z - 0.05f, z + 0.05f, Metal));
 				foreach (int s in Sides)
 				{
-					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop - 0.01f, 2.99f, z - 0.05f, z + 0.05f, Metal));
+					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop - 0.04f, 2.99f, z - 0.05f, z + 0.05f, Metal));
 				}
 			}
 			List<Bx> plate = new List<Bx> { new(-0.72f, 0.72f, 0.88f, 0.945f, -0.65f, 0.65f, Metal) };

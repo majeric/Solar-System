@@ -3492,7 +3492,17 @@ The editor tools, the test suites, the to-do window, tidying.
   together on the slab (about 2 m2), its dado against the end doorways (0.3 m2), the slab's ends against the sills';
   sweeps' end faces at a run's end (Rail Viaduct Deck's ballast in its deck 3.8 m2, Rail Level Crossing and Tile Level
   Crossing 0.15, Rail Bore's light strips 0.02); Rail Station's lowest deck stair lying in the plinth's top (0.67 m2),
-  its fittings and canopy; Rail Bank Face's coping (0.16 m2). Not seen in play.
+  its fittings and canopy; Rail Bank Face's coping (0.16 m2). Not seen in play. 2026-11-15, rail, third pass, read
+  with the validator over the Rail folder (32 graphs: 6 fail, was 10 of the in-game ones): Rail Viaduct Deck's slab
+  now stops under the ballast with a stone shoulder each side (it read clean; Rail Viaduct too); Rail Station reads
+  clean (the deck stair's last step, which lay in the platform's top, isn't made; the signs' boards stand proud of
+  their posts; the canopies' planted edge is 4 cm shorter than its frame); Rail Level Crossing and Tile Level Crossing
+  read clean (the panels are full width only below a shelf 2 cm over the ballast, the strips stand on it); the train's
+  end walls stand in the deck, its bellows and ribs start below the slab's top, its dado stands 5 mm off the sill, its
+  slab stops short of the car's ends: 0.41 m2 left in it, the 1 mm overlaps its boxes are grown by to be solid. Left
+  failing: Rail Bank Face (0.16 m2, the headwall's ends, in the bank), Rail Bore (0.02 m2, the light strips' ends, at
+  the portals), and three the game doesn't load: Rail Glass Tunnel (ballast in its frame, 3.8 m2, as the viaduct's
+  was), Tram Stop, Tram Track. Not seen in play.
 
 ### Performance
 

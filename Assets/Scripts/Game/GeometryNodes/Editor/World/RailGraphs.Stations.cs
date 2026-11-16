@@ -168,11 +168,13 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A flight of stairs from origin (its top's edge) down or up along its +z turned by yaw: a stone block a step,
 		/// each reaching below the step before (into the slope on the ground, a sawtooth slab in the air), a landing
 		/// every twelve risers, a walkable box each
-		private static GraphBuilder.NodeRef StairFlight(GraphBuilder b, string name, object ground, float start, bool onGround, float width, Vector3 origin, float yaw)
+		/// floorAtFoot: the flight comes down onto a built floor, which is its last step, so that step isn't made (made,
+		/// its tread lay in the floor's top: the deck stair's in the platform's)
+		private static GraphBuilder.NodeRef StairFlight(GraphBuilder b, string name, object ground, float start, bool onGround, float width, Vector3 origin, float yaw, bool floorAtFoot = false)
 		{
 			Flight f = new Flight(b, ground, start, onGround);
 			GraphBuilder.NodeRef line = b.Node("Curve/Curve Line").Set("Start", Vector3.zero).Set("End", Vector3.forward);
-			GraphBuilder.NodeRef count = CityGraphs.Floor(b, f.Count);
+			GraphBuilder.NodeRef count = CityGraphs.Floor(b, floorAtFoot ? Math(b, "Subtract", f.Count, 1f) : f.Count);
 			GraphBuilder.NodeRef points = b.Node("Curve/Curve to Points").Setting("Mode", "Count").From(line, "Curve", "Curve").From(count, "Integer", "Count");
 			F i = Index(b);
 			F landing = Math(b, "Multiply", Math(b, "Less Than", Math(b, "Modulo", Math(b, "Add", i, 1f), (float)RisersPerFlight), 0.5f),
@@ -228,7 +230,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef ahead = Part(b, "Path Flight Ahead", p => StairFlight(p, "Path Stairs", "Ground Ahead", PlatformTop, true, PathFlightWidth, new Vector3(PathFlightX, PlatformTop, PlinthHalf), 0f));
 			GraphBuilder.NodeRef behind = Part(b, "Path Flight Behind", p => StairFlight(p, "Path Stairs", "Ground Behind", PlatformTop, true, PathFlightWidth, new Vector3(PathFlightX, PlatformTop, -PlinthHalf), 180f));
 			float edgeZ = DeckEdgeZ(DeckStairX - DeckStairWidth / 2) + 0.05f;
-			GraphBuilder.NodeRef toPlatform = Part(b, "Deck Stair", p => Join(p, StairFlight(p, "Deck Stairs", PlatformTop - DeckTop, DeckTop, false, DeckStairWidth, new Vector3(DeckStairX, DeckTop, edgeZ), 0f),
+			GraphBuilder.NodeRef toPlatform = Part(b, "Deck Stair", p => Join(p, StairFlight(p, "Deck Stairs", PlatformTop - DeckTop, DeckTop, false, DeckStairWidth, new Vector3(DeckStairX, DeckTop, edgeZ), 0f, true),
 				DeckLanding(p, DeckStairX, edgeZ, 1f)));
 			float farZ = DeckEdgeZ(FarStairX + DeckStairWidth / 2) + 0.05f;
 			GraphBuilder.NodeRef farSide = Part(b, "Far Stair", p => Join(p, StairFlight(p, "Footbridge Stairs", -DeckTop, DeckTop, false, DeckStairWidth, new Vector3(FarStairX, DeckTop, -farZ), 180f),
@@ -469,7 +471,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef frame = BoxAt(b, new Vector3(6.6f, 0.15f, length), Vector3.zero, Concrete).Label("Frame");
 			GraphBuilder.NodeRef panel = BoxAt(b, new Vector3(5.2f, 0.05f, 6f), new Vector3(-0.4f, 0.1f, 0), Solar).Label("Solar panel");
 			GraphBuilder.NodeRef panels = Row(b, panel, 2, new Vector3(0, 0, -4.5f), new Vector3(0, 0, 4.5f), "Solar panels");
-			GraphBuilder.NodeRef planting = Slot(b, BoxAt(b, new Vector3(0.9f, 0.28f, length), new Vector3(2.65f, 0.2f, 0), Grass), Dappled).Label("Planted edge");
+			// (2 cm short of the frame at each end: as long as it, their end faces lay in one another)
+			GraphBuilder.NodeRef planting = Slot(b, BoxAt(b, new Vector3(0.9f, 0.28f, length - 0.04f), new Vector3(2.65f, 0.2f, 0), Grass), Dappled).Label("Planted edge");
 			GraphBuilder.NodeRef canopy = Move(b, Join(b, Slot(b, Join(b, frame, panels), Plain), planting), new Vector3(5.2f, PlatformTop + 4.15f, 0), null, new Vector3(0, 0, 7f));
 			GraphBuilder.NodeRef post = Paint(b, Cyl(b, 8, 0.11f, 4.4f), Concrete).Label("Post");
 			GraphBuilder.NodeRef posts = Slot(b, Row(b, post, 3, new Vector3(7.9f, PlatformTop + 2.2f, -7f), new Vector3(7.9f, PlatformTop + 2.2f, 7f), "Posts"), Plain);
@@ -491,7 +494,8 @@ namespace Heliopause.GeometryNodes.Editor
 				Slot(b, Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(0, 0.85f, 0), new Vector3(0.65f, 0.6f, 1.3f)), Hedge), Dappled).Label("Shrub"));
 			GraphBuilder.NodeRef planters = Join(b, Row(b, planter, 4, new Vector3(14.8f, PlatformTop, 20f), new Vector3(14.8f, PlatformTop, 42f), "Planters"),
 				Row(b, planter, 4, new Vector3(14.8f, PlatformTop, -42f), new Vector3(14.8f, PlatformTop, -20f), "Planters"));
-			GraphBuilder.NodeRef sign = Join(b, BoxAt(b, new Vector3(0.1f, 2.6f, 0.1f), Vector3.zero, Concrete), BoxAt(b, new Vector3(0.1f, 0.7f, 1.1f), new Vector3(0, 1.1f, 0), Accent).Label("Transit sign"));
+			// The board is 1 cm proud of its post each side: as thick as the post, its faces lay in the post's
+			GraphBuilder.NodeRef sign = Join(b, BoxAt(b, new Vector3(0.1f, 2.6f, 0.1f), Vector3.zero, Concrete), BoxAt(b, new Vector3(0.12f, 0.7f, 1.1f), new Vector3(0, 1.1f, 0), Accent).Label("Transit sign"));
 			GraphBuilder.NodeRef signs = Row(b, sign, 2, new Vector3(3.0f, PlatformTop + 1.3f, -36.5f), new Vector3(3.0f, PlatformTop + 1.3f, 36.5f), "Signs");
 			return Join(b, Slot(b, Join(b, benches, signs), Plain), planters);
 		}
