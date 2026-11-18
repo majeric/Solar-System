@@ -204,6 +204,31 @@ building stands where its graph's did, the same size and colours; the pictures a
 seed chose (every baked pavilion is one size and one white, every hall one curve); the Lookout was not seen (no
 clock tower stood in the cells tried). To-do: `test-ada3d-heroes`.
 
+## Node parity, 2026-11-17: what Ada3D lacks
+
+Majeric: "I built Ada3D geometry nodes after the Unity Geometry nodes with the intention of having node parity where
+it makes sense", and, asked whether to port the missing general nodes: "Yes, port them". Ada3D's converter over every
+graph under `Assets/GeometryNodes` (987, `--no-run`, 15 s): 68 convert clean, 919 use a kind Ada3D lacks, 118 kinds
+in all. Graphs using each, most used first:
+
+- **General nodes, where parity makes sense** (to port, the first ten first): Utility/Switch 114, Geometry/Bounding
+  Box 111, Utility/Mix 107, Curve/Curve to Points 105, Mesh/Points 104, Input/Spline Parameter 67, Geometry/Separate
+  Geometry 63, Utility/Align Rotation to Vector 56, Curve/Quadratic Bezier 46, Point/Distribute Points on Faces 39;
+  then Point/Rows on Revolve 30, Utility/Float to Integer 26, Curve/Offset Curve 11, Curve/Sample Curve 8, Mesh/Mesh
+  to Points 8, Sample/Geometry Proximity 8, Utility/Vector Rotate 8, Sample/Raycast 5, Curve/Trim Curve 4, Mesh/Lattice
+  Mast 4, Curve/Curve Length 3, Geometry/Named Object 3, Curve/Points to Curve 1, Point/Transform Instances 1,
+  Group/Get Context 15 and Set Context 2, and the region and terrain nodes (For Each Region 29, Footprint Exclusion 21,
+  Voronoi Regions 3, Lloyd Relax, Split Lots, Heightfield, Slope).
+- **Unity's own, where it doesn't:** Geometry/Level of Detail 344, Box Collider 79, Point Light 27, Cylinder Collider 7,
+  Sample/Physics Raycast 11, Input/Scene Time 1.
+- **Heliopause's grammar and one-node models** (Majeric's call whether Ada3D carries them): Building/Footprint 135,
+  Foundation 74, Prism 68, Plot Frame 61, Settle on Ground 60, Doors 33, Floors 25 and the rest of Building, Town, Tile
+  and Terrain; Terrace Part 286, Tower Part 108, Town Part 56 and each farm and province building.
+
+The port is work in Ada3D's repository under its rules (`F:\Development\AdaSuite\Ada3D\ORIENTATION.md`, "Add a
+geometry node": a node there needs its kind, descriptions, an example document, its reference page and harness checks
+before `verify` passes). Not started. To measure progress: run the converter again and count the clean graphs.
+
 ## Kept in mind
 
 - **Visual targets.** Copies first, so the look doesn't move; refinements go toward `docs/visual-targets.md`
