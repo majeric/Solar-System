@@ -1,0 +1,433 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T16:17:43.5616561Z",
+    "modifiedUtc": "2026-10-02T16:17:43.5616561Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "60e0220829844243ad7b480f493d8a05",
+        "name": "Tuft",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "b8d4537e2a5e4e08ac6502464bbb39c3",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "1ed1362f31fd4e0e99c6e5df3dbea7ec",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 14,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 233,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tuft\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0\n      y: 1\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The plant\u0027s main colour (leaves, needles, stone)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 13\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0,
+                              1,
+                              0,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The plant\u0027s main colour (leaves, needles, stone)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1340,
+                    "y": 77
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Mesh/Cone",
+                    "x": 0,
+                    "y": 33,
+                    "values": {
+                      "Depth": 1,
+                      "Radius Bottom": 0.05,
+                      "Radius Top": 0,
+                      "Vertices": 4
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 44,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.5,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 43
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Mesh/Cone",
+                    "x": 0,
+                    "y": 321,
+                    "values": {
+                      "Depth": 0.8,
+                      "Radius Bottom": 0.04,
+                      "Radius Top": 0,
+                      "Vertices": 4
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 200,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": -14
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0.06,
+                        "Y": 0.4,
+                        "Z": 0.03
+                      }
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 199
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Mesh/Cone",
+                    "x": 0,
+                    "y": 497,
+                    "values": {
+                      "Depth": 0.85,
+                      "Radius Bottom": 0.04,
+                      "Radius Top": 0,
+                      "Vertices": 4
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 356,
+                    "values": {
+                      "Rotation": {
+                        "X": 12,
+                        "Y": 0,
+                        "Z": 8
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": -0.05,
+                        "Y": 0.42,
+                        "Z": -0.04
+                      }
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 355
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1050,
+                    "y": 0
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "60e0220829844243ad7b480f493d8a05",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "b8d4537e2a5e4e08ac6502464bbb39c3": {
+      "id": "b8d4537e2a5e4e08ac6502464bbb39c3",
+      "name": "Tuft Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

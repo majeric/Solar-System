@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "505a3e7b83904969a9773d73b6a1ed0e",
+        "id": "3b7813d280dc404d81778342f18b9324",
         "name": "Tile Level Crossing",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "83c453f0e80a4685a7c95a9e8e968342",
+        "meshId": "981f562d96bc4f0daf1222d6abd97722",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "4e9d9a87afa04bad87be5a4c1ffc5b33",
+            "id": "7b5c9b4e60fd4b35a7a37de0454ef2ed",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -6863,7 +6863,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "505a3e7b83904969a9773d73b6a1ed0e",
+    "activeNodeId": "3b7813d280dc404d81778342f18b9324",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -6881,8 +6881,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "83c453f0e80a4685a7c95a9e8e968342": {
-      "id": "83c453f0e80a4685a7c95a9e8e968342",
+    "981f562d96bc4f0daf1222d6abd97722": {
+      "id": "981f562d96bc4f0daf1222d6abd97722",
       "name": "Tile Level Crossing Input",
       "topology": {
         "vertexIds": [],

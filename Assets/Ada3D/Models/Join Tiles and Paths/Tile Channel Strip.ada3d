@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "72256e8bc988432a9178b29819c0f19a",
+        "id": "c0634e3a81d748e297cb8ade1942c456",
         "name": "Tile Channel Strip",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "537b179403e64d528106c250f8e97dba",
+        "meshId": "5fe601eb165d4dbcad4a78cc37b59d79",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "56aef964ca4f43bab6b7a06c28f33994",
+            "id": "821136052be449648b353d15b467db32",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -387,7 +387,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "72256e8bc988432a9178b29819c0f19a",
+    "activeNodeId": "c0634e3a81d748e297cb8ade1942c456",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -405,8 +405,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "537b179403e64d528106c250f8e97dba": {
-      "id": "537b179403e64d528106c250f8e97dba",
+    "5fe601eb165d4dbcad4a78cc37b59d79": {
+      "id": "5fe601eb165d4dbcad4a78cc37b59d79",
       "name": "Tile Channel Strip Input",
       "topology": {
         "vertexIds": [],

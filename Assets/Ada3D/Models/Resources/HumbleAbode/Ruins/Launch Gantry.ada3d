@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "be671142b36941ada35969943a21d58c",
+        "id": "f98c3d41fa6d4941939e59a2fef5a804",
         "name": "Launch Gantry",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "c43db3b2b08946bb9189fb9a18736827",
+        "meshId": "5e4c1f2ef30a4594b6475cda28780a99",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "59aa1b38e63745b78cf71f6a96a5589e",
+            "id": "917dd78bdbca490cbffc6951e6f3316d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -672,7 +672,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "be671142b36941ada35969943a21d58c",
+    "activeNodeId": "f98c3d41fa6d4941939e59a2fef5a804",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -690,8 +690,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "c43db3b2b08946bb9189fb9a18736827": {
-      "id": "c43db3b2b08946bb9189fb9a18736827",
+    "5e4c1f2ef30a4594b6475cda28780a99": {
+      "id": "5e4c1f2ef30a4594b6475cda28780a99",
       "name": "Launch Gantry Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "4612da994d234f9d822aaff3ac81afa1",
+        "id": "509ed265104d4b7bb7ccd731ebdae8f9",
         "name": "Wall Corner",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8a794efc721f4c58bc8bef6641e6caf9",
+        "meshId": "be5a99711d544dd093a64e70f6c6366d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "3e2c32998d354e28b9a28f61d82446e4",
+            "id": "f831d393e895486899a73efa07e715a9",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "4612da994d234f9d822aaff3ac81afa1",
+    "activeNodeId": "509ed265104d4b7bb7ccd731ebdae8f9",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8a794efc721f4c58bc8bef6641e6caf9": {
-      "id": "8a794efc721f4c58bc8bef6641e6caf9",
+    "be5a99711d544dd093a64e70f6c6366d": {
+      "id": "be5a99711d544dd093a64e70f6c6366d",
       "name": "Wall Corner Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "cc2828fba03c48baa24a441cb66fbbfa",
+        "id": "b4daf18c95ff4cbe8431eb1a9f60cc07",
         "name": "Shell Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "03fdfcb0e1f34755881ab66bf219d9bc",
+        "meshId": "17af6750a1b74b8e919eaf47aca2c700",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "f20fafd511c14ca38026bf222d8f026b",
+            "id": "b22047fef4f14e7fba881a3321360fe8",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -489,7 +489,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "cc2828fba03c48baa24a441cb66fbbfa",
+    "activeNodeId": "b4daf18c95ff4cbe8431eb1a9f60cc07",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -507,8 +507,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "03fdfcb0e1f34755881ab66bf219d9bc": {
-      "id": "03fdfcb0e1f34755881ab66bf219d9bc",
+    "17af6750a1b74b8e919eaf47aca2c700": {
+      "id": "17af6750a1b74b8e919eaf47aca2c700",
       "name": "Shell Light Input",
       "topology": {
         "vertexIds": [],

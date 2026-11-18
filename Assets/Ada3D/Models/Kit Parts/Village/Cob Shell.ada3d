@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e433df6d61834978a0d13889de27dbe3",
+        "id": "ba5ba8ac837241bfb6fe3a21e0d0523a",
         "name": "Cob Shell",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "90ccb7fd4e874d6b8d66a3357b3e8bbd",
+        "meshId": "cac2e6e2bec341978570edcaa13d581c",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "09011b8edc31412784eb2fa15b91e307",
+            "id": "fdf99e8097094c6baa70790fdc1af168",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -339,7 +339,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e433df6d61834978a0d13889de27dbe3",
+    "activeNodeId": "ba5ba8ac837241bfb6fe3a21e0d0523a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -357,8 +357,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "90ccb7fd4e874d6b8d66a3357b3e8bbd": {
-      "id": "90ccb7fd4e874d6b8d66a3357b3e8bbd",
+    "cac2e6e2bec341978570edcaa13d581c": {
+      "id": "cac2e6e2bec341978570edcaa13d581c",
       "name": "Cob Shell Input",
       "topology": {
         "vertexIds": [],

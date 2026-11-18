@@ -38,21 +38,44 @@ namespace Layout
 		private static int composed;
 
 		[MenuItem("Tools/Ada3D/Count the world's variants")]
-		private static void Menu() => Debug.Log(Start(EditorPrefs.GetString("Layout.Body", "Humble Abode")));
+		private static void Menu() => Debug.Log(Start(Worlds));
 
-		public static string Start(string body)
+		/// The worlds with a baked plan: one list of variants serves both, as one builder builds both
+		public static readonly string[] Worlds = { "Humble Abode", "Fair Weather" };
+
+		private static Queue<string> worldsLeft;
+		private static StringBuilder worldLines;
+
+		/// Counts the worlds named, one after another, into one list
+		public static string Start(params string[] bodies)
 		{
 			Stop();
-			world = body;
-			reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body));
-			next = 0;
+			worldsLeft = new Queue<string>(bodies);
+			worldLines = new StringBuilder();
 			keys = new Dictionary<string, HashSet<string>>();
 			placed = new Dictionary<string, int>();
 			composed = 0;
 			inputsOf = new Dictionary<string, Dictionary<string, object>>();
-			File.WriteAllText(Progress, $"0/{reader.Count}");
+			string began = Open();
 			EditorApplication.update += Step;
-			return $"counting {reader.Count} cells of {body}";
+			return began;
+		}
+
+		/// The next world's plan opened for reading; null when none is left
+		private static string Open()
+		{
+			reader?.Dispose();
+			reader = null;
+			if (worldsLeft.Count == 0)
+			{
+				return null;
+			}
+
+			world = worldsLeft.Dequeue();
+			reader = new CellPack.Reader(CellPackBaker.PathFor(world), LayoutSurfaces.For(world));
+			next = 0;
+			File.WriteAllText(Progress, $"{world} 0/{reader.Count}");
+			return $"counting {reader.Count} cells of {world}";
 		}
 
 		private static void WriteList()
@@ -155,15 +178,24 @@ namespace Layout
 				}
 			}
 
-			File.WriteAllText(Progress, $"{next}/{reader.Count}");
+			File.WriteAllText(Progress, $"{world} {next}/{reader.Count}");
 			if (next < reader.Count)
 			{
 				return;
 			}
 
-			StringBuilder report = new StringBuilder();
+			// (the running totals after each world, so each world's share can be read off)
+			worldLines.AppendLine($"after {world}: {reader.Count} cells, {placed.Values.Sum()} features placed from {keys.Count} graphs, {keys.Values.Sum(k => k.Count)} variants; "
+				+ $"{composed} buildings composed of kit parts");
+			if (Open() != null)
+			{
+				return;
+			}
+
+			world = string.Join(" and ", Worlds);
+			StringBuilder report = new StringBuilder(worldLines.ToString());
 			int variants = keys.Values.Sum(k => k.Count), places = placed.Values.Sum();
-			report.AppendLine($"{world}: {reader.Count} cells, {places} features placed from {keys.Count} graphs, {variants} variants to bake; and {composed} buildings composed of kit parts");
+			report.AppendLine($"in all: {places} features placed from {keys.Count} graphs, {variants} variants to bake; and {composed} buildings composed of kit parts");
 			foreach (KeyValuePair<string, HashSet<string>> graph in keys.OrderByDescending(k => k.Value.Count))
 			{
 				report.AppendLine($"{graph.Value.Count,6} variants  {placed[graph.Key],7} placed  {graph.Key}");

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8e5e40fda9f94f1aa67f04b983c64757",
+        "id": "e9aa9c6435d24e77936bae0aab7fe670",
         "name": "End Band Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b2c8cfe0441542fda4595efe347392d7",
+        "meshId": "7c4dffa26b8b4fdf8bcbf3bb3d4946e5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "3fcedac028864e2ab71d1bae4cd72282",
+            "id": "4c9d0bb6800742cf80359b2290472992",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8e5e40fda9f94f1aa67f04b983c64757",
+    "activeNodeId": "e9aa9c6435d24e77936bae0aab7fe670",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b2c8cfe0441542fda4595efe347392d7": {
-      "id": "b2c8cfe0441542fda4595efe347392d7",
+    "7c4dffa26b8b4fdf8bcbf3bb3d4946e5": {
+      "id": "7c4dffa26b8b4fdf8bcbf3bb3d4946e5",
       "name": "End Band Light Input",
       "topology": {
         "vertexIds": [],

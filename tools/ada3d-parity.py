@@ -42,6 +42,14 @@ def in_use():
         for path in paths:
             if path:
                 used.add(path.replace("\\", "/").replace("Assets/GeometryNodes/", ""))
+    # ...and every graph the worlds' plans place (Ada3DVariants' list), which is surer than the library's record: the
+    # wild's tufts, bushes, flowers, rocks and reeds are filed under Landscape, as references, and placed by the million
+    listed = os.path.join(ROOT, "Assets", "Ada3D", "Models", "variants.json")
+    if os.path.exists(listed):
+        with open(listed, encoding="utf-8") as f:
+            for graph in json.load(f)["graphs"]:
+                if not graph.startswith("Resources/"):
+                    used.add(graph + ".asset")
     return used
 
 

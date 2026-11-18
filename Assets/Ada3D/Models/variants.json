@@ -1,5 +1,5 @@
 {
-  "world": "Humble Abode",
+  "world": "Humble Abode and Fair Weather",
   "graphs": {
     "Buildings/Civic/Boathouse": [
       {
@@ -86,6 +86,14 @@
         "inputs": {
           "Region": "geometry",
           "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Lookout.asset hero 11.0 11.0 3",
+        "file": "hero 11.0 11.0 3",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 4
         }
       },
       {
@@ -204,6 +212,13 @@
         "file": "hero 10.0 8.0 3",
         "inputs": {
           "Seed": 4
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Shelter.asset hero 10.0 8.0 4",
+        "file": "hero 10.0 8.0 4",
+        "inputs": {
+          "Seed": 5
         }
       }
     ],
@@ -340,6 +355,13 @@
     ],
     "Trees/Oak": [
       {
+        "key": "Assets/GeometryNodes/Trees/Oak.asset hero 14.0 14.0 0",
+        "file": "hero 14.0 14.0 0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
         "key": "Assets/GeometryNodes/Trees/Oak.asset hero 14.0 14.0 3",
         "file": "hero 14.0 14.0 3",
         "inputs": {
@@ -397,6 +419,16 @@
           "Depth": 5.0,
           "Height": 3.2,
           "Seed": 2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 2",
+        "file": "hero 7.0 5.0 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Height": 3.2,
+          "Seed": 3,
           "Width": 7.0
         }
       },
@@ -512,6 +544,46 @@
           "Height": 40.0,
           "Pad Size": 36.0,
           "Seed": 139
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 148",
+        "file": "148",
+        "inputs": {
+          "Crawlerway": 0.0,
+          "Height": 40.0,
+          "Pad Size": 36.0,
+          "Seed": 149
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 247",
+        "file": "247",
+        "inputs": {
+          "Crawlerway": 0.0,
+          "Height": 40.0,
+          "Pad Size": 36.0,
+          "Seed": 248
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 40",
+        "file": "40",
+        "inputs": {
+          "Crawlerway": 0.0,
+          "Height": 40.0,
+          "Pad Size": 36.0,
+          "Seed": 41
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 57",
+        "file": "57",
+        "inputs": {
+          "Crawlerway": 0.0,
+          "Height": 40.0,
+          "Pad Size": 36.0,
+          "Seed": 58
         }
       },
       {
@@ -1842,6 +1914,42 @@
         }
       },
       {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.65 0.4 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.65 0.4 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.65 0.4 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.65 0.4 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.65 0.4 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.65 0.4 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 7.0
+        }
+      },
+      {
         "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.2 0",
         "file": "_7.00_ 2.00_ 6.00_ 0.8 0.2 0",
         "inputs": {
@@ -2717,6 +2825,42 @@
         }
       },
       {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.65 0.4 0",
+        "file": "_24.00_ 2.00_ 20.00_ 0.65 0.4 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.65 0.4 1",
+        "file": "_24.00_ 2.00_ 20.00_ 0.65 0.4 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.65 0.4 2",
+        "file": "_24.00_ 2.00_ 20.00_ 0.65 0.4 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 24.0
+        }
+      },
+      {
         "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.2 0",
         "file": "_24.00_ 2.00_ 20.00_ 0.8 0.2 0",
         "inputs": {
@@ -3331,6 +3475,42 @@
           "Storeys": 1,
           "Warmth": 0.5,
           "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.65 0.4 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.65 0.4 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.65 0.4 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.65 0.4 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.65 0.4 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.65 0.4 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.65,
+          "Wetness": 0.4,
           "Width": 20.0
         }
       },

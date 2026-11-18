@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "35666f958fdd4902b62ae1de5a1fc324",
+        "id": "b1ce2c548a754a3090bc2c6e2c260b44",
         "name": "Courtyard House",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "3b52798adbcc4d629965d9d3c33ce858",
+        "meshId": "2fd71c269c344bff8356cd78664c6c73",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ee2682eac5214fa99c90c6b1c87417fc",
+            "id": "b59f7061860a4ccc81a1481b42459436",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1503,7 +1503,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "35666f958fdd4902b62ae1de5a1fc324",
+    "activeNodeId": "b1ce2c548a754a3090bc2c6e2c260b44",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1521,8 +1521,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "3b52798adbcc4d629965d9d3c33ce858": {
-      "id": "3b52798adbcc4d629965d9d3c33ce858",
+    "2fd71c269c344bff8356cd78664c6c73": {
+      "id": "2fd71c269c344bff8356cd78664c6c73",
       "name": "Courtyard House Input",
       "topology": {
         "vertexIds": [],

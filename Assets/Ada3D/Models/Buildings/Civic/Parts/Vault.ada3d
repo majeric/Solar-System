@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "2646b80b03e1469496fab7461775ab1e",
+        "id": "cad48f0607414944982bf80ce0fd1daf",
         "name": "Vault",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b201b112c308486d8be6b8729716aeab",
+        "meshId": "911a97c2262b4c518a31c41dc13a61ef",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c7fd45e47bb44e8fbc8cc830bf6ac6ef",
+            "id": "5eef5eb2b05e447a99dd82e66af343ab",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -683,7 +683,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "2646b80b03e1469496fab7461775ab1e",
+    "activeNodeId": "cad48f0607414944982bf80ce0fd1daf",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -701,8 +701,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b201b112c308486d8be6b8729716aeab": {
-      "id": "b201b112c308486d8be6b8729716aeab",
+    "911a97c2262b4c518a31c41dc13a61ef": {
+      "id": "911a97c2262b4c518a31c41dc13a61ef",
       "name": "Vault Input",
       "topology": {
         "vertexIds": [],

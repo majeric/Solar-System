@@ -88,6 +88,36 @@ ruins' variants the world places. The Sea Lighthouse has 10 triangles fewer and 
 with the session. **Now: 245 placed graphs convert; 235 make a mesh, 234 the same as their originals; 361 of 364
 compared variants the same**, the three being the Gassho's.
 
+**2026-11-18, the conversion and the comparison are complete** (the session's commit `17ebe00`, its package rebuilt):
+
+| | |
+|---|---|
+| Graphs the game places, by the library's record, the two worlds' plans and the ruins' folder | 250 |
+| Convert clean and run in Ada3D (`tools/ada3d-parity.py --run`) | 250 |
+| Filed as documents under `Assets/Ada3D/Models` | 250 |
+| Make a mesh alone, and baked | 240 |
+| Bake the same as the original: size, triangles, the area of every colour | 240 |
+| Make no mesh alone, in Heliopause either (parts given their geometry by other graphs) | 10 |
+| Variants the two worlds place (Humble Abode 408, Fair Weather 17 more), all baked | 425 |
+| Variants the same as the original built with the same values | 404 |
+| Variants not compared: a hero on its plot, which the bake fits afterwards | 18 |
+| Variants where Ada3D's mesh is the right one (the Gassho's gables) | 3 |
+
+Five graphs the library files as references, under `Landscape/Graphs`, are the wild's tufts, bushes, flowers, rocks
+and reeds, placed by the million; the worlds' own list found them, and `tools/ada3d-parity.py` now counts whatever
+that list names. `Ada3DVariants` counts both worlds into the one list. The Sea Lighthouse matched after one more fix.
+
+**What is left of the task, none of it the conversion itself:**
+
+1. **The game drawing the bakes.** Wired where `LayoutEdges` makes a feature's, a hero's and a kit part's kind, and
+   compiling; never seen running, since this work may not play the game. Other places that build a graph (the
+   railway, the tiles, the borders, the wild scatter) are not wired.
+2. **The 15 graphs handed a curve** have no variants to bake (above).
+3. **Models with moving pieces** (below).
+4. **Ada3D's `verify`** fails one check, by its session's report: the parts allowance for Heliopause's generator
+   nodes, which Ada3D's rules leave to Majeric. Its commits are not pushed.
+5. **The repository** carries 99 MB under `Assets/Ada3D` for this: 633 baked meshes and 250 documents.
+
 **To settle before the game draws a baked model with moving pieces** (the train's doors, a solar flower's head): a
 bake is one mesh with the pieces in it, and `Ada3DBaked` replaces only a graph's fixed near model, so the pieces
 would be drawn twice. Nothing with moving pieces is wired to a bake today.

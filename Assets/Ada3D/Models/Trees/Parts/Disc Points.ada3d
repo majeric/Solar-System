@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "b245cd898da54bacb32948c6879895b7",
+        "id": "3aa0914855d7414b9f26163e92541121",
         "name": "Disc Points",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "9b272498b2f34ac3b28e0580fd749888",
+        "meshId": "960f229e67eb4c3f89373b72f9c3d87d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "b812989ed56b4cba89c3bd661b0dc7c7",
+            "id": "0b67635ec88e45fcbcf8409ce8c0f168",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -791,7 +791,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b245cd898da54bacb32948c6879895b7",
+    "activeNodeId": "3aa0914855d7414b9f26163e92541121",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -809,8 +809,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "9b272498b2f34ac3b28e0580fd749888": {
-      "id": "9b272498b2f34ac3b28e0580fd749888",
+    "960f229e67eb4c3f89373b72f9c3d87d": {
+      "id": "960f229e67eb4c3f89373b72f9c3d87d",
       "name": "Disc Points Input",
       "topology": {
         "vertexIds": [],

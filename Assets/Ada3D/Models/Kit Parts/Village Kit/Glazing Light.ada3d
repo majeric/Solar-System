@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "57f69c38f0874123ba37939d1b413410",
+        "id": "2d319de367984080bda76e08b3f38916",
         "name": "Glazing Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "25cfc304875e4724a82131c04b0655a1",
+        "meshId": "4269a3dac3004c16aba0e7503af46e91",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "869f47a1c2114aeeb11a07b1a1b72c66",
+            "id": "f2d85c63aa5e4779920fd477362f60cc",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2751,7 +2751,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "57f69c38f0874123ba37939d1b413410",
+    "activeNodeId": "2d319de367984080bda76e08b3f38916",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2769,8 +2769,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "25cfc304875e4724a82131c04b0655a1": {
-      "id": "25cfc304875e4724a82131c04b0655a1",
+    "4269a3dac3004c16aba0e7503af46e91": {
+      "id": "4269a3dac3004c16aba0e7503af46e91",
       "name": "Glazing Light Input",
       "topology": {
         "vertexIds": [],

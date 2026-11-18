@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "30757f69517a45e391b2e4d1561d5b50",
+        "id": "55f0425a170a4923861b72813cb1900f",
         "name": "Round Storey Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ee4e115619f74ea28866a996fd5a3756",
+        "meshId": "14b67700ddcb4c1aa1ba3d3ac9d83275",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "69249bf481fb40eab836a0274d6db36a",
+            "id": "cef2696d2d5b40efb6d492097c2c300e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "30757f69517a45e391b2e4d1561d5b50",
+    "activeNodeId": "55f0425a170a4923861b72813cb1900f",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ee4e115619f74ea28866a996fd5a3756": {
-      "id": "ee4e115619f74ea28866a996fd5a3756",
+    "14b67700ddcb4c1aa1ba3d3ac9d83275": {
+      "id": "14b67700ddcb4c1aa1ba3d3ac9d83275",
       "name": "Round Storey Light Input",
       "topology": {
         "vertexIds": [],

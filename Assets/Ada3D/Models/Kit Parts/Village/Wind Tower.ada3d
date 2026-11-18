@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "56ddec47f57d4f74ba586b7e82fdf8bb",
+        "id": "b52274ea116343f39769d0ab465e02e1",
         "name": "Wind Tower",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "bc1802132e554da382b008d8eb6cd670",
+        "meshId": "bcf22634d5b542bf8c82def8a5e69641",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "24316345a937400aac0ef97b819f2828",
+            "id": "ef2df0578779412ca3b51830f9354a37",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1310,7 +1310,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "56ddec47f57d4f74ba586b7e82fdf8bb",
+    "activeNodeId": "b52274ea116343f39769d0ab465e02e1",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1328,8 +1328,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "bc1802132e554da382b008d8eb6cd670": {
-      "id": "bc1802132e554da382b008d8eb6cd670",
+    "bcf22634d5b542bf8c82def8a5e69641": {
+      "id": "bcf22634d5b542bf8c82def8a5e69641",
       "name": "Wind Tower Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d15694b6624a49deac55b5a0a809a07b",
+        "id": "1dd6effe18f34940a850e21a1a10a43c",
         "name": "Limbs",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "9bfe8d118ca54725aaafb147d1f60c46",
+        "meshId": "1358032da367456b94e5fc6040daee1c",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d3155f1868604f38abed4ce97d1ad6b6",
+            "id": "b9c9743eec0f47a4b36193bcd96214a8",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -624,7 +624,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d15694b6624a49deac55b5a0a809a07b",
+    "activeNodeId": "1dd6effe18f34940a850e21a1a10a43c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -642,8 +642,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "9bfe8d118ca54725aaafb147d1f60c46": {
-      "id": "9bfe8d118ca54725aaafb147d1f60c46",
+    "1358032da367456b94e5fc6040daee1c": {
+      "id": "1358032da367456b94e5fc6040daee1c",
       "name": "Limbs Input",
       "topology": {
         "vertexIds": [],

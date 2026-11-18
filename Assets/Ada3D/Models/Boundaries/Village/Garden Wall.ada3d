@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "0bba41a840a24afa817d4810d8897b3d",
+        "id": "ee079794b52a4d06bf6363f36a6939e8",
         "name": "Garden Wall",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "34a06bb5c9a34b5faaba84c56e4ae64e",
+        "meshId": "a0347d4f386f45d58bb81ab77fb1bfce",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "98c82221ba4540dbb51040da80aa927e",
+            "id": "7705d1216f7b4d6f881ab47928455ecd",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -515,7 +515,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "0bba41a840a24afa817d4810d8897b3d",
+    "activeNodeId": "ee079794b52a4d06bf6363f36a6939e8",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -533,8 +533,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "34a06bb5c9a34b5faaba84c56e4ae64e": {
-      "id": "34a06bb5c9a34b5faaba84c56e4ae64e",
+    "a0347d4f386f45d58bb81ab77fb1bfce": {
+      "id": "a0347d4f386f45d58bb81ab77fb1bfce",
       "name": "Garden Wall Input",
       "topology": {
         "vertexIds": [],

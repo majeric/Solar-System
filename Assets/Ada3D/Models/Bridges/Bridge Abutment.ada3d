@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "504e4d02c45d420cacac764120bcfb61",
+        "id": "bd3860da586d4313b8179c30b2e9bb7f",
         "name": "Bridge Abutment",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "79c613f229184ce585f43f697526b1ee",
+        "meshId": "5acb0afe13894d4f86e2a42df670d1b5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "0a8213347b7e4161a153780470ac5ad4",
+            "id": "7e7f506b7d0e4f95bde408e74ce7c734",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -425,7 +425,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "504e4d02c45d420cacac764120bcfb61",
+    "activeNodeId": "bd3860da586d4313b8179c30b2e9bb7f",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -443,8 +443,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "79c613f229184ce585f43f697526b1ee": {
-      "id": "79c613f229184ce585f43f697526b1ee",
+    "5acb0afe13894d4f86e2a42df670d1b5": {
+      "id": "5acb0afe13894d4f86e2a42df670d1b5",
       "name": "Bridge Abutment Input",
       "topology": {
         "vertexIds": [],

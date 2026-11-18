@@ -2395,10 +2395,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   a corner each) are copied in Ada3DCopyGraphs and baked under Assets/Ada3D/Baked/Kit Parts/Town Kit; nothing draws
   them. The other 18 are not started and not to be. Unfinished by Majeric's choice.
 
-- **Convert every model the game places to Ada3D, to completion** [now] [high priority] (Majeric, 2026-11-17): Majeric
-  (2026-11-17): "The task I presented you with is to convert all the models that are used in the game to Ada3D. If
-  that means adding nodes to Ada3D... great... but I want it done to completion." Scope: the 238 graphs the game
-  places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in
+- **Convert every model the game places to Ada3D, to completion** [look] [high priority] (Majeric, 2026-11-17):
+  Majeric (2026-11-17): "The task I presented you with is to convert all the models that are used in the game to
+  Ada3D. If that means adding nodes to Ada3D... great... but I want it done to completion." Scope: the 238 graphs the
+  game places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in
   Ada3D's folder) so the converter moves every graph by machine; no more hand rewrites. Measure: python
   tools/ada3d-parity.py --run, 238 of 238 clean and run (28 on 2026-11-17). Then meshes compared with Heliopause's
   own, every model filed and baked, and the game drawing the baked ones, which needs the editor (withdrawn by Majeric
@@ -2419,7 +2419,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (bug-gassho-gable-t-junctions). 10 placed graphs make no mesh alone, in Heliopause either. The 7 ruins' graphs under
   Assets/Resources are now in the count (245 placed graphs convert clean); Ada3D's session is porting their kinds, and
   they are not baked yet. Not done: the ruins' bakes, Ada3D's verify (one allowance list, Majeric's), seeing any of it
-  in the game, the 15 graphs handed a curve, Fair Weather's variants.
+  in the game, the 15 graphs handed a curve, Fair Weather's variants. 2026-11-18: the conversion and the comparison
+  are complete. 250 graphs the game places (the library's record, both worlds' plans and the ruins) convert and run in
+  Ada3D and are filed; the 240 that make a mesh alone all bake the same as their originals; all 425 variants of both
+  worlds are baked, 404 the same, 18 heroes on plots not compared, 3 where Ada3D's is the right mesh. Left, none of it
+  conversion: seeing the game draw them (not allowed to play it), wiring the places besides LayoutEdges, the 15 graphs
+  handed a curve, models with moving pieces, Ada3D's one failing check (Majeric's), 99 MB in the repository. Awaiting
+  Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

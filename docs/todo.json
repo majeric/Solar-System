@@ -3697,7 +3697,7 @@
         {
           "id": "ada3d-all-models",
           "title": "Convert every model the game places to Ada3D, to completion",
-          "status": "now",
+          "status": "look",
           "priority": "high",
           "requestedBy": "Majeric",
           "date": "2026-11-17",
@@ -3715,6 +3715,10 @@
             {
               "date": "2026-11-18",
               "text": "2026-11-18: after four rounds with Ada3D's session, all 228 placed models that make a mesh bake the same as their originals (size, triangles, area of every colour), and 348 of the 351 variants compared; the other 3 are the Gassho Farmhouse's, where Ada3D's mesh is the one the code means (bug-gassho-gable-t-junctions). 10 placed graphs make no mesh alone, in Heliopause either. The 7 ruins' graphs under Assets/Resources are now in the count (245 placed graphs convert clean); Ada3D's session is porting their kinds, and they are not baked yet. Not done: the ruins' bakes, Ada3D's verify (one allowance list, Majeric's), seeing any of it in the game, the 15 graphs handed a curve, Fair Weather's variants."
+            },
+            {
+              "date": "2026-11-18",
+              "text": "2026-11-18: the conversion and the comparison are complete. 250 graphs the game places (the library's record, both worlds' plans and the ruins) convert and run in Ada3D and are filed; the 240 that make a mesh alone all bake the same as their originals; all 425 variants of both worlds are baked, 404 the same, 18 heroes on plots not compared, 3 where Ada3D's is the right mesh. Left, none of it conversion: seeing the game draw them (not allowed to play it), wiring the places besides LayoutEdges, the 15 graphs handed a curve, models with moving pieces, Ada3D's one failing check (Majeric's), 99 MB in the repository. Awaiting Majeric's look"
             }
           ]
         }
