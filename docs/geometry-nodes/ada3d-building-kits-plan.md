@@ -3,6 +3,31 @@
 Written 2026-11-17. Authority for moving Heliopause's buildings and building kits onto Ada3D. The engine itself is
 described in [ada3d-engine-handoff.md](ada3d-engine-handoff.md).
 
+## The task, as Majeric restated it (2026-11-17, evening)
+
+"The task I presented you with is to convert all the models that are used in the game to Ada3D. If that means adding
+nodes to Ada3D... great... but I want it done to completion." This is the task; the steps below it were slices of it,
+and several were left part-done, which Majeric named as the fault ("You keep taking the longest route").
+
+**Scope:** every graph the game places: 238 by the graph library's record (`status: in use`).
+
+**The route:** make Ada3D able to run them, so the converter moves every graph across by machine. The 72 node kinds
+they lack are ported into Ada3D: the general ones as Ada3D nodes, the game's own (Building, Tile, Town, World, Plant)
+as thin kinds over its helpers ported once, Unity's own as kinds that carry their data. Rewriting a model by hand from
+plain nodes, as Civic Hall and the Town Kit parts were below, is the long way and is not how the rest is done.
+
+**Done is, in order:**
+
+1. `python tools/ada3d-parity.py --run` says 238 of 238 convert clean and run. No Unity editor needed. Today: 28.
+2. Each converted model's mesh is the same as Heliopause's own (a check to build; it needs Heliopause's evaluation).
+3. Every one is filed under `Assets/Ada3D/Models` and baked (`tools/ada3d-copy.py`), and the game draws the baked
+   model. This needs the editor, which Majeric withdrew on 2026-11-17 until he says otherwise.
+
+**Open, and Majeric's:** graphs the game gives inputs to as it runs (a wall swept along a lane's curve, a farm
+building at its plot's size and seed, a tree by its seed) cannot be one baked mesh. They need either a bake for each
+variant the world uses or Ada3D's engine running in the game, which the decision "bake in the editor" ruled out when
+only kit parts were in view.
+
 ## Majeric's decisions (2026-11-17)
 
 1. **Bake in the editor.** A part is modelled as an Ada3D graph and baked to a mesh in the editor, as the Solarpunk

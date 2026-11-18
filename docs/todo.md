@@ -2389,6 +2389,22 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (city 8) or 9581: a varied share of windows lit per building, warm, white or cool; pools and glass railings dark.
   Rough: a glasshouse's walls light about 40 per cent like windows. Awaiting Majeric's look
 
+- **Ada3D: the Town Kit's parts copied and baked** [won't do] (Majeric, 2026-11-17): Majeric (2026-11-17): "Go: Town
+  Kit", then, when it turned out the world places no Town Kit part (TownPlanner.PlanetTrial is empty; every settlement
+  is the Village Kit): "Drop it". Left as it stood: 10 of the 28 parts (Band, Wash, Wall, Rim and Rail, a straight and
+  a corner each) are copied in Ada3DCopyGraphs and baked under Assets/Ada3D/Baked/Kit Parts/Town Kit; nothing draws
+  them. The other 18 are not started and not to be. Unfinished by Majeric's choice.
+
+- **Convert every model the game places to Ada3D, to completion** [now] [high priority] (Majeric, 2026-11-17): Majeric
+  (2026-11-17): "The task I presented you with is to convert all the models that are used in the game to Ada3D. If
+  that means adding nodes to Ada3D... great... but I want it done to completion." Scope: the 238 graphs the game
+  places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in
+  Ada3D's folder) so the converter moves every graph by machine; no more hand rewrites. Measure: python
+  tools/ada3d-parity.py --run, 238 of 238 clean and run (28 on 2026-11-17). Then meshes compared with Heliopause's
+  own, every model filed and baked, and the game drawing the baked ones, which needs the editor (withdrawn by Majeric
+  2026-11-17 until he says). Open, Majeric's: models the game gives inputs to as it runs cannot be one baked mesh.
+  Plan: docs/geometry-nodes/ada3d-building-kits-plan.md, 'The task, as Majeric restated it'.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
