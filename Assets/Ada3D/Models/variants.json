@@ -1,0 +1,4613 @@
+{
+  "world": "Humble Abode",
+  "graphs": {
+    "Buildings/Civic/Boathouse": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Boathouse.asset hero 9.5 21.0 1",
+        "file": "hero 9.5 21.0 1",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Boathouse.asset hero 9.5 21.0 2",
+        "file": "hero 9.5 21.0 2",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Boathouse.asset hero 9.5 21.0 4",
+        "file": "hero 9.5 21.0 4",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 5
+        }
+      }
+    ],
+    "Buildings/Civic/Civic Hall": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Civic Hall.asset hero 34.4 20.8 2",
+        "file": "hero 34.4 20.8 2",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Civic Hall.asset hero 34.4 20.8 5",
+        "file": "hero 34.4 20.8 5",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 6
+        }
+      }
+    ],
+    "Buildings/Civic/Fountain": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Fountain.asset hero 9.5 9.5 0",
+        "file": "hero 9.5 9.5 0",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Fountain.asset hero 9.5 9.5 4",
+        "file": "hero 9.5 9.5 4",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 5
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Fountain.asset hero 9.5 9.5 5",
+        "file": "hero 9.5 9.5 5",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 6
+        }
+      }
+    ],
+    "Buildings/Civic/Lookout": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Lookout.asset hero 11.0 11.0 1",
+        "file": "hero 11.0 11.0 1",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Lookout.asset hero 11.0 11.0 2",
+        "file": "hero 11.0 11.0 2",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Lookout.asset hero 11.0 11.0 4",
+        "file": "hero 11.0 11.0 4",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 5
+        }
+      }
+    ],
+    "Buildings/Civic/Observatory": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Observatory.asset hero 14.0 16.0 0",
+        "file": "hero 14.0 16.0 0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Observatory.asset hero 14.0 16.0 1",
+        "file": "hero 14.0 16.0 1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Observatory.asset hero 14.0 16.0 2",
+        "file": "hero 14.0 16.0 2",
+        "inputs": {
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Observatory.asset hero 14.0 16.0 6",
+        "file": "hero 14.0 16.0 6",
+        "inputs": {
+          "Seed": 7
+        }
+      }
+    ],
+    "Buildings/Civic/Pavilion": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Pavilion.asset hero 13.0 14.5 0",
+        "file": "hero 13.0 14.5 0",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Pavilion.asset hero 13.0 14.5 1",
+        "file": "hero 13.0 14.5 1",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Pavilion.asset hero 13.0 14.5 2",
+        "file": "hero 13.0 14.5 2",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Pavilion.asset hero 13.0 14.5 3",
+        "file": "hero 13.0 14.5 3",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 4
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Pavilion.asset hero 13.0 14.5 5",
+        "file": "hero 13.0 14.5 5",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 6
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Pavilion.asset hero 13.0 14.5 6",
+        "file": "hero 13.0 14.5 6",
+        "inputs": {
+          "Region": "geometry",
+          "Seed": 7
+        }
+      }
+    ],
+    "Buildings/Civic/Shelter": [
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Shelter.asset hero 10.0 8.0 0",
+        "file": "hero 10.0 8.0 0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Shelter.asset hero 10.0 8.0 1",
+        "file": "hero 10.0 8.0 1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Shelter.asset hero 10.0 8.0 2",
+        "file": "hero 10.0 8.0 2",
+        "inputs": {
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Buildings/Civic/Shelter.asset hero 10.0 8.0 3",
+        "file": "hero 10.0 8.0 3",
+        "inputs": {
+          "Seed": 4
+        }
+      }
+    ],
+    "Kit Parts/City/Wind Turbine": [
+      {
+        "key": "Assets/GeometryNodes/City/Wind Turbine.asset hero 10.0 10.0 0",
+        "file": "hero 10.0 10.0 0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/City/Wind Turbine.asset hero 10.0 10.0 2",
+        "file": "hero 10.0 10.0 2",
+        "inputs": {
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/City/Wind Turbine.asset hero 10.0 10.0 5",
+        "file": "hero 10.0 10.0 5",
+        "inputs": {
+          "Seed": 6
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/City/Wind Turbine.asset hero 10.0 10.0 6",
+        "file": "hero 10.0 10.0 6",
+        "inputs": {
+          "Seed": 7
+        }
+      }
+    ],
+    "Landmarks/Harbour Light": [
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 0",
+        "file": "hero 8.0 8.0 0",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 1",
+        "file": "hero 8.0 8.0 1",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 2",
+        "file": "hero 8.0 8.0 2",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 3",
+        "file": "hero 8.0 8.0 3",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 4
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 4",
+        "file": "hero 8.0 8.0 4",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 5
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 5",
+        "file": "hero 8.0 8.0 5",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 6
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Harbour Light.asset hero 8.0 8.0 6",
+        "file": "hero 8.0 8.0 6",
+        "inputs": {
+          "Height": 12.0,
+          "Seed": 7
+        }
+      }
+    ],
+    "Ruins/Ruin Site": [
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Ruin Site.asset 212",
+        "file": "212",
+        "inputs": {
+          "Ground Layers": 0,
+          "Seed": 213,
+          "Size": 50.0
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Ruin Site.asset 72",
+        "file": "72",
+        "inputs": {
+          "Ground Layers": 0,
+          "Seed": 73,
+          "Size": 50.0
+        }
+      }
+    ],
+    "Ruins/Standing Stones": [
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Standing Stones.asset 141",
+        "file": "141",
+        "inputs": {
+          "Seed": 142
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Standing Stones.asset 142",
+        "file": "142",
+        "inputs": {
+          "Seed": 143
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Landmarks/Standing Stones.asset 149",
+        "file": "149",
+        "inputs": {
+          "Seed": 150
+        }
+      }
+    ],
+    "Trees/Oak": [
+      {
+        "key": "Assets/GeometryNodes/Trees/Oak.asset hero 14.0 14.0 3",
+        "file": "hero 14.0 14.0 3",
+        "inputs": {
+          "Seed": 4
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Trees/Oak.asset hero 14.0 14.0 4",
+        "file": "hero 14.0 14.0 4",
+        "inputs": {
+          "Seed": 5
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Trees/Oak.asset hero 14.0 14.0 5",
+        "file": "hero 14.0 14.0 5",
+        "inputs": {
+          "Seed": 6
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/Trees/Oak.asset hero 14.0 14.0 6",
+        "file": "hero 14.0 14.0 6",
+        "inputs": {
+          "Seed": 7
+        }
+      },
+      {
+        "key": "Trees/Oak0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Oak1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Oak2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Buildings/Farm/Farm Block": [
+      {
+        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 1",
+        "file": "hero 7.0 5.0 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Height": 3.2,
+          "Seed": 2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 3",
+        "file": "hero 7.0 5.0 3",
+        "inputs": {
+          "Depth": 5.0,
+          "Height": 3.2,
+          "Seed": 4,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 4",
+        "file": "hero 7.0 5.0 4",
+        "inputs": {
+          "Depth": 5.0,
+          "Height": 3.2,
+          "Seed": 5,
+          "Width": 7.0
+        }
+      }
+    ],
+    "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset": [
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 135",
+        "file": "135",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 136,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 174",
+        "file": "174",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 175,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 192",
+        "file": "192",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 193,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 194",
+        "file": "194",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 195,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 195",
+        "file": "195",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 196,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 250",
+        "file": "250",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 251,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 34",
+        "file": "34",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 35,
+          "Wall Height": 6.0
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 81",
+        "file": "81",
+        "inputs": {
+          "Keep Height": 14.0,
+          "Radius": 15.0,
+          "Seed": 82,
+          "Wall Height": 6.0
+        }
+      }
+    ],
+    "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset": [
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 138",
+        "file": "138",
+        "inputs": {
+          "Crawlerway": 0.0,
+          "Height": 40.0,
+          "Pad Size": 36.0,
+          "Seed": 139
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 75",
+        "file": "75",
+        "inputs": {
+          "Crawlerway": 0.0,
+          "Height": 40.0,
+          "Pad Size": 36.0,
+          "Seed": 76
+        }
+      }
+    ],
+    "Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset": [
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset 203",
+        "file": "203",
+        "inputs": {
+          "Base": 28.0,
+          "Height": 14.0,
+          "Seed": 204,
+          "Tiers": 5
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset 6",
+        "file": "6",
+        "inputs": {
+          "Base": 28.0,
+          "Height": 14.0,
+          "Seed": 7,
+          "Tiers": 5
+        }
+      },
+      {
+        "key": "Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset 98",
+        "file": "98",
+        "inputs": {
+          "Base": 28.0,
+          "Height": 14.0,
+          "Seed": 99,
+          "Tiers": 5
+        }
+      }
+    ],
+    "Landmarks/Solar Flower Hub": [
+      {
+        "key": "Landmarks/Solar Flower Hub0",
+        "file": "0",
+        "inputs": {}
+      }
+    ],
+    "Landmarks/Solar Flower Petal": [
+      {
+        "key": "Landmarks/Solar Flower Petal0",
+        "file": "0",
+        "inputs": {}
+      }
+    ],
+    "Landmarks/Solar Flower Stem": [
+      {
+        "key": "Landmarks/Solar Flower Stem0",
+        "file": "0",
+        "inputs": {}
+      }
+    ],
+    "Landmarks/Solar Flower Truss": [
+      {
+        "key": "Landmarks/Solar Flower Truss0",
+        "file": "0",
+        "inputs": {}
+      }
+    ],
+    "Landscape/Graphs/Bush": [
+      {
+        "key": "Landscape/Graphs/Bush Greens 0",
+        "file": "Greens 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Bush Greens 1",
+        "file": "Greens 1",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Bush Lavender 0",
+        "file": "Lavender 0",
+        "inputs": {
+          "Colour": [
+            0.560000002,
+            0.439999998,
+            0.74000001,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Bush Lavender 1",
+        "file": "Lavender 1",
+        "inputs": {
+          "Colour": [
+            0.560000002,
+            0.439999998,
+            0.74000001,
+            1
+          ],
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Bush wild 20",
+        "file": "wild 20",
+        "inputs": {
+          "Colour": [
+            0.479999989,
+            0.519999981,
+            0.280000001,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Bush wild 8",
+        "file": "wild 8",
+        "inputs": {
+          "Colour": [
+            0.479999989,
+            0.319999993,
+            0.449999988,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Bush wild 9",
+        "file": "wild 9",
+        "inputs": {
+          "Colour": [
+            0.550000012,
+            0.579999983,
+            0.200000003,
+            1
+          ],
+          "Seed": 1
+        }
+      }
+    ],
+    "Landscape/Graphs/Flower": [
+      {
+        "key": "Landscape/Graphs/Flower wild 1",
+        "file": "wild 1",
+        "inputs": {
+          "Colour": [
+            0.949999988,
+            0.819999993,
+            0.25,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Flower wild 2",
+        "file": "wild 2",
+        "inputs": {
+          "Colour": [
+            0.949999988,
+            0.949999988,
+            0.920000017,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Flower wild 3",
+        "file": "wild 3",
+        "inputs": {
+          "Colour": [
+            0.639999986,
+            0.439999998,
+            0.800000012,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Flower wild 4",
+        "file": "wild 4",
+        "inputs": {
+          "Colour": [
+            0.860000014,
+            0.25999999,
+            0.219999999,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Flower wild 5",
+        "file": "wild 5",
+        "inputs": {
+          "Colour": [
+            0.620000005,
+            0.74000001,
+            0.949999988,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Flower wild 6",
+        "file": "wild 6",
+        "inputs": {
+          "Colour": [
+            0.959999979,
+            0.579999983,
+            0.180000007,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Flower wild 7",
+        "file": "wild 7",
+        "inputs": {
+          "Colour": [
+            0.939999998,
+            0.550000012,
+            0.720000029,
+            1
+          ],
+          "Seed": 1
+        }
+      }
+    ],
+    "Landscape/Graphs/Reeds": [
+      {
+        "key": "Landscape/Graphs/Reeds wild 12",
+        "file": "wild 12",
+        "inputs": {
+          "Colour": [
+            0.519999981,
+            0.579999983,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      }
+    ],
+    "Landscape/Graphs/Rock": [
+      {
+        "key": "Landscape/Graphs/Rock wild 10",
+        "file": "wild 10",
+        "inputs": {
+          "Colour": [
+            0.540000021,
+            0.540000021,
+            0.560000002,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Rock wild 14",
+        "file": "wild 14",
+        "inputs": {
+          "Colour": [
+            0.620000005,
+            0.629999995,
+            0.5,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Rock wild 15",
+        "file": "wild 15",
+        "inputs": {
+          "Colour": [
+            0.360000014,
+            0.460000008,
+            0.239999995,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Rock wild 18",
+        "file": "wild 18",
+        "inputs": {
+          "Colour": [
+            0.579999983,
+            0.569999993,
+            0.540000021,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Rock wild 19",
+        "file": "wild 19",
+        "inputs": {
+          "Colour": [
+            0.519999981,
+            0.519999981,
+            0.5,
+            1
+          ],
+          "Seed": 1
+        }
+      }
+    ],
+    "Landscape/Graphs/Tuft": [
+      {
+        "key": "Landscape/Graphs/Tuft Wheat 0",
+        "file": "Wheat 0",
+        "inputs": {
+          "Colour": [
+            0.860000014,
+            0.720000029,
+            0.319999993,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Tuft Wheat 1",
+        "file": "Wheat 1",
+        "inputs": {
+          "Colour": [
+            0.860000014,
+            0.720000029,
+            0.319999993,
+            1
+          ],
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Tuft wild 0",
+        "file": "wild 0",
+        "inputs": {
+          "Colour": [
+            0.460000008,
+            0.639999986,
+            0.280000001,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Tuft wild 11",
+        "file": "wild 11",
+        "inputs": {
+          "Colour": [
+            0.74000001,
+            0.699999988,
+            0.439999998,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Tuft wild 13",
+        "file": "wild 13",
+        "inputs": {
+          "Colour": [
+            0.419999987,
+            0.519999981,
+            0.280000001,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Tuft wild 16",
+        "file": "wild 16",
+        "inputs": {
+          "Colour": [
+            0.620000005,
+            0.600000024,
+            0.419999987,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Landscape/Graphs/Tuft wild 17",
+        "file": "wild 17",
+        "inputs": {
+          "Colour": [
+            0.5,
+            0.579999983,
+            0.319999993,
+            1
+          ],
+          "Seed": 1
+        }
+      }
+    ],
+    "Props/Bench": [
+      {
+        "key": "Props/Bench0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      }
+    ],
+    "Props/Fingerpost": [
+      {
+        "key": "Props/Fingerpost0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Props/Fingerpost1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Props/Fingerpost2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Acacia": [
+      {
+        "key": "Trees/Acacia0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Acacia1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Acacia2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Beech": [
+      {
+        "key": "Trees/Beech0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Beech1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Beech2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Birch": [
+      {
+        "key": "Trees/Birch0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Birch1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Birch2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Cypress": [
+      {
+        "key": "Trees/Cypress0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Cypress1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Cypress2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Fruit Tree": [
+      {
+        "key": "Trees/Fruit Tree Orchard 0",
+        "file": "Orchard 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Fruit Colour": [
+            0.779999971,
+            0.129999995,
+            0.100000001,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Fruit Tree Orchard 1",
+        "file": "Orchard 1",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Fruit Colour": [
+            0.419999987,
+            0.180000007,
+            0.439999998,
+            1
+          ],
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Fruit Tree Orchard 2",
+        "file": "Orchard 2",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Fruit Colour": [
+            0.949999988,
+            0.550000012,
+            0.100000001,
+            1
+          ],
+          "Seed": 3
+        }
+      },
+      {
+        "key": "Trees/Fruit Tree Orchard 3",
+        "file": "Orchard 3",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Fruit Colour": [
+            0.949999988,
+            0.860000014,
+            0.219999999,
+            1
+          ],
+          "Seed": 4
+        }
+      },
+      {
+        "key": "Trees/Fruit Tree0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Fruit Tree1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Fruit Tree2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Jacaranda": [
+      {
+        "key": "Trees/Jacaranda0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Jacaranda1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Jacaranda2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Larch": [
+      {
+        "key": "Trees/Larch0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Larch1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Larch2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Maple": [
+      {
+        "key": "Trees/Maple0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Maple1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Maple2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Palm": [
+      {
+        "key": "Trees/Palm0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Palm1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Palm2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Spruce": [
+      {
+        "key": "Trees/Spruce0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Spruce1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Spruce2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Umbrella Pine": [
+      {
+        "key": "Trees/Umbrella Pine0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Umbrella Pine1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Umbrella Pine2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Trees/Willow": [
+      {
+        "key": "Trees/Willow0",
+        "file": "0",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Trees/Willow1",
+        "file": "1",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Trees/Willow2",
+        "file": "2",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Wild Plants and Crops/Kale": [
+      {
+        "key": "Wild/Kale Kale 0",
+        "file": "Kale 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Kale Kale 1",
+        "file": "Kale 1",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 2
+        }
+      }
+    ],
+    "Wild Plants and Crops/Pumpkin": [
+      {
+        "key": "Wild/Pumpkin Pumpkins 0",
+        "file": "Pumpkins 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Pumpkin Pumpkins 1",
+        "file": "Pumpkins 1",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 2
+        }
+      }
+    ],
+    "Wild Plants and Crops/Sunflower": [
+      {
+        "key": "Wild/Sunflower Sunflowers 0",
+        "file": "Sunflowers 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Sunflower Sunflowers 1",
+        "file": "Sunflowers 1",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 2
+        }
+      }
+    ],
+    "Wild Plants and Crops/Tomato": [
+      {
+        "key": "Wild/Tomato Tomatoes 0",
+        "file": "Tomatoes 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Tomato Tomatoes 1",
+        "file": "Tomatoes 1",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 2
+        }
+      }
+    ],
+    "Buildings/Appleforth/Farm/Gassho Farmhouse": [
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.2 0.2 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.2 0.2 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.2,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.2 0.8 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.2 0.8 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.2 0.8 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.2 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.2 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.2 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.5 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.5 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.5 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.8 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.5 0.8 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.2 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.2 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.2 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.5 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.5 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.5 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.8 0",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 1,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.8 1",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 2,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Gassho Farmhouse (12.00, 3.00, 18.00) 0.8 0.8 2",
+        "file": "_12.00_ 3.00_ 18.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 18.0,
+          "Seed": 3,
+          "Storeys": 3,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 12.0
+        }
+      }
+    ],
+    "Buildings/Appleforth/Farm/Kura": [
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.2 0.2 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.2 0.2 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.2 0.8 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.2 0.8 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.2 0.8 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.2 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.2 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.2 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.5 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.5 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.5 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.8 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.5 0.8 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.2 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.2 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.2 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.5 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.5 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.5 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.8 0",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.8 1",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Kura (7.00, 2.00, 6.00) 0.8 0.8 2",
+        "file": "_7.00_ 2.00_ 6.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      }
+    ],
+    "Buildings/Appleforth/Farm/Oast Barn": [
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.2 0.2 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.2 0.2 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.2 0.8 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.2 0.8 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.2 0.8 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.2 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.2 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.2 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.5 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.5 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.5 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.8 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.5 0.8 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.2 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.2 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.2 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.5 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.5 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.5 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.8 0",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.8 1",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Appleforth/Farm/Oast Barn (20.00, 1.00, 9.00) 0.8 0.8 2",
+        "file": "_20.00_ 1.00_ 9.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 9.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      }
+    ],
+    "Buildings/Carrowmoor/Farm/Einhof": [
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.2 0.8 0",
+        "file": "_14.00_ 2.00_ 24.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.2 0.8 1",
+        "file": "_14.00_ 2.00_ 24.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.2 0.8 2",
+        "file": "_14.00_ 2.00_ 24.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.2 0",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.2 1",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.2 2",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.5 0",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.5 1",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.5 2",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.8 0",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.8 1",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.5 0.8 2",
+        "file": "_14.00_ 2.00_ 24.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.8 0.5 0",
+        "file": "_14.00_ 2.00_ 24.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.8 0.5 1",
+        "file": "_14.00_ 2.00_ 24.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.8 0.5 2",
+        "file": "_14.00_ 2.00_ 24.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.8 0.8 0",
+        "file": "_14.00_ 2.00_ 24.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.8 0.8 1",
+        "file": "_14.00_ 2.00_ 24.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Einhof (14.00, 2.00, 24.00) 0.8 0.8 2",
+        "file": "_14.00_ 2.00_ 24.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 24.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 14.0
+        }
+      }
+    ],
+    "Buildings/Carrowmoor/Farm/Stadel": [
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.2 0.8 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.2 0.8 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.2 0.8 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.2 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.2 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.2 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.5 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.5 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.5 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.8 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.8 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.5 0.8 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.8 0.5 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.8 0.5 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.8 0.5 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.8 0.8 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.8 0.8 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Carrowmoor/Farm/Stadel (7.00, 1.00, 6.00) 0.8 0.8 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      }
+    ],
+    "Buildings/Farm/Field Greenhouse": [
+      {
+        "key": "World/Crops/Field Greenhouse Greenhouse 0",
+        "file": "Greenhouse 0",
+        "inputs": {
+          "Colour": [
+            0.319999993,
+            0.560000002,
+            0.300000012,
+            1
+          ],
+          "Seed": 1
+        }
+      }
+    ],
+    "Buildings/Dryfield/Farm/Masseria": [
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.5 0.2 0",
+        "file": "_24.00_ 2.00_ 20.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.5 0.2 1",
+        "file": "_24.00_ 2.00_ 20.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.5 0.2 2",
+        "file": "_24.00_ 2.00_ 20.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.5 0.5 0",
+        "file": "_24.00_ 2.00_ 20.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.5 0.5 1",
+        "file": "_24.00_ 2.00_ 20.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.2 0",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.2 1",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.2 2",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.5 0",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.5 1",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.5 2",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.8 0",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.8 1",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 24.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Masseria (24.00, 2.00, 20.00) 0.8 0.8 2",
+        "file": "_24.00_ 2.00_ 20.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 24.0
+        }
+      }
+    ],
+    "Buildings/Dryfield/Farm/Trullo Store": [
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.5 0.2 0",
+        "file": "_16.00_ 1.00_ 6.50_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.5 0.2 1",
+        "file": "_16.00_ 1.00_ 6.50_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.5 0.2 2",
+        "file": "_16.00_ 1.00_ 6.50_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.5 0.5 1",
+        "file": "_16.00_ 1.00_ 6.50_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.5 0.5 2",
+        "file": "_16.00_ 1.00_ 6.50_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.2 0",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.2 1",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.2 2",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.5 0",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.5 1",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.5 2",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.8 0",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.8 1",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 16.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Trullo Store (16.00, 1.00, 6.50) 0.8 0.8 2",
+        "file": "_16.00_ 1.00_ 6.50_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 6.5,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 16.0
+        }
+      }
+    ],
+    "Buildings/Dryfield/Farm/Vault Byre": [
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.5 0.2 0",
+        "file": "_15.00_ 1.00_ 12.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.5 0.2 1",
+        "file": "_15.00_ 1.00_ 12.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.5 0.2 2",
+        "file": "_15.00_ 1.00_ 12.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.5 0.5 0",
+        "file": "_15.00_ 1.00_ 12.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.5 0.5 2",
+        "file": "_15.00_ 1.00_ 12.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.2 0",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.2 1",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.2 2",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.5 0",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.5 1",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.5 2",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.8 0",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.8 1",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 15.0
+        }
+      },
+      {
+        "key": "World/Dryfield/Farm/Vault Byre (15.00, 1.00, 12.00) 0.8 0.8 2",
+        "file": "_15.00_ 1.00_ 12.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 15.0
+        }
+      }
+    ],
+    "Buildings/Every/Farm/Field Barn": [
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.2 0.2 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.2 0.2 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.2 0.5 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.2 0.5 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.2 0.8 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.2 0.8 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.2 0.8 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.2 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.2 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.2 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.5 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.5 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.5 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.8 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.8 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.5 0.8 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.2 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.2 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.2 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.5 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.5 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.5 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.8 0",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.8 1",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Every/Farm/Field Barn (20.00, 1.00, 12.00) 0.8 0.8 2",
+        "file": "_20.00_ 1.00_ 12.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 12.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      }
+    ],
+    "Buildings/Saltmere/Farm/Hay Barrack": [
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.2 0",
+        "file": "_8.00_ 2.00_ 8.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.2 1",
+        "file": "_8.00_ 2.00_ 8.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.2 2",
+        "file": "_8.00_ 2.00_ 8.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.5 0",
+        "file": "_8.00_ 2.00_ 8.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.5 2",
+        "file": "_8.00_ 2.00_ 8.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.8 2",
+        "file": "_8.00_ 2.00_ 8.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.8 0.5 0",
+        "file": "_8.00_ 2.00_ 8.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.8 0.5 1",
+        "file": "_8.00_ 2.00_ 8.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.8 0.5 2",
+        "file": "_8.00_ 2.00_ 8.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.8 0.8 0",
+        "file": "_8.00_ 2.00_ 8.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 1,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.8 0.8 1",
+        "file": "_8.00_ 2.00_ 8.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 2,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 8.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.8 0.8 2",
+        "file": "_8.00_ 2.00_ 8.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 8.0,
+          "Seed": 3,
+          "Storeys": 2,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 8.0
+        }
+      }
+    ],
+    "Buildings/Saltmere/Farm/Stolp Farmhouse": [
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.5 0.2 0",
+        "file": "_20.00_ 1.00_ 20.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.5 0.2 1",
+        "file": "_20.00_ 1.00_ 20.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.5 0.2 2",
+        "file": "_20.00_ 1.00_ 20.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.5 0.5 1",
+        "file": "_20.00_ 1.00_ 20.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.5 0.5 2",
+        "file": "_20.00_ 1.00_ 20.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.5 0.8 1",
+        "file": "_20.00_ 1.00_ 20.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.8 0.5 0",
+        "file": "_20.00_ 1.00_ 20.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.8 0.5 1",
+        "file": "_20.00_ 1.00_ 20.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.8 0.5 2",
+        "file": "_20.00_ 1.00_ 20.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.8 0.8 0",
+        "file": "_20.00_ 1.00_ 20.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.8 0.8 1",
+        "file": "_20.00_ 1.00_ 20.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      },
+      {
+        "key": "World/Saltmere/Farm/Stolp Farmhouse (20.00, 1.00, 20.00) 0.8 0.8 2",
+        "file": "_20.00_ 1.00_ 20.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 20.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 20.0
+        }
+      }
+    ],
+    "Buildings/Thwaite/Farm/Bale Tani": [
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.5 0.2 1",
+        "file": "_13.00_ 1.00_ 11.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.5 0.5 1",
+        "file": "_13.00_ 1.00_ 11.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.2 2",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.5 0",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.5 1",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.5 2",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.8 0",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.8 1",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 13.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Bale Tani (13.00, 1.00, 11.00) 0.8 0.8 2",
+        "file": "_13.00_ 1.00_ 11.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 13.0
+        }
+      }
+    ],
+    "Buildings/Thwaite/Farm/Lumbung": [
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.5 0.2 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.5 0.5 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.2 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.5 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.5 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.5 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.8 0",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.8 1",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "World/Thwaite/Farm/Lumbung (7.00, 1.00, 6.00) 0.8 0.8 2",
+        "file": "_7.00_ 1.00_ 6.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 6.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 7.0
+        }
+      }
+    ],
+    "Buildings/Wintermarch/Farm/Burstabaer": [
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.2 0.5 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.2 0.5 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.5,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.2 0.8 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.2 0.8 1",
+        "file": "_18.00_ 1.00_ 11.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.2 0.8 2",
+        "file": "_18.00_ 1.00_ 11.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.2 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.2 1",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.2 2",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.5 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.5 1",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.5 2",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.8 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.8 1",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.5 0.8 2",
+        "file": "_18.00_ 1.00_ 11.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.8 0.2 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.8 0.2 1",
+        "file": "_18.00_ 1.00_ 11.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.8 0.2 2",
+        "file": "_18.00_ 1.00_ 11.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.8 0.5 0",
+        "file": "_18.00_ 1.00_ 11.00_ 0.8 0.5 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 18.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Burstabaer (18.00, 1.00, 11.00) 0.8 0.8 2",
+        "file": "_18.00_ 1.00_ 11.00_ 0.8 0.8 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 18.0
+        }
+      }
+    ],
+    "Buildings/Wintermarch/Farm/Njalla": [
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.2 0.5 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.2 0.5 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.5,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.2 0.8 0",
+        "file": "_5.00_ 1.00_ 5.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.2 0.8 1",
+        "file": "_5.00_ 1.00_ 5.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.2 0.8 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.2 0",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.2 1",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.2 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.5 0",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.5 1",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.5 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.8 0",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.8 1",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.5 0.8 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.8 0.2 0",
+        "file": "_5.00_ 1.00_ 5.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.8 0.2 1",
+        "file": "_5.00_ 1.00_ 5.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.8 0.2 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.8 0.5 2",
+        "file": "_5.00_ 1.00_ 5.00_ 0.8 0.5 2",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 5.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Njalla (5.00, 1.00, 5.00) 0.8 0.8 1",
+        "file": "_5.00_ 1.00_ 5.00_ 0.8 0.8 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 5.0
+        }
+      }
+    ],
+    "Buildings/Wintermarch/Farm/Turf Byre": [
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.2 0.5 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.2 0.5 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.5,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.2 0.8 0",
+        "file": "_11.00_ 1.00_ 11.00_ 0.2 0.8 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.2 0.8 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.2 0.8 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.2 0.8 2",
+        "file": "_11.00_ 1.00_ 11.00_ 0.2 0.8 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.2,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.2 0",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.2 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.2 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.2 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.2 2",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.2 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.2,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.5 0",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.5 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.5 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.5 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.5 2",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.5 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.5,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.8 0",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.8 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.8 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.8 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.5 0.8 2",
+        "file": "_11.00_ 1.00_ 11.00_ 0.5 0.8 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.5,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.8 0.2 0",
+        "file": "_11.00_ 1.00_ 11.00_ 0.8 0.2 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.8 0.2 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.8 0.2 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.8 0.2 2",
+        "file": "_11.00_ 1.00_ 11.00_ 0.8 0.2 2",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 3,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.2,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.8 0.5 1",
+        "file": "_11.00_ 1.00_ 11.00_ 0.8 0.5 1",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 2,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.5,
+          "Width": 11.0
+        }
+      },
+      {
+        "key": "World/Wintermarch/Farm/Turf Byre (11.00, 1.00, 11.00) 0.8 0.8 0",
+        "file": "_11.00_ 1.00_ 11.00_ 0.8 0.8 0",
+        "inputs": {
+          "Depth": 11.0,
+          "Seed": 1,
+          "Storeys": 1,
+          "Warmth": 0.8,
+          "Wetness": 0.8,
+          "Width": 11.0
+        }
+      }
+    ]
+  }
+}

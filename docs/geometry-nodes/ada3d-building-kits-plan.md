@@ -44,10 +44,31 @@ model beside its graph on the bench, about a second each.
   (`Ada3DBaked.Swap`, `SwapOnPlot`). Wiring the rest is one call where each kind's output is made in `LayoutEdges`
   and wherever else a graph is built; not done, and not checkable without playing the game.
 
-**Open, and Majeric's:** graphs the game gives inputs to as it runs (a wall swept along a lane's curve, a farm
-building at its plot's size and seed, a tree by its seed) cannot be one baked mesh. They need either a bake for each
-variant the world uses or Ada3D's engine running in the game, which the decision "bake in the editor" ruled out when
-only kit parts were in view.
+**Models the game gives values to: "Bake each variant"** (Majeric, 2026-11-17). A farm building at its plot's size
+and climate, a tree by its seed, a crop in its colour: each set of values the world uses is baked as a model of its
+own. It is a small list. Counted from Humble Abode's plans, completed as the game completes them when a cell loads
+(`Ada3DVariants`, Tools > Ada3D > Count the world's variants, about 4 minutes in edit mode): **408 variants of 60
+graphs stand for 3.84 million placed features**, the most of any graph being the Field Barn's 23. Besides those,
+4,211 buildings are composed of kit parts, which are fixed meshes.
+
+- The list, with the values each variant is built with, is `Assets/Ada3D/Models/variants.json`. Count again after
+  the world's plan changes: a variant not in the list is drawn from its graph, as before.
+- `Ada3DBake` bakes each listed variant of a document beside its plain bake, in a folder named as the graph is, and
+  compares it with the original graph built with the same values. Tried on what converts today: 20 variants baked;
+  Farm Block's three, at 7 x 3.2 x 5 m, are the same as the original's in size, triangles and colours.
+- `Ada3DBaked.SwapVariant`, called where `LayoutEdges` makes a feature's kind, draws the variant's bake, else the
+  graph's plain bake, else the graph. Compiles; **not seen in the game**, which this work may not play.
+- By the graphs' own inputs (`python tools/ada3d-inputs.py`, no editor): of the 229 placed graphs found, 95 take no
+  inputs, 110 take numbers or colours, and 33 are handed geometry.
+
+**Still open, and Majeric's: the 15 graphs handed a curve as the game builds a place** (walls, hedges, ways, track,
+bridges swept along a lane's or a line's own curve). Every stretch is its own shape, so there is no list of variants
+to bake: baking them would be baking the world's every border. They need either Ada3D's engine in the game for those
+alone, or to stay on Heliopause's nodes in the game while their graphs are kept in Ada3D. Not needed until their
+nodes are ported. The 12 handed a plot (Region, Paths) are the heroes: fitted to the plot by `SwapOnPlot`.
+
+**Not counted yet:** Fair Weather's plan; the ruins' graphs under `Assets/Resources/HumbleAbode/Ruins`, which lie
+outside `Assets/GeometryNodes` and so outside the converter's run and the 238.
 
 ## Majeric's decisions (2026-11-17)
 

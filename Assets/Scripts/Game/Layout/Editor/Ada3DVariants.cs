@@ -1,0 +1,178 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using UnityEditor;
+using UnityEngine;
+
+namespace Layout
+{
+	/// How many variants of each model the world places (Majeric, 2026-11-17: "Bake each variant", of the models the game
+	/// gives values to as it builds a place): read from the baked cell plans without building anything, as MeetingsReport
+	/// reads them. Every feature of every cell is given the key the tiles file its kind under (LayoutEdges.FeatureKey: the
+	/// graph, and the size, seed, warmth and wetness that make it a different mesh), and the distinct keys of each graph
+	/// are counted. A tree's and a signpost's variant comes from its place's name, one of three, so those count as three.
+	/// The plan is completed as the game completes it when a cell loads (its farms, hero, town, ancient site and wild planting).
+	/// What a cell's features don't hold is not counted: the borders, ways and rails swept along curves, the town and
+	/// village kits' parts (fixed meshes), the tiles. Runs as a job, some cells a frame; writes Temp/ada3d-variants.txt
+	/// and Temp/ada3d-variants-progress.txt ("done" when finished). Plan: docs/geometry-nodes/ada3d-building-kits-plan.md
+	public static class Ada3DVariants
+	{
+		public const string Output = "Temp/ada3d-variants.txt";
+
+		/// The variants and the values each is built with, for the bake (Ada3DBake) to make each one: by graph (its path
+		/// under Assets/GeometryNodes without ".asset"), a list of { key, file, inputs }. An input is a number, true or
+		/// false, a colour as [r, g, b, a], or "geometry" for a curve or a plot the game hands in, which a bake cannot take
+		public const string ListPath = "Assets/Ada3D/Models/variants.json";
+		private static Dictionary<string, Dictionary<string, object>> inputsOf;
+		private const string Progress = "Temp/ada3d-variants-progress.txt";
+		private const int CellsAFrame = 40;
+
+		private static CellPack.Reader reader;
+		private static int next;
+		private static string world;
+		private static Dictionary<string, HashSet<string>> keys;
+		private static Dictionary<string, int> placed;
+		private static int composed;
+
+		[MenuItem("Tools/Ada3D/Count the world's variants")]
+		private static void Menu() => Debug.Log(Start(EditorPrefs.GetString("Layout.Body", "Humble Abode")));
+
+		public static string Start(string body)
+		{
+			Stop();
+			world = body;
+			reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body));
+			next = 0;
+			keys = new Dictionary<string, HashSet<string>>();
+			placed = new Dictionary<string, int>();
+			composed = 0;
+			inputsOf = new Dictionary<string, Dictionary<string, object>>();
+			File.WriteAllText(Progress, $"0/{reader.Count}");
+			EditorApplication.update += Step;
+			return $"counting {reader.Count} cells of {body}";
+		}
+
+		private static void WriteList()
+		{
+			JsonObject graphs = new JsonObject();
+			foreach (KeyValuePair<string, HashSet<string>> graph in keys.OrderBy(k => k.Key, System.StringComparer.Ordinal))
+			{
+				string path = Ada3DBaked.PathFor(graph.Key);
+				if (path == null)
+				{
+					// (a graph kept outside Assets/GeometryNodes, the ruins': listed under its own path)
+					path = graph.Key;
+				}
+
+				const string root = "Assets/Ada3D/Baked/";
+				string name = path.StartsWith(root) ? path.Substring(root.Length, path.Length - root.Length - ".asset".Length) : path;
+				// (one graph may be named two ways, by an old folder and by its whole path: its variants are one list)
+				JsonArray variants = graphs[name] as JsonArray ?? new JsonArray();
+				foreach (string key in graph.Value.OrderBy(k => k, System.StringComparer.Ordinal))
+				{
+					JsonObject values = new JsonObject();
+					foreach (KeyValuePair<string, object> input in inputsOf[key].OrderBy(i => i.Key, System.StringComparer.Ordinal))
+					{
+						values[input.Key] = input.Value switch
+						{
+							int i => i,
+							// (always with a decimal point, so the bake reads 5 m as a float and a seed of 5 as a whole number)
+							float f => JsonNode.Parse(f.ToString("0.0######", System.Globalization.CultureInfo.InvariantCulture)),
+							bool b => b,
+							Color c => new JsonArray(c.r, c.g, c.b, c.a),
+							_ => "geometry"
+						};
+					}
+
+					variants.Add(new JsonObject { ["key"] = key, ["file"] = Ada3DBaked.VariantFile(graph.Key, key), ["inputs"] = values });
+				}
+
+				graphs[name] = variants;
+			}
+
+			JsonObject list = new JsonObject { ["world"] = world, ["graphs"] = graphs };
+			Directory.CreateDirectory(Path.GetDirectoryName(ListPath)!);
+			File.WriteAllText(ListPath, list.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+		}
+
+		private static void Stop()
+		{
+			EditorApplication.update -= Step;
+			reader?.Dispose();
+			reader = null;
+		}
+
+		private static void Step()
+		{
+			if (reader == null || EditorApplication.isPlayingOrWillChangePlaymode)
+			{
+				Stop();
+				File.WriteAllText(Progress, "stopped");
+				return;
+			}
+
+			for (int n = 0; n < CellsAFrame && next < reader.Count; n++, next++)
+			{
+				// The cell's plan as the game completes it when the cell loads (LayoutEdges.Prepare): its farms, hero, town,
+				// ancient site and wild planting are planned then, not kept in the baked plan
+				CellPlan plan = reader.Read(next);
+				EnergyGardens.Gather(plan);
+				FarmPlanner.Gather(plan, reader);
+				Heroes.Gather(plan);
+				TownPlanner.Gather(plan);
+				AncientSites.Gather(plan);
+				WildPlanting.Gather(plan, reader);
+				foreach (CellFeature feature in plan.features)
+				{
+					// (a village's, town's or city's building is composed of the kits' parts, which are fixed meshes)
+					if (feature.kind == CellFeatureKind.VillageBuilding)
+					{
+						composed++;
+						continue;
+					}
+
+					string key = LayoutEdges.FeatureKey(feature, "", out string graph, out int variant);
+					bool three = feature.kind == CellFeatureKind.Tree || feature.kind == CellFeatureKind.Signpost;
+					if (!keys.TryGetValue(graph, out HashSet<string> seen))
+					{
+						keys[graph] = seen = new HashSet<string>();
+						placed[graph] = 0;
+					}
+
+					for (int v = three ? 0 : variant; v <= (three ? 2 : variant); v++)
+					{
+						string one = three ? graph + v : key;
+						if (seen.Add(one))
+						{
+							inputsOf[one] = LayoutEdges.FeatureInputs(feature, v);
+						}
+					}
+
+					placed[graph]++;
+				}
+			}
+
+			File.WriteAllText(Progress, $"{next}/{reader.Count}");
+			if (next < reader.Count)
+			{
+				return;
+			}
+
+			StringBuilder report = new StringBuilder();
+			int variants = keys.Values.Sum(k => k.Count), places = placed.Values.Sum();
+			report.AppendLine($"{world}: {reader.Count} cells, {places} features placed from {keys.Count} graphs, {variants} variants to bake; and {composed} buildings composed of kit parts");
+			foreach (KeyValuePair<string, HashSet<string>> graph in keys.OrderByDescending(k => k.Value.Count))
+			{
+				report.AppendLine($"{graph.Value.Count,6} variants  {placed[graph.Key],7} placed  {graph.Key}");
+			}
+
+			File.WriteAllText(Output, report.ToString());
+			WriteList();
+			Stop();
+			File.WriteAllText(Progress, "done");
+		}
+	}
+}

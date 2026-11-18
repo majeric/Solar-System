@@ -1889,11 +1889,10 @@ namespace Layout
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
 					GeometryOutput featureOutput = made ? GeometryOutput.From(job.Result) : null;
-					if (feature.kind == CellFeatureKind.Hero)
-					{
-						// (a hero modelled in Ada3D and baked is drawn in place of its graph's near model, fitted to its plot: Ada3DBaked)
-						Ada3DBaked.SwapOnPlot(featureOutput, graphName, feature.size.x, feature.size.z);
-					}
+					// (a model converted to Ada3D and baked is drawn in place of its graph's near model: the bake of this very
+					// variant where there is one, a hero's fitted to its plot: Ada3DBaked)
+					bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
+					Ada3DBaked.SwapVariant(featureOutput, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
 					featureKits[key] = made ? tiles.AddKit(key, featureOutput, feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
 						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials : feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
 						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss,
@@ -2433,7 +2432,7 @@ namespace Layout
 		}
 
 		/// A feature's template's name, with its graph and the variant (one of three, by its label)
-		private static string FeatureKey(CellFeature feature, string label, out string graphName, out int variant)
+		public static string FeatureKey(CellFeature feature, string label, out string graphName, out int variant)
 		{
 			variant = feature.kind == CellFeatureKind.Tree || feature.kind == CellFeatureKind.Signpost ? Mathf.Abs(label.GetHashCode()) % 3 : 0;
 			graphName = feature.kind switch
@@ -2514,7 +2513,7 @@ namespace Layout
 		private static bool Moves(CellFeatureKind kind) => kind == CellFeatureKind.SolarHead || kind == CellFeatureKind.SolarPetal || kind == CellFeatureKind.SolarTruss;
 
 		/// A feature graph's inputs: a ground array is a roof array's graph over a wider patch
-		private static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)
+		public static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)
 		{
 			if (feature.kind == CellFeatureKind.AncientSite)
 			{

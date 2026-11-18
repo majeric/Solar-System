@@ -43,6 +43,36 @@ public static class Ada3DBaked
 	/// <summary>Which they were, in the order first drawn: a kit part's graph, or a plot building's with how it was fitted.</summary>
 	public static readonly List<string> Names = new List<string>();
 
+	/// <summary>
+	///     Where the baked model of one variant of a graph is kept (Majeric, 2026-11-17: "Bake each variant"): a folder
+	///     named as the graph is, and in it a file named from what makes the variant a different mesh, which is the
+	///     tiles' key for its kind without the graph's name (a size, a seed, a climate). The bake and the game both name
+	///     it here, so they agree.
+	/// </summary>
+	public static string VariantPathFor(string graphName, string key)
+	{
+		string whole = PathFor(graphName);
+		return whole == null ? null : $"{whole.Substring(0, whole.Length - ".asset".Length)}/{VariantFile(graphName, key)}.asset";
+	}
+
+	/// <summary>A variant's file name: its key without the graph's name, with anything a file name can't hold made an underscore.</summary>
+	public static string VariantFile(string graphName, string key)
+	{
+		string rest = key.StartsWith(graphName) ? key.Substring(graphName.Length).Trim() : key;
+		if (rest.Length == 0)
+		{
+			return "default";
+		}
+
+		System.Text.StringBuilder name = new System.Text.StringBuilder(rest.Length);
+		foreach (char c in rest)
+		{
+			name.Append(char.IsLetterOrDigit(c) || c == ' ' || c == '.' || c == '-' ? c : '_');
+		}
+
+		return name.ToString();
+	}
+
 	/// <summary>Where a graph's baked model is kept: the graph's own path under Assets/GeometryNodes, under the baked folder.</summary>
 	public static string PathFor(string graphName)
 	{
@@ -63,7 +93,24 @@ public static class Ada3DBaked
 			return false;
 		}
 
-		return Replace(output, Meshes(graphName, 0, 0), graphName);
+		return Replace(output, Meshes(PathFor(graphName), graphName, 0, 0), graphName);
+	}
+
+	/// <summary>
+	///     The same for one variant of a graph the game gives values to (a farm building at a size and a climate, a tree
+	///     by its seed): the variant's own baked model where it has one, else the graph's plain one, else nothing. key is
+	///     the tiles' key for the kind. A plot's width over zero centres and fits the model on it, as SwapOnPlot does.
+	/// </summary>
+	public static bool SwapVariant(GeometryOutput output, string graphName, string key, float plotWidth = 0, float plotDepth = 0)
+	{
+		if (!Use || output == null)
+		{
+			return false;
+		}
+
+		string plot = plotWidth > 0 ? $" on a plot {plotWidth:0.#} x {plotDepth:0.#}" : "";
+		return Replace(output, Meshes(VariantPathFor(graphName, key), key, plotWidth, plotDepth), $"{key}{plot}")
+			|| Replace(output, Meshes(PathFor(graphName), graphName, plotWidth, plotDepth), $"{graphName}{plot} (no bake of {VariantFile(graphName, key)})");
 	}
 
 	/// <summary>
@@ -80,7 +127,7 @@ public static class Ada3DBaked
 			return false;
 		}
 
-		return Replace(output, Meshes(graphName, plotWidth, plotDepth), $"{graphName} on a plot {plotWidth:0.#} x {plotDepth:0.#}");
+		return Replace(output, Meshes(PathFor(graphName), graphName, plotWidth, plotDepth), $"{graphName} on a plot {plotWidth:0.#} x {plotDepth:0.#}");
 	}
 
 	private static bool Replace(GeometryOutput output, List<(Mesh Mesh, int Slot)> baked, string name)
@@ -132,9 +179,8 @@ public static class Ada3DBaked
 	///     A graph's baked model as a mesh for each material slot it uses, or null when it has none. With a plot (a width
 	///     over zero), centred on it and fitted to it.
 	/// </summary>
-	private static List<(Mesh Mesh, int Slot)> Meshes(string graphName, float plotWidth, float plotDepth)
+	private static List<(Mesh Mesh, int Slot)> Meshes(string path, string graphName, float plotWidth, float plotDepth)
 	{
-		string path = PathFor(graphName);
 		Mesh whole = path == null ? null : GameAssets.Load<Mesh>(path);
 		if (whole == null || whole.vertexCount == 0)
 		{
@@ -150,7 +196,7 @@ public static class Ada3DBaked
 			fit = Mathf.Clamp(Mathf.Min((plotWidth - 2 * PlotRoom) / bounds.size.x, (plotDepth - 2 * PlotRoom) / bounds.size.z), LeastFit, 1);
 		}
 
-		string key = plotWidth > 0 ? $"{graphName} fitted {fit:F3}" : graphName;
+		string key = plotWidth > 0 ? $"{path} fitted {fit:F3}" : path;
 		if (Found.TryGetValue(key, out List<(Mesh, int)> known))
 		{
 			return known;

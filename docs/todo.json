@@ -3701,7 +3701,14 @@
           "priority": "high",
           "requestedBy": "Majeric",
           "date": "2026-11-17",
-          "body": "Majeric (2026-11-17): \"The task I presented you with is to convert all the models that are used in the game to Ada3D. If that means adding nodes to Ada3D... great... but I want it done to completion.\" Scope: the 238 graphs the game places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in Ada3D's folder) so the converter moves every graph by machine; no more hand rewrites. Measure: python tools/ada3d-parity.py --run, 238 of 238 clean and run (28 on 2026-11-17). Then meshes compared with Heliopause's own, every model filed and baked, and the game drawing the baked ones, which needs the editor (withdrawn by Majeric 2026-11-17 until he says). Open, Majeric's: models the game gives inputs to as it runs cannot be one baked mesh. Plan: docs/geometry-nodes/ada3d-building-kits-plan.md, 'The task, as Majeric restated it'."
+          "updated": "2026-11-17",
+          "body": "Majeric (2026-11-17): \"The task I presented you with is to convert all the models that are used in the game to Ada3D. If that means adding nodes to Ada3D... great... but I want it done to completion.\" Scope: the 238 graphs the game places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in Ada3D's folder) so the converter moves every graph by machine; no more hand rewrites. Measure: python tools/ada3d-parity.py --run, 238 of 238 clean and run (28 on 2026-11-17). Then meshes compared with Heliopause's own, every model filed and baked, and the game drawing the baked ones, which needs the editor (withdrawn by Majeric 2026-11-17 until he says). Open, Majeric's: models the game gives inputs to as it runs cannot be one baked mesh. Plan: docs/geometry-nodes/ada3d-building-kits-plan.md, 'The task, as Majeric restated it'.",
+          "notes": [
+            {
+              "date": "2026-11-17",
+              "text": "2026-11-17: Majeric: \"Bake each variant\". Counted from Humble Abode's plans: 408 variants of 60 graphs stand for 3.84 million placed features (Assets/Ada3D/Models/variants.json). The bake makes each listed variant and compares it with the original at the same values; the game looks a variant's bake up by its key (Ada3DBaked.SwapVariant; compiles, not seen in play). 24 of 238 placed graphs are converted by machine and baked identical; the rest wait on Ada3D's 72 node kinds. Still Majeric's: the 15 graphs handed a curve by the game have no list of variants."
+            }
+          ]
         }
       ]
     },

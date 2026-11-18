@@ -122,6 +122,7 @@ public static class Ada3DBake
 	{
 		Directory.CreateDirectory(JobFolder);
 		waiting = new Queue<string>();
+		variantList = null;
 		string folder = string.IsNullOrEmpty(under) ? ModelsFolder : $"{ModelsFolder}/{under}";
 		if (Directory.Exists(folder))
 		{
@@ -206,7 +207,24 @@ public static class Ada3DBake
 			string original = OriginalOf(name, place);
 			if (original != null)
 			{
-				report.Append($"\n    {Compare(baked, original)}");
+				report.Append($"\n    {Compare(baked, original, null)}");
+			}
+
+			// Each variant the world places of it (Ada3DVariants' list), with the values the game builds it with
+			foreach ((string file, List<(string, object)> values, bool geometry) in VariantsOf($"{place.TrimStart('/')}/{name}".TrimStart('/')))
+			{
+				Baked variant = Run(asset, values);
+				if (variant.Triangles == 0)
+				{
+					report.Append($"\n    variant {file}: not baked, {variant.Problem ?? "the graph made no mesh"}");
+					continue;
+				}
+
+				Directory.CreateDirectory($"{BakedFolder}{place}/{name}");
+				Save(variant.ToMesh($"{name} {file}"), $"{BakedFolder}{place}/{name}/{file}.asset");
+				// (a variant given a plot or a curve is not compared: the original would be built on another)
+				string compared = original == null || geometry ? "" : "; " + Compare(variant, original, values);
+				report.Append($"\n    variant {file}: {variant.Triangles} triangles, open edges: {variant.OpenEdges}{compared}");
 			}
 		}
 
@@ -217,6 +235,19 @@ public static class Ada3DBake
 	/// A graph asset (.ada3dgraph text) run once with its own values, or with the inputs given
 	public static Baked Run(string graphAsset, params (string name, float value)[] inputs)
 	{
+		List<(string, object)> values = new List<(string, object)>();
+		foreach ((string name, float value) in inputs)
+		{
+			values.Add((name, value));
+		}
+
+		return Run(graphAsset, values);
+	}
+
+	/// The same with inputs of any kind the engine takes from outside: a float, an int, a bool or a Color. One the graph
+	/// hasn't got is passed over, as the game's own graphs pass over an input they don't declare
+	public static Baked Run(string graphAsset, List<(string name, object value)> inputs)
+	{
 		Baked baked = new Baked();
 		List<MeshPrimitive> runs;
 		GraphAsset asset;
@@ -225,9 +256,23 @@ public static class Ada3DBake
 			asset = GraphAsset.Read(graphAsset);
 			GraphRunner runner = asset.Runner();
 			runner.HostFrame = GraphFrame.Unity;
-			foreach ((string name, float value) in inputs)
+			foreach ((string name, object value) in inputs)
 			{
-				runner.Set(name, value);
+				switch (value)
+				{
+					case float f:
+						runner.Set(name, f);
+						break;
+					case int i:
+						runner.Set(name, i);
+						break;
+					case bool b:
+						runner.Set(name, b);
+						break;
+					case Color c:
+						runner.Set(name, new System.Numerics.Vector4(c.r, c.g, c.b, c.a));
+						break;
+				}
 			}
 
 			GraphHost host = asset.Host();
@@ -454,10 +499,70 @@ public static class Ada3DBake
 	}
 
 	/// The baked mesh's size and triangles beside the original graph's nearest level, built with its own values
-	private static string Compare(Baked baked, string originalPath)
+	private static JsonNode variantList;
+
+	/// The variants listed for a graph (its path under Assets/GeometryNodes without ".asset"): each one's file name, its
+	/// values, and whether it is also given geometry, which a bake cannot take
+	private static List<(string File, List<(string, object)> Values, bool Geometry)> VariantsOf(string graph)
+	{
+		List<(string, List<(string, object)>, bool)> found = new List<(string, List<(string, object)>, bool)>();
+		const string list = "Assets/Ada3D/Models/variants.json";
+		if (variantList == null && File.Exists(list))
+		{
+			variantList = JsonNode.Parse(File.ReadAllText(list));
+		}
+
+		if (variantList?["graphs"]?[graph] is not JsonArray variants)
+		{
+			return found;
+		}
+
+		foreach (JsonNode variant in variants)
+		{
+			List<(string, object)> values = new List<(string, object)>();
+			bool geometry = false;
+			foreach (KeyValuePair<string, JsonNode> input in variant["inputs"].AsObject())
+			{
+				switch (input.Value)
+				{
+					case JsonArray c:
+						values.Add((input.Key, new Color((float)c[0], (float)c[1], (float)c[2], (float)c[3])));
+						break;
+					case JsonValue v when v.TryGetValue(out bool b):
+						values.Add((input.Key, b));
+						break;
+					case JsonValue v when v.TryGetValue(out string _):
+						geometry = true;
+						break;
+					case JsonValue v when v.TryGetValue(out int i) && !v.ToJsonString().Contains("."):
+						values.Add((input.Key, i));
+						break;
+					case JsonValue v:
+						values.Add((input.Key, (float)v.GetValue<double>()));
+						break;
+				}
+			}
+
+			found.Add(((string)variant["file"], values, geometry));
+		}
+
+		return found;
+	}
+
+	private static string Compare(Baked baked, string originalPath, List<(string, object)> inputs)
 	{
 		global::GeometryNodes.GeometryGraph graph = AssetDatabase.LoadAssetAtPath<global::GeometryNodes.GeometryGraph>(originalPath);
-		global::GeometryNodes.GraphResult result = graph.Evaluate();
+		Dictionary<string, object> given = null;
+		if (inputs != null)
+		{
+			given = new Dictionary<string, object>();
+			foreach ((string name, object value) in inputs)
+			{
+				given[name] = value;
+			}
+		}
+
+		global::GeometryNodes.GraphResult result = graph.Evaluate(given);
 		if (!result.Ok)
 		{
 			return $"original {originalPath}: failed, {string.Join("; ", result.Errors)}";

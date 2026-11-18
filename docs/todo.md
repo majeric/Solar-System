@@ -2403,7 +2403,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   tools/ada3d-parity.py --run, 238 of 238 clean and run (28 on 2026-11-17). Then meshes compared with Heliopause's
   own, every model filed and baked, and the game drawing the baked ones, which needs the editor (withdrawn by Majeric
   2026-11-17 until he says). Open, Majeric's: models the game gives inputs to as it runs cannot be one baked mesh.
-  Plan: docs/geometry-nodes/ada3d-building-kits-plan.md, 'The task, as Majeric restated it'.
+  Plan: docs/geometry-nodes/ada3d-building-kits-plan.md, 'The task, as Majeric restated it'. 2026-11-17: Majeric:
+  "Bake each variant". Counted from Humble Abode's plans: 408 variants of 60 graphs stand for 3.84 million placed
+  features (Assets/Ada3D/Models/variants.json). The bake makes each listed variant and compares it with the original
+  at the same values; the game looks a variant's bake up by its key (Ada3DBaked.SwapVariant; compiles, not seen in
+  play). 24 of 238 placed graphs are converted by machine and baked identical; the rest wait on Ada3D's 72 node kinds.
+  Still Majeric's: the 15 graphs handed a curve by the game have no list of variants.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
