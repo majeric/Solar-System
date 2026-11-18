@@ -1,0 +1,480 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T15:32:40.2872275Z",
+    "modifiedUtc": "2026-10-02T15:32:40.2872275Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "60925329c0284a6ea53e482862b6a854",
+        "name": "Water Barrel",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "82996f798f0f472db268294f7981339e",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "e75a7ab859eb416c9592279d5a7dcb0a",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 17,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 77
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1340,
+                    "y": 77
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 143,
+                    "values": {
+                      "Depth": 0.9,
+                      "Radius": 0.32,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 44,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.45,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 43,
+                    "values": {
+                      "Color": {
+                        "X": 0.36,
+                        "Y": 0.5,
+                        "Z": 0.56,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 297,
+                    "values": {
+                      "Depth": 0.06,
+                      "Radius": 0.335,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 200,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.2,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 199,
+                    "values": {
+                      "Color": {
+                        "X": 0.26,
+                        "Y": 0.36,
+                        "Z": 0.4,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 451,
+                    "values": {
+                      "Depth": 0.06,
+                      "Radius": 0.335,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 356,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.7,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 355,
+                    "values": {
+                      "Color": {
+                        "X": 0.26,
+                        "Y": 0.36,
+                        "Z": 0.4,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 605,
+                    "values": {
+                      "Depth": 0.04,
+                      "Radius": 0.3,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 512,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.92,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 511,
+                    "values": {
+                      "Color": {
+                        "X": 0.26,
+                        "Y": 0.36,
+                        "Z": 0.4,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1050,
+                    "y": 0
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "60925329c0284a6ea53e482862b6a854",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "82996f798f0f472db268294f7981339e": {
+      "id": "82996f798f0f472db268294f7981339e",
+      "name": "Water Barrel Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

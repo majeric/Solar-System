@@ -15,7 +15,7 @@ using Mesh = UnityEngine.Mesh;
 /// here in the editor, so the engine never runs in the game. The mesh comes out in Heliopause's look: every face flat
 /// on its own vertices, each vertex coloured with what the graph painted (Set Color) or, unpainted, its material's
 /// colour, one submesh for each material slot in use. Documents live in Assets/Ada3D/Models and their meshes in
-/// Assets/Ada3D/Baked, one for each object carrying a graph, named as the object is. The report says what a part's
+/// Assets/Ada3D/Baked under the same folders, one for each object carrying a graph, named as the object is. The report says what a part's
 /// contract needs checked: size, triangles, slots, colours and open edges, beside the Heliopause graph of the same
 /// name when there is one. Plan: docs/geometry-nodes/ada3d-building-kits-plan.md. Tools > Ada3D.
 public static class Ada3DBake
@@ -102,7 +102,11 @@ public static class Ada3DBake
 			return report.Append(": no object in it carries exactly one Geometry Nodes modifier").ToString();
 		}
 
-		Directory.CreateDirectory(BakedFolder);
+		// A document keeps its place: Models/Props/Village/X.ada3d bakes to Baked/Props/Village, beside the graph
+		// it copies at Assets/GeometryNodes/Props/Village, as Ada3D's converter lays its documents out
+		string folder = Path.GetDirectoryName(documentPath)?.Replace('\\', '/') ?? "";
+		string place = folder.StartsWith(ModelsFolder + "/") ? folder.Substring(ModelsFolder.Length) : "";
+		Directory.CreateDirectory(BakedFolder + place);
 		foreach (string name in objects)
 		{
 			string asset = Ada3DDocumentGraph.ToGraphAsset(json, name, out string problem);
@@ -119,7 +123,7 @@ public static class Ada3DBake
 				continue;
 			}
 
-			string path = $"{BakedFolder}/{name}.asset";
+			string path = $"{BakedFolder}{place}/{name}.asset";
 			Save(baked.ToMesh(name), path);
 			report.Append($"\n  {name} -> {path}\n    {Describe(baked)}");
 			if (baked.Problem != null)
@@ -127,7 +131,7 @@ public static class Ada3DBake
 				report.Append($"\n    the graph reported: {baked.Problem}");
 			}
 
-			string original = OriginalOf(name);
+			string original = OriginalOf(name, place);
 			if (original != null)
 			{
 				report.Append($"\n    {Compare(baked, original)}");
@@ -335,9 +339,16 @@ public static class Ada3DBake
 			+ $"{baked.DistinctColours} colours, slots: {string.Join(", ", slots)}, open edges: {baked.OpenEdges}";
 	}
 
-	/// The Heliopause graph asset of the same name, if exactly one is saved under Assets/GeometryNodes
-	private static string OriginalOf(string name)
+	/// The Heliopause graph asset of the same name in the same place under Assets/GeometryNodes; failing that, the
+	/// only one of that name anywhere under it
+	private static string OriginalOf(string name, string place)
 	{
+		string beside = $"{GraphsFolder}{place}/{name}.asset";
+		if (File.Exists(beside))
+		{
+			return beside;
+		}
+
 		string found = null;
 		foreach (string guid in AssetDatabase.FindAssets($"\"{name}\" t:GeometryGraph", new[] { GraphsFolder }))
 		{
