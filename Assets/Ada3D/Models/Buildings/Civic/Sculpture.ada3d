@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "ba2e4fe203f74e319b74143ca2d1e0b7",
+        "id": "5c79c3d083b3448e80335d3d15d5cf15",
         "name": "Sculpture",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "fd8195379e6e4edfa6f8d7f99b372a5d",
+        "meshId": "7a3fca6cc33a4634a6634fb484d504ea",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "5d422ea4321a456a97dd375d451cad18",
+            "id": "c500bce92d5a430197692f0c6e93c95a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1459,7 +1459,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "ba2e4fe203f74e319b74143ca2d1e0b7",
+    "activeNodeId": "5c79c3d083b3448e80335d3d15d5cf15",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1477,8 +1477,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "fd8195379e6e4edfa6f8d7f99b372a5d": {
-      "id": "fd8195379e6e4edfa6f8d7f99b372a5d",
+    "7a3fca6cc33a4634a6634fb484d504ea": {
+      "id": "7a3fca6cc33a4634a6634fb484d504ea",
       "name": "Sculpture Input",
       "topology": {
         "vertexIds": [],

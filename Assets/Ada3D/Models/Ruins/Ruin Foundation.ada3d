@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "fc95730e6ebb45baaf824a155176e80e",
+        "id": "eba7d30134e5479a834923c22e9982d3",
         "name": "Ruin Foundation",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8c302c209bb44d19846af6e77edd45ac",
+        "meshId": "49e39b2a822e42088c0bacbae1506e8b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a650e644900e439bacb652c22412cb82",
+            "id": "12e939590eb24e1592b3210f986f3a83",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2651,7 +2651,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "fc95730e6ebb45baaf824a155176e80e",
+    "activeNodeId": "eba7d30134e5479a834923c22e9982d3",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2669,8 +2669,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8c302c209bb44d19846af6e77edd45ac": {
-      "id": "8c302c209bb44d19846af6e77edd45ac",
+    "49e39b2a822e42088c0bacbae1506e8b": {
+      "id": "49e39b2a822e42088c0bacbae1506e8b",
       "name": "Ruin Foundation Input",
       "topology": {
         "vertexIds": [],

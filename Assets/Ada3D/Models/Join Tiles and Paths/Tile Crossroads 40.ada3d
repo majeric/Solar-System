@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "099183235c544b4baf983a5f65a624bc",
+        "id": "e4670ed10fb64e17ad67bd6b7e71b4cc",
         "name": "Tile Crossroads 40",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2fc8727e42974522b90a0691b7008136",
+        "meshId": "86b8f72304194ff38fb7c951a874a264",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7d196d0254df49689d8ce8938ec93b5f",
+            "id": "cc2d227024874a1ebade63a03ef45ced",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1418,7 +1418,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "099183235c544b4baf983a5f65a624bc",
+    "activeNodeId": "e4670ed10fb64e17ad67bd6b7e71b4cc",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1436,8 +1436,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2fc8727e42974522b90a0691b7008136": {
-      "id": "2fc8727e42974522b90a0691b7008136",
+    "86b8f72304194ff38fb7c951a874a264": {
+      "id": "86b8f72304194ff38fb7c951a874a264",
       "name": "Tile Crossroads 40 Input",
       "topology": {
         "vertexIds": [],

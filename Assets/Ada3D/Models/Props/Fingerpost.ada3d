@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "29acba572c2c40fb8789fc1d7bf6116c",
+        "id": "dd699793249b4a8e9e01a9a1f12a8d8c",
         "name": "Fingerpost",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b208cc54324e4bcebd1406512df6e41c",
+        "meshId": "8cd28dd9472c4d33b5fe81d4a6789c5e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "29f87c827d4845e59c417a9be5e4093e",
+            "id": "c0bfd27054d84c66a3637848612b7c11",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -971,7 +971,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "29acba572c2c40fb8789fc1d7bf6116c",
+    "activeNodeId": "dd699793249b4a8e9e01a9a1f12a8d8c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -989,8 +989,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b208cc54324e4bcebd1406512df6e41c": {
-      "id": "b208cc54324e4bcebd1406512df6e41c",
+    "8cd28dd9472c4d33b5fe81d4a6789c5e": {
+      "id": "8cd28dd9472c4d33b5fe81d4a6789c5e",
       "name": "Fingerpost Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "f5af9706f6384474b9618577e335f6e4",
+        "id": "54d36ec3a6b74cf9abf0a801df928ec7",
         "name": "Dome Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "bfc5374515134e0ab24b9c2458d340cb",
+        "meshId": "04b243fa0a2f4c428d6bcf1f94dbf41f",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "bd6ec0e63a4e47128daa3167b8946a31",
+            "id": "313551a818de4d9b9184b01435f2c95e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f5af9706f6384474b9618577e335f6e4",
+    "activeNodeId": "54d36ec3a6b74cf9abf0a801df928ec7",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "bfc5374515134e0ab24b9c2458d340cb": {
-      "id": "bfc5374515134e0ab24b9c2458d340cb",
+    "04b243fa0a2f4c428d6bcf1f94dbf41f": {
+      "id": "04b243fa0a2f4c428d6bcf1f94dbf41f",
       "name": "Dome Light Input",
       "topology": {
         "vertexIds": [],

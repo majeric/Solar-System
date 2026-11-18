@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "88c88d17c68d4cacbc5b39965cf2a43e",
+        "id": "24808e0af00f47a4ad322c724a32d14b",
         "name": "Workshop Front Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5a62b7baaecf4fc1ac7e45ca7fc24505",
+        "meshId": "cfb046834f8c474696908544f8cfba63",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "5919baf83bd549fb810524e4b77522d1",
+            "id": "ace835b2daa64e7592b5418c71230316",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "88c88d17c68d4cacbc5b39965cf2a43e",
+    "activeNodeId": "24808e0af00f47a4ad322c724a32d14b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5a62b7baaecf4fc1ac7e45ca7fc24505": {
-      "id": "5a62b7baaecf4fc1ac7e45ca7fc24505",
+    "cfb046834f8c474696908544f8cfba63": {
+      "id": "cfb046834f8c474696908544f8cfba63",
       "name": "Workshop Front Light Input",
       "topology": {
         "vertexIds": [],

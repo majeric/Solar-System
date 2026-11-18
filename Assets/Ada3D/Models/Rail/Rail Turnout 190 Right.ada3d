@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "9c706ad9a05f470a87a8b9817ea9dd65",
+        "id": "bbddab8be01c499d88ddf7c37621400c",
         "name": "Rail Turnout 190 Right",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "32c6bda845394b568473178451836584",
+        "meshId": "c5459b6d6d264540b301da6879a183fb",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "eaf775c4c2e1472bbcacdb2ec5042d47",
+            "id": "b7aaf6120a534de894d141c5a9aeca6a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2160,7 +2160,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "9c706ad9a05f470a87a8b9817ea9dd65",
+    "activeNodeId": "bbddab8be01c499d88ddf7c37621400c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2178,8 +2178,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "32c6bda845394b568473178451836584": {
-      "id": "32c6bda845394b568473178451836584",
+    "c5459b6d6d264540b301da6879a183fb": {
+      "id": "c5459b6d6d264540b301da6879a183fb",
       "name": "Rail Turnout 190 Right Input",
       "topology": {
         "vertexIds": [],

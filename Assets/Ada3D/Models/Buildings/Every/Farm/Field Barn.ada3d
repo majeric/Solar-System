@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "60be22e55dbb4b4c8c7536e149134b04",
+        "id": "46170309897647e3b5d6d53a7ad85c4a",
         "name": "Field Barn",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8f79e0d2508a4d87a035b54d2644a632",
+        "meshId": "c1897a2e1665410a85a12d2acb4c4068",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "cc008bfaceca4efd94d7b50e428a8395",
+            "id": "795b01b52e78465d8a3fc8aa156089d0",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -511,7 +511,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "60be22e55dbb4b4c8c7536e149134b04",
+    "activeNodeId": "46170309897647e3b5d6d53a7ad85c4a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -529,8 +529,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8f79e0d2508a4d87a035b54d2644a632": {
-      "id": "8f79e0d2508a4d87a035b54d2644a632",
+    "c1897a2e1665410a85a12d2acb4c4068": {
+      "id": "c1897a2e1665410a85a12d2acb4c4068",
       "name": "Field Barn Input",
       "topology": {
         "vertexIds": [],

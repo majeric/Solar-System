@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a9c806a2705e443eacd8e781acd2bdec",
+        "id": "34fca13e300f4a2aaab175459398f631",
         "name": "End Storey Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "89721ba833434fadb47da70883e96321",
+        "meshId": "559d727da9444c5fb2b5636310545ec3",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "e94ed316ac9342a3afbdc9b57da9944e",
+            "id": "f41bfa805ec64a42acc131db199885e2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a9c806a2705e443eacd8e781acd2bdec",
+    "activeNodeId": "34fca13e300f4a2aaab175459398f631",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "89721ba833434fadb47da70883e96321": {
-      "id": "89721ba833434fadb47da70883e96321",
+    "559d727da9444c5fb2b5636310545ec3": {
+      "id": "559d727da9444c5fb2b5636310545ec3",
       "name": "End Storey Light Input",
       "topology": {
         "vertexIds": [],

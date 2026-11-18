@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8e5520c0f3dc412288be3ca7840f2d2c",
+        "id": "9ef659fcabea48eda56a419cf3eb1038",
         "name": "Ledge Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "c8334f7e5e674ee1be8df55e03952e66",
+        "meshId": "df75207c8ce447b28c990b5b296bfc13",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "3485a9e6e8d14965807fae7aad37c610",
+            "id": "c91d29f769a74b8484f306b445823e80",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8e5520c0f3dc412288be3ca7840f2d2c",
+    "activeNodeId": "9ef659fcabea48eda56a419cf3eb1038",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "c8334f7e5e674ee1be8df55e03952e66": {
-      "id": "c8334f7e5e674ee1be8df55e03952e66",
+    "df75207c8ce447b28c990b5b296bfc13": {
+      "id": "df75207c8ce447b28c990b5b296bfc13",
       "name": "Ledge Light Input",
       "topology": {
         "vertexIds": [],

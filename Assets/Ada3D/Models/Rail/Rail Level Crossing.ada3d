@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "f81421bf685b47a6a34da1c648928249",
+        "id": "a258fa09cd07444896bb23a96c4d26f3",
         "name": "Rail Level Crossing",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "40aa171f18bb4904b3331c78356b8a98",
+        "meshId": "f1ed08b47c1e4c589983cb0a3758f0fc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "13b76ab493984eff99968ed94380925f",
+            "id": "a4a5472182994583ab99e25b3f63f73e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1760,7 +1760,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f81421bf685b47a6a34da1c648928249",
+    "activeNodeId": "a258fa09cd07444896bb23a96c4d26f3",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1778,8 +1778,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "40aa171f18bb4904b3331c78356b8a98": {
-      "id": "40aa171f18bb4904b3331c78356b8a98",
+    "f1ed08b47c1e4c589983cb0a3758f0fc": {
+      "id": "f1ed08b47c1e4c589983cb0a3758f0fc",
       "name": "Rail Level Crossing Input",
       "topology": {
         "vertexIds": [],

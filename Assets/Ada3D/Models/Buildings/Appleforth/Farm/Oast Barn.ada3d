@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3ec1f2faa1894c9ba950ee784d6531bf",
+        "id": "4bb176d8891d443d8154f5f04dc427bb",
         "name": "Oast Barn",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2e687b70083c4bc183ad19c76f337920",
+        "meshId": "c3e521f47ba8426096d8f8b95e09a282",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d69f561a61634efd9c2c660b4f4b4ab5",
+            "id": "df06e3db41dc4d499a0ac1a29018f68c",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3ec1f2faa1894c9ba950ee784d6531bf",
+    "activeNodeId": "4bb176d8891d443d8154f5f04dc427bb",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2e687b70083c4bc183ad19c76f337920": {
-      "id": "2e687b70083c4bc183ad19c76f337920",
+    "c3e521f47ba8426096d8f8b95e09a282": {
+      "id": "c3e521f47ba8426096d8f8b95e09a282",
       "name": "Oast Barn Input",
       "topology": {
         "vertexIds": [],

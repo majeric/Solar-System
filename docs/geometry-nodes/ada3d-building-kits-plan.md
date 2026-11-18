@@ -83,6 +83,11 @@ They are in the count now (`tools/ada3d-parity.py`: 245 placed graphs, 245 clean
 `Assets/Ada3D/Models/Resources`, and their bakes go under `Assets/Ada3D/Baked/Resources`. Ada3D's session is
 porting their seven kinds; until its package has them they are **not baked**.
 
+**The ruins baked** (the session's commit `b2542c1`): six of the seven the same as their originals, and all 13 of the
+ruins' variants the world places. The Sea Lighthouse has 10 triangles fewer and some stone shades otherwise; back
+with the session. **Now: 245 placed graphs convert; 235 make a mesh, 234 the same as their originals; 361 of 364
+compared variants the same**, the three being the Gassho's.
+
 **To settle before the game draws a baked model with moving pieces** (the train's doors, a solar flower's head): a
 bake is one mesh with the pieces in it, and `Ada3DBaked` replaces only a graph's fixed near model, so the pieces
 would be drawn twice. Nothing with moving pieces is wired to a bake today.

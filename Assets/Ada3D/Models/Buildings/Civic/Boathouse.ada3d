@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "de465633dbac4621adbe6a3d2f72c4e5",
+        "id": "0f6533a89a2e49ee8c9a398b8c0a188d",
         "name": "Boathouse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "58eebf6555494a758ff12c0bbafb024b",
+        "meshId": "83ee4b1a094240e1b9f435b2695b67da",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "699e0e336ae240079df79e8623db1940",
+            "id": "c3520809843b4fe0b1b4d89344087e51",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2795,7 +2795,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "de465633dbac4621adbe6a3d2f72c4e5",
+    "activeNodeId": "0f6533a89a2e49ee8c9a398b8c0a188d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2813,8 +2813,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "58eebf6555494a758ff12c0bbafb024b": {
-      "id": "58eebf6555494a758ff12c0bbafb024b",
+    "83ee4b1a094240e1b9f435b2695b67da": {
+      "id": "83ee4b1a094240e1b9f435b2695b67da",
       "name": "Boathouse Input",
       "topology": {
         "vertexIds": [],

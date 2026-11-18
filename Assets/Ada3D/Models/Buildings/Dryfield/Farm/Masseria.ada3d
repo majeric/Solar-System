@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "ddb968be6e194d01a7ca2dab34b6e710",
+        "id": "8c1710bad0194d80b1f5db39e3a5daa5",
         "name": "Masseria",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "bf99c623bf624f5cb0883a367d7e65be",
+        "meshId": "cfb7693140d947f78a21677b27a677cc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "8f9e3b06cfe54cf3b809d10fa0960657",
+            "id": "693c802a6af54f759c27a92edc52c351",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "ddb968be6e194d01a7ca2dab34b6e710",
+    "activeNodeId": "8c1710bad0194d80b1f5db39e3a5daa5",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "bf99c623bf624f5cb0883a367d7e65be": {
-      "id": "bf99c623bf624f5cb0883a367d7e65be",
+    "cfb7693140d947f78a21677b27a677cc": {
+      "id": "cfb7693140d947f78a21677b27a677cc",
       "name": "Masseria Input",
       "topology": {
         "vertexIds": [],

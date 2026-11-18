@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "4076814408684a07999992d5a92039a8",
+        "id": "6be9bab7dfb840648b892ea6727ca61c",
         "name": "Hazel",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6eda1071ab7e40f9b41590ef2756bbe8",
+        "meshId": "37ccebec555e4cb2b0c9c631f2fbe8c7",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "da181b585b5743f9b39eafbf16052358",
+            "id": "7b85c633411c4afca832e9db3772dffe",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -5420,7 +5420,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "4076814408684a07999992d5a92039a8",
+    "activeNodeId": "6be9bab7dfb840648b892ea6727ca61c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -5438,8 +5438,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6eda1071ab7e40f9b41590ef2756bbe8": {
-      "id": "6eda1071ab7e40f9b41590ef2756bbe8",
+    "37ccebec555e4cb2b0c9c631f2fbe8c7": {
+      "id": "37ccebec555e4cb2b0c9c631f2fbe8c7",
       "name": "Hazel Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "f27233dc772c446694b1793ca8991503",
+        "id": "f84fc256a69e46dfae0b91eebc596773",
         "name": "Sea Lighthouse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8449ee2edbdf421b88e89525272f7cba",
+        "meshId": "c06e4650f2f6421ebe2b6a52578cca6c",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6d7d94737fce466eaf51c93c4a322556",
+            "id": "7861babf116c46118a9801badf9a520a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -672,7 +672,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f27233dc772c446694b1793ca8991503",
+    "activeNodeId": "f84fc256a69e46dfae0b91eebc596773",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -690,8 +690,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8449ee2edbdf421b88e89525272f7cba": {
-      "id": "8449ee2edbdf421b88e89525272f7cba",
+    "c06e4650f2f6421ebe2b6a52578cca6c": {
+      "id": "c06e4650f2f6421ebe2b6a52578cca6c",
       "name": "Sea Lighthouse Input",
       "topology": {
         "vertexIds": [],

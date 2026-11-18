@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "efdf83040324481f91ff2c9d24b0419d",
+        "id": "5fc0a501e96d439fa096c6326d01907a",
         "name": "Shop Sign",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "eda940397edb463fb78e256121703cc7",
+        "meshId": "a9cc9539cfae406fb1f8a2daa2fd2390",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a2a017b1e1be47ee907546e530c26685",
+            "id": "0b4b012887cb48b2b6f7d3ad47bb2482",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "efdf83040324481f91ff2c9d24b0419d",
+    "activeNodeId": "5fc0a501e96d439fa096c6326d01907a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "eda940397edb463fb78e256121703cc7": {
-      "id": "eda940397edb463fb78e256121703cc7",
+    "a9cc9539cfae406fb1f8a2daa2fd2390": {
+      "id": "a9cc9539cfae406fb1f8a2daa2fd2390",
       "name": "Shop Sign Input",
       "topology": {
         "vertexIds": [],

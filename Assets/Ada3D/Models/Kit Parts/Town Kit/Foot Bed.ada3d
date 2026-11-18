@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "7313349e402648358fbcb0c9226c4263",
+        "id": "c3d8c4d51752415abee9d6c60e4113a4",
         "name": "Foot Bed",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "51b3e613b656455395ca64858761dc5c",
+        "meshId": "416eb0b71a8e470098bed2c69e49da71",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "159f8d620fc844f0861a6febbdf9cbf6",
+            "id": "193858fa30a1422cbe429fb6872ca72b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "7313349e402648358fbcb0c9226c4263",
+    "activeNodeId": "c3d8c4d51752415abee9d6c60e4113a4",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "51b3e613b656455395ca64858761dc5c": {
-      "id": "51b3e613b656455395ca64858761dc5c",
+    "416eb0b71a8e470098bed2c69e49da71": {
+      "id": "416eb0b71a8e470098bed2c69e49da71",
       "name": "Foot Bed Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3d059c7aa5e84b3ba8466b48f6b351a7",
+        "id": "1ed2842b483440b1a92a6f5f4da53b16",
         "name": "Column Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "794e94df8351461abf85d304d76a19d1",
+        "meshId": "9863f624bbde410a94e3458bda8fc958",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1033f82cc1dd48d49e572d45c4eca844",
+            "id": "2b8bbbf9c39c45fe9dfaea3a44f0cbea",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3d059c7aa5e84b3ba8466b48f6b351a7",
+    "activeNodeId": "1ed2842b483440b1a92a6f5f4da53b16",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "794e94df8351461abf85d304d76a19d1": {
-      "id": "794e94df8351461abf85d304d76a19d1",
+    "9863f624bbde410a94e3458bda8fc958": {
+      "id": "9863f624bbde410a94e3458bda8fc958",
       "name": "Column Light Input",
       "topology": {
         "vertexIds": [],

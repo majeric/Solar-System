@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a3512a3cced94eb38f154255a84d0519",
+        "id": "ecc4f17b66494302ae4fb23cf74b1c54",
         "name": "Turf Byre",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ec66c771b0cf4303932d166d71cdd490",
+        "meshId": "812f172d0fff41c29cf22b7b154af4be",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ffb57939622e45f0aabc1e8f5ad17810",
+            "id": "bee2cc6e5e494f5fa7a1ecb4c0f7ebf2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a3512a3cced94eb38f154255a84d0519",
+    "activeNodeId": "ecc4f17b66494302ae4fb23cf74b1c54",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ec66c771b0cf4303932d166d71cdd490": {
-      "id": "ec66c771b0cf4303932d166d71cdd490",
+    "812f172d0fff41c29cf22b7b154af4be": {
+      "id": "812f172d0fff41c29cf22b7b154af4be",
       "name": "Turf Byre Input",
       "topology": {
         "vertexIds": [],

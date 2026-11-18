@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3dc39de2eb83413cb19433e7b7f2cc92",
+        "id": "b786c349cdbc41fc8967bfe6afb1198d",
         "name": "Birch",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "dbf06f87be70413dad025e66646f598b",
+        "meshId": "b6a648a4b170443d9221ecc290a20ba1",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "598c83f4c6e9488683c918f6ece4f2a2",
+            "id": "d6c6ad22d04d4233b058862808725b1b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -5358,7 +5358,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3dc39de2eb83413cb19433e7b7f2cc92",
+    "activeNodeId": "b786c349cdbc41fc8967bfe6afb1198d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -5376,8 +5376,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "dbf06f87be70413dad025e66646f598b": {
-      "id": "dbf06f87be70413dad025e66646f598b",
+    "b6a648a4b170443d9221ecc290a20ba1": {
+      "id": "b6a648a4b170443d9221ecc290a20ba1",
       "name": "Birch Input",
       "topology": {
         "vertexIds": [],

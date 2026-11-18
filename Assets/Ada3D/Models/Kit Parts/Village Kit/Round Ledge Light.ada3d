@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "0bd78ab4bc9b4e30af1eeaf915b9ff36",
+        "id": "e6947ccc0c0d4473a4c86e8b2f161567",
         "name": "Round Ledge Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b498afbcd5c644a88691743c2520f393",
+        "meshId": "64897f5950a940cf88d29e7732542de5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "3213381fb93a41bfa26ddd542dade94b",
+            "id": "f88138c9cf204db29230270db59ac07a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "0bd78ab4bc9b4e30af1eeaf915b9ff36",
+    "activeNodeId": "e6947ccc0c0d4473a4c86e8b2f161567",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b498afbcd5c644a88691743c2520f393": {
-      "id": "b498afbcd5c644a88691743c2520f393",
+    "64897f5950a940cf88d29e7732542de5": {
+      "id": "64897f5950a940cf88d29e7732542de5",
       "name": "Round Ledge Light Input",
       "topology": {
         "vertexIds": [],

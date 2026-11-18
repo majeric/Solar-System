@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a1fe04b2ef854338ac3b9d7c47a4b667",
+        "id": "529fe959313140ccae6219774e488ead",
         "name": "Band Straight",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "7e92f8b64d4f4d6596e7b01d172a2c8d",
+        "meshId": "608ed411c80f48c59559f124fdd393ec",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7e56e0a785624b99a1a4d75d9bd5fcae",
+            "id": "20224fbcc7e945d4873931d98c9f5c96",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a1fe04b2ef854338ac3b9d7c47a4b667",
+    "activeNodeId": "529fe959313140ccae6219774e488ead",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "7e92f8b64d4f4d6596e7b01d172a2c8d": {
-      "id": "7e92f8b64d4f4d6596e7b01d172a2c8d",
+    "608ed411c80f48c59559f124fdd393ec": {
+      "id": "608ed411c80f48c59559f124fdd393ec",
       "name": "Band Straight Input",
       "topology": {
         "vertexIds": [],

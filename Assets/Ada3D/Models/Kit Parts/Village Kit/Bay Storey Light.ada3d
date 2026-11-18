@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "84afb7b079be452cb142db17bd4b339e",
+        "id": "6190d9a28e0143ee8192db37acd87d1e",
         "name": "Bay Storey Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "609b1bf338814bf28a26691a2db5a282",
+        "meshId": "40e1e8b4b7f6427a93561856870ecac2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "629dde7317464dcdae3986bc962e15b8",
+            "id": "02b0b77c0d184a89abca1182e5d019c7",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "84afb7b079be452cb142db17bd4b339e",
+    "activeNodeId": "6190d9a28e0143ee8192db37acd87d1e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "609b1bf338814bf28a26691a2db5a282": {
-      "id": "609b1bf338814bf28a26691a2db5a282",
+    "40e1e8b4b7f6427a93561856870ecac2": {
+      "id": "40e1e8b4b7f6427a93561856870ecac2",
       "name": "Bay Storey Light Input",
       "topology": {
         "vertexIds": [],

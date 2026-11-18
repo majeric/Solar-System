@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "2b63a9ee42f745658d998816efdf37f1",
+        "id": "25f2d8f553db49b1abfcc8631a80f153",
         "name": "Fin Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "9c8eb5384cbd437482c08d372b733e78",
+        "meshId": "ef6b05192d7e4e488fcc6835bafbcad5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "fcfa42b01f5c4744b32e43470155917d",
+            "id": "fb687e266155452187617f6566bc706b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "2b63a9ee42f745658d998816efdf37f1",
+    "activeNodeId": "25f2d8f553db49b1abfcc8631a80f153",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "9c8eb5384cbd437482c08d372b733e78": {
-      "id": "9c8eb5384cbd437482c08d372b733e78",
+    "ef6b05192d7e4e488fcc6835bafbcad5": {
+      "id": "ef6b05192d7e4e488fcc6835bafbcad5",
       "name": "Fin Light Input",
       "topology": {
         "vertexIds": [],
