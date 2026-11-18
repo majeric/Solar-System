@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e20ef0ced81f4d0ea72b8e117a8025ac",
+        "id": "11baddc3699c4247a1800cb2116eea1d",
         "name": "Burstabaer",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "52890499f3b04fbd83704508cd2c84a8",
+        "meshId": "af7c2b26512a42a389a2f2c20ed836f5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1c04f7bfc7ff4245a18a69c391203fef",
+            "id": "fbcc4554485944648f219010cbdca787",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e20ef0ced81f4d0ea72b8e117a8025ac",
+    "activeNodeId": "11baddc3699c4247a1800cb2116eea1d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "52890499f3b04fbd83704508cd2c84a8": {
-      "id": "52890499f3b04fbd83704508cd2c84a8",
+    "af7c2b26512a42a389a2f2c20ed836f5": {
+      "id": "af7c2b26512a42a389a2f2c20ed836f5",
       "name": "Burstabaer Input",
       "topology": {
         "vertexIds": [],

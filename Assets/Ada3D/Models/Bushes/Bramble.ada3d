@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "87e84320af284bb7aead037a8eb0b2be",
+        "id": "00bc81ab5e4a46e9b810d0d7fc8111f5",
         "name": "Bramble",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ccd71ed9bc3e4c0e9dbd656351893064",
+        "meshId": "1d87ad040ac04d8c80f1393379032673",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "8f90ca93cc0741369d9406ffbf1f54c4",
+            "id": "7ebaf342922f4ed18a52f9dc5f4190ed",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -4789,7 +4789,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "87e84320af284bb7aead037a8eb0b2be",
+    "activeNodeId": "00bc81ab5e4a46e9b810d0d7fc8111f5",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -4807,8 +4807,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ccd71ed9bc3e4c0e9dbd656351893064": {
-      "id": "ccd71ed9bc3e4c0e9dbd656351893064",
+    "1d87ad040ac04d8c80f1393379032673": {
+      "id": "1d87ad040ac04d8c80f1393379032673",
       "name": "Bramble Input",
       "topology": {
         "vertexIds": [],

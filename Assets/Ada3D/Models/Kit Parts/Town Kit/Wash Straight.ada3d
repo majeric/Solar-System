@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d84f3d7842d9402ab1c5fd5884b43330",
+        "id": "737fcaf2572e41e0b857b18b33f3f978",
         "name": "Wash Straight",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "700f1bfccd6e4621ac4c5a11d611f00e",
+        "meshId": "d4b32b97f641430ca051f822f8832b39",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "9a55473d11e848759cc92e1689dc66cc",
+            "id": "51738e1bc9294c2584fc3a99bf87519f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d84f3d7842d9402ab1c5fd5884b43330",
+    "activeNodeId": "737fcaf2572e41e0b857b18b33f3f978",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "700f1bfccd6e4621ac4c5a11d611f00e": {
-      "id": "700f1bfccd6e4621ac4c5a11d611f00e",
+    "d4b32b97f641430ca051f822f8832b39": {
+      "id": "d4b32b97f641430ca051f822f8832b39",
       "name": "Wash Straight Input",
       "topology": {
         "vertexIds": [],

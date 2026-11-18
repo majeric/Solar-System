@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "098c1889b96f40e9aa2c82f73107017d",
+        "id": "8ab0538425bb4c21ae8e238e4c2e1664",
         "name": "Arch Door",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "1887a7b9f41045a580a8ffdf4a9be5b3",
+        "meshId": "fb106dc210c14c0f8531074cd46ca5b3",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ed21bf562e40434c88ddc441b83ce77f",
+            "id": "e8ea5727e5f74c5eb93b6b4dde2224e7",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "098c1889b96f40e9aa2c82f73107017d",
+    "activeNodeId": "8ab0538425bb4c21ae8e238e4c2e1664",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "1887a7b9f41045a580a8ffdf4a9be5b3": {
-      "id": "1887a7b9f41045a580a8ffdf4a9be5b3",
+    "fb106dc210c14c0f8531074cd46ca5b3": {
+      "id": "fb106dc210c14c0f8531074cd46ca5b3",
       "name": "Arch Door Input",
       "topology": {
         "vertexIds": [],

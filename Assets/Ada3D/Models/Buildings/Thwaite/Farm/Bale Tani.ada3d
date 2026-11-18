@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "009f81afbcf54d4faca6c664481e1344",
+        "id": "ffe3230f016f401aba41c5efd9be839a",
         "name": "Bale Tani",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a3c0ffe5c8674b35abab1020baa6e82b",
+        "meshId": "480f4b0c23a94b58ae6325e397523f80",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "57dd0a1cbae042e685ab93f6c598ae4e",
+            "id": "a5ebdec62f0e470b86bd35bfc40b9455",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "009f81afbcf54d4faca6c664481e1344",
+    "activeNodeId": "ffe3230f016f401aba41c5efd9be839a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a3c0ffe5c8674b35abab1020baa6e82b": {
-      "id": "a3c0ffe5c8674b35abab1020baa6e82b",
+    "480f4b0c23a94b58ae6325e397523f80": {
+      "id": "480f4b0c23a94b58ae6325e397523f80",
       "name": "Bale Tani Input",
       "topology": {
         "vertexIds": [],

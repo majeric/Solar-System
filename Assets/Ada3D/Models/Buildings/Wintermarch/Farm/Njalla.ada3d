@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "71b9f58b30c44c4181d941880de3e32f",
+        "id": "034ad7d220d34a3d971cf1da4d9d0634",
         "name": "Njalla",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5e88df094da54889814967443a2cc88e",
+        "meshId": "3dc06ac6f6d24f23bb7a22b1eac00e19",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "b8edacb9fa2240028c2820f544a3331b",
+            "id": "797c822cd4a246dd9934696b37d27eb3",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "71b9f58b30c44c4181d941880de3e32f",
+    "activeNodeId": "034ad7d220d34a3d971cf1da4d9d0634",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5e88df094da54889814967443a2cc88e": {
-      "id": "5e88df094da54889814967443a2cc88e",
+    "3dc06ac6f6d24f23bb7a22b1eac00e19": {
+      "id": "3dc06ac6f6d24f23bb7a22b1eac00e19",
       "name": "Njalla Input",
       "topology": {
         "vertexIds": [],

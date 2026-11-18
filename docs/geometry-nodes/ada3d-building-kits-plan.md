@@ -67,6 +67,12 @@ Hazel, Lavender and Willow (they run now, and paint some faces otherwise: the st
 the Gassho Farmhouse's 22 variants (+4 triangles). The walk-in train was the comparison's fault, not Ada3D's: it left
 out what a Named Object node sets apart (the doors); with those counted it matches.
 
+**Third batch** (its commit `2c03074`): Hazel, Lavender and Willow match. **226 of 228 models, 341 of 368 variants.**
+Its fix gave every instance its point's colour, which broke two that had matched: the Fruit Tree (its fruit lose
+their colour) and the Village Kit's Roof Light. The Gassho Farmhouse's four triangles are found: on the two gable
+ends the bake has a point every metre down the roof's slope where Unity's build has one every two, the same outline
+and area. All three are back with the session.
+
 **To settle before the game draws a baked model with moving pieces** (the train's doors, a solar flower's head): a
 bake is one mesh with the pieces in it, and `Ada3DBaked` replaces only a graph's fixed near model, so the pieces
 would be drawn twice. Nothing with moving pieces is wired to a bake today.

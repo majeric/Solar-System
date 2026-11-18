@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d9a06c25dac1411e95fea52e01d1b88b",
+        "id": "b897ad699d2d400685bfbc7a41894ffe",
         "name": "Bay Band Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "1bdc884d408a4619a6df21fd7e4224bb",
+        "meshId": "5dbac45ffa3a4af995bebb03dee3ebc9",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "def620d16bef400397205a88f8ef2a26",
+            "id": "b96fbf28ff324671af665dea170fb446",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d9a06c25dac1411e95fea52e01d1b88b",
+    "activeNodeId": "b897ad699d2d400685bfbc7a41894ffe",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "1bdc884d408a4619a6df21fd7e4224bb": {
-      "id": "1bdc884d408a4619a6df21fd7e4224bb",
+    "5dbac45ffa3a4af995bebb03dee3ebc9": {
+      "id": "5dbac45ffa3a4af995bebb03dee3ebc9",
       "name": "Bay Band Light Input",
       "topology": {
         "vertexIds": [],

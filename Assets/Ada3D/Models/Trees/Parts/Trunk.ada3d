@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "4c55d0bb5add4c4692f0148613c51323",
+        "id": "24d1035ee3fe427ba059d6d843b2cc98",
         "name": "Trunk",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2ee0a363366745e798e5b4597cf4885d",
+        "meshId": "369a34762cd64846ac6345bf68ddc183",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d64709fd7eb54af8820bf4dc904b8ecf",
+            "id": "75e33a3c39c741d5b086fb7771249c2f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -612,7 +612,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "4c55d0bb5add4c4692f0148613c51323",
+    "activeNodeId": "24d1035ee3fe427ba059d6d843b2cc98",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -630,8 +630,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2ee0a363366745e798e5b4597cf4885d": {
-      "id": "2ee0a363366745e798e5b4597cf4885d",
+    "369a34762cd64846ac6345bf68ddc183": {
+      "id": "369a34762cd64846ac6345bf68ddc183",
       "name": "Trunk Input",
       "topology": {
         "vertexIds": [],

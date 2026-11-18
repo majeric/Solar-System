@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "ea153ba3125f4123989d5c460d018a29",
+        "id": "986b0e7eb5524890844c47eab0cb0b50",
         "name": "Tray Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "244fa64d95434147993df4ef17a2e679",
+        "meshId": "29fe6931d0e9458296a9a082f94d44d8",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "76dd9064ab6240beb35d68e46d950119",
+            "id": "b170fdb74bd945e695d478690a00ea8f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "ea153ba3125f4123989d5c460d018a29",
+    "activeNodeId": "986b0e7eb5524890844c47eab0cb0b50",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "244fa64d95434147993df4ef17a2e679": {
-      "id": "244fa64d95434147993df4ef17a2e679",
+    "29fe6931d0e9458296a9a082f94d44d8": {
+      "id": "29fe6931d0e9458296a9a082f94d44d8",
       "name": "Tray Light Input",
       "topology": {
         "vertexIds": [],

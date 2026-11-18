@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "60c9102472a840b4a03382ea5d86f413",
+        "id": "e260cb9c992b455ab05c4f4247d5611c",
         "name": "Roof Solar Array",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "71fa2fdb7c524e6fb20242a14866782b",
+        "meshId": "23c4236ea56b492d967b3baaf385e189",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a70f4be4b3104fbc9af67937575de394",
+            "id": "3405ee23615f44c7a686134d76ef8ae8",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1229,7 +1229,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "60c9102472a840b4a03382ea5d86f413",
+    "activeNodeId": "e260cb9c992b455ab05c4f4247d5611c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1247,8 +1247,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "71fa2fdb7c524e6fb20242a14866782b": {
-      "id": "71fa2fdb7c524e6fb20242a14866782b",
+    "23c4236ea56b492d967b3baaf385e189": {
+      "id": "23c4236ea56b492d967b3baaf385e189",
       "name": "Roof Solar Array Input",
       "topology": {
         "vertexIds": [],

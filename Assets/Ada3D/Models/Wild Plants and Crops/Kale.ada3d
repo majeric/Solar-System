@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "06c19093edfd44f18632ce6f53b0edb3",
+        "id": "cff2a52fdd6c4d8aa0b3a70232cc2941",
         "name": "Kale",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "fbdcb0f1e2824bdcacaf41c53a473f6c",
+        "meshId": "91ceef459868429fbbdb955870f23666",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "98fe18d1f52f4786a8c98d0be81ab8a9",
+            "id": "6113559e58994b1d932c15458da17ae2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -980,7 +980,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "06c19093edfd44f18632ce6f53b0edb3",
+    "activeNodeId": "cff2a52fdd6c4d8aa0b3a70232cc2941",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -998,8 +998,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "fbdcb0f1e2824bdcacaf41c53a473f6c": {
-      "id": "fbdcb0f1e2824bdcacaf41c53a473f6c",
+    "91ceef459868429fbbdb955870f23666": {
+      "id": "91ceef459868429fbbdb955870f23666",
       "name": "Kale Input",
       "topology": {
         "vertexIds": [],

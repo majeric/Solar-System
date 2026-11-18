@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "57f60c933daf4e6292721d56238183cf",
+        "id": "b58045b9d61c4bbd844840fc9078123d",
         "name": "Rail Bore",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "af2832ccad364f5f880c0cdc5ed075b2",
+        "meshId": "a2d108c8831146b59c5e35f300c6de25",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a6bd494e7cd449c8af91394d70e13d24",
+            "id": "df36363f1a934b4f91f663da5e1bcaca",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -7531,7 +7531,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "57f60c933daf4e6292721d56238183cf",
+    "activeNodeId": "b58045b9d61c4bbd844840fc9078123d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -7549,8 +7549,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "af2832ccad364f5f880c0cdc5ed075b2": {
-      "id": "af2832ccad364f5f880c0cdc5ed075b2",
+    "a2d108c8831146b59c5e35f300c6de25": {
+      "id": "a2d108c8831146b59c5e35f300c6de25",
       "name": "Rail Bore Input",
       "topology": {
         "vertexIds": [],

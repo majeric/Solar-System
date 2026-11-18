@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "474e6314f97047a8b760b103ac9d19f6",
+        "id": "145dcfb8f97e4dd9b507311783f9af54",
         "name": "Trough Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "3455eebe8d604ec799a40a84027a9411",
+        "meshId": "b21ad75e6c2b40c7b9b183220f4b7d17",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "4d004e80ff7c47efb068810a938a56dd",
+            "id": "38ee1269c78a44b2acc4fc770d3843c7",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "474e6314f97047a8b760b103ac9d19f6",
+    "activeNodeId": "145dcfb8f97e4dd9b507311783f9af54",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "3455eebe8d604ec799a40a84027a9411": {
-      "id": "3455eebe8d604ec799a40a84027a9411",
+    "b21ad75e6c2b40c7b9b183220f4b7d17": {
+      "id": "b21ad75e6c2b40c7b9b183220f4b7d17",
       "name": "Trough Light Input",
       "topology": {
         "vertexIds": [],

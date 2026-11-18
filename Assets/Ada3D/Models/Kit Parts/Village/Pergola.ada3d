@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a7c73108a4a840b6904a774a0e0a1ee5",
+        "id": "61b8d27e98a04ee2a0ac8fc515612f38",
         "name": "Pergola",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ee8b7ea5bd5f4d1a8ec73c0b933a9742",
+        "meshId": "504bd68ae6a14ecc8c338ac038c5facf",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "159b2992fd6f47bba0dd9dc2850032e8",
+            "id": "496873f0212a43a9983a7e2efa1d037c",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2865,7 +2865,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a7c73108a4a840b6904a774a0e0a1ee5",
+    "activeNodeId": "61b8d27e98a04ee2a0ac8fc515612f38",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2883,8 +2883,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ee8b7ea5bd5f4d1a8ec73c0b933a9742": {
-      "id": "ee8b7ea5bd5f4d1a8ec73c0b933a9742",
+    "504bd68ae6a14ecc8c338ac038c5facf": {
+      "id": "504bd68ae6a14ecc8c338ac038c5facf",
       "name": "Pergola Input",
       "topology": {
         "vertexIds": [],

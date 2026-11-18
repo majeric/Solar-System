@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3a90f892e30b4c25b919e42017286ed3",
+        "id": "d8ec61cb3beb46b7ac65da4fd872cf8c",
         "name": "Terrace Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "9b027c052a174ec8ac800564198e3e6e",
+        "meshId": "bb697aa6e4254e4dacdf3ecbe3814237",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c94b9b6a60cf4455b1241b1a3f7e9058",
+            "id": "ac6f3196c1cf41df9663e5e092136a1e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3a90f892e30b4c25b919e42017286ed3",
+    "activeNodeId": "d8ec61cb3beb46b7ac65da4fd872cf8c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "9b027c052a174ec8ac800564198e3e6e": {
-      "id": "9b027c052a174ec8ac800564198e3e6e",
+    "bb697aa6e4254e4dacdf3ecbe3814237": {
+      "id": "bb697aa6e4254e4dacdf3ecbe3814237",
       "name": "Terrace Light Input",
       "topology": {
         "vertexIds": [],

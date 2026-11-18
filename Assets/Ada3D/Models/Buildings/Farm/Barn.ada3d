@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d54521daf0b3435a9abbe61e5ce9b700",
+        "id": "bad396f33bf34c2d94129931fa8d979e",
         "name": "Barn",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "67f5ec36c743425e85eb31c23bf34d51",
+        "meshId": "b4a4f126081b476ba55722c16e4f8af5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "9171d74fc54243b1805edb08cbf72282",
+            "id": "edfbb217e1e845d5a61011338ab6d5e1",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1346,7 +1346,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d54521daf0b3435a9abbe61e5ce9b700",
+    "activeNodeId": "bad396f33bf34c2d94129931fa8d979e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1364,8 +1364,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "67f5ec36c743425e85eb31c23bf34d51": {
-      "id": "67f5ec36c743425e85eb31c23bf34d51",
+    "b4a4f126081b476ba55722c16e4f8af5": {
+      "id": "b4a4f126081b476ba55722c16e4f8af5",
       "name": "Barn Input",
       "topology": {
         "vertexIds": [],
