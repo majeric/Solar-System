@@ -3500,6 +3500,14 @@
               "requestedBy": "Claude",
               "date": "2026-11-17",
               "body": "Majeric (2026-11-17): one whole building first, baked in the editor, agents copy and Majeric refines. Civic Hall is built again from plain nodes (Tools > Ada3D > Create Copy Graphs, Assets/Ada3D/Sources), converted by Ada3D's unity-convert (clean, ran there: 4,252 faces) and baked (Tools > Ada3D > Bake all models) to Assets/Ada3D/Baked/Buildings/Civic/Civic Hall.asset. To look: the two pictures docs/geometry-nodes/img/ada3d-civic-hall-original.jpg and -baked.jpg, or select the baked mesh in the Project window. Measured: 39.28 x 12.54 x 21.71 m against the original's 39.15 x 12.54 x 21.66 on its 43 x 26 plot, no open edges, manifold. Known differences: three doors set evenly where the original has four with one hanging past the terrace's end; the roof's bushes are spaced a little differently; no foundation, plot fitting or colliders (a baked model has no plot). Then the refining loop, which only Majeric can try: open Assets/Ada3D/Models/Buildings/Civic/Civic Hall.ada3d in Ada3D, change something (the Sag input, a colour), save, and run Tools > Ada3D > Bake all models: the mesh asset should change in place. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-ada3d-heroes",
+              "title": "Ada3D bake: the settlements' heroes drawn from baked models",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-17",
+              "body": "Majeric (2026-11-17): \"Test a few buildings that the world actually draws. Not Village Kit nor Town Kit.\" The heroes: Civic Hall (downtowns and market halls), Pavilion (chapels), Fountain (wells) and Lookout (clock towers) are copied from plain nodes, converted by Ada3D and baked; the game's tiles draw the baked model in place of the graph's near model, centred on the hero's plot and fitted to it (Ada3DBaked.SwapOnPlot). Seen in play with baked models on and off, from the same views: market hall cell 3327, chapel 6271 (and 12735), well 2877; pictures docs/geometry-nodes/img/ada3d-*-baked.jpg and -graph.jpg. To look: F7 to 3327, 6271 and 2877; Tools > Ada3D > Draw baked models switches between the two (it takes effect when the game next loads). Look for: the same building in the same place at the same size; anything missing at its foot (the baked model has no foundation); doors (the hall has three evenly, the graph's four). Not seen: the Lookout (no clock tower was in the cells tried), and a hero's seeded variety, which a single bake loses (every pavilion the same size and white). Awaiting Majeric's look"
             }
           ]
         },
@@ -5626,6 +5634,14 @@
               "text": "2026-11-15: windows flickering at a distance (Majeric: the worst offender; it switches on at a set distance) were the levels of detail: snapping corners to a grid laid windows flat in their walls at the middle and far levels, which the check never read. Geometry/Level of Detail now lifts such details 2 cm off what they lie in (CoplanarSeparation.LiftDetails) and the validator reads all three levels. Glazed Storey, Shop Front and Stolp Farmhouse read clean at distance. In game 53 fail of 709; 15 only at a distant level, none a window (Round Roof and Terrace in six colours, Fountain, Trullo Store, Water Barrel). Awaiting Majeric's look in play: walk away from a village past 80 m."
             }
           ]
+        },
+        {
+          "id": "bug-market-hall-3327-hangs",
+          "title": "Market hall at cell 3327 seems to hang over falling ground",
+          "status": "bug",
+          "requestedBy": "Claude",
+          "date": "2026-11-17",
+          "body": "Seen 2026-11-17 in pictures of cell 3327 (docs/geometry-nodes/img/ada3d-market-hall-graph.jpg, the graph's own model, so not the baked one's doing): the hall's near edge looks to stand clear of the ground with shadow under it, as if its pad were not levelled under the whole footprint. Seen from 40 m up only; not walked to."
         }
       ]
     },

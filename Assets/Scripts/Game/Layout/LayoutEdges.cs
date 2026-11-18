@@ -1888,7 +1888,13 @@ namespace Layout
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s kit";
 					bool made = job != null && job.Result != null && job.Failure == null;
-					featureKits[key] = made ? tiles.AddKit(key, GeometryOutput.From(job.Result), feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
+					GeometryOutput featureOutput = made ? GeometryOutput.From(job.Result) : null;
+					if (feature.kind == CellFeatureKind.Hero)
+					{
+						// (a hero modelled in Ada3D and baked is drawn in place of its graph's near model, fitted to its plot: Ada3DBaked)
+						Ada3DBaked.SwapOnPlot(featureOutput, graphName, feature.size.x, feature.size.z);
+					}
+					featureKits[key] = made ? tiles.AddKit(key, featureOutput, feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
 						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials : feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
 						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss,
 						feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.WildPlant ? LayoutTiles.PaintedReach : 0) : -1;

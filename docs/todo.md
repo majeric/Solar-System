@@ -2249,6 +2249,17 @@ top. Order is by priority (the user can move anything up). Done items move to th
     baked model has no plot). Then the refining loop, which only Majeric can try: open
     Assets/Ada3D/Models/Buildings/Civic/Civic Hall.ada3d in Ada3D, change something (the Sag input, a colour), save,
     and run Tools > Ada3D > Bake all models: the mesh asset should change in place. Awaiting Majeric's look
+  - **test-ada3d-heroes. Ada3D bake: the settlements' heroes drawn from baked models** [look] (Claude's suggestion,
+    2026-11-17): Majeric (2026-11-17): "Test a few buildings that the world actually draws. Not Village Kit nor Town
+    Kit." The heroes: Civic Hall (downtowns and market halls), Pavilion (chapels), Fountain (wells) and Lookout (clock
+    towers) are copied from plain nodes, converted by Ada3D and baked; the game's tiles draw the baked model in place
+    of the graph's near model, centred on the hero's plot and fitted to it (Ada3DBaked.SwapOnPlot). Seen in play with
+    baked models on and off, from the same views: market hall cell 3327, chapel 6271 (and 12735), well 2877; pictures
+    docs/geometry-nodes/img/ada3d-*-baked.jpg and -graph.jpg. To look: F7 to 3327, 6271 and 2877; Tools > Ada3D > Draw
+    baked models switches between the two (it takes effect when the game next loads). Look for: the same building in
+    the same place at the same size; anything missing at its foot (the baked model has no foundation); doors (the hall
+    has three evenly, the graph's four). Not seen: the Lookout (no clock tower was in the cells tried), and a hero's
+    seeded variety, which a single bake loses (every pavilion the same size and white). Awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **Planet Workshop: inspect Humble Abode's bake** [look] [high priority] (Majeric,
   2026-11-11): Majeric, 2026-11-11: "I know I've said this in the past and I think you've ignored me. I want the
@@ -2651,6 +2662,10 @@ The editor tools, the test suites, the to-do window, tidying.
   Bamboo Grove, Date Palm, Fan Palm, Paddy Terrace, Paddy Terraces, Tea Row and Vineyard Row under
   Assets/GeometryNodes/World/Crops, but no assets exist, so a piece using them draws a stand-in in the editor and a
   build. GameAssetsBuildStep warns of them.
+- **Market hall at cell 3327 seems to hang over falling ground** [bug] (Claude's suggestion, 2026-11-17): Seen
+  2026-11-17 in pictures of cell 3327 (docs/geometry-nodes/img/ada3d-market-hall-graph.jpg, the graph's own model, so
+  not the baked one's doing): the hall's near edge looks to stand clear of the ground with shadow under it, as if its
+  pad were not levelled under the whole footprint. Seen from 40 m up only; not walked to.
 
 ### Geometry Nodes
 

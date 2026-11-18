@@ -181,6 +181,29 @@ other parts (shrubs, blobs, domes, vaults, gables) are fixed lumps made from see
 can only approximate them, a part at a time. The Village Kit's kinds are of both sorts (`TerracePartNode`,
 `TowerPartNode`, 870 lines).
 
+## The heroes, 2026-11-17: baked buildings drawn in the world
+
+Majeric: "Test a few buildings that the world actually draws. Not Village Kit nor Town Kit." The settlements' heroes
+(`Layout/Heroes`) are the civic graphs, so: Civic Hall (downtowns, market halls), and now Pavilion (chapels),
+Fountain (wells) and Lookout (clock towers) in `Ada3DCopyGraphs`. Those three were plain nodes already but for the
+plot, the seed and a door; all convert clean and bake triangle for triangle as the originals (420, 432, 536), manifold.
+
+![Market hall, from its graph](img/ada3d-market-hall-graph.jpg) ![Market hall, baked](img/ada3d-market-hall-baked.jpg)
+
+**Who stands a baked building on its plot** (the seam, answered for the test; Majeric may change it): the game does,
+in `Ada3DBaked.SwapOnPlot`, called where `LayoutEdges` makes a hero's kind. It centres the baked model on the plot in
+plan and shrinks it in plan to fit a metre in from the edges, to three quarters at the least, as `CivicGraphs`'
+`Body.Finish` does. The graph still runs: its far levels and colliders are kept, only its near model is replaced.
+
+**Seen in play**, baked models on and off from the same views (three sessions, 186 to 254 s each, 62 s to load):
+market hall 3327 (the Civic Hall on a 34.4 x 20.8 plot, shrunk to fit), chapels 6271 and 12735, well 2877. Each baked
+building stands where its graph's did, the same size and colours; the pictures are in `img/ada3d-*-baked.jpg` and
+`-graph.jpg`. `python tools/cell-look.py <folder> <cells>` takes them and names what was swapped.
+
+**Not carried by a baked hero:** the graph's foundation (under the ground on a level pad, so nothing shows); what the
+seed chose (every baked pavilion is one size and one white, every hall one curve); the Lookout was not seen (no
+clock tower stood in the cells tried). To-do: `test-ada3d-heroes`.
+
 ## Kept in mind
 
 - **Visual targets.** Copies first, so the look doesn't move; refinements go toward `docs/visual-targets.md`

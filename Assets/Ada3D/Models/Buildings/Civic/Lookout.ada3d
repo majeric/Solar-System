@@ -1,0 +1,1607 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-18T03:58:06.0597812Z",
+    "modifiedUtc": "2026-11-18T03:58:06.0597812Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "7fdcb3a54a7a454199d86d488863f1a5",
+        "name": "Lookout",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "f4af3821142546a998228b74276f5128",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "bae782aa95184c49b9acb207ce37208f",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 19,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 390,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Lookout\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Platform Height\n    kind: 0\n    defaultValue:\n      port: Platform Height\n      kind: 0\n      x: 16.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 14\n    max: 19\n    hasRange: 1\n    live: 0\n    tooltip: How high the platform stands, in metres\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 18\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-5469145186548853595\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Leaning Legs\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 387}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1920, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Geometry/Join Geometry\n    position: {x: 960, y: 145}\n    label: Leg lines\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 4\n    type: Curve/Curve Line\n    position: {x: 580, y: 167}\n    label: \n    settings: []\n    defaults:\n    - port: Start\n      kind: 3\n      x: 2.5455842\n      y: 0\n      z: 2.5455842\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Utility/Combine XYZ\n    position: {x: 290, y: 167}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0.89095443\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0.89095443\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Curve/Curve Line\n    position: {x: 580, y: 299}\n    label: \n    settings: []\n    defaults:\n    - port: Start\n      kind: 3\n      x: -2.5455842\n      y: 0\n      z: 2.5455842\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Utility/Combine XYZ\n    position: {x: 290, y: 299}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: -0.89095443\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0.89095443\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Curve/Curve Line\n    position: {x: 580, y: 431}\n    label: \n    settings: []\n    defaults:\n    - port: Start\n      kind: 3\n      x: -2.545584\n      y: 0\n      z: -2.5455847\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Utility/Combine XYZ\n    position: {x: 290, y: 431}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: -0.8909544\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: -0.8909546\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Curve/Curve Line\n    position: {x: 580, y: 563}\n    label: \n    settings: []\n    defaults:\n    - port: Start\n      kind: 3\n      x: 2.5455852\n      y: 0\n      z: -2.5455835\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Combine XYZ\n    position: {x: 290, y: 563}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0.8909548\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: -0.8909542\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Curve/Curve Circle\n    position: {x: 960, y: 11}\n    label: \n    settings:\n    - name: Plane\n      value: XY\n    defaults:\n    - port: Radius\n      kind: 0\n      x: 0.17\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Resolution\n      kind: 1\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Curve/Curve to Mesh\n    position: {x: 1250, y: 12}\n    label: \n    settings: []\n    defaults:\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Mesh/Set Color\n    position: {x: 1540, y: 0}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Height\n    toNode: 5\n    toPort: Y\n  - fromNode: 5\n    fromPort: Vector\n    toNode: 4\n    toPort: End\n  - fromNode: 4\n    fromPort: Curve\n    toNode: 3\n    toPort: Geometry 1\n  - fromNode: 1\n    fromPort: Height\n    toNode: 7\n    toPort: Y\n  - fromNode: 7\n    fromPort: Vector\n    toNode: 6\n    toPort: End\n  - fromNode: 6\n    fromPort: Curve\n    toNode: 3\n    toPort: Geometry 2\n  - fromNode: 1\n    fromPort: Height\n    toNode: 9\n    toPort: Y\n  - fromNode: 9\n    fromPort: Vector\n    toNode: 8\n    toPort: End\n  - fromNode: 8\n    fromPort: Curve\n    toNode: 3\n    toPort: Geometry 3\n  - fromNode: 1\n    fromPort: Height\n    toNode: 11\n    toPort: Y\n  - fromNode: 11\n    fromPort: Vector\n    toNode: 10\n    toPort: End\n  - fromNode: 10\n    fromPort: Curve\n    toNode: 3\n    toPort: Geometry 4\n  - fromNode: 3\n    fromPort: Geometry\n    toNode: 13\n    toPort: Curve\n  - fromNode: 12\n    fromPort: Curve\n    toNode: 13\n    toPort: Profile Curve\n  - fromNode: 13\n    fromPort: Mesh\n    toNode: 14\n    toPort: Geometry\n  - fromNode: 14\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 16.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 15\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-1184633513552670189\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Platform\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1340, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cone\n    position: {x: 0, y: 100}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Bottom\n      kind: 0\n      x: 3.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Top\n      kind: 0\n      x: 3.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 290, y: 1}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.2\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 670, y: 0}\n    label: Deck\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Curve/Curve From Points\n    position: {x: 0, y: 276}\n    label: \n    settings:\n    - name: Cyclic\n      value: true\n    defaults:\n    - port: Points\n      kind: 5\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: 3.14,0.4,0; 3.19,0.4,0; 3.19,1.4,0; 3.14,1.4,0\n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Mesh/Revolve\n    position: {x: 290, y: 155}\n    label: \n    settings:\n    - name: Axis\n      value: Y\n    defaults:\n    - port: Segments\n      kind: 1\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 670, y: 156}\n    label: Glass railing\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.45\n      y: 0.86\n      z: 0.95\n      w: 0\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Curve/Curve From Points\n    position: {x: 0, y: 388}\n    label: \n    settings:\n    - name: Cyclic\n      value: true\n    defaults:\n    - port: Points\n      kind: 5\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: 3.08,1.4,0; 3.3,1.4,0; 3.3,1.5,0; 3.08,1.5,0\n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Mesh/Revolve\n    position: {x: 290, y: 333}\n    label: \n    settings:\n    - name: Axis\n      value: Y\n    defaults:\n    - port: Segments\n      kind: 1\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Mesh/Set Color\n    position: {x: 670, y: 312}\n    label: Rim\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.3\n      y: 0.8\n      z: 0.9\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Geometry/Join Geometry\n    position: {x: 1050, y: 1}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Curve\n    toNode: 7\n    toPort: Profile\n  - fromNode: 7\n    fromPort: Mesh\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 9\n    fromPort: Curve\n    toNode: 10\n    toPort: Profile\n  - fromNode: 10\n    fromPort: Mesh\n    toNode: 11\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 12\n    toPort: Geometry 1\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 12\n    toPort: Geometry 2\n  - fromNode: 11\n    fromPort: Geometry\n    toNode: 12\n    toPort: Geometry 3\n  - fromNode: 12\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 13\n  notes: \n  formatVersion: 1\n--- !u!114 \u00266077505459184381376\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Door\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 55}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1430, y: 55}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cube\n    position: {x: 0, y: 121}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 1.2\n      y: 2.5\n      z: 0.05\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 380, y: 22}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 1.25\n      z: 0.12\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 760, y: 21}\n    label: Glass leaf\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.12\n      y: 0.26\n      z: 0.44\n      w: 0\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Mesh/Cube\n    position: {x: 0, y: 211}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 0.2\n      y: 2.6\n      z: 0.2\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 380, y: 178}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: -0.70000005\n      y: 1.3\n      z: 0.17\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 760, y: 177}\n    label: Post\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Mesh/Cube\n    position: {x: 0, y: 367}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 0.2\n      y: 2.6\n      z: 0.2\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Geometry/Transform\n    position: {x: 380, y: 334}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0.70000005\n      y: 1.3\n      z: 0.17\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Mesh/Set Color\n    position: {x: 760, y: 333}\n    label: Post\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Mesh/Cube\n    position: {x: 0, y: 523}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 1.6\n      y: 0.20000005\n      z: 0.2\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Geometry/Transform\n    position: {x: 380, y: 490}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 2.6\n      z: 0.17\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Mesh/Set Color\n    position: {x: 760, y: 489}\n    label: Lintel\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 15\n    type: Mesh/Cube\n    position: {x: 0, y: 679}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 2.2\n      y: 0.16000009\n      z: 1.3\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 16\n    type: Geometry/Transform\n    position: {x: 380, y: 646}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 2.85\n      z: 0.72\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Mesh/Set Color\n    position: {x: 760, y: 645}\n    label: Canopy\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 18\n    type: Geometry/Join Geometry\n    position: {x: 1140, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 9\n    fromPort: Mesh\n    toNode: 10\n    toPort: Geometry\n  - fromNode: 10\n    fromPort: Geometry\n    toNode: 11\n    toPort: Geometry\n  - fromNode: 12\n    fromPort: Mesh\n    toNode: 13\n    toPort: Geometry\n  - fromNode: 13\n    fromPort: Geometry\n    toNode: 14\n    toPort: Geometry\n  - fromNode: 15\n    fromPort: Mesh\n    toNode: 16\n    toPort: Geometry\n  - fromNode: 16\n    fromPort: Geometry\n    toNode: 17\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 18\n    toPort: Geometry 1\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 18\n    toPort: Geometry 2\n  - fromNode: 11\n    fromPort: Geometry\n    toNode: 18\n    toPort: Geometry 3\n  - fromNode: 14\n    fromPort: Geometry\n    toNode: 18\n    toPort: Geometry 4\n  - fromNode: 17\n    fromPort: Geometry\n    toNode: 18\n    toPort: Geometry 5\n  - fromNode: 18\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 19\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Platform Height",
+                            "Type": "Float",
+                            "Default": [
+                              16.5
+                            ],
+                            "Text": "",
+                            "Min": 14,
+                            "Max": 19,
+                            "Frame": "None",
+                            "Description": "How high the platform stands, in metres"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1920,
+                    "y": 55
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 1250,
+                    "y": 32,
+                    "label": "Leaning legs",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -5469145186548853595}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Leaning Legs",
+                        "Name": "Leaning Legs",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              16.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Geometry/Transform",
+                    "x": 870,
+                    "y": 465
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Mesh/Cylinder",
+                    "x": 580,
+                    "y": 454,
+                    "values": {
+                      "Radius": 1,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 607,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 580,
+                    "y": 630,
+                    "values": {
+                      "X": 0,
+                      "Z": 0
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Mesh/Set Color",
+                    "x": 1250,
+                    "y": 166,
+                    "label": "Core",
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Group/Node Group",
+                    "x": 870,
+                    "y": 619,
+                    "label": "Platform, railing, rim",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -1184633513552670189}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Platform",
+                        "Name": "Platform",
+                        "Problem": null,
+                        "Inputs": [],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Geometry/Transform",
+                    "x": 1250,
+                    "y": 322,
+                    "label": "Up at its height"
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 870,
+                    "y": 333,
+                    "values": {
+                      "X": 0,
+                      "Z": 0
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Group/Node Group",
+                    "x": 870,
+                    "y": 885,
+                    "label": "Door",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 6077505459184381376}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Door",
+                        "Name": "Door",
+                        "Problem": null,
+                        "Inputs": [],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Geometry/Transform",
+                    "x": 1250,
+                    "y": 632,
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.3,
+                        "Z": 1.05
+                      }
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Mesh/Cone",
+                    "x": 580,
+                    "y": 762,
+                    "values": {
+                      "Depth": 0.3,
+                      "Radius Bottom": 4,
+                      "Radius Top": 4,
+                      "Vertices": 12
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Geometry/Transform",
+                    "x": 870,
+                    "y": 731,
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.15,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Mesh/Set Color",
+                    "x": 1250,
+                    "y": 476,
+                    "label": "Stone pad",
+                    "values": {
+                      "Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1630,
+                    "y": 0
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Platform Height"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Height"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Platform Height"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Platform Height"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Platform Height"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Leaning Legs": {
+                  "name": "Leaning Legs",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 16,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 387,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Height",
+                                "Type": "Float",
+                                "Default": [
+                                  16.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 960,
+                        "y": 145,
+                        "label": "Leg lines"
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Curve/Curve Line",
+                        "x": 580,
+                        "y": 167,
+                        "values": {
+                          "Start": {
+                            "X": 2.5455842,
+                            "Y": 0,
+                            "Z": 2.5455842
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 290,
+                        "y": 167,
+                        "values": {
+                          "X": 0.89095443,
+                          "Z": 0.89095443
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Curve/Curve Line",
+                        "x": 580,
+                        "y": 299,
+                        "values": {
+                          "Start": {
+                            "X": -2.5455842,
+                            "Y": 0,
+                            "Z": 2.5455842
+                          }
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 290,
+                        "y": 299,
+                        "values": {
+                          "X": -0.89095443,
+                          "Z": 0.89095443
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Curve/Curve Line",
+                        "x": 580,
+                        "y": 431,
+                        "values": {
+                          "Start": {
+                            "X": -2.545584,
+                            "Y": 0,
+                            "Z": -2.5455847
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 290,
+                        "y": 431,
+                        "values": {
+                          "X": -0.8909544,
+                          "Z": -0.8909546
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Curve/Curve Line",
+                        "x": 580,
+                        "y": 563,
+                        "values": {
+                          "Start": {
+                            "X": 2.5455852,
+                            "Y": 0,
+                            "Z": -2.5455835
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 290,
+                        "y": 563,
+                        "values": {
+                          "X": 0.8909548,
+                          "Z": -0.8909542
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Curve/Curve Circle",
+                        "x": 960,
+                        "y": 11,
+                        "values": {
+                          "Plane": "XY",
+                          "Radius": 0.17,
+                          "Resolution": 6
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Curve/Curve to Mesh",
+                        "x": 1250,
+                        "y": 12,
+                        "values": {
+                          "Fill Caps": true
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Mesh/Set Color",
+                        "x": 1540,
+                        "y": 0,
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "End"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "End"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "End"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "End"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Profile Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Platform": {
+                  "name": "Platform",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 14,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 34
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1340,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Mesh/Cone",
+                        "x": 0,
+                        "y": 100,
+                        "values": {
+                          "Depth": 0.4,
+                          "Radius Bottom": 3.2,
+                          "Radius Top": 3.2,
+                          "Vertices": 16
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 290,
+                        "y": 1,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0.2,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 670,
+                        "y": 0,
+                        "label": "Deck",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Curve/Curve From Points",
+                        "x": 0,
+                        "y": 276,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": 3.14,
+                              "Y": 0.4,
+                              "Z": 0
+                            },
+                            {
+                              "X": 3.19,
+                              "Y": 0.4,
+                              "Z": 0
+                            },
+                            {
+                              "X": 3.19,
+                              "Y": 1.4,
+                              "Z": 0
+                            },
+                            {
+                              "X": 3.14,
+                              "Y": 1.4,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Mesh/Revolve",
+                        "x": 290,
+                        "y": 155,
+                        "values": {
+                          "Axis": "Y",
+                          "Segments": 16
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 670,
+                        "y": 156,
+                        "label": "Glass railing",
+                        "values": {
+                          "Color": {
+                            "X": 0.45,
+                            "Y": 0.86,
+                            "Z": 0.95,
+                            "W": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Curve/Curve From Points",
+                        "x": 0,
+                        "y": 388,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": 3.08,
+                              "Y": 1.4,
+                              "Z": 0
+                            },
+                            {
+                              "X": 3.3,
+                              "Y": 1.4,
+                              "Z": 0
+                            },
+                            {
+                              "X": 3.3,
+                              "Y": 1.5,
+                              "Z": 0
+                            },
+                            {
+                              "X": 3.08,
+                              "Y": 1.5,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Revolve",
+                        "x": 290,
+                        "y": 333,
+                        "values": {
+                          "Axis": "Y",
+                          "Segments": 16
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Mesh/Set Color",
+                        "x": 670,
+                        "y": 312,
+                        "label": "Rim",
+                        "values": {
+                          "Color": {
+                            "X": 0.3,
+                            "Y": 0.8,
+                            "Z": 0.9,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1050,
+                        "y": 1
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Profile"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Profile"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Door": {
+                  "name": "Door",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 20,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 55
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1430,
+                        "y": 55
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Mesh/Cube",
+                        "x": 0,
+                        "y": 121,
+                        "values": {
+                          "Size": {
+                            "X": 1.2,
+                            "Y": 2.5,
+                            "Z": 0.05
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 380,
+                        "y": 22,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 1.25,
+                            "Z": 0.12
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 760,
+                        "y": 21,
+                        "label": "Glass leaf",
+                        "values": {
+                          "Color": {
+                            "X": 0.12,
+                            "Y": 0.26,
+                            "Z": 0.44,
+                            "W": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Cube",
+                        "x": 0,
+                        "y": 211,
+                        "values": {
+                          "Size": {
+                            "X": 0.2,
+                            "Y": 2.6,
+                            "Z": 0.2
+                          }
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 380,
+                        "y": 178,
+                        "values": {
+                          "Translation": {
+                            "X": -0.70000005,
+                            "Y": 1.3,
+                            "Z": 0.17
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 760,
+                        "y": 177,
+                        "label": "Post",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Mesh/Cube",
+                        "x": 0,
+                        "y": 367,
+                        "values": {
+                          "Size": {
+                            "X": 0.2,
+                            "Y": 2.6,
+                            "Z": 0.2
+                          }
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Geometry/Transform",
+                        "x": 380,
+                        "y": 334,
+                        "values": {
+                          "Translation": {
+                            "X": 0.70000005,
+                            "Y": 1.3,
+                            "Z": 0.17
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Mesh/Set Color",
+                        "x": 760,
+                        "y": 333,
+                        "label": "Post",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Mesh/Cube",
+                        "x": 0,
+                        "y": 523,
+                        "values": {
+                          "Size": {
+                            "X": 1.6,
+                            "Y": 0.20000005,
+                            "Z": 0.2
+                          }
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Geometry/Transform",
+                        "x": 380,
+                        "y": 490,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 2.6,
+                            "Z": 0.17
+                          }
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Mesh/Set Color",
+                        "x": 760,
+                        "y": 489,
+                        "label": "Lintel",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Mesh/Cube",
+                        "x": 0,
+                        "y": 679,
+                        "values": {
+                          "Size": {
+                            "X": 2.2,
+                            "Y": 0.16000009,
+                            "Z": 1.3
+                          }
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Geometry/Transform",
+                        "x": 380,
+                        "y": 646,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 2.85,
+                            "Z": 0.72
+                          }
+                        }
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Mesh/Set Color",
+                        "x": 760,
+                        "y": 645,
+                        "label": "Canopy",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n18",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1140,
+                        "y": 0
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "7fdcb3a54a7a454199d86d488863f1a5",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "f4af3821142546a998228b74276f5128": {
+      "id": "f4af3821142546a998228b74276f5128",
+      "name": "Lookout Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -41,7 +41,122 @@ namespace Heliopause.GeometryNodes.Editor
 				all[name] = GeometryNodesExamples.CreateGraphAt($"{Folder}/Kit Parts/Town Kit/{name}.asset", build);
 			}
 
+			foreach ((string name, Action<GraphBuilder> build) in Heroes)
+			{
+				all[name] = GeometryNodesExamples.CreateGraphAt($"{Folder}/Buildings/Civic/{name}.asset", build);
+			}
+
 			return all;
+		}
+
+		// ---- The settlements' heroes (Layout/Heroes: a village's chapel is the Pavilion, its well the Fountain, a town's clock
+		// tower the Lookout), after CivicGraphs. They were plain nodes already but for the plot, the seed and the door; what the
+		// seed chose is an input here
+
+		private static readonly (string Name, Action<GraphBuilder> Build)[] Heroes = { ("Pavilion", Pavilion), ("Fountain", Fountain), ("Lookout", Lookout) };
+
+		/// CivicGraphs.Pavilion: a stone base, eight white columns, a white ring and a faceted white dome, a step at the front
+		private static void Pavilion(GraphBuilder b)
+		{
+			b.Parameter("Size", ValueKind.Float, 1f, 0.9f, 1.1f, true, "The whole pavilion's size: 1 is 5 m in radius");
+			b.Parameter("Colour", ValueKind.Color, CivicGraphs.White, tooltip: "The dome's white");
+			const float r = 5;
+			NodeRef columns = b.Node("Group/Node Group").Set("Graph", Group("Columns", g =>
+			{
+				List<NodeRef> all = new List<NodeRef>();
+				for (int k = 0; k < 8; k++)
+				{
+					float a = (k + 0.5f) * Mathf.PI / 4;
+					all.Add(Frustum(g, 0.25f, 0.22f, 0.4f, 3.6f, 6, CivicGraphs.White, Mathf.Cos(a) * (r - 0.8f), Mathf.Sin(a) * (r - 0.8f)));
+				}
+
+				g.Output(Join(g, all.ToArray()));
+			})).Label("Eight columns");
+			NodeRef dome = b.Node("Group/Node Group").Set("Graph", Group("Facet Dome", FacetDome)).FromInput("Colour", "Colour").Label("Faceted dome");
+			NodeRef pavilion = Join(b,
+				Frustum(b, r, r, 0, 0.4f, 16, CivicGraphs.Stone).Label("Stone base"),
+				Paint(b, T(b, b.Node("Mesh/Cube").Set("Size", new Vector3(2.4f, 0.2f, 0.7f)), new Vector3(0, 0.1f, r + 0.3f)), CivicGraphs.Stone).Label("Step"),
+				columns,
+				Frustum(b, r, r, 3.6f, 4.1f, 16, CivicGraphs.White).Label("Ring"),
+				T(b, dome, new Vector3(0, 4.1f, 0), new Vector3(r * 0.95f, r * 0.55f, r * 0.95f)));
+			b.Output(b.Node("Geometry/Transform").From(pavilion, "Geometry", "Geometry").From(Vec(b, "Size", "Size", "Size"), "Vector", "Scale").Label("To size"));
+		}
+
+		/// CivicGraphs.FacetDome, whole: a quarter circle in four rows turned round y into a dome of flat facets, radius 1 and 1
+		/// high, closed under and sunk a hair so it is a solid of its own on whatever it sits on
+		private static void FacetDome(GraphBuilder b)
+		{
+			b.Parameter("Colour", ValueKind.Color, CivicGraphs.White);
+			const float sink = 0.01f;
+			List<string> points = new List<string> { Fmt(0, -sink, 0) };
+			for (int j = 0; j <= 4; j++)
+			{
+				points.Add(Fmt(Mathf.Cos(j * Mathf.PI / 8), Mathf.Sin(j * Mathf.PI / 8) - sink, 0));
+			}
+
+			NodeRef profile = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", string.Join("; ", points)).Label("Quarter circle, four rows, and its base");
+			NodeRef dome = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 16).From(profile, "Curve", "Profile");
+			b.Output(Paint(b, dome, "Colour"));
+		}
+
+		/// CivicGraphs.Fountain: a stone basin of water, a pedestal, an upper bowl with water and a finial
+		private static void Fountain(GraphBuilder b)
+		{
+			b.Parameter("Size", ValueKind.Float, 1f, 0.87f, 1.13f, true, "How wide the fountain is: 1 is 3 m in radius");
+			const float r = 3;
+			NodeRef basin = b.Node("Group/Node Group").Set("Graph", Group("Basin", g => g.Output(Join(g,
+				Ring(g, r - 0.4f, r, 0, 0.6f, 20, CivicGraphs.Stone).Label("Basin wall"),
+				Frustum(g, r - 0.35f, r - 0.35f, 0, 0.1f, 20, CivicGraphs.Stone).Label("Basin floor"),
+				Frustum(g, r - 0.4f, r - 0.4f, 0.4f, 0.45f, 20, CivicGraphs.Water).Label("Water"))))).Label("Basin");
+			NodeRef bowl = b.Node("Group/Node Group").Set("Graph", Group("Bowl", g => g.Output(Join(g,
+				Frustum(g, 0.5f, 0.4f, 0.45f, 1.8f, 8, CivicGraphs.Stone).Label("Pedestal"),
+				Frustum(g, 0.4f, 1.6f, 1.8f, 2.1f, 10, CivicGraphs.Stone).Label("Upper bowl"),
+				Frustum(g, 1.5f, 1.5f, 2.1f, 2.14f, 10, CivicGraphs.Water).Label("Bowl water"),
+				Frustum(g, 0.25f, 0.1f, 2.1f, 2.9f, 6, CivicGraphs.Stone).Label("Finial"))))).Label("Pedestal, bowl and finial");
+			b.Output(b.Node("Geometry/Transform").From(Join(b, basin, bowl), "Geometry", "Geometry").From(Vec(b, "Size", 1f, "Size"), "Vector", "Scale").Label("To size"));
+		}
+
+		/// CivicGraphs.Lookout: four slender white legs leaning in from a stone pad to a core, a round platform with a cyan glass
+		/// railing and a cyan rim, a door in the core
+		private static void Lookout(GraphBuilder b)
+		{
+			b.Parameter("Platform Height", ValueKind.Float, 16.5f, 14f, 19f, true, "How high the platform stands, in metres");
+			NodeRef legs = b.Node("Group/Node Group").Set("Graph", Group("Leaning Legs", g =>
+			{
+				g.Parameter("Height", ValueKind.Float, 16.5f);
+				NodeRef lines = g.Node("Geometry/Join Geometry").Label("Leg lines");
+				for (int k = 0; k < 4; k++)
+				{
+					float a = k * Mathf.PI / 2 + Mathf.PI / 4;
+					Vector3 foot = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 3.6f;
+					lines.From(g.Node("Curve/Curve Line").Set("Start", foot).From(Vec(g, foot.x * 0.35f, "Height", foot.z * 0.35f), "Vector", "End"), "Curve", "Geometry " + (k + 1));
+				}
+
+				NodeRef round = g.Node("Curve/Curve Circle").Setting("Plane", "XY").Set("Radius", 0.17f).Set("Resolution", 6);
+				g.Output(Paint(g, g.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(lines, "Geometry", "Curve").From(round, "Curve", "Profile Curve"), CivicGraphs.White));
+			})).FromInput("Platform Height", "Height").Label("Leaning legs");
+			NodeRef core = Paint(b, b.Node("Geometry/Transform").From(b.Node("Mesh/Cylinder").Set("Vertices", 10).Set("Radius", 1f).FromInput("Platform Height", "Depth"), "Mesh", "Geometry")
+				.From(Vec(b, 0f, M(b, "Multiply", "Platform Height", 0.5f), 0f), "Vector", "Translation"), CivicGraphs.White).Label("Core");
+			NodeRef deck = b.Node("Group/Node Group").Set("Graph", Group("Platform", g => g.Output(Join(g,
+				Frustum(g, 3.2f, 3.2f, 0, 0.4f, 16, CivicGraphs.White).Label("Deck"),
+				Ring(g, 3.14f, 3.19f, 0.4f, 1.4f, 16, CivicGraphs.Railing).Label("Glass railing"),
+				Ring(g, 3.08f, 3.3f, 1.4f, 1.5f, 16, CivicGraphs.Accent).Label("Rim"))))).Label("Platform, railing, rim");
+			NodeRef platform = b.Node("Geometry/Transform").From(deck, "Geometry", "Geometry").From(Vec(b, 0f, "Platform Height", 0f), "Vector", "Translation").Label("Up at its height");
+			NodeRef door = T(b, b.Node("Group/Node Group").Set("Graph", Group("Door", g => Door(g, 1.2f, 2.5f))).Label("Door"), new Vector3(0, 0.3f, 1.05f));
+			b.Output(Join(b, legs, core, platform, Frustum(b, 4, 4, 0, 0.3f, 12, CivicGraphs.Stone).Label("Stone pad"), door));
+		}
+
+		private static string Fmt(params float[] values) => string.Join(",", values.Select(v => v.ToString("0.####", CultureInfo.InvariantCulture)));
+
+		/// CivicGraphs.Frustum: n sides from radius r0 at y0 to r1 at y1, capped, centred on (x, z)
+		private static NodeRef Frustum(GraphBuilder b, float r0, float r1, float y0, float y1, int n, Color colour, float x = 0, float z = 0) =>
+			Paint(b, T(b, b.Node("Mesh/Cone").Set("Vertices", n).Set("Radius Bottom", r0).Set("Radius Top", r1).Set("Depth", y1 - y0), new Vector3(x, (y0 + y1) / 2, z)), colour);
+
+		/// CivicGraphs.Ring: a ring wall from radius rIn to rOut, y0 to y1: a rectangle turned round y, so it is closed
+		private static NodeRef Ring(GraphBuilder b, float rIn, float rOut, float y0, float y1, int n, Color colour)
+		{
+			NodeRef section = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", string.Join("; ", Fmt(rIn, y0, 0), Fmt(rOut, y0, 0), Fmt(rOut, y1, 0), Fmt(rIn, y1, 0)));
+			return Paint(b, b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", n).From(section, "Curve", "Profile"), colour);
 		}
 
 		// ---- The Town Kit (TownKit): each part a small fixed mesh, drawn in batches. A wall's section is a line of points typed

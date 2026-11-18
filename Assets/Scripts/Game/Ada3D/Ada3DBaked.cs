@@ -38,12 +38,16 @@ public static class Ada3DBaked
 	}
 
 	/// <summary>How many graphs have been drawn from a baked model since the game loaded, for the log and for checking.</summary>
-	public static int Swapped { get; private set; }
+	public static int Swapped => Names.Count;
+
+	/// <summary>Which they were, in the order first drawn: a kit part's graph, or a plot building's with how it was fitted.</summary>
+	public static readonly List<string> Names = new List<string>();
 
 	/// <summary>Where a graph's baked model is kept: the graph's own path under Assets/GeometryNodes, under the baked folder.</summary>
 	public static string PathFor(string graphName)
 	{
-		string graph = GraphFolders.Resolve($"{GraphsRoot}{graphName}.asset");
+		// (a graph may be named by its whole path, as the heroes' are)
+		string graph = GraphFolders.Resolve(graphName.StartsWith(GraphsRoot) ? graphName : $"{GraphsRoot}{graphName}.asset");
 		return graph.StartsWith(GraphsRoot) ? BakedRoot + graph.Substring(GraphsRoot.Length) : null;
 	}
 
@@ -59,7 +63,28 @@ public static class Ada3DBaked
 			return false;
 		}
 
-		List<(Mesh Mesh, int Slot)> baked = Meshes(graphName);
+		return Replace(output, Meshes(graphName, 0, 0), graphName);
+	}
+
+	/// <summary>
+	///     The same for a building that stands on a plot (a settlement's hero): the baked model is the building at its own
+	///     size wherever its modeller left it, so it is centred on the plot in plan and shrunk in plan, as one, to fit a
+	///     metre in from the plot's edges, to three quarters at the least: what the civic graphs do for themselves
+	///     (CivicGraphs' Body.Finish). The plot is a rectangle round the origin, its width along x. Not carried over: the
+	///     graph's foundation under the ground, and what its seed chose.
+	/// </summary>
+	public static bool SwapOnPlot(GeometryOutput output, string graphName, float plotWidth, float plotDepth)
+	{
+		if (!Use || output == null)
+		{
+			return false;
+		}
+
+		return Replace(output, Meshes(graphName, plotWidth, plotDepth), $"{graphName} on a plot {plotWidth:0.#} x {plotDepth:0.#}");
+	}
+
+	private static bool Replace(GeometryOutput output, List<(Mesh Mesh, int Slot)> baked, string name)
+	{
 		if (baked == null)
 		{
 			return false;
@@ -96,47 +121,64 @@ public static class Ada3DBaked
 			output.Meshes.Add(new GeometryOutput.MeshPart { Mesh = mesh, Material = slot, Level = 0, Lod = lod });
 		}
 
-		Swapped++;
+		Names.Add(name);
 		return true;
 	}
 
-	/// <summary>A graph's baked model as a mesh for each material slot it uses, or null when it has none.</summary>
-	private static List<(Mesh Mesh, int Slot)> Meshes(string graphName)
+	/// <summary>How much room a plot building leaves at its plot's edges (m), and the least it shrinks to, as CivicGraphs has them.</summary>
+	private const float PlotRoom = 1, LeastFit = 0.75f;
+
+	/// <summary>
+	///     A graph's baked model as a mesh for each material slot it uses, or null when it has none. With a plot (a width
+	///     over zero), centred on it and fitted to it.
+	/// </summary>
+	private static List<(Mesh Mesh, int Slot)> Meshes(string graphName, float plotWidth, float plotDepth)
 	{
-		if (Found.TryGetValue(graphName, out List<(Mesh, int)> known))
+		string path = PathFor(graphName);
+		Mesh whole = path == null ? null : GameAssets.Load<Mesh>(path);
+		if (whole == null || whole.vertexCount == 0)
+		{
+			return null;
+		}
+
+		Vector3 centre = Vector3.zero;
+		float fit = 1;
+		if (plotWidth > 0)
+		{
+			Bounds bounds = whole.bounds;
+			centre = new Vector3(bounds.center.x, 0, bounds.center.z);
+			fit = Mathf.Clamp(Mathf.Min((plotWidth - 2 * PlotRoom) / bounds.size.x, (plotDepth - 2 * PlotRoom) / bounds.size.z), LeastFit, 1);
+		}
+
+		string key = plotWidth > 0 ? $"{graphName} fitted {fit:F3}" : graphName;
+		if (Found.TryGetValue(key, out List<(Mesh, int)> known))
 		{
 			return known;
 		}
 
-		string path = PathFor(graphName);
-		Mesh whole = path == null ? null : GameAssets.Load<Mesh>(path);
-		List<(Mesh, int)> made = null;
-		if (whole != null && whole.vertexCount > 0)
+		List<(Mesh, int)> made = new List<(Mesh, int)>();
+		if (whole.subMeshCount == 1 && plotWidth <= 0)
 		{
-			made = new List<(Mesh, int)>();
-			if (whole.subMeshCount == 1)
+			made.Add((whole, 0));
+		}
+		else
+		{
+			// The tiles draw a mesh in one material, so a model in several slots becomes a mesh for each (its submesh's number is its slot)
+			for (int slot = 0; slot < whole.subMeshCount; slot++)
 			{
-				made.Add((whole, 0));
-			}
-			else
-			{
-				// The tiles draw a mesh in one material, so a model in several slots becomes a mesh for each (its submesh's number is its slot)
-				for (int slot = 0; slot < whole.subMeshCount; slot++)
+				if (whole.GetIndexCount(slot) > 0)
 				{
-					if (whole.GetIndexCount(slot) > 0)
-					{
-						made.Add((Slice(whole, slot), slot));
-					}
+					made.Add((Slice(whole, slot, centre, fit), slot));
 				}
 			}
 		}
 
-		Found[graphName] = made;
+		Found[key] = made;
 		return made;
 	}
 
-	/// <summary>One submesh as a mesh of its own, with only the vertices it uses.</summary>
-	private static Mesh Slice(Mesh whole, int slot)
+	/// <summary>One submesh as a mesh of its own, with only the vertices it uses, moved so centre is the origin and scaled in plan.</summary>
+	private static Mesh Slice(Mesh whole, int slot, Vector3 centre, float fit)
 	{
 		Vector3[] positions = whole.vertices, normals = whole.normals;
 		Color32[] colours = whole.colors32;
@@ -150,8 +192,10 @@ public static class Ada3DBaked
 			{
 				index = newPositions.Count;
 				moved[triangles[i]] = index;
-				newPositions.Add(positions[triangles[i]]);
-				newNormals.Add(normals[triangles[i]]);
+				Vector3 p = positions[triangles[i]] - centre, n = normals[triangles[i]];
+				newPositions.Add(new Vector3(p.x * fit, p.y, p.z * fit));
+				// (a face squeezed in plan leans a little more upright)
+				newNormals.Add(new Vector3(n.x / fit, n.y, n.z / fit).normalized);
 				newColours.Add(colours.Length > 0 ? colours[triangles[i]] : new Color32(255, 255, 255, 255));
 			}
 
