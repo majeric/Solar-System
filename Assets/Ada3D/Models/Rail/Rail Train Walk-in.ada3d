@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3769c3bbb32043238becf875157b8778",
+        "id": "89b1f770fd9347878565879b976f34ea",
         "name": "Rail Train Walk-in",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "0a982075a79e4b8e9208f21a3dfa783d",
+        "meshId": "e949155cd2d949ccb1346f3c29a9624a",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "945efdce5ae844ed9a3232b0ce0f08e8",
+            "id": "e045fcee1d194eb78a3900c7357f4b6d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -93890,7 +93890,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3769c3bbb32043238becf875157b8778",
+    "activeNodeId": "89b1f770fd9347878565879b976f34ea",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -93908,8 +93908,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "0a982075a79e4b8e9208f21a3dfa783d": {
-      "id": "0a982075a79e4b8e9208f21a3dfa783d",
+    "e949155cd2d949ccb1346f3c29a9624a": {
+      "id": "e949155cd2d949ccb1346f3c29a9624a",
       "name": "Rail Train Walk-in Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c4898c286e5d44bc85c4c7bf073eb6bf",
+        "id": "4e16527f3bc6421495a5780874376d8b",
         "name": "Eave Front Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "04206c3beb48471bb487d9bb8bb3a86e",
+        "meshId": "0b5f707440d7470983378405714de116",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "cadd744bc6ae4c26b5a1e77535ff45e5",
+            "id": "7875185f53e9412881f3ca9d716e0060",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c4898c286e5d44bc85c4c7bf073eb6bf",
+    "activeNodeId": "4e16527f3bc6421495a5780874376d8b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "04206c3beb48471bb487d9bb8bb3a86e": {
-      "id": "04206c3beb48471bb487d9bb8bb3a86e",
+    "0b5f707440d7470983378405714de116": {
+      "id": "0b5f707440d7470983378405714de116",
       "name": "Eave Front Light Input",
       "topology": {
         "vertexIds": [],

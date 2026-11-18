@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "af8d434668544f528230df8111386906",
+        "id": "ad4ee27cde6841f7b30df0e95b4668f8",
         "name": "Colonnade",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "1a392243e61f4973a39a0543095677c7",
+        "meshId": "85b8ead3468d4d80ba04b13d9bd8e90b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d840e34ef6a540f5a280aecb547c177e",
+            "id": "6e217298746242f29a31e033d0cf8203",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -3264,7 +3264,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "af8d434668544f528230df8111386906",
+    "activeNodeId": "ad4ee27cde6841f7b30df0e95b4668f8",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -3282,8 +3282,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "1a392243e61f4973a39a0543095677c7": {
-      "id": "1a392243e61f4973a39a0543095677c7",
+    "85b8ead3468d4d80ba04b13d9bd8e90b": {
+      "id": "85b8ead3468d4d80ba04b13d9bd8e90b",
       "name": "Colonnade Input",
       "topology": {
         "vertexIds": [],

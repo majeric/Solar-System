@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1b0c43cdca34490ca7c0fcfbdfe86f69",
+        "id": "ee104714614348acb4f900f5a1a7496d",
         "name": "Einhof",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d2e74326373147599858e4d0a08be592",
+        "meshId": "13a804b1615c44bea071a93524c7be76",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "350e2a6dde2f4b78891d013fb4eb0f87",
+            "id": "4ac3101a4d9746a1ad30171ac6c1da29",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1b0c43cdca34490ca7c0fcfbdfe86f69",
+    "activeNodeId": "ee104714614348acb4f900f5a1a7496d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d2e74326373147599858e4d0a08be592": {
-      "id": "d2e74326373147599858e4d0a08be592",
+    "13a804b1615c44bea071a93524c7be76": {
+      "id": "13a804b1615c44bea071a93524c7be76",
       "name": "Einhof Input",
       "topology": {
         "vertexIds": [],

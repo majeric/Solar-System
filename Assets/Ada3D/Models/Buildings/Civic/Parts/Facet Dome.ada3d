@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "b4f52451a327422d9c1c8654822199b0",
+        "id": "674b3e6e2150402ba0b5827d641c9331",
         "name": "Facet Dome",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "561ab07a4f8c4afb86f19286bd3b6228",
+        "meshId": "f6d296bc957d4c19b7079c1787d61989",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "f5a40364f8c84ce4bc12d45fabc4d987",
+            "id": "212676cd39ec4f93aa447c7b66a80a02",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -437,7 +437,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b4f52451a327422d9c1c8654822199b0",
+    "activeNodeId": "674b3e6e2150402ba0b5827d641c9331",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -455,8 +455,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "561ab07a4f8c4afb86f19286bd3b6228": {
-      "id": "561ab07a4f8c4afb86f19286bd3b6228",
+    "f6d296bc957d4c19b7079c1787d61989": {
+      "id": "f6d296bc957d4c19b7079c1787d61989",
       "name": "Facet Dome Input",
       "topology": {
         "vertexIds": [],

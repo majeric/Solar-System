@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "f7270d6479264586afce5701a05d0d01",
+        "id": "8cbdab4088b24ef58e79b32697b1fedc",
         "name": "Oak",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "39d021b9728d492882189f47c41a9564",
+        "meshId": "4a30dd2fe8e740aa8c219ad2e4850e89",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7e7e038340ae4315829266937532825b",
+            "id": "c06f60ff5c5e416094f8f1122a13d02b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -5607,7 +5607,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f7270d6479264586afce5701a05d0d01",
+    "activeNodeId": "8cbdab4088b24ef58e79b32697b1fedc",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -5625,8 +5625,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "39d021b9728d492882189f47c41a9564": {
-      "id": "39d021b9728d492882189f47c41a9564",
+    "4a30dd2fe8e740aa8c219ad2e4850e89": {
+      "id": "4a30dd2fe8e740aa8c219ad2e4850e89",
       "name": "Oak Input",
       "topology": {
         "vertexIds": [],

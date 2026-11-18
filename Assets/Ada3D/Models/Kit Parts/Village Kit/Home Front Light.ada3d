@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1660d67afc4c4329acba1149ba30a6f0",
+        "id": "19da6eb29c69421389c237567f032161",
         "name": "Home Front Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6c55ebdf2f874f69922bddb2ab91eb25",
+        "meshId": "48f2030435ed4322b2c8d19156bd5eba",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "4884646f6f2042779eda9b74ea99ad08",
+            "id": "fbca08ea8b364832ac8e024c0c7cccf4",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1660d67afc4c4329acba1149ba30a6f0",
+    "activeNodeId": "19da6eb29c69421389c237567f032161",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6c55ebdf2f874f69922bddb2ab91eb25": {
-      "id": "6c55ebdf2f874f69922bddb2ab91eb25",
+    "48f2030435ed4322b2c8d19156bd5eba": {
+      "id": "48f2030435ed4322b2c8d19156bd5eba",
       "name": "Home Front Light Input",
       "topology": {
         "vertexIds": [],

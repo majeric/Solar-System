@@ -60,6 +60,17 @@ Rock and Mossy Rock; the Barn; the Gassho Farmhouse; the walk-in train, the leve
 (triangle counts); the Colonnade; the Palm (unpainted faces); the Tussock. The session stopped at the account's usage
 limit with these left and was sent them again.
 
+**2026-11-18, after the session's second batch** (its commit `d9d11a7`; Ada3D's `verify` fails one check only, the
+parts allowance that is Majeric's to widen), the package rebuilt and all baked again: **225 of the 228 models that
+make a mesh are the same as their originals**, and 345 of 368 variants (17 are heroes on a plot, not compared). Left:
+Hazel, Lavender and Willow (they run now, and paint some faces otherwise: the stored "color" attribute) and three of
+the Gassho Farmhouse's 22 variants (+4 triangles). The walk-in train was the comparison's fault, not Ada3D's: it left
+out what a Named Object node sets apart (the doors); with those counted it matches.
+
+**To settle before the game draws a baked model with moving pieces** (the train's doors, a solar flower's head): a
+bake is one mesh with the pieces in it, and `Ada3DBaked` replaces only a graph's fixed near model, so the pieces
+would be drawn twice. Nothing with moving pieces is wired to a bake today.
+
 **The round, for the record.** One command does it for whatever converts:
 `python tools/ada3d-copy.py --game` converts every graph, files those the game places that converted clean and ran,
 and bakes them as an editor job (a document a frame). Then `ModelBench.Pairs(folder, graphs...)` renders each baked

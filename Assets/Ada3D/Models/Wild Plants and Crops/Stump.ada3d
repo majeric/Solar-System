@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "50b0b518d3da406194f5038087e6a93c",
+        "id": "1a369b966db84cbb9131a5954dfb2e32",
         "name": "Stump",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "0fc0fd038eea459893dfaec56c73fdda",
+        "meshId": "16b905157f1e41df9fef7f5404e803ab",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c100840804bd4f878276687811d17406",
+            "id": "891ba5584a9d4bf4962750bb01407144",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1171,7 +1171,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "50b0b518d3da406194f5038087e6a93c",
+    "activeNodeId": "1a369b966db84cbb9131a5954dfb2e32",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1189,8 +1189,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "0fc0fd038eea459893dfaec56c73fdda": {
-      "id": "0fc0fd038eea459893dfaec56c73fdda",
+    "16b905157f1e41df9fef7f5404e803ab": {
+      "id": "16b905157f1e41df9fef7f5404e803ab",
       "name": "Stump Input",
       "topology": {
         "vertexIds": [],

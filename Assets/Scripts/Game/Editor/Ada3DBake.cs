@@ -587,6 +587,12 @@ public static class Ada3DBake
 			parts.AddRange(named.Meshes);
 		}
 
+		// (and what a Named Object node sets apart, a train's doors: built as objects of their own, and part of the model)
+		foreach ((string Name, List<global::GeometryNodes.GeometryOutput.MeshPart> Meshes, global::GeometryNodes.GeometryGraph Source) named in output.Objects)
+		{
+			parts.AddRange(named.Meshes);
+		}
+
 		foreach (global::GeometryNodes.GeometryOutput.MeshPart part in parts)
 		{
 			if (part.Mesh == null || part.Level != 0)

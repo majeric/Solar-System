@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "ed158644c68a41fa9434caf1d27a715e",
+        "id": "89987020ec0a41dda36f70b8ce7e3ca2",
         "name": "Tile Planter",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "19b651091f5b4ef7a41b8231af11d9fb",
+        "meshId": "f90049403f544d37ae6ee50f54a51976",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d07c6b9f2d114cbf98c51bd410b93e4f",
+            "id": "f07e99285a3647e28e006744efc32666",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -320,7 +320,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "ed158644c68a41fa9434caf1d27a715e",
+    "activeNodeId": "89987020ec0a41dda36f70b8ce7e3ca2",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -338,8 +338,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "19b651091f5b4ef7a41b8231af11d9fb": {
-      "id": "19b651091f5b4ef7a41b8231af11d9fb",
+    "f90049403f544d37ae6ee50f54a51976": {
+      "id": "f90049403f544d37ae6ee50f54a51976",
       "name": "Tile Planter Input",
       "topology": {
         "vertexIds": [],

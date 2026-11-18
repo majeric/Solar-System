@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "9b9296a5484b4da087732fa786a2c0b2",
+        "id": "800336a890c248e6bec44142b50d99b2",
         "name": "Tower Stump",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5d9ea596da8f4578bf885eabd7409ca4",
+        "meshId": "262ea90010fe44c4baf499cf9a784dd0",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6dd564058d5c4867a861c49fa1f6fac6",
+            "id": "3dfba959f37a4f019a24c9470b30025a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -361,7 +361,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "9b9296a5484b4da087732fa786a2c0b2",
+    "activeNodeId": "800336a890c248e6bec44142b50d99b2",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -379,8 +379,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5d9ea596da8f4578bf885eabd7409ca4": {
-      "id": "5d9ea596da8f4578bf885eabd7409ca4",
+    "262ea90010fe44c4baf499cf9a784dd0": {
+      "id": "262ea90010fe44c4baf499cf9a784dd0",
       "name": "Tower Stump Input",
       "topology": {
         "vertexIds": [],

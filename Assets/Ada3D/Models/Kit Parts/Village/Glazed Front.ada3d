@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "0ce7c6bcbc0d4ad3a6a0c02ce3bbcd06",
+        "id": "b8748e12888849d4ae3b615b6b09bdd6",
         "name": "Glazed Front",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d79a7f8cd29848818fdd32de04cfcc37",
+        "meshId": "2b1198eb7d0042e4a37fe146e70c4ed5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "567097715b41427e82769c5448321597",
+            "id": "ceca7db5361d4b49ba187da1e6eb00d8",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2609,7 +2609,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "0ce7c6bcbc0d4ad3a6a0c02ce3bbcd06",
+    "activeNodeId": "b8748e12888849d4ae3b615b6b09bdd6",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2627,8 +2627,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d79a7f8cd29848818fdd32de04cfcc37": {
-      "id": "d79a7f8cd29848818fdd32de04cfcc37",
+    "2b1198eb7d0042e4a37fe146e70c4ed5": {
+      "id": "2b1198eb7d0042e4a37fe146e70c4ed5",
       "name": "Glazed Front Input",
       "topology": {
         "vertexIds": [],

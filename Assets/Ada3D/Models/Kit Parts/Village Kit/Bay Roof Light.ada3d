@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1207494bfbe74cada0ac844c58a94c7d",
+        "id": "82a92f4167724fb184686b8c73e1c42b",
         "name": "Bay Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "f38ed4d3b4c44fe7bcb0a1fa5ec100ad",
+        "meshId": "7e4c3603c1a842d6b6036d3f3bb9b069",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "eecddf1eaff64e0794161089a3a1a1af",
+            "id": "d7503f0e34c1481a966bb758bba231cf",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1207494bfbe74cada0ac844c58a94c7d",
+    "activeNodeId": "82a92f4167724fb184686b8c73e1c42b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "f38ed4d3b4c44fe7bcb0a1fa5ec100ad": {
-      "id": "f38ed4d3b4c44fe7bcb0a1fa5ec100ad",
+    "7e4c3603c1a842d6b6036d3f3bb9b069": {
+      "id": "7e4c3603c1a842d6b6036d3f3bb9b069",
       "name": "Bay Roof Light Input",
       "topology": {
         "vertexIds": [],

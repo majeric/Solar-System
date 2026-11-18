@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8ad8dd008f534debba0609f3a2a817be",
+        "id": "731c593f7358406289a4b707de0b8f3f",
         "name": "Pitch Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d6ab08c2cbda41469ad93c20e0b544e9",
+        "meshId": "efa1d5c60c7240e491a739ef91209356",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "55e5c8f3b9e54dbe8e7cb2b31255f9a6",
+            "id": "e494c5af5ddf44ceb6990d494232fb2f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8ad8dd008f534debba0609f3a2a817be",
+    "activeNodeId": "731c593f7358406289a4b707de0b8f3f",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d6ab08c2cbda41469ad93c20e0b544e9": {
-      "id": "d6ab08c2cbda41469ad93c20e0b544e9",
+    "efa1d5c60c7240e491a739ef91209356": {
+      "id": "efa1d5c60c7240e491a739ef91209356",
       "name": "Pitch Roof Light Input",
       "topology": {
         "vertexIds": [],

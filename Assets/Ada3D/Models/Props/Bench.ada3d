@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "64a441de2bad4de8a52b4e960c7d5ab4",
+        "id": "5d9667c5aa874da6858527e5aa9df9a0",
         "name": "Bench",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ed3ad7dbf22b42a2988ce47d94ad8784",
+        "meshId": "1f57303714734857a1d33ac65e3f51fc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "305611ae9eb44209b930abda0d334423",
+            "id": "d9d10fade3fb4a58b2cee5525b92d69b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1187,7 +1187,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "64a441de2bad4de8a52b4e960c7d5ab4",
+    "activeNodeId": "5d9667c5aa874da6858527e5aa9df9a0",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1205,8 +1205,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ed3ad7dbf22b42a2988ce47d94ad8784": {
-      "id": "ed3ad7dbf22b42a2988ce47d94ad8784",
+    "1f57303714734857a1d33ac65e3f51fc": {
+      "id": "1f57303714734857a1d33ac65e3f51fc",
       "name": "Bench Input",
       "topology": {
         "vertexIds": [],

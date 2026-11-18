@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c6a488873f1641f5be71cbeed6502abe",
+        "id": "dc7035fedca64f54a6ecda96d642e49c",
         "name": "Jacaranda",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6e29e7a38fc4437db4414c3218e3326c",
+        "meshId": "88006936085b4e8686ac1a54aa47a516",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "13659dcaa3f442f68a8a062a9982a5e1",
+            "id": "37e517f5618d4c6a8ef6dcb2cc93f3b3",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -5996,7 +5996,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c6a488873f1641f5be71cbeed6502abe",
+    "activeNodeId": "dc7035fedca64f54a6ecda96d642e49c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -6014,8 +6014,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6e29e7a38fc4437db4414c3218e3326c": {
-      "id": "6e29e7a38fc4437db4414c3218e3326c",
+    "88006936085b4e8686ac1a54aa47a516": {
+      "id": "88006936085b4e8686ac1a54aa47a516",
       "name": "Jacaranda Input",
       "topology": {
         "vertexIds": [],

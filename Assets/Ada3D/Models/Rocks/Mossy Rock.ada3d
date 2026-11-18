@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "6bde2c1ed77f4a45b39885927104f0a1",
+        "id": "e6b78703824943f38c3335fc23e44ebf",
         "name": "Mossy Rock",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "888732af98084565bfaf5b46c2a26a98",
+        "meshId": "73e65eea72794d91b53c18729c6320aa",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d09b2584a5a74b21ae5ce82cf32409fc",
+            "id": "1552e6e7befb4dd9a9cbfd26739313ec",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -932,7 +932,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "6bde2c1ed77f4a45b39885927104f0a1",
+    "activeNodeId": "e6b78703824943f38c3335fc23e44ebf",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -950,8 +950,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "888732af98084565bfaf5b46c2a26a98": {
-      "id": "888732af98084565bfaf5b46c2a26a98",
+    "73e65eea72794d91b53c18729c6320aa": {
+      "id": "73e65eea72794d91b53c18729c6320aa",
       "name": "Mossy Rock Input",
       "topology": {
         "vertexIds": [],

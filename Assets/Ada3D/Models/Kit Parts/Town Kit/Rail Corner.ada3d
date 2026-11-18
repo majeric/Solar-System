@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "fc70eac70c9f4e0b8c82e090021643bc",
+        "id": "269ae3e6f0ab440294c9930691040cbe",
         "name": "Rail Corner",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "44d10a38559f4427978cd974a1c1a96a",
+        "meshId": "e5787da88ecb4778bab79a819c232042",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "54e5314ac22f42e7917acb5bd9973a66",
+            "id": "6ff8404b798c4619ac45725ce16ee8d9",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "fc70eac70c9f4e0b8c82e090021643bc",
+    "activeNodeId": "269ae3e6f0ab440294c9930691040cbe",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "44d10a38559f4427978cd974a1c1a96a": {
-      "id": "44d10a38559f4427978cd974a1c1a96a",
+    "e5787da88ecb4778bab79a819c232042": {
+      "id": "e5787da88ecb4778bab79a819c232042",
       "name": "Rail Corner Input",
       "topology": {
         "vertexIds": [],
