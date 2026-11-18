@@ -23,6 +23,27 @@ plain nodes, as Civic Hall and the Town Kit parts were below, is the long way an
 3. Every one is filed under `Assets/Ada3D/Models` and baked (`tools/ada3d-copy.py`), and the game draws the baked
    model. This needs the editor, which Majeric withdrew on 2026-11-17 until he says otherwise.
 
+**The editor** (Majeric, 2026-11-17): withdrawn, then "You can use the Editor if you create a lightweight scene that
+is used for only rendering models. You are not allowed to use the LargeSolarSystem Scene." So this work uses the
+editor only with `Assets/Scenes/ModelBench.unity` open (`ModelBench`, Tools > Ada3D > Model Bench): a sun, a ground and
+a camera. It never plays, and never opens the solar system's scene; `tools/cell-look.py` now refuses to run.
+
+**Where it stands, 2026-11-17 night.** One command does the round for whatever converts:
+`python tools/ada3d-copy.py --game` converts every graph, files those the game places that converted clean and ran,
+and bakes them as an editor job (a document a frame). Then `ModelBench.Pairs(folder, graphs...)` renders each baked
+model beside its graph on the bench, about a second each.
+
+- 28 of the game's 238 placed graphs convert clean and run in Ada3D today.
+- 24 of them are baked, and each is the same as its original in size, triangle count and the area of every colour
+  (the bake's own report), and looks the same on the bench: ![Pergola](img/ada3d-bench-pergola.jpg)
+- 3 wait on the Unity package being rebuilt with Ada3D's new nodes (Leaf Cluster wants Mix; Facet Dome and Vault want
+  Switch): the converter has them, the engine inside the package is the older build.
+- 1, Lavender, makes nothing without the points the game hands it as it runs: one of the models in the question below.
+- The other 210 wait on the 72 node kinds, being ported in Ada3D's own session.
+- The game does not draw these 24 from their baked models yet: only kit parts and heroes are wired
+  (`Ada3DBaked.Swap`, `SwapOnPlot`). Wiring the rest is one call where each kind's output is made in `LayoutEdges`
+  and wherever else a graph is built; not done, and not checkable without playing the game.
+
 **Open, and Majeric's:** graphs the game gives inputs to as it runs (a wall swept along a lane's curve, a farm
 building at its plot's size and seed, a tree by its seed) cannot be one baked mesh. They need either a bake for each
 variant the world uses or Ada3D's engine running in the game, which the decision "bake in the editor" ruled out when

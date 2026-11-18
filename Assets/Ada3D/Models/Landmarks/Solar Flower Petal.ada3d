@@ -1,0 +1,564 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-02T18:43:02.7290505Z",
+    "modifiedUtc": "2026-11-02T18:43:02.7290505Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "f7f731833f7c4d97abd2aff72886a7e7",
+        "name": "Solar Flower Petal",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "b8f2467163b74258954d2703e5273d26",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "611791eb9a9e4412b3ba4e2d8998349b",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 17,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 34,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Solar Flower Petal\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 16\n  notes: \n  formatVersion: 1\n"
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1250,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 100,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 0
+                        },
+                        {
+                          "X": 1.0725,
+                          "Y": 0.0173,
+                          "Z": 0
+                        },
+                        {
+                          "X": 2.145,
+                          "Y": 0.0693,
+                          "Z": 0
+                        },
+                        {
+                          "X": 3.575,
+                          "Y": 0.1925,
+                          "Z": 0
+                        },
+                        {
+                          "X": 5.005,
+                          "Y": 0.3773,
+                          "Z": 0
+                        },
+                        {
+                          "X": 5.72,
+                          "Y": 0.4928,
+                          "Z": 0
+                        },
+                        {
+                          "X": 6.435,
+                          "Y": 0.6237,
+                          "Z": 0
+                        },
+                        {
+                          "X": 7.15,
+                          "Y": 0.77,
+                          "Z": 0
+                        }
+                      ],
+                      "Radius": [
+                        0.088,
+                        0.469,
+                        0.8118,
+                        1.1509,
+                        1.3017,
+                        1.3063,
+                        1.0258,
+                        0.3049
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Curve/Quadrilateral",
+                    "x": 0,
+                    "y": 212,
+                    "values": {
+                      "Height": 0.03,
+                      "Width": 2
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Mesh/Set Color",
+                    "x": 580,
+                    "y": 0,
+                    "label": "Petal back",
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 290,
+                    "y": 12,
+                    "values": {
+                      "Fill Caps": true
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 390,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": 0.025,
+                          "Z": 0
+                        },
+                        {
+                          "X": 1.0725,
+                          "Y": 0.0423,
+                          "Z": 0
+                        },
+                        {
+                          "X": 2.145,
+                          "Y": 0.0943,
+                          "Z": 0
+                        },
+                        {
+                          "X": 3.575,
+                          "Y": 0.2175,
+                          "Z": 0
+                        },
+                        {
+                          "X": 5.005,
+                          "Y": 0.4023,
+                          "Z": 0
+                        },
+                        {
+                          "X": 5.72,
+                          "Y": 0.5178,
+                          "Z": 0
+                        },
+                        {
+                          "X": 6.435,
+                          "Y": 0.6487,
+                          "Z": 0
+                        },
+                        {
+                          "X": 7.15,
+                          "Y": 0.795,
+                          "Z": 0
+                        }
+                      ],
+                      "Radius": [
+                        0.0792,
+                        0.4221,
+                        0.7306,
+                        1.0358,
+                        1.1716,
+                        1.1756,
+                        0.9233,
+                        0.2744
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Curve/Quadrilateral",
+                    "x": 0,
+                    "y": 502,
+                    "values": {
+                      "Height": 0.02,
+                      "Width": 2
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Mesh/Set Color",
+                    "x": 580,
+                    "y": 156,
+                    "label": "Panel",
+                    "values": {
+                      "Color": {
+                        "X": 0.14,
+                        "Y": 0.2,
+                        "Z": 0.38,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 290,
+                    "y": 168,
+                    "values": {
+                      "Fill Caps": true
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 680,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": 0.05,
+                          "Z": 0
+                        },
+                        {
+                          "X": 1.0725,
+                          "Y": 0.0673,
+                          "Z": 0
+                        },
+                        {
+                          "X": 2.145,
+                          "Y": 0.1193,
+                          "Z": 0
+                        },
+                        {
+                          "X": 3.575,
+                          "Y": 0.2425,
+                          "Z": 0
+                        },
+                        {
+                          "X": 5.005,
+                          "Y": 0.4273,
+                          "Z": 0
+                        },
+                        {
+                          "X": 5.72,
+                          "Y": 0.5428,
+                          "Z": 0
+                        },
+                        {
+                          "X": 6.435,
+                          "Y": 0.6737,
+                          "Z": 0
+                        },
+                        {
+                          "X": 7.15,
+                          "Y": 0.82,
+                          "Z": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Curve/Curve Circle",
+                    "x": 0,
+                    "y": 792,
+                    "values": {
+                      "Plane": "XY",
+                      "Radius": 0.035,
+                      "Resolution": 4
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Mesh/Set Color",
+                    "x": 580,
+                    "y": 312,
+                    "label": "Spine",
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 290,
+                    "y": 324,
+                    "values": {
+                      "Fill Caps": true
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 960,
+                    "y": 1
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "f7f731833f7c4d97abd2aff72886a7e7",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "b8f2467163b74258954d2703e5273d26": {
+      "id": "b8f2467163b74258954d2703e5273d26",
+      "name": "Solar Flower Petal Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

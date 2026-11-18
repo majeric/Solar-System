@@ -109,6 +109,60 @@ public static class Ada3DBake
 		return report.Length == 0 ? $"Ada3D bake: no .ada3d documents in {ModelsFolder}." : report.ToString().TrimEnd();
 	}
 
+	private const string JobFolder = "Temp/ada3d-bake";
+	private static Queue<string> waiting;
+	private static StringBuilder jobReport;
+	private static int jobTotal;
+
+	/// Every document in the models folder (or only those under a folder of it), baked a document a frame so the editor
+	/// stays answering: an eval has five seconds, and forty documents take longer. Progress is written to
+	/// Temp/ada3d-bake/progress.txt ("3/42", then "done 42") and the report to Temp/ada3d-bake/report.txt.
+	/// tools/ada3d-copy.py starts it and waits
+	public static string StartAll(string under = "")
+	{
+		Directory.CreateDirectory(JobFolder);
+		waiting = new Queue<string>();
+		string folder = string.IsNullOrEmpty(under) ? ModelsFolder : $"{ModelsFolder}/{under}";
+		if (Directory.Exists(folder))
+		{
+			foreach (string file in Directory.GetFiles(folder, "*.ada3d", SearchOption.AllDirectories))
+			{
+				waiting.Enqueue(file.Replace('\\', '/'));
+			}
+		}
+
+		jobTotal = waiting.Count;
+		jobReport = new StringBuilder();
+		File.WriteAllText($"{JobFolder}/progress.txt", $"0/{jobTotal}");
+		EditorApplication.update -= Step;
+		EditorApplication.update += Step;
+		return $"queued {jobTotal}";
+	}
+
+	private static void Step()
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode || waiting == null || waiting.Count == 0)
+		{
+			EditorApplication.update -= Step;
+			bool finished = waiting != null && waiting.Count == 0;
+			File.WriteAllText($"{JobFolder}/report.txt", jobReport?.ToString() ?? "");
+			File.WriteAllText($"{JobFolder}/progress.txt", finished ? $"done {jobTotal}" : $"stopped for play at {jobTotal - (waiting?.Count ?? 0)}/{jobTotal}");
+			return;
+		}
+
+		string document = waiting.Dequeue();
+		try
+		{
+			jobReport.AppendLine(BakeDocument(document));
+		}
+		catch (System.Exception e)
+		{
+			jobReport.AppendLine($"Ada3D bake: {document}: FAILED, {e.GetType().Name}: {e.Message}");
+		}
+
+		File.WriteAllText($"{JobFolder}/progress.txt", $"{jobTotal - waiting.Count}/{jobTotal}");
+	}
+
 	/// Every object of one document that carries a graph, baked to a mesh asset each; the report
 	public static string BakeDocument(string documentPath)
 	{

@@ -1,5 +1,9 @@
 """A closer look at what stands in the middle of a cell, in play, for checking a building (a settlement's hero).
 
+NOT TO BE RUN for now: it plays the solar system's scene, which Majeric put off limits to agents on 2026-11-17 ("You are
+not allowed to use the LargeSolarSystem Scene"). Models are looked at on the bench instead (ModelBench, Tools > Ada3D >
+Model Bench). It refuses unless LargeSolarSystem is the open scene and --majeric-said-so is given.
+
     python tools/unity.py --who <name> locked "cell look" -- python tools/cell-look.py <out folder> <cell> [<cell> ...]
 
 Plays the game (unity.py play, unfocused), and for each cell: CellCapture takes the camera over it and waits for it to
@@ -15,7 +19,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.abspath(sys.argv[1]).replace("\\", "/")
-CELLS = [int(c) for c in sys.argv[2:]]
+CELLS = [int(c) for c in sys.argv[2:] if not c.startswith("--")]
 BEGUN = time.time()
 LIMIT = 285
 UNITY = [sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "cell-look"]
@@ -44,6 +48,9 @@ LOOK = (
     " return SceneCapture.CaptureFrom(eye, UnityEngine.Quaternion.LookRotation(ground + up * 4f - eye, up), \"{path}\", 50);"
 )
 
+if "--majeric-said-so" not in sys.argv:
+    sys.exit("not run: the solar system's scene is off limits to agents (Majeric, 2026-11-17). Use the model bench.")
+CELLS = [c for c in CELLS]
 os.makedirs(OUT, exist_ok=True)
 note(run(["play"], left() - 60))
 try:

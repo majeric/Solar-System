@@ -1,0 +1,540 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-02T18:43:02.6590558Z",
+    "modifiedUtc": "2026-11-02T18:43:02.6590558Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "680f70867eaf41b29e8afa671cf7221d",
+        "name": "Solar Flower Truss",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "c306853aa4f14ccaadd512f64d58a50b",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "2062a61268a04420a3e0dd812f3129e5",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 20,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 34,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Solar Flower Truss\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 19\n  notes: \n  formatVersion: 1\n"
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1630,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Geometry/Transform",
+                    "x": 960,
+                    "y": 1,
+                    "label": "Ring truss",
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.63922024,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Curve/Curve Circle",
+                    "x": 0,
+                    "y": 299,
+                    "values": {
+                      "Radius": 7.3656,
+                      "Resolution": 48
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Curve/Curve Circle",
+                    "x": 0,
+                    "y": 433,
+                    "values": {
+                      "Plane": "XY",
+                      "Radius": 0.03,
+                      "Resolution": 4
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Mesh/Set Color",
+                    "x": 580,
+                    "y": 0,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 290,
+                    "y": 300,
+                    "values": {
+                      "Fill Caps": true
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 567,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": -1.2,
+                          "Z": 0
+                        },
+                        {
+                          "X": 4.7025,
+                          "Y": 0.2029,
+                          "Z": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 679,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": -1.2,
+                          "Z": 0
+                        },
+                        {
+                          "X": 1.7996,
+                          "Y": 0.2029,
+                          "Z": -4.3445
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 791,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": -1.2,
+                          "Z": 0
+                        },
+                        {
+                          "X": -3.3252,
+                          "Y": 0.2029,
+                          "Z": -3.3252
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 903,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": -1.2,
+                          "Z": 0
+                        },
+                        {
+                          "X": -4.3445,
+                          "Y": 0.2029,
+                          "Z": 1.7996
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 1015,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": -1.2,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0,
+                          "Y": 0.2029,
+                          "Z": 4.7025
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Curve/Curve From Points",
+                    "x": 0,
+                    "y": 1127,
+                    "values": {
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": -1.2,
+                          "Z": 0
+                        },
+                        {
+                          "X": 4.3445,
+                          "Y": 0.2029,
+                          "Z": 1.7996
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 290,
+                    "y": 432
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Curve/Curve Circle",
+                    "x": 290,
+                    "y": 166,
+                    "values": {
+                      "Plane": "XY",
+                      "Radius": 0.025,
+                      "Resolution": 4
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Mesh/Set Color",
+                    "x": 960,
+                    "y": 155,
+                    "label": "Stays",
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 580,
+                    "y": 167,
+                    "values": {
+                      "Fill Caps": true
+                    }
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1340,
+                    "y": 12
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "680f70867eaf41b29e8afa671cf7221d",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "c306853aa4f14ccaadd512f64d58a50b": {
+      "id": "c306853aa4f14ccaadd512f64d58a50b",
+      "name": "Solar Flower Truss Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}
