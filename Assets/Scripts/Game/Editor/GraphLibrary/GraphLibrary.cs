@@ -86,6 +86,27 @@ public static class GraphLibrary
 		return $"queued {jobs.Count}";
 	}
 
+	/// A saved mesh's picture, drawn as a graph's is, each submesh in the material of its number (0 structure, 1 plants,
+	/// 2 earth): for a model baked from Ada3D (Ada3DBake) beside the graph it copies. Set ThumbPixels and ViewFrom first
+	public static string Picture(string meshPath, string thumb)
+	{
+		Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+		if (mesh == null)
+		{
+			return $"no mesh at {meshPath}";
+		}
+
+		Render(new List<(Mesh, Matrix4x4, int)> { (mesh, Matrix4x4.identity, -1) }, mesh.bounds, thumb);
+		rig?.Cleanup();
+		rig = null;
+		if (ground != null)
+		{
+			Object.DestroyImmediate(ground);
+		}
+
+		return thumb;
+	}
+
 	private static void Step()
 	{
 		if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -303,9 +324,10 @@ public static class GraphLibrary
 		rig.DrawMesh(ground, floor, GeometryOutput.DefaultMaterial, 0);
 		foreach ((Mesh mesh, Matrix4x4 matrix, int slot) in draws)
 		{
-			Material material = materials[Mathf.Clamp(slot, 0, materials.Length - 1)];
 			for (int sub = 0; sub < mesh.subMeshCount; sub++)
 			{
+				// (a slot under 0: each submesh in the material of its own number, as a baked model keeps them)
+				Material material = materials[Mathf.Clamp(slot < 0 ? sub : slot, 0, materials.Length - 1)];
 				rig.DrawMesh(mesh, matrix, material, sub);
 			}
 		}

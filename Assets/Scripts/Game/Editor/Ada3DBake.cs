@@ -32,7 +32,7 @@ public static class Ada3DBake
 		public readonly List<Color32> Colours = new List<Color32>();
 		/// The triangles of each material slot in use, in slot order
 		public readonly List<List<int>> Submeshes = new List<List<int>>();
-		/// The material's name for each submesh ("" where the graph named none)
+		/// The material's name for each submesh ("slot 1" where the graph named none)
 		public readonly List<string> SlotNames = new List<string>();
 		public string Problem;
 		public int Triangles, OpenEdges, DistinctColours;
@@ -182,7 +182,22 @@ public static class Ada3DBake
 
 		// A run is the triangles of one colour and one slot. Each face gets its own vertices and one normal, so a
 		// quad stays four vertices and no shading runs round a corner
+		// A submesh for each material slot in use, in the slots' order, so the game can give slot 1 (plants) its own material
+		SortedSet<int> slotsUsed = new SortedSet<int>();
+		foreach (MeshPrimitive run in runs)
+		{
+			slotsUsed.Add(run.MaterialSlot);
+		}
+
 		Dictionary<int, int> submeshOf = new Dictionary<int, int>();
+		foreach (int slot in slotsUsed)
+		{
+			submeshOf[slot] = baked.Submeshes.Count;
+			baked.Submeshes.Add(new List<int>());
+			string named = MaterialOf(slot, asset)?.Name;
+			baked.SlotNames.Add(string.IsNullOrEmpty(named) ? $"slot {slot}" : named);
+		}
+
 		Dictionary<(int Run, int Face, int Vertex), int> corners = new Dictionary<(int, int, int), int>();
 		Dictionary<(int Run, int Face), Vector3> normalOf = new Dictionary<(int, int), Vector3>();
 		List<(int Run, int Face)> faceOf = new List<(int, int)>();
@@ -192,13 +207,7 @@ public static class Ada3DBake
 			MeshPrimitive run = runs[r];
 			Color32 colour = ColourOf(run, asset);
 			colours.Add(colour);
-			if (!submeshOf.TryGetValue(run.MaterialSlot, out int submesh))
-			{
-				submesh = baked.Submeshes.Count;
-				submeshOf[run.MaterialSlot] = submesh;
-				baked.Submeshes.Add(new List<int>());
-				baked.SlotNames.Add(MaterialOf(run.MaterialSlot, asset)?.Name ?? "");
-			}
+			int submesh = submeshOf[run.MaterialSlot];
 
 			for (int t = 0; t + 2 < run.Indices.Count; t += 3)
 			{
@@ -332,7 +341,7 @@ public static class Ada3DBake
 		List<string> slots = new List<string>();
 		for (int s = 0; s < baked.Submeshes.Count; s++)
 		{
-			slots.Add($"{(baked.SlotNames[s].Length > 0 ? baked.SlotNames[s] : "unnamed")} {baked.Submeshes[s].Count / 3}");
+			slots.Add($"{baked.SlotNames[s]} {baked.Submeshes[s].Count / 3}");
 		}
 
 		return $"{baked.Triangles} triangles, {baked.Positions.Count} vertices, size {size.x:0.###} x {size.y:0.###} x {size.z:0.###} m, centre ({centre.x:0.###}, {centre.y:0.###}, {centre.z:0.###}), "
@@ -383,7 +392,14 @@ public static class Ada3DBake
 		int triangles = 0;
 		bool any = false;
 		Bounds bounds = default;
-		foreach (global::GeometryNodes.GeometryOutput.MeshPart part in output.Meshes)
+		// (a graph's node groups hand their faces out as named parts, apart from the loose meshes)
+		List<global::GeometryNodes.GeometryOutput.MeshPart> parts = new List<global::GeometryNodes.GeometryOutput.MeshPart>(output.Meshes);
+		foreach ((string Name, List<global::GeometryNodes.GeometryOutput.MeshPart> Meshes) named in output.Parts)
+		{
+			parts.AddRange(named.Meshes);
+		}
+
+		foreach (global::GeometryNodes.GeometryOutput.MeshPart part in parts)
 		{
 			if (part.Mesh == null || part.Level != 0)
 			{

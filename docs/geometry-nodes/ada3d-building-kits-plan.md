@@ -111,8 +111,46 @@ submesh for each slot in use. The Console's report gives triangles, vertices, si
 edges, and sets size and triangles beside the Heliopause graph of the same name under `Assets/GeometryNodes` when
 there is exactly one. From code: `Ada3DBake.BakeDocument(path)`, `Ada3DBake.Run(graphAsset, inputs)`.
 
-Compiles; **not yet run on a model**. Not done here: levels of detail, colliders, and giving a baked mesh to
-`LayoutTiles` (step 4).
+A document keeps its place: `Models/Props/Village/X.ada3d` bakes to `Baked/Props/Village/X.asset` and is compared
+with `Assets/GeometryNodes/Props/Village/X.asset`. Submeshes are in material slot order (0 structure, 1 plants).
+First run, the Water Barrel: 144 triangles, the same size and triangles as the original, no open edges, about a
+second in edit mode. Not done here: levels of detail, colliders, and giving a baked mesh to `LayoutTiles` (step 4).
+
+## Step 2, built 2026-11-17: Civic Hall, copied and baked
+
+![The original](img/ada3d-civic-hall-original.jpg) ![The copy, baked](img/ada3d-civic-hall-baked.jpg)
+
+`Assets/Scripts/Game/GeometryNodes/Editor/Ada3DCopyGraphs.cs` (Tools > Ada3D > Create Copy Graphs) builds Civic Hall
+again from nodes Ada3D has, saved at `Assets/Ada3D/Sources/Buildings/Civic/Civic Hall.asset`: 6 nodes at the top
+(Terrace, Hall, Roof) over 12 groups, the largest 32 nodes. The converter took it clean and ran it in Ada3D (4,252
+faces, 198 ms). Baked: 5,744 triangles, 39.28 x 12.54 x 21.71 m against the original's 39.15 x 12.54 x 21.66 on its
+43 x 26 plot, 6 colours, two slots, no open edges, manifold by `tools/manifold-report.py`.
+
+**The grammar as plain nodes** (reuse these for the next buildings):
+
+- *Band*: `BuildingOps.Band` as a grid bent onto the parabola by Set Position, with Grow doing the grammar's inset.
+- *Band Slab*: the grammar's Prism (the band raised, its underside joined, sides and top painted).
+- *Slab Rim*, *Floor*: `PrismWriter.Rim` and `Building/Floors` as stacked slabs.
+- *Door*: `DoorsNode.Door` as five boxes; *Set on the Band* puts one on the front, facing out.
+- *On the Crescent*, *Rim Planting*, *Bush*: the columns, planters and roof planting.
+
+**Different from the original, on purpose or by approximation:** three doors set evenly (the original's Along Front
+gives four, one hanging past the terrace's end); the roof's bushes at slightly different spacings; insets
+approximated at the band's ends (centimetres); no foundation, plot fitting, colliders or levels of detail; the
+seed's choices (the crescent's Sag, the white) are inputs, so one bake is one variant.
+
+**How a copy is made** (about a minute end to end, all in edit mode):
+
+1. Add the building to `Ada3DCopyGraphs`, compile, `Ada3DCopyGraphs.CreateAll()`.
+2. `unity-convert` the source asset (step 0) and put the `.ada3d` under `Assets/Ada3D/Models` in the same folders.
+3. `Ada3DBake.BakeDocument(path)`; read the report.
+4. Pictures: `GraphLibrary.Picture(meshPath, jpg)` for the baked mesh, and a `Temp/graph-library/job.txt` line with
+   `GraphLibrary.Start()` for the original, both in under a second.
+
+Once Majeric has changed a model in Ada3D, its document is the one to keep: don't convert over it again.
+
+**Not yet tried: the refining loop** (Majeric changes the document in Ada3D, bakes again). To-do:
+`test-ada3d-civic-hall`. Step 3, the go or no-go, waits on that look.
 
 ## Kept in mind
 

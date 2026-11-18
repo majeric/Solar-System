@@ -2237,6 +2237,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
     mirrored. To look at: that each pair reads alike from all round, and the one thing not tried: select the Ada3D
     Shade Sail and drag its three inputs in the Inspector; the sail should reshape, stay flat shaded and keep its
     colours. Awaiting Majeric's look
+  - **test-ada3d-civic-hall. Ada3D bake: Civic Hall copied, baked and beside its original** [look] (Claude's
+    suggestion, 2026-11-17): Majeric (2026-11-17): one whole building first, baked in the editor, agents copy and
+    Majeric refines. Civic Hall is built again from plain nodes (Tools > Ada3D > Create Copy Graphs,
+    Assets/Ada3D/Sources), converted by Ada3D's unity-convert (clean, ran there: 4,252 faces) and baked (Tools > Ada3D
+    > Bake all models) to Assets/Ada3D/Baked/Buildings/Civic/Civic Hall.asset. To look: the two pictures
+    docs/geometry-nodes/img/ada3d-civic-hall-original.jpg and -baked.jpg, or select the baked mesh in the Project
+    window. Measured: 39.28 x 12.54 x 21.71 m against the original's 39.15 x 12.54 x 21.66 on its 43 x 26 plot, no
+    open edges, manifold. Known differences: three doors set evenly where the original has four with one hanging past
+    the terrace's end; the roof's bushes are spaced a little differently; no foundation, plot fitting or colliders (a
+    baked model has no plot). Then the refining loop, which only Majeric can try: open
+    Assets/Ada3D/Models/Buildings/Civic/Civic Hall.ada3d in Ada3D, change something (the Sag input, a colour), save,
+    and run Tools > Ada3D > Bake all models: the mesh asset should change in place. Awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **Planet Workshop: inspect Humble Abode's bake** [look] [high priority] (Majeric,
   2026-11-11): Majeric, 2026-11-11: "I know I've said this in the past and I think you've ignored me. I want the
