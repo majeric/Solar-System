@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "f3163d7cf8fd4e51bdeb7387c864c24c",
+        "id": "bb9e415853e64e47874ebfa64b0d3747",
         "name": "Pavilion",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a83bece82e4d45a48bf9e8b105bd32bf",
+        "meshId": "2a963d6a76f547a99c36ba6658b89b92",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "4db7501b71c9483eb9681f115977ee75",
+            "id": "98f39735644b4408af7f0f8dbe6f3e96",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2486,7 +2486,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f3163d7cf8fd4e51bdeb7387c864c24c",
+    "activeNodeId": "bb9e415853e64e47874ebfa64b0d3747",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2504,8 +2504,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a83bece82e4d45a48bf9e8b105bd32bf": {
-      "id": "a83bece82e4d45a48bf9e8b105bd32bf",
+    "2a963d6a76f547a99c36ba6658b89b92": {
+      "id": "2a963d6a76f547a99c36ba6658b89b92",
       "name": "Pavilion Input",
       "topology": {
         "vertexIds": [],

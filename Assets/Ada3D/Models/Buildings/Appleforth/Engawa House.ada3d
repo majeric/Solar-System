@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1319e084dfdf4c12b5825b00ba469932",
+        "id": "82bda6f1d4044dde8971672eba5e305b",
         "name": "Engawa House",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "98e56e8bf1354109ba42f6f8f8a42a3c",
+        "meshId": "ea8784aad292418aa4b6461c9ddc10e3",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "55bde0f49a1f49a3b9ca4efe5177c586",
+            "id": "005769d875fc45ac89385873aeebcb63",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1002,7 +1002,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1319e084dfdf4c12b5825b00ba469932",
+    "activeNodeId": "82bda6f1d4044dde8971672eba5e305b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1020,8 +1020,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "98e56e8bf1354109ba42f6f8f8a42a3c": {
-      "id": "98e56e8bf1354109ba42f6f8f8a42a3c",
+    "ea8784aad292418aa4b6461c9ddc10e3": {
+      "id": "ea8784aad292418aa4b6461c9ddc10e3",
       "name": "Engawa House Input",
       "topology": {
         "vertexIds": [],

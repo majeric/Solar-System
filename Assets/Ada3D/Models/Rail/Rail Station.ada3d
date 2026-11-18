@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "051c17c6732f4918b03cbe5ebe822e71",
+        "id": "f4b68a8cc8bf47b7b70f2e4c57199e5e",
         "name": "Rail Station",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6dfdbd5caaa44fa39d7b16aa3deeba6b",
+        "meshId": "48493429f69e4f3cb444eac657cb0ca8",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "0876e5e85a2b4560aa4d64bf2d8d955c",
+            "id": "f5493cc3261a4a0c9fe6154be0a7eabb",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -31962,7 +31962,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "051c17c6732f4918b03cbe5ebe822e71",
+    "activeNodeId": "f4b68a8cc8bf47b7b70f2e4c57199e5e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -31980,8 +31980,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6dfdbd5caaa44fa39d7b16aa3deeba6b": {
-      "id": "6dfdbd5caaa44fa39d7b16aa3deeba6b",
+    "48493429f69e4f3cb444eac657cb0ca8": {
+      "id": "48493429f69e4f3cb444eac657cb0ca8",
       "name": "Rail Station Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8217f21b75584435bfd9087bd7c4b31f",
+        "id": "4aae929ed0dd4343ace0a6080f56ed93",
         "name": "Water Barrel",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "79cd690ce82f458cacb1c4cf8c0027a7",
+        "meshId": "973b71640a3746cd900c360e11869ece",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a6772040509043b4b0d08e69604ba2a9",
+            "id": "13d05576d42c40059448341a5b879894",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -433,7 +433,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8217f21b75584435bfd9087bd7c4b31f",
+    "activeNodeId": "4aae929ed0dd4343ace0a6080f56ed93",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -451,8 +451,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "79cd690ce82f458cacb1c4cf8c0027a7": {
-      "id": "79cd690ce82f458cacb1c4cf8c0027a7",
+    "973b71640a3746cd900c360e11869ece": {
+      "id": "973b71640a3746cd900c360e11869ece",
       "name": "Water Barrel Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1a019b9007d5403aa39bfba3fe7d0c38",
+        "id": "bee1e9ead37b485abf66ccbb007f9d97",
         "name": "Harbour Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6ef8cb13cdf64c2a992f8031046f8d98",
+        "meshId": "c606e4ec8a18494d87059e27b153e36e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "25e3ccb60611410ba275815d22f0b0ae",
+            "id": "16ab36cefd9543a392cf0ef137513ba7",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -909,7 +909,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1a019b9007d5403aa39bfba3fe7d0c38",
+    "activeNodeId": "bee1e9ead37b485abf66ccbb007f9d97",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -927,8 +927,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6ef8cb13cdf64c2a992f8031046f8d98": {
-      "id": "6ef8cb13cdf64c2a992f8031046f8d98",
+    "c606e4ec8a18494d87059e27b153e36e": {
+      "id": "c606e4ec8a18494d87059e27b153e36e",
       "name": "Harbour Light Input",
       "topology": {
         "vertexIds": [],

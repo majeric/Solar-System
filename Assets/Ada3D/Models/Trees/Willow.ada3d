@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8d1281f403ae43d48e6d03d9128ee0b5",
+        "id": "fc375080b12e44ee99522cc3e9ef9adc",
         "name": "Willow",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ec0879df75a7498a935062cc76c19669",
+        "meshId": "0c3eaf44738c4690ba63e51bf8d16bf6",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6ac514065bf44c41ae9093fa2a89e7b9",
+            "id": "aa9ecb92055f4869b7af258f2e28e356",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -7315,7 +7315,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8d1281f403ae43d48e6d03d9128ee0b5",
+    "activeNodeId": "fc375080b12e44ee99522cc3e9ef9adc",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -7333,8 +7333,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ec0879df75a7498a935062cc76c19669": {
-      "id": "ec0879df75a7498a935062cc76c19669",
+    "0c3eaf44738c4690ba63e51bf8d16bf6": {
+      "id": "0c3eaf44738c4690ba63e51bf8d16bf6",
       "name": "Willow Input",
       "topology": {
         "vertexIds": [],

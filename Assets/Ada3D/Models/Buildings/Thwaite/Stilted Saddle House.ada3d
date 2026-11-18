@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1b5a74df744c4491bdbee7fd441f1c69",
+        "id": "e00ac9173098411bb0e6f2c4fda57dcc",
         "name": "Stilted Saddle House",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "37cc0260c42244dbb25d20f1f41c77d2",
+        "meshId": "61922d607c554792ba701f6d58578b12",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "11a2c48d24f84f6b95044c97a71144bc",
+            "id": "98dd341a725d4a868cb9ad60d397a9b9",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -704,7 +704,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1b5a74df744c4491bdbee7fd441f1c69",
+    "activeNodeId": "e00ac9173098411bb0e6f2c4fda57dcc",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -722,8 +722,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "37cc0260c42244dbb25d20f1f41c77d2": {
-      "id": "37cc0260c42244dbb25d20f1f41c77d2",
+    "61922d607c554792ba701f6d58578b12": {
+      "id": "61922d607c554792ba701f6d58578b12",
       "name": "Stilted Saddle House Input",
       "topology": {
         "vertexIds": [],

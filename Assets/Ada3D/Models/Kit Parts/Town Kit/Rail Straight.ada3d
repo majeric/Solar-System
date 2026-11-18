@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a1783ee97dae42e0880edc2628a91fbe",
+        "id": "6b53c2099da94fd486a91a2de3aa9c30",
         "name": "Rail Straight",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "43533141f06842aa95aa1c0390d1bed2",
+        "meshId": "a34a01ee095845fca106d246d119224e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "e35df7c8ab8d4e1dac21b605a89182dd",
+            "id": "c92ce81c48fe40c08e8010e72b919b83",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a1783ee97dae42e0880edc2628a91fbe",
+    "activeNodeId": "6b53c2099da94fd486a91a2de3aa9c30",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "43533141f06842aa95aa1c0390d1bed2": {
-      "id": "43533141f06842aa95aa1c0390d1bed2",
+    "a34a01ee095845fca106d246d119224e": {
+      "id": "a34a01ee095845fca106d246d119224e",
       "name": "Rail Straight Input",
       "topology": {
         "vertexIds": [],

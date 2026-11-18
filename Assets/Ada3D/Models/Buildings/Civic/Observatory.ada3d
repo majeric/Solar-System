@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c1a444acc8ab4f4c8c06d78601553129",
+        "id": "493ec0afce794508993e26627f9b0699",
         "name": "Observatory",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2b45d8df636f440482dd994edf7175ae",
+        "meshId": "016f79dcf15748b9b9ec5a9c67dd85cc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d916b8aed90f4a9681ec69159e7116a9",
+            "id": "5716bd80015440b99a2e3aa61f714229",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2050,7 +2050,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c1a444acc8ab4f4c8c06d78601553129",
+    "activeNodeId": "493ec0afce794508993e26627f9b0699",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2068,8 +2068,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2b45d8df636f440482dd994edf7175ae": {
-      "id": "2b45d8df636f440482dd994edf7175ae",
+    "016f79dcf15748b9b9ec5a9c67dd85cc": {
+      "id": "016f79dcf15748b9b9ec5a9c67dd85cc",
       "name": "Observatory Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "97bbbb3113b8492ead592a6c3a33970a",
+        "id": "7d8d658ce94d4a8184789250a43a4523",
         "name": "Fruit Tree",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8bcdee8ad8724a08b99d703c2ef927f8",
+        "meshId": "e9522b5b40d144548c6031de0a003a4f",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "f3247f9138b84ce490746e79c630318f",
+            "id": "0aceef88440c42c3b0ca564f2d23c8f3",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -6093,7 +6093,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "97bbbb3113b8492ead592a6c3a33970a",
+    "activeNodeId": "7d8d658ce94d4a8184789250a43a4523",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -6111,8 +6111,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8bcdee8ad8724a08b99d703c2ef927f8": {
-      "id": "8bcdee8ad8724a08b99d703c2ef927f8",
+    "e9522b5b40d144548c6031de0a003a4f": {
+      "id": "e9522b5b40d144548c6031de0a003a4f",
       "name": "Fruit Tree Input",
       "topology": {
         "vertexIds": [],

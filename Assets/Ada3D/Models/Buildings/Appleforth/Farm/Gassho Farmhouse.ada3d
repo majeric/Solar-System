@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "9515ab710cfd4fd5aec643c1e216f53e",
+        "id": "9051e8720f5a4d16ae5f09f8536462ca",
         "name": "Gassho Farmhouse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a3015c043f1d4e358816e7a7e854da0e",
+        "meshId": "cf99dba3839e45398cb0a36d9ffc20a9",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "b427d707b36e463c99e162ebca58620a",
+            "id": "0312e02c758347198731a0b51088745b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "9515ab710cfd4fd5aec643c1e216f53e",
+    "activeNodeId": "9051e8720f5a4d16ae5f09f8536462ca",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a3015c043f1d4e358816e7a7e854da0e": {
-      "id": "a3015c043f1d4e358816e7a7e854da0e",
+    "cf99dba3839e45398cb0a36d9ffc20a9": {
+      "id": "cf99dba3839e45398cb0a36d9ffc20a9",
       "name": "Gassho Farmhouse Input",
       "topology": {
         "vertexIds": [],

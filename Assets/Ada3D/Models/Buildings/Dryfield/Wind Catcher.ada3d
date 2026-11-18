@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e5674219658545cdbdf13bb1d8bbec79",
+        "id": "2e61a2eb54894c93a5b0ae13a9a80541",
         "name": "Wind Catcher",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "fda98b71bde74a6e9013aa6566afdfe3",
+        "meshId": "ee79fe0da06549c3affe78b270d26731",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ca88540957454c3c97ac7b1987bed32c",
+            "id": "bc63170e3feb446daa12f18fff0b08d6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -369,7 +369,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e5674219658545cdbdf13bb1d8bbec79",
+    "activeNodeId": "2e61a2eb54894c93a5b0ae13a9a80541",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -387,8 +387,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "fda98b71bde74a6e9013aa6566afdfe3": {
-      "id": "fda98b71bde74a6e9013aa6566afdfe3",
+    "ee79fe0da06549c3affe78b270d26731": {
+      "id": "ee79fe0da06549c3affe78b270d26731",
       "name": "Wind Catcher Input",
       "topology": {
         "vertexIds": [],

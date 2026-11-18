@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "b81a2a1ce4c440839e8521910659ee81",
+        "id": "973c634c212c4f5e94cc4f3e92614aab",
         "name": "Rail Block Dark",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "e3ce0ceb2d1d4e2c94257b48550e2fc0",
+        "meshId": "7ea3be4d50494124b4f9ee303b29999f",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "810d5adc12eb4105b07dbb4d5a983e62",
+            "id": "27da2aea4cc14bf5b6e829ecdc26b2fa",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -208,7 +208,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b81a2a1ce4c440839e8521910659ee81",
+    "activeNodeId": "973c634c212c4f5e94cc4f3e92614aab",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -226,8 +226,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "e3ce0ceb2d1d4e2c94257b48550e2fc0": {
-      "id": "e3ce0ceb2d1d4e2c94257b48550e2fc0",
+    "7ea3be4d50494124b4f9ee303b29999f": {
+      "id": "7ea3be4d50494124b4f9ee303b29999f",
       "name": "Rail Block Dark Input",
       "topology": {
         "vertexIds": [],

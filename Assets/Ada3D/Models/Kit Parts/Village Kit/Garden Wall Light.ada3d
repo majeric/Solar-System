@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "040396b7bf3843309d85bf1eaa04f7ee",
+        "id": "4be828c254a94e688930cd99ddab3c59",
         "name": "Garden Wall Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a035974d35c441c0bf545722984670cf",
+        "meshId": "30754d6debd14c48953c6bee954119eb",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "14e43f76eed14a46935c13b7afa98fa5",
+            "id": "6748691016454095a3d518172356a817",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -656,7 +656,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "040396b7bf3843309d85bf1eaa04f7ee",
+    "activeNodeId": "4be828c254a94e688930cd99ddab3c59",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -674,8 +674,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a035974d35c441c0bf545722984670cf": {
-      "id": "a035974d35c441c0bf545722984670cf",
+    "30754d6debd14c48953c6bee954119eb": {
+      "id": "30754d6debd14c48953c6bee954119eb",
       "name": "Garden Wall Light Input",
       "topology": {
         "vertexIds": [],

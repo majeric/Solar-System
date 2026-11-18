@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "87bca41c9d96460eb5a10b18bd27b058",
+        "id": "d3ca80ee7a5f487e9f0f7d0c8d0d23cd",
         "name": "Pumpkin",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "886d4d046c7b4c9ba13a9406355ec30f",
+        "meshId": "77dfd29627ef4b11b41d73be6e9e2276",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7b2ff6bf7405418080156e4f9d402189",
+            "id": "9657ba66f01544efa65d2629376b9c9e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1158,7 +1158,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "87bca41c9d96460eb5a10b18bd27b058",
+    "activeNodeId": "d3ca80ee7a5f487e9f0f7d0c8d0d23cd",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1176,8 +1176,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "886d4d046c7b4c9ba13a9406355ec30f": {
-      "id": "886d4d046c7b4c9ba13a9406355ec30f",
+    "77dfd29627ef4b11b41d73be6e9e2276": {
+      "id": "77dfd29627ef4b11b41d73be6e9e2276",
       "name": "Pumpkin Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d20efedb65ed431d8aa44ebbbf940e44",
+        "id": "33472ddf2fee47da91cc0a0de7d04391",
         "name": "Ruins",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "7c4f30476e0b43ccb49777bce98c2227",
+        "meshId": "d2640465c76348dead7e493fa53ed311",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "2730a466e4b848319a701605c61b22b5",
+            "id": "4932ded5dc9e486a9b7a9320e33f0cc6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -14482,7 +14482,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d20efedb65ed431d8aa44ebbbf940e44",
+    "activeNodeId": "33472ddf2fee47da91cc0a0de7d04391",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -14500,8 +14500,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "7c4f30476e0b43ccb49777bce98c2227": {
-      "id": "7c4f30476e0b43ccb49777bce98c2227",
+    "d2640465c76348dead7e493fa53ed311": {
+      "id": "d2640465c76348dead7e493fa53ed311",
       "name": "Ruins Input",
       "topology": {
         "vertexIds": [],

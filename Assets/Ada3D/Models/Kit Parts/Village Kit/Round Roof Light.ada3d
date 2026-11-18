@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c41ef2629b7a4eef938a7653ba3db7e7",
+        "id": "319e4812f449487eb264309c63b58b27",
         "name": "Round Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6e3888fbe89044a9a3a45a6d63119e46",
+        "meshId": "f6cd5a166002406ab8aac0407a663f67",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "15da233600f34cc4b4f35c47aa239807",
+            "id": "7633bb336aa54b5ea9c20762bfb43e68",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c41ef2629b7a4eef938a7653ba3db7e7",
+    "activeNodeId": "319e4812f449487eb264309c63b58b27",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6e3888fbe89044a9a3a45a6d63119e46": {
-      "id": "6e3888fbe89044a9a3a45a6d63119e46",
+    "f6cd5a166002406ab8aac0407a663f67": {
+      "id": "f6cd5a166002406ab8aac0407a663f67",
       "name": "Round Roof Light Input",
       "topology": {
         "vertexIds": [],

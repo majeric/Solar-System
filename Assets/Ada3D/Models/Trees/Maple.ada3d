@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "6fc824b41ba24649a41b6d21a7c6ec27",
+        "id": "35f5b47eb7364d89bde7eef8892e8933",
         "name": "Maple",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5be56c0a36ed48d2a0c9c0587da58de0",
+        "meshId": "bc61d34899ba482e8eae951df259448a",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ec594996e2b9450da9671279bb608a3d",
+            "id": "9b211449f2d64a56afb36600a069a205",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -5607,7 +5607,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "6fc824b41ba24649a41b6d21a7c6ec27",
+    "activeNodeId": "35f5b47eb7364d89bde7eef8892e8933",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -5625,8 +5625,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5be56c0a36ed48d2a0c9c0587da58de0": {
-      "id": "5be56c0a36ed48d2a0c9c0587da58de0",
+    "bc61d34899ba482e8eae951df259448a": {
+      "id": "bc61d34899ba482e8eae951df259448a",
       "name": "Maple Input",
       "topology": {
         "vertexIds": [],

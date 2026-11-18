@@ -52,6 +52,14 @@ Unity. **Not done:** those fixes; Ada3D's `verify` (examples, pictures and refer
 allowance list that is Majeric's to widen); seeing any of it drawn in the game. Superseded and left in place: the
 hand-made copy graphs (`Ada3DCopyGraphs`, `Assets/Ada3D/Sources`), whose documents the machine's replaced.
 
+**2026-11-18, after the session's first fixes** (Unity's colour rounding; Set Position on points and curves;
+examples, pictures and reference pages for the 74 kinds), the package rebuilt and all 238 baked again: **211 the same**
+(159 before), 14 really different, 3 refuse to run, 10 make no mesh alone; variants 319 the same of 365, 29 different,
+17 not compared. Left: Hazel, Lavender and Willow (Store Named Attribute "color"); the three ruins (built twice);
+Rock and Mossy Rock; the Barn; the Gassho Farmhouse; the walk-in train, the level crossing, Tile Ford and Tile Yard
+(triangle counts); the Colonnade; the Palm (unpainted faces); the Tussock. The session stopped at the account's usage
+limit with these left and was sent them again.
+
 **The round, for the record.** One command does it for whatever converts:
 `python tools/ada3d-copy.py --game` converts every graph, files those the game places that converted clean and ran,
 and bakes them as an editor job (a document a frame). Then `ModelBench.Pairs(folder, graphs...)` renders each baked

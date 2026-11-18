@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "0cb54f31253843bdb98bb351325373e0",
+        "id": "7ef424a7f0b6443fabb8a1d923e3880f",
         "name": "Roof Shrub",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "f8e9d57dc61e4e6093bc3e9222a12703",
+        "meshId": "c13e1de228a84b178cc5c8d6059a641d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "33a6341803434039ad2ebb9c1b332db9",
+            "id": "2ef09761350444408d84384ab65d2b78",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -196,7 +196,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "0cb54f31253843bdb98bb351325373e0",
+    "activeNodeId": "7ef424a7f0b6443fabb8a1d923e3880f",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -214,8 +214,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "f8e9d57dc61e4e6093bc3e9222a12703": {
-      "id": "f8e9d57dc61e4e6093bc3e9222a12703",
+    "c13e1de228a84b178cc5c8d6059a641d": {
+      "id": "c13e1de228a84b178cc5c8d6059a641d",
       "name": "Roof Shrub Input",
       "topology": {
         "vertexIds": [],

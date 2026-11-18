@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "55d05d52d2ea409faf94473df8b216cf",
+        "id": "a1c13da2120b4493a66f72bbd59704f6",
         "name": "Rim Straight",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a720c39a96db4fd1a25df7b2846dd743",
+        "meshId": "24f59842fd2f44bf871968eaa55d2412",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "208507c13a01433ea3fa27ff40504a34",
+            "id": "45877c613d4d415b9d4850b55525cbd2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "55d05d52d2ea409faf94473df8b216cf",
+    "activeNodeId": "a1c13da2120b4493a66f72bbd59704f6",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a720c39a96db4fd1a25df7b2846dd743": {
-      "id": "a720c39a96db4fd1a25df7b2846dd743",
+    "24f59842fd2f44bf871968eaa55d2412": {
+      "id": "24f59842fd2f44bf871968eaa55d2412",
       "name": "Rim Straight Input",
       "topology": {
         "vertexIds": [],
