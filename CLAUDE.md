@@ -78,6 +78,15 @@ you add small, correct and up to date; fix it when it turns out wrong.
   passing on a decision, check it against Majeric's broader goals (the visual targets, 60 fps, multiplayer, gameplay,
   the house rules). If it works against one, explain why in a line or two, with the cost, and offer a choice (keep it,
   or a better option) with the question tool. Then do what Majeric chooses, and don't argue twice.
+- **Finish what was agreed** (Majeric, 2026-11-17: "complete all the [work] that we agree on and not partially
+  complete work"). When Majeric and you have agreed a piece of work, do all of it: every part named, built, compiled,
+  checked in proportion and recorded, before reporting it or moving to something else. Don't stop at a first slice
+  and offer the rest as a follow-up, and don't hand back "compiles, not run" where running it was part of the work.
+  The only ways out are Majeric's: if finishing turns out to be wrong, impossible or much larger than agreed (the
+  Town Kit, which the world doesn't place), stop at once, say what is done and what is not, and ask whether to
+  finish, change or drop it; then do what Majeric chooses. Work left part-done by Majeric's choice goes on the to-do
+  list as unfinished, never in a report as done. Agree the scope small enough to finish: short, iterative work still
+  holds, as whole pieces. What only Majeric can do (a look, a test, a decision) is not yours to finish: name it.
 - **Check with Majeric before non-essential extras.** Before doing work beyond the explicit request that is not
   necessary to complete it, briefly explain the extra task and wait for approval. This includes optional features,
   refactors, documentation, tools, skills and additional validation. Keep essential implementation and proportionate
