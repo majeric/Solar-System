@@ -1,0 +1,137 @@
+# Plan: the building kits modelled in Ada3D, baked in the editor
+
+Written 2026-11-17. Authority for moving Heliopause's buildings and building kits onto Ada3D. The engine itself is
+described in [ada3d-engine-handoff.md](ada3d-engine-handoff.md).
+
+## Majeric's decisions (2026-11-17)
+
+1. **Bake in the editor.** A part is modelled as an Ada3D graph and baked to a mesh in the editor, as the Solarpunk
+   Shuttle is. Ada3D's engine does not run in the game.
+2. **Agents copy, Majeric refines.** Agents rebuild each existing part as an Ada3D graph that matches today's; Majeric
+   then edits any part in Ada3D and bakes again.
+3. **One whole building first**, before any kit. Civic Hall is assumed; Majeric may name another.
+
+This replaces the trial's limit "a scratch scene only, nothing in GameAssets or the kits" (2026-11-10) for buildings.
+Heliopause's own Geometry Nodes stay for everything else; their future is still Majeric's to decide.
+
+## What is there today (read from the code, 2026-11-17)
+
+- The kits are mostly C# mesh code (`Game/GeometryNodes/Nodes/World`: `TownKit`, `VillageKit`, `TowerKit`, `FarmKit`,
+  `FormKit`, `FormKitB` and the form nodes), each wrapped in a thin graph asset.
+- Saved graphs: Town Kit 50 parts, Village Kit 470 (a few dozen kinds in several earths), about 125 building graphs
+  under `Assets/GeometryNodes/Buildings`, 27 of them level-of-detail graphs.
+- The game loads a part's graph once (`GameAssets.Load`), evaluates it with no inputs (`LayoutTiles`, `LayoutEdges`)
+  and draws the mesh as batched instances. A part is a unit mesh, scaled and turned by its placer.
+- Ada3D has none of Heliopause's building nodes, and its runner refuses geometry inputs, so nothing converts by
+  itself: each part is modelled again from Ada3D's core nodes.
+- `SolarpunkShuttleBuilder` and `Ada3DDocumentGraph` already read a `.ada3d` document, run the engine in the editor
+  and save meshes. `Ada3DStructureLook` already puts on vertex colours and flat faces.
+
+## Why baking suits this
+
+The unproved parts of the engine (a built player, IL2CPP, whole-graph rebuilds on the main thread, no instances,
+colliders or levels of detail) only matter if it runs in the game. Baked, the game sees a mesh asset and nothing else
+changes: placers, claims, batching, 60 fps and multiplayer are untouched, and a build needs no Ada3D assembly.
+
+## The seam: a part's contract
+
+The bake tool is the one owner of where Ada3D meets the game. A baked part must keep, exactly:
+
+- its name and its place in the kit (so `KitCatalogue`, `TownPlanner`, `CityPlanner` and `LayoutEdges` don't change);
+- its size, origin and facing (+Z forward; straights a metre long, storeys `HumanScale.Storey`);
+- its material slots, vertex colours and flat shading (the Structure material);
+- a closed, manifold mesh (`tools/manifold-report.py`);
+- its levels of detail, where it has them.
+
+## Steps
+
+Each step ends with something Majeric can look at. Every check below needs Majeric's OK when it comes, with its time.
+
+0. **Prove an agent can write an Ada3D graph.** Find how Ada3D lets a graph be made without the window (its harness,
+   or the document's JSON), and rebuild one trial prop that way to an identical mesh. If agents can't, decision 2
+   goes back to Majeric.
+1. **A general bake tool.** Lift the shuttle builder's document-to-mesh part into `Ada3DBake`: a `.ada3d` object in,
+   a flat, vertex-coloured mesh asset out, with a report (bounds, triangles, slots, open edges) set against the
+   original graph's. A Unity menu, since Majeric's tools live in Unity.
+2. **One building: Civic Hall.** Its graph in Ada3D, in named groups of at most about 25 nodes; baked; beside the
+   original in an edit-mode picture. Majeric's look. Then Majeric changes it in Ada3D and bakes again, which proves
+   the refining loop.
+3. **Go or no-go**, Majeric's call, on what step 2 showed.
+4. **Town Kit** (50 parts). `LayoutTiles` takes a baked mesh where one exists and the old graph where not, so parts
+   move over one at a time and both can be compared.
+5. **Village Kit.** One graph per kind with a Colour input, baked once per earth.
+6. **The building graphs**, province by province, heroes first.
+7. **Retire the C# kit code**, a kit at a time, only on Majeric's word.
+
+## Step 0, done 2026-11-17: yes, through the converter
+
+An agent can make an Ada3D graph with no window open. The way that works today:
+
+1. Build the graph with Heliopause's `GraphBuilder` from core nodes only, and save it as a graph asset.
+2. Convert it with Ada3D's harness, from Ada3D's folder (about 18 s with the build, a second or so a graph after):
+   `dotnet run --project Ada3D.Harness -- unity-convert "<asset or folder>" "<output folder>" [--no-run]`.
+   It writes a `.ada3d` document Majeric can open and edit, and `conversion-report.md` naming any kind Ada3D lacks.
+3. `Ada3DDocumentGraph.ToGraphAsset` reads the document in the editor for the bake.
+
+Checked: the Water Barrel converted afresh has the same graph, value for value, as the trial's
+(`Assets/Ada3D/Water Barrel.ada3dgraph`), whose mesh was measured the same as the original on 2026-11-10. No mesh
+was built again, and the editor was not used.
+
+Ada3D's own MCP server (`mcp-serve`: add node, connect, set value, result, capture) is the direct way, but it cannot
+save a document, make a node group or expose an input yet, so it is not usable for this today.
+
+**What the converter says of today's graphs** (`--no-run`, 13 s for all): 4 of the 126 building graphs and 11 of the
+530 kit parts convert clean. The rest use kinds Ada3D lacks, of three sorts:
+
+- **The kit's code as a node** (`Building/Terrace Part` 282 graphs, `Building/Tower Part` 108, `World/Town Part` 50):
+  these are the parts to model again, which is the plan.
+- **The building grammar** (`Building/Footprint` 111 graphs, `Prism` 58, `Doors`, `Floors`, `Plant Rim`, `Inset
+  Sweep`, `Barrel Vault`): each needs a node group of core nodes that does the same, made once and shared.
+- **General nodes Ada3D has not got**: `Utility/Switch`, `Utility/Mix`, `Utility/Float to Integer`,
+  `Curve/Curve to Points`, `Curve/Quadratic Bezier`, `Geometry/Bounding Box`, `Geometry/Separate Geometry`,
+  `Point/Distribute Points on Faces`, `Point/Rows on Revolve`. To ask of Ada3D; until then a copy works round them.
+
+**A seam found:** 51 building graphs, Civic Hall among them (133 nodes), stand themselves on their plot inside the
+graph (`Building/Plot Frame`, `Foundation`, `Settle on Ground`), and 46 make their own colliders (`Geometry/Box
+Collider`), 43 their levels of detail. A baked building has no plot. So the bake makes the building at the origin on
+flat ground, and who then stands it on the ground, with which colliders, needs one owner on the game's side. That is
+Majeric's call before step 2; the kit parts (steps 4 and 5) don't have this problem.
+
+## Step 1, built 2026-11-17: the bake tool
+
+`Assets/Scripts/Game/Editor/Ada3DBake.cs`, under Tools > Ada3D:
+
+- **Bring in and bake a model file...** copies a `.ada3d` document into `Assets/Ada3D/Models` and bakes it.
+- **Bake all models** bakes every document in that folder again.
+
+Each object of a document that carries one graph becomes a mesh asset of its name in `Assets/Ada3D/Baked`, written
+over the one already there so whatever points at it keeps pointing at it. The graph runs once (not twice, as
+`Ada3DStructureLook` must): flat faces, vertex colours from what the graph painted or else the slot's material, a
+submesh for each slot in use. The Console's report gives triangles, vertices, size, centre, colours, slots and open
+edges, and sets size and triangles beside the Heliopause graph of the same name under `Assets/GeometryNodes` when
+there is exactly one. From code: `Ada3DBake.BakeDocument(path)`, `Ada3DBake.Run(graphAsset, inputs)`.
+
+Compiles; **not yet run on a model**. Not done here: levels of detail, colliders, and giving a baked mesh to
+`LayoutTiles` (step 4).
+
+## Kept in mind
+
+- **Visual targets.** Copies first, so the look doesn't move; refinements go toward `docs/visual-targets.md`
+  ("Buildings and architecture", the city reference's families, the Landscape scene's building graphs).
+- **Humble Abode's baseline.** The layout and plan checksums read the plan, not the meshes, so an exact copy should
+  leave them matching; confirm at step 4. A refined part that changes size changes Humble Abode on purpose: its own
+  commit and a fresh baseline.
+- **Graph Library.** Majeric's verdicts in the `audit` collection carry over to the Ada3D part of the same name.
+- **The package is referenced by path** on this machine. Baked meshes are committed, so only baking needs it.
+
+## Asked of Ada3D, on its side and under its rules
+
+None blocks this plan. The nine general nodes listed under step 0 would make copies shorter and closer. The MCP
+server saving a document, making groups and exposing inputs would let agents work in Ada3D directly. The package carrying colours and faces would drop `Ada3DStructureLook`'s second run. Geometry
+inputs, colliders, lights and levels of detail as lists would be needed only if graphs ever run live.
+
+## Open
+
+- Which building goes first, if not Civic Hall.
+- Where a building's box colliders come from today, and so what a baked part must hand on. Not yet read from the
+  code (Civic Hall's graph has no Box Collider node); settle it in step 2.

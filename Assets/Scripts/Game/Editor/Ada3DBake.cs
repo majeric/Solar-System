@@ -1,0 +1,446 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.Json.Nodes;
+using Ada3D.Features.GeometryNodes;
+using Ada3D.Models.Document;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Color = UnityEngine.Color;
+using Mesh = UnityEngine.Mesh;
+
+/// Bakes a model Majeric keeps in Ada3D (.ada3d) to a mesh asset the game draws like any of its own (Majeric,
+/// 2026-11-17: "Bake in the editor"): the object's graph is read out of the document and run once on Ada3D's engine
+/// here in the editor, so the engine never runs in the game. The mesh comes out in Heliopause's look: every face flat
+/// on its own vertices, each vertex coloured with what the graph painted (Set Color) or, unpainted, its material's
+/// colour, one submesh for each material slot in use. Documents live in Assets/Ada3D/Models and their meshes in
+/// Assets/Ada3D/Baked, one for each object carrying a graph, named as the object is. The report says what a part's
+/// contract needs checked: size, triangles, slots, colours and open edges, beside the Heliopause graph of the same
+/// name when there is one. Plan: docs/geometry-nodes/ada3d-building-kits-plan.md. Tools > Ada3D.
+public static class Ada3DBake
+{
+	public const string ModelsFolder = "Assets/Ada3D/Models";
+	public const string BakedFolder = "Assets/Ada3D/Baked";
+	private const string GraphsFolder = "Assets/GeometryNodes";
+
+	/// One run of a graph, flat shaded, in Unity's frame
+	public sealed class Baked
+	{
+		public readonly List<Vector3> Positions = new List<Vector3>();
+		public readonly List<Vector3> Normals = new List<Vector3>();
+		public readonly List<Color32> Colours = new List<Color32>();
+		/// The triangles of each material slot in use, in slot order
+		public readonly List<List<int>> Submeshes = new List<List<int>>();
+		/// The material's name for each submesh ("" where the graph named none)
+		public readonly List<string> SlotNames = new List<string>();
+		public string Problem;
+		public int Triangles, OpenEdges, DistinctColours;
+		public Bounds Bounds;
+
+		public Mesh ToMesh(string name)
+		{
+			Mesh mesh = new Mesh { name = name, indexFormat = Positions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+			mesh.SetVertices(Positions);
+			mesh.SetNormals(Normals);
+			mesh.SetColors(Colours);
+			mesh.subMeshCount = Submeshes.Count;
+			for (int s = 0; s < Submeshes.Count; s++)
+			{
+				mesh.SetTriangles(Submeshes[s], s, false);
+			}
+
+			mesh.RecalculateBounds();
+			return mesh;
+		}
+	}
+
+	[MenuItem("Tools/Ada3D/Bake all models")]
+	public static void BakeAllFromMenu() => Debug.Log(BakeAll());
+
+	[MenuItem("Tools/Ada3D/Bring in and bake a model file...")]
+	public static void ImportFromMenu()
+	{
+		string file = EditorUtility.OpenFilePanel("A model from Ada3D (.ada3d)", "", "ada3d");
+		if (string.IsNullOrEmpty(file))
+		{
+			return;
+		}
+
+		Directory.CreateDirectory(ModelsFolder);
+		string path = ModelsFolder + "/" + Path.GetFileName(file);
+		File.Copy(file, path, true);
+		AssetDatabase.ImportAsset(path);
+		Debug.Log(BakeDocument(path));
+	}
+
+	/// Every document in the models folder, baked; the report for all of them
+	public static string BakeAll()
+	{
+		if (!Directory.Exists(ModelsFolder))
+		{
+			return $"Ada3D bake: no models yet. Put .ada3d documents in {ModelsFolder}, or use Tools > Ada3D > Bring in and bake a model file.";
+		}
+
+		StringBuilder report = new StringBuilder();
+		foreach (string file in Directory.GetFiles(ModelsFolder, "*.ada3d", SearchOption.AllDirectories))
+		{
+			report.AppendLine(BakeDocument(file.Replace('\\', '/')));
+		}
+
+		return report.Length == 0 ? $"Ada3D bake: no .ada3d documents in {ModelsFolder}." : report.ToString().TrimEnd();
+	}
+
+	/// Every object of one document that carries a graph, baked to a mesh asset each; the report
+	public static string BakeDocument(string documentPath)
+	{
+		string json = File.ReadAllText(documentPath);
+		List<string> objects = ObjectsWithGraphs(json);
+		StringBuilder report = new StringBuilder($"Ada3D bake: {documentPath}");
+		if (objects.Count == 0)
+		{
+			return report.Append(": no object in it carries exactly one Geometry Nodes modifier").ToString();
+		}
+
+		Directory.CreateDirectory(BakedFolder);
+		foreach (string name in objects)
+		{
+			string asset = Ada3DDocumentGraph.ToGraphAsset(json, name, out string problem);
+			if (asset == null)
+			{
+				report.Append($"\n  {name}: not baked, {problem}");
+				continue;
+			}
+
+			Baked baked = Run(asset);
+			if (baked.Triangles == 0)
+			{
+				report.Append($"\n  {name}: not baked, {baked.Problem ?? "the graph made no mesh"}");
+				continue;
+			}
+
+			string path = $"{BakedFolder}/{name}.asset";
+			Save(baked.ToMesh(name), path);
+			report.Append($"\n  {name} -> {path}\n    {Describe(baked)}");
+			if (baked.Problem != null)
+			{
+				report.Append($"\n    the graph reported: {baked.Problem}");
+			}
+
+			string original = OriginalOf(name);
+			if (original != null)
+			{
+				report.Append($"\n    {Compare(baked, original)}");
+			}
+		}
+
+		AssetDatabase.SaveAssets();
+		return report.ToString();
+	}
+
+	/// A graph asset (.ada3dgraph text) run once with its own values, or with the inputs given
+	public static Baked Run(string graphAsset, params (string name, float value)[] inputs)
+	{
+		Baked baked = new Baked();
+		List<MeshPrimitive> runs;
+		GraphAsset asset;
+		try
+		{
+			asset = GraphAsset.Read(graphAsset);
+			GraphRunner runner = asset.Runner();
+			runner.HostFrame = GraphFrame.Unity;
+			foreach ((string name, float value) in inputs)
+			{
+				runner.Set(name, value);
+			}
+
+			GraphHost host = asset.Host();
+			EditableMesh made;
+			using (Work.Under(System.Threading.CancellationToken.None))
+			using (FaceMaker.As(0))
+			{
+				made = GeometryNodeGraphs.Run(runner.Graph, asset.Input ?? new EditableMesh(), host, out baked.Problem, out _, runner.Groups, runner.Frame);
+			}
+
+			if (made == null)
+			{
+				baked.Problem ??= "the graph made no mesh";
+				return baked;
+			}
+
+			runs = Ada3D.Models.Document.MeshTopology.Triangulate(made);
+		}
+		catch (System.Exception e)
+		{
+			baked.Problem = "the graph failed: " + e.Message;
+			return baked;
+		}
+
+		// A run is the triangles of one colour and one slot. Each face gets its own vertices and one normal, so a
+		// quad stays four vertices and no shading runs round a corner
+		Dictionary<int, int> submeshOf = new Dictionary<int, int>();
+		Dictionary<(int Run, int Face, int Vertex), int> corners = new Dictionary<(int, int, int), int>();
+		Dictionary<(int Run, int Face), Vector3> normalOf = new Dictionary<(int, int), Vector3>();
+		List<(int Run, int Face)> faceOf = new List<(int, int)>();
+		HashSet<Color32> colours = new HashSet<Color32>();
+		for (int r = 0; r < runs.Count; r++)
+		{
+			MeshPrimitive run = runs[r];
+			Color32 colour = ColourOf(run, asset);
+			colours.Add(colour);
+			if (!submeshOf.TryGetValue(run.MaterialSlot, out int submesh))
+			{
+				submesh = baked.Submeshes.Count;
+				submeshOf[run.MaterialSlot] = submesh;
+				baked.Submeshes.Add(new List<int>());
+				baked.SlotNames.Add(MaterialOf(run.MaterialSlot, asset)?.Name ?? "");
+			}
+
+			for (int t = 0; t + 2 < run.Indices.Count; t += 3)
+			{
+				// (a face the engine doesn't name stands alone)
+				int face = t / 3 < run.TriangleFaces.Count ? run.TriangleFaces[t / 3] : -1 - t / 3;
+				// Unity's frame: z turned over, and so the winding with it
+				int[] corner = { run.Indices[t], run.Indices[t + 2], run.Indices[t + 1] };
+				Vector3 a = Point(run, corner[0]), b = Point(run, corner[1]), c = Point(run, corner[2]);
+				normalOf.TryGetValue((r, face), out Vector3 sum);
+				normalOf[(r, face)] = sum + Vector3.Cross(b - a, c - a);
+				for (int k = 0; k < 3; k++)
+				{
+					if (!corners.TryGetValue((r, face, corner[k]), out int index))
+					{
+						index = baked.Positions.Count;
+						corners[(r, face, corner[k])] = index;
+						baked.Positions.Add(Point(run, corner[k]));
+						baked.Colours.Add(colour);
+						faceOf.Add((r, face));
+					}
+
+					baked.Submeshes[submesh].Add(index);
+				}
+
+				baked.Triangles++;
+			}
+		}
+
+		foreach ((int Run, int Face) face in faceOf)
+		{
+			baked.Normals.Add(normalOf[face].normalized);
+		}
+
+		baked.DistinctColours = colours.Count;
+		baked.OpenEdges = OpenEdges(baked);
+		if (baked.Positions.Count > 0)
+		{
+			Bounds bounds = new Bounds(baked.Positions[0], Vector3.zero);
+			foreach (Vector3 p in baked.Positions)
+			{
+				bounds.Encapsulate(p);
+			}
+
+			baked.Bounds = bounds;
+		}
+
+		return baked;
+	}
+
+	private static Vector3 Point(MeshPrimitive run, int i) => new Vector3(run.Positions[i * 3], run.Positions[i * 3 + 1], -run.Positions[i * 3 + 2]);
+
+	private static GraphAssetMaterial MaterialOf(int slot, GraphAsset asset)
+	{
+		if (slot < 0 || slot >= asset.MaterialSlots.Count)
+		{
+			return null;
+		}
+
+		string id = asset.MaterialSlots[slot];
+		return asset.Materials.Find(m => m.Id == id);
+	}
+
+	/// What the graph painted; unpainted (0), the slot's material's colour; with neither, white, as Heliopause's own
+	/// graphs leave an unpainted face
+	private static Color32 ColourOf(MeshPrimitive run, GraphAsset asset)
+	{
+		if (run.Color != 0)
+		{
+			System.Numerics.Vector4 c = PaintColor.Unpack(run.Color);
+			return new Color(c.X, c.Y, c.Z, c.W);
+		}
+
+		GraphAssetMaterial material = MaterialOf(run.MaterialSlot, asset);
+		if (material?.Color == null || material.Color.Length < 3)
+		{
+			return Color.white;
+		}
+
+		return new Color(material.Color[0], material.Color[1], material.Color[2], material.Color.Length > 3 ? material.Color[3] : 1);
+	}
+
+	/// Edges not shared by exactly two triangles, with vertices at the same place counted as one (to a tenth of a
+	/// millimetre): 0 for a closed, manifold solid. tools/manifold-report.py stays the check before a commit
+	private static int OpenEdges(Baked baked)
+	{
+		Dictionary<Vector3Int, int> welded = new Dictionary<Vector3Int, int>();
+		int[] weld = new int[baked.Positions.Count];
+		for (int i = 0; i < weld.Length; i++)
+		{
+			Vector3 p = baked.Positions[i] * 10000f;
+			Vector3Int key = new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
+			if (!welded.TryGetValue(key, out int id))
+			{
+				id = welded.Count;
+				welded[key] = id;
+			}
+
+			weld[i] = id;
+		}
+
+		Dictionary<(int, int), int> uses = new Dictionary<(int, int), int>();
+		foreach (List<int> submesh in baked.Submeshes)
+		{
+			for (int t = 0; t + 2 < submesh.Count; t += 3)
+			{
+				for (int k = 0; k < 3; k++)
+				{
+					int a = weld[submesh[t + k]], b = weld[submesh[t + (k + 1) % 3]];
+					(int, int) edge = a < b ? (a, b) : (b, a);
+					uses.TryGetValue(edge, out int count);
+					uses[edge] = count + 1;
+				}
+			}
+		}
+
+		int open = 0;
+		foreach (int count in uses.Values)
+		{
+			if (count != 2)
+			{
+				open++;
+			}
+		}
+
+		return open;
+	}
+
+	private static string Describe(Baked baked)
+	{
+		Vector3 size = baked.Bounds.size, centre = baked.Bounds.center;
+		List<string> slots = new List<string>();
+		for (int s = 0; s < baked.Submeshes.Count; s++)
+		{
+			slots.Add($"{(baked.SlotNames[s].Length > 0 ? baked.SlotNames[s] : "unnamed")} {baked.Submeshes[s].Count / 3}");
+		}
+
+		return $"{baked.Triangles} triangles, {baked.Positions.Count} vertices, size {size.x:0.###} x {size.y:0.###} x {size.z:0.###} m, centre ({centre.x:0.###}, {centre.y:0.###}, {centre.z:0.###}), "
+			+ $"{baked.DistinctColours} colours, slots: {string.Join(", ", slots)}, open edges: {baked.OpenEdges}";
+	}
+
+	/// The Heliopause graph asset of the same name, if exactly one is saved under Assets/GeometryNodes
+	private static string OriginalOf(string name)
+	{
+		string found = null;
+		foreach (string guid in AssetDatabase.FindAssets($"\"{name}\" t:GeometryGraph", new[] { GraphsFolder }))
+		{
+			string path = AssetDatabase.GUIDToAssetPath(guid);
+			if (Path.GetFileNameWithoutExtension(path) != name)
+			{
+				continue;
+			}
+
+			if (found != null)
+			{
+				return null;
+			}
+
+			found = path;
+		}
+
+		return found;
+	}
+
+	/// The baked mesh's size and triangles beside the original graph's nearest level, built with its own values
+	private static string Compare(Baked baked, string originalPath)
+	{
+		global::GeometryNodes.GeometryGraph graph = AssetDatabase.LoadAssetAtPath<global::GeometryNodes.GeometryGraph>(originalPath);
+		global::GeometryNodes.GraphResult result = graph.Evaluate();
+		if (!result.Ok)
+		{
+			return $"original {originalPath}: failed, {string.Join("; ", result.Errors)}";
+		}
+
+		global::GeometryNodes.GeometryOutput output = global::GeometryNodes.GeometryOutput.From(result);
+		int triangles = 0;
+		bool any = false;
+		Bounds bounds = default;
+		foreach (global::GeometryNodes.GeometryOutput.MeshPart part in output.Meshes)
+		{
+			if (part.Mesh == null || part.Level != 0)
+			{
+				continue;
+			}
+
+			for (int s = 0; s < part.Mesh.subMeshCount; s++)
+			{
+				triangles += (int)(part.Mesh.GetIndexCount(s) / 3);
+			}
+
+			if (any)
+			{
+				bounds.Encapsulate(part.Mesh.bounds);
+			}
+			else
+			{
+				bounds = part.Mesh.bounds;
+				any = true;
+			}
+		}
+
+		Vector3 size = bounds.size;
+		float apart = Mathf.Max((bounds.min - baked.Bounds.min).magnitude, (bounds.max - baked.Bounds.max).magnitude);
+		string verdict = triangles == baked.Triangles && apart < 0.001f ? "the same size and triangles" : $"DIFFERENT: bounds up to {apart:0.####} m apart, {baked.Triangles - triangles:+0;-0;0} triangles";
+		return $"original {originalPath}: {triangles} triangles, size {size.x:0.###} x {size.y:0.###} x {size.z:0.###} m; {verdict}";
+	}
+
+	/// The mesh written over the one already at the path, so whatever points at that asset keeps pointing at it
+	private static void Save(Mesh mesh, string path)
+	{
+		Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+		if (existing == null)
+		{
+			AssetDatabase.CreateAsset(mesh, path);
+			return;
+		}
+
+		EditorUtility.CopySerialized(mesh, existing);
+		existing.name = mesh.name;
+		EditorUtility.SetDirty(existing);
+		Object.DestroyImmediate(mesh);
+	}
+
+	/// The names of a document's objects that carry exactly one Geometry Nodes modifier, in the scene's order
+	private static List<string> ObjectsWithGraphs(string documentJson)
+	{
+		List<string> names = new List<string>();
+		Walk(JsonNode.Parse(documentJson)?["scene"]?["rootNodes"] as JsonArray, names);
+		return names;
+	}
+
+	private static void Walk(JsonArray nodes, List<string> names)
+	{
+		if (nodes == null)
+		{
+			return;
+		}
+
+		foreach (JsonNode node in nodes)
+		{
+			string name = (string)node?["name"];
+			if (node?["modifiers"] is JsonArray modifiers && modifiers.Count == 1 && (string)modifiers[0]?["kind"] == "nodes" && !string.IsNullOrEmpty(name) && !names.Contains(name))
+			{
+				names.Add(name);
+			}
+
+			Walk(node?["children"] as JsonArray, names);
+		}
+	}
+}
