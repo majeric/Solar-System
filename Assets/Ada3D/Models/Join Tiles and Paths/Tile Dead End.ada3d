@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "6a87374ec89143ef86b5eb448cdcc75e",
+        "id": "ed639c2b686b46ec8525aab532fc8869",
         "name": "Tile Dead End",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "22a6ec1f01994bfb8e974f5136229f2d",
+        "meshId": "09ce4d66975949ffb61868d2210b478d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d3802233bf8d4272b61b5f23e41a80f7",
+            "id": "d5dccfbcc00649b59aba2d99407a047d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1326,7 +1326,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "6a87374ec89143ef86b5eb448cdcc75e",
+    "activeNodeId": "ed639c2b686b46ec8525aab532fc8869",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1344,8 +1344,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "22a6ec1f01994bfb8e974f5136229f2d": {
-      "id": "22a6ec1f01994bfb8e974f5136229f2d",
+    "09ce4d66975949ffb61868d2210b478d": {
+      "id": "09ce4d66975949ffb61868d2210b478d",
       "name": "Tile Dead End Input",
       "topology": {
         "vertexIds": [],

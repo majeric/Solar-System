@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e412b6ed27b54fcf948a62b4af0ed6fc",
+        "id": "79ed0a4698e44db89e5a4c522dcc020c",
         "name": "Bridge",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "adc0897040bc4b6eaf37484216a6ac37",
+        "meshId": "50d7737e6efe4753bcb5a583ce147b19",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "389d316b60214f3897f1e23f030af4b8",
+            "id": "7eb852555f2a482ca93c9f544691c647",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -425,7 +425,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e412b6ed27b54fcf948a62b4af0ed6fc",
+    "activeNodeId": "79ed0a4698e44db89e5a4c522dcc020c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -443,8 +443,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "adc0897040bc4b6eaf37484216a6ac37": {
-      "id": "adc0897040bc4b6eaf37484216a6ac37",
+    "50d7737e6efe4753bcb5a583ce147b19": {
+      "id": "50d7737e6efe4753bcb5a583ce147b19",
       "name": "Bridge Input",
       "topology": {
         "vertexIds": [],

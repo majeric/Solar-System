@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "f6f326762b57423a902ecb344ce9f676",
+        "id": "7c10d6b9f01e44f096d93944c841a69a",
         "name": "Lintel Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "e53de5b10ec2461d8427d1f905e675b6",
+        "meshId": "ba8d6a11c01844048e2e52da8b8f4b1b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "80353a2f96a24e298eb5c814a8f34376",
+            "id": "53262bc8011f4fa38b8e74506fc48591",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f6f326762b57423a902ecb344ce9f676",
+    "activeNodeId": "7c10d6b9f01e44f096d93944c841a69a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "e53de5b10ec2461d8427d1f905e675b6": {
-      "id": "e53de5b10ec2461d8427d1f905e675b6",
+    "ba8d6a11c01844048e2e52da8b8f4b1b": {
+      "id": "ba8d6a11c01844048e2e52da8b8f4b1b",
       "name": "Lintel Light Input",
       "topology": {
         "vertexIds": [],

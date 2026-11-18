@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "39295504df294d03a612ae8a7c6c5b0f",
+        "id": "ebaefa19fb214482adcb6c6944c8a584",
         "name": "Cottage Pair",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "427a2b743e9a4aa0a6443353540bdc1c",
+        "meshId": "07da569feff94630940b025c62af4c37",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "fbcd00ac665e4141a0cd897c1fbb4541",
+            "id": "45d5377e9276482e927629881b18058e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1002,7 +1002,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "39295504df294d03a612ae8a7c6c5b0f",
+    "activeNodeId": "ebaefa19fb214482adcb6c6944c8a584",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1020,8 +1020,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "427a2b743e9a4aa0a6443353540bdc1c": {
-      "id": "427a2b743e9a4aa0a6443353540bdc1c",
+    "07da569feff94630940b025c62af4c37": {
+      "id": "07da569feff94630940b025c62af4c37",
       "name": "Cottage Pair Input",
       "topology": {
         "vertexIds": [],

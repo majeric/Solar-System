@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "b4df7c9f977f4e5db52cd7cc191e04e9",
+        "id": "e65cf599028647fa9dcd8c87595d6288",
         "name": "Band Corner",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "e1eb4ddfb47240dcaf892a53a5eb2502",
+        "meshId": "203615d9bf2b4c788b0e760e2e8e7b85",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "50e94fc1fe7e45929b28dfe96f30b62c",
+            "id": "0d18caea6e584300933a2c198c2b22e6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b4df7c9f977f4e5db52cd7cc191e04e9",
+    "activeNodeId": "e65cf599028647fa9dcd8c87595d6288",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "e1eb4ddfb47240dcaf892a53a5eb2502": {
-      "id": "e1eb4ddfb47240dcaf892a53a5eb2502",
+    "203615d9bf2b4c788b0e760e2e8e7b85": {
+      "id": "203615d9bf2b4c788b0e760e2e8e7b85",
       "name": "Band Corner Input",
       "topology": {
         "vertexIds": [],

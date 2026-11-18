@@ -474,7 +474,8 @@ public static class Ada3DBake
 	/// only one of that name anywhere under it
 	private static string OriginalOf(string name, string place)
 	{
-		string beside = $"{GraphsFolder}{place}/{name}.asset";
+		// (a document filed under Models/Resources copies a graph kept under Assets/Resources: the ruins)
+		string beside = place.StartsWith("/Resources/") ? $"Assets{place}/{name}.asset" : $"{GraphsFolder}{place}/{name}.asset";
 		if (File.Exists(beside))
 		{
 			return beside;

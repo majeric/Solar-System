@@ -421,7 +421,7 @@
         }
       }
     ],
-    "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset": [
+    "Resources/HumbleAbode/Ruins/Hill Castle": [
       {
         "key": "Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset 135",
         "file": "135",
@@ -503,7 +503,7 @@
         }
       }
     ],
-    "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset": [
+    "Resources/HumbleAbode/Ruins/Launch Gantry": [
       {
         "key": "Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset 138",
         "file": "138",
@@ -525,7 +525,7 @@
         }
       }
     ],
-    "Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset": [
+    "Resources/HumbleAbode/Ruins/Step Pyramid": [
       {
         "key": "Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset 203",
         "file": "203",

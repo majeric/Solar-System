@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "179a83e3d1694728911e96e4f8159d97",
+        "id": "a224596cecc64098a983eb4dc060277a",
         "name": "Hill House",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "7f92d3f81a3849c592ff6f55f433229a",
+        "meshId": "1be5edeb1ef442528041b500f473567b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "0e84563042854d9297dbbdfc889baefc",
+            "id": "1a62f3b0800e4034adad88349de687b6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1423,7 +1423,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "179a83e3d1694728911e96e4f8159d97",
+    "activeNodeId": "a224596cecc64098a983eb4dc060277a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1441,8 +1441,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "7f92d3f81a3849c592ff6f55f433229a": {
-      "id": "7f92d3f81a3849c592ff6f55f433229a",
+    "1be5edeb1ef442528041b500f473567b": {
+      "id": "1be5edeb1ef442528041b500f473567b",
       "name": "Hill House Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "cdb06ae2b85e4e729d796b594671a113",
+        "id": "abe49d1044994c1aa150c8aec7a84650",
         "name": "Rail Tall Pier",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2183f8ed6ccd4a168e29e9f535d62175",
+        "meshId": "4ff27dda0a614b49989baec8cf9ce067",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7aedd338170846d4bff7d84ac3771ec3",
+            "id": "f7fc7b831e75466188e08c65fd957c95",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -524,7 +524,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "cdb06ae2b85e4e729d796b594671a113",
+    "activeNodeId": "abe49d1044994c1aa150c8aec7a84650",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -542,8 +542,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2183f8ed6ccd4a168e29e9f535d62175": {
-      "id": "2183f8ed6ccd4a168e29e9f535d62175",
+    "4ff27dda0a614b49989baec8cf9ce067": {
+      "id": "4ff27dda0a614b49989baec8cf9ce067",
       "name": "Rail Tall Pier Input",
       "topology": {
         "vertexIds": [],

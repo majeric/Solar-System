@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "86798e8b388a45fcb9a2d11020513a07",
+        "id": "6bdf5029adfd4cc4965e2f04b478527e",
         "name": "Shade Sail",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8b86b4fd72be4d618d2ddf33a0b81078",
+        "meshId": "c026a2082efc43cdad0c1c5e00d41ad8",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6728dc4f1c5e4cb0a6c099abeb1debff",
+            "id": "c45dc6a1416f4aa99769aaf3a042f0cc",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1711,7 +1711,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "86798e8b388a45fcb9a2d11020513a07",
+    "activeNodeId": "6bdf5029adfd4cc4965e2f04b478527e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1729,8 +1729,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8b86b4fd72be4d618d2ddf33a0b81078": {
-      "id": "8b86b4fd72be4d618d2ddf33a0b81078",
+    "c026a2082efc43cdad0c1c5e00d41ad8": {
+      "id": "c026a2082efc43cdad0c1c5e00d41ad8",
       "name": "Shade Sail Input",
       "topology": {
         "vertexIds": [],

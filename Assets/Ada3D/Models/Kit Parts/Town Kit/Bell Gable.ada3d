@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "bc46091ba6904d5fa67e7147b501c393",
+        "id": "8cad954c0682405aabf5dc3cb8356710",
         "name": "Bell Gable",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2faefe81ff984b6f98102e22d8173fa2",
+        "meshId": "4a62977793404d33a3d8e0820019bb53",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "2753f7b330664f53aa3e1748b3126ade",
+            "id": "0c1cf13f12a64ce2b758b88df2e72e95",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "bc46091ba6904d5fa67e7147b501c393",
+    "activeNodeId": "8cad954c0682405aabf5dc3cb8356710",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2faefe81ff984b6f98102e22d8173fa2": {
-      "id": "2faefe81ff984b6f98102e22d8173fa2",
+    "4a62977793404d33a3d8e0820019bb53": {
+      "id": "4a62977793404d33a3d8e0820019bb53",
       "name": "Bell Gable Input",
       "topology": {
         "vertexIds": [],

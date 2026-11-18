@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "02f18b5c4b5444b191db40e21f202718",
+        "id": "344bab9fbdf04b6f8443f3995407aab0",
         "name": "Rail Hill Portal",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5b385df44b374235aba4e4182273b03e",
+        "meshId": "7a85bc4fecfd48868d79bd113ed3caf6",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "baff449ac846464abb4816ce27a988a3",
+            "id": "8c9013768c9645cb9d90a84b169bc017",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -7858,7 +7858,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "02f18b5c4b5444b191db40e21f202718",
+    "activeNodeId": "344bab9fbdf04b6f8443f3995407aab0",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -7876,8 +7876,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5b385df44b374235aba4e4182273b03e": {
-      "id": "5b385df44b374235aba4e4182273b03e",
+    "7a85bc4fecfd48868d79bd113ed3caf6": {
+      "id": "7a85bc4fecfd48868d79bd113ed3caf6",
       "name": "Rail Hill Portal Input",
       "topology": {
         "vertexIds": [],

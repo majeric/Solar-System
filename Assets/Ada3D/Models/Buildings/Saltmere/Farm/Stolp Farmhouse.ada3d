@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "5bd2cf46b1254083897500f8c9b65f7c",
+        "id": "64262f7902fb4ff6be191eb0d14cc14d",
         "name": "Stolp Farmhouse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "7eec8bdbdba246c7af1006e1e54d21cd",
+        "meshId": "7464342946ba49509e6e276231fd7d90",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "65cff739312a4fd3a8453a6e19a0c480",
+            "id": "76026e00d9c54a35946c18d92a4a0942",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "5bd2cf46b1254083897500f8c9b65f7c",
+    "activeNodeId": "64262f7902fb4ff6be191eb0d14cc14d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "7eec8bdbdba246c7af1006e1e54d21cd": {
-      "id": "7eec8bdbdba246c7af1006e1e54d21cd",
+    "7464342946ba49509e6e276231fd7d90": {
+      "id": "7464342946ba49509e6e276231fd7d90",
       "name": "Stolp Farmhouse Input",
       "topology": {
         "vertexIds": [],

@@ -29,6 +29,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "Assets", "Ada3D", "Sources")
 MODELS = os.path.join(ROOT, "Assets", "Ada3D", "Models")
 LEDGER = os.path.join(MODELS, "converted.json")
+# Folders of graphs the game places that are not under Assets/GeometryNodes
+EXTRA_ROOTS = ["Assets/Resources/HumbleAbode/Ruins"]
 
 
 def ada3d_folder():
@@ -123,13 +125,32 @@ def main():
             ready = ran & used
             print(f"graphs the game places that converted clean and ran: {len(ready)} of {len(used)}")
 
+    # The graphs the game places from outside Assets/GeometryNodes (the ruins, kept under Assets/Resources): every one
+    # that converts clean and runs is filed under Models/Resources in its own folders
+    extra = []
+    if args.game:
+        for folder in EXTRA_ROOTS:
+            there = tempfile.mkdtemp(prefix="ada3d-copy-")
+            run = subprocess.run(["dotnet", "run", "--no-build", "--project", "Ada3D.Harness", "--", "unity-convert", os.path.join(ROOT, *folder.split("/")), there],
+                                 cwd=ada3d_folder(), capture_output=True, text=True)
+            clean = set()
+            report = os.path.join(there, "conversion-report.md")
+            if os.path.exists(report):
+                with open(report, encoding="utf-8") as f:
+                    for line in f:
+                        if line.startswith("|") and ".asset" in line and "clean; ran" in line:
+                            clean.add(line.split("|")[1].strip().replace("\\", "/")[:-len(".asset")])
+            print(f"{folder}: {len(clean)} converted clean and ran" + ("" if run.returncode == 0 else " (the converter failed)"))
+            extra.append((there, os.path.join(MODELS, *folder.split("/")[1:]), clean))
+
     ledger = {}
     if os.path.exists(LEDGER):
         with open(LEDGER, encoding="utf-8") as f:
             ledger = json.load(f)
     base = os.path.join(MODELS, *args.only.split("/")) if args.only else MODELS
     kept = []
-    for folder, _, files in os.walk(out):
+    for out, base, ready in [(out, base, ready)] + extra:
+      for folder, _, files in os.walk(out):
         for name in files:
             if not name.endswith(".ada3d"):
                 continue
@@ -146,7 +167,8 @@ def main():
             ledger[key] = digest(target)
     with open(LEDGER, "w", encoding="utf-8", newline="\n") as f:
         json.dump(ledger, f, indent=1, sort_keys=True)
-    shutil.rmtree(out, ignore_errors=True)
+    for there, _, _ in extra:
+        shutil.rmtree(there, ignore_errors=True)
     for key in kept:
         print(f"  kept as it is (changed since its last conversion, so edited in Ada3D): {key}")
 

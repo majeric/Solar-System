@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "5a784c068f914f2592430f6411329992",
+        "id": "0cfaf7bfa28a423d9b938091b9419c5c",
         "name": "Solar Flower Petal",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b68d5ad54bcf4482add9826095fedd5b",
+        "meshId": "719200b2f05b47e7b5bbee103d90160a",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "3ef9d00d994442cd9b2f58a378d30f1b",
+            "id": "421d31f6dd0340938263fe4ef47d4d38",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -517,7 +517,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "5a784c068f914f2592430f6411329992",
+    "activeNodeId": "0cfaf7bfa28a423d9b938091b9419c5c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -535,8 +535,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b68d5ad54bcf4482add9826095fedd5b": {
-      "id": "b68d5ad54bcf4482add9826095fedd5b",
+    "719200b2f05b47e7b5bbee103d90160a": {
+      "id": "719200b2f05b47e7b5bbee103d90160a",
       "name": "Solar Flower Petal Input",
       "topology": {
         "vertexIds": [],

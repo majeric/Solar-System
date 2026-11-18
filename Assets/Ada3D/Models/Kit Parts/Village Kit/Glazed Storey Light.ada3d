@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "812bf9c4d6894694a8e14e429c90563b",
+        "id": "c4f5ec63139242c9bf9e178e7b65d274",
         "name": "Glazed Storey Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "50b67af058fc4542bd08de45de09eeed",
+        "meshId": "33adc0eaa3d34920bf676e66ad5424f7",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "15c2eb1dd9f346f6a522dca48729a91a",
+            "id": "c147e0e47e924472960b1887e4f27250",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "812bf9c4d6894694a8e14e429c90563b",
+    "activeNodeId": "c4f5ec63139242c9bf9e178e7b65d274",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "50b67af058fc4542bd08de45de09eeed": {
-      "id": "50b67af058fc4542bd08de45de09eeed",
+    "33adc0eaa3d34920bf676e66ad5424f7": {
+      "id": "33adc0eaa3d34920bf676e66ad5424f7",
       "name": "Glazed Storey Light Input",
       "topology": {
         "vertexIds": [],

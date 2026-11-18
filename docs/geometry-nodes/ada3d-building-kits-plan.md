@@ -73,6 +73,16 @@ their colour) and the Village Kit's Roof Light. The Gassho Farmhouse's four tria
 ends the bake has a point every metre down the roof's slope where Unity's build has one every two, the same outline
 and area. All three are back with the session.
 
+**Fourth batch** (its commit `815fb8e`): **all 228 models that make a mesh are the same as their originals, and 348
+of the 351 variants compared.** The three left are the Gassho Farmhouse's, and there Ada3D is right: Heliopause's
+`FormMesh.Stitch` means to put the roof strips' corners into the gable's edge and Unity's run leaves two of five out,
+as T-junctions (to-do `bug-gassho-gable-t-junctions`); the bake has all five.
+
+**The ruins.** Seven graphs the game places are kept under `Assets/Resources/HumbleAbode/Ruins`, outside the 238.
+They are in the count now (`tools/ada3d-parity.py`: 245 placed graphs, 245 clean), their documents are filed under
+`Assets/Ada3D/Models/Resources`, and their bakes go under `Assets/Ada3D/Baked/Resources`. Ada3D's session is
+porting their seven kinds; until its package has them they are **not baked**.
+
 **To settle before the game draws a baked model with moving pieces** (the train's doors, a solar flower's head): a
 bake is one mesh with the pieces in it, and `Ada3DBaked` replaces only a graph's fixed near model, so the pieces
 would be drawn twice. Nothing with moving pieces is wired to a bake today.

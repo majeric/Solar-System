@@ -13,7 +13,7 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class Ada3DBaked
 {
-	private const string GraphsRoot = "Assets/GeometryNodes/", BakedRoot = "Assets/Ada3D/Baked/", Preference = "Ada3DBaked.Use";
+	private const string GraphsRoot = "Assets/GeometryNodes/", ResourcesRoot = "Assets/Resources/", BakedRoot = "Assets/Ada3D/Baked/", Preference = "Ada3DBaked.Use";
 
 	private static readonly Dictionary<string, List<(Mesh Mesh, int Slot)>> Found = new Dictionary<string, List<(Mesh, int)>>();
 	private static int use = -1;
@@ -76,6 +76,12 @@ public static class Ada3DBaked
 	/// <summary>Where a graph's baked model is kept: the graph's own path under Assets/GeometryNodes, under the baked folder.</summary>
 	public static string PathFor(string graphName)
 	{
+		// (the ruins' graphs are kept under Assets/Resources, and named by their whole path: their bakes go under Baked/Resources)
+		if (graphName.StartsWith(ResourcesRoot))
+		{
+			return $"{BakedRoot}Resources/{graphName.Substring(ResourcesRoot.Length)}";
+		}
+
 		// (a graph may be named by its whole path, as the heroes' are)
 		string graph = GraphFolders.Resolve(graphName.StartsWith(GraphsRoot) ? graphName : $"{GraphsRoot}{graphName}.asset");
 		return graph.StartsWith(GraphsRoot) ? BakedRoot + graph.Substring(GraphsRoot.Length) : null;

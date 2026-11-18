@@ -2413,7 +2413,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   All 238 filed and baked with variants on the bench scene: 159 the same as their originals, 39 the same but for a
   one-level colour rounding, 27 really different, 3 refuse to run, 10 make no mesh alone by design. The 32 to fix and
   the rounding are with Ada3D's session (Temp/ada3d-bake/reference.json holds Heliopause's numbers). Not done: those
-  fixes, Ada3D's verify, and seeing it drawn in the game.
+  fixes, Ada3D's verify, and seeing it drawn in the game. 2026-11-18: after four rounds with Ada3D's session, all 228
+  placed models that make a mesh bake the same as their originals (size, triangles, area of every colour), and 348 of
+  the 351 variants compared; the other 3 are the Gassho Farmhouse's, where Ada3D's mesh is the one the code means
+  (bug-gassho-gable-t-junctions). 10 placed graphs make no mesh alone, in Heliopause either. The 7 ruins' graphs under
+  Assets/Resources are now in the count (245 placed graphs convert clean); Ada3D's session is porting their kinds, and
+  they are not baked yet. Not done: the ruins' bakes, Ada3D's verify (one allowance list, Majeric's), seeing any of it
+  in the game, the 15 graphs handed a curve, Fair Weather's variants.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2692,6 +2698,13 @@ The editor tools, the test suites, the to-do window, tidying.
   2026-11-17 in pictures of cell 3327 (docs/geometry-nodes/img/ada3d-market-hall-graph.jpg, the graph's own model, so
   not the baked one's doing): the hall's near edge looks to stand clear of the ground with shadow under it, as if its
   pad were not levelled under the whole footprint. Seen from 40 m up only; not walked to.
+- **Gassho Farmhouse: T-junctions on the gable ends in three variants** [bug] (Claude's suggestion, 2026-11-18): Found
+  2026-11-17/18 comparing Ada3D's bake with the game's own build (docs/geometry-nodes/ada3d-building-kits-plan.md). At
+  Width 12, Depth 18, Storeys 3, Warmth 0.5, Wetness 0.2 (seeds 1 to 3) FormMesh.Stitch means to put the roof strips'
+  corners into the gable's edge, where they lie within 20 microns of it; Unity's run leaves two of the five out on
+  each gable (z = +9 and -9), so the thatch's strips meet the gable at T-junctions, which can show as hairline cracks.
+  Ada3D's run of the same code puts all five in, 4 triangles more, the same outline and area, and is what the code
+  means. Widen Stitch's tolerance (or snap) so Unity does the same. The other 19 variants are right.
 
 ### Geometry Nodes
 

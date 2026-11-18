@@ -20,6 +20,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GRAPHS = os.path.join(ROOT, "Assets", "GeometryNodes")
+# Folders of graphs the game places that are not under Assets/GeometryNodes
+EXTRA_ROOTS = ["Assets/Resources/HumbleAbode/Ruins"]
 
 
 def ada3d_folder():
@@ -61,7 +63,26 @@ def main():
                 rows[match.group(1).replace("\\", "/")] = match.group(4)
     shutil.rmtree(out, ignore_errors=True)
 
-    used = in_use()
+    # The graphs the game places from outside Assets/GeometryNodes (the ruins): all of them count as placed
+    outside = set()
+    for folder in EXTRA_ROOTS:
+        there = tempfile.mkdtemp(prefix="ada3d-parity-")
+        more = ["dotnet", "run", "--no-build", "--project", "Ada3D.Harness", "--", "unity-convert", os.path.join(ROOT, *folder.split("/")), there]
+        if "--run" not in sys.argv:
+            more.append("--no-run")
+        subprocess.run(more, cwd=ada3d_folder(), capture_output=True, text=True)
+        report = os.path.join(there, "conversion-report.md")
+        if os.path.exists(report):
+            with open(report, encoding="utf-8") as f:
+                for line in f:
+                    match = re.match(r"\| (.+?\.asset) \| (\d+) \| (\d+) \| (.+) \|$", line.rstrip())
+                    if match:
+                        path = folder + "/" + match.group(1).replace("\\", "/")
+                        rows[path] = match.group(4)
+                        outside.add(path)
+        shutil.rmtree(there, ignore_errors=True)
+
+    used = in_use() | outside
     wanted = sorted(rows) if everything else sorted(p for p in rows if p in used)
     kinds = collections.Counter()
     clean, ran, failed, lacking = 0, 0, [], []

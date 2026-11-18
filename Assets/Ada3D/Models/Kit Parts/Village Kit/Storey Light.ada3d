@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "da29571134014eddb9c97161cf4a6dfa",
+        "id": "59a897c4e0bf4abdbe039560a8770cc4",
         "name": "Storey Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a2305c99da8748e8acd5085a4ccc17e4",
+        "meshId": "d780652b462d4d748e2964c43d66fbd2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a4fecf9bc29b4b2c903785b9789d3909",
+            "id": "869f9b4115c0466f8e69a8c18ca1d8f7",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "da29571134014eddb9c97161cf4a6dfa",
+    "activeNodeId": "59a897c4e0bf4abdbe039560a8770cc4",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a2305c99da8748e8acd5085a4ccc17e4": {
-      "id": "a2305c99da8748e8acd5085a4ccc17e4",
+    "d780652b462d4d748e2964c43d66fbd2": {
+      "id": "d780652b462d4d748e2964c43d66fbd2",
       "name": "Storey Light Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "5f6b6bd58469415fab7cf5e4340867e2",
+        "id": "775fdcc936cf4ae4abf27cce8ca1fcd0",
         "name": "Tower Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "699a5931f99843fd836d90682e53c089",
+        "meshId": "7916071e6fca4a2aaaf3f6592805814e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "9d4f6ebdeb6a4059b97d4bdf68a561b9",
+            "id": "5bb48e21ab3d48cbb26b8387196ba48c",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "5f6b6bd58469415fab7cf5e4340867e2",
+    "activeNodeId": "775fdcc936cf4ae4abf27cce8ca1fcd0",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "699a5931f99843fd836d90682e53c089": {
-      "id": "699a5931f99843fd836d90682e53c089",
+    "7916071e6fca4a2aaaf3f6592805814e": {
+      "id": "7916071e6fca4a2aaaf3f6592805814e",
       "name": "Tower Roof Light Input",
       "topology": {
         "vertexIds": [],

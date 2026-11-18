@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "1ca6295dc1bd4624bed3e5060b36de63",
+        "id": "33f25e0a7c2b47679ba628d85d0a0f3a",
         "name": "Balcony Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a1be6dfd10fe432b81f0462e28dc54a4",
+        "meshId": "d001bc46e9564d77b2f3dfcfa2716af3",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "28c25c1cf42c4680955204dcd9fb0064",
+            "id": "f02157b1ef1b4892a7e1b91eca0301d8",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "1ca6295dc1bd4624bed3e5060b36de63",
+    "activeNodeId": "33f25e0a7c2b47679ba628d85d0a0f3a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a1be6dfd10fe432b81f0462e28dc54a4": {
-      "id": "a1be6dfd10fe432b81f0462e28dc54a4",
+    "d001bc46e9564d77b2f3dfcfa2716af3": {
+      "id": "d001bc46e9564d77b2f3dfcfa2716af3",
       "name": "Balcony Light Input",
       "topology": {
         "vertexIds": [],

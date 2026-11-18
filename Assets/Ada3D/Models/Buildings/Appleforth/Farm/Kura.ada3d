@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "029cc42e8e1544899d6d86d32c73a48b",
+        "id": "9b607c5429c14cb7901787d2d09b9699",
         "name": "Kura",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "eed2cc01959e45a3bb6d6dac364d961b",
+        "meshId": "0196456203be48dd87e900384950a96d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "bdd458b4068947b48407c314878f4cf1",
+            "id": "23c35d084e9540d2a2ec0b3fc68978f6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "029cc42e8e1544899d6d86d32c73a48b",
+    "activeNodeId": "9b607c5429c14cb7901787d2d09b9699",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "eed2cc01959e45a3bb6d6dac364d961b": {
-      "id": "eed2cc01959e45a3bb6d6dac364d961b",
+    "0196456203be48dd87e900384950a96d": {
+      "id": "0196456203be48dd87e900384950a96d",
       "name": "Kura Input",
       "topology": {
         "vertexIds": [],
