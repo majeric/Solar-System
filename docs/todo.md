@@ -2425,7 +2425,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   worlds are baked, 404 the same, 18 heroes on plots not compared, 3 where Ada3D's is the right mesh. Left, none of it
   conversion: seeing the game draw them (not allowed to play it), wiring the places besides LayoutEdges, the 15 graphs
   handed a curve, models with moving pieces, Ada3D's one failing check (Majeric's), 99 MB in the repository. Awaiting
-  Majeric's look
+  Majeric's look Seen in play on 2026-11-18 (Planet Workshop, one session of 150 s, cells 3343, 3546, 3917, 4050): the
+  farms' variants, the oak and the wild's tufts and flowers were drawn from their Ada3D bakes (Ada3DBaked.Names) and
+  look right. No count of swaps was kept, and the railway, tiles and borders are still not wired.
+  tools/workshop-photos.py now reports what was drawn from bakes after each picture. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

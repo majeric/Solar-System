@@ -103,6 +103,8 @@ try:
         note(step + " view", ev(find + GO)[-100:])
         note(step + " builders", settle(30))
         note(step, ev(find + SHOT % path)[-140:])
+        # (how many models so far were drawn from their Ada3D bakes, and a few of their names)
+        note(step + " baked", ev("return Ada3DBaked.Use + \" \" + Ada3DBaked.Swapped + \" drawn from bakes: \" + string.Join(\", \", System.Linq.Enumerable.Take(System.Linq.Enumerable.Distinct(Ada3DBaked.Names), 12));")[-400:])
 finally:
     ev("UnityEditor.EditorApplication.isPlaying = false; return \"stop\";")
     for _ in range(10):
