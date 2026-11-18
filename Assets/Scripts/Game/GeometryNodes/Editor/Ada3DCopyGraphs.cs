@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using GeometryNodes;
@@ -28,10 +30,152 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// Makes (or remakes, keeping their asset ids) every copy; returns them by name
-		public static Dictionary<string, GeometryGraph> CreateAll() => new Dictionary<string, GeometryGraph>
+		public static Dictionary<string, GeometryGraph> CreateAll()
 		{
-			["Civic Hall"] = GeometryNodesExamples.CreateGraphAt($"{Folder}/Buildings/Civic/Civic Hall.asset", CivicHall),
+			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			{
+				["Civic Hall"] = GeometryNodesExamples.CreateGraphAt($"{Folder}/Buildings/Civic/Civic Hall.asset", CivicHall),
+			};
+			foreach ((string name, Action<GraphBuilder> build) in TownKitParts)
+			{
+				all[name] = GeometryNodesExamples.CreateGraphAt($"{Folder}/Kit Parts/Town Kit/{name}.asset", build);
+			}
+
+			return all;
+		}
+
+		// ---- The Town Kit (TownKit): each part a small fixed mesh, drawn in batches. A wall's section is a line of points typed
+		// into one node, so changing a section in Ada3D changes that part's shape there
+
+		private const float KitStorey = HumanScale.Storey, KitCorner = TownKit.CornerRadius;
+		private static readonly Color KitWash = new Color(0.96f, 0.90f, 0.79f), KitLime = new Color(0.95f, 0.93f, 0.87f), KitRailGlass = new Color(0.66f, 0.82f, 0.88f, 0.05f);
+		private static readonly Color KitWhite = FloorsNode.White, KitGlass = FormKit.Glass;
+
+		/// How far a swept part runs past each of its ends, as the kit's own parts do, so neighbours lap and no crack shows between them
+		private const float KitLap = 0.01f;
+
+		/// The sections (out from the wall's line, height), closed as TownKit.Solid closes them: a band's and a wall's back 5 cm
+		/// behind their rearmost line, a rim's straight down from its back
+		private static readonly (float Out, float Y)[] BandSection =
+		{
+			(0f, 0f), (0.18f, 0f), (0.3f, 0.1f), (0.3f, 0.3f), (0.18f, 0.4f), (0f, 0.4f), (0f, 0.4f + HumanScale.Sill), (-0.2f, 0.4f + HumanScale.Sill), (-0.2f, KitStorey),
+			(-0.25f, KitStorey), (-0.25f, 0f),
 		};
+
+		private static readonly (float Out, float Y)[] WallSection = { (0.14f, 0f), (0.14f, 0.3f), (0f, 0.3f), (0f, KitStorey), (-0.05f, KitStorey), (-0.05f, 0f) };
+		private static readonly (float Out, float Y)[] RimSection = { (0f, 0f), (0.18f, 0f), (0.3f, 0.1f), (0.3f, 0.3f), (0.18f, TownKit.RimHeight), (-0.75f, TownKit.RimHeight), (-0.75f, 0f) };
+		private static readonly (float Out, float Y)[] RailSection = { (0f, 0f), (0f, HumanScale.Rail), (-0.05f, HumanScale.Rail), (-0.05f, 0f) };
+
+		private static readonly (string Name, Action<GraphBuilder> Build)[] TownKitParts =
+		{
+			("Band Straight", b => Swept(b, BandSection, false, (g, at) => BandPaint(b, g, at, KitWhite))),
+			("Band Corner", b => Swept(b, BandSection, true, (g, at) => BandPaint(b, g, at, KitWhite))),
+			("Wash Straight", b => Swept(b, BandSection, false, (g, at) => BandPaint(b, g, at, KitWash))),
+			("Wash Corner", b => Swept(b, BandSection, true, (g, at) => BandPaint(b, g, at, KitWash))),
+			("Wall Straight", b => Swept(b, WallSection, false, (g, at) => WallPaint(b, g, at))),
+			("Wall Corner", b => Swept(b, WallSection, true, (g, at) => WallPaint(b, g, at))),
+			("Rim Straight", b => Swept(b, RimSection, false, (g, at) => Paint(b, g, KitWhite))),
+			("Rim Corner", b => Swept(b, RimSection, true, (g, at) => Paint(b, g, KitWhite))),
+			("Rail Straight", b => Swept(b, RailSection, false, (g, at) => Paint(b, g, KitRailGlass))),
+			("Rail Corner", b => Swept(b, RailSection, true, (g, at) => Paint(b, g, KitRailGlass))),
+		};
+
+		/// Where a face is on a swept section: how far out from the wall's line, how high, and which way it faces (out, up)
+		private readonly struct Across
+		{
+			public readonly NodeRef Out, Y, FacesOut, FacesUp;
+
+			public Across(NodeRef outFrom, NodeRef y, NodeRef facesOut, NodeRef facesUp)
+			{
+				Out = outFrom;
+				Y = y;
+				FacesOut = facesOut;
+				FacesUp = facesUp;
+			}
+		}
+
+		/// A section swept into a kit part and painted: a metre along x, centred, facing +z (TownKit.Straight), or a quarter turn
+		/// from facing +z to facing +x about the origin, the wall's line CornerRadius out (TownKit.Corner)
+		private static void Swept(GraphBuilder b, (float Out, float Y)[] section, bool corner, Func<NodeRef, Across, NodeRef> paint)
+		{
+			string points = string.Join("; ", section.Select(p => string.Format(CultureInfo.InvariantCulture, "0,{0},{1}", p.Y, p.Out + (corner ? KitCorner : 0))));
+			NodeRef curve = b.Node("Curve/Curve From Points").Set("Points", points).Setting("Cyclic", true).Label("Section: up and out");
+			NodeRef solid = b.Node("Group/Node Group").Set("Graph", corner ? Group("Quarter Turn", QuarterTurn) : Group("A Metre Along", MetreAlong)).From(curve, "Curve", "Section")
+				.Label(corner ? "Swept a quarter turn" : "Swept a metre");
+			NodeRef place = b.Node("Utility/Separate XYZ").From(b.Node("Input/Position"), "Position", "Vector").Label("Where a face is");
+			NodeRef facing = b.Node("Utility/Separate XYZ").From(b.Node("Input/Normal"), "Normal", "Vector").Label("Which way it faces");
+			Across at;
+			if (corner)
+			{
+				NodeRef radius = M(b, "Square Root", M(b, "Add", M(b, "Multiply", V.Of(place, "X"), V.Of(place, "X")), M(b, "Multiply", V.Of(place, "Z"), V.Of(place, "Z"))), 0f)
+					.Label("From the corner's centre");
+				NodeRef outward = M(b, "Divide", M(b, "Add", M(b, "Multiply", V.Of(facing, "X"), V.Of(place, "X")), M(b, "Multiply", V.Of(facing, "Z"), V.Of(place, "Z"))), radius)
+					.Label("Facing out");
+				at = new Across(M(b, "Subtract", radius, KitCorner).Label("Out from the wall's line"), M(b, "Add", V.Of(place, "Y"), 0f), outward, M(b, "Add", V.Of(facing, "Y"), 0f));
+			}
+			else
+			{
+				at = new Across(M(b, "Add", V.Of(place, "Z"), 0f).Label("Out from the wall's line"), M(b, "Add", V.Of(place, "Y"), 0f), M(b, "Add", V.Of(facing, "Z"), 0f),
+					M(b, "Add", V.Of(facing, "Y"), 0f));
+			}
+
+			b.Output(paint(solid, at));
+		}
+
+		/// A section (a closed curve in the YZ plane) as a solid a metre long and a lap over at each end, centred on x. Fill Curve
+		/// faces a section drawn up and out towards -x, and Extrude Faces carries it that way, so the solid is moved back along +x
+		private static void MetreAlong(GraphBuilder b)
+		{
+			b.Parameter("Section", ValueKind.Geometry, null);
+			NodeRef end = b.Node("Curve/Fill Curve").FromInput("Section", "Curve").Label("One end");
+			NodeRef along = b.Node("Mesh/Extrude Faces").From(end, "Mesh", "Mesh").Set("Offset Scale", 1 + 2 * KitLap).Label("A metre along");
+			NodeRef other = b.Node("Mesh/Flip Faces").From(end, "Mesh", "Mesh").Label("The other end");
+			b.Output(b.Node("Geometry/Transform").From(Join(b, along, other), "Geometry", "Geometry").Set("Translation", new Vector3(0.5f + KitLap, 0, 0)).Label("Centred"));
+		}
+
+		/// A section (a closed curve in the YZ plane, CornerRadius out) turned a quarter about the up axis, its two ends closed
+		private static void QuarterTurn(GraphBuilder b)
+		{
+			b.Parameter("Section", ValueKind.Geometry, null);
+			NodeRef turned = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 4).Set("Angle", 90f).FromInput("Section", "Profile");
+			// Each end is carried a lap past the turn and closed there. Fill Curve faces the section towards -x, which is back
+			// along the wall at the start; flipped and turned with the corner, it faces on past the far end
+			NodeRef end = b.Node("Curve/Fill Curve").FromInput("Section", "Curve").Label("An end");
+			NodeRef start = b.Node("Mesh/Extrude Faces").From(end, "Mesh", "Mesh").Set("Offset Scale", KitLap).Label("The start, a lap back along the wall");
+			NodeRef flipped = b.Node("Mesh/Flip Faces").From(end, "Mesh", "Mesh");
+			NodeRef far = b.Node("Geometry/Transform").From(b.Node("Mesh/Extrude Faces").From(flipped, "Mesh", "Mesh").Set("Offset Scale", KitLap), "Mesh", "Geometry")
+				.Set("Rotation", new Vector3(0, 90, 0)).Label("The far end, a lap past the turn");
+			b.Output(Join(b, turned, start, far));
+		}
+
+		private static NodeRef Is(GraphBuilder b, V a, string operation, float than) => a.To(b.Node("Utility/Compare").Setting("Operation", operation), "A").Set("B", than);
+
+		private static NodeRef Both(GraphBuilder b, NodeRef a, NodeRef c) => b.Node("Utility/Boolean Math").Setting("Operation", "And").From(a, "Result", "A").From(c, "Result", "B");
+
+		private static NodeRef Either(GraphBuilder b, NodeRef a, NodeRef c) => b.Node("Utility/Boolean Math").Setting("Operation", "Or").From(a, "Result", "A").From(c, "Result", "B");
+
+		private static NodeRef PaintWhere(GraphBuilder b, NodeRef geometry, NodeRef where, Color colour, string label) =>
+			b.Node("Mesh/Set Color").From(geometry, GeoOrValue(geometry), "Geometry").From(where, "Result", "Selection").Set("Color", colour).Label(label);
+
+		/// A band's colours: the wall's, white on the faces that close it (back, top and the foot behind the wall's line) and glass
+		/// on the face set in above the sill
+		private static NodeRef BandPaint(GraphBuilder b, NodeRef solid, Across at, Color wall)
+		{
+			NodeRef painted = Paint(b, solid, wall);
+			NodeRef back = Is(b, at.FacesOut, "Less Than", -0.5f);
+			NodeRef top = Both(b, Is(b, at.Y, "Greater Than", KitStorey - 0.01f), Is(b, at.FacesUp, "Greater Than", 0.5f));
+			NodeRef foot = Both(b, Is(b, at.FacesUp, "Less Than", -0.5f), Is(b, at.Out, "Less Than", 0f));
+			painted = PaintWhere(b, painted, Either(b, back, Either(b, top, foot)), KitWhite, "White where it is closed");
+			return PaintWhere(b, painted, Both(b, Is(b, at.Out, "Less Than", -0.1f), Is(b, at.FacesOut, "Greater Than", 0.5f)), KitGlass, "Glass above the sill");
+		}
+
+		/// A wall's colours: white, with its foot (the step out at the ground and the ledge on it) in lime
+		private static NodeRef WallPaint(GraphBuilder b, NodeRef solid, Across at)
+		{
+			NodeRef low = Both(b, Is(b, at.Y, "Greater Than", 0.01f), Is(b, at.Y, "Less Than", 0.31f));
+			NodeRef proud = Both(b, Is(b, at.Out, "Greater Than", 0.01f), Either(b, Is(b, at.FacesOut, "Greater Than", 0.5f), Is(b, at.FacesUp, "Greater Than", 0.5f)));
+			return PaintWhere(b, Paint(b, solid, KitWhite), Both(b, low, proud), KitLime, "Lime foot");
+		}
 
 		// ---- Civic Hall (CivicGraphs.CivicHall): a glass crescent of two floors on a planted terrace, three doors, a
 		// clerestory of dark glass and a sweeping planted roof on slender columns

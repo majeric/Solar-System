@@ -1,0 +1,1070 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-18T03:47:25.6850664Z",
+    "modifiedUtc": "2026-11-18T03:47:25.6850664Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "dda997c26e964af1b02e4dfa76dcee88",
+        "name": "Wall Corner",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "de304e47cb7443059f6858701d5a6cb5",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "2d3b3f702e9549a5917b25b014e310e8",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 32,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 34,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Wall Corner\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 31\n  notes: \n  formatVersion: 1\n--- !u!114 \u00263872301513379857177\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Quarter Turn\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 175.5}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1920, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Revolve\n    position: {x: 1250, y: 0}\n    label: \n    settings:\n    - name: Axis\n      value: Y\n    defaults:\n    - port: Segments\n      kind: 1\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Angle\n      kind: 0\n      x: 90\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Curve/Fill Curve\n    position: {x: 290, y: 306}\n    label: An end\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 5\n    type: Mesh/Extrude Faces\n    position: {x: 1250, y: 178}\n    label: The start, a lap back along the wall\n    settings: []\n    defaults:\n    - port: Offset Scale\n      kind: 0\n      x: 0.01\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Mesh/Flip Faces\n    position: {x: 580, y: 378}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 1250, y: 356}\n    label: The far end, a lap past the turn\n    settings: []\n    defaults:\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 90\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Extrude Faces\n    position: {x: 870, y: 344}\n    label: \n    settings: []\n    defaults:\n    - port: Offset Scale\n      kind: 0\n      x: 0.01\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Geometry/Join Geometry\n    position: {x: 1630, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Section\n    toNode: 3\n    toPort: Profile\n  - fromNode: 1\n    fromPort: Section\n    toNode: 4\n    toPort: Curve\n  - fromNode: 4\n    fromPort: Mesh\n    toNode: 5\n    toPort: Mesh\n  - fromNode: 4\n    fromPort: Mesh\n    toNode: 6\n    toPort: Mesh\n  - fromNode: 6\n    fromPort: Mesh\n    toNode: 8\n    toPort: Mesh\n  - fromNode: 8\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 9\n    toPort: Geometry 1\n  - fromNode: 5\n    fromPort: Mesh\n    toNode: 9\n    toPort: Geometry 2\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry 3\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Section\n    kind: 6\n    defaultValue:\n      port: Section\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 10\n  notes: \n  formatVersion: 1\n"
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 3550,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Curve From Points",
+                    "x": 2210,
+                    "y": 22,
+                    "label": "Section: up and out",
+                    "values": {
+                      "Cyclic": true,
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 1.74
+                        },
+                        {
+                          "X": 0,
+                          "Y": 0.3,
+                          "Z": 1.74
+                        },
+                        {
+                          "X": 0,
+                          "Y": 0.3,
+                          "Z": 1.6
+                        },
+                        {
+                          "X": 0,
+                          "Y": 3.1,
+                          "Z": 1.6
+                        },
+                        {
+                          "X": 0,
+                          "Y": 3.1,
+                          "Z": 1.55
+                        },
+                        {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 1.55
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 2500,
+                    "y": 11,
+                    "label": "Swept a quarter turn",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 3872301513379857177}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Quarter Turn",
+                        "Name": "Quarter Turn",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Section",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Separate XYZ",
+                    "x": 290,
+                    "y": 1047.8572,
+                    "label": "Where a face is"
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Input/Position",
+                    "x": 0,
+                    "y": 1069.8572
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Separate XYZ",
+                    "x": 670,
+                    "y": 740,
+                    "label": "Which way it faces"
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Input/Normal",
+                    "x": 290,
+                    "y": 762
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Math",
+                    "x": 670,
+                    "y": 1125,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Utility/Math",
+                    "x": 670,
+                    "y": 1303,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Utility/Math",
+                    "x": 1050,
+                    "y": 1125,
+                    "values": {
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Utility/Math",
+                    "x": 1340,
+                    "y": 947,
+                    "label": "From the corner\u0027s centre",
+                    "values": {
+                      "B": 0,
+                      "Operation": "SquareRoot"
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Utility/Math",
+                    "x": 1050,
+                    "y": 769,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Utility/Math",
+                    "x": 1050,
+                    "y": 947,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Utility/Math",
+                    "x": 1340,
+                    "y": 769,
+                    "values": {
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Utility/Math",
+                    "x": 1630,
+                    "y": 769,
+                    "label": "Facing out",
+                    "values": {
+                      "Operation": "Divide"
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Utility/Math",
+                    "x": 1920,
+                    "y": 936,
+                    "label": "Out from the wall\u0027s line",
+                    "values": {
+                      "B": 1.6,
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Utility/Math",
+                    "x": 1920,
+                    "y": 602,
+                    "values": {
+                      "B": 0,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n19",
+                    "kind": "Utility/Math",
+                    "x": 1630,
+                    "y": 435,
+                    "values": {
+                      "B": 0,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n20",
+                    "kind": "Utility/Compare",
+                    "x": 2210,
+                    "y": 145,
+                    "values": {
+                      "B": 0.01,
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n21",
+                    "kind": "Utility/Compare",
+                    "x": 2210,
+                    "y": 301,
+                    "values": {
+                      "B": 0.31,
+                      "Operation": "LessThan"
+                    }
+                  },
+                  {
+                    "id": "n22",
+                    "kind": "Utility/Boolean Math",
+                    "x": 2500,
+                    "y": 156,
+                    "values": {
+                      "Operation": "And"
+                    }
+                  },
+                  {
+                    "id": "n23",
+                    "kind": "Utility/Compare",
+                    "x": 2210,
+                    "y": 591,
+                    "values": {
+                      "B": 0.01,
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n24",
+                    "kind": "Utility/Compare",
+                    "x": 1920,
+                    "y": 780,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n25",
+                    "kind": "Utility/Compare",
+                    "x": 1920,
+                    "y": 446,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n26",
+                    "kind": "Utility/Boolean Math",
+                    "x": 2210,
+                    "y": 457,
+                    "values": {
+                      "Operation": "Or"
+                    }
+                  },
+                  {
+                    "id": "n27",
+                    "kind": "Utility/Boolean Math",
+                    "x": 2500,
+                    "y": 290,
+                    "values": {
+                      "Operation": "And"
+                    }
+                  },
+                  {
+                    "id": "n28",
+                    "kind": "Mesh/Set Color",
+                    "x": 2790,
+                    "y": 0,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n29",
+                    "kind": "Utility/Boolean Math",
+                    "x": 2790,
+                    "y": 156,
+                    "values": {
+                      "Operation": "And"
+                    }
+                  },
+                  {
+                    "id": "n30",
+                    "kind": "Mesh/Set Color",
+                    "x": 3170,
+                    "y": 0,
+                    "label": "Lime foot",
+                    "values": {
+                      "Color": {
+                        "X": 0.95,
+                        "Y": 0.93,
+                        "Z": 0.87,
+                        "W": 1
+                      }
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n30",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Section"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Position"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Vector"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Normal"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Vector"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Y"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Y"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n21",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n20",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n21",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n23",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n25",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n24",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n25",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n23",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n26",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n22",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n27",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n28",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n30",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n29",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n30",
+                      "port": "Selection"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Quarter Turn": {
+                  "name": "Quarter Turn",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 11,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 175.5,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Section",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 45
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Mesh/Revolve",
+                        "x": 1250,
+                        "y": 0,
+                        "values": {
+                          "Angle": 90,
+                          "Axis": "Y",
+                          "Segments": 4
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Curve/Fill Curve",
+                        "x": 290,
+                        "y": 306,
+                        "label": "An end"
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Extrude Faces",
+                        "x": 1250,
+                        "y": 178,
+                        "label": "The start, a lap back along the wall",
+                        "values": {
+                          "Offset Scale": 0.01
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Flip Faces",
+                        "x": 580,
+                        "y": 378
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 1250,
+                        "y": 356,
+                        "label": "The far end, a lap past the turn",
+                        "values": {
+                          "Rotation": {
+                            "X": 0,
+                            "Y": 90,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Extrude Faces",
+                        "x": 870,
+                        "y": 344,
+                        "values": {
+                          "Offset Scale": 0.01
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1630,
+                        "y": 12
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Section"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Profile"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Section"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Mesh"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Mesh"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Mesh"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "dda997c26e964af1b02e4dfa76dcee88",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "de304e47cb7443059f6858701d5a6cb5": {
+      "id": "de304e47cb7443059f6858701d5a6cb5",
+      "name": "Wall Corner Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

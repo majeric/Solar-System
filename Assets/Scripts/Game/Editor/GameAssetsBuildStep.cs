@@ -63,7 +63,9 @@ public class GameAssetsBuildStep : IPreprocessBuildWithReport, IPostprocessBuild
 			.Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("/Examples/")).ToArray();
 		// (and the paths' own material, asked for by its path: left out, a built game drew every path in the default and warned at each ask)
 		string[] materials = AssetDatabase.FindAssets("t:Material", new[] { RailFolder, LandscapeMaterials }).Select(AssetDatabase.GUIDToAssetPath).Append(Layout.LayoutEdges.PathMaterialPath).ToArray();
-		List<string> paths = graphs.Concat(materials).Distinct().OrderBy(p => p, System.StringComparer.Ordinal).ToList();
+		// (and the models baked from Ada3D, asked for by the path of the graph each copies: Ada3DBaked)
+		string[] baked = AssetDatabase.IsValidFolder("Assets/Ada3D/Baked") ? AssetDatabase.FindAssets("t:Mesh", new[] { "Assets/Ada3D/Baked" }).Select(AssetDatabase.GUIDToAssetPath).ToArray() : new string[0];
+		List<string> paths = graphs.Concat(materials).Concat(baked).Distinct().OrderBy(p => p, System.StringComparer.Ordinal).ToList();
 
 		List<string> missing = World.KitCatalogue.All.Where(k => k.Source == World.KitSource.GraphAsset && !paths.Contains(k.Path)).Select(k => k.Path).ToList();
 		foreach (string path in missing)

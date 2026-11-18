@@ -1855,7 +1855,10 @@ namespace Layout
 							yield return FrameBudget.Wait;
 						}
 						part.Restart();
-						featureKits[kitGraph] = partJob != null && partJob.Result != null && partJob.Failure == null ? tiles.AddKit(kitGraph, GeometryOutput.From(partJob.Result), true, BuildingMaterials, true) : -1;
+						GeometryOutput partOutput = partJob != null && partJob.Result != null && partJob.Failure == null ? GeometryOutput.From(partJob.Result) : null;
+						// (a part modelled in Ada3D and baked is drawn in place of the graph's near model: Ada3DBaked)
+						Ada3DBaked.Swap(partOutput, PartGraph(piece.Part, village));
+						featureKits[kitGraph] = partOutput != null ? tiles.AddKit(kitGraph, partOutput, true, BuildingMaterials, true) : -1;
 						yield return null;
 						part.Restart();
 					}

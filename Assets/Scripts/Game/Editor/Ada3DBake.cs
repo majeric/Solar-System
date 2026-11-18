@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using Ada3D.Features.GeometryNodes;
@@ -53,6 +54,23 @@ public static class Ada3DBake
 			mesh.RecalculateBounds();
 			return mesh;
 		}
+	}
+
+	private const string UseMenu = "Tools/Ada3D/Draw baked models";
+
+	/// Whether the game draws a baked model in place of the graph it copies (Ada3DBaked.Use): off to see the game as it was
+	[MenuItem(UseMenu)]
+	private static void ToggleUse()
+	{
+		Ada3DBaked.Use = !Ada3DBaked.Use;
+		Debug.Log($"Ada3D: baked models are {(Ada3DBaked.Use ? "drawn where they exist" : "not drawn; every graph is drawn as before")}. Takes effect the next time the game loads.");
+	}
+
+	[MenuItem(UseMenu, true)]
+	private static bool ToggleUseShown()
+	{
+		Menu.SetChecked(UseMenu, Ada3DBaked.Use);
+		return true;
 	}
 
 	[MenuItem("Tools/Ada3D/Bake all models")]
@@ -182,15 +200,16 @@ public static class Ada3DBake
 
 		// A run is the triangles of one colour and one slot. Each face gets its own vertices and one normal, so a
 		// quad stays four vertices and no shading runs round a corner
-		// A submesh for each material slot in use, in the slots' order, so the game can give slot 1 (plants) its own material
-		SortedSet<int> slotsUsed = new SortedSet<int>();
+		// A submesh for every material slot up to the highest in use (an unused one stays empty), so a submesh's number is its
+		// slot and the game can give slot 1 (plants) its own material (Ada3DBaked)
+		int highest = 0;
 		foreach (MeshPrimitive run in runs)
 		{
-			slotsUsed.Add(run.MaterialSlot);
+			highest = Mathf.Max(highest, run.MaterialSlot);
 		}
 
 		Dictionary<int, int> submeshOf = new Dictionary<int, int>();
-		foreach (int slot in slotsUsed)
+		for (int slot = 0; slot <= highest; slot++)
 		{
 			submeshOf[slot] = baked.Submeshes.Count;
 			baked.Submeshes.Add(new List<int>());
@@ -207,7 +226,7 @@ public static class Ada3DBake
 			MeshPrimitive run = runs[r];
 			Color32 colour = ColourOf(run, asset);
 			colours.Add(colour);
-			int submesh = submeshOf[run.MaterialSlot];
+			int submesh = submeshOf[Mathf.Max(0, run.MaterialSlot)];
 
 			for (int t = 0; t + 2 < run.Indices.Count; t += 3)
 			{
@@ -289,8 +308,9 @@ public static class Ada3DBake
 		return new Color(material.Color[0], material.Color[1], material.Color[2], material.Color.Length > 3 ? material.Color[3] : 1);
 	}
 
-	/// Edges not shared by exactly two triangles, with vertices at the same place counted as one (to a tenth of a
-	/// millimetre): 0 for a closed, manifold solid. tools/manifold-report.py stays the check before a commit
+	/// Edges not shared by exactly two triangles running opposite ways along them, with vertices at the same place counted
+	/// as one (to a tenth of a millimetre): 0 for a closed, manifold solid with every face the right way out.
+	/// tools/manifold-report.py stays the check before a commit
 	private static int OpenEdges(Baked baked)
 	{
 		Dictionary<Vector3Int, int> welded = new Dictionary<Vector3Int, int>();
@@ -316,17 +336,18 @@ public static class Ada3DBake
 				for (int k = 0; k < 3; k++)
 				{
 					int a = weld[submesh[t + k]], b = weld[submesh[t + (k + 1) % 3]];
-					(int, int) edge = a < b ? (a, b) : (b, a);
-					uses.TryGetValue(edge, out int count);
-					uses[edge] = count + 1;
+					uses.TryGetValue((a, b), out int count);
+					uses[(a, b)] = count + 1;
 				}
 			}
 		}
 
 		int open = 0;
-		foreach (int count in uses.Values)
+		foreach (KeyValuePair<(int, int), int> edge in uses)
 		{
-			if (count != 2)
+			(int a, int b) = edge.Key;
+			uses.TryGetValue((b, a), out int back);
+			if (edge.Value != 1 || back != 1)
 			{
 				open++;
 			}
@@ -422,10 +443,49 @@ public static class Ada3DBake
 			}
 		}
 
+		// How much of each colour there is, the surest quick sign that a copy is painted as its original
+		Dictionary<Color32, float> was = new Dictionary<Color32, float>(), now = new Dictionary<Color32, float>();
+		foreach (global::GeometryNodes.GeometryOutput.MeshPart part in parts)
+		{
+			if (part.Mesh != null && part.Level == 0)
+			{
+				AddAreas(was, part.Mesh.vertices, part.Mesh.colors32, part.Mesh.triangles);
+			}
+		}
+
+		foreach (List<int> submesh in baked.Submeshes)
+		{
+			AddAreas(now, baked.Positions, baked.Colours, submesh);
+		}
+
+		List<string> colours = new List<string>();
+		foreach (Color32 colour in new HashSet<Color32>(was.Keys.Concat(now.Keys)))
+		{
+			was.TryGetValue(colour, out float before);
+			now.TryGetValue(colour, out float after);
+			if (Mathf.Abs(before - after) > 0.01f + 0.01f * before)
+			{
+				colours.Add($"#{colour.r:x2}{colour.g:x2}{colour.b:x2} {before:0.##} -> {after:0.##} m2");
+			}
+		}
+
+		string painted = colours.Count == 0 ? "painted the same" : "colours differ: " + string.Join(", ", colours);
 		Vector3 size = bounds.size;
 		float apart = Mathf.Max((bounds.min - baked.Bounds.min).magnitude, (bounds.max - baked.Bounds.max).magnitude);
-		string verdict = triangles == baked.Triangles && apart < 0.001f ? "the same size and triangles" : $"DIFFERENT: bounds up to {apart:0.####} m apart, {baked.Triangles - triangles:+0;-0;0} triangles";
-		return $"original {originalPath}: {triangles} triangles, size {size.x:0.###} x {size.y:0.###} x {size.z:0.###} m; {verdict}";
+		string verdict = apart >= 0.001f ? $"DIFFERENT SIZE: bounds up to {apart:0.####} m apart, {baked.Triangles - triangles:+0;-0;0} triangles"
+			: triangles == baked.Triangles ? "the same size and triangles" : $"the same size, {baked.Triangles - triangles:+0;-0;0} triangles";
+		return $"original {originalPath}: {triangles} triangles, size {size.x:0.###} x {size.y:0.###} x {size.z:0.###} m; {verdict}; {painted}";
+	}
+
+	private static void AddAreas(Dictionary<Color32, float> areas, IList<Vector3> positions, IList<Color32> colours, IList<int> triangles)
+	{
+		for (int t = 0; t + 2 < triangles.Count; t += 3)
+		{
+			float area = Vector3.Cross(positions[triangles[t + 1]] - positions[triangles[t]], positions[triangles[t + 2]] - positions[triangles[t]]).magnitude / 2;
+			Color32 colour = triangles[t] < colours.Count ? colours[triangles[t]] : new Color32(255, 255, 255, 255);
+			areas.TryGetValue(colour, out float sum);
+			areas[colour] = sum + area;
+		}
 	}
 
 	/// The mesh written over the one already at the path, so whatever points at that asset keeps pointing at it

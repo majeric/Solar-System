@@ -152,6 +152,35 @@ Once Majeric has changed a model in Ada3D, its document is the one to keep: don'
 **Not yet tried: the refining loop** (Majeric changes the document in Ada3D, bakes again). To-do:
 `test-ada3d-civic-hall`. Step 3, the go or no-go, waits on that look.
 
+## Step 4, begun 2026-11-17: the Town Kit, and what it showed
+
+Majeric: "Go: Town Kit". Built:
+
+- **Ten of its 28 parts**, the swept ones (Band, Wash, Wall, Rim and Rail, a straight and a corner each), in
+  `Ada3DCopyGraphs`. A wall's section is one Curve From Points node, swept a metre (*A Metre Along*) or a quarter turn
+  (*Quarter Turn*) and painted by where each face is. All ten convert clean, are manifold, and bake to the originals'
+  size; the corners match triangle for triangle and colour for colour, the straights have fewer triangles (one run where
+  the kit's have a lap piece at each end).
+- **The game takes a baked model**: `Ada3DBaked.Swap` (`Game/Ada3D/Ada3DBaked.cs`), called where `LayoutEdges` makes
+  a kit part's kind, puts the baked mesh in place of the graph's near model and keeps its far levels. It finds the mesh
+  by the graph's own path, so it serves the village kit as it stands. Tools > Ada3D > Draw baked models turns it off.
+  `GameAssetsBuildStep` puts the baked meshes in a build's catalogue. Checked in edit mode on four parts.
+- **`python tools/ada3d-copy.py [--only "<folder>"]`**: create the copy graphs, convert, file the documents and bake,
+  in one command with the report. It leaves alone any document changed since its last conversion (edited in Ada3D),
+  by the hashes in `Assets/Ada3D/Models/converted.json`.
+- The bake's report now compares the area of each colour, and its open-edge count minds which way faces run.
+
+**Found: the world doesn't place the Town Kit.** A town building of the Town Kit is planned only for settlements in
+`TownPlanner.PlanetTrial`, which is empty; every village, town and city is composed from the Village Kit
+(`VillageComposer`, `CityComposer`). A play session at town 28 (cell 3582, 67 s to load) swapped no part. So the ten
+copies are right but nothing draws them, and the remaining 18 Town Kit parts would be work nobody sees. **The kit to
+move is the Village Kit**; which of its kinds first is Majeric's call.
+
+**Found: what copying costs.** The swept parts suit a graph: the section is the design, and it is one node. The
+other parts (shrubs, blobs, domes, vaults, gables) are fixed lumps made from seeded numbers; a graph of plain nodes
+can only approximate them, a part at a time. The Village Kit's kinds are of both sorts (`TerracePartNode`,
+`TowerPartNode`, 870 lines).
+
 ## Kept in mind
 
 - **Visual targets.** Copies first, so the look doesn't move; refinements go toward `docs/visual-targets.md`
