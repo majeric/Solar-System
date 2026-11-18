@@ -1,0 +1,380 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-31T05:19:47.6932511Z",
+    "modifiedUtc": "2026-10-31T05:19:47.6932511Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "7d04d600d1a94efabfa7af3e6f6bb26c",
+        "name": "Tile Ground",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "46931876c5a34b1984e0e83f73d7f6ac",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "83085cc4820b47de86d5063c8bc00ad9",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 12,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 101,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Ground\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Size\n    kind: 0\n    defaultValue:\n      port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 10\n    max: 80\n    hasRange: 1\n    live: 0\n    tooltip: Across the octagon\u0027s flats (m)\n    bodyInterface: {fileID: 0}\n  - name: Channel\n    kind: 1\n    defaultValue:\n      port: Channel\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: -1\n    max: 3\n    hasRange: 1\n    live: 0\n    tooltip: The socket cut along x through sides 2 and 6 (-1 none)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 11\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Size",
+                            "Type": "Float",
+                            "Default": [
+                              40
+                            ],
+                            "Text": "",
+                            "Min": 10,
+                            "Max": 80,
+                            "Frame": "None",
+                            "Description": "Across the octagon\u0027s flats (m)"
+                          },
+                          {
+                            "Name": "Channel",
+                            "Type": "Int",
+                            "Default": [
+                              -1
+                            ],
+                            "Text": "",
+                            "Min": -1,
+                            "Max": 3,
+                            "Frame": "None",
+                            "Description": "The socket cut along x through sides 2 and 6 (-1 none)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1920,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Tile/Ground Patch",
+                    "x": 290,
+                    "y": 90,
+                    "label": "The octagon"
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Geometry/Transform",
+                    "x": 580,
+                    "y": 1,
+                    "label": "Ground",
+                    "values": {
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Mesh/Set Color",
+                    "x": 960,
+                    "y": 0,
+                    "values": {
+                      "Color": {
+                        "X": 0.46,
+                        "Y": 0.64,
+                        "Z": 0.28,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Mesh/Set Material",
+                    "x": 1340,
+                    "y": 12,
+                    "values": {
+                      "Material Index": 1
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 580,
+                    "y": 157,
+                    "label": "Water",
+                    "values": {
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Mesh/Set Color",
+                    "x": 960,
+                    "y": 156,
+                    "values": {
+                      "Color": {
+                        "X": 0.22,
+                        "Y": 0.44,
+                        "Z": 0.56,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Mesh/Set Material",
+                    "x": 1340,
+                    "y": 144,
+                    "values": {
+                      "Material Index": 0
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1630,
+                    "y": 12
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Size"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Channel"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Channel"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Ground"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Water"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "7d04d600d1a94efabfa7af3e6f6bb26c",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "46931876c5a34b1984e0e83f73d7f6ac": {
+      "id": "46931876c5a34b1984e0e83f73d7f6ac",
+      "name": "Tile Ground Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -28,7 +28,31 @@ is used for only rendering models. You are not allowed to use the LargeSolarSyst
 editor only with `Assets/Scenes/ModelBench.unity` open (`ModelBench`, Tools > Ada3D > Model Bench): a sun, a ground and
 a camera. It never plays, and never opens the solar system's scene; `tools/cell-look.py` now refuses to run.
 
-**Where it stands, 2026-11-17 night.** One command does the round for whatever converts:
+**Where it stands, 2026-11-17, late: all 238 converted and baked; 198 match, 32 to fix in Ada3D.**
+
+Ada3D's session ported the nodes by the short route (seven commits there, not pushed): 14 general nodes written as
+Ada3D nodes, Unity's five as kinds that carry their data, and Heliopause's own 55 kinds run **as their sources are**,
+copied by a script and compiled against a stand-in for Unity's maths. `python tools/ada3d-parity.py --run`: 238 of 238
+placed graphs convert clean and run. With the package rebuilt, `python tools/ada3d-copy.py --game` filed all 238
+documents and baked them with their variants (590 mesh assets, 64 MB; the documents 22 MB), and
+`python tools/ada3d-bake-tally.py` reads the comparison:
+
+| Of the 238 models | |
+|---|---|
+| Bake the same as the original (size, triangles, area of every colour) | 159 |
+| The same but for a colour one 8-bit level low in a channel (rounding in Ada3D's colour packing) | 39 |
+| Really different (ruins built twice over, bushes, rocks and palms a different size, trunks painted wrong, a few triangle counts) | 27 |
+| Refuse to run in the package (Store Named Attribute "color": Hazel, Lavender, Willow) | 3 |
+| Make no mesh alone, in Heliopause either (part graphs given their geometry by others) | 10 |
+
+Of the 365 variants baked: 211 the same, 74 the colour rounding, 63 really different (they are the same 29 models'),
+17 not compared (given a plot). The 32 models to fix and the rounding are with Ada3D's session, with Heliopause's own
+numbers for every graph and variant written by the bake to `Temp/ada3d-bake/reference.json` so it can check without
+Unity. **Not done:** those fixes; Ada3D's `verify` (examples, pictures and reference pages for the 74 new kinds; one
+allowance list that is Majeric's to widen); seeing any of it drawn in the game. Superseded and left in place: the
+hand-made copy graphs (`Ada3DCopyGraphs`, `Assets/Ada3D/Sources`), whose documents the machine's replaced.
+
+**The round, for the record.** One command does it for whatever converts:
 `python tools/ada3d-copy.py --game` converts every graph, files those the game places that converted clean and ran,
 and bakes them as an editor job (a document a frame). Then `ModelBench.Pairs(folder, graphs...)` renders each baked
 model beside its graph on the bench, about a second each.

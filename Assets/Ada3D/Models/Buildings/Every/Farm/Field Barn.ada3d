@@ -1,0 +1,558 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-06T05:42:01.8453729Z",
+    "modifiedUtc": "2026-11-06T05:42:01.8453729Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "c06d90e84626466e90c3e8b545e952f4",
+        "name": "Field Barn",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "5d23b17e0391435eb491d8d3ae028a2f",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "74f1233c7ae340b696c337fdc6f7aef7",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 16,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 363,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Field Barn\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 15\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              20
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "The block across, along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              12
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "Storeys, where the form has them"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 99,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          },
+                          {
+                            "Name": "Warmth",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 1,
+                            "Frame": "None",
+                            "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                          },
+                          {
+                            "Name": "Wetness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 1,
+                            "Frame": "None",
+                            "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 2680,
+                    "y": 111
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Building/Footprint",
+                    "x": 1250,
+                    "y": 11,
+                    "label": "Footprint",
+                    "values": {
+                      "Corner Radius": 0.01,
+                      "Resolution": 8,
+                      "Shape": "RoundedRect"
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Building/Prism",
+                    "x": 1630,
+                    "y": 0,
+                    "label": "Low wall",
+                    "values": {
+                      "Bottom": -3,
+                      "Bottom Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      },
+                      "Height": 5.498,
+                      "Top Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      },
+                      "Wall Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Building/Barrel Vault",
+                    "x": 1630,
+                    "y": 310,
+                    "label": "Barrel vault",
+                    "values": {
+                      "Bottom": 2.5,
+                      "End Color": {
+                        "X": 0.56,
+                        "Y": 0.41,
+                        "Z": 0.28,
+                        "W": 1
+                      },
+                      "Rise": 4,
+                      "Shell Color": {
+                        "X": 0.56,
+                        "Y": 0.41,
+                        "Z": 0.28,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 580,
+                    "y": 773,
+                    "values": {
+                      "Y": 4.7,
+                      "Z": 0.2
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 750,
+                    "values": {
+                      "B": 0.35,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1250,
+                    "y": 629,
+                    "values": {
+                      "Y": 2.35
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 606,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Geometry/Transform",
+                    "x": 1630,
+                    "y": 618,
+                    "label": "Door slot"
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Set Color",
+                    "x": 1250,
+                    "y": 761,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.21,
+                        "Z": 0.23,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Mesh/Cube",
+                    "x": 870,
+                    "y": 795
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 2010,
+                    "y": 78,
+                    "label": "Field Barn"
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Geometry/Box Collider",
+                    "x": 2300,
+                    "y": 78,
+                    "label": "Collider",
+                    "values": {
+                      "Name": "Field Barn"
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Outline"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Length"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "c06d90e84626466e90c3e8b545e952f4",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "5d23b17e0391435eb491d8d3ae028a2f": {
+      "id": "5d23b17e0391435eb491d8d3ae028a2f",
+      "name": "Field Barn Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

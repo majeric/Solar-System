@@ -1,0 +1,1465 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-05T19:51:47.6010347Z",
+    "modifiedUtc": "2026-11-05T19:51:47.6010347Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "6646e5735bee4c7d9157c177c3ca4b44",
+        "name": "Tile Crossroads 40",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "f5105b83776f4b11aa61febaeaee6a76",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "8c213f8f2ee7438c8cfad08b9b09cf99",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 8,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 238.33334,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Crossroads 40\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)\n    bodyInterface: {fileID: 0}\n  - name: Arms\n    kind: 1\n    defaultValue:\n      port: Arms\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side\u0027\n    bodyInterface: {fileID: 0}\n  - name: Surface\n    kind: 4\n    defaultValue:\n      port: Surface\n      kind: 4\n      x: 0.62\n      y: 0.55\n      z: 0.42\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s surface (PathStyle.Surface)\n    bodyInterface: {fileID: 0}\n  - name: Edge\n    kind: 4\n    defaultValue:\n      port: Edge\n      kind: 4\n      x: 0.3\n      y: 0.5\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The leading way\u0027\u0027s edges: a planted verge, or a street\u0027\u0027s kerb in the province\u0027\u0027s stone (PathStyle.Edge)\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-2801154515750208749\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Corners\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 66}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1250, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Junction Plate\n    position: {x: 290, y: 33}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Sides\n      kind: 1\n      x: 85\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Corner Radius\n      kind: 0\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Group/Node Group\n    position: {x: 290, y: 209}\n    label: Planter\n    settings: []\n    defaults:\n    - port: Graph\n      kind: 7\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}\n    debugView: 0\n  - id: 5\n    type: Point/Instance on Points\n    position: {x: 580, y: 0}\n    label: Planters\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Point/Realize Instances\n    position: {x: 960, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Socket\n    toNode: 3\n    toPort: Socket\n  - fromNode: 1\n    fromPort: Arms\n    toNode: 3\n    toPort: Arms\n  - fromNode: 3\n    fromPort: Spots\n    toNode: 5\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Instance\n  - fromNode: 5\n    fromPort: Instances\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)\n    bodyInterface: {fileID: 0}\n  - name: Arms\n    kind: 1\n    defaultValue:\n      port: Arms\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n--- !u!114 \u00268944129428041524026\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Plate\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 79}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1920, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Junction Plate\n    position: {x: 290, y: 68}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Sides\n      kind: 1\n      x: 85\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Corner Radius\n      kind: 0\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 580, y: 1}\n    label: Deck\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 960, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Set Material\n    position: {x: 1340, y: 12}\n    label: \n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 580, y: 157}\n    label: Verges\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 960, y: 156}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 9\n    type: Mesh/Set Material\n    position: {x: 1340, y: 144}\n    label: \n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Geometry/Join Geometry\n    position: {x: 1630, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Socket\n    toNode: 3\n    toPort: Socket\n  - fromNode: 1\n    fromPort: Arms\n    toNode: 3\n    toPort: Arms\n  - fromNode: 3\n    fromPort: Deck\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Surface\n    toNode: 5\n    toPort: Color\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 3\n    fromPort: Verges\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Edge\n    toNode: 8\n    toPort: Color\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 10\n    toPort: Geometry 1\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 10\n    toPort: Geometry 2\n  - fromNode: 10\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)\n    bodyInterface: {fileID: 0}\n  - name: Arms\n    kind: 1\n    defaultValue:\n      port: Arms\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side\u0027\n    bodyInterface: {fileID: 0}\n  - name: Surface\n    kind: 4\n    defaultValue:\n      port: Surface\n      kind: 4\n      x: 0.62\n      y: 0.55\n      z: 0.42\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s surface (PathStyle.Surface)\n    bodyInterface: {fileID: 0}\n  - name: Edge\n    kind: 4\n    defaultValue:\n      port: Edge\n      kind: 4\n      x: 0.3\n      y: 0.5\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The leading way\u0027\u0027s edges: a planted verge, or a street\u0027\u0027s kerb in the province\u0027\u0027s stone (PathStyle.Edge)\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 11\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 6,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                          },
+                          {
+                            "Name": "Arms",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                          },
+                          {
+                            "Name": "Surface",
+                            "Type": "Color",
+                            "Default": [
+                              0.62,
+                              0.55,
+                              0.42,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s surface (PathStyle.Surface)"
+                          },
+                          {
+                            "Name": "Edge",
+                            "Type": "Color",
+                            "Default": [
+                              0.3,
+                              0.5,
+                              0.22,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s edges: a planted verge, or a street\u0027s kerb in the province\u0027s stone (PathStyle.Edge)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 960,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Ground",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: 2643a770dc6a6e7469639ce9ea22c82d, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Channel": -1,
+                      "Graph": {
+                        "Group": "Tile Ground",
+                        "Name": "Tile Ground",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Size",
+                            "Type": "Float",
+                            "Default": [
+                              40
+                            ],
+                            "Text": "",
+                            "Min": 10,
+                            "Max": 80,
+                            "Frame": "None",
+                            "Description": "Across the octagon\u0027s flats (m)"
+                          },
+                          {
+                            "Name": "Channel",
+                            "Type": "Int",
+                            "Default": [
+                              -1
+                            ],
+                            "Text": "",
+                            "Min": -1,
+                            "Max": 3,
+                            "Frame": "None",
+                            "Description": "The socket cut along x through sides 2 and 6 (-1 none)"
+                          }
+                        ],
+                        "Outputs": []
+                      },
+                      "Size": 40
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 156,
+                    "label": "Plate",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 8944129428041524026}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Plate",
+                        "Name": "Plate",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                          },
+                          {
+                            "Name": "Arms",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                          },
+                          {
+                            "Name": "Surface",
+                            "Type": "Color",
+                            "Default": [
+                              0.62,
+                              0.55,
+                              0.42,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s surface (PathStyle.Surface)"
+                          },
+                          {
+                            "Name": "Edge",
+                            "Type": "Color",
+                            "Default": [
+                              0.3,
+                              0.5,
+                              0.22,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s edges: a planted verge, or a street\u0027s kerb in the province\u0027s stone (PathStyle.Edge)"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 356,
+                    "label": "Corners",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -2801154515750208749}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Corners",
+                        "Name": "Corners",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                          },
+                          {
+                            "Name": "Arms",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 670,
+                    "y": 1
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Socket"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Socket"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Arms"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Arms"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Surface"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Surface"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Edge"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Edge"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Socket"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Socket"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Arms"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Arms"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Tile Ground": {
+                  "name": "Tile Ground",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 12,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 101,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Size",
+                                "Type": "Float",
+                                "Default": [
+                                  40
+                                ],
+                                "Text": "",
+                                "Min": 10,
+                                "Max": 80,
+                                "Frame": "None",
+                                "Description": "Across the octagon\u0027s flats (m)"
+                              },
+                              {
+                                "Name": "Channel",
+                                "Type": "Int",
+                                "Default": [
+                                  -1
+                                ],
+                                "Text": "",
+                                "Min": -1,
+                                "Max": 3,
+                                "Frame": "None",
+                                "Description": "The socket cut along x through sides 2 and 6 (-1 none)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Tile/Ground Patch",
+                        "x": 290,
+                        "y": 90,
+                        "label": "The octagon"
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Ground",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 0,
+                        "values": {
+                          "Color": {
+                            "X": 0.46,
+                            "Y": 0.64,
+                            "Z": 0.28,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 12,
+                        "values": {
+                          "Material Index": 1
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 157,
+                        "label": "Water",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 156,
+                        "values": {
+                          "Color": {
+                            "X": 0.22,
+                            "Y": 0.44,
+                            "Z": 0.56,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 144,
+                        "values": {
+                          "Material Index": 0
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1630,
+                        "y": 12
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Size"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Size"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Channel"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Channel"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Ground"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Water"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Plate": {
+                  "name": "Plate",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 12,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 79,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                              },
+                              {
+                                "Name": "Arms",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                              },
+                              {
+                                "Name": "Surface",
+                                "Type": "Color",
+                                "Default": [
+                                  0.62,
+                                  0.55,
+                                  0.42,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s surface (PathStyle.Surface)"
+                              },
+                              {
+                                "Name": "Edge",
+                                "Type": "Color",
+                                "Default": [
+                                  0.3,
+                                  0.5,
+                                  0.22,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s edges: a planted verge, or a street\u0027s kerb in the province\u0027s stone (PathStyle.Edge)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Tile/Junction Plate",
+                        "x": 290,
+                        "y": 68,
+                        "values": {
+                          "Corner Radius": 4,
+                          "Sides": 85,
+                          "Size": 40
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Deck",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 0
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 12,
+                        "values": {
+                          "Material Index": 6
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 157,
+                        "label": "Verges",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 156
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 144,
+                        "values": {
+                          "Material Index": 5
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1630,
+                        "y": 12
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Arms"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Arms"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Deck"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Surface"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Color"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Verges"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Edge"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Color"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Corners": {
+                  "name": "Corners",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 8,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 66,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                              },
+                              {
+                                "Name": "Arms",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1250,
+                        "y": 77
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Tile/Junction Plate",
+                        "x": 290,
+                        "y": 33,
+                        "values": {
+                          "Corner Radius": 4,
+                          "Sides": 85,
+                          "Size": 40
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 209,
+                        "label": "Planter",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Tile Planter",
+                            "Name": "Tile Planter",
+                            "Problem": null,
+                            "Inputs": [],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Point/Instance on Points",
+                        "x": 580,
+                        "y": 0,
+                        "label": "Planters"
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Point/Realize Instances",
+                        "x": 960,
+                        "y": 77
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Arms"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Arms"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Spots"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Points"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Instance"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Instances"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Tile Planter": {
+                  "name": "Tile Planter",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 13,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 34
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1630,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Mesh/Cylinder",
+                        "x": 0,
+                        "y": 100,
+                        "values": {
+                          "Depth": 0.55,
+                          "Fill Caps": true,
+                          "Radius": 0.85,
+                          "Vertices": 14
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 290,
+                        "y": 1,
+                        "values": {
+                          "Rotation": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          },
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0.275,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 670,
+                        "y": 0,
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Set Material",
+                        "x": 1050,
+                        "y": 12,
+                        "label": "Bowl",
+                        "values": {
+                          "Material Index": 0
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Mesh/Ico Sphere",
+                        "x": 0,
+                        "y": 276,
+                        "values": {
+                          "Radius": 1,
+                          "Subdivisions": 1
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Geometry/Transform",
+                        "x": 290,
+                        "y": 157,
+                        "values": {
+                          "Rotation": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Scale": {
+                            "X": 0.8,
+                            "Y": 0.7,
+                            "Z": 0.8
+                          },
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0.95,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Mesh/Set Color",
+                        "x": 670,
+                        "y": 156,
+                        "values": {
+                          "Color": {
+                            "X": 0.27,
+                            "Y": 0.48,
+                            "Z": 0.2,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Set Material",
+                        "x": 1050,
+                        "y": 144,
+                        "label": "Shrub",
+                        "values": {
+                          "Material Index": 1
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1340,
+                        "y": 12
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "6646e5735bee4c7d9157c177c3ca4b44",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "f5105b83776f4b11aa61febaeaee6a76": {
+      "id": "f5105b83776f4b11aa61febaeaee6a76",
+      "name": "Tile Crossroads 40 Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

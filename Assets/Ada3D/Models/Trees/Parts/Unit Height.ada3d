@@ -1,0 +1,483 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T15:10:05.4959194Z",
+    "modifiedUtc": "2026-10-02T15:10:05.4959194Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "15a92c70f49c416a804fcee44d455cec",
+        "name": "Unit Height",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "7055207727f3403c803178bacf7aec7d",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "1764221f8d1940cca0f96295b5d99f83",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 13,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 165,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Unit Height\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Geometry\n    kind: 6\n    defaultValue:\n      port: Geometry\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Wood\n    kind: 6\n    defaultValue:\n      port: Wood\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Leaves\n    kind: 6\n    defaultValue:\n      port: Leaves\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs:\n  - name: Wood\n    kind: 6\n    defaultValue:\n      port: Wood\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Leaves\n    kind: 6\n    defaultValue:\n      port: Leaves\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  nextId: 12\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Geometry",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Wood",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Leaves",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1920,
+                    "y": 11,
+                    "values": {
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Wood",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Leaves",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Geometry/Bounding Box",
+                    "x": 290,
+                    "y": 165
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Utility/Separate XYZ",
+                    "x": 580,
+                    "y": 165
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Math",
+                    "x": 960,
+                    "y": 142,
+                    "values": {
+                      "A": 1,
+                      "Operation": "Divide"
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1250,
+                    "y": 11
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 1540,
+                    "y": 0
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1250,
+                    "y": 165
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Geometry/Transform",
+                    "x": 1540,
+                    "y": 154
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1250,
+                    "y": 319
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Geometry/Transform",
+                    "x": 1540,
+                    "y": 308
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Wood"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Leaves"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Max"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Vector"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Y"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Wood"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Leaves"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Scale"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "15a92c70f49c416a804fcee44d455cec",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "7055207727f3403c803178bacf7aec7d": {
+      "id": "7055207727f3403c803178bacf7aec7d",
+      "name": "Unit Height Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

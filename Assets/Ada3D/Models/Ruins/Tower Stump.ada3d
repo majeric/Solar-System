@@ -1,0 +1,408 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T15:32:40.4551152Z",
+    "modifiedUtc": "2026-10-02T15:32:40.4551152Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "da813fd5f1454d4b8668587b17ee1c48",
+        "name": "Tower Stump",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "23e6fe785247405da2f142f608cee150",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "4ca4e74511174375a66f0282d16961e3",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 10,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 106.8,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tower Stump\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Position\n    kind: 3\n    defaultValue:\n      port: Position\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Radius\n    kind: 0\n    defaultValue:\n      port: Radius\n      kind: 0\n      x: 3.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  outputs:\n  - name: Rubble\n    kind: 6\n    defaultValue:\n      port: Rubble\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  nextId: 9\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Position",
+                            "Type": "Vector",
+                            "Default": [
+                              0,
+                              0,
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "Point",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Radius",
+                            "Type": "Float",
+                            "Default": [
+                              3.4
+                            ],
+                            "Text": "",
+                            "Min": 2,
+                            "Max": 6,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Ground Layers",
+                            "Type": "Int",
+                            "Default": [
+                              -1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027s layer to skip trees and buildings"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1540,
+                    "y": 89,
+                    "values": {
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Rubble",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Geometry/Transform",
+                    "x": 580,
+                    "y": 67
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Curve/Curve Circle",
+                    "x": 290,
+                    "y": 77,
+                    "values": {
+                      "Resolution": 12
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Town/Ruin Wall",
+                    "x": 960,
+                    "y": 0,
+                    "label": "Stump, broken to one side",
+                    "values": {
+                      "Break": "Tower",
+                      "Thickness": 0.9
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Input/Random Value",
+                    "x": 580,
+                    "y": 221,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Float"
+                          }
+                        ]
+                      },
+                      "Max": 9,
+                      "Min": 3.5
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Input/Integer",
+                    "x": 290,
+                    "y": 299,
+                    "values": {
+                      "Value": 1
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Mesh/Set Material",
+                    "x": 1250,
+                    "y": 78,
+                    "values": {
+                      "Material Index": 2
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Rubble"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Rubble"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Position"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Radius"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Radius"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Ground Layers"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Layer Mask"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Max Height"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "ID"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "da813fd5f1454d4b8668587b17ee1c48",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "23e6fe785247405da2f142f608cee150": {
+      "id": "23e6fe785247405da2f142f608cee150",
+      "name": "Tower Stump Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

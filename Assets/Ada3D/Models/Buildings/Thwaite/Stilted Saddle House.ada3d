@@ -1,0 +1,751 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-23T06:58:20.0150389Z",
+    "modifiedUtc": "2026-10-23T06:58:20.0150389Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "1b5a74df744c4491bdbee7fd441f1c69",
+        "name": "Stilted Saddle House",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "37cc0260c42244dbb25d20f1f41c77d2",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "11a2c48d24f84f6b95044c97a71144bc",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 7,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 104,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Stilted Saddle House\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 6\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 6\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 2\n    hasRange: 1\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-6564682241686709013\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Saddle Roof\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 44}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1250, y: 66}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Utility/Math\n    position: {x: 290, y: 21}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 2.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Utility/Math\n    position: {x: 580, y: 21}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 1.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: World/Saddle Roof\n    position: {x: 870, y: 0}\n    label: \n    settings: []\n    defaults:\n    - port: Solar\n      kind: 0\n      x: 0.3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: A\n  - fromNode: 3\n    fromPort: Value\n    toNode: 4\n    toPort: A\n  - fromNode: 1\n    fromPort: Width\n    toNode: 5\n    toPort: Length\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 5\n    toPort: Span\n  - fromNode: 4\n    fromPort: Value\n    toNode: 5\n    toPort: Eave\n  - fromNode: 5\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n--- !u!114 \u00263654343982648197046\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Bamboo Frame, Room and Veranda\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 33}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Stilted House\n    position: {x: 290, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              12
+                            ],
+                            "Text": "",
+                            "Min": 6,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "The block\u0027s width, along x (metres)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              9
+                            ],
+                            "Text": "",
+                            "Min": 6,
+                            "Max": 30,
+                            "Frame": "None",
+                            "Description": "The block\u0027s depth, along z; the front is \u002Bz (metres)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": "How many storeys"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 100,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 870,
+                    "y": 56
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Bamboo Frame, Room and Veranda",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 3654343982648197046}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Bamboo Frame, Room and Veranda",
+                        "Name": "Bamboo Frame, Room and Veranda",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              12
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block\u0027s width, along x (metres)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              9
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block\u0027s depth, along z; the front is \u002Bz (metres)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How many storeys"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 200,
+                    "label": "Saddle Roof",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -6564682241686709013}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Saddle Roof",
+                        "Name": "Saddle Roof",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How many storeys"
+                          },
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              12
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block\u0027s width, along x (metres)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              9
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block\u0027s depth, along z; the front is \u002Bz (metres)"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 580,
+                    "y": 34
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Storeys"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Storeys"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Storeys"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Storeys"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Bamboo Frame, Room and Veranda": {
+                  "name": "Bamboo Frame, Room and Veranda",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 0,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  12
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block\u0027s width, along x (metres)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  9
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block\u0027s depth, along z; the front is \u002Bz (metres)"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How many storeys"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Makes a different one"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 33
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Stilted House",
+                        "x": 290,
+                        "y": 0
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Saddle Roof": {
+                  "name": "Saddle Roof",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 7,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 44,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How many storeys"
+                              },
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  12
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block\u0027s width, along x (metres)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  9
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block\u0027s depth, along z; the front is \u002Bz (metres)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1250,
+                        "y": 66
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 21,
+                        "values": {
+                          "B": 2.5,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 21,
+                        "values": {
+                          "B": 1.5,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "World/Saddle Roof",
+                        "x": 870,
+                        "y": 0,
+                        "values": {
+                          "Solar": 0.3
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Span"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Eave"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "1b5a74df744c4491bdbee7fd441f1c69",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "37cc0260c42244dbb25d20f1f41c77d2": {
+      "id": "37cc0260c42244dbb25d20f1f41c77d2",
+      "name": "Stilted Saddle House Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

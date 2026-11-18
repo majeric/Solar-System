@@ -1,0 +1,1560 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-26T09:13:45.7719206Z",
+    "modifiedUtc": "2026-10-26T09:13:45.7719206Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "78e4d18ba8f44ddc8b1230429c13d037",
+        "name": "Field Wall",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "56245b5d0abf457b89cab7c1e0db8ebc",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "299e2129d5bb4f50a03a4132eb03d0c4",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 7,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 141.44444,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Field Wall\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The line the wall follows (a default curve when none)\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 1.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.4\n    max: 2.2\n    hasRange: 1\n    live: 0\n    tooltip: How high it stands (m)\n    bodyInterface: {fileID: 0}\n  - name: Thickness\n    kind: 0\n    defaultValue:\n      port: Thickness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.2\n    max: 0.9\n    hasRange: 1\n    live: 0\n    tooltip: How thick at the head (m)\n    bodyInterface: {fileID: 0}\n  - name: Pier Spacing\n    kind: 0\n    defaultValue:\n      port: Pier Spacing\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 24\n    hasRange: 1\n    live: 0\n    tooltip: \u0027A stouter pier every so many metres (0: none)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the wall\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n--- !u!114 \u00262323697944073666336\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Piers\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 473.33334}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2970, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Curve/Quadratic Bezier\n    position: {x: 870, y: 211}\n    label: Default curve\n    settings: []\n    defaults:\n    - port: Resolution\n      kind: 1\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Start\n      kind: 3\n      x: -9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Middle\n      kind: 3\n      x: 0\n      y: 0\n      z: 2.4\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: End\n      kind: 3\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Input/Domain Size\n    position: {x: 580, y: 366}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 5\n    type: Utility/Compare\n    position: {x: 870, y: 365}\n    label: \n    settings:\n    - name: Operation\n      value: Greater Than\n    defaults:\n    - port: B\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Utility/Switch\n    position: {x: 1250, y: 210}\n    label: The curve, or a default one\n    settings:\n    - name: Type\n      value: Geometry\n    defaults: []\n    debugView: 0\n  - id: 7\n    type: Utility/Math\n    position: {x: 1250, y: 32}\n    label: At least a metre apart\n    settings:\n    - name: Operation\n      value: Maximum\n    defaults:\n    - port: B\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Curve/Curve to Points\n    position: {x: 1630, y: 32}\n    label: A pier every so often\n    settings:\n    - name: Mode\n      value: Length\n    defaults: []\n    debugView: 0\n  - id: 9\n    type: Geometry/Transform\n    position: {x: 1250, y: 366}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 10\n    type: Mesh/Cube\n    position: {x: 870, y: 521}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Combine XYZ\n    position: {x: 870, y: 609}\n    label: Stouter than the wall\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 12\n    type: Utility/Math\n    position: {x: 580, y: 586}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 1.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Utility/Math\n    position: {x: 580, y: 764}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 1.75\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Utility/Math\n    position: {x: 580, y: 942}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 1.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 15\n    type: Utility/Combine XYZ\n    position: {x: 870, y: 741}\n    label: Standing on the ground\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 16\n    type: Utility/Math\n    position: {x: 580, y: 1120}\n    label: \n    settings:\n    - name: Operation\n      value: Subtract\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.25\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Utility/Math\n    position: {x: 290, y: 1120}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.875\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 18\n    type: Mesh/Set Color\n    position: {x: 1630, y: 210}\n    label: A pier\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 19\n    type: Point/Instance on Points\n    position: {x: 2010, y: 0}\n    label: Piers along the run\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 20\n    type: Point/Realize Instances\n    position: {x: 2390, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 21\n    type: Utility/Compare\n    position: {x: 2390, y: 165}\n    label: Any piers?\n    settings:\n    - name: Operation\n      value: Greater Than\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 22\n    type: Utility/Switch\n    position: {x: 2680, y: 43}\n    label: Piers, or none\n    settings:\n    - name: Type\n      value: Geometry\n    defaults: []\n    debugView: 0\n  - id: 23\n    type: Geometry/Join Geometry\n    position: {x: 2390, y: 321}\n    label: None\n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Curve\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Spline Count\n    toNode: 5\n    toPort: A\n  - fromNode: 5\n    fromPort: Result\n    toNode: 6\n    toPort: Switch\n  - fromNode: 1\n    fromPort: Curve\n    toNode: 6\n    toPort: True\n  - fromNode: 3\n    fromPort: Curve\n    toNode: 6\n    toPort: False\n  - fromNode: 1\n    fromPort: Pier Spacing\n    toNode: 7\n    toPort: A\n  - fromNode: 6\n    fromPort: Output\n    toNode: 8\n    toPort: Curve\n  - fromNode: 7\n    fromPort: Value\n    toNode: 8\n    toPort: Length\n  - fromNode: 10\n    fromPort: Mesh\n    toNode: 9\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Thickness\n    toNode: 12\n    toPort: A\n  - fromNode: 12\n    fromPort: Value\n    toNode: 11\n    toPort: X\n  - fromNode: 1\n    fromPort: Height\n    toNode: 13\n    toPort: A\n  - fromNode: 13\n    fromPort: Value\n    toNode: 11\n    toPort: Y\n  - fromNode: 1\n    fromPort: Thickness\n    toNode: 14\n    toPort: A\n  - fromNode: 14\n    fromPort: Value\n    toNode: 11\n    toPort: Z\n  - fromNode: 11\n    fromPort: Vector\n    toNode: 9\n    toPort: Scale\n  - fromNode: 1\n    fromPort: Height\n    toNode: 17\n    toPort: A\n  - fromNode: 17\n    fromPort: Value\n    toNode: 16\n    toPort: A\n  - fromNode: 16\n    fromPort: Value\n    toNode: 15\n    toPort: Y\n  - fromNode: 15\n    fromPort: Vector\n    toNode: 9\n    toPort: Translation\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 18\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 18\n    toPort: Color\n  - fromNode: 8\n    fromPort: Points\n    toNode: 19\n    toPort: Points\n  - fromNode: 18\n    fromPort: Geometry\n    toNode: 19\n    toPort: Instance\n  - fromNode: 8\n    fromPort: Rotation\n    toNode: 19\n    toPort: Rotation\n  - fromNode: 19\n    fromPort: Instances\n    toNode: 20\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Pier Spacing\n    toNode: 21\n    toPort: A\n  - fromNode: 21\n    fromPort: Result\n    toNode: 22\n    toPort: Switch\n  - fromNode: 20\n    fromPort: Geometry\n    toNode: 22\n    toPort: True\n  - fromNode: 23\n    fromPort: Geometry\n    toNode: 22\n    toPort: False\n  - fromNode: 22\n    fromPort: Output\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The curve to follow (a default curve when none)\n    bodyInterface: {fileID: 0}\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The curve to follow (a default curve when none)\n    bodyInterface: {fileID: 0}\n  - name: Pier Spacing\n    kind: 0\n    defaultValue:\n      port: Pier Spacing\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027A stouter pier every so many metres (0: none)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Thickness\n    kind: 0\n    defaultValue:\n      port: Thickness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How thick at the head (m)\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 1.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How high it stands (m)\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the wall\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 24\n  notes: \n  formatVersion: 1\n--- !u!114 \u00267041627535129903911\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Run\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 145}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2010, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Curve/Quadratic Bezier\n    position: {x: 580, y: 1}\n    label: Default curve\n    settings: []\n    defaults:\n    - port: Resolution\n      kind: 1\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Start\n      kind: 3\n      x: -9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Middle\n      kind: 3\n      x: 0\n      y: 0\n      z: 2.4\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: End\n      kind: 3\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Input/Domain Size\n    position: {x: 290, y: 156}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 5\n    type: Utility/Compare\n    position: {x: 580, y: 155}\n    label: \n    settings:\n    - name: Operation\n      value: Greater Than\n    defaults:\n    - port: B\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Utility/Switch\n    position: {x: 960, y: 0}\n    label: The curve, or a default one\n    settings:\n    - name: Type\n      value: Geometry\n    defaults: []\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 960, y: 156}\n    label: A battered section under a coping\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 8\n    type: Curve/Curve From Points\n    position: {x: 580, y: 443}\n    label: \n    settings:\n    - name: Cyclic\n      value: true\n    defaults:\n    - port: Points\n      kind: 5\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \u0027-0.9,-0.5,0; -0.9,0.0,0; -0.5,0.88,0; -0.7,0.9,0; -0.7,1.0,0; 0.7,1.0,0; 0.7,0.9,0; 0.5,0.88,0; 0.9,0.0,0; 0.9,-0.5,0\u0027\n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Utility/Combine XYZ\n    position: {x: 580, y: 311}\n    label: Its height and thickness\n    settings: []\n    defaults:\n    - port: Z\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Utility/Math\n    position: {x: 290, y: 310}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.56\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Curve/Curve to Mesh\n    position: {x: 1340, y: 12}\n    label: \n    settings: []\n    defaults:\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Mesh/Set Color\n    position: {x: 1630, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Curve\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Spline Count\n    toNode: 5\n    toPort: A\n  - fromNode: 5\n    fromPort: Result\n    toNode: 6\n    toPort: Switch\n  - fromNode: 1\n    fromPort: Curve\n    toNode: 6\n    toPort: True\n  - fromNode: 3\n    fromPort: Curve\n    toNode: 6\n    toPort: False\n  - fromNode: 8\n    fromPort: Curve\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Thickness\n    toNode: 10\n    toPort: A\n  - fromNode: 10\n    fromPort: Value\n    toNode: 9\n    toPort: X\n  - fromNode: 1\n    fromPort: Height\n    toNode: 9\n    toPort: Y\n  - fromNode: 9\n    fromPort: Vector\n    toNode: 7\n    toPort: Scale\n  - fromNode: 6\n    fromPort: Output\n    toNode: 11\n    toPort: Curve\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 11\n    toPort: Profile Curve\n  - fromNode: 11\n    fromPort: Mesh\n    toNode: 12\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 12\n    toPort: Color\n  - fromNode: 12\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The curve to follow (a default curve when none)\n    bodyInterface: {fileID: 0}\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The curve to follow (a default curve when none)\n    bodyInterface: {fileID: 0}\n  - name: Thickness\n    kind: 0\n    defaultValue:\n      port: Thickness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How thick at the head (m)\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 1.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How high it stands (m)\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the wall\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 13\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The line the wall follows (a default curve when none)"
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              1.15
+                            ],
+                            "Text": "",
+                            "Min": 0.4,
+                            "Max": 2.2,
+                            "Frame": "None",
+                            "Description": "How high it stands (m)"
+                          },
+                          {
+                            "Name": "Thickness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": 0.2,
+                            "Max": 0.9,
+                            "Frame": "None",
+                            "Description": "How thick at the head (m)"
+                          },
+                          {
+                            "Name": "Pier Spacing",
+                            "Type": "Float",
+                            "Default": [
+                              9
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 24,
+                            "Frame": "None",
+                            "Description": "A stouter pier every so many metres (0: none)"
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The main colour: the wall"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 100,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 960,
+                    "y": 67
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Run",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 7041627535129903911}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Run",
+                        "Name": "Run",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The curve to follow (a default curve when none)"
+                          },
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The curve to follow (a default curve when none)"
+                          },
+                          {
+                            "Name": "Thickness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How thick at the head (m)"
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              1.15
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How high it stands (m)"
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The main colour: the wall"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 222,
+                    "label": "Piers",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 2323697944073666336}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Piers",
+                        "Name": "Piers",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The curve to follow (a default curve when none)"
+                          },
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The curve to follow (a default curve when none)"
+                          },
+                          {
+                            "Name": "Pier Spacing",
+                            "Type": "Float",
+                            "Default": [
+                              9
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "A stouter pier every so many metres (0: none)"
+                          },
+                          {
+                            "Name": "Thickness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How thick at the head (m)"
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              1.15
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How high it stands (m)"
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The main colour: the wall"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 670,
+                    "y": 45
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Thickness"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Thickness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Height"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Height"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Colour"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Pier Spacing"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Pier Spacing"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Thickness"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Thickness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Height"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Height"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Colour"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Run": {
+                  "name": "Run",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 14,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 145,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Thickness",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How thick at the head (m)"
+                              },
+                              {
+                                "Name": "Height",
+                                "Type": "Float",
+                                "Default": [
+                                  1.15
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How high it stands (m)"
+                              },
+                              {
+                                "Name": "Colour",
+                                "Type": "Color",
+                                "Default": [
+                                  0.66,
+                                  0.6,
+                                  0.5,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The main colour: the wall"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2010,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Curve/Quadratic Bezier",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Default curve",
+                        "values": {
+                          "End": {
+                            "X": 9,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Middle": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 2.4
+                          },
+                          "Resolution": 16,
+                          "Start": {
+                            "X": -9,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Input/Domain Size",
+                        "x": 290,
+                        "y": 156
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Compare",
+                        "x": 580,
+                        "y": 155,
+                        "values": {
+                          "B": 0,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Switch",
+                        "x": 960,
+                        "y": 0,
+                        "label": "The curve, or a default one",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 960,
+                        "y": 156,
+                        "label": "A battered section under a coping"
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Curve/Curve From Points",
+                        "x": 580,
+                        "y": 443,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": -0.9,
+                              "Y": -0.5,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.9,
+                              "Y": 0,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.5,
+                              "Y": 0.88,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.7,
+                              "Y": 0.9,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.7,
+                              "Y": 1,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.7,
+                              "Y": 1,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.7,
+                              "Y": 0.9,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.5,
+                              "Y": 0.88,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.9,
+                              "Y": 0,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.9,
+                              "Y": -0.5,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 580,
+                        "y": 311,
+                        "label": "Its height and thickness",
+                        "values": {
+                          "Z": 1
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 310,
+                        "values": {
+                          "B": 0.56,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Curve/Curve to Mesh",
+                        "x": 1340,
+                        "y": 12,
+                        "values": {
+                          "Fill Caps": true
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Mesh/Set Color",
+                        "x": 1630,
+                        "y": 0
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Spline Count"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "False"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Thickness"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Profile Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Colour"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Color"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Piers": {
+                  "name": "Piers",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 25,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 473.33334,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Pier Spacing",
+                                "Type": "Float",
+                                "Default": [
+                                  9
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "A stouter pier every so many metres (0: none)"
+                              },
+                              {
+                                "Name": "Thickness",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How thick at the head (m)"
+                              },
+                              {
+                                "Name": "Height",
+                                "Type": "Float",
+                                "Default": [
+                                  1.15
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How high it stands (m)"
+                              },
+                              {
+                                "Name": "Colour",
+                                "Type": "Color",
+                                "Default": [
+                                  0.66,
+                                  0.6,
+                                  0.5,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The main colour: the wall"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2970,
+                        "y": 77
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Curve/Quadratic Bezier",
+                        "x": 870,
+                        "y": 211,
+                        "label": "Default curve",
+                        "values": {
+                          "End": {
+                            "X": 9,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Middle": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 2.4
+                          },
+                          "Resolution": 16,
+                          "Start": {
+                            "X": -9,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Input/Domain Size",
+                        "x": 580,
+                        "y": 366
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Compare",
+                        "x": 870,
+                        "y": 365,
+                        "values": {
+                          "B": 0,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Switch",
+                        "x": 1250,
+                        "y": 210,
+                        "label": "The curve, or a default one",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Utility/Math",
+                        "x": 1250,
+                        "y": 32,
+                        "label": "At least a metre apart",
+                        "values": {
+                          "B": 1,
+                          "Operation": "Maximum"
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Curve/Curve to Points",
+                        "x": 1630,
+                        "y": 32,
+                        "label": "A pier every so often",
+                        "values": {
+                          "Mode": "Length"
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Geometry/Transform",
+                        "x": 1250,
+                        "y": 366
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Cube",
+                        "x": 870,
+                        "y": 521,
+                        "values": {
+                          "Size": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 870,
+                        "y": 609,
+                        "label": "Stouter than the wall"
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 586,
+                        "values": {
+                          "B": 1.5,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 764,
+                        "values": {
+                          "B": 1.75,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 942,
+                        "values": {
+                          "B": 1.5,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 870,
+                        "y": 741,
+                        "label": "Standing on the ground"
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 1120,
+                        "values": {
+                          "B": 0.25,
+                          "Operation": "Subtract"
+                        }
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 1120,
+                        "values": {
+                          "B": 0.875,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n18",
+                        "kind": "Mesh/Set Color",
+                        "x": 1630,
+                        "y": 210,
+                        "label": "A pier"
+                      },
+                      {
+                        "id": "n19",
+                        "kind": "Point/Instance on Points",
+                        "x": 2010,
+                        "y": 0,
+                        "label": "Piers along the run"
+                      },
+                      {
+                        "id": "n20",
+                        "kind": "Point/Realize Instances",
+                        "x": 2390,
+                        "y": 77
+                      },
+                      {
+                        "id": "n21",
+                        "kind": "Utility/Compare",
+                        "x": 2390,
+                        "y": 165,
+                        "label": "Any piers?",
+                        "values": {
+                          "B": 0.5,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n22",
+                        "kind": "Utility/Switch",
+                        "x": 2680,
+                        "y": 43,
+                        "label": "Piers, or none",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n23",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 2390,
+                        "y": 321,
+                        "label": "None"
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n22",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Spline Count"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "False"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Pier Spacing"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Translation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Z"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Thickness"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Thickness"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Colour"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Color"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Points"
+                        },
+                        "to": {
+                          "node": "n19",
+                          "port": "Points"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n19",
+                          "port": "Instance"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Rotation"
+                        },
+                        "to": {
+                          "node": "n19",
+                          "port": "Rotation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n19",
+                          "port": "Instances"
+                        },
+                        "to": {
+                          "node": "n20",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Pier Spacing"
+                        },
+                        "to": {
+                          "node": "n21",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n21",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n20",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n23",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "False"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "78e4d18ba8f44ddc8b1230429c13d037",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "56245b5d0abf457b89cab7c1e0db8ebc": {
+      "id": "56245b5d0abf457b89cab7c1e0db8ebc",
+      "name": "Field Wall Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

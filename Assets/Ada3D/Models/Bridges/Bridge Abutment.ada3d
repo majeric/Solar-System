@@ -1,0 +1,472 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-05T22:56:22.3631884Z",
+    "modifiedUtc": "2026-11-05T22:56:22.3631884Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "4257d01e71e74fe68da7347341510a7a",
+        "name": "Bridge Abutment",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "004aee02be1a4ceea3a3eb9f19ca162c",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "0ef32cb615c94549bfc8468641a628e3",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 5,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 12,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Bridge Abutment\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The way over the bridge, end to end: the bridge follows it on plan, its length the span; a girder\u0027\u0027s deck takes its heights, an arch\u0027\u0027s its ends\u0027\u0027\u0027\n    bodyInterface: {fileID: 0}\n  - name: Style\n    kind: 1\n    defaultValue:\n      port: Style\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 2\n    hasRange: 1\n    live: 0\n    tooltip: \u00270 stone arches, 1 white girder, 2 white tied arch (docs/world-plan.md: by what crosses and how far)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 12\n    hasRange: 1\n    live: 0\n    tooltip: The way\u0027s width (m)\n    bodyInterface: {fileID: 0}\n  - name: Verge\n    kind: 0\n    defaultValue:\n      port: Verge\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 3\n    hasRange: 1\n    live: 0\n    tooltip: Its verge or kerb each side (m)\n    bodyInterface: {fileID: 0}\n  - name: Water\n    kind: 0\n    defaultValue:\n      port: Water\n      kind: 0\n      x: 1.6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.3\n    max: 20\n    hasRange: 1\n    live: 0\n    tooltip: How far under the deck the water lies (m)\n    bodyInterface: {fileID: 0}\n  - name: Bed\n    kind: 0\n    defaultValue:\n      port: Bed\n      kind: 0\n      x: 2.6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.6\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: How far under the deck the bed lies (m)\n    bodyInterface: {fileID: 0}\n  - name: Surface\n    kind: 4\n    defaultValue:\n      port: Surface\n      kind: 4\n      x: 0.62\n      y: 0.55\n      z: 0.42\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The way\u0027s surface (PathStyle.Surface)\n    bodyInterface: {fileID: 0}\n  - name: Edge\n    kind: 4\n    defaultValue:\n      port: Edge\n      kind: 4\n      x: 0.3\n      y: 0.5\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Its verge or kerb (PathStyle.Edge)\n    bodyInterface: {fileID: 0}\n  - name: Stone\n    kind: 4\n    defaultValue:\n      port: Stone\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The province\u0027s stone, for abutments, arches and copings (PathStyle.Stone)\n    bodyInterface: {fileID: 0}\n  - name: Colliders\n    kind: 2\n    defaultValue:\n      port: Colliders\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Boxes to walk on and against\n    bodyInterface: {fileID: 0}\n  - name: Longest\n    kind: 0\n    defaultValue:\n      port: Longest\n      kind: 0\n      x: 30\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 4\n    max: 200\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The most a girder spans before a pair of piers between (m): the railway sets its whole span and stands its own\u0027\n    bodyInterface: {fileID: 0}\n  - name: Channel From\n    kind: 0\n    defaultValue:\n      port: Channel From\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: -200\n    max: 200\n    hasRange: 1\n    live: 0\n    tooltip: \u0027Where the river\u0027\u0027s channel begins along the deck from its middle (m): piers keep off it; To no more: not known\u0027\n    bodyInterface: {fileID: 0}\n  - name: Channel To\n    kind: 0\n    defaultValue:\n      port: Channel To\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: -200\n    max: 200\n    hasRange: 1\n    live: 0\n    tooltip: Where the river\u0027s channel ends along the deck (m)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The way over the bridge, end to end: the bridge follows it on plan, its length the span; a girder\u0027s deck takes its heights, an arch\u0027s its ends\u0027"
+                          },
+                          {
+                            "Name": "Style",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": "0 stone arches, 1 white girder, 2 white tied arch (docs/world-plan.md: by what crosses and how far)"
+                          },
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              4
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 12,
+                            "Frame": "None",
+                            "Description": "The way\u0027s width (m)"
+                          },
+                          {
+                            "Name": "Verge",
+                            "Type": "Float",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 3,
+                            "Frame": "None",
+                            "Description": "Its verge or kerb each side (m)"
+                          },
+                          {
+                            "Name": "Water",
+                            "Type": "Float",
+                            "Default": [
+                              1.6
+                            ],
+                            "Text": "",
+                            "Min": 0.3,
+                            "Max": 20,
+                            "Frame": "None",
+                            "Description": "How far under the deck the water lies (m)"
+                          },
+                          {
+                            "Name": "Bed",
+                            "Type": "Float",
+                            "Default": [
+                              2.6
+                            ],
+                            "Text": "",
+                            "Min": 0.6,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "How far under the deck the bed lies (m)"
+                          },
+                          {
+                            "Name": "Surface",
+                            "Type": "Color",
+                            "Default": [
+                              0.62,
+                              0.55,
+                              0.42,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The way\u0027s surface (PathStyle.Surface)"
+                          },
+                          {
+                            "Name": "Edge",
+                            "Type": "Color",
+                            "Default": [
+                              0.3,
+                              0.5,
+                              0.22,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Its verge or kerb (PathStyle.Edge)"
+                          },
+                          {
+                            "Name": "Stone",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The province\u0027s stone, for abutments, arches and copings (PathStyle.Stone)"
+                          },
+                          {
+                            "Name": "Colliders",
+                            "Type": "Bool",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Boxes to walk on and against"
+                          },
+                          {
+                            "Name": "Longest",
+                            "Type": "Float",
+                            "Default": [
+                              30
+                            ],
+                            "Text": "",
+                            "Min": 4,
+                            "Max": 200,
+                            "Frame": "None",
+                            "Description": "The most a girder spans before a pair of piers between (m): the railway sets its whole span and stands its own"
+                          },
+                          {
+                            "Name": "Channel From",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": -200,
+                            "Max": 200,
+                            "Frame": "None",
+                            "Description": "Where the river\u0027s channel begins along the deck from its middle (m): piers keep off it; To no more: not known"
+                          },
+                          {
+                            "Name": "Channel To",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": -200,
+                            "Max": 200,
+                            "Frame": "None",
+                            "Description": "Where the river\u0027s channel ends along the deck (m)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 670,
+                    "y": 144
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "World/Bridge",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Abutment",
+                    "values": {
+                      "Part": "Abutment"
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Style"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Style"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Verge"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Verge"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Water"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Water"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Bed"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Bed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Surface"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Surface"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Edge"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Edge"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Stone"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Stone"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colliders"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Colliders"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Longest"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Longest"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Channel From"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Channel From"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Channel To"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Channel To"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "4257d01e71e74fe68da7347341510a7a",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "004aee02be1a4ceea3a3eb9f19ca162c": {
+      "id": "004aee02be1a4ceea3a3eb9f19ca162c",
+      "name": "Bridge Abutment Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

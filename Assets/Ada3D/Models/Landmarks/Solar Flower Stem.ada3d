@@ -1,0 +1,429 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-02T17:26:52.6558725Z",
+    "modifiedUtc": "2026-11-02T17:26:52.6558725Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "b5bc55b020d743c3889135cdb55646d8",
+        "name": "Solar Flower Stem",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "571aa979676e4530848155628bcc4c8c",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "1cd0fddb5cde4009bc86c9e5edd69446",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 15,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 34,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Solar Flower Stem\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 14\n  notes: \n  formatVersion: 1\n"
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1810,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Mesh/Cube",
+                    "x": 0,
+                    "y": 100,
+                    "values": {
+                      "Size": {
+                        "X": 1.8,
+                        "Y": 0.8,
+                        "Z": 1.8
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Geometry/Transform",
+                    "x": 380,
+                    "y": 1,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": -0.2,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Mesh/Set Color",
+                    "x": 760,
+                    "y": 0,
+                    "values": {
+                      "Color": {
+                        "X": 0.74,
+                        "Y": 0.73,
+                        "Z": 0.7,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Mesh/Cone",
+                    "x": 0,
+                    "y": 188,
+                    "values": {
+                      "Depth": 8.5,
+                      "Radius Bottom": 0.34,
+                      "Radius Top": 0.24,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 380,
+                    "y": 157,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 4.45,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Mesh/Set Color",
+                    "x": 760,
+                    "y": 156,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 364,
+                    "values": {
+                      "Depth": 0.35,
+                      "Fill Caps": true,
+                      "Radius": 0.36,
+                      "Vertices": 10
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Geometry/Transform",
+                    "x": 380,
+                    "y": 313,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 8.875,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Set Color",
+                    "x": 760,
+                    "y": 312,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Geometry/Box Collider",
+                    "x": 1430,
+                    "y": 1,
+                    "label": "Stem",
+                    "values": {
+                      "Name": "Flower Mast"
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1140,
+                    "y": 1
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "b5bc55b020d743c3889135cdb55646d8",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "571aa979676e4530848155628bcc4c8c": {
+      "id": "571aa979676e4530848155628bcc4c8c",
+      "name": "Solar Flower Stem Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

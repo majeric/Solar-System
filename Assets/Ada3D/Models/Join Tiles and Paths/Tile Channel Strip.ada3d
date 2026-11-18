@@ -1,0 +1,434 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-31T05:35:07.7621567Z",
+    "modifiedUtc": "2026-10-31T05:35:07.7621567Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "f5497d60fb314c03a2527fd4ce6bc28b",
+        "name": "Tile Channel Strip",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "021f5f65e44c4b86bbc2ca741a394333",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "2073342cfe1540f9abda3110cc3164f8",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 13,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 75.75,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Channel Strip\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The way, on the ground, socket to socket\n    bodyInterface: {fileID: 0}\n  - name: Segment Length\n    kind: 0\n    defaultValue:\n      port: Segment Length\n      kind: 0\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.5\n    max: 10\n    hasRange: 1\n    live: 0\n    tooltip: The longest piece swept at a time (m)\n    bodyInterface: {fileID: 0}\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 3\n    hasRange: 1\n    live: 0\n    tooltip: Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)\n    bodyInterface: {fileID: 0}\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The curve to follow (a default curve when none)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 12\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The way, on the ground, socket to socket"
+                          },
+                          {
+                            "Name": "Segment Length",
+                            "Type": "Float",
+                            "Default": [
+                              4
+                            ],
+                            "Text": "",
+                            "Min": 0.5,
+                            "Max": 10,
+                            "Frame": "None",
+                            "Description": "The longest piece swept at a time (m)"
+                          },
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 3,
+                            "Frame": "None",
+                            "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                          },
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The curve to follow (a default curve when none)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 2500,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Quadratic Bezier",
+                    "x": 580,
+                    "y": 1,
+                    "label": "Default curve",
+                    "values": {
+                      "End": {
+                        "X": 30,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Middle": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 8
+                      },
+                      "Resolution": 16,
+                      "Start": {
+                        "X": -30,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Input/Domain Size",
+                    "x": 290,
+                    "y": 156
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Compare",
+                    "x": 580,
+                    "y": 155,
+                    "values": {
+                      "B": 0,
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Switch",
+                    "x": 960,
+                    "y": 0,
+                    "label": "The curve, or a default one",
+                    "values": {
+                      "Type": "Geometry"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Curve/Resample Curve",
+                    "x": 1250,
+                    "y": 0,
+                    "label": "The line, in pieces",
+                    "values": {
+                      "Mode": "Length"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Tile/Socket Section",
+                    "x": 1250,
+                    "y": 156,
+                    "label": "The socket\u0027s section"
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 1540,
+                    "y": 12,
+                    "values": {
+                      "Fill Caps": false
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Mesh/Set Color",
+                    "x": 1830,
+                    "y": 0,
+                    "values": {
+                      "Color": {
+                        "X": 0.46,
+                        "Y": 0.64,
+                        "Z": 0.28,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Set Material",
+                    "x": 2210,
+                    "y": 12,
+                    "label": "Channel",
+                    "values": {
+                      "Material Index": 1
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Spline Count"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Switch"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "True"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "False"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Segment Length"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Length"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Output"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Socket"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Socket"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Way"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "f5497d60fb314c03a2527fd4ce6bc28b",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "021f5f65e44c4b86bbc2ca741a394333": {
+      "id": "021f5f65e44c4b86bbc2ca741a394333",
+      "name": "Tile Channel Strip Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

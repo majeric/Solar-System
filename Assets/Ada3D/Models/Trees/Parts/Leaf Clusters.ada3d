@@ -1,0 +1,1766 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T15:10:05.494913Z",
+    "modifiedUtc": "2026-10-02T15:10:05.494913Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "1fcefb4863ad4ba0b057d567a90fe66e",
+        "name": "Leaf Clusters",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "3c46c1a5dec9483fb693bb302ff1c2bd",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "14e13a06978f4af4a15addd98c31e3db",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 31,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 1006.0476,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Leaf Clusters\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Points\n    kind: 6\n    defaultValue:\n      port: Points\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.58\n      z: 0.18\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Size\n    kind: 3\n    defaultValue:\n      port: Size\n      kind: 3\n      x: 0.2\n      y: 0.18\n      z: 0.2\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Scale Min\n    kind: 0\n    defaultValue:\n      port: Scale Min\n      kind: 0\n      x: 0.8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Scale Max\n    kind: 0\n    defaultValue:\n      port: Scale Max\n      kind: 0\n      x: 1.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Detail\n    kind: 1\n    defaultValue:\n      port: Detail\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 2\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Lumpiness\n    kind: 0\n    defaultValue:\n      port: Lumpiness\n      kind: 0\n      x: 0.12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 0.5\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 30\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Points",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.4,
+                              0.58,
+                              0.18,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Size",
+                            "Type": "Vector",
+                            "Default": [
+                              0.2,
+                              0.18,
+                              0.2
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Scale Min",
+                            "Type": "Float",
+                            "Default": [
+                              0.8
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Scale Max",
+                            "Type": "Float",
+                            "Default": [
+                              1.15
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Detail",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Lumpiness",
+                            "Type": "Float",
+                            "Default": [
+                              0.12
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 0.5,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 2480,
+                    "y": 78
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Utility/Mix",
+                    "x": 290,
+                    "y": 962,
+                    "values": {
+                      "A": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0,
+                        "W": 1
+                      },
+                      "Factor": 0.8,
+                      "Type": "Color"
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Utility/Mix",
+                    "x": 290,
+                    "y": 1602,
+                    "values": {
+                      "B": {
+                        "X": 0.86,
+                        "Y": 0.92,
+                        "Z": 0.42,
+                        "W": 1
+                      },
+                      "Factor": 0.25,
+                      "Type": "Color"
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 1118,
+                    "values": {
+                      "B": 101,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Group/Node Group",
+                    "x": 670,
+                    "y": 929,
+                    "label": "Leaf Cluster",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: dbd3f07f0b14a524da600edd27fec775, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Leaf Cluster",
+                        "Name": "Leaf Cluster",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.4,
+                              0.58,
+                              0.18,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Size",
+                            "Type": "Vector",
+                            "Default": [
+                              0.2,
+                              0.18,
+                              0.2
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Detail",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Lumpiness",
+                            "Type": "Float",
+                            "Default": [
+                              0.12
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 0.5,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Mesh/Points",
+                    "x": 670,
+                    "y": 1791,
+                    "values": {
+                      "Count": 1
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Point/Instance on Points",
+                    "x": 1050,
+                    "y": 919,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 1296,
+                    "values": {
+                      "B": 202,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Group/Node Group",
+                    "x": 670,
+                    "y": 1259,
+                    "label": "Leaf Cluster",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: dbd3f07f0b14a524da600edd27fec775, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Leaf Cluster",
+                        "Name": "Leaf Cluster",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.4,
+                              0.58,
+                              0.18,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Size",
+                            "Type": "Vector",
+                            "Default": [
+                              0.2,
+                              0.18,
+                              0.2
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Detail",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Lumpiness",
+                            "Type": "Float",
+                            "Default": [
+                              0.12
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 0.5,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Points",
+                    "x": 670,
+                    "y": 1901,
+                    "values": {
+                      "Count": 1
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Point/Instance on Points",
+                    "x": 1050,
+                    "y": 1249,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 1758,
+                    "values": {
+                      "B": 303,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Group/Node Group",
+                    "x": 670,
+                    "y": 1569,
+                    "label": "Leaf Cluster",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: dbd3f07f0b14a524da600edd27fec775, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Leaf Cluster",
+                        "Name": "Leaf Cluster",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.4,
+                              0.58,
+                              0.18,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Size",
+                            "Type": "Vector",
+                            "Default": [
+                              0.2,
+                              0.18,
+                              0.2
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Detail",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Lumpiness",
+                            "Type": "Float",
+                            "Default": [
+                              0.12
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 0.5,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Mesh/Points",
+                    "x": 670,
+                    "y": 2011,
+                    "values": {
+                      "Count": 1
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Point/Instance on Points",
+                    "x": 1050,
+                    "y": 1491,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Input/Index",
+                    "x": 670,
+                    "y": 1481
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Utility/Math",
+                    "x": 670,
+                    "y": 620,
+                    "values": {
+                      "B": 202,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n19",
+                    "kind": "Input/Random Value",
+                    "x": 1050,
+                    "y": 587,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Float"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n20",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1430,
+                    "y": 620
+                  },
+                  {
+                    "id": "n21",
+                    "kind": "Input/Index",
+                    "x": 1050,
+                    "y": 831
+                  },
+                  {
+                    "id": "n22",
+                    "kind": "Utility/Math",
+                    "x": 1050,
+                    "y": 33,
+                    "values": {
+                      "B": 303,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n23",
+                    "kind": "Input/Random Value",
+                    "x": 1430,
+                    "y": 0,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Int"
+                          }
+                        ]
+                      },
+                      "Max": 2,
+                      "Min": 0
+                    }
+                  },
+                  {
+                    "id": "n24",
+                    "kind": "Input/Index",
+                    "x": 1050,
+                    "y": 1161
+                  },
+                  {
+                    "id": "n25",
+                    "kind": "Utility/Math",
+                    "x": 1050,
+                    "y": 409,
+                    "values": {
+                      "B": 404,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n26",
+                    "kind": "Input/Random Value",
+                    "x": 1430,
+                    "y": 376,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Vector"
+                          }
+                        ]
+                      },
+                      "Max Vector": {
+                        "X": 0,
+                        "Y": 360,
+                        "Z": 0
+                      },
+                      "Min Vector": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n27",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1430,
+                    "y": 244
+                  },
+                  {
+                    "id": "n28",
+                    "kind": "Point/Instance on Points",
+                    "x": 1810,
+                    "y": 1,
+                    "values": {
+                      "Pick Instance": true
+                    }
+                  },
+                  {
+                    "id": "n29",
+                    "kind": "Point/Realize Instances",
+                    "x": 2190,
+                    "y": 78
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Colour"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Size"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Detail"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Detail"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Lumpiness"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Lumpiness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Points"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Colour"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Size"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Detail"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Detail"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Lumpiness"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Lumpiness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Points"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Colour"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Size"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Detail"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Detail"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Lumpiness"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Lumpiness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Points"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Scale Min"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "Min"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Scale Max"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "Max"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Index"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "ID"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n21",
+                      "port": "Index"
+                    },
+                    "to": {
+                      "node": "n23",
+                      "port": "ID"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n22",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n23",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n25",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n24",
+                      "port": "Index"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "ID"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n25",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Points"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n23",
+                      "port": "Int"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Instance Index"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n26",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Rotation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n27",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n28",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Leaf Cluster": {
+                  "name": "Leaf Cluster",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 19,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 298.57144,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Colour",
+                                "Type": "Color",
+                                "Default": [
+                                  0.4,
+                                  0.58,
+                                  0.18,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Size",
+                                "Type": "Vector",
+                                "Default": [
+                                  0.2,
+                                  0.18,
+                                  0.2
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Detail",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": 0,
+                                "Max": 2,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Lumpiness",
+                                "Type": "Float",
+                                "Default": [
+                                  0.12
+                                ],
+                                "Text": "",
+                                "Min": 0,
+                                "Max": 0.5,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2480,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Mesh/Ico Sphere",
+                        "x": 960,
+                        "y": 333,
+                        "values": {
+                          "Radius": 1
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 443,
+                        "values": {
+                          "B": -1,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Input/Index",
+                        "x": 290,
+                        "y": 799
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 621,
+                        "values": {
+                          "B": 101,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Input/Random Value",
+                        "x": 580,
+                        "y": 410,
+                        "values": {
+                          "$unity": {
+                            "defaults": [],
+                            "settings": [
+                              {
+                                "name": "Type",
+                                "value": "Float"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Input/Position",
+                        "x": 580,
+                        "y": 654
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Utility/Vector Math",
+                        "x": 960,
+                        "y": 443,
+                        "values": {
+                          "Operation": "Scale"
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Geometry/Set Position",
+                        "x": 1340,
+                        "y": 311
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Geometry/Transform",
+                        "x": 1720,
+                        "y": 1
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Input/Normal",
+                        "x": 580,
+                        "y": 742
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Utility/Separate XYZ",
+                        "x": 960,
+                        "y": 621
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Utility/Map Range",
+                        "x": 1340,
+                        "y": 465,
+                        "values": {
+                          "From Max": -0.8,
+                          "From Min": 0.4
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Utility/Mix",
+                        "x": 1340,
+                        "y": 155,
+                        "values": {
+                          "A": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0,
+                            "W": 1
+                          },
+                          "Factor": 0.78,
+                          "Type": "Color"
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Utility/Mix",
+                        "x": 1720,
+                        "y": 155,
+                        "values": {
+                          "Type": "Color"
+                        }
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Mesh/Set Color",
+                        "x": 2100,
+                        "y": 0,
+                        "values": {
+                          "Domain": "Face"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Detail"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Subdivisions"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Lumpiness"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Min"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Lumpiness"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Max"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Index"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "ID"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Position"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Offset"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Size"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Normal"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Vector"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Y"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "Value"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Colour"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Factor"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Colour"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Color"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "1fcefb4863ad4ba0b057d567a90fe66e",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "3c46c1a5dec9483fb693bb302ff1c2bd": {
+      "id": "3c46c1a5dec9483fb693bb302ff1c2bd",
+      "name": "Leaf Clusters Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -1,0 +1,596 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T15:10:05.4959194Z",
+    "modifiedUtc": "2026-10-02T15:10:05.4959194Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "248bf6a0a369431a97b56b91ed1fcc0d",
+        "name": "Frond",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "c30744c62ddd4279bf2d04126a9ddc36",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "00b251ef0e4e48fb93cbb485981300ae",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 19,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 353,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Frond\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Length\n    kind: 0\n    defaultValue:\n      port: Length\n      kind: 0\n      x: 0.55\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Rise\n    kind: 0\n    defaultValue:\n      port: Rise\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 0.12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.36\n      y: 0.56\n      z: 0.2\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 18\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Length",
+                            "Type": "Float",
+                            "Default": [
+                              0.55
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Rise",
+                            "Type": "Float",
+                            "Default": [
+                              40
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              0.12
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.36,
+                              0.56,
+                              0.2,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 2970,
+                    "y": 44
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Curve Line",
+                    "x": 1830,
+                    "y": 22,
+                    "values": {
+                      "End": {
+                        "X": 1,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Resolution": 11,
+                      "Start": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Input/Position",
+                    "x": 0,
+                    "y": 265
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Separate XYZ",
+                    "x": 290,
+                    "y": 243
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Math",
+                    "x": 670,
+                    "y": 220,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Math",
+                    "x": 670,
+                    "y": 398,
+                    "values": {
+                      "Operation": "ToRadians"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Utility/Math",
+                    "x": 1250,
+                    "y": 487,
+                    "values": {
+                      "Operation": "Cosine"
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Math",
+                    "x": 1540,
+                    "y": 309,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Utility/Math",
+                    "x": 960,
+                    "y": 309,
+                    "values": {
+                      "Operation": "Sine"
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Utility/Math",
+                    "x": 1250,
+                    "y": 309,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Utility/Math",
+                    "x": 960,
+                    "y": 131,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Utility/Math",
+                    "x": 1250,
+                    "y": 131,
+                    "values": {
+                      "A": 1.6,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Utility/Math",
+                    "x": 1540,
+                    "y": 131,
+                    "values": {
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1830,
+                    "y": 154,
+                    "values": {
+                      "Z": 0
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Geometry/Set Position",
+                    "x": 2210,
+                    "y": 11
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Plant/Leaflets",
+                    "x": 2590,
+                    "y": 0
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Position"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Vector"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Length"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Rise"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Position"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Colour"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "248bf6a0a369431a97b56b91ed1fcc0d",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "c30744c62ddd4279bf2d04126a9ddc36": {
+      "id": "c30744c62ddd4279bf2d04126a9ddc36",
+      "name": "Frond Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -1,0 +1,659 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T15:10:05.494408Z",
+    "modifiedUtc": "2026-10-02T15:10:05.494408Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "d2331b14cba548c588fa8f685925cb7e",
+        "name": "Trunk",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "0f5c6460e8214d759b70db6f4e23172e",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "4eabd247316347bea00a1b73c1f2c674",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 20,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 275,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Trunk\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Top\n    kind: 3\n    defaultValue:\n      port: Top\n      kind: 3\n      x: 0\n      y: 0.3\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Base Radius\n    kind: 0\n    defaultValue:\n      port: Base Radius\n      kind: 0\n      x: 0.06\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Top Radius\n    kind: 0\n    defaultValue:\n      port: Top Radius\n      kind: 0\n      x: 0.045\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Sides\n    kind: 1\n    defaultValue:\n      port: Sides\n      kind: 1\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Bow\n    kind: 3\n    defaultValue:\n      port: Bow\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Flare\n    kind: 0\n    defaultValue:\n      port: Flare\n      kind: 0\n      x: 0.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Bark\n    kind: 4\n    defaultValue:\n      port: Bark\n      kind: 4\n      x: 0.4\n      y: 0.27\n      z: 0.17\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 19\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Top",
+                            "Type": "Vector",
+                            "Default": [
+                              0,
+                              0.3,
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "Point",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Base Radius",
+                            "Type": "Float",
+                            "Default": [
+                              0.06
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Top Radius",
+                            "Type": "Float",
+                            "Default": [
+                              0.045
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Sides",
+                            "Type": "Int",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Bow",
+                            "Type": "Vector",
+                            "Default": [
+                              0,
+                              0,
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Flare",
+                            "Type": "Float",
+                            "Default": [
+                              0.4
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Bark",
+                            "Type": "Color",
+                            "Default": [
+                              0.4,
+                              0.27,
+                              0.17,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 2970,
+                    "y": 77
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Curve Line",
+                    "x": 870,
+                    "y": 210,
+                    "values": {
+                      "Resolution": 5,
+                      "Start": {
+                        "X": 0,
+                        "Y": -0.01,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Input/Spline Parameter",
+                    "x": 0,
+                    "y": 143
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 32,
+                    "values": {
+                      "B": 3.1415927,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Math",
+                    "x": 580,
+                    "y": 32,
+                    "values": {
+                      "Operation": "Sine"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Vector Math",
+                    "x": 870,
+                    "y": 32,
+                    "values": {
+                      "Operation": "Scale"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Geometry/Set Position",
+                    "x": 1250,
+                    "y": 44
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Map Range",
+                    "x": 1250,
+                    "y": 198
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Curve/Set Curve Radius",
+                    "x": 1630,
+                    "y": 55
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Curve/Curve Circle",
+                    "x": 1630,
+                    "y": 187,
+                    "values": {
+                      "Plane": "XY",
+                      "Radius": 1
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 1920,
+                    "y": 55
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 396,
+                    "values": {
+                      "B": 1,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Utility/Math",
+                    "x": 1250,
+                    "y": 396,
+                    "values": {
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Mesh/Cone",
+                    "x": 1630,
+                    "y": 321,
+                    "values": {
+                      "Depth": 0.06,
+                      "Fill Caps": false
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 187,
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.02,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 2300,
+                    "y": 0
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Mesh/Set Color",
+                    "x": 2590,
+                    "y": 43,
+                    "values": {
+                      "Domain": "Face"
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Top"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "End"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Factor"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Bow"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Offset"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Factor"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Value"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Base Radius"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "To Min"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Top Radius"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "To Max"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Radius"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Sides"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Resolution"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Flare"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Base Radius"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Sides"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Vertices"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Radius Bottom"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Base Radius"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Radius Top"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Bark"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Color"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "d2331b14cba548c588fa8f685925cb7e",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "0f5c6460e8214d759b70db6f4e23172e": {
+      "id": "0f5c6460e8214d759b70db6f4e23172e",
+      "name": "Trunk Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

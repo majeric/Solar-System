@@ -1,0 +1,780 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-02T05:49:34.9428427Z",
+    "modifiedUtc": "2026-10-02T05:49:34.9428427Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "0acc6448b89b402f86876e9ef3eb4d06",
+        "name": "Rock",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "8226c0da42fb4d2cb747d6ca96128527",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "c5d7d6f8ac3445e3a7b25df40f32f500",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 19,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 274,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Rock\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.64\n      y: 0.62\n      z: 0.58\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the stone\u0027\n    bodyInterface: {fileID: 0}\n  - name: Moss\n    kind: 0\n    defaultValue:\n      port: Moss\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027How much of the top is mossed: 0 none, 1 everything facing up\u0027\n    bodyInterface: {fileID: 0}\n  - name: Moss Colour\n    kind: 4\n    defaultValue:\n      port: Moss Colour\n      kind: 4\n      x: 0.4\n      y: 0.54\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The moss\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 18\n  notes: \n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 100,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.64,
+                              0.62,
+                              0.58,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The main colour: the stone"
+                          },
+                          {
+                            "Name": "Moss",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 1,
+                            "Frame": "None",
+                            "Description": "How much of the top is mossed: 0 none, 1 everything facing up"
+                          },
+                          {
+                            "Name": "Moss Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.4,
+                              0.54,
+                              0.22,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The moss"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 3060,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Mesh/Ico Sphere",
+                    "x": 580,
+                    "y": 345,
+                    "values": {
+                      "Radius": 0.5,
+                      "Subdivisions": 1
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Geometry/Set Position",
+                    "x": 960,
+                    "y": 323,
+                    "label": "Rough"
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Input/Random Value",
+                    "x": 580,
+                    "y": 455,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Vector"
+                          }
+                        ]
+                      },
+                      "Max Vector": {
+                        "X": 0.09,
+                        "Y": 0.09,
+                        "Z": 0.09
+                      },
+                      "Min Vector": {
+                        "X": -0.09,
+                        "Y": -0.09,
+                        "Z": -0.09
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 488,
+                    "values": {
+                      "B": 142542,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Input/Random Value",
+                    "x": 960,
+                    "y": 477,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Vector"
+                          }
+                        ]
+                      },
+                      "Max Vector": {
+                        "X": 1.6,
+                        "Y": 0.85,
+                        "Z": 1.2
+                      },
+                      "Min Vector": {
+                        "X": 1.2,
+                        "Y": 0.65,
+                        "Z": 0.9
+                      }
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Utility/Math",
+                    "x": 580,
+                    "y": 699,
+                    "values": {
+                      "B": 150461,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Geometry/Transform",
+                    "x": 1340,
+                    "y": 323,
+                    "label": "Proportions by seed",
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.3,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Mesh/Set Color",
+                    "x": 1720,
+                    "y": 0
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Utility/Math",
+                    "x": 1340,
+                    "y": 145,
+                    "values": {
+                      "A": 1,
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Utility/Compare",
+                    "x": 1720,
+                    "y": 156,
+                    "values": {
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Input/Normal",
+                    "x": 960,
+                    "y": 721
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Utility/Separate XYZ",
+                    "x": 1340,
+                    "y": 477
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Mesh/Set Color",
+                    "x": 2100,
+                    "y": 0,
+                    "label": "Moss on top"
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Mesh/Set Material",
+                    "x": 2480,
+                    "y": 12,
+                    "values": {
+                      "Material Index": 1
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Group/Node Group",
+                    "x": 2770,
+                    "y": 11,
+                    "label": "Unit height",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: 281738996d86fbd449c8351faf07eafe, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Unit Height",
+                        "Name": "Unit Height",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Shape",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The plant to scale"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Offset"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Moss"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Y"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Normal"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Vector"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Selection"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Moss Colour"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Shape"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Unit Height": {
+                  "name": "Unit Height",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 9,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 45,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Shape",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The plant to scale"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 45
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Geometry/Bounding Box",
+                        "x": 290,
+                        "y": 23
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Utility/Math",
+                        "x": 960,
+                        "y": 0,
+                        "label": "1 / top",
+                        "values": {
+                          "A": 1,
+                          "Operation": "Divide"
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Separate XYZ",
+                        "x": 580,
+                        "y": 23
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1250,
+                        "y": 23
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 1540,
+                        "y": 12,
+                        "label": "Top at 1"
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Shape"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Y"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Max"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Vector"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Z"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Shape"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Scale"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "0acc6448b89b402f86876e9ef3eb4d06",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "8226c0da42fb4d2cb747d6ca96128527": {
+      "id": "8226c0da42fb4d2cb747d6ca96128527",
+      "name": "Rock Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

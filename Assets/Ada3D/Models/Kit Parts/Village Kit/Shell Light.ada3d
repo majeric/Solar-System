@@ -1,0 +1,536 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-03T03:27:12.8308833Z",
+    "modifiedUtc": "2026-11-03T03:27:12.8308833Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "ca6b529f327849608be3c457bc4bd125",
+        "name": "Shell Light",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "7bd89df844244256a1419bf2e41c8dbe",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "dfc5de4405ae4001bb1084969e76152a",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 6,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 56,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Shell Light\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 5\n  notes: \n  formatVersion: 1\n"
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 670,
+                    "y": 56
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Shell Light",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: 24f930357c8da9b4dbee0c7bfc3b8c09, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Batter": 1.3,
+                      "Color": {
+                        "X": 0.89,
+                        "Y": 0.76,
+                        "Z": 0.56,
+                        "W": 1
+                      },
+                      "Graph": {
+                        "Group": "Cob Shell",
+                        "Name": "Cob Shell",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Footprint",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              3.2
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Batter",
+                            "Type": "Float",
+                            "Default": [
+                              1.3
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Color",
+                            "Type": "Color",
+                            "Default": [
+                              0.84,
+                              0.68,
+                              0.46,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ],
+                        "Outputs": []
+                      },
+                      "Height": 3.6
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Building/Footprint",
+                    "x": 0,
+                    "y": 122,
+                    "label": "Footprint",
+                    "values": {
+                      "Depth": 6,
+                      "Exponent": 2.6,
+                      "Resolution": 28,
+                      "Shape": "Superellipse",
+                      "Width": 8
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Footprint"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Cob Shell": {
+                  "name": "Cob Shell",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 10,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 62,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Footprint",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Height",
+                                "Type": "Float",
+                                "Default": [
+                                  3.2
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Batter",
+                                "Type": "Float",
+                                "Default": [
+                                  1.3
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              },
+                              {
+                                "Name": "Color",
+                                "Type": "Color",
+                                "Default": [
+                                  0.84,
+                                  0.68,
+                                  0.46,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": null
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Wall profile"
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Curve/Curve From Points",
+                        "x": 290,
+                        "y": 22,
+                        "values": {
+                          "Cyclic": false,
+                          "Points": [
+                            {
+                              "X": 0,
+                              "Y": 0,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.04,
+                              "Y": 0.17,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.3,
+                              "Y": 0.62,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.64,
+                              "Y": 0.89,
+                              "Z": 0
+                            },
+                            {
+                              "X": 1,
+                              "Y": 1,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0,
+                              "Y": 0,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 290,
+                        "y": 134,
+                        "values": {
+                          "Z": 1
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Building/Inset Sweep",
+                        "x": 960,
+                        "y": 23
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Mesh/Set Material",
+                        "x": 1630,
+                        "y": 12,
+                        "values": {
+                          "Material Index": 2
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 1250,
+                        "y": 0
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Batter"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Footprint"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Footprint"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Profile"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Color"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Color"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "ca6b529f327849608be3c457bc4bd125",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "7bd89df844244256a1419bf2e41c8dbe": {
+      "id": "7bd89df844244256a1419bf2e41c8dbe",
+      "name": "Shell Light Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

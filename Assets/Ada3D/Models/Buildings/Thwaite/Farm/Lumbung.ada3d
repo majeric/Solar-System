@@ -1,0 +1,1418 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-06T05:42:01.8195925Z",
+    "modifiedUtc": "2026-11-06T05:42:01.8195925Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "a467fe32c4f74b858feec460affc1b51",
+        "name": "Lumbung",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "0cfc2e4c8ff84073b0140eed2fb43d0c",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "cd2f163155f54883a1670929262a2e41",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 11,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 319.1,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Lumbung\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 7\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 10\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-7616614482732124020\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Walls\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 67}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Lumbung\n    position: {x: 290, y: 0}\n    label: Walls\n    settings:\n    - name: Part\n      value: Walls\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Warmth\n    toNode: 3\n    toPort: Warmth\n  - fromNode: 1\n    fromPort: Wetness\n    toNode: 3\n    toPort: Wetness\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 7\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-6649168952507844809\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Roof\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 67}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Lumbung\n    position: {x: 290, y: 0}\n    label: Roof\n    settings:\n    - name: Part\n      value: Roof\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Warmth\n    toNode: 3\n    toPort: Warmth\n  - fromNode: 1\n    fromPort: Wetness\n    toNode: 3\n    toPort: Wetness\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 7\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-3924313924453839736\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Details\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 67}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Lumbung\n    position: {x: 290, y: 0}\n    label: Details\n    settings:\n    - name: Part\n      value: Details\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Warmth\n    toNode: 3\n    toPort: Warmth\n  - fromNode: 1\n    fromPort: Wetness\n    toNode: 3\n    toPort: Wetness\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 7\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              7
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "The block across, along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "Storeys, where the form has them"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 99,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          },
+                          {
+                            "Name": "Warmth",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 1,
+                            "Frame": "None",
+                            "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                          },
+                          {
+                            "Name": "Wetness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 1,
+                            "Frame": "None",
+                            "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1630,
+                    "y": 78
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 580,
+                    "y": 0,
+                    "label": "Walls",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -7616614482732124020}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Walls",
+                        "Name": "Walls",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              7
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block across, along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Storeys, where the form has them"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          },
+                          {
+                            "Name": "Warmth",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                          },
+                          {
+                            "Name": "Wetness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 580,
+                    "y": 244,
+                    "label": "Roof",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -6649168952507844809}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Roof",
+                        "Name": "Roof",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              7
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block across, along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Storeys, where the form has them"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          },
+                          {
+                            "Name": "Warmth",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                          },
+                          {
+                            "Name": "Wetness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Group/Node Group",
+                    "x": 580,
+                    "y": 488,
+                    "label": "Details",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: -3924313924453839736}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Details",
+                        "Name": "Details",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              7
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block across, along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Storeys, where the form has them"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          },
+                          {
+                            "Name": "Warmth",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                          },
+                          {
+                            "Name": "Wetness",
+                            "Type": "Float",
+                            "Default": [
+                              0.5
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 960,
+                    "y": 34,
+                    "label": "The whole building"
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Building/Footprint",
+                    "x": 290,
+                    "y": 743,
+                    "label": "Its block",
+                    "values": {
+                      "Corner Radius": 0.3,
+                      "Resolution": 4,
+                      "Shape": "RoundedRect"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Building/Prism",
+                    "x": 580,
+                    "y": 732,
+                    "label": "Foundation",
+                    "values": {
+                      "Bottom": -3,
+                      "Bottom Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      },
+                      "Height": 2.98,
+                      "Top Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      },
+                      "Wall Color": {
+                        "X": 0.64,
+                        "Y": 0.62,
+                        "Z": 0.58,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Geometry/Box Collider",
+                    "x": 1250,
+                    "y": 45,
+                    "label": "Collider",
+                    "values": {
+                      "Name": "Lumbung"
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Storeys"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Storeys"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Warmth"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Warmth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Wetness"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Wetness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Storeys"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Storeys"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Warmth"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Warmth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Wetness"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Wetness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Storeys"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Storeys"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Warmth"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Warmth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Wetness"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Wetness"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Outline"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Walls": {
+                  "name": "Walls",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 12,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  7
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block across, along x (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  6
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys, where the form has them"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              },
+                              {
+                                "Name": "Warmth",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                              },
+                              {
+                                "Name": "Wetness",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 67
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Lumbung",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Walls",
+                        "values": {
+                          "Part": "Walls"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Warmth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Warmth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Wetness"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Wetness"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Roof": {
+                  "name": "Roof",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 12,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  7
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block across, along x (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  6
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys, where the form has them"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              },
+                              {
+                                "Name": "Warmth",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                              },
+                              {
+                                "Name": "Wetness",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 67
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Lumbung",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Roof",
+                        "values": {
+                          "Part": "Roof"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Warmth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Warmth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Wetness"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Wetness"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Details": {
+                  "name": "Details",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 12,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  7
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block across, along x (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  6
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys, where the form has them"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              },
+                              {
+                                "Name": "Warmth",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The place\u0027s warmth, 0 to 1: deeper eaves and shade when warm"
+                              },
+                              {
+                                "Name": "Wetness",
+                                "Type": "Float",
+                                "Default": [
+                                  0.5
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The place\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 67
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Lumbung",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Details",
+                        "values": {
+                          "Part": "Details"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Warmth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Warmth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Wetness"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Wetness"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "a467fe32c4f74b858feec460affc1b51",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "0cfc2e4c8ff84073b0140eed2fb43d0c": {
+      "id": "0cfc2e4c8ff84073b0140eed2fb43d0c",
+      "name": "Lumbung Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "b276dd3d33884bf1966e10875d033002",
+        "id": "0c8ae00febfc429db19f131deae79804",
         "name": "Raised Bed",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "511deacede394f3d8ed932e3b6a78b5e",
+        "meshId": "06132a7bdca84b11a9272ac3390a3a91",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "847959ff59614256a79cae6eeed3ad3b",
+            "id": "ef2fe756b41e4d199f6bd2f52950e07a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1095,7 +1095,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b276dd3d33884bf1966e10875d033002",
+    "activeNodeId": "0c8ae00febfc429db19f131deae79804",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1113,8 +1113,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "511deacede394f3d8ed932e3b6a78b5e": {
-      "id": "511deacede394f3d8ed932e3b6a78b5e",
+    "06132a7bdca84b11a9272ac3390a3a91": {
+      "id": "06132a7bdca84b11a9272ac3390a3a91",
       "name": "Raised Bed Input",
       "topology": {
         "vertexIds": [],

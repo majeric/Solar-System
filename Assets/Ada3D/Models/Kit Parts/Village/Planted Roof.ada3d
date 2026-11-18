@@ -1,0 +1,1108 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-03T05:31:00.1467156Z",
+    "modifiedUtc": "2026-11-03T05:31:00.1467156Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "e00a7897947b4797aa09c7af5c38548f",
+        "name": "Planted Roof",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "28364de05b7c4c0897783531d1f07a88",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "aa26ee457eeb4eb2816e2823199258fc",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 39,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 865.2,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Planted Roof\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Footprint\n    kind: 6\n    defaultValue:\n      port: Footprint\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 3.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Batter\n    kind: 0\n    defaultValue:\n      port: Batter\n      kind: 0\n      x: 1.3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Color\n    kind: 4\n    defaultValue:\n      port: Color\n      kind: 4\n      x: 0.84\n      y: 0.68\n      z: 0.46\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 38\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Footprint",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              3.2
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Batter",
+                            "Type": "Float",
+                            "Default": [
+                              1.3
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          },
+                          {
+                            "Name": "Color",
+                            "Type": "Color",
+                            "Default": [
+                              0.84,
+                              0.68,
+                              0.46,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 4110,
+                    "y": 45
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Geometry/Transform",
+                    "x": 580,
+                    "y": 1083,
+                    "label": "Rim profile, at the wall\u0027s top"
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Curve/Curve From Points",
+                    "x": 290,
+                    "y": 1104,
+                    "values": {
+                      "Cyclic": false,
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.3,
+                          "Y": 0,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.3,
+                          "Y": -0.2,
+                          "Z": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 290,
+                    "y": 1216,
+                    "values": {
+                      "Z": 0
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Building/Inset Sweep",
+                    "x": 960,
+                    "y": 1105,
+                    "label": "Soil outline"
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 2300,
+                    "y": 916,
+                    "label": "Closed rim section"
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Curve/Curve From Points",
+                    "x": 1920,
+                    "y": 1547,
+                    "values": {
+                      "Cyclic": false,
+                      "Points": [
+                        {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.3,
+                          "Y": 0,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.3,
+                          "Y": -0.3,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Math",
+                    "x": 1540,
+                    "y": 904,
+                    "values": {
+                      "B": 0.0005,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1920,
+                    "y": 927,
+                    "values": {
+                      "Z": 0
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Building/Inset Sweep",
+                    "x": 2680,
+                    "y": 288,
+                    "label": "Rim"
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Curve/Fill Curve",
+                    "x": 1250,
+                    "y": 1116
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 1082,
+                    "values": {
+                      "Color": {
+                        "X": 0.42,
+                        "Y": 0.55,
+                        "Z": 0.25,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Geometry/Transform",
+                    "x": 2300,
+                    "y": 762,
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": -0.08,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Mesh/Extrude Faces",
+                    "x": 2680,
+                    "y": 0,
+                    "values": {
+                      "Offset Scale": 0.08
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Mesh/Flip Faces",
+                    "x": 2680,
+                    "y": 178
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 3060,
+                    "y": 23
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Mesh/Set Color",
+                    "x": 3440,
+                    "y": 11,
+                    "label": "Soil slab",
+                    "values": {
+                      "Color": {
+                        "X": 0.42,
+                        "Y": 0.55,
+                        "Z": 0.25,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n19",
+                    "kind": "Point/Distribute Points on Faces",
+                    "x": 1920,
+                    "y": 1303,
+                    "values": {
+                      "Density Max": 6,
+                      "Distance Min": 1.3,
+                      "Mode": "PoissonDisk"
+                    }
+                  },
+                  {
+                    "id": "n20",
+                    "kind": "Input/Random Value",
+                    "x": 2300,
+                    "y": 518,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Vector"
+                          }
+                        ]
+                      },
+                      "Max Vector": {
+                        "X": 1.1,
+                        "Y": 0.8,
+                        "Z": 1.1
+                      },
+                      "Min Vector": {
+                        "X": 0.7,
+                        "Y": 0.5,
+                        "Z": 0.7
+                      }
+                    }
+                  },
+                  {
+                    "id": "n21",
+                    "kind": "Input/Random Value",
+                    "x": 1920,
+                    "y": 1059,
+                    "values": {
+                      "$unity": {
+                        "defaults": [],
+                        "settings": [
+                          {
+                            "name": "Type",
+                            "value": "Bool"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n22",
+                    "kind": "Geometry/Separate Geometry",
+                    "x": 2300,
+                    "y": 1070,
+                    "values": {
+                      "Domain": "Point"
+                    }
+                  },
+                  {
+                    "id": "n23",
+                    "kind": "Point/Realize Instances",
+                    "x": 3440,
+                    "y": 299,
+                    "label": "Roof planting"
+                  },
+                  {
+                    "id": "n24",
+                    "kind": "Point/Instance on Points",
+                    "x": 2680,
+                    "y": 398
+                  },
+                  {
+                    "id": "n25",
+                    "kind": "Mesh/Ico Sphere",
+                    "x": 1540,
+                    "y": 1681,
+                    "values": {
+                      "Radius": 0.45,
+                      "Subdivisions": 1
+                    }
+                  },
+                  {
+                    "id": "n26",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1659,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.15,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n27",
+                    "kind": "Mesh/Set Color",
+                    "x": 2300,
+                    "y": 1292,
+                    "values": {
+                      "Color": {
+                        "X": 0.36,
+                        "Y": 0.52,
+                        "Z": 0.22,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n28",
+                    "kind": "Input/Vector",
+                    "x": 2300,
+                    "y": 1204
+                  },
+                  {
+                    "id": "n29",
+                    "kind": "Point/Instance on Points",
+                    "x": 2680,
+                    "y": 640
+                  },
+                  {
+                    "id": "n30",
+                    "kind": "Mesh/Ico Sphere",
+                    "x": 1540,
+                    "y": 1835,
+                    "values": {
+                      "Radius": 0.45,
+                      "Subdivisions": 1
+                    }
+                  },
+                  {
+                    "id": "n31",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1813,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Scale": {
+                        "X": 1,
+                        "Y": 1,
+                        "Z": 1
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0.15,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n32",
+                    "kind": "Mesh/Set Color",
+                    "x": 2300,
+                    "y": 1448,
+                    "values": {
+                      "Color": {
+                        "X": 0.48,
+                        "Y": 0.62,
+                        "Z": 0.26,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n33",
+                    "kind": "Input/Vector",
+                    "x": 2300,
+                    "y": 1604
+                  },
+                  {
+                    "id": "n34",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 3060,
+                    "y": 311
+                  },
+                  {
+                    "id": "n35",
+                    "kind": "Mesh/Set Material",
+                    "x": 3440,
+                    "y": 167,
+                    "values": {
+                      "Material Index": 2
+                    }
+                  },
+                  {
+                    "id": "n36",
+                    "kind": "Mesh/Set Color",
+                    "x": 3060,
+                    "y": 155
+                  },
+                  {
+                    "id": "n37",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 3820,
+                    "y": 12
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n37",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Batter"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Height"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Footprint"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Footprint"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Profile"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Height"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Batter"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Footprint"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Footprint"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Profile"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Inner"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Mesh"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "Mesh"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "Mesh"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n21",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Points"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n21",
+                      "port": "Bool"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "Selection"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n34",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n23",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n22",
+                      "port": "Selection"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n27",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n20",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n28",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Rotation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n25",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n26",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n22",
+                      "port": "Inverted"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n32",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n20",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n33",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Rotation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n30",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n31",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n31",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n32",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n24",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n34",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n29",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n34",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n36",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n35",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n36",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Color"
+                    },
+                    "to": {
+                      "node": "n36",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n35",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n37",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n37",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n23",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n37",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "e00a7897947b4797aa09c7af5c38548f",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "28364de05b7c4c0897783531d1f07a88": {
+      "id": "28364de05b7c4c0897783531d1f07a88",
+      "name": "Planted Roof Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

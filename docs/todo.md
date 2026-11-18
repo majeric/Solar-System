@@ -2408,7 +2408,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   features (Assets/Ada3D/Models/variants.json). The bake makes each listed variant and compares it with the original
   at the same values; the game looks a variant's bake up by its key (Ada3DBaked.SwapVariant; compiles, not seen in
   play). 24 of 238 placed graphs are converted by machine and baked identical; the rest wait on Ada3D's 72 node kinds.
-  Still Majeric's: the 15 graphs handed a curve by the game have no list of variants.
+  Still Majeric's: the 15 graphs handed a curve by the game have no list of variants. 2026-11-17, late: Ada3D's
+  session ported the 72 kinds (Heliopause's own run as their sources are); 238 of 238 placed graphs convert and run.
+  All 238 filed and baked with variants on the bench scene: 159 the same as their originals, 39 the same but for a
+  one-level colour rounding, 27 really different, 3 refuse to run, 10 make no mesh alone by design. The 32 to fix and
+  the rounding are with Ada3D's session (Temp/ada3d-bake/reference.json holds Heliopause's numbers). Not done: those
+  fixes, Ada3D's verify, and seeing it drawn in the game.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

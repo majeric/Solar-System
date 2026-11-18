@@ -1,0 +1,1314 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-03T01:41:46.3167005Z",
+    "modifiedUtc": "2026-11-03T01:41:46.3167005Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "aa031f2fc45c4cee93bf3798167434f8",
+        "name": "Engawa House",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "81cbe5ca6ec8424eb36ba131b07318f4",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "a5cf28aaeafb428fbb3701af6e0b631e",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 7,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 78.333336,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Engawa House\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              16
+                            ],
+                            "Text": "",
+                            "Min": 3,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "The block across, along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              13
+                            ],
+                            "Text": "",
+                            "Min": 3,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "The block from back to front, along z; the front is \u002Bz (m)"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 6,
+                            "Frame": "None",
+                            "Description": "Storeys"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 99,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 870,
+                    "y": 56
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Engawa House",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: 2261a48264dd0bb4a9dde62dbbc403fc, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Engawa House",
+                        "Name": "Engawa House",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              16
+                            ],
+                            "Text": "",
+                            "Min": 3,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "The block along the street (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              13
+                            ],
+                            "Text": "",
+                            "Min": 3,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "The block from back to front (m); the front is \u002Bz"
+                          },
+                          {
+                            "Name": "Storeys",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 6,
+                            "Frame": "None",
+                            "Description": "Storeys (the tallest, for a row)"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 99,
+                            "Frame": "None",
+                            "Description": "Grain within one building, never what it is"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "World/Town Plinth",
+                    "x": 290,
+                    "y": 200,
+                    "label": "Plinth",
+                    "values": {
+                      "Drop": 3
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 580,
+                    "y": 34,
+                    "label": "On its plinth"
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Storeys"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Storeys"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Seed"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Seed"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Engawa House": {
+                  "name": "Engawa House",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 9,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 223,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": 3,
+                                "Max": 60,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": 3,
+                                "Max": 40,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": 1,
+                                "Max": 6,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": 0,
+                                "Max": 99,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1250,
+                        "y": 56
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Walls",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: 2573517688159334333}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Walls",
+                            "Name": "Walls",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 200,
+                        "label": "Roof",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: -4529198019893237258}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Roof",
+                            "Name": "Roof",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 400,
+                        "label": "Details",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: 4826472578897063980}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Details",
+                            "Name": "Details",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 580,
+                        "y": 23,
+                        "label": "The whole building"
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Box Collider",
+                        "x": 870,
+                        "y": 23,
+                        "label": "Collider",
+                        "values": {
+                          "Name": "Engawa House"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Walls": {
+                  "name": "Walls",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 12,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 45
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Engawa House",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Walls",
+                        "values": {
+                          "Part": "Walls"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Roof": {
+                  "name": "Roof",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 12,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 45
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Engawa House",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Roof",
+                        "values": {
+                          "Part": "Roof"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Details": {
+                  "name": "Details",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 5,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 12,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  16
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block along the street (m)"
+                              },
+                              {
+                                "Name": "Depth",
+                                "Type": "Float",
+                                "Default": [
+                                  13
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The block from back to front (m); the front is \u002Bz"
+                              },
+                              {
+                                "Name": "Storeys",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Storeys (the tallest, for a row)"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Grain within one building, never what it is"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 580,
+                        "y": 45
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "World/Engawa House",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Details",
+                        "values": {
+                          "Part": "Details"
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Storeys"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Storeys"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "aa031f2fc45c4cee93bf3798167434f8",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "81cbe5ca6ec8424eb36ba131b07318f4": {
+      "id": "81cbe5ca6ec8424eb36ba131b07318f4",
+      "name": "Engawa House Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

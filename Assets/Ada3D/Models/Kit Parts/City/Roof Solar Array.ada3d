@@ -1,0 +1,1276 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-12T18:10:00.9406449Z",
+    "modifiedUtc": "2026-11-12T18:10:00.9406449Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "94e733fe0b5e4fe482447781b1db4a16",
+        "name": "Roof Solar Array",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "6850b406355e480e9db14ef9cdeaaebf",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "4bae42cf4843494b929b9ff7dcc48532",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 21,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 151.2,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Roof Solar Array\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 10\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: Along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2.5\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: Along z (m)\n    bodyInterface: {fileID: 0}\n  - name: Tilt\n    kind: 0\n    defaultValue:\n      port: Tilt\n      kind: 0\n      x: 25\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 45\n    hasRange: 1\n    live: 0\n    tooltip: The panels\u0027 tilt (degrees)\n    bodyInterface: {fileID: 0}\n  - name: Lift\n    kind: 0\n    defaultValue:\n      port: Lift\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 4\n    hasRange: 1\n    live: 0\n    tooltip: \u0027How far the panels stand over y = 0 (m): 0 on a roof\u0027\n    bodyInterface: {fileID: 0}\n  - name: Legs Below\n    kind: 0\n    defaultValue:\n      port: Legs Below\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 4\n    hasRange: 1\n    live: 0\n    tooltip: \u0027How far the legs reach below y = 0 (m): 0 on a roof\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 20\n  notes: \n  formatVersion: 1\n--- !u!114 \u00266166004028113557891\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Module\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 402.33334}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2770, y: 33}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cube\n    position: {x: 580, y: 332}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 1\n      y: 0.04\n      z: 1.6\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 960, y: 299}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.02\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 1340, y: 298}\n    label: Panel\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.13\n      y: 0.2\n      z: 0.4\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Mesh/Cube\n    position: {x: 580, y: 842}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 1.04\n      y: 0.03\n      z: 1.64\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 960, y: 809}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: -0.015\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 1340, y: 718}\n    label: Frame\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Geometry/Join Geometry\n    position: {x: 1720, y: 275}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 10\n    type: Utility/Math\n    position: {x: 1340, y: 120}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.25\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Combine XYZ\n    position: {x: 1720, y: 143}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Utility/Combine XYZ\n    position: {x: 1720, y: 11}\n    label: \n    settings: []\n    defaults:\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Geometry/Transform\n    position: {x: 2100, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 14\n    type: Utility/Math\n    position: {x: 580, y: 631}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults: []\n    debugView: 0\n  - id: 15\n    type: Utility/Math\n    position: {x: 960, y: 631}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 16\n    type: Utility/Math\n    position: {x: 290, y: 453}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Utility/Math\n    position: {x: 580, y: 453}\n    label: \n    settings:\n    - name: Operation\n      value: Subtract\n    defaults: []\n    debugView: 0\n  - id: 18\n    type: Utility/Math\n    position: {x: 960, y: 453}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 19\n    type: Mesh/Cube\n    position: {x: 1340, y: 874}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 3\n      x: 0.06\n      y: 1\n      z: 0.06\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 20\n    type: Utility/Combine XYZ\n    position: {x: 1340, y: 454}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: -0.62\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 21\n    type: Utility/Combine XYZ\n    position: {x: 1340, y: 586}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 22\n    type: Geometry/Transform\n    position: {x: 1720, y: 407}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 23\n    type: Mesh/Set Color\n    position: {x: 2100, y: 154}\n    label: Back leg\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.97\n      y: 0.97\n      z: 0.96\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 24\n    type: Geometry/Join Geometry\n    position: {x: 2480, y: 11}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry 1\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry 2\n  - fromNode: 1\n    fromPort: Lift\n    toNode: 10\n    toPort: A\n  - fromNode: 10\n    fromPort: Value\n    toNode: 11\n    toPort: Y\n  - fromNode: 1\n    fromPort: Tilt\n    toNode: 12\n    toPort: X\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 13\n    toPort: Geometry\n  - fromNode: 11\n    fromPort: Vector\n    toNode: 13\n    toPort: Translation\n  - fromNode: 12\n    fromPort: Vector\n    toNode: 13\n    toPort: Rotation\n  - fromNode: 1\n    fromPort: Lift\n    toNode: 14\n    toPort: A\n  - fromNode: 1\n    fromPort: Legs Below\n    toNode: 14\n    toPort: B\n  - fromNode: 14\n    fromPort: Value\n    toNode: 15\n    toPort: A\n  - fromNode: 1\n    fromPort: Lift\n    toNode: 16\n    toPort: A\n  - fromNode: 16\n    fromPort: Value\n    toNode: 17\n    toPort: A\n  - fromNode: 1\n    fromPort: Legs Below\n    toNode: 17\n    toPort: B\n  - fromNode: 17\n    fromPort: Value\n    toNode: 18\n    toPort: A\n  - fromNode: 18\n    fromPort: Value\n    toNode: 20\n    toPort: Y\n  - fromNode: 15\n    fromPort: Value\n    toNode: 21\n    toPort: Y\n  - fromNode: 19\n    fromPort: Mesh\n    toNode: 22\n    toPort: Geometry\n  - fromNode: 20\n    fromPort: Vector\n    toNode: 22\n    toPort: Translation\n  - fromNode: 21\n    fromPort: Vector\n    toNode: 22\n    toPort: Scale\n  - fromNode: 22\n    fromPort: Geometry\n    toNode: 23\n    toPort: Geometry\n  - fromNode: 13\n    fromPort: Geometry\n    toNode: 24\n    toPort: Geometry 1\n  - fromNode: 23\n    fromPort: Geometry\n    toNode: 24\n    toPort: Geometry 2\n  - fromNode: 24\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Lift\n    kind: 0\n    defaultValue:\n      port: Lift\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027How far the panels stand over y = 0 (m): 0 on a roof\u0027\n    bodyInterface: {fileID: 0}\n  - name: Tilt\n    kind: 0\n    defaultValue:\n      port: Tilt\n      kind: 0\n      x: 25\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The panels\u0027 tilt (degrees)\n    bodyInterface: {fileID: 0}\n  - name: Legs Below\n    kind: 0\n    defaultValue:\n      port: Legs Below\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027How far the legs reach below y = 0 (m): 0 on a roof\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 25\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 100,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          },
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              10
+                            ],
+                            "Text": "",
+                            "Min": 2,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "Along x (m)"
+                          },
+                          {
+                            "Name": "Depth",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": 2.5,
+                            "Max": 60,
+                            "Frame": "None",
+                            "Description": "Along z (m)"
+                          },
+                          {
+                            "Name": "Tilt",
+                            "Type": "Float",
+                            "Default": [
+                              25
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 45,
+                            "Frame": "None",
+                            "Description": "The panels\u0027 tilt (degrees)"
+                          },
+                          {
+                            "Name": "Lift",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 4,
+                            "Frame": "None",
+                            "Description": "How far the panels stand over y = 0 (m): 0 on a roof"
+                          },
+                          {
+                            "Name": "Legs Below",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 4,
+                            "Frame": "None",
+                            "Description": "How far the legs reach below y = 0 (m): 0 on a roof"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 3280,
+                    "y": 77
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 32,
+                    "values": {
+                      "B": 0.6,
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Utility/Math",
+                    "x": 580,
+                    "y": 32,
+                    "values": {
+                      "B": 1.05,
+                      "Operation": "Divide"
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Float to Integer",
+                    "x": 870,
+                    "y": 65,
+                    "values": {
+                      "Mode": "Floor"
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 210,
+                    "values": {
+                      "B": 0.6,
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Math",
+                    "x": 580,
+                    "y": 210,
+                    "values": {
+                      "B": 2.4,
+                      "Operation": "Divide"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Utility/Float to Integer",
+                    "x": 870,
+                    "y": 177,
+                    "values": {
+                      "Mode": "Floor"
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Mesh/Grid",
+                    "x": 1740,
+                    "y": 44,
+                    "label": "A module every 1.05 m, a row every 2.4 m"
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 32,
+                    "values": {
+                      "B": 1,
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Utility/Math",
+                    "x": 1450,
+                    "y": 32,
+                    "values": {
+                      "B": 1.05,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 210,
+                    "values": {
+                      "B": 1,
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Utility/Math",
+                    "x": 1450,
+                    "y": 210,
+                    "values": {
+                      "B": 2.4,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Mesh/Mesh to Points",
+                    "x": 2030,
+                    "y": 54
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Group/Node Group",
+                    "x": 2030,
+                    "y": 188,
+                    "label": "Module",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 6166004028113557891}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Module",
+                        "Name": "Module",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Lift",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How far the panels stand over y = 0 (m): 0 on a roof"
+                          },
+                          {
+                            "Name": "Tilt",
+                            "Type": "Float",
+                            "Default": [
+                              25
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The panels\u0027 tilt (degrees)"
+                          },
+                          {
+                            "Name": "Legs Below",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "How far the legs reach below y = 0 (m): 0 on a roof"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 2030,
+                    "y": 366
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Point/Instance on Points",
+                    "x": 2320,
+                    "y": 0
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Point/Realize Instances",
+                    "x": 2700,
+                    "y": 77
+                  },
+                  {
+                    "id": "n19",
+                    "kind": "Mesh/Set Material",
+                    "x": 2990,
+                    "y": 55,
+                    "values": {
+                      "Material Index": 0
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Float"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Float"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Size X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n13",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Size Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Integer"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Vertices X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Integer"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Vertices Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Integer"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Integer"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Mesh"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Lift"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Lift"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Tilt"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Tilt"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Legs Below"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Legs Below"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Points"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Points"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Instance"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "Rotation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Instances"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Module": {
+                  "name": "Module",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 26,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 402.33334,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Lift",
+                                "Type": "Float",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How far the panels stand over y = 0 (m): 0 on a roof"
+                              },
+                              {
+                                "Name": "Tilt",
+                                "Type": "Float",
+                                "Default": [
+                                  25
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The panels\u0027 tilt (degrees)"
+                              },
+                              {
+                                "Name": "Legs Below",
+                                "Type": "Float",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "How far the legs reach below y = 0 (m): 0 on a roof"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2770,
+                        "y": 33
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Mesh/Cube",
+                        "x": 580,
+                        "y": 332,
+                        "values": {
+                          "Size": {
+                            "X": 1,
+                            "Y": 0.04,
+                            "Z": 1.6
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 960,
+                        "y": 299,
+                        "values": {
+                          "Rotation": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          },
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0.02,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 1340,
+                        "y": 298,
+                        "label": "Panel",
+                        "values": {
+                          "Color": {
+                            "X": 0.13,
+                            "Y": 0.2,
+                            "Z": 0.4,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Cube",
+                        "x": 580,
+                        "y": 842,
+                        "values": {
+                          "Size": {
+                            "X": 1.04,
+                            "Y": 0.03,
+                            "Z": 1.64
+                          }
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 960,
+                        "y": 809,
+                        "values": {
+                          "Rotation": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          },
+                          "Translation": {
+                            "X": 0,
+                            "Y": -0.015,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 1340,
+                        "y": 718,
+                        "label": "Frame",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1720,
+                        "y": 275
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Utility/Math",
+                        "x": 1340,
+                        "y": 120,
+                        "values": {
+                          "B": 0.25,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1720,
+                        "y": 143,
+                        "values": {
+                          "X": 0,
+                          "Z": 0
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1720,
+                        "y": 11,
+                        "values": {
+                          "Y": 0,
+                          "Z": 0
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Geometry/Transform",
+                        "x": 2100,
+                        "y": 0
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 631,
+                        "values": {
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Utility/Math",
+                        "x": 960,
+                        "y": 631,
+                        "values": {
+                          "B": 0.5,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 453,
+                        "values": {
+                          "B": 0.5,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 453,
+                        "values": {
+                          "Operation": "Subtract"
+                        }
+                      },
+                      {
+                        "id": "n18",
+                        "kind": "Utility/Math",
+                        "x": 960,
+                        "y": 453,
+                        "values": {
+                          "B": 0.5,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n19",
+                        "kind": "Mesh/Cube",
+                        "x": 1340,
+                        "y": 874,
+                        "values": {
+                          "Size": {
+                            "X": 0.06,
+                            "Y": 1,
+                            "Z": 0.06
+                          }
+                        }
+                      },
+                      {
+                        "id": "n20",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1340,
+                        "y": 454,
+                        "values": {
+                          "X": 0,
+                          "Z": -0.62
+                        }
+                      },
+                      {
+                        "id": "n21",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1340,
+                        "y": 586,
+                        "values": {
+                          "X": 1,
+                          "Z": 1
+                        }
+                      },
+                      {
+                        "id": "n22",
+                        "kind": "Geometry/Transform",
+                        "x": 1720,
+                        "y": 407
+                      },
+                      {
+                        "id": "n23",
+                        "kind": "Mesh/Set Color",
+                        "x": 2100,
+                        "y": 154,
+                        "label": "Back leg",
+                        "values": {
+                          "Color": {
+                            "X": 0.97,
+                            "Y": 0.97,
+                            "Z": 0.96,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n24",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 2480,
+                        "y": 11
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n24",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Lift"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Tilt"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Translation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Rotation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Lift"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Legs Below"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Lift"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Legs Below"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n18",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n20",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n21",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n19",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n20",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "Translation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n21",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n22",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n23",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n24",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n23",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n24",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "94e733fe0b5e4fe482447781b1db4a16",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "6850b406355e480e9db14ef9cdeaaebf": {
+      "id": "6850b406355e480e9db14ef9cdeaaebf",
+      "name": "Roof Solar Array Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -1,0 +1,512 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-26T16:24:57.0892361Z",
+    "modifiedUtc": "2026-10-26T16:24:57.0892361Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "e2a82abe5a7942e6a0b65b05c6fce64a",
+        "name": "Hedge Line",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "9e3e2168dcae4bb3a830599c634e9e06",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "8dc157c026c94ce5bae142d41aa6b588",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 14,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 129.6,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Hedge Line\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The line the hedge follows (a default curve when none)\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 1.25\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.5\n    max: 2.5\n    hasRange: 1\n    live: 0\n    tooltip: How high it is clipped (m)\n    bodyInterface: {fileID: 0}\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 0.9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.3\n    max: 2\n    hasRange: 1\n    live: 0\n    tooltip: How thick it is (m)\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.27\n      y: 0.48\n      z: 0.2\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the hedge\u0027\u0027s green\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Curve\n    kind: 6\n    defaultValue:\n      port: Curve\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The curve to follow (a default curve when none)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 13\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The line the hedge follows (a default curve when none)"
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              1.25
+                            ],
+                            "Text": "",
+                            "Min": 0.5,
+                            "Max": 2.5,
+                            "Frame": "None",
+                            "Description": "How high it is clipped (m)"
+                          },
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              0.9
+                            ],
+                            "Text": "",
+                            "Min": 0.3,
+                            "Max": 2,
+                            "Frame": "None",
+                            "Description": "How thick it is (m)"
+                          },
+                          {
+                            "Name": "Colour",
+                            "Type": "Color",
+                            "Default": [
+                              0.27,
+                              0.48,
+                              0.2,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The main colour: the hedge\u0027s green"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 100,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          },
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The curve to follow (a default curve when none)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 2300,
+                    "y": 34
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Quadratic Bezier",
+                    "x": 580,
+                    "y": 1,
+                    "label": "Default curve",
+                    "values": {
+                      "End": {
+                        "X": 9,
+                        "Y": 0,
+                        "Z": 0
+                      },
+                      "Middle": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 2.4
+                      },
+                      "Resolution": 16,
+                      "Start": {
+                        "X": -9,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Input/Domain Size",
+                    "x": 290,
+                    "y": 156
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Utility/Compare",
+                    "x": 580,
+                    "y": 155,
+                    "values": {
+                      "B": 0,
+                      "Operation": "GreaterThan"
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Switch",
+                    "x": 960,
+                    "y": 0,
+                    "label": "The curve, or a default one",
+                    "values": {
+                      "Type": "Geometry"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Transform",
+                    "x": 960,
+                    "y": 156,
+                    "label": "A clipped section"
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Curve/Curve From Points",
+                    "x": 580,
+                    "y": 443,
+                    "values": {
+                      "Cyclic": true,
+                      "Points": [
+                        {
+                          "X": -0.5,
+                          "Y": -0.12,
+                          "Z": 0
+                        },
+                        {
+                          "X": -0.5,
+                          "Y": 0.82,
+                          "Z": 0
+                        },
+                        {
+                          "X": -0.33,
+                          "Y": 0.98,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.33,
+                          "Y": 0.98,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.5,
+                          "Y": 0.82,
+                          "Z": 0
+                        },
+                        {
+                          "X": 0.5,
+                          "Y": -0.12,
+                          "Z": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 580,
+                    "y": 311,
+                    "values": {
+                      "Z": 1
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Curve/Curve to Mesh",
+                    "x": 1340,
+                    "y": 12,
+                    "values": {
+                      "Fill Caps": true
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Mesh/Set Color",
+                    "x": 1630,
+                    "y": 0
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Mesh/Set Material",
+                    "x": 2010,
+                    "y": 12,
+                    "values": {
+                      "Material Index": 1
+                    }
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Spline Count"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Switch"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "True"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "False"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Scale"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Height"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Output"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "Profile Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colour"
+                    },
+                    "to": {
+                      "node": "n11",
+                      "port": "Color"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "e2a82abe5a7942e6a0b65b05c6fce64a",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "9e3e2168dcae4bb3a830599c634e9e06": {
+      "id": "9e3e2168dcae4bb3a830599c634e9e06",
+      "name": "Hedge Line Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

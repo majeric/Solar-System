@@ -123,6 +123,7 @@ public static class Ada3DBake
 		Directory.CreateDirectory(JobFolder);
 		waiting = new Queue<string>();
 		variantList = null;
+		References.Clear();
 		string folder = string.IsNullOrEmpty(under) ? ModelsFolder : $"{ModelsFolder}/{under}";
 		if (Directory.Exists(folder))
 		{
@@ -147,6 +148,7 @@ public static class Ada3DBake
 			EditorApplication.update -= Step;
 			bool finished = waiting != null && waiting.Count == 0;
 			File.WriteAllText($"{JobFolder}/report.txt", jobReport?.ToString() ?? "");
+			File.WriteAllText($"{JobFolder}/reference.json", References.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
 			File.WriteAllText($"{JobFolder}/progress.txt", finished ? $"done {jobTotal}" : $"stopped for play at {jobTotal - (waiting?.Count ?? 0)}/{jobTotal}");
 			return;
 		}
@@ -501,6 +503,12 @@ public static class Ada3DBake
 	/// The baked mesh's size and triangles beside the original graph's nearest level, built with its own values
 	private static JsonNode variantList;
 
+	/// What each original graph measured when a bake was last compared with it, in Unity's frame: its triangles, bounds and
+	/// the area of each colour (#rrggbbaa, m2), with the values it was built with, and what the bake measured beside it.
+	/// A bake job writes them to Temp/ada3d-bake/reference.json, so Ada3D's own checks can hold a graph's result against
+	/// Heliopause's without the Unity editor
+	private static readonly JsonArray References = new JsonArray();
+
 	/// The variants listed for a graph (its path under Assets/GeometryNodes without ".asset"): each one's file name, its
 	/// values, and whether it is also given geometry, which a bake cannot take
 	private static List<(string File, List<(string, object)> Values, bool Geometry)> VariantsOf(string graph)
@@ -628,6 +636,40 @@ public static class Ada3DBake
 			}
 		}
 
+		// What the original measures, kept for Ada3D's own checks to hold its results against without Unity (References)
+		JsonObject areas = new JsonObject();
+		foreach (KeyValuePair<Color32, float> area in was.OrderBy(a => a.Key.r << 16 | a.Key.g << 8 | a.Key.b))
+		{
+			areas[$"#{area.Key.r:x2}{area.Key.g:x2}{area.Key.b:x2}{area.Key.a:x2}"] = Mathf.Round(area.Value * 1000f) / 1000f;
+		}
+
+		JsonObject values = new JsonObject();
+		foreach ((string name, object value) in inputs ?? new List<(string, object)>())
+		{
+			values[name] = value switch
+			{
+				int i => i,
+				bool b => b,
+				Color c => new JsonArray(c.r, c.g, c.b, c.a),
+				_ => JsonNode.Parse(((float)value).ToString("0.0######", System.Globalization.CultureInfo.InvariantCulture))
+			};
+		}
+
+		References.Add(new JsonObject
+		{
+			["graph"] = originalPath,
+			["inputs"] = values,
+			["triangles"] = triangles,
+			["min"] = new JsonArray(bounds.min.x, bounds.min.y, bounds.min.z),
+			["max"] = new JsonArray(bounds.max.x, bounds.max.y, bounds.max.z),
+			["colourAreas"] = areas,
+			["baked"] = new JsonObject
+			{
+				["triangles"] = baked.Triangles,
+				["min"] = new JsonArray(baked.Bounds.min.x, baked.Bounds.min.y, baked.Bounds.min.z),
+				["max"] = new JsonArray(baked.Bounds.max.x, baked.Bounds.max.y, baked.Bounds.max.z)
+			}
+		});
 		string painted = colours.Count == 0 ? "painted the same" : "colours differ: " + string.Join(", ", colours);
 		Vector3 size = bounds.size;
 		float apart = Mathf.Max((bounds.min - baked.Bounds.min).magnitude, (bounds.max - baked.Bounds.max).magnitude);

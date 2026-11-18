@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-18T03:47:25.6798421Z",
-    "modifiedUtc": "2026-11-18T03:47:25.6798421Z"
+    "createdUtc": "2026-11-03T02:04:53.4000909Z",
+    "modifiedUtc": "2026-11-03T02:04:53.4000909Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "5238da866b6143da8ed872a013adf418",
+        "id": "16114b79fc724a47a33f9c3901d4fe4d",
         "name": "Wash Straight",
         "transform": {
           "position": {
@@ -30,832 +30,62 @@
             "z": 1
           }
         },
-        "meshId": "172ef81316fe4e17b53920fdd0256007",
+        "meshId": "e346848f80d44c809896ca737e07f785",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "612bbb145beb4e1d9667b38b5d960de9",
+            "id": "81c4f52db59a4c41bcb571b424bb0066",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 29,
+                "nextId": 5,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 34,
+                    "y": 0,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Wash Straight\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 28\n  notes: \n  formatVersion: 1\n--- !u!114 \u00261143416577380203863\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: A Metre Along\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 117}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1630, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Curve/Fill Curve\n    position: {x: 290, y: 117}\n    label: One end\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 4\n    type: Mesh/Extrude Faces\n    position: {x: 580, y: 0}\n    label: A metre along\n    settings: []\n    defaults:\n    - port: Offset Scale\n      kind: 0\n      x: 1.02\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Flip Faces\n    position: {x: 580, y: 178}\n    label: The other end\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Geometry/Transform\n    position: {x: 1250, y: 12}\n    label: Centred\n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0.51\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Join Geometry\n    position: {x: 960, y: 23}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Section\n    toNode: 3\n    toPort: Curve\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Mesh\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 5\n    toPort: Mesh\n  - fromNode: 4\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry 1\n  - fromNode: 5\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry 2\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Section\n    kind: 6\n    defaultValue:\n      port: Section\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 8\n  notes: \n  formatVersion: 1\n"
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Wash Straight\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n"
                     }
                   },
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 2970,
-                    "y": 34
+                    "x": 290,
+                    "y": 0
                   },
                   {
                     "id": "n3",
-                    "kind": "Curve/Curve From Points",
-                    "x": 1250,
-                    "y": 22,
-                    "label": "Section: up and out",
-                    "values": {
-                      "Cyclic": true,
-                      "Points": [
-                        {
-                          "X": 0,
-                          "Y": 0,
-                          "Z": 0
-                        },
-                        {
-                          "X": 0,
-                          "Y": 0,
-                          "Z": 0.18
-                        },
-                        {
-                          "X": 0,
-                          "Y": 0.1,
-                          "Z": 0.3
-                        },
-                        {
-                          "X": 0,
-                          "Y": 0.3,
-                          "Z": 0.3
-                        },
-                        {
-                          "X": 0,
-                          "Y": 0.4,
-                          "Z": 0.18
-                        },
-                        {
-                          "X": 0,
-                          "Y": 0.4,
-                          "Z": 0
-                        },
-                        {
-                          "X": 0,
-                          "Y": 1.3,
-                          "Z": 0
-                        },
-                        {
-                          "X": 0,
-                          "Y": 1.3,
-                          "Z": -0.2
-                        },
-                        {
-                          "X": 0,
-                          "Y": 3.1,
-                          "Z": -0.2
-                        },
-                        {
-                          "X": 0,
-                          "Y": 3.1,
-                          "Z": -0.25
-                        },
-                        {
-                          "X": 0,
-                          "Y": 0,
-                          "Z": -0.25
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "n4",
-                    "kind": "Group/Node Group",
-                    "x": 1540,
-                    "y": 11,
-                    "label": "Swept a metre",
-                    "values": {
-                      "$unity": {
-                        "defaults": [
-                          {
-                            "port": "Graph",
-                            "kind": 7,
-                            "x": 0,
-                            "y": 0,
-                            "z": 0,
-                            "w": 1,
-                            "s": "",
-                            "obj": "{fileID: 1143416577380203863}"
-                          }
-                        ],
-                        "settings": []
-                      },
-                      "Graph": {
-                        "Group": "A Metre Along",
-                        "Name": "A Metre Along",
-                        "Problem": null,
-                        "Inputs": [
-                          {
-                            "Name": "Section",
-                            "Type": "Geometry",
-                            "Default": [],
-                            "Text": "",
-                            "Min": null,
-                            "Max": null,
-                            "Frame": "None",
-                            "Description": null
-                          }
-                        ],
-                        "Outputs": []
-                      }
-                    }
-                  },
-                  {
-                    "id": "n5",
-                    "kind": "Utility/Separate XYZ",
-                    "x": 290,
-                    "y": 703,
-                    "label": "Where a face is"
-                  },
-                  {
-                    "id": "n6",
-                    "kind": "Input/Position",
+                    "kind": "World/Town Part",
                     "x": 0,
-                    "y": 725
-                  },
-                  {
-                    "id": "n7",
-                    "kind": "Utility/Separate XYZ",
-                    "x": 290,
-                    "y": 835,
-                    "label": "Which way it faces"
-                  },
-                  {
-                    "id": "n8",
-                    "kind": "Input/Normal",
-                    "x": 0,
-                    "y": 857
-                  },
-                  {
-                    "id": "n9",
-                    "kind": "Utility/Math",
-                    "x": 670,
-                    "y": 769,
-                    "label": "Out from the wall\u0027s line",
+                    "y": 66,
+                    "label": "Wash Straight",
                     "values": {
-                      "B": 0,
-                      "Operation": "Add"
-                    }
-                  },
-                  {
-                    "id": "n10",
-                    "kind": "Utility/Math",
-                    "x": 670,
-                    "y": 591,
-                    "values": {
-                      "B": 0,
-                      "Operation": "Add"
-                    }
-                  },
-                  {
-                    "id": "n11",
-                    "kind": "Utility/Math",
-                    "x": 1250,
-                    "y": 373.5,
-                    "values": {
-                      "B": 0,
-                      "Operation": "Add"
-                    }
-                  },
-                  {
-                    "id": "n12",
-                    "kind": "Utility/Math",
-                    "x": 670,
-                    "y": 981,
-                    "values": {
-                      "B": 0,
-                      "Operation": "Add"
-                    }
-                  },
-                  {
-                    "id": "n13",
-                    "kind": "Mesh/Set Color",
-                    "x": 1830,
-                    "y": 0,
-                    "values": {
-                      "Color": {
-                        "X": 0.96,
-                        "Y": 0.9,
-                        "Z": 0.79,
-                        "W": 1
-                      }
-                    }
-                  },
-                  {
-                    "id": "n14",
-                    "kind": "Utility/Compare",
-                    "x": 1540,
-                    "y": 457,
-                    "values": {
-                      "B": -0.5,
-                      "Operation": "LessThan"
-                    }
-                  },
-                  {
-                    "id": "n15",
-                    "kind": "Utility/Compare",
-                    "x": 960,
-                    "y": 602,
-                    "values": {
-                      "B": 3.09,
-                      "Operation": "GreaterThan"
-                    }
-                  },
-                  {
-                    "id": "n16",
-                    "kind": "Utility/Compare",
-                    "x": 960,
-                    "y": 914,
-                    "values": {
-                      "B": 0.5,
-                      "Operation": "GreaterThan"
-                    }
-                  },
-                  {
-                    "id": "n17",
-                    "kind": "Utility/Boolean Math",
-                    "x": 1250,
-                    "y": 613,
-                    "values": {
-                      "Operation": "And"
-                    }
-                  },
-                  {
-                    "id": "n18",
-                    "kind": "Utility/Compare",
-                    "x": 960,
-                    "y": 1070,
-                    "values": {
-                      "B": -0.5,
-                      "Operation": "LessThan"
-                    }
-                  },
-                  {
-                    "id": "n19",
-                    "kind": "Utility/Compare",
-                    "x": 960,
-                    "y": 758,
-                    "values": {
-                      "B": 0,
-                      "Operation": "LessThan"
-                    }
-                  },
-                  {
-                    "id": "n20",
-                    "kind": "Utility/Boolean Math",
-                    "x": 1250,
-                    "y": 747,
-                    "values": {
-                      "Operation": "And"
-                    }
-                  },
-                  {
-                    "id": "n21",
-                    "kind": "Utility/Boolean Math",
-                    "x": 1540,
-                    "y": 613,
-                    "values": {
-                      "Operation": "Or"
-                    }
-                  },
-                  {
-                    "id": "n22",
-                    "kind": "Utility/Boolean Math",
-                    "x": 1830,
-                    "y": 468,
-                    "values": {
-                      "Operation": "Or"
-                    }
-                  },
-                  {
-                    "id": "n23",
-                    "kind": "Mesh/Set Color",
-                    "x": 2210,
-                    "y": 0,
-                    "label": "White where it is closed",
-                    "values": {
-                      "Color": {
-                        "X": 0.97,
-                        "Y": 0.97,
-                        "Z": 0.96,
-                        "W": 1
-                      }
-                    }
-                  },
-                  {
-                    "id": "n24",
-                    "kind": "Utility/Compare",
-                    "x": 1830,
-                    "y": 156,
-                    "values": {
-                      "B": -0.1,
-                      "Operation": "LessThan"
-                    }
-                  },
-                  {
-                    "id": "n25",
-                    "kind": "Utility/Compare",
-                    "x": 1830,
-                    "y": 312,
-                    "values": {
-                      "B": 0.5,
-                      "Operation": "GreaterThan"
-                    }
-                  },
-                  {
-                    "id": "n26",
-                    "kind": "Utility/Boolean Math",
-                    "x": 2210,
-                    "y": 156,
-                    "values": {
-                      "Operation": "And"
-                    }
-                  },
-                  {
-                    "id": "n27",
-                    "kind": "Mesh/Set Color",
-                    "x": 2590,
-                    "y": 0,
-                    "label": "Glass above the sill",
-                    "values": {
-                      "Color": {
-                        "X": 0.2,
-                        "Y": 0.42,
-                        "Z": 0.68,
-                        "W": 0
-                      }
+                      "Part": "Wash Straight"
                     }
                   }
                 ],
                 "links": [
                   {
                     "from": {
-                      "node": "n27",
-                      "port": "Geometry"
+                      "node": "n3",
+                      "port": "Mesh"
                     },
                     "to": {
                       "node": "n2",
                       "port": "Geometry"
                     }
-                  },
-                  {
-                    "from": {
-                      "node": "n3",
-                      "port": "Curve"
-                    },
-                    "to": {
-                      "node": "n4",
-                      "port": "Section"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n6",
-                      "port": "Position"
-                    },
-                    "to": {
-                      "node": "n5",
-                      "port": "Vector"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n8",
-                      "port": "Normal"
-                    },
-                    "to": {
-                      "node": "n7",
-                      "port": "Vector"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n5",
-                      "port": "Z"
-                    },
-                    "to": {
-                      "node": "n9",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n5",
-                      "port": "Y"
-                    },
-                    "to": {
-                      "node": "n10",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n7",
-                      "port": "Z"
-                    },
-                    "to": {
-                      "node": "n11",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n7",
-                      "port": "Y"
-                    },
-                    "to": {
-                      "node": "n12",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n4",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n13",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n11",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n14",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n10",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n15",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n12",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n16",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n15",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n17",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n16",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n17",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n12",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n18",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n9",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n19",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n18",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n20",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n19",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n20",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n17",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n21",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n20",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n21",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n14",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n22",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n21",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n22",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n13",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n23",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n22",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n23",
-                      "port": "Selection"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n9",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n24",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n11",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n25",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n24",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n26",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n25",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n26",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n23",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n27",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n26",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n27",
-                      "port": "Selection"
-                    }
                   }
                 ]
               },
-              "groups": {
-                "A Metre Along": {
-                  "name": "A Metre Along",
-                  "graph": {
-                    "format": "rodinia.graph",
-                    "version": 1,
-                    "nextId": 9,
-                    "nodes": [
-                      {
-                        "id": "n1",
-                        "kind": "Group/Group Input",
-                        "x": 0,
-                        "y": 117,
-                        "values": {
-                          "Interface": {
-                            "Parameters": [
-                              {
-                                "Name": "Section",
-                                "Type": "Geometry",
-                                "Default": [],
-                                "Text": "",
-                                "Min": null,
-                                "Max": null,
-                                "Frame": "None",
-                                "Description": null
-                              }
-                            ]
-                          }
-                        }
-                      },
-                      {
-                        "id": "n2",
-                        "kind": "Group/Group Output",
-                        "x": 1630,
-                        "y": 45
-                      },
-                      {
-                        "id": "n3",
-                        "kind": "Curve/Fill Curve",
-                        "x": 290,
-                        "y": 117,
-                        "label": "One end"
-                      },
-                      {
-                        "id": "n4",
-                        "kind": "Mesh/Extrude Faces",
-                        "x": 580,
-                        "y": 0,
-                        "label": "A metre along",
-                        "values": {
-                          "Offset Scale": 1.02
-                        }
-                      },
-                      {
-                        "id": "n5",
-                        "kind": "Mesh/Flip Faces",
-                        "x": 580,
-                        "y": 178,
-                        "label": "The other end"
-                      },
-                      {
-                        "id": "n6",
-                        "kind": "Geometry/Transform",
-                        "x": 1250,
-                        "y": 12,
-                        "label": "Centred",
-                        "values": {
-                          "Translation": {
-                            "X": 0.51,
-                            "Y": 0,
-                            "Z": 0
-                          }
-                        }
-                      },
-                      {
-                        "id": "n7",
-                        "kind": "Geometry/Join Geometry",
-                        "x": 960,
-                        "y": 23
-                      }
-                    ],
-                    "links": [
-                      {
-                        "from": {
-                          "node": "n6",
-                          "port": "Geometry"
-                        },
-                        "to": {
-                          "node": "n2",
-                          "port": "Geometry"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n1",
-                          "port": "Section"
-                        },
-                        "to": {
-                          "node": "n3",
-                          "port": "Curve"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n3",
-                          "port": "Mesh"
-                        },
-                        "to": {
-                          "node": "n4",
-                          "port": "Mesh"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n3",
-                          "port": "Mesh"
-                        },
-                        "to": {
-                          "node": "n5",
-                          "port": "Mesh"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n7",
-                          "port": "Geometry"
-                        },
-                        "to": {
-                          "node": "n6",
-                          "port": "Geometry"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n4",
-                          "port": "Mesh"
-                        },
-                        "to": {
-                          "node": "n7",
-                          "port": "Geometry"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n5",
-                          "port": "Mesh"
-                        },
-                        "to": {
-                          "node": "n7",
-                          "port": "Geometry"
-                        }
-                      }
-                    ]
-                  }
-                }
-              },
+              "groups": null,
               "frame": 1
             }
           }
@@ -898,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "5238da866b6143da8ed872a013adf418",
+    "activeNodeId": "16114b79fc724a47a33f9c3901d4fe4d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -916,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "172ef81316fe4e17b53920fdd0256007": {
-      "id": "172ef81316fe4e17b53920fdd0256007",
+    "e346848f80d44c809896ca737e07f785": {
+      "id": "e346848f80d44c809896ca737e07f785",
       "name": "Wash Straight Input",
       "topology": {
         "vertexIds": [],
