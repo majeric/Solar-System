@@ -31,6 +31,14 @@ public class ModelReviewState
 	/// on the sample terrain, so the model is seen following the ground
 	public bool curve = true;
 	public float curveLength = 20, curveBend, curveWiggle;
+	/// Whether the model's ground parts (Ada3DGroundMarks: what it marks as rooted in or draped on the ground) are
+	/// fitted to the terrain, as the world is to fit them when it places the model
+	public bool fit = true;
+	/// For a model that takes a plot (a Region: a hero, a farm building): whether it is given one here, the plot's width
+	/// and depth (m), and whether the ground is levelled under it, as the world levels a pad under a hero
+	public bool plot;
+	public float plotWidth = 40, plotDepth = 24;
+	public bool pad;
 	/// The model's properties given a value other than its author's (ModelReviewBuild); the rest keep their own
 	public List<ModelReviewInput> inputs = new List<ModelReviewInput>();
 }
@@ -104,8 +112,62 @@ public static class ModelReviewTerrain
 	private const int Cells = 80;
 	private static readonly Color Grass = new Color(0.33f, 0.5f, 0.24f), Earth = new Color(0.45f, 0.38f, 0.27f);
 
-	/// The ground's height (m) at a place on the patch, the patch's middle at the origin
+	/// How far past the plot's corners a pad stays level (m), and how far its bank runs out to the land after that
+	private const float PadMargin = 1, PadBank = 8;
+
+	/// The ground's height (m) at a place on the patch, the patch's middle at the origin: the shape's own, or, with a
+	/// pad under the plot, level across the plot at the mean of nine heights round it (as Heroes.Pads levels a hero's)
+	/// and banked out to the shape's own
 	public static float Height(ModelReviewState state, float x, float z)
+	{
+		float land = Land(state, x, z);
+		if (!state.pad || !state.plot)
+		{
+			return land;
+		}
+
+		float flat = new Vector2(state.plotWidth, state.plotDepth).magnitude / 2 + PadMargin;
+		float level = Land(state, 0, 0);
+		for (int k = 0; k < 8; k++)
+		{
+			level += Land(state, Mathf.Cos(k * Mathf.PI / 4) * flat, Mathf.Sin(k * Mathf.PI / 4) * flat);
+		}
+
+		float out0 = Mathf.Sqrt(x * x + z * z) - flat;
+		return Mathf.Lerp(level / 9, land, Mathf.SmoothStep(0, 1, out0 / PadBank));
+	}
+
+	/// A model's vertices with its ground parts moved to the ground: a marked vertex takes the ground's height at its
+	/// anchor less the ground's height where the model stands (standsAt, the raise by hand not counted). The points
+	/// themselves when there is nothing to fit
+	public static Vector3[] Fit(ModelReviewState state, float standsAt, Vector3[] points, Vector4[] ground)
+	{
+		if (ground == null || !state.fit || !state.terrain)
+		{
+			return points;
+		}
+
+		Vector3[] fitted = (Vector3[])points.Clone();
+		for (int i = 0; i < fitted.Length && i < ground.Length; i++)
+		{
+			if (ground[i].z > 0)
+			{
+				fitted[i].y += Height(state, ground[i].x, ground[i].y) - standsAt;
+			}
+		}
+
+		return fitted;
+	}
+
+	/// The plot a plot-taking model is given: a rectangle round the origin facing +z, as Heroes.Inputs gives a hero
+	public static List<Vector3> Plot(ModelReviewState state)
+	{
+		float w = Mathf.Max(2, state.plotWidth) / 2, d = Mathf.Max(2, state.plotDepth) / 2;
+		return new List<Vector3> { new Vector3(-w, 0, -d), new Vector3(w, 0, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) };
+	}
+
+	/// The shape's own height, before any pad
+	private static float Land(ModelReviewState state, float x, float z)
 	{
 		if (!Enum.TryParse(state.shape, true, out Shape shape))
 		{

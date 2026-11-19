@@ -2541,7 +2541,13 @@ The node graph system, the landscape test scene and the decoration it will drive
   Model Review feeds the same ground and plot so it is checked there first. Not chosen: the whole model built per
   place (no batching, the Ada3D engine in the game, reverses bake-in-the-editor), a levelled pad under everything
   (terraces). Today: docs/props-ground-strategies.md (a kit's mesh is made once with no ground; a fixed 3 m base and
-  pads are the only strategies), GroundMeeting.cs, PropGround.cs. Not designed or started.
+  pads are the only strategies), GroundMeeting.cs, PropGround.cs. Not designed or started. 2026-11-19, first half
+  built: a model's graph marks its ground parts by label ('Rooted: name' stands on the ground as whole pieces,
+  'Draped: name' lies on it); the bake carries the marks in the mesh's third UV channel (Ada3DGroundMarks.cs,
+  Ada3DBake.Run); the Model Review fits them to its sample terrain, gives a plot-taking model its plot (a Region) and
+  can level a pad under it as the world does for heroes. Found on the way: buildings are drawn as GPU instances, one
+  mesh a kind, so the world's fitting is to be a few numbers per building read in the vertex shader, not a mesh per
+  building. No model carries a mark yet; the world's placing untouched
 
 ### Ship, crew and flight
 
@@ -2902,6 +2908,12 @@ The node graph system, the landscape test scene and the decoration it will drive
   rewrites all 265 documents (and their converted.json hashes) even where nothing changed. The model-fixes session
   restored the id-only changes by hand. A fix: keep a document's old ids when its content is otherwise the same, in
   ada3d-copy.py or the converter.
+- **Baked plot heroes are three quarters size** [bug] (Claude's suggestion, 2026-11-19): Found 2026-11-19 with the
+  Model Review: a bake gives a hero no plot (Region), so its graph's fit clamps to its least, 0.75. Civic Hall bakes
+  30.5 m wide; given a 44 x 26 m plot it is 40.3 m. Ada3DBaked.Meshes then fits the bake to the plot from its bounds,
+  to 0.75 at the least and 1 at the most, so in the game it can only be that size or smaller (read from the code, not
+  measured in play). The other plot heroes likely the same. A fix: bake each with its own plot from Heroes.Forms, as
+  the Model Review now gives one (ModelReviewBuild.GiveCurve).
 
 ### Ship, crew and flight
 

@@ -37,6 +37,9 @@ public static class Ada3DBake
 		public readonly List<string> SlotNames = new List<string>();
 		public string Problem;
 		public int Triangles, OpenEdges, DistinctColours;
+		/// Each vertex's ground mark (Ada3DGroundMarks: the anchor's x and z, and the mode), and how many carry one
+		public readonly List<Vector4> Ground = new List<Vector4>();
+		public int GroundVertices;
 		public Bounds Bounds;
 
 		public Mesh ToMesh(string name)
@@ -45,6 +48,11 @@ public static class Ada3DBake
 			mesh.SetVertices(Positions);
 			mesh.SetNormals(Normals);
 			mesh.SetColors(Colours);
+			if (GroundVertices > 0)
+			{
+				mesh.SetUVs(Ada3DGroundMarks.Channel, Ground);
+			}
+
 			mesh.subMeshCount = Submeshes.Count;
 			for (int s = 0; s < Submeshes.Count; s++)
 			{
@@ -253,6 +261,8 @@ public static class Ada3DBake
 		Baked baked = new Baked();
 		List<MeshPrimitive> runs;
 		GraphAsset asset;
+		// The ground mark of each face the graph's marked nodes made, by the face's id (Ada3DGroundMarks)
+		Dictionary<int, (int Mode, string Piece)> markOfFace = new Dictionary<int, (int, string)>();
 		try
 		{
 			asset = GraphAsset.Read(graphAsset);
@@ -295,6 +305,17 @@ public static class Ada3DBake
 			}
 
 			runs = Ada3D.Models.Document.MeshTopology.Triangulate(made);
+			Dictionary<string, int> marks = Ada3DGroundMarks.Marked(graphAsset);
+			for (int f = 0; marks.Count > 0 && f < made.FaceIds.Count; f++)
+			{
+				// (a face made inside a node group is its group's node at the top of the graph)
+				(string Object, string Path, string Node)? maker = FaceMaker.Lookup(made.FaceMakerOf(f));
+				string top = maker == null ? null : string.IsNullOrEmpty(maker.Value.Path) ? maker.Value.Node : maker.Value.Path.Split('/')[0];
+				if (top != null && marks.TryGetValue(top, out int mode))
+				{
+					markOfFace[made.FaceIds[f]] = (mode, top);
+				}
+			}
 		}
 		catch (System.Exception e)
 		{
@@ -324,6 +345,7 @@ public static class Ada3DBake
 		Dictionary<(int Run, int Face, int Vertex), int> corners = new Dictionary<(int, int, int), int>();
 		Dictionary<(int Run, int Face), Vector3> normalOf = new Dictionary<(int, int), Vector3>();
 		List<(int Run, int Face)> faceOf = new List<(int, int)>();
+		List<string> pieces = new List<string>();
 		HashSet<Color32> colours = new HashSet<Color32>();
 		for (int r = 0; r < runs.Count; r++)
 		{
@@ -350,6 +372,10 @@ public static class Ada3DBake
 						baked.Positions.Add(Point(run, corner[k]));
 						baked.Colours.Add(colour);
 						faceOf.Add((r, face));
+						markOfFace.TryGetValue(face, out (int Mode, string Piece) mark);
+						Vector3 here = Point(run, corner[k]);
+						baked.Ground.Add(new Vector4(here.x, here.z, mark.Mode, 0));
+						pieces.Add(mark.Mode == Ada3DGroundMarks.RootedMode ? mark.Piece : null);
 					}
 
 					baked.Submeshes[submesh].Add(index);
@@ -365,6 +391,7 @@ public static class Ada3DBake
 		}
 
 		baked.DistinctColours = colours.Count;
+		baked.GroundVertices = markOfFace.Count == 0 ? 0 : Ada3DGroundMarks.Anchor(baked.Positions, baked.Ground, pieces, baked.Submeshes);
 		baked.OpenEdges = OpenEdges(baked);
 		if (baked.Positions.Count > 0)
 		{
@@ -470,7 +497,8 @@ public static class Ada3DBake
 		}
 
 		return $"{baked.Triangles} triangles, {baked.Positions.Count} vertices, size {size.x:0.###} x {size.y:0.###} x {size.z:0.###} m, centre ({centre.x:0.###}, {centre.y:0.###}, {centre.z:0.###}), "
-			+ $"{baked.DistinctColours} colours, slots: {string.Join(", ", slots)}, open edges: {baked.OpenEdges}";
+			+ $"{baked.DistinctColours} colours, slots: {string.Join(", ", slots)}, open edges: {baked.OpenEdges}"
+			+ (baked.GroundVertices > 0 ? $", ground parts: {baked.GroundVertices} vertices marked" : "");
 	}
 
 	/// The Heliopause graph asset of the same name in the same place under Assets/GeometryNodes; failing that, the

@@ -40,6 +40,10 @@ public class ModelReview : EditorWindow
 	/// The model's and the ground's triangles as they stand, for finding the spot under a click
 	private readonly List<(Vector3[] Points, int[] Triangles)> _modelHit = new List<(Vector3[], int[])>();
 	private (Vector3[] Points, int[] Triangles) _groundHit;
+	/// Each mesh's vertices as built and their ground marks (null with none), which Place fits to the terrain
+	private readonly List<(Vector3[] Points, Vector4[] Ground)> _modelBase = new List<(Vector3[], Vector4[])>();
+	private int _groundVertices;
+	private bool _onPlot;
 	private Bounds _bounds;
 	private string _report = "", _problem;
 	/// The two checks' lines and whether each passed (ModelReviewChecks)
@@ -399,6 +403,8 @@ public class ModelReview : EditorWindow
 
 		_meshes.Clear();
 		_modelHit.Clear();
+		_modelBase.Clear();
+		_groundVertices = 0;
 		_manifold = _grounded = "";
 	}
 
@@ -451,6 +457,7 @@ public class ModelReview : EditorWindow
 		_inputs = result.Inputs;
 		_geometry = result.Geometry;
 		_followsCurve = result.FollowsCurve;
+		_onPlot = result.OnPlot;
 		List<(string Name, Ada3DBake.Baked Baked)> built = result.Built;
 		if (built.Count == 0)
 		{
@@ -467,6 +474,8 @@ public class ModelReview : EditorWindow
 			mesh.hideFlags = HideFlags.DontSave;
 			_meshes.Add(mesh);
 			_modelHit.Add((mesh.vertices, mesh.triangles));
+			_modelBase.Add((mesh.vertices, baked.GroundVertices > 0 ? baked.Ground.ToArray() : null));
+			_groundVertices += baked.GroundVertices;
 			GameObject part = new GameObject(name) { hideFlags = HideFlags.DontSave };
 			part.transform.SetParent(_model.transform, false);
 			part.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -510,6 +519,21 @@ public class ModelReview : EditorWindow
 
 		float height = ModelReviewTerrain.SitHeight(_state, _bounds, _followsCurve);
 		_model.transform.localPosition = new Vector3(0, height, 0);
+		// Its ground parts moved to the ground as it now is; the checks and a click then read the model as it is shown
+		for (int i = 0; i < _modelBase.Count && i < _meshes.Count; i++)
+		{
+			if (_modelBase[i].Ground == null)
+			{
+				continue;
+			}
+
+			Vector3[] fitted = ModelReviewTerrain.Fit(_state, height - _state.lift, _modelBase[i].Points, _modelBase[i].Ground);
+			_meshes[i].vertices = fitted;
+			_meshes[i].RecalculateNormals();
+			_meshes[i].RecalculateBounds();
+			_modelHit[i] = (fitted, _modelHit[i].Triangles);
+		}
+
 		if (_modelHit.Count > 0)
 		{
 			_grounded = ModelReviewChecks.Ground(_state, _bounds, _modelHit, _followsCurve, out _groundedOk);
@@ -717,10 +741,28 @@ public class ModelReview : EditorWindow
 	private void PropertiesGui()
 	{
 		EditorGUILayout.LabelField("Properties", EditorStyles.boldLabel);
-		if (_inputs.Count == 0 && _geometry.Count == 0 && !TakesCurve())
+		if (_inputs.Count == 0 && _geometry.Count == 0 && !TakesCurve() && !TakesPlot())
 		{
 			EditorGUILayout.HelpBox("This model has no properties to change.", MessageType.None);
 			return;
+		}
+
+		if (TakesPlot())
+		{
+			EditorGUI.BeginChangeCheck();
+			_state.plot = EditorGUILayout.Toggle(new GUIContent("Stands on a plot", "Give the model the plot the world would: a rectangle round it, facing +z; off, it is built with none"), _state.plot);
+			using (new EditorGUI.DisabledScope(!_state.plot))
+			{
+				_state.plotWidth = EditorGUILayout.Slider("Plot width (m)", _state.plotWidth, 6, 80);
+				_state.plotDepth = EditorGUILayout.Slider("Plot depth (m)", _state.plotDepth, 6, 80);
+				_state.pad = EditorGUILayout.Toggle(new GUIContent("Levelled pad under it", "Level the sample terrain under the plot, as the world levels a pad under a hero"), _state.pad);
+			}
+
+			if (EditorGUI.EndChangeCheck())
+			{
+				SaveState();
+				BuildAll();
+			}
 		}
 
 		if (TakesCurve())
@@ -816,6 +858,8 @@ public class ModelReview : EditorWindow
 	/// Whether the shown model has a curve input: given one (it follows it) or not (named among what it lacks)
 	private bool TakesCurve() => _followsCurve || _geometry.Contains("Curve");
 
+	private bool TakesPlot() => _onPlot || _geometry.Contains("Region");
+
 	private void ChecksGui()
 	{
 		EditorGUILayout.LabelField("Checks", EditorStyles.boldLabel);
@@ -823,6 +867,21 @@ public class ModelReview : EditorWindow
 		{
 			EditorGUILayout.HelpBox("No model built to check.", MessageType.None);
 			return;
+		}
+
+		if (_groundVertices > 0)
+		{
+			bool fit = EditorGUILayout.ToggleLeft($"Fit its ground parts to the terrain ({_groundVertices} vertices marked)", _state.fit);
+			if (fit != _state.fit)
+			{
+				_state.fit = fit;
+				SaveState();
+				Place();
+			}
+		}
+		else
+		{
+			EditorGUILayout.LabelField("This model marks no ground parts (Rooted: or Draped: labels in its graph).", EditorStyles.wordWrappedMiniLabel);
 		}
 
 		EditorGUILayout.HelpBox(_manifold, _manifoldOk ? MessageType.Info : MessageType.Error);

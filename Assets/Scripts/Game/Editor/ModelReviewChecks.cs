@@ -47,6 +47,11 @@ public static class ModelReviewChecks
 		}
 
 		string on = state.terrain ? $"{state.shape} {state.steepness:0.#} degrees, bumps {state.bumps:0.##} m, sits on {state.sit}" : "flat ground";
+		if (state.terrain && state.plot)
+		{
+			on += $", a plot {state.plotWidth:0.#} x {state.plotDepth:0.#} m{(state.pad ? " on a levelled pad" : "")}";
+		}
+
 		if (floor == float.MaxValue)
 		{
 			ok = false;
@@ -233,6 +238,17 @@ public static class ModelReviewChecks
 				}
 
 				points.Add((baked.Positions.ToArray(), triangles.ToArray()));
+			}
+
+			// Its ground parts fitted to the terrain, as the window shows them
+			float stands = ModelReviewTerrain.SitHeight(state, bounds, result.FollowsCurve) - state.lift;
+			for (int i = 0; i < points.Count; i++)
+			{
+				Ada3DBake.Baked baked = result.Built[i].Baked;
+				if (baked.GroundVertices > 0)
+				{
+					points[i] = (ModelReviewTerrain.Fit(state, stands, points[i].Points, baked.Ground.ToArray()), points[i].Triangles);
+				}
 			}
 
 			report.Append('\n').Append(Manifold(meshes, out _));

@@ -29,12 +29,12 @@ public static class ModelReviewBuild
 		/// The curves, regions and paths the game hands the model as it builds a place, which nothing here can give it
 		public readonly List<string> Geometry = new List<string>();
 		public string Report = "", Problems = "";
-		/// Whether the model was given the state's curve to follow
-		public bool FollowsCurve;
+		/// Whether the model was given the state's curve to follow, and its plot to stand on
+		public bool FollowsCurve, OnPlot;
 	}
 
-	/// The geometry input a curve can be given to
-	private const string CurveInput = "Curve";
+	/// The geometry inputs a curve and a plot can be given to
+	private const string CurveInput = "Curve", RegionInput = "Region";
 
 	/// Every object of the document that carries a graph, built with the state's values where it has a property of that
 	/// name, and following the state's curve where it takes one
@@ -77,8 +77,13 @@ public static class ModelReviewBuild
 			{
 				if (geometry == CurveInput && state.curve)
 				{
-					asset = GiveCurve(asset, CurveInput, ModelReviewTerrain.Curve(state));
+					asset = GiveCurve(asset, CurveInput, ModelReviewTerrain.Curve(state), false);
 					result.FollowsCurve = true;
+				}
+				else if (geometry == RegionInput && state.plot)
+				{
+					asset = GiveCurve(asset, RegionInput, ModelReviewTerrain.Plot(state), true);
+					result.OnPlot = true;
 				}
 				else if (!result.Geometry.Contains(geometry))
 				{
@@ -124,7 +129,7 @@ public static class ModelReviewBuild
 	/// given: the Ada3D runner takes no geometry from outside, so a Curve From Points node is added to the copy and
 	/// every link from the Group Input's port is moved to it (as Ada3DDocumentGraph cuts a copy into parts). The points
 	/// are in Unity's frame, as the graph's own numbers are
-	private static string GiveCurve(string assetJson, string input, List<Vector3> points)
+	private static string GiveCurve(string assetJson, string input, List<Vector3> points, bool closed)
 	{
 		JsonNode asset = JsonNode.Parse(assetJson);
 		if (asset?["settings"]?["graph"] is not JsonObject graph || graph["nodes"] is not JsonArray nodes || graph["links"] is not JsonArray links)
@@ -177,7 +182,7 @@ public static class ModelReviewBuild
 			["kind"] = "Curve/Curve From Points",
 			["x"] = -300,
 			["y"] = 0,
-			["values"] = new JsonObject { ["Cyclic"] = false, ["Points"] = list }
+			["values"] = new JsonObject { ["Cyclic"] = closed, ["Points"] = list }
 		});
 		graph["nextId"] = next + 1;
 		return asset.ToJsonString();

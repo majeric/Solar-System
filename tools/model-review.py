@@ -11,6 +11,15 @@
                                                          # curve=true|false curveLength=20 curveBend=0 (degrees it
                                                          # turns end to end) curveWiggle=0 (m side to side). The
                                                          # curve lies on the terrain; the model is built along it
+                                                         # and, for a model that takes a plot (a Region: a hero):
+                                                         # plot=true plotWidth=40 plotDepth=24, pad=true to level
+                                                         # the terrain under the plot as the world does for a hero.
+                                                         # fit=false leaves the model's ground parts unfitted
+
+Ground parts: a node of a model's graph labelled "Rooted: <name>" (stands on the ground as whole pieces: a bush, a
+planter, a post) or "Draped: <name>" (lies on the ground: paving) marks what it and the nodes feeding it make. The bake
+carries the marks (Ada3DGroundMarks.cs) and check fits them to the terrain, as the window does; check's first lines
+say how many vertices a model marks.
     python tools/model-review.py input Name=value ...    # give the model's properties values ("Seed=3" "Width=7.5"
                                                          # "Colliders=true" "Colour=#aabbccff" "Offset=0,1,0");
                                                          # Name= alone gives one back its own, --reset all of them.
@@ -48,7 +57,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = os.path.join(ROOT, "ModelReview")
 STATE = os.path.join(FOLDER, "state.json")
 COMMENTS = os.path.join(FOLDER, "comments.json")
-DEFAULTS = dict(curve=True, curveLength=20.0, curveBend=0.0, curveWiggle=0.0, inputs=[], model="", terrain=False, shape="Slope", steepness=12.0, turn=0.0, bumps=0.3, bumpSize=8.0, size=60.0, seed=1, sit="Origin", lift=0.0)
+DEFAULTS = dict(fit=True, plot=False, plotWidth=40.0, plotDepth=24.0, pad=False, curve=True, curveLength=20.0, curveBend=0.0, curveWiggle=0.0, inputs=[], model="", terrain=False, shape="Slope", steepness=12.0, turn=0.0, bumps=0.3, bumpSize=8.0, size=60.0, seed=1, sit="Origin", lift=0.0)
 
 
 def read(path, fallback):
