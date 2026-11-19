@@ -281,7 +281,11 @@ solarpunk, integrated foliage. Curved shapes", `docs/journal/buildings.html`), t
 and the Landscape scene's building graphs.
 
 - **White, curved, planted, blue glass, cyan only for transit; no pitched roofs** (2026-09-27). Live.
-- **Grounded.** "I've seen quite a bit of floating buildings" (2026-10-02, `gn-foundations-grounded`). Live.
+- **Grounded.** "I've seen quite a bit of floating buildings" (2026-10-02, `gn-foundations-grounded`). Live. And
+  (2026-11-18, Model Review): "the building doesn't sit flush on the ground with a foundation that makes the building look
+  like it's actually standing on the ground. Also doors and window aren't flush with the building". Live: a stone base
+  below the floor line, steps that reach falling ground, doors set into their walls (`ada3d-building-kits-plan.md`,
+  "Majeric's review").
 - **Whiter buildings** (2026-09-29, `1c`). Live.
 - **What a building is made of** is an open question (CLAUDE.md). Its "see the roof below" points at nothing.
 

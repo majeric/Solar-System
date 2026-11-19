@@ -387,6 +387,31 @@ building stands where its graph's did, the same size and colours; the pictures a
 seed chose (every baked pavilion is one size and one white, every hall one curve); the Lookout was not seen (no
 clock tower stood in the cells tried). To-do: `test-ada3d-heroes`.
 
+## Majeric's review, 2026-11-18: standing on the ground, doors flush
+
+Majeric's Model Review comments (2 to 34) named two themes: "the building doesn't sit flush on the ground with a foundation
+that makes the building look like it's actually standing on the ground", and "doors and window aren't flush with the
+building". **Where a fix goes** (Majeric, 2026-11-18, asked): no document had been edited in Ada3D (`converted.json`), and
+most buildings are one Heliopause node, so the fixes go in Heliopause's graphs and node code; then Ada3D's own
+`Ada3D.GeometryNodes/Heliopause/port.py` copies the changed sources, `Unity/Build-Package.ps1` rebuilds the package (both
+in Ada3D's repository, generated copies only) and `tools/ada3d-copy.py --game` converts and bakes.
+
+**How a building meets the ground, decided from how the game stands them:** the world levels a pad under each hero
+(`Heroes.Pads`) and a yard under each farmstead (`FarmPlanner.YardPads`), so a building's floor line is the ground's and
+its doors open onto level ground. A model carries, besides: a stone foundation reaching below its floor line by
+`GroundRule.Depth` (the farm and town forms had theirs, 3 m; the heroes' `Building/Foundation` built nothing when there
+was no ground to read, which a bake never has, and now builds its plinth to its Below depth); and steps that run on
+below the floor line (`FormKitB.StoopZ`, `StoopDepth` 1.1 m) in front of every ground-floor door, so on falling ground
+the steps meet it and on level ground they lie under it. Ramps and stairs the same (the Einhof's earth ramp a solid bank,
+the Stadel's flight and the hill and turf houses' steps on stone to that depth). Research: a building on a slope stands on
+a plinth that shows on the low side, with steps down to the grade; a game that places a fixed model at one point's height
+sinks its base past the fall (Majeric, 2026-11-12, `GroundMeeting`).
+
+**Doors flush:** `Building/Doors` stood each door Offset out from its outline with nothing behind the frame; its posts,
+lintel and canopy now reach back into the wall, measured to the outline behind each post, so curved walls (the Lookout's
+core, the Observatory's drum, Civic Hall's crescent) close too. Along Front keeps every door half a door and its frame
+in from its run's ends. The cottage pair's door stood in its plinth's face; it now stands proud of it.
+
 ## Node parity, 2026-11-17: what Ada3D lacks
 
 Majeric: "I built Ada3D geometry nodes after the Unity Geometry nodes with the intention of having node parity where

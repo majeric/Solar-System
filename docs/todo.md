@@ -2293,6 +2293,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the same place at the same size; anything missing at its foot (the baked model has no foundation); doors (the hall
     has three evenly, the graph's four). Not seen: the Lookout (no clock tower was in the cells tried), and a hero's
     seeded variety, which a single bake loses (every pavilion the same size and white). Awaiting Majeric's look
+  - **test-ada3d-review-fixes. Ada3D models: Model Review fixes (standing on the ground, doors flush)** [look]
+    (2026-11-18): Majeric's Model Review comments 2-34 answered (each answer under its pin). Fixed in Heliopause's
+    code and graphs, ported to Ada3D (port.py, Build-Package.ps1) and baked: Building/Foundation builds its plinth in
+    a bake (heroes stand on stone to GroundRule depth); Building/Doors frames reach back into the wall and keep off a
+    wall's ends; Civic Hall hall plinth, three doors over the terrace, front steps; Lookout door 0.8 m; Observatory
+    door flush and a telescope out of the slit; Cottage Pair door off the plinth's face; stone steps running 1.1 m
+    below the floor line before farm doors (FormKitB.StoopZ), the Einhof ramp a solid bank, the Stadel, hill and turf
+    house stairs on stone; Harbour Light plinth to depth; Bridge spandrels under the slab, slab closed, parapets on
+    it. To look: Tools > Ada3D > Model Review, each model flat and on Slope 12 with Raised by 0 (the earlier pictures
+    were raised 2 m): the steps on the low side, the doors close up. awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **Planet Workshop: inspect Humble Abode's bake** [look] [high priority] (Majeric,
   2026-11-11): Majeric, 2026-11-11: "I know I've said this in the past and I think you've ignored me. I want the
@@ -2860,6 +2870,19 @@ The node graph system, the landscape test scene and the decoration it will drive
   Station graph changed (no forecourt, the deck's rail in two arcs, taller handrail posts), so
   Assets/Ada3D/Models/Rail/Rail Station.ada3d and its bake no longer match it. The game builds the station from the
   graph, not the bake, so nothing shows; the parity count (tools/ada3d-parity.py) will. For Ada3D's session.
+- **Ada3D Bridge (whole) is not manifold** [bug] (2026-11-18): Found 2026-11-18 (model fixes): Bridges/Bridge checks
+  126 open edges and 2 inside-out shells (90 before the review fixes, on a shorter span). The way's surface and edge
+  strips are paper-thin quads, and the stone arches are drawn as faces seen from outside (no top, no end walls);
+  closing them needs offsets, since ManifoldCheck welds touching solids by position. Its comments (gap, z-fighting)
+  are fixed; the girder span is manifold.
+- **Ada3D Farm/Greenhouse has 12 non-manifold edges** [bug] (2026-11-18): Found 2026-11-18 (model fixes):
+  Buildings/Farm/Greenhouse (the part inside Field Greenhouse) checks 12 non-manifold edges, the same before and after
+  the review fixes. Not looked into.
+- **Ada3D converter churns every document's ids** [bug] (2026-11-18): Found 2026-11-18 (model fixes): Ada3D's
+  unity-convert gives every object, mesh and modifier a fresh random id each run, so tools/ada3d-copy.py --game
+  rewrites all 265 documents (and their converted.json hashes) even where nothing changed. The model-fixes session
+  restored the id-only changes by hand. A fix: keep a document's old ids when its content is otherwise the same, in
+  ada3d-copy.py or the converter.
 
 ### Ship, crew and flight
 
