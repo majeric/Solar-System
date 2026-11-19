@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "286e7db5a24847059e266ac0db364b0f",
+        "id": "aacac772f48a418d883fb380fcf494d5",
         "name": "Gorse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "59309c4fcf2e4ed9a7bac02772aacde2",
+        "meshId": "07bc8f0344044266b57ec2fd94f8087e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ef2b941804ea427baf53dbfeeb7f4e52",
+            "id": "6df2c49eaddd4d62bddcd61f72a147bf",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -4010,7 +4010,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "286e7db5a24847059e266ac0db364b0f",
+    "activeNodeId": "aacac772f48a418d883fb380fcf494d5",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -4028,8 +4028,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "59309c4fcf2e4ed9a7bac02772aacde2": {
-      "id": "59309c4fcf2e4ed9a7bac02772aacde2",
+    "07bc8f0344044266b57ec2fd94f8087e": {
+      "id": "07bc8f0344044266b57ec2fd94f8087e",
       "name": "Gorse Input",
       "topology": {
         "vertexIds": [],

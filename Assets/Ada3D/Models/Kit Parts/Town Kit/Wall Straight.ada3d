@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e9b34c99f3cc42a096b511465a8c5259",
+        "id": "edb0a386871e48f3bb65fefa5c13848a",
         "name": "Wall Straight",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "abeff5f70fc74d818b3d668a2919edbd",
+        "meshId": "d3c898a7d77c460cbc806c7a0e37c3d1",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1ab452e90ac44e909944763972f88ef6",
+            "id": "7271f811b0e34f329c291f423a8e30a0",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e9b34c99f3cc42a096b511465a8c5259",
+    "activeNodeId": "edb0a386871e48f3bb65fefa5c13848a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "abeff5f70fc74d818b3d668a2919edbd": {
-      "id": "abeff5f70fc74d818b3d668a2919edbd",
+    "d3c898a7d77c460cbc806c7a0e37c3d1": {
+      "id": "d3c898a7d77c460cbc806c7a0e37c3d1",
       "name": "Wall Straight Input",
       "topology": {
         "vertexIds": [],

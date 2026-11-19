@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "06b641dd65f740dcae2b060155a97c6c",
+        "id": "fac9a942d3714dd5a22f41a1c440559b",
         "name": "Deck Stair",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "3fa11b128efc417fbbd957edfd80c008",
+        "meshId": "f6a1345b6a0f4f5280fa1470ccbad72b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "f239b13bb0be4d82b3761a5d6dac36f0",
+            "id": "7a5839167cf247f5a3af67b469b119af",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "06b641dd65f740dcae2b060155a97c6c",
+    "activeNodeId": "fac9a942d3714dd5a22f41a1c440559b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "3fa11b128efc417fbbd957edfd80c008": {
-      "id": "3fa11b128efc417fbbd957edfd80c008",
+    "f6a1345b6a0f4f5280fa1470ccbad72b": {
+      "id": "f6a1345b6a0f4f5280fa1470ccbad72b",
       "name": "Deck Stair Input",
       "topology": {
         "vertexIds": [],

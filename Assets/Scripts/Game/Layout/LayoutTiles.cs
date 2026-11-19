@@ -229,7 +229,10 @@ namespace Layout
 					Debug.LogWarning($"Layout tiles: {graphs[k].name} failed: {string.Join("; ", result.Errors)}");
 					continue;
 				}
-				Fill(kits[k], graphs[k].name, GeometryOutput.From(result, realiseInstances: false), slots);
+				GeometryOutput output = GeometryOutput.From(result, realiseInstances: false);
+				// (drawn from its Ada3D bake where there is one: Ada3DBaked)
+				Ada3DBaked.Swap(output, $"World/Tiles/{graphs[k].name}");
+				Fill(kits[k], graphs[k].name, output, slots);
 			}
 		}
 

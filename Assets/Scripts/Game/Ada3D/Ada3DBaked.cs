@@ -115,8 +115,10 @@ public static class Ada3DBaked
 		}
 
 		string plot = plotWidth > 0 ? $" on a plot {plotWidth:0.#} x {plotDepth:0.#}" : "";
+		// (a variant with no bake of its own is drawn from its graph: the plain bake is the model at other values. A plot
+		// building's plain bake is fitted to the plot, so it serves any plot)
 		return Replace(output, Meshes(VariantPathFor(graphName, key), key, plotWidth, plotDepth), $"{key}{plot}")
-			|| Replace(output, Meshes(PathFor(graphName), graphName, plotWidth, plotDepth), $"{graphName}{plot} (no bake of {VariantFile(graphName, key)})");
+			|| (plotWidth > 0 && Replace(output, Meshes(PathFor(graphName), graphName, plotWidth, plotDepth), $"{graphName}{plot} (no bake of {VariantFile(graphName, key)})"));
 	}
 
 	/// <summary>
@@ -168,6 +170,10 @@ public static class Ada3DBaked
 		{
 			Clear(meshes);
 		}
+
+		// (a bake holds the graph's copies as part of its one mesh, so copies left unrealised, the tiles', go too; a
+		// prefab's copy has no mesh and stays)
+		output.Instances.RemoveAll(copy => copy.HasMesh);
 
 		foreach ((Mesh mesh, int slot) in baked)
 		{

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "60e0220829844243ad7b480f493d8a05",
+        "id": "ffb637fc78854552b9a054249c6bd372",
         "name": "Tuft",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b8d4537e2a5e4e08ac6502464bbb39c3",
+        "meshId": "c836e0c5f669411faaec0249832d4aa2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1ed1362f31fd4e0e99c6e5df3dbea7ec",
+            "id": "222c2c54d898480aacb55ac266153682",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -386,7 +386,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "60e0220829844243ad7b480f493d8a05",
+    "activeNodeId": "ffb637fc78854552b9a054249c6bd372",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -404,8 +404,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b8d4537e2a5e4e08ac6502464bbb39c3": {
-      "id": "b8d4537e2a5e4e08ac6502464bbb39c3",
+    "c836e0c5f669411faaec0249832d4aa2": {
+      "id": "c836e0c5f669411faaec0249832d4aa2",
       "name": "Tuft Input",
       "topology": {
         "vertexIds": [],

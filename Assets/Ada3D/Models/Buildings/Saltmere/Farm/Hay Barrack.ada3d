@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a1d480e6d60946df9f8f512ed4f8f0e3",
+        "id": "900ff8baf5e943c3a1e7dc4c1ee1b6a8",
         "name": "Hay Barrack",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "4761eba3fecb44f2875191d0b59c167c",
+        "meshId": "ff38c089a8b44e0ca0b76d62d59ee588",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "659f071499474796a151dc195c2ca114",
+            "id": "36d35964cc574f73b8af1863a2c6e4de",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a1d480e6d60946df9f8f512ed4f8f0e3",
+    "activeNodeId": "900ff8baf5e943c3a1e7dc4c1ee1b6a8",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "4761eba3fecb44f2875191d0b59c167c": {
-      "id": "4761eba3fecb44f2875191d0b59c167c",
+    "ff38c089a8b44e0ca0b76d62d59ee588": {
+      "id": "ff38c089a8b44e0ca0b76d62d59ee588",
       "name": "Hay Barrack Input",
       "topology": {
         "vertexIds": [],

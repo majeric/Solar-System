@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "df33ff93045d4360b547167b1c7d44d1",
+        "id": "37cf97477ac4409eb8f7affb109f0127",
         "name": "Shelter",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d703255fdcac4f7fabf4a9ff76a196de",
+        "meshId": "dc1b61218b7d484db5d2080c9e3063e8",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1c31800a80f44fc98a05785ba3d040c3",
+            "id": "aba7bf3e44374733bde6afc924597bb6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2631,7 +2631,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "df33ff93045d4360b547167b1c7d44d1",
+    "activeNodeId": "37cf97477ac4409eb8f7affb109f0127",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2649,8 +2649,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d703255fdcac4f7fabf4a9ff76a196de": {
-      "id": "d703255fdcac4f7fabf4a9ff76a196de",
+    "dc1b61218b7d484db5d2080c9e3063e8": {
+      "id": "dc1b61218b7d484db5d2080c9e3063e8",
       "name": "Shelter Input",
       "topology": {
         "vertexIds": [],

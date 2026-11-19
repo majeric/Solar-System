@@ -1,0 +1,3026 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-10-31T07:31:45.9206257Z",
+    "modifiedUtc": "2026-10-31T07:31:45.9206257Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "3b205236e21a4261965d1af94aadf611",
+        "name": "Tile Level Crossing World",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "93214757e06042319e2ed090b502eb24",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "9cb964dbd50e481faf69de9a74d37660",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 11,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 45,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Level Crossing World\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 10\n  notes: \n  formatVersion: 1\n"
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 1340,
+                    "y": 45
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Curve/Curve Line",
+                    "x": 380,
+                    "y": 23,
+                    "values": {
+                      "End": {
+                        "X": 0,
+                        "Y": -0.27,
+                        "Z": 4
+                      },
+                      "Start": {
+                        "X": 0,
+                        "Y": -0.27,
+                        "Z": -4
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 760,
+                    "y": 0,
+                    "label": "Panels",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: f480707ab3bdffa41994fa76c2dd3755, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Rail Level Crossing",
+                        "Name": "Rail Level Crossing",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The lane over the line, at the top of the ballast"
+                          },
+                          {
+                            "Name": "Segment Length",
+                            "Type": "Float",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": 0.25,
+                            "Max": 10,
+                            "Frame": "None",
+                            "Description": "The longest piece swept at a time (m)"
+                          },
+                          {
+                            "Name": "Width",
+                            "Type": "Float",
+                            "Default": [
+                              4
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 12,
+                            "Frame": "None",
+                            "Description": "The way it carries, verges and all (m)"
+                          }
+                        ],
+                        "Outputs": []
+                      },
+                      "Segment Length": 1,
+                      "Width": 6
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Curve/Curve Line",
+                    "x": 0,
+                    "y": 201,
+                    "values": {
+                      "End": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 20
+                      },
+                      "Start": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 4
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Curve/Curve Line",
+                    "x": 0,
+                    "y": 333,
+                    "values": {
+                      "End": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": -4
+                      },
+                      "Start": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": -20
+                      }
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 380,
+                    "y": 201
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Group/Node Group",
+                    "x": 760,
+                    "y": 178,
+                    "label": "Lane strips",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 11400000, guid: 3fe17e9021a80a744ab7f0acae408034, type: 2}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Tile Strip",
+                        "Name": "Tile Strip",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Curve",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The way, on the ground, socket to socket"
+                          },
+                          {
+                            "Name": "Segment Length",
+                            "Type": "Float",
+                            "Default": [
+                              4
+                            ],
+                            "Text": "",
+                            "Min": 0.5,
+                            "Max": 10,
+                            "Frame": "None",
+                            "Description": "The longest piece swept at a time (m)"
+                          },
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 3,
+                            "Frame": "None",
+                            "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                          }
+                        ],
+                        "Outputs": []
+                      },
+                      "Socket": 0
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1050,
+                    "y": 23
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Curve"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Rail Level Crossing": {
+                  "name": "Rail Level Crossing",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 7,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 134,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The lane over the line, at the top of the ballast"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": 0.25,
+                                "Max": 10,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": 1,
+                                "Max": 12,
+                                "Frame": "None",
+                                "Description": "The way it carries, verges and all (m)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 870,
+                        "y": 56
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Panels",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: -2636987491804418759}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Panels",
+                            "Name": "Panels",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The way it carries, verges and all (m)"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 200,
+                        "label": "Walkway",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: -7678478424356567644}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Walkway",
+                            "Name": "Walkway",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The way it carries, verges and all (m)"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 580,
+                        "y": 34
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Segment Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Segment Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Panels": {
+                  "name": "Panels",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 38,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 404.85715,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The way it carries, verges and all (m)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 3460,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Curve/Quadratic Bezier",
+                        "x": 1160,
+                        "y": 930,
+                        "label": "Default curve",
+                        "values": {
+                          "End": {
+                            "X": 30,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Middle": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 8
+                          },
+                          "Resolution": 16,
+                          "Start": {
+                            "X": -30,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Input/Domain Size",
+                        "x": 870,
+                        "y": 467
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Compare",
+                        "x": 1160,
+                        "y": 398,
+                        "values": {
+                          "B": 0,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Switch",
+                        "x": 1540,
+                        "y": 309,
+                        "label": "The curve, or a default one",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Curve/Resample Curve",
+                        "x": 1920,
+                        "y": 144,
+                        "label": "The line, in pieces",
+                        "values": {
+                          "Mode": "Length"
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Curve/Curve From Points",
+                        "x": 1160,
+                        "y": 22,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": -0.5,
+                              "Y": -0.3,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.5,
+                              "Y": -0.3,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.5,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.5,
+                              "Y": 0.02,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Utility/Math",
+                        "x": 870,
+                        "y": 111,
+                        "values": {
+                          "B": 0,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1160,
+                        "y": 134,
+                        "values": {
+                          "Y": 1,
+                          "Z": 1
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Geometry/Transform",
+                        "x": 1540,
+                        "y": 1,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Curve/Curve From Points",
+                        "x": 1160,
+                        "y": 554,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": -0.5,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.5,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.5,
+                              "Y": 0.31,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.5,
+                              "Y": 0.31,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Utility/Math",
+                        "x": 870,
+                        "y": 289,
+                        "values": {
+                          "B": -0.24,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1160,
+                        "y": 266,
+                        "values": {
+                          "Y": 1,
+                          "Z": 1
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Geometry/Transform",
+                        "x": 1540,
+                        "y": 155,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1920,
+                        "y": 12,
+                        "label": "Panel section"
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Curve/Curve to Mesh",
+                        "x": 2210,
+                        "y": 12,
+                        "values": {
+                          "Fill Caps": true
+                        }
+                      },
+                      {
+                        "id": "n18",
+                        "kind": "Mesh/Set Color",
+                        "x": 2500,
+                        "y": 0,
+                        "values": {
+                          "Color": {
+                            "X": 0.7,
+                            "Y": 0.68,
+                            "Z": 0.64,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n19",
+                        "kind": "Mesh/Set Material",
+                        "x": 2880,
+                        "y": 12,
+                        "label": "Panels",
+                        "values": {
+                          "Material Index": 6
+                        }
+                      },
+                      {
+                        "id": "n20",
+                        "kind": "Curve/Curve From Points",
+                        "x": 1160,
+                        "y": 1084,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": -0.005,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.12,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.12,
+                              "Y": 0.315,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.005,
+                              "Y": 0.315,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n21",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 643,
+                        "values": {
+                          "B": 0.5,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n22",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 643,
+                        "values": {
+                          "B": 0,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n23",
+                        "kind": "Utility/Math",
+                        "x": 870,
+                        "y": 643,
+                        "values": {
+                          "B": -1,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n24",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1160,
+                        "y": 666,
+                        "values": {
+                          "Y": 0,
+                          "Z": 0
+                        }
+                      },
+                      {
+                        "id": "n25",
+                        "kind": "Geometry/Transform",
+                        "x": 1540,
+                        "y": 465
+                      },
+                      {
+                        "id": "n26",
+                        "kind": "Curve/Curve From Points",
+                        "x": 1160,
+                        "y": 1196,
+                        "values": {
+                          "Cyclic": true,
+                          "Points": [
+                            {
+                              "X": -0.12,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.005,
+                              "Y": 0.02,
+                              "Z": 0
+                            },
+                            {
+                              "X": 0.005,
+                              "Y": 0.315,
+                              "Z": 0
+                            },
+                            {
+                              "X": -0.12,
+                              "Y": 0.315,
+                              "Z": 0
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "n27",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 821,
+                        "values": {
+                          "B": 0.5,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n28",
+                        "kind": "Utility/Math",
+                        "x": 580,
+                        "y": 821,
+                        "values": {
+                          "B": 0,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n29",
+                        "kind": "Utility/Math",
+                        "x": 870,
+                        "y": 821,
+                        "values": {
+                          "B": 1,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n30",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 1160,
+                        "y": 798,
+                        "values": {
+                          "Y": 0,
+                          "Z": 0
+                        }
+                      },
+                      {
+                        "id": "n31",
+                        "kind": "Geometry/Transform",
+                        "x": 1540,
+                        "y": 619
+                      },
+                      {
+                        "id": "n32",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1920,
+                        "y": 300
+                      },
+                      {
+                        "id": "n33",
+                        "kind": "Curve/Curve to Mesh",
+                        "x": 2210,
+                        "y": 168,
+                        "values": {
+                          "Fill Caps": true
+                        }
+                      },
+                      {
+                        "id": "n34",
+                        "kind": "Mesh/Set Color",
+                        "x": 2500,
+                        "y": 156,
+                        "values": {
+                          "Color": {
+                            "X": 0.3,
+                            "Y": 0.8,
+                            "Z": 0.9,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n35",
+                        "kind": "Mesh/Set Material",
+                        "x": 2880,
+                        "y": 144,
+                        "label": "Cyan edges",
+                        "values": {
+                          "Material Index": 5
+                        }
+                      },
+                      {
+                        "id": "n36",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 3170,
+                        "y": 12
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n36",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Spline Count"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "False"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Profile Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n19",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n21",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n21",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n22",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n23",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n23",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n24",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n20",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n25",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n24",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n25",
+                          "port": "Translation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n27",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n27",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n28",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n28",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n29",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n29",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n30",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n26",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n31",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n30",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n31",
+                          "port": "Translation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n25",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n32",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n31",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n32",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n33",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n32",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n33",
+                          "port": "Profile Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n33",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n34",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n34",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n35",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n19",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n36",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n35",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n36",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Walkway": {
+                  "name": "Walkway",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 19,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 175,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Width",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The way it carries, verges and all (m)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2680,
+                        "y": 77
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Curve/Quadratic Bezier",
+                        "x": 580,
+                        "y": 44,
+                        "label": "Default curve",
+                        "values": {
+                          "End": {
+                            "X": 30,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Middle": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 8
+                          },
+                          "Resolution": 16,
+                          "Start": {
+                            "X": -30,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Input/Domain Size",
+                        "x": 290,
+                        "y": 199
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Compare",
+                        "x": 580,
+                        "y": 198,
+                        "values": {
+                          "B": 0,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Switch",
+                        "x": 960,
+                        "y": 43,
+                        "label": "The curve, or a default one",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Curve/Resample Curve",
+                        "x": 1340,
+                        "y": 43,
+                        "label": "The line, in pieces",
+                        "values": {
+                          "Mode": "Length"
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Utility/Math",
+                        "x": 1340,
+                        "y": 199,
+                        "values": {
+                          "B": 0.25,
+                          "Operation": "Maximum"
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Curve/Curve to Points",
+                        "x": 1720,
+                        "y": 32,
+                        "values": {
+                          "Mode": "Length"
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Cube",
+                        "x": 580,
+                        "y": 520,
+                        "values": {
+                          "Size": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 365,
+                        "values": {
+                          "B": 0,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 580,
+                        "y": 388,
+                        "values": {
+                          "Y": 0.5,
+                          "Z": 1.2
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Geometry/Transform",
+                        "x": 960,
+                        "y": 377,
+                        "values": {
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0.06,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Geometry/Box Collider",
+                        "x": 1340,
+                        "y": 377,
+                        "values": {
+                          "Name": "Level Crossing"
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Geometry/Delete Geometry",
+                        "x": 1720,
+                        "y": 210,
+                        "label": "Collider only",
+                        "values": {
+                          "Domain": "Point",
+                          "Selection": true
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Point/Instance on Points",
+                        "x": 2010,
+                        "y": 0,
+                        "label": "Panel colliders"
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Point/Realize Instances",
+                        "x": 2390,
+                        "y": 77
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Spline Count"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "False"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Points"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Points"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Instance"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Rotation"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "Rotation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Instances"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Tile Strip": {
+                  "name": "Tile Strip",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 7,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 134,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The way, on the ground, socket to socket"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": 0.5,
+                                "Max": 10,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": 0,
+                                "Max": 3,
+                                "Frame": "None",
+                                "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 870,
+                        "y": 56
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 0,
+                        "label": "Way",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: 5337986562012993042}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Way",
+                            "Name": "Way",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Group/Node Group",
+                        "x": 290,
+                        "y": 200,
+                        "label": "Verges",
+                        "values": {
+                          "$unity": {
+                            "defaults": [
+                              {
+                                "port": "Graph",
+                                "kind": 7,
+                                "x": 0,
+                                "y": 0,
+                                "z": 0,
+                                "w": 1,
+                                "s": "",
+                                "obj": "{fileID: -3603148566412520536}"
+                              }
+                            ],
+                            "settings": []
+                          },
+                          "Graph": {
+                            "Group": "Verges",
+                            "Name": "Verges",
+                            "Problem": null,
+                            "Inputs": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                              }
+                            ],
+                            "Outputs": []
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 580,
+                        "y": 34
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Segment Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Segment Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Way": {
+                  "name": "Way",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 13,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 75.75,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2500,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Curve/Quadratic Bezier",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Default curve",
+                        "values": {
+                          "End": {
+                            "X": 30,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Middle": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 8
+                          },
+                          "Resolution": 16,
+                          "Start": {
+                            "X": -30,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Input/Domain Size",
+                        "x": 290,
+                        "y": 156
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Compare",
+                        "x": 580,
+                        "y": 155,
+                        "values": {
+                          "B": 0,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Switch",
+                        "x": 960,
+                        "y": 0,
+                        "label": "The curve, or a default one",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Curve/Resample Curve",
+                        "x": 1250,
+                        "y": 0,
+                        "label": "The line, in pieces",
+                        "values": {
+                          "Mode": "Length"
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Tile/Socket Section",
+                        "x": 1250,
+                        "y": 156,
+                        "label": "The socket\u0027s section"
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Curve/Curve to Mesh",
+                        "x": 1540,
+                        "y": 12,
+                        "values": {
+                          "Fill Caps": true
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Set Color",
+                        "x": 1830,
+                        "y": 0,
+                        "values": {
+                          "Color": {
+                            "X": 0.62,
+                            "Y": 0.55,
+                            "Z": 0.42,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Mesh/Set Material",
+                        "x": 2210,
+                        "y": 12,
+                        "label": "Way",
+                        "values": {
+                          "Material Index": 6
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Spline Count"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "False"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Way"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Profile Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Verges": {
+                  "name": "Verges",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 13,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 75.75,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Curve",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The curve to follow (a default curve when none)"
+                              },
+                              {
+                                "Name": "Segment Length",
+                                "Type": "Float",
+                                "Default": [
+                                  4
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The longest piece swept at a time (m)"
+                              },
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Which socket\u0027s section (0 lane, 1 town path, 2 railway, 3 river)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2500,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Curve/Quadratic Bezier",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Default curve",
+                        "values": {
+                          "End": {
+                            "X": 30,
+                            "Y": 0,
+                            "Z": 0
+                          },
+                          "Middle": {
+                            "X": 0,
+                            "Y": 0,
+                            "Z": 8
+                          },
+                          "Resolution": 16,
+                          "Start": {
+                            "X": -30,
+                            "Y": 0,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Input/Domain Size",
+                        "x": 290,
+                        "y": 156
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Utility/Compare",
+                        "x": 580,
+                        "y": 155,
+                        "values": {
+                          "B": 0,
+                          "Operation": "GreaterThan"
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Utility/Switch",
+                        "x": 960,
+                        "y": 0,
+                        "label": "The curve, or a default one",
+                        "values": {
+                          "Type": "Geometry"
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Curve/Resample Curve",
+                        "x": 1250,
+                        "y": 0,
+                        "label": "The line, in pieces",
+                        "values": {
+                          "Mode": "Length"
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Tile/Socket Section",
+                        "x": 1250,
+                        "y": 156,
+                        "label": "The socket\u0027s section"
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Curve/Curve to Mesh",
+                        "x": 1540,
+                        "y": 12,
+                        "values": {
+                          "Fill Caps": true
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Set Color",
+                        "x": 1830,
+                        "y": 0,
+                        "values": {
+                          "Color": {
+                            "X": 0.3,
+                            "Y": 0.5,
+                            "Z": 0.22,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Mesh/Set Material",
+                        "x": 2210,
+                        "y": 12,
+                        "label": "Planted verges",
+                        "values": {
+                          "Material Index": 1
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Spline Count"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Switch"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "True"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "False"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Segment Length"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Length"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Output"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Curve"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Verges"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Profile Curve"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "3b205236e21a4261965d1af94aadf611",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "93214757e06042319e2ed090b502eb24": {
+      "id": "93214757e06042319e2ed090b502eb24",
+      "name": "Tile Level Crossing World Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

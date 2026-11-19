@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "be7406541ec24e03bcb5d7bc4bbe4c88",
+        "id": "7ecf04a7d68d44a791af5cef100d959a",
         "name": "Stadel",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6fa58a772322413b94b45eab80227be4",
+        "meshId": "c1aa7e4bebe945fc946740ad42cbcc19",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c32e625a5cde4d56ac9eac7e61eb7dfd",
+            "id": "7aae666d88eb41b0932b3ea8be22a11c",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "be7406541ec24e03bcb5d7bc4bbe4c88",
+    "activeNodeId": "7ecf04a7d68d44a791af5cef100d959a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6fa58a772322413b94b45eab80227be4": {
-      "id": "6fa58a772322413b94b45eab80227be4",
+    "c1aa7e4bebe945fc946740ad42cbcc19": {
+      "id": "c1aa7e4bebe945fc946740ad42cbcc19",
       "name": "Stadel Input",
       "topology": {
         "vertexIds": [],

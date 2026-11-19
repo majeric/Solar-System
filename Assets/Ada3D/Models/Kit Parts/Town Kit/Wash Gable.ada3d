@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "dc77b9848bdd4dffaba80f7124f76b73",
+        "id": "2e70dfb011634f208fa526aa58b0edf7",
         "name": "Wash Gable",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "4ed03a607f3d435e8081ef61b42c0716",
+        "meshId": "60079af14f604ca2a140f9481b4e4c78",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ba18fbca2e714e529a4b86f0aa685aa4",
+            "id": "7910bd28881743f68ae7a4f0c2c96121",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "dc77b9848bdd4dffaba80f7124f76b73",
+    "activeNodeId": "2e70dfb011634f208fa526aa58b0edf7",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "4ed03a607f3d435e8081ef61b42c0716": {
-      "id": "4ed03a607f3d435e8081ef61b42c0716",
+    "60079af14f604ca2a140f9481b4e4c78": {
+      "id": "60079af14f604ca2a140f9481b4e4c78",
       "name": "Wash Gable Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "60765f2e4de04022a9f0f83f59e7ddda",
+        "id": "43c2b4a408f8421c8a31f118c29a974e",
         "name": "Solar Flower Stem",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "515516aaef444d2597cd3f0934a468c3",
+        "meshId": "881344303bb24051ad3295fde4b253e9",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "da1ce4a33f164b39a52346797d3d7ec2",
+            "id": "ec69c27d39fd4217bb82240a6aad4a8c",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -382,7 +382,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "60765f2e4de04022a9f0f83f59e7ddda",
+    "activeNodeId": "43c2b4a408f8421c8a31f118c29a974e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -400,8 +400,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "515516aaef444d2597cd3f0934a468c3": {
-      "id": "515516aaef444d2597cd3f0934a468c3",
+    "881344303bb24051ad3295fde4b253e9": {
+      "id": "881344303bb24051ad3295fde4b253e9",
       "name": "Solar Flower Stem Input",
       "topology": {
         "vertexIds": [],

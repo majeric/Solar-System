@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c5860f2cb51e48b8bb3d1bffb2b1fd7e",
+        "id": "406b43e0fcba46bc9b30318e93dc26bb",
         "name": "Beech",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "966c7a357ca44d3f95c97d17e8a8c94d",
+        "meshId": "dacbdd3de6e841a49d2e456f0c6cdcd2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "92795db4c58045499bce3bf026351c7b",
+            "id": "d87e18f9f5724e8db1eb733c1b2b328a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -5152,7 +5152,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c5860f2cb51e48b8bb3d1bffb2b1fd7e",
+    "activeNodeId": "406b43e0fcba46bc9b30318e93dc26bb",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -5170,8 +5170,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "966c7a357ca44d3f95c97d17e8a8c94d": {
-      "id": "966c7a357ca44d3f95c97d17e8a8c94d",
+    "dacbdd3de6e841a49d2e456f0c6cdcd2": {
+      "id": "dacbdd3de6e841a49d2e456f0c6cdcd2",
       "name": "Beech Input",
       "topology": {
         "vertexIds": [],

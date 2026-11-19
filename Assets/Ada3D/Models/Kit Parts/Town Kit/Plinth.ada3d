@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "84d4aeab83624ee7b469c8658febe3e4",
+        "id": "dddccaba8de3408e81763f12c7a0dd02",
         "name": "Plinth",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5bc97b0e21f94f948b0dd0d47c28df8c",
+        "meshId": "fd179020f2e84d25b1a3c8ef362a4f1d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6469d52a97db4f5c8f5185ac0e06b245",
+            "id": "4ff4b86c9f3d43eb98443476cf64f690",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "84d4aeab83624ee7b469c8658febe3e4",
+    "activeNodeId": "dddccaba8de3408e81763f12c7a0dd02",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5bc97b0e21f94f948b0dd0d47c28df8c": {
-      "id": "5bc97b0e21f94f948b0dd0d47c28df8c",
+    "fd179020f2e84d25b1a3c8ef362a4f1d": {
+      "id": "fd179020f2e84d25b1a3c8ef362a4f1d",
       "name": "Plinth Input",
       "topology": {
         "vertexIds": [],

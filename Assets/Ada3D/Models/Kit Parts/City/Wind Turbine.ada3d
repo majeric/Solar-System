@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "263eb4b104294058982a8dfc32bfc4ba",
+        "id": "c2b17c21cd634b35ba3c5cdf89b8b72a",
         "name": "Wind Turbine",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "85474b2224584e91b78344a8d411c097",
+        "meshId": "c47ad116cc5c4fcd962ac2a6efb56f29",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "5f1c1b0d61364ae4881c178c781952b9",
+            "id": "def72f0175534fbaa5d377d4a828d98d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1189,7 +1189,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "263eb4b104294058982a8dfc32bfc4ba",
+    "activeNodeId": "c2b17c21cd634b35ba3c5cdf89b8b72a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1207,8 +1207,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "85474b2224584e91b78344a8d411c097": {
-      "id": "85474b2224584e91b78344a8d411c097",
+    "c47ad116cc5c4fcd962ac2a6efb56f29": {
+      "id": "c47ad116cc5c4fcd962ac2a6efb56f29",
       "name": "Wind Turbine Input",
       "topology": {
         "vertexIds": [],

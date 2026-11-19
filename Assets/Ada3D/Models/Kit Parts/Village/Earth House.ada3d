@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "521873501e064d84bdad2a93c5131c97",
+        "id": "aa3c6c97292c4f0788ee8b74ffb2065d",
         "name": "Earth House",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "50e4c1e293f345b096a7ee7d78883f76",
+        "meshId": "7dc3253cc5284648a55440458a56abf9",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6507249a89574d87981c935ef530e60c",
+            "id": "b75aa41fca764e6c9bdb5abebd02567f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -18710,7 +18710,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "521873501e064d84bdad2a93c5131c97",
+    "activeNodeId": "aa3c6c97292c4f0788ee8b74ffb2065d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -18728,8 +18728,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "50e4c1e293f345b096a7ee7d78883f76": {
-      "id": "50e4c1e293f345b096a7ee7d78883f76",
+    "7dc3253cc5284648a55440458a56abf9": {
+      "id": "7dc3253cc5284648a55440458a56abf9",
       "name": "Earth House Input",
       "topology": {
         "vertexIds": [],

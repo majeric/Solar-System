@@ -1,0 +1,578 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-12T10:31:17.012328Z",
+    "modifiedUtc": "2026-11-12T10:31:17.012328Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "8eabee7f2e8a493ebecb73faff8a7232",
+        "name": "Rail Bank Face",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "85da48b51fe046e4942fcf57ac5bbb5f",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "a474393dd08d4a1e82d0f59051932c77",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 5,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 0,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Rail Bank Face\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Span\n    kind: 0\n    defaultValue:\n      port: Span\n      kind: 0\n      x: 4.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 20\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The stream\u0027\u0027s arch, square to it: its width and a 0.6 m ledge each side in the country, its width in a town (m)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Springing\n    kind: 0\n    defaultValue:\n      port: Springing\n      kind: 0\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0.3\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The stream arch\u0027\u0027s springing over the bed: the stream\u0027\u0027s ground, or the water and 0.3 for the Low Arch (m)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Inner\n    kind: 0\n    defaultValue:\n      port: Inner\n      kind: 0\n      x: 8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: \u0027From the line\u0027\u0027s middle to each headwall\u0027\u0027s inner face, square to the line: where the ground stops the bank (m)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Left End\n    kind: 0\n    defaultValue:\n      port: Left End\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The face\u0027s end on the left of the stream from its middle, square to it (m)\n    bodyInterface: {fileID: 0}\n  - name: Right End\n    kind: 0\n    defaultValue:\n      port: Right End\n      kind: 0\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The face\u0027s end on the right (m)\n    bodyInterface: {fileID: 0}\n  - name: Skew\n    kind: 0\n    defaultValue:\n      port: Skew\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: -45\n    max: 45\n    hasRange: 1\n    live: 0\n    tooltip: The stream\u0027s angle off square to the line (degrees, the kit\u0027s 0, 15, 30, 45)\n    bodyInterface: {fileID: 0}\n  - name: Least Coping\n    kind: 0\n    defaultValue:\n      port: Least Coping\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 12\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The ground\u0027\u0027s coping line over the bed (BankFace.CopingLine): the face\u0027\u0027s top is this or the tallest crown\u0027\u0027s (m)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Left Passage\n    kind: 0\n    defaultValue:\n      port: Left Passage\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: \u0027A Passage left of the stream: its middle from the stream\u0027\u0027s, square to it; 0 none (m)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Left Floor\n    kind: 0\n    defaultValue:\n      port: Left Floor\n      kind: 0\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: -1\n    max: 8\n    hasRange: 1\n    live: 0\n    tooltip: Its floor over the stream\u0027s bed (m)\n    bodyInterface: {fileID: 0}\n  - name: Left Headroom\n    kind: 0\n    defaultValue:\n      port: Left Headroom\n      kind: 0\n      x: 2.7\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1.8\n    max: 5\n    hasRange: 1\n    live: 0\n    tooltip: Its headroom at the crown (m)\n    bodyInterface: {fileID: 0}\n  - name: Right Passage\n    kind: 0\n    defaultValue:\n      port: Right Passage\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: A Passage right of the stream; 0 none (m)\n    bodyInterface: {fileID: 0}\n  - name: Right Floor\n    kind: 0\n    defaultValue:\n      port: Right Floor\n      kind: 0\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: -1\n    max: 8\n    hasRange: 1\n    live: 0\n    tooltip: Its floor over the stream\u0027s bed (m)\n    bodyInterface: {fileID: 0}\n  - name: Right Headroom\n    kind: 0\n    defaultValue:\n      port: Right Headroom\n      kind: 0\n      x: 2.7\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1.8\n    max: 5\n    hasRange: 1\n    live: 0\n    tooltip: Its headroom at the crown (m)\n    bodyInterface: {fileID: 0}\n  - name: Passage Width\n    kind: 0\n    defaultValue:\n      port: Passage Width\n      kind: 0\n      x: 3.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1.5\n    max: 8\n    hasRange: 1\n    live: 0\n    tooltip: \u0027A Passage\u0027\u0027s clear width: the walk and 0.5 m each side (m)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Stone\n    kind: 4\n    defaultValue:\n      port: Stone\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The province\u0027s stone (PathStyle.Stone)\n    bodyInterface: {fileID: 0}\n  - name: Surface\n    kind: 4\n    defaultValue:\n      port: Surface\n      kind: 4\n      x: 0.62\n      y: 0.55\n      z: 0.42\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027A Passage\u0027\u0027s floor: the walk\u0027\u0027s surface (PathStyle)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Lamps\n    kind: 2\n    defaultValue:\n      port: Lamps\n      kind: 2\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Wall lamps in the Passages (always in a town)\n    bodyInterface: {fileID: 0}\n  - name: Colliders\n    kind: 2\n    defaultValue:\n      port: Colliders\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Boxes to walk on and against\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Span",
+                            "Type": "Float",
+                            "Default": [
+                              4.2
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 20,
+                            "Frame": "None",
+                            "Description": "The stream\u0027s arch, square to it: its width and a 0.6 m ledge each side in the country, its width in a town (m)"
+                          },
+                          {
+                            "Name": "Springing",
+                            "Type": "Float",
+                            "Default": [
+                              2
+                            ],
+                            "Text": "",
+                            "Min": 0.3,
+                            "Max": 6,
+                            "Frame": "None",
+                            "Description": "The stream arch\u0027s springing over the bed: the stream\u0027s ground, or the water and 0.3 for the Low Arch (m)"
+                          },
+                          {
+                            "Name": "Inner",
+                            "Type": "Float",
+                            "Default": [
+                              8
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "From the line\u0027s middle to each headwall\u0027s inner face, square to the line: where the ground stops the bank (m)"
+                          },
+                          {
+                            "Name": "Left End",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "The face\u0027s end on the left of the stream from its middle, square to it (m)"
+                          },
+                          {
+                            "Name": "Right End",
+                            "Type": "Float",
+                            "Default": [
+                              6
+                            ],
+                            "Text": "",
+                            "Min": 1,
+                            "Max": 40,
+                            "Frame": "None",
+                            "Description": "The face\u0027s end on the right (m)"
+                          },
+                          {
+                            "Name": "Skew",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": -45,
+                            "Max": 45,
+                            "Frame": "None",
+                            "Description": "The stream\u0027s angle off square to the line (degrees, the kit\u0027s 0, 15, 30, 45)"
+                          },
+                          {
+                            "Name": "Least Coping",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 12,
+                            "Frame": "None",
+                            "Description": "The ground\u0027s coping line over the bed (BankFace.CopingLine): the face\u0027s top is this or the tallest crown\u0027s (m)"
+                          },
+                          {
+                            "Name": "Left Passage",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 30,
+                            "Frame": "None",
+                            "Description": "A Passage left of the stream: its middle from the stream\u0027s, square to it; 0 none (m)"
+                          },
+                          {
+                            "Name": "Left Floor",
+                            "Type": "Float",
+                            "Default": [
+                              2
+                            ],
+                            "Text": "",
+                            "Min": -1,
+                            "Max": 8,
+                            "Frame": "None",
+                            "Description": "Its floor over the stream\u0027s bed (m)"
+                          },
+                          {
+                            "Name": "Left Headroom",
+                            "Type": "Float",
+                            "Default": [
+                              2.7
+                            ],
+                            "Text": "",
+                            "Min": 1.8,
+                            "Max": 5,
+                            "Frame": "None",
+                            "Description": "Its headroom at the crown (m)"
+                          },
+                          {
+                            "Name": "Right Passage",
+                            "Type": "Float",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 30,
+                            "Frame": "None",
+                            "Description": "A Passage right of the stream; 0 none (m)"
+                          },
+                          {
+                            "Name": "Right Floor",
+                            "Type": "Float",
+                            "Default": [
+                              2
+                            ],
+                            "Text": "",
+                            "Min": -1,
+                            "Max": 8,
+                            "Frame": "None",
+                            "Description": "Its floor over the stream\u0027s bed (m)"
+                          },
+                          {
+                            "Name": "Right Headroom",
+                            "Type": "Float",
+                            "Default": [
+                              2.7
+                            ],
+                            "Text": "",
+                            "Min": 1.8,
+                            "Max": 5,
+                            "Frame": "None",
+                            "Description": "Its headroom at the crown (m)"
+                          },
+                          {
+                            "Name": "Passage Width",
+                            "Type": "Float",
+                            "Default": [
+                              3.5
+                            ],
+                            "Text": "",
+                            "Min": 1.5,
+                            "Max": 8,
+                            "Frame": "None",
+                            "Description": "A Passage\u0027s clear width: the walk and 0.5 m each side (m)"
+                          },
+                          {
+                            "Name": "Stone",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The province\u0027s stone (PathStyle.Stone)"
+                          },
+                          {
+                            "Name": "Surface",
+                            "Type": "Color",
+                            "Default": [
+                              0.62,
+                              0.55,
+                              0.42,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "A Passage\u0027s floor: the walk\u0027s surface (PathStyle)"
+                          },
+                          {
+                            "Name": "Lamps",
+                            "Type": "Bool",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Wall lamps in the Passages (always in a town)"
+                          },
+                          {
+                            "Name": "Colliders",
+                            "Type": "Bool",
+                            "Default": [
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Boxes to walk on and against"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 670,
+                    "y": 187
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "World/Bank Face",
+                    "x": 290,
+                    "y": 0,
+                    "label": "The Bank Face"
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Span"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Span"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Springing"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Springing"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Inner"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Inner"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Left End"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Left End"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Right End"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Right End"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Skew"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Skew"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Least Coping"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Least Coping"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Left Passage"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Left Passage"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Left Floor"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Left Floor"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Left Headroom"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Left Headroom"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Right Passage"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Right Passage"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Right Floor"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Right Floor"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Right Headroom"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Right Headroom"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Passage Width"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Passage Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Stone"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Stone"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Surface"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Surface"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Lamps"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Lamps"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Colliders"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Colliders"
+                    }
+                  }
+                ]
+              },
+              "groups": null,
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "8eabee7f2e8a493ebecb73faff8a7232",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "85da48b51fe046e4942fcf57ac5bbb5f": {
+      "id": "85da48b51fe046e4942fcf57ac5bbb5f",
+      "name": "Rail Bank Face Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

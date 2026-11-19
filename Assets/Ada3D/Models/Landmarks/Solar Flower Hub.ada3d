@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "7eb9c821367e470bb5b3fad7c058cc31",
+        "id": "5a53c5924b714a5fbd01e771e7b6e3eb",
         "name": "Solar Flower Hub",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d2e3b309701e472598e40dc72de9c941",
+        "meshId": "84012a4f91374cb0b8b7216d850de414",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6b124fbfa5f44d668d186d75191cc841",
+            "id": "0275aeb034a640af8eded659ed8fabcb",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -283,7 +283,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "7eb9c821367e470bb5b3fad7c058cc31",
+    "activeNodeId": "5a53c5924b714a5fbd01e771e7b6e3eb",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -301,8 +301,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d2e3b309701e472598e40dc72de9c941": {
-      "id": "d2e3b309701e472598e40dc72de9c941",
+    "84012a4f91374cb0b8b7216d850de414": {
+      "id": "84012a4f91374cb0b8b7216d850de414",
       "name": "Solar Flower Hub Input",
       "topology": {
         "vertexIds": [],

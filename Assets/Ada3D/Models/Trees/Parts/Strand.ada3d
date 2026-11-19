@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d03df22286e54021b8ed20ddf64aa6ee",
+        "id": "bd03fffd743644e29fd550662c1d7f77",
         "name": "Strand",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ea5ddbaa9bb242dab4e54b32638ce061",
+        "meshId": "8641e9e2a6a14788ac8053bc851ab407",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a2526fa43e5543709dbafc29770ff4ff",
+            "id": "e75cefe4c65346918d91d236d2de1e2d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -264,7 +264,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d03df22286e54021b8ed20ddf64aa6ee",
+    "activeNodeId": "bd03fffd743644e29fd550662c1d7f77",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -282,8 +282,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ea5ddbaa9bb242dab4e54b32638ce061": {
-      "id": "ea5ddbaa9bb242dab4e54b32638ce061",
+    "8641e9e2a6a14788ac8053bc851ab407": {
+      "id": "8641e9e2a6a14788ac8053bc851ab407",
       "name": "Strand Input",
       "topology": {
         "vertexIds": [],

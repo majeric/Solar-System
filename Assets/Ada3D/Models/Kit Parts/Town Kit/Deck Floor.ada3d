@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c814cd2f84f24fb9a88d219f7d539c37",
+        "id": "5a95935f5ff54d3f9d8fe11f5c0cea35",
         "name": "Deck Floor",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "c95fe88573684662b2f50588bab57e1c",
+        "meshId": "60a7fdb29a3344fcbac7f36027ea4ab8",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d6767432ddd04ef0963eb41aecd98a6e",
+            "id": "4f67077887e8474d8945fc153bd6ce16",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c814cd2f84f24fb9a88d219f7d539c37",
+    "activeNodeId": "5a95935f5ff54d3f9d8fe11f5c0cea35",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "c95fe88573684662b2f50588bab57e1c": {
-      "id": "c95fe88573684662b2f50588bab57e1c",
+    "60a7fdb29a3344fcbac7f36027ea4ab8": {
+      "id": "60a7fdb29a3344fcbac7f36027ea4ab8",
       "name": "Deck Floor Input",
       "topology": {
         "vertexIds": [],

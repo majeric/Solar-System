@@ -1,0 +1,922 @@
+{
+  "formatVersion": 2,
+  "metadata": {
+    "author": "",
+    "description": "",
+    "units": "meters",
+    "upAxisY": true,
+    "createdUtc": "2026-11-12T10:31:19.253799Z",
+    "modifiedUtc": "2026-11-12T10:31:19.253799Z"
+  },
+  "scene": {
+    "rootNodes": [
+      {
+        "id": "78a92d4278ca408b85c81df59f0eae44",
+        "name": "Tile Walk Landing 12 River World",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        "meshId": "025e483264a74d5a92e08ff69b55c221",
+        "materialId": null,
+        "children": [],
+        "visible": true,
+        "locked": false,
+        "modifiers": [
+          {
+            "id": "d5e5d02f76ad4f2097e77ea834e97761",
+            "kind": "nodes",
+            "enabled": true,
+            "settings": {
+              "graph": {
+                "format": "rodinia.graph",
+                "version": 1,
+                "nextId": 7,
+                "nodes": [
+                  {
+                    "id": "n1",
+                    "kind": "Group/Group Input",
+                    "x": 0,
+                    "y": 90,
+                    "values": {
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Walk Landing 12 River World\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)\n    bodyInterface: {fileID: 0}\n  - name: Arms\n    kind: 1\n    defaultValue:\n      port: Arms\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side\u0027\n    bodyInterface: {fileID: 0}\n  - name: Surface\n    kind: 4\n    defaultValue:\n      port: Surface\n      kind: 4\n      x: 0.62\n      y: 0.55\n      z: 0.42\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s surface (PathStyle.Surface)\n    bodyInterface: {fileID: 0}\n  - name: Edge\n    kind: 4\n    defaultValue:\n      port: Edge\n      kind: 4\n      x: 0.3\n      y: 0.5\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The leading way\u0027\u0027s edges: a planted verge, or a street\u0027\u0027s kerb in the province\u0027\u0027s stone (PathStyle.Edge)\u0027\n    bodyInterface: {fileID: 0}\n  - name: Stone\n    kind: 4\n    defaultValue:\n      port: Stone\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The province\u0027s stone, for the walls and parapets (PathStyle.Stone)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026713053728578004462\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Plate\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 33}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1630, y: 55}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Dead End Plate\n    position: {x: 290, y: 0}\n    label: The landing\n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Variant\n      kind: 1\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Landing\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 580, y: 22}\n    label: Deck\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 960, y: 21}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Set Material\n    position: {x: 1340, y: 33}\n    label: \n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Socket\n    toNode: 3\n    toPort: Socket\n  - fromNode: 1\n    fromPort: Arms\n    toNode: 3\n    toPort: Arms\n  - fromNode: 3\n    fromPort: Deck\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Surface\n    toNode: 5\n    toPort: Color\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)\n    bodyInterface: {fileID: 0}\n  - name: Arms\n    kind: 1\n    defaultValue:\n      port: Arms\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side\u0027\n    bodyInterface: {fileID: 0}\n  - name: Surface\n    kind: 4\n    defaultValue:\n      port: Surface\n      kind: 4\n      x: 0.62\n      y: 0.55\n      z: 0.42\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s surface (PathStyle.Surface)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026721278036927269737\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Furniture\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 64}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1920, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Dead End Plate\n    position: {x: 290, y: 57}\n    label: The landing\n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Variant\n      kind: 1\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Landing\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 580, y: 1}\n    label: Stone\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 960, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Set Material\n    position: {x: 1340, y: 12}\n    label: Stone\n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 580, y: 157}\n    label: Timber\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 960, y: 156}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.56\n      y: 0.41\n      z: 0.28\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Mesh/Set Material\n    position: {x: 1340, y: 144}\n    label: Timber\n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Geometry/Join Geometry\n    position: {x: 1630, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Socket\n    toNode: 3\n    toPort: Socket\n  - fromNode: 1\n    fromPort: Arms\n    toNode: 3\n    toPort: Arms\n  - fromNode: 3\n    fromPort: Stone\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Stone\n    toNode: 5\n    toPort: Color\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 3\n    fromPort: Timber\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 10\n    toPort: Geometry 1\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 10\n    toPort: Geometry 2\n  - fromNode: 10\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Socket\n    kind: 1\n    defaultValue:\n      port: Socket\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)\n    bodyInterface: {fileID: 0}\n  - name: Arms\n    kind: 1\n    defaultValue:\n      port: Arms\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side\u0027\n    bodyInterface: {fileID: 0}\n  - name: Stone\n    kind: 4\n    defaultValue:\n      port: Stone\n      kind: 4\n      x: 0.66\n      y: 0.6\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The province\u0027s stone, for the walls and parapets (PathStyle.Stone)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 11\n  notes: \n  formatVersion: 1\n",
+                      "Interface": {
+                        "Parameters": [
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": 0,
+                            "Max": 6,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                          },
+                          {
+                            "Name": "Arms",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                          },
+                          {
+                            "Name": "Surface",
+                            "Type": "Color",
+                            "Default": [
+                              0.62,
+                              0.55,
+                              0.42,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s surface (PathStyle.Surface)"
+                          },
+                          {
+                            "Name": "Edge",
+                            "Type": "Color",
+                            "Default": [
+                              0.3,
+                              0.5,
+                              0.22,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s edges: a planted verge, or a street\u0027s kerb in the province\u0027s stone (PathStyle.Edge)"
+                          },
+                          {
+                            "Name": "Stone",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The province\u0027s stone, for the walls and parapets (PathStyle.Stone)"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "kind": "Group/Group Output",
+                    "x": 960,
+                    "y": 45
+                  },
+                  {
+                    "id": "n3",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 0,
+                    "label": "Plate",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 713053728578004462}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Plate",
+                        "Name": "Plate",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                          },
+                          {
+                            "Name": "Arms",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                          },
+                          {
+                            "Name": "Surface",
+                            "Type": "Color",
+                            "Default": [
+                              0.62,
+                              0.55,
+                              0.42,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s surface (PathStyle.Surface)"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "Group/Node Group",
+                    "x": 290,
+                    "y": 178,
+                    "label": "Furniture",
+                    "values": {
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 721278036927269737}"
+                          }
+                        ],
+                        "settings": []
+                      },
+                      "Graph": {
+                        "Group": "Furniture",
+                        "Name": "Furniture",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Socket",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                          },
+                          {
+                            "Name": "Arms",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                          },
+                          {
+                            "Name": "Stone",
+                            "Type": "Color",
+                            "Default": [
+                              0.66,
+                              0.6,
+                              0.5,
+                              1
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The province\u0027s stone, for the walls and parapets (PathStyle.Stone)"
+                          }
+                        ],
+                        "Outputs": []
+                      }
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 670,
+                    "y": 23
+                  }
+                ],
+                "links": [
+                  {
+                    "from": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n2",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Socket"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Socket"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Arms"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Arms"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Surface"
+                    },
+                    "to": {
+                      "node": "n3",
+                      "port": "Surface"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Socket"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Socket"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Arms"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Arms"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Stone"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Stone"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  }
+                ]
+              },
+              "groups": {
+                "Plate": {
+                  "name": "Plate",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 8,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 33,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                              },
+                              {
+                                "Name": "Arms",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                              },
+                              {
+                                "Name": "Surface",
+                                "Type": "Color",
+                                "Default": [
+                                  0.62,
+                                  0.55,
+                                  0.42,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s surface (PathStyle.Surface)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1630,
+                        "y": 55
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Tile/Dead End Plate",
+                        "x": 290,
+                        "y": 0,
+                        "label": "The landing",
+                        "values": {
+                          "Landing": true,
+                          "Size": 12,
+                          "Variant": 2
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 22,
+                        "label": "Deck",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 21
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 33,
+                        "values": {
+                          "Material Index": 6
+                        }
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Arms"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Arms"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Deck"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Surface"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Color"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "Furniture": {
+                  "name": "Furniture",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 12,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 64,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Socket",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The leading way\u0027s socket (0 lane, 1 terrace path, 4 street, 5 edge path, 6 park path)"
+                              },
+                              {
+                                "Name": "Arms",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The ways each side meets, four bits a side (Socket.PackArms); 0: the leading way on every side"
+                              },
+                              {
+                                "Name": "Stone",
+                                "Type": "Color",
+                                "Default": [
+                                  0.66,
+                                  0.6,
+                                  0.5,
+                                  1
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The province\u0027s stone, for the walls and parapets (PathStyle.Stone)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 1920,
+                        "y": 34
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Tile/Dead End Plate",
+                        "x": 290,
+                        "y": 57,
+                        "label": "The landing",
+                        "values": {
+                          "Landing": true,
+                          "Size": 12,
+                          "Variant": 2
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 1,
+                        "label": "Stone",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 0
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 12,
+                        "label": "Stone",
+                        "values": {
+                          "Material Index": 0
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Geometry/Transform",
+                        "x": 580,
+                        "y": 157,
+                        "label": "Timber",
+                        "values": {
+                          "Scale": {
+                            "X": 1,
+                            "Y": 1,
+                            "Z": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Mesh/Set Color",
+                        "x": 960,
+                        "y": 156,
+                        "values": {
+                          "Color": {
+                            "X": 0.56,
+                            "Y": 0.41,
+                            "Z": 0.28,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Mesh/Set Material",
+                        "x": 1340,
+                        "y": 144,
+                        "label": "Timber",
+                        "values": {
+                          "Material Index": 0
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 1630,
+                        "y": 12
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Socket"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Socket"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Arms"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Arms"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Stone"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Stone"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Color"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Timber"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": 1
+            }
+          }
+        ],
+        "light": null,
+        "camera": null
+      }
+    ],
+    "camera": {
+      "position": {
+        "x": 4,
+        "y": 3,
+        "z": 6
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "fieldOfViewDegrees": 45,
+      "orthographic": false,
+      "orthographicHeight": 6,
+      "wireframe": false,
+      "materialPreview": false,
+      "sceneLights": true,
+      "selectionWire": true,
+      "backfaces": 0,
+      "normals": {
+        "faces": false,
+        "vertices": false,
+        "corners": false,
+        "edges": false,
+        "length": 0.1,
+        "inPixels": false,
+        "allObjects": false,
+        "any": false
+      },
+      "nearClip": 0.01,
+      "farClip": 1000,
+      "throughCameraId": null,
+      "editingView": null
+    },
+    "activeNodeId": "78a92d4278ca408b85c81df59f0eae44",
+    "orientation": 0,
+    "pivot": 0,
+    "snapEnabled": false,
+    "cursor": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "displayUnit": 2,
+    "ambientColor": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "activeCameraId": null
+  },
+  "meshes": {
+    "025e483264a74d5a92e08ff69b55c221": {
+      "id": "025e483264a74d5a92e08ff69b55c221",
+      "name": "Tile Walk Landing 12 River World Input",
+      "topology": {
+        "vertexIds": [],
+        "positions": [],
+        "faceIds": [],
+        "faceSizes": [],
+        "faceMaterials": [],
+        "faceColors": [],
+        "cornerVertices": [],
+        "cornerNormals": [],
+        "cornerUVs": [],
+        "looseEdges": [],
+        "seams": [],
+        "nextVertexId": 1,
+        "nextFaceId": 1,
+        "vertexCount": 0,
+        "faceCount": 0,
+        "cornerCount": 0
+      },
+      "materialSlots": []
+    }
+  },
+  "materials": {},
+  "textures": {}
+}

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "9daa8e621c4b41e58ce14163b7bf0412",
+        "id": "c8c18388722a4523896e8e9f3b68ff07",
         "name": "Lookout",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "0ce78ac8e9444f14bbfb58b76c7acf64",
+        "meshId": "f690d5e40cb144b9877db85cd43c5d7b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "98cd341f357a41ebb1eca8d3ba4e823f",
+            "id": "3d4651f16a16491fbf90559199eecb1b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1917,7 +1917,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "9daa8e621c4b41e58ce14163b7bf0412",
+    "activeNodeId": "c8c18388722a4523896e8e9f3b68ff07",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1935,8 +1935,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "0ce78ac8e9444f14bbfb58b76c7acf64": {
-      "id": "0ce78ac8e9444f14bbfb58b76c7acf64",
+    "f690d5e40cb144b9877db85cd43c5d7b": {
+      "id": "f690d5e40cb144b9877db85cd43c5d7b",
       "name": "Lookout Input",
       "topology": {
         "vertexIds": [],

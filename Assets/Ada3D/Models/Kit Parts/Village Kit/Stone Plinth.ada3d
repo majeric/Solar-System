@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d9ddea4a3cba4e588f66cf1c327d9515",
+        "id": "b3edb7c5703548eab21399dacbc31bb7",
         "name": "Stone Plinth",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2c1b1e41a4e44c8b9dfb4d81e3428580",
+        "meshId": "6a054708f10d49c49d9bfd6bd3e301f6",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d2b6742a27fa46cab09e070004476efe",
+            "id": "3140d09dd74f40a2ab985102a95e5cf6",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -170,7 +170,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d9ddea4a3cba4e588f66cf1c327d9515",
+    "activeNodeId": "b3edb7c5703548eab21399dacbc31bb7",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -188,8 +188,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2c1b1e41a4e44c8b9dfb4d81e3428580": {
-      "id": "2c1b1e41a4e44c8b9dfb4d81e3428580",
+    "6a054708f10d49c49d9bfd6bd3e301f6": {
+      "id": "6a054708f10d49c49d9bfd6bd3e301f6",
       "name": "Stone Plinth Input",
       "topology": {
         "vertexIds": [],

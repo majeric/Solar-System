@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "cfbfd65f03f34061b2b4083284840ee7",
+        "id": "ff7727a73fc944769c55e1b9d6b27313",
         "name": "Trullo Store",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d1f939364eb248d0a1efb92cb3155a13",
+        "meshId": "9d98690775574dc49092ac4159d9df9f",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "2bdd67df9baf4b229e22a5ec56ff44f7",
+            "id": "a4e5bfdf1fb4491f8caa088f8582fb19",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "cfbfd65f03f34061b2b4083284840ee7",
+    "activeNodeId": "ff7727a73fc944769c55e1b9d6b27313",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d1f939364eb248d0a1efb92cb3155a13": {
-      "id": "d1f939364eb248d0a1efb92cb3155a13",
+    "9d98690775574dc49092ac4159d9df9f": {
+      "id": "9d98690775574dc49092ac4159d9df9f",
       "name": "Trullo Store Input",
       "topology": {
         "vertexIds": [],

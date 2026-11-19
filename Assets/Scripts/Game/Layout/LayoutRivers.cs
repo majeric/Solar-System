@@ -61,6 +61,21 @@ namespace Layout
 		/// Variants of each, by seed
 		private const int Variants = 3;
 
+		/// The key a kind's variant's bake is filed under (Ada3DBaked)
+		private static string BakeKey(int kind, int variant) => $"Wild/{Kinds[kind]} seed {variant + 1}";
+
+		/// Every variant the rivers place, for the list of bakes (Ada3DVariants): its graph, its key and its values
+		public static IEnumerable<(string graph, string key, Dictionary<string, object> inputs)> BakeVariants()
+		{
+			for (int kind = 0; kind < Kinds.Length; kind++)
+			{
+				for (int variant = 0; variant < Variants; variant++)
+				{
+					yield return ($"Wild/{Kinds[kind]}", BakeKey(kind, variant), new Dictionary<string, object> { ["Seed"] = variant + 1 });
+				}
+			}
+		}
+
 		public string Report { get; private set; } = "";
 
 		/// The body this streams on
@@ -1835,7 +1850,10 @@ namespace Layout
 					yield return FrameBudget.Wait;
 				}
 				lastStep = $"cell {cell}, {Kinds[kind]} {variant}'s template";
-				templates[kind, variant] = Template(job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null);
+				GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+				// (drawn from this seed's Ada3D bake where there is one: Ada3DBaked)
+				Ada3DBaked.SwapVariant(output, $"Wild/{Kinds[kind]}", BakeKey(kind, variant));
+				templates[kind, variant] = Template(output);
 				yield return null;
 			}
 			if (!holder)

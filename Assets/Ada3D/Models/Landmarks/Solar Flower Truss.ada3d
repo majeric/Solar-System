@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3eca27f1d1ae417288ef3c3fcfe4de98",
+        "id": "37e046288673466fbd85d461944fe674",
         "name": "Solar Flower Truss",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ab4168f40aa144e8b38ffc18eb1da202",
+        "meshId": "fc2a87cd59454e2cae28aeb0052b432d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a66cad2baf9747a3ae399aa1d12813ad",
+            "id": "137ac484e6364f0b882afb11c071bf63",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -493,7 +493,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3eca27f1d1ae417288ef3c3fcfe4de98",
+    "activeNodeId": "37e046288673466fbd85d461944fe674",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -511,8 +511,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ab4168f40aa144e8b38ffc18eb1da202": {
-      "id": "ab4168f40aa144e8b38ffc18eb1da202",
+    "fc2a87cd59454e2cae28aeb0052b432d": {
+      "id": "fc2a87cd59454e2cae28aeb0052b432d",
       "name": "Solar Flower Truss Input",
       "topology": {
         "vertexIds": [],

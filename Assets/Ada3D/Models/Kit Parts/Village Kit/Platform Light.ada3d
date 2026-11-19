@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c8128869e7034f39aa86c03a7106fc58",
+        "id": "a26064dabe8d423a88fcf6f8f0fbef88",
         "name": "Platform Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "49a1a3b78ff64cf7ba0c7946bb3dc2db",
+        "meshId": "bbe25b3fdf174bc294e48fcc2e196b01",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "9304e8fe47d547318e21a2a1595e3dd0",
+            "id": "a616489a3a9c4ca48f81f8b5b69729cf",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c8128869e7034f39aa86c03a7106fc58",
+    "activeNodeId": "a26064dabe8d423a88fcf6f8f0fbef88",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "49a1a3b78ff64cf7ba0c7946bb3dc2db": {
-      "id": "49a1a3b78ff64cf7ba0c7946bb3dc2db",
+    "bbe25b3fdf174bc294e48fcc2e196b01": {
+      "id": "bbe25b3fdf174bc294e48fcc2e196b01",
       "name": "Platform Light Input",
       "topology": {
         "vertexIds": [],

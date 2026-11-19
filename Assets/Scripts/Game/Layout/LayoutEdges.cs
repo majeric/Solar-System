@@ -1684,18 +1684,17 @@ namespace Layout
 					string look = ford ? $"{tileGraphs[kind].name}|{tile.depth}" : $"{tileGraphs[kind].name}|{tile.arms}|{province}";
 					if (!tileLooks.TryGetValue(look, out int made))
 					{
-						Dictionary<string, object> inputs = ford ? new Dictionary<string, object> { ["Depth"] = tile.depth } : new Dictionary<string, object>
-						{
-							["Socket"] = (int)lead, ["Arms"] = tile.arms, ["Surface"] = Heliopause.GeometryNodes.PathStyle.Surface(lead),
-							["Edge"] = Heliopause.GeometryNodes.PathStyle.Edge(lead, province),
-						};
+						string lookKey = TileLookKey(plan, tile, tileGraphs[kind].name, out Dictionary<string, object> inputs);
 						GraphJob job = GraphJob.Start(tileGraphs[kind], inputs, Matrix4x4.identity);
 						while (!job.IsDone)
 						{
 							yield return FrameBudget.Wait;
 						}
 						part.Restart();
-						made = job.Result != null && job.Failure == null ? tiles.AddKit(look, GeometryOutput.From(job.Result, realiseInstances: false), false, ford ? PathSlots : TownSlots, true) : tile.kind;
+						GeometryOutput lookOutput = job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result, realiseInstances: false) : null;
+						// (drawn from this look's Ada3D bake where there is one: Ada3DBaked)
+						Ada3DBaked.SwapVariant(lookOutput, $"World/Tiles/{tileGraphs[kind].name}", lookKey);
+						made = lookOutput != null ? tiles.AddKit(look, lookOutput, false, ford ? PathSlots : TownSlots, true) : tile.kind;
 						tileLooks[look] = made;
 					}
 					kind = made;
@@ -2184,6 +2183,31 @@ namespace Layout
 
 		/// A cell's province, for its kerbs' stone: none on the ring
 		private static string ProvinceOf(CellPlan plan) => plan.surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : null;
+
+		/// A tile's look where it meets ways other than lanes, or lies as a ford: the values its graph is built with, and the
+		/// key its bake is filed under (Ada3DBaked; Ada3DVariants lists the looks the worlds place by it). Null for a plain tile
+		public static string TileLookKey(CellPlan plan, CellTile tile, string graphName, out Dictionary<string, object> inputs)
+		{
+			inputs = null;
+			bool ford = tile.depth > 0;
+			if (tile.arms == 0 && !ford)
+			{
+				return null;
+			}
+			if (ford)
+			{
+				inputs = new Dictionary<string, object> { ["Depth"] = tile.depth };
+				return $"World/Tiles/{graphName} depth {tile.depth.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}";
+			}
+			Heliopause.GeometryNodes.SocketKind lead = Heliopause.GeometryNodes.TileKit.Leading(tile.arms);
+			string province = Heliopause.GeometryNodes.PathStyle.Kerbed(lead) ? ProvinceOf(plan) : null;
+			inputs = new Dictionary<string, object>
+			{
+				["Socket"] = (int)lead, ["Arms"] = tile.arms, ["Surface"] = Heliopause.GeometryNodes.PathStyle.Surface(lead),
+				["Edge"] = Heliopause.GeometryNodes.PathStyle.Edge(lead, province),
+			};
+			return $"World/Tiles/{graphName} arms {tile.arms} {province}";
+		}
 
 		/// A neighbour's paths, ways and verges as strips to lay (each way once, by its key), named for the cell they
 		/// come from
@@ -2790,14 +2814,17 @@ namespace Layout
 			{
 				template = new GameObject(name) { layer = holder.layer };
 				template.transform.SetParent(templateHolder, false);
-				GeometryOutput.From(job.Result).Build(template.transform, portalMaterials, colliders: true, layer: holder.layer);
+				GeometryOutput output = GeometryOutput.From(job.Result);
+				// (drawn from this portal's Ada3D bake where there is one: Ada3DBaked; its name is its key)
+				Ada3DBaked.SwapVariant(output, "World/Rail/Rail Hill Portal", $"World/Rail/{name}");
+				output.Build(template.transform, portalMaterials, colliders: true, layer: holder.layer);
 			}
 			templates[name] = template;
 		}
 
 		/// A portal's template's name and the graph's inputs for it: how far apart the tracks sharing it stand (to a tenth of a
 		/// metre, so near widths share a template), whether each has an opening of its own, and the province's stone
-		private static (string name, Dictionary<string, object> inputs) PortalInputs(CellPlan plan, CellPortal portal)
+		public static (string name, Dictionary<string, object> inputs) PortalInputs(CellPlan plan, CellPortal portal)
 		{
 			float apart = Mathf.Round(WorldTunnels.Apart(plan.PortalEdit(portal)) * 10) / 10;
 			bool twin = WorldTunnels.Twin(apart);

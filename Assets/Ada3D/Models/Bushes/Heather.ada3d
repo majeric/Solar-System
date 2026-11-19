@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e7114120d722401d9ba540f76a5aa150",
+        "id": "05d6011ea9b248819cdffef07bc9bd1b",
         "name": "Heather",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "fa3253a8dac54fb4b5650c0336e6baed",
+        "meshId": "351944a0810f4707bdf1f34eff9e8c51",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "2bc2b0e4a33f427bb8c4c12827ab8934",
+            "id": "5fb6e4c90cdd481385315374ea02b5ea",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -4010,7 +4010,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e7114120d722401d9ba540f76a5aa150",
+    "activeNodeId": "05d6011ea9b248819cdffef07bc9bd1b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -4028,8 +4028,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "fa3253a8dac54fb4b5650c0336e6baed": {
-      "id": "fa3253a8dac54fb4b5650c0336e6baed",
+    "351944a0810f4707bdf1f34eff9e8c51": {
+      "id": "351944a0810f4707bdf1f34eff9e8c51",
       "name": "Heather Input",
       "topology": {
         "vertexIds": [],

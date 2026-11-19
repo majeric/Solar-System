@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "09162623d9c44551aafb075aca891976",
+        "id": "e4224bdd871a4384bd40666bffc16099",
         "name": "Lumbung",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "f36a7e6266d941b78bdb5013b30ee9f7",
+        "meshId": "cda39f963c0349bbac65644d65a05ce1",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "215c85d32eb942e3add27f5a3de1caac",
+            "id": "c4398f3607c340c1940bd98852cf02eb",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "09162623d9c44551aafb075aca891976",
+    "activeNodeId": "e4224bdd871a4384bd40666bffc16099",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "f36a7e6266d941b78bdb5013b30ee9f7": {
-      "id": "f36a7e6266d941b78bdb5013b30ee9f7",
+    "cda39f963c0349bbac65644d65a05ce1": {
+      "id": "cda39f963c0349bbac65644d65a05ce1",
       "name": "Lumbung Input",
       "topology": {
         "vertexIds": [],

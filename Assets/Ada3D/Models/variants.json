@@ -1430,6 +1430,29 @@
         }
       }
     ],
+    "Rocks/Mossy Rock": [
+      {
+        "key": "Wild/Mossy Rock seed 1",
+        "file": "seed 1",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Mossy Rock seed 2",
+        "file": "seed 2",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Wild/Mossy Rock seed 3",
+        "file": "seed 3",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
     "Wild Plants and Crops/Pumpkin": [
       {
         "key": "Wild/Pumpkin Pumpkins 0",
@@ -1455,6 +1478,52 @@
             1
           ],
           "Seed": 2
+        }
+      }
+    ],
+    "Wild Plants and Crops/Reeds": [
+      {
+        "key": "Wild/Reeds seed 1",
+        "file": "seed 1",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Reeds seed 2",
+        "file": "seed 2",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Wild/Reeds seed 3",
+        "file": "seed 3",
+        "inputs": {
+          "Seed": 3
+        }
+      }
+    ],
+    "Rocks/Rock": [
+      {
+        "key": "Wild/Rock seed 1",
+        "file": "seed 1",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Rock seed 2",
+        "file": "seed 2",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Wild/Rock seed 3",
+        "file": "seed 3",
+        "inputs": {
+          "Seed": 3
         }
       }
     ],
@@ -1511,6 +1580,29 @@
             1
           ],
           "Seed": 2
+        }
+      }
+    ],
+    "Wild Plants and Crops/Tussock": [
+      {
+        "key": "Wild/Tussock seed 1",
+        "file": "seed 1",
+        "inputs": {
+          "Seed": 1
+        }
+      },
+      {
+        "key": "Wild/Tussock seed 2",
+        "file": "seed 2",
+        "inputs": {
+          "Seed": 2
+        }
+      },
+      {
+        "key": "Wild/Tussock seed 3",
+        "file": "seed 3",
+        "inputs": {
+          "Seed": 3
         }
       }
     ],
@@ -3623,6 +3715,149 @@
         }
       }
     ],
+    "Rail/Rail Bank Face": [],
+    "Rail/Rail Hill Portal": [
+      {
+        "key": "World/Rail/Rail Hill Portal ",
+        "file": "default",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.660000026,
+            0.600000024,
+            0.5,
+            1
+          ],
+          "Twin": false
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Appleforth",
+        "file": "Appleforth",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.779999971,
+            0.660000026,
+            0.460000008,
+            1
+          ],
+          "Twin": false
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Carrowmoor",
+        "file": "Carrowmoor",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.560000002,
+            0.560000002,
+            0.569999993,
+            1
+          ],
+          "Twin": false
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Dryfield",
+        "file": "Dryfield",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.819999993,
+            0.74000001,
+            0.579999983,
+            1
+          ],
+          "Twin": false
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Saltmere",
+        "file": "Saltmere",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.74000001,
+            0.730000019,
+            0.680000007,
+            1
+          ],
+          "Twin": false
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Thwaite",
+        "file": "Thwaite",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Twin": false
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Twin 14.0 Dryfield",
+        "file": "Twin 14.0 Dryfield",
+        "inputs": {
+          "Apart": 14.0,
+          "Stone": [
+            0.819999993,
+            0.74000001,
+            0.579999983,
+            1
+          ],
+          "Twin": true
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Twin 27.3 Wintermarch",
+        "file": "Twin 27.3 Wintermarch",
+        "inputs": {
+          "Apart": 27.3,
+          "Stone": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Twin": true
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Twin 31.4 Wintermarch",
+        "file": "Twin 31.4 Wintermarch",
+        "inputs": {
+          "Apart": 31.4,
+          "Stone": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Twin": true
+        }
+      },
+      {
+        "key": "World/Rail/Rail Hill Portal Wintermarch",
+        "file": "Wintermarch",
+        "inputs": {
+          "Apart": 0.0,
+          "Stone": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Twin": false
+        }
+      }
+    ],
     "Buildings/Saltmere/Farm/Hay Barrack": [
       {
         "key": "World/Saltmere/Farm/Hay Barrack (8.00, 2.00, 8.00) 0.5 0.2 0",
@@ -4132,6 +4367,1331 @@
           "Warmth": 0.8,
           "Wetness": 0.8,
           "Width": 7.0
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Crossroads 20 World": [
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 100730374 ",
+        "file": "arms 100730374",
+        "inputs": {
+          "Arms": 100730374,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 101057797 Carrowmoor",
+        "file": "arms 101057797 Carrowmoor",
+        "inputs": {
+          "Arms": 101057797,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 101058053 Carrowmoor",
+        "file": "arms 101058053 Carrowmoor",
+        "inputs": {
+          "Arms": 101058053,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 101058054 ",
+        "file": "arms 101058054",
+        "inputs": {
+          "Arms": 101058054,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 5,
+          "Surface": [
+            0.860000014,
+            0.839999974,
+            0.779999971,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 117901063 ",
+        "file": "arms 117901063",
+        "inputs": {
+          "Arms": 117901063,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 6,
+          "Surface": [
+            0.790000021,
+            0.730000019,
+            0.600000024,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 16844294 ",
+        "file": "arms 16844294",
+        "inputs": {
+          "Arms": 16844294,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 84215045 Wintermarch",
+        "file": "arms 84215045 Wintermarch",
+        "inputs": {
+          "Arms": 84215045,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 84215302 Thwaite",
+        "file": "arms 84215302 Thwaite",
+        "inputs": {
+          "Arms": 84215302,
+          "Edge": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Crossroads 20 World arms 84279558 Carrowmoor",
+        "file": "arms 84279558 Carrowmoor",
+        "inputs": {
+          "Arms": 84279558,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Crossroads 40 World": [],
+    "Join Tiles and Paths/Tile Dead End World": [
+      {
+        "key": "World/Tiles/Tile Dead End World arms 327680 Appleforth",
+        "file": "arms 327680 Appleforth",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Dead End World arms 327680 Carrowmoor",
+        "file": "arms 327680 Carrowmoor",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Dead End World arms 327680 Dryfield",
+        "file": "arms 327680 Dryfield",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.61612159,
+            0.556012213,
+            0.43579331,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Dead End World arms 327680 Saltmere",
+        "file": "arms 327680 Saltmere",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.57007128,
+            0.562367618,
+            0.523849308,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Dead End World arms 327680 Thwaite",
+        "file": "arms 327680 Thwaite",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Dead End World arms 327680 Wintermarch",
+        "file": "arms 327680 Wintermarch",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Ford World": [
+      {
+        "key": "World/Tiles/Tile Ford World depth 0.5",
+        "file": "depth 0.5",
+        "inputs": {
+          "Depth": 0.5
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Ford World depth 1",
+        "file": "depth 1",
+        "inputs": {
+          "Depth": 1.0
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Ford World depth 1.25",
+        "file": "depth 1.25",
+        "inputs": {
+          "Depth": 1.25
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Lane Bridge World": [],
+    "Join Tiles and Paths/Tile Level Crossing World": [],
+    "Join Tiles and Paths/Tile T Junction 20 World": [
+      {
+        "key": "World/Tiles/Tile T Junction 20 World arms 100992512 Appleforth",
+        "file": "arms 100992512 Appleforth",
+        "inputs": {
+          "Arms": 100992512,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile T Junction 20 World arms 100992512 Wintermarch",
+        "file": "arms 100992512 Wintermarch",
+        "inputs": {
+          "Arms": 100992512,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile T Junction 20 World arms 101058048 ",
+        "file": "arms 101058048",
+        "inputs": {
+          "Arms": 101058048,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 5,
+          "Surface": [
+            0.860000014,
+            0.839999974,
+            0.779999971,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile T Junction 20 World arms 117901056 ",
+        "file": "arms 117901056",
+        "inputs": {
+          "Arms": 117901056,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 6,
+          "Surface": [
+            0.790000021,
+            0.730000019,
+            0.600000024,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile T Junction 20 World arms 17171968 ",
+        "file": "arms 17171968",
+        "inputs": {
+          "Arms": 17171968,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile T Junction 20 World arms 84346624 Appleforth",
+        "file": "arms 84346624 Appleforth",
+        "inputs": {
+          "Arms": 84346624,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile T Junction 40 World": [],
+    "Join Tiles and Paths/Tile Turning Head Gated World": [
+      {
+        "key": "World/Tiles/Tile Turning Head Gated World arms 16842752 ",
+        "file": "arms 16842752",
+        "inputs": {
+          "Arms": 16842752,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Turning Head Gated World arms 65792 ",
+        "file": "arms 65792",
+        "inputs": {
+          "Arms": 65792,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Turning Head River World": [
+      {
+        "key": "World/Tiles/Tile Turning Head River World arms 16842752 ",
+        "file": "arms 16842752",
+        "inputs": {
+          "Arms": 16842752,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Turning Head River World arms 327680 Appleforth",
+        "file": "arms 327680 Appleforth",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Turning Head River World arms 327680 Carrowmoor",
+        "file": "arms 327680 Carrowmoor",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Turning Head River World arms 327680 Saltmere",
+        "file": "arms 327680 Saltmere",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.57007128,
+            0.562367618,
+            0.523849308,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Turning Head River World arms 327680 Thwaite",
+        "file": "arms 327680 Thwaite",
+        "inputs": {
+          "Arms": 327680,
+          "Edge": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Turning Head River World arms 65792 ",
+        "file": "arms 65792",
+        "inputs": {
+          "Arms": 65792,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Walk Landing 12 River World": [
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 River World arms 17170432 ",
+        "file": "arms 17170432",
+        "inputs": {
+          "Arms": 17170432,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 River World arms 393216 ",
+        "file": "arms 393216",
+        "inputs": {
+          "Arms": 393216,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 5,
+          "Surface": [
+            0.860000014,
+            0.839999974,
+            0.779999971,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 River World arms 393472 ",
+        "file": "arms 393472",
+        "inputs": {
+          "Arms": 393472,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Walk Landing 12 View World": [
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 View World arms 393216 ",
+        "file": "arms 393216",
+        "inputs": {
+          "Arms": 393216,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 5,
+          "Surface": [
+            0.860000014,
+            0.839999974,
+            0.779999971,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 View World arms 458752 ",
+        "file": "arms 458752",
+        "inputs": {
+          "Arms": 458752,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 6,
+          "Surface": [
+            0.790000021,
+            0.730000019,
+            0.600000024,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Walk Landing 12 World": [
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 World arms 393216 ",
+        "file": "arms 393216",
+        "inputs": {
+          "Arms": 393216,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 5,
+          "Surface": [
+            0.860000014,
+            0.839999974,
+            0.779999971,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Walk Landing 12 World arms 458752 ",
+        "file": "arms 458752",
+        "inputs": {
+          "Arms": 458752,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 6,
+          "Surface": [
+            0.790000021,
+            0.730000019,
+            0.600000024,
+            1
+          ]
+        }
+      }
+    ],
+    "Join Tiles and Paths/Tile Y Junction 20 World": [
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 1069062 Appleforth",
+        "file": "arms 1069062 Appleforth",
+        "inputs": {
+          "Arms": 1069062,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 1073158 ",
+        "file": "arms 1073158",
+        "inputs": {
+          "Arms": 1073158,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5263365 Appleforth",
+        "file": "arms 5263365 Appleforth",
+        "inputs": {
+          "Arms": 5263365,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5263365 Carrowmoor",
+        "file": "arms 5263365 Carrowmoor",
+        "inputs": {
+          "Arms": 5263365,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5263365 Dryfield",
+        "file": "arms 5263365 Dryfield",
+        "inputs": {
+          "Arms": 5263365,
+          "Edge": [
+            0.61612159,
+            0.556012213,
+            0.43579331,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5263365 Saltmere",
+        "file": "arms 5263365 Saltmere",
+        "inputs": {
+          "Arms": 5263365,
+          "Edge": [
+            0.57007128,
+            0.562367618,
+            0.523849308,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5263365 Thwaite",
+        "file": "arms 5263365 Thwaite",
+        "inputs": {
+          "Arms": 5263365,
+          "Edge": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5263365 Wintermarch",
+        "file": "arms 5263365 Wintermarch",
+        "inputs": {
+          "Arms": 5263365,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5267462 Appleforth",
+        "file": "arms 5267462 Appleforth",
+        "inputs": {
+          "Arms": 5267462,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5267462 Carrowmoor",
+        "file": "arms 5267462 Carrowmoor",
+        "inputs": {
+          "Arms": 5267462,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5267462 Dryfield",
+        "file": "arms 5267462 Dryfield",
+        "inputs": {
+          "Arms": 5267462,
+          "Edge": [
+            0.61612159,
+            0.556012213,
+            0.43579331,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5267462 Saltmere",
+        "file": "arms 5267462 Saltmere",
+        "inputs": {
+          "Arms": 5267462,
+          "Edge": [
+            0.57007128,
+            0.562367618,
+            0.523849308,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 5267462 Wintermarch",
+        "file": "arms 5267462 Wintermarch",
+        "inputs": {
+          "Arms": 5267462,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6295558 ",
+        "file": "arms 6295558",
+        "inputs": {
+          "Arms": 6295558,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6311942 Appleforth",
+        "file": "arms 6311942 Appleforth",
+        "inputs": {
+          "Arms": 6311942,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6311942 Carrowmoor",
+        "file": "arms 6311942 Carrowmoor",
+        "inputs": {
+          "Arms": 6311942,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6311942 Dryfield",
+        "file": "arms 6311942 Dryfield",
+        "inputs": {
+          "Arms": 6311942,
+          "Edge": [
+            0.61612159,
+            0.556012213,
+            0.43579331,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6311942 Saltmere",
+        "file": "arms 6311942 Saltmere",
+        "inputs": {
+          "Arms": 6311942,
+          "Edge": [
+            0.57007128,
+            0.562367618,
+            0.523849308,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6311942 Thwaite",
+        "file": "arms 6311942 Thwaite",
+        "inputs": {
+          "Arms": 6311942,
+          "Edge": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6311942 Wintermarch",
+        "file": "arms 6311942 Wintermarch",
+        "inputs": {
+          "Arms": 6311942,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316033 ",
+        "file": "arms 6316033",
+        "inputs": {
+          "Arms": 6316033,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 0,
+          "Surface": [
+            0.620000005,
+            0.550000012,
+            0.419999987,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316037 Appleforth",
+        "file": "arms 6316037 Appleforth",
+        "inputs": {
+          "Arms": 6316037,
+          "Edge": [
+            0.649281442,
+            0.549392045,
+            0.382909596,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316037 Carrowmoor",
+        "file": "arms 6316037 Carrowmoor",
+        "inputs": {
+          "Arms": 6316037,
+          "Edge": [
+            0.559141695,
+            0.559141695,
+            0.569126368,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316037 Saltmere",
+        "file": "arms 6316037 Saltmere",
+        "inputs": {
+          "Arms": 6316037,
+          "Edge": [
+            0.57007128,
+            0.562367618,
+            0.523849308,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316037 Thwaite",
+        "file": "arms 6316037 Thwaite",
+        "inputs": {
+          "Arms": 6316037,
+          "Edge": [
+            0.620000005,
+            0.439999998,
+            0.360000014,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316037 Wintermarch",
+        "file": "arms 6316037 Wintermarch",
+        "inputs": {
+          "Arms": 6316037,
+          "Edge": [
+            0.419999987,
+            0.439999998,
+            0.479999989,
+            1
+          ],
+          "Socket": 4,
+          "Surface": [
+            0.800000012,
+            0.779999971,
+            0.730000019,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 6316038 ",
+        "file": "arms 6316038",
+        "inputs": {
+          "Arms": 6316038,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 5,
+          "Surface": [
+            0.860000014,
+            0.839999974,
+            0.779999971,
+            1
+          ]
+        }
+      },
+      {
+        "key": "World/Tiles/Tile Y Junction 20 World arms 7368711 ",
+        "file": "arms 7368711",
+        "inputs": {
+          "Arms": 7368711,
+          "Edge": [
+            0.300000012,
+            0.5,
+            0.219999999,
+            1
+          ],
+          "Socket": 6,
+          "Surface": [
+            0.790000021,
+            0.730000019,
+            0.600000024,
+            1
+          ]
         }
       }
     ],

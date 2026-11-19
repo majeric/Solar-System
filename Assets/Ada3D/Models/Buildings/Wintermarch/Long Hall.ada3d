@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "08626976d38b40ee88d6db846f324942",
+        "id": "e4610b85468749cea3219a4da774c1ae",
         "name": "Long Hall",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a9b3020d860b4af68abcb8099fb3a1ee",
+        "meshId": "1583eb41f37f49bba3cb286a53986899",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "81816a9213a5413cacb9a4b43bd528fa",
+            "id": "8083c852e5e647e8a544107064fe531b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -802,7 +802,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "08626976d38b40ee88d6db846f324942",
+    "activeNodeId": "e4610b85468749cea3219a4da774c1ae",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -820,8 +820,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a9b3020d860b4af68abcb8099fb3a1ee": {
-      "id": "a9b3020d860b4af68abcb8099fb3a1ee",
+    "1583eb41f37f49bba3cb286a53986899": {
+      "id": "1583eb41f37f49bba3cb286a53986899",
       "name": "Long Hall Input",
       "topology": {
         "vertexIds": [],

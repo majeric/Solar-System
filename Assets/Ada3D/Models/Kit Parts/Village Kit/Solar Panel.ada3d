@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "75e015003be84aa79fadd2b20c54a057",
+        "id": "0e29b443f2ea44c3bd58128d848a7191",
         "name": "Solar Panel",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "238bb2e1853147c3bc7b6bb9d32d7010",
+        "meshId": "35297df376f64c7cb208615dc8bb635e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "eb7894205e1f408584631abd23d8b2b3",
+            "id": "2fb96f8186c34956819a7be190005568",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -670,7 +670,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "75e015003be84aa79fadd2b20c54a057",
+    "activeNodeId": "0e29b443f2ea44c3bd58128d848a7191",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -688,8 +688,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "238bb2e1853147c3bc7b6bb9d32d7010": {
-      "id": "238bb2e1853147c3bc7b6bb9d32d7010",
+    "35297df376f64c7cb208615dc8bb635e": {
+      "id": "35297df376f64c7cb208615dc8bb635e",
       "name": "Solar Panel Input",
       "topology": {
         "vertexIds": [],

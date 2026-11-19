@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3fd5325aa289493e877b290fe31713b2",
+        "id": "3160c1186a6d4fe48a5b3e991ee290c4",
         "name": "Shop Front Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "53f4ca293f204dcfa48ac64d0c785df9",
+        "meshId": "b6f48cc3f23c44ce95210d80b0677da9",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "47c75921d6a145c090cd13c95eed5d4e",
+            "id": "e2e91c5048b240358b93ed5c229efa74",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3fd5325aa289493e877b290fe31713b2",
+    "activeNodeId": "3160c1186a6d4fe48a5b3e991ee290c4",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "53f4ca293f204dcfa48ac64d0c785df9": {
-      "id": "53f4ca293f204dcfa48ac64d0c785df9",
+    "b6f48cc3f23c44ce95210d80b0677da9": {
+      "id": "b6f48cc3f23c44ce95210d80b0677da9",
       "name": "Shop Front Light Input",
       "topology": {
         "vertexIds": [],

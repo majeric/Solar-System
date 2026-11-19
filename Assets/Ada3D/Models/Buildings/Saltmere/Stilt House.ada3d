@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "d9c2221881124734b11a27c0a535cbe2",
+        "id": "28d72fd8feb64b0fb765d3101dd1dc0c",
         "name": "Stilt House",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8447ee35233c46a0ac8717d2e8c74480",
+        "meshId": "58cea967f54c41fbaffea0666e202255",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1795ccca072e44cb9e36a7ad5a12c5d8",
+            "id": "6b26856d6c94493c9b52756f7da0868d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1002,7 +1002,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d9c2221881124734b11a27c0a535cbe2",
+    "activeNodeId": "28d72fd8feb64b0fb765d3101dd1dc0c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1020,8 +1020,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8447ee35233c46a0ac8717d2e8c74480": {
-      "id": "8447ee35233c46a0ac8717d2e8c74480",
+    "58cea967f54c41fbaffea0666e202255": {
+      "id": "58cea967f54c41fbaffea0666e202255",
       "name": "Stilt House Input",
       "topology": {
         "vertexIds": [],

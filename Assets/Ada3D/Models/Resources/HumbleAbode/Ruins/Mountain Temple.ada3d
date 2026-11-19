@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a92e54d13be24ba9af26ba54efd1fad1",
+        "id": "80121c8660c54a3b8700942083f18fdb",
         "name": "Mountain Temple",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a5bf8e56e9b644f2b0578d28352c940c",
+        "meshId": "477bfa2634254d6881556411a7ed547f",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ffab5db55ef441c18a8730dcaaf6678d",
+            "id": "03e97f708d5949d78c9bb1b69d54cf6b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -628,7 +628,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a92e54d13be24ba9af26ba54efd1fad1",
+    "activeNodeId": "80121c8660c54a3b8700942083f18fdb",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -646,8 +646,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a5bf8e56e9b644f2b0578d28352c940c": {
-      "id": "a5bf8e56e9b644f2b0578d28352c940c",
+    "477bfa2634254d6881556411a7ed547f": {
+      "id": "477bfa2634254d6881556411a7ed547f",
       "name": "Mountain Temple Input",
       "topology": {
         "vertexIds": [],

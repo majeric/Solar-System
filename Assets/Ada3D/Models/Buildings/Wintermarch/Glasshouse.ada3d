@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "92996f55a5b2421e9f5dd15e16154fe2",
+        "id": "a186278a5ee74d6e9d3b67fccf86b3e1",
         "name": "Glasshouse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5051e9b45e3b4671971bba16a32abdd2",
+        "meshId": "c52231b43cbe4829ba5773132d5a7b0c",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "e57115872dc244f2b11d2c1418239540",
+            "id": "e069747a88474aef981d168c5e173234",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -534,7 +534,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "92996f55a5b2421e9f5dd15e16154fe2",
+    "activeNodeId": "a186278a5ee74d6e9d3b67fccf86b3e1",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -552,8 +552,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5051e9b45e3b4671971bba16a32abdd2": {
-      "id": "5051e9b45e3b4671971bba16a32abdd2",
+    "c52231b43cbe4829ba5773132d5a7b0c": {
+      "id": "c52231b43cbe4829ba5773132d5a7b0c",
       "name": "Glasshouse Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "23f7b266fd2447508dcd5f8fe06f7bdc",
+        "id": "6de4c1cac0d2478980f74462a12acc5e",
         "name": "Hip Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "82b4f58d21144931b06fa96f8d0ecacf",
+        "meshId": "747103e6b50d441cbe6f83ea8f1c2852",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "824ebf20985b4248aec7445980533bac",
+            "id": "f8e08db4d9884cf3aaf7995c9b8f7d79",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "23f7b266fd2447508dcd5f8fe06f7bdc",
+    "activeNodeId": "6de4c1cac0d2478980f74462a12acc5e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "82b4f58d21144931b06fa96f8d0ecacf": {
-      "id": "82b4f58d21144931b06fa96f8d0ecacf",
+    "747103e6b50d441cbe6f83ea8f1c2852": {
+      "id": "747103e6b50d441cbe6f83ea8f1c2852",
       "name": "Hip Roof Light Input",
       "topology": {
         "vertexIds": [],

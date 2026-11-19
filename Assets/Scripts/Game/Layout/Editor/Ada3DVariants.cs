@@ -56,6 +56,19 @@ namespace Layout
 			placed = new Dictionary<string, int>();
 			composed = 0;
 			inputsOf = new Dictionary<string, Dictionary<string, object>>();
+			// What the code places by name, whatever the plans hold: every tile's world graph and the river crossings' bank
+			// face (shaped to each crossing, so with no variants to bake), and the rivers' rocks and plants by seed
+			foreach (Heliopause.GeometryNodes.TileDefinition tile in Heliopause.GeometryNodes.TileKit.All)
+			{
+				Add($"World/Tiles/{tile.Name}{Heliopause.GeometryNodes.TileKit.WorldSuffix}", null, null);
+			}
+
+			Add("World/Rail/Rail Bank Face", null, null);
+			foreach ((string graph, string key, Dictionary<string, object> inputs) in LayoutRivers.BakeVariants())
+			{
+				Add(graph, key, inputs);
+			}
+
 			string began = Open();
 			EditorApplication.update += Step;
 			return began;
@@ -76,6 +89,21 @@ namespace Layout
 			next = 0;
 			File.WriteAllText(Progress, $"{world} 0/{reader.Count}");
 			return $"counting {reader.Count} cells of {world}";
+		}
+
+		/// A graph as placed, and with a key, one variant of it with its values
+		private static void Add(string graph, string key, Dictionary<string, object> inputs)
+		{
+			if (!keys.TryGetValue(graph, out HashSet<string> seen))
+			{
+				keys[graph] = seen = new HashSet<string>();
+				placed[graph] = 0;
+			}
+
+			if (key != null && seen.Add(key))
+			{
+				inputsOf[key] = inputs;
+			}
 		}
 
 		private static void WriteList()
@@ -175,6 +203,32 @@ namespace Layout
 					}
 
 					placed[graph]++;
+				}
+
+				// The join tiles the cell stands, each in the look the ways it meets give it, and the hill portals by their
+				// width and stone: what LayoutEdges builds besides the features
+				foreach (CellTile tile in plan.tiles)
+				{
+					if (!tile.own || tile.kind >= Heliopause.GeometryNodes.TileKit.All.Length)
+					{
+						continue;
+					}
+
+					string name = Heliopause.GeometryNodes.TileKit.All[tile.kind].Name + Heliopause.GeometryNodes.TileKit.WorldSuffix;
+					Add($"World/Tiles/{name}", LayoutEdges.TileLookKey(plan, tile, name, out Dictionary<string, object> look), look);
+					placed[$"World/Tiles/{name}"]++;
+				}
+
+				foreach (CellPortal portal in plan.portals)
+				{
+					if (!portal.own)
+					{
+						continue;
+					}
+
+					(string portalName, Dictionary<string, object> portalInputs) = LayoutEdges.PortalInputs(plan, portal);
+					Add("World/Rail/Rail Hill Portal", $"World/Rail/{portalName}", portalInputs);
+					placed["World/Rail/Rail Hill Portal"]++;
 				}
 			}
 
