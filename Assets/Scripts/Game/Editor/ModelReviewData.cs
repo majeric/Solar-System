@@ -48,6 +48,11 @@ public class ModelReviewComment
 	/// A picture of that view with the spot ringed, under ModelReview/pictures
 	public string picture = "";
 	public string created = "";
+	/// What the comment was made on: whether the terrain's settings were kept with it (comments from before they were
+	/// kept have none), the settings, and a copy of the model's document as it then was, under ModelReview/snapshots
+	public bool kept;
+	public ModelReviewState state = new ModelReviewState();
+	public string snapshot = "";
 }
 
 [Serializable]

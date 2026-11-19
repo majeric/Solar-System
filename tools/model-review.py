@@ -20,7 +20,9 @@ The window watches ModelReview/state.json and ModelReview/comments.json and the 
 a change to any of them within half a second: nothing here touches the editor, so it is safe while anyone works in it.
 To change the model itself, save its document under Assets/Ada3D/Models; the window builds it again from the file.
 Each comment's picture (ModelReview/pictures/<id>.jpg) shows Majeric's view with the spot ringed in red; "point" is
-the spot in the model's own frame (metres, Unity's axes: y up).
+the spot in the model's own frame (metres, Unity's axes: y up). Each comment also keeps the terrain's settings it was
+made on and a copy of the model's document as it then was (ModelReview/snapshots/<id>.ada3d): diff the copy against
+the document to see what has changed since.
 """
 import json
 import os
@@ -61,6 +63,12 @@ def comments(everything):
         print(f"    {n.get('text')}")
         if n.get("picture"):
             print(f"    picture: {os.path.join(ROOT, n['picture'])}")
+        if n.get("kept"):
+            t = n.get("state", {})
+            ground = f"{t.get('shape')} {t.get('steepness'):g} degrees towards {t.get('turn'):g}, bumps {t.get('bumps'):g} m every {t.get('bumpSize'):g} m, seed {t.get('seed')}, sits on {t.get('sit')}" if t.get("terrain") else "flat ground"
+            print(f"    made on: {ground}, raised {t.get('lift', 0):g} m")
+        if n.get("snapshot"):
+            print(f"    the model as it was: {os.path.join(ROOT, n['snapshot'])}")
         if n.get("reply"):
             print(f"    reply: {n['reply']}")
 

@@ -93,3 +93,4 @@ __pycache__/
 # Model Review (Tools > Ada3D > Model Review): what is on the bench now, and the comments' pictures
 /ModelReview/state.json
 /ModelReview/pictures/
+/ModelReview/snapshots/

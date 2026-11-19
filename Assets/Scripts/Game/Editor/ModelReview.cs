@@ -21,6 +21,7 @@ public class ModelReview : EditorWindow
 {
 	public const string Folder = "ModelReview";
 	private const string StatePath = Folder + "/state.json", CommentsPath = Folder + "/comments.json", PicturesFolder = Folder + "/pictures";
+	private const string SnapshotsFolder = Folder + "/snapshots";
 	private const string HolderName = "Model Review";
 	private const double PollEvery = 0.4;
 
@@ -79,7 +80,11 @@ public class ModelReview : EditorWindow
 
 	private static DateTime Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
 
-	private string ModelPath => string.IsNullOrEmpty(_state.model) ? null : $"{Ada3DBake.ModelsFolder}/{_state.model}.ada3d";
+	/// A comment's copy of the model as it was, shown in place of the model as it is now; null to show the model itself
+	private string _asItWas;
+	private int _asItWasFor;
+
+	private string ModelPath => _asItWas ?? (string.IsNullOrEmpty(_state.model) ? null : $"{Ada3DBake.ModelsFolder}/{_state.model}.ada3d");
 
 	private void OnEnable()
 	{
@@ -231,7 +236,13 @@ public class ModelReview : EditorWindow
 
 		if (Stamp(StatePath) != _stateStamp)
 		{
+			string before = _state.model;
 			LoadState();
+			if (_state.model != before)
+			{
+				_asItWas = null;
+			}
+
 			BuildAll();
 			Repaint();
 		}
@@ -495,6 +506,7 @@ public class ModelReview : EditorWindow
 
 	private void Show(string model)
 	{
+		_asItWas = null;
 		_state.model = model;
 		SaveState();
 		BuildModel();
@@ -538,6 +550,17 @@ public class ModelReview : EditorWindow
 	{
 		EditorGUILayout.LabelField("The model", EditorStyles.boldLabel);
 		EditorGUILayout.LabelField(string.IsNullOrEmpty(_state.model) ? "None chosen: pick one below" : _state.model, EditorStyles.wordWrappedLabel);
+		if (_asItWas != null)
+		{
+			EditorGUILayout.HelpBox($"Showing the model as it was when comment #{_asItWasFor} was made, not as it is now.", MessageType.Warning);
+			if (GUILayout.Button("Back to the model as it is now"))
+			{
+				_asItWas = null;
+				BuildModel();
+				Place();
+			}
+		}
+
 		using (new EditorGUILayout.HorizontalScope())
 		{
 			int at = Array.IndexOf(_models, _state.model);
@@ -729,12 +752,19 @@ public class ModelReview : EditorWindow
 
 				using (new EditorGUILayout.HorizontalScope())
 				{
-					if (GUILayout.Button("Look"))
+					if (GUILayout.Button(new GUIContent("Look", "The view the comment was made from, on the terrain as it then was")))
 					{
-						SceneView view = SceneView.lastActiveSceneView;
-						if (view != null)
+						Look(note);
+					}
+
+					using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(note.snapshot) || !File.Exists(note.snapshot)))
+					{
+						if (GUILayout.Button(new GUIContent("As it was", "The same, with the model as it was when the comment was made")))
 						{
-							view.LookAt(note.pivot, note.rotation, note.viewSize);
+							_asItWas = note.snapshot;
+							_asItWasFor = note.id;
+							BuildModel();
+							Look(note);
 						}
 					}
 
@@ -764,6 +794,29 @@ public class ModelReview : EditorWindow
 		if (shown == 0)
 		{
 			EditorGUILayout.HelpBox("None yet. Say \"read my comments\" to Claude once you have made some.", MessageType.None);
+		}
+	}
+
+	/// The Scene view as it was for a comment, and the terrain with it where the comment kept its settings
+	private void Look(ModelReviewComment note)
+	{
+		if (note.kept && note.state != null)
+		{
+			_state = JsonUtility.FromJson<ModelReviewState>(JsonUtility.ToJson(note.state));
+			_state.model = note.model;
+			SaveState();
+			if (_holder != null)
+			{
+				ModelReviewTerrain.Build(_state, _groundMesh);
+				_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
+			}
+		}
+
+		Place();
+		SceneView view = SceneView.lastActiveSceneView;
+		if (view != null)
+		{
+			view.LookAt(note.pivot, note.rotation, note.viewSize);
 		}
 	}
 
@@ -816,6 +869,16 @@ public class ModelReview : EditorWindow
 
 			note.id = highest + 1;
 			note.picture = Picture(note);
+			note.kept = true;
+			note.state = JsonUtility.FromJson<ModelReviewState>(JsonUtility.ToJson(_state));
+			string source = ModelPath;
+			if (source != null && File.Exists(source))
+			{
+				Directory.CreateDirectory(SnapshotsFolder);
+				note.snapshot = $"{SnapshotsFolder}/{note.id}.ada3d";
+				File.Copy(source, note.snapshot, true);
+			}
+
 			notes.comments.Add(note);
 		});
 		GUIUtility.ExitGUI();

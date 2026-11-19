@@ -2151,7 +2151,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Claude. Built and compiled 2026-11-18, not opened; awaiting Majeric's look 2026-11-18: a Checks section added:
     'Manifold' and 'Ground' lines, green when they pass, red when they fail. Try Civic Hall on a 12 degree slope:
     Ground should fail (the base hangs 0.61 m), and pass on flat ground. Run from outside on Civic Hall, 2 s each; the
-    window itself not opened; awaiting Majeric's look
+    window itself not opened; awaiting Majeric's look 2026-11-18: each new comment keeps the terrain's settings and a
+    copy of the model's file. 'Look' puts the terrain back as it was with the view; 'As it was' also shows the model
+    as it was, with a yellow notice and a 'Back to the model as it is now' button. Compiled, not opened; awaiting
+    Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
