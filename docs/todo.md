@@ -2436,10 +2436,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   a corner each) are copied in Ada3DCopyGraphs and baked under Assets/Ada3D/Baked/Kit Parts/Town Kit; nothing draws
   them. The other 18 are not started and not to be. Unfinished by Majeric's choice.
 
-- **Convert every model the game places to Ada3D, to completion** [high priority] (Majeric, 2026-11-17): Majeric
-  (2026-11-17): "The task I presented you with is to convert all the models that are used in the game to Ada3D. If
-  that means adding nodes to Ada3D... great... but I want it done to completion." Scope: the 238 graphs the game
-  places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in
+- **Convert every model the game places to Ada3D, to completion** [look] [high priority] (Majeric, 2026-11-17):
+  Majeric (2026-11-17): "The task I presented you with is to convert all the models that are used in the game to
+  Ada3D. If that means adding nodes to Ada3D... great... but I want it done to completion." Scope: the 238 graphs the
+  game places. Route: port the 72 node kinds they lack into Ada3D (session 'Port missing general nodes into Ada3D', in
   Ada3D's folder) so the converter moves every graph by machine; no more hand rewrites. Measure: python
   tools/ada3d-parity.py --run, 238 of 238 clean and run (28 on 2026-11-17). Then meshes compared with Heliopause's
   own, every model filed and baked, and the game drawing the baked ones, which needs the editor (withdrawn by Majeric
@@ -2482,7 +2482,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   2015, 2036, 3026, 3170, 3437): tile looks (Y and T junctions, turning heads, dead end, walk landing, crossroads) and
   the rail piers and pier heads drawn from their bakes; the viaduct's piers look right. Not confirmed by that run:
   plain tiles, hill portals, turnouts, the block, river plants (the tool's list lost its count and its front; fixed in
-  tools/workshop-photos.py). Awaiting Majeric's look
+  tools/workshop-photos.py). Awaiting Majeric's look *2026-11-18:* Re-baked with Ada3D 841e692 (whole numbers kept
+  past 2^24): the eight crossroads looks match. 265 graphs, 255 baked and the same, 514 variants: 493 the same, 18
+  heroes not compared, 3 Gassho. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

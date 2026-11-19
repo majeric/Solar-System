@@ -3771,7 +3771,7 @@
         {
           "id": "ada3d-all-models",
           "title": "Convert every model the game places to Ada3D, to completion",
-          "status": "todo",
+          "status": "look",
           "priority": "high",
           "requestedBy": "Majeric",
           "date": "2026-11-17",
@@ -3809,6 +3809,10 @@
             {
               "date": "2026-11-18",
               "text": "Seen in play 2026-11-18 (Planet Workshop, 159 s, cells 2015, 2036, 3026, 3170, 3437): tile looks (Y and T junctions, turning heads, dead end, walk landing, crossroads) and the rail piers and pier heads drawn from their bakes; the viaduct's piers look right. Not confirmed by that run: plain tiles, hill portals, turnouts, the block, river plants (the tool's list lost its count and its front; fixed in tools/workshop-photos.py). Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-18",
+              "text": "Re-baked with Ada3D 841e692 (whole numbers kept past 2^24): the eight crossroads looks match. 265 graphs, 255 baked and the same, 514 variants: 493 the same, 18 heroes not compared, 3 Gassho. Awaiting Majeric's look"
             }
           ]
         }

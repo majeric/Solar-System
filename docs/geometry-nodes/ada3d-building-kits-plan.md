@@ -111,7 +111,7 @@ that list names. `Ada3DVariants` counts both worlds into the one list. The Sea L
 
 1. **The game drawing the bakes.** Wired where `LayoutEdges` makes a feature's, a hero's and a kit part's kind, and
    seen in play on 2026-11-18 (Planet Workshop, 150 s: farms' variants, the oak, the wild's tufts and flowers).
-   Wired the same day, compiling, **not yet seen in play**: the railway's fixed pieces (Rail Pier, Rail Tall Pier,
+   Wired the same day: the railway's fixed pieces (Rail Pier, Rail Tall Pier,
    Rail Pier Head, Rail Block, the four turnouts), the plain tiles (`LayoutTiles`), a tile's look and a hill portal
    (`LayoutEdges`), the rivers' rocks and plants (`LayoutRivers`).
    - **The first count missed what the code places by name** (found 2026-11-18): the 14 `Tile ... World` graphs
@@ -119,11 +119,12 @@ that list names. `Ada3DVariants` counts both worlds into the one list. The Sea L
      `Ada3DVariants` now lists them, with each tile's looks (`LayoutEdges.TileLookKey`), the portals
      (`LayoutEdges.PortalInputs`) and the rivers' seeds (`LayoutRivers.BakeVariants`). Any new place that builds a
      graph by name must be added there, or it is in no count.
-   - **Counts after that round:** 265 placed graphs convert clean and run and are filed; 255 make a mesh and all bake
-     the same as their originals; 514 variants baked, 485 the same, 18 heroes on plots not compared, 3 the Gassho's,
-     and **8 looks of `Tile Crossroads 20 World` differ**: a whole-number input past 2^24 (the four arms packed a
-     byte each) loses bits in Ada3D. With Ada3D's session; re-bake when its fix lands. Until then those eight are
-     drawn wrong while baked models are on.
+   - **Counts after that round** (2026-11-18, Ada3D at `841e692`): 265 placed graphs convert clean and run and are
+     filed; 255 make a mesh and all bake the same as their originals; 514 variants baked, 493 the same, 18 heroes on
+     plots not compared, 3 the Gassho's. Eight looks of `Tile Crossroads 20 World` had differed: a whole-number
+     input past 2^24 (the four arms packed a byte each) lost bits in Ada3D, fixed in its session.
+   - **Seen in play** (Planet Workshop, 159 s): tile looks and the rail piers and pier heads drawn from their bakes.
+     Not confirmed by a run yet: the plain tiles, hill portals, turnouts, the block, the rivers' rocks and plants.
    - **The swap, corrected:** a variant with no bake of its own is drawn from its graph (it fell back to the plain
      bake, the model at other values); a swap takes the graph's unrealised copies with it, as the bake holds them.
    - **Not baked: the stations** (`RailNetwork`, `Rail Station`): each is built from the ground's heights under it,
