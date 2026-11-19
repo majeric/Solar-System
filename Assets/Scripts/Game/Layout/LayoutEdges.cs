@@ -500,7 +500,7 @@ namespace Layout
 			}
 			boreLamps.Tick(Camera.main, body.transform.position);
 			skyline ??= new CitySkyline(reader, host, transform, gameObject.layer, BuildingMaterials);
-			skyline.Tick(built, Camera.main);
+			skyline.Tick(built, building != null ? buildingCell : -1, Camera.main);
 			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
 			// GPU ends the turn (asked again and again, the wait spent the whole budget)
 			FrameBudget.Begin(FrameBudget.Builder.Edges);
