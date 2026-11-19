@@ -208,7 +208,7 @@ public static class ModelBench
 	}
 
 	/// The Landscape scene's materials by slot (structure, plants, earth), as the graph library draws its pictures in
-	private static Material[] Materials()
+	internal static Material[] Materials()
 	{
 		Material Load(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsFolder}/{name}.mat");
 		Material[] set = { Load("Landscape Structure"), Load("Landscape Plants"), Load("Landscape Earth") };

@@ -1,0 +1,966 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+/// The Model Review (Majeric, 2026-11-18: "an in-editor tool for reviewing models and making comments about it ... you
+/// can directly modify the model in the tool with live updates ... a sample terrain that we can see how the model sits
+/// on"): one Ada3D model (a document in Assets/Ada3D/Models) stood on the model bench's scene, built straight from its
+/// file as a bake would build it, and built again whenever the file changes, so an agent's edit shows as it is saved.
+/// Majeric clicks a spot on the model and writes a comment; each is kept in ModelReview/comments.json with its spot, the
+/// view and a picture, for the agent to read, act on and answer (tools/model-review.py). A patch of sample ground can
+/// take the bench's flat one's place, shaped by a few numbers, which live with the model's name in ModelReview/state.json
+/// so the agent can set them too. Everything it stands in the scene is unsaved and goes when the window closes.
+/// Tools > Ada3D > Model Review.
+public class ModelReview : EditorWindow
+{
+	public const string Folder = "ModelReview";
+	private const string StatePath = Folder + "/state.json", CommentsPath = Folder + "/comments.json", PicturesFolder = Folder + "/pictures";
+	private const string HolderName = "Model Review";
+	private const double PollEvery = 0.4;
+
+	private ModelReviewState _state = new ModelReviewState();
+	private ModelReviewComments _notes = new ModelReviewComments();
+	private DateTime _stateStamp, _notesStamp, _modelStamp;
+	private double _nextPoll;
+
+	private GameObject _holder, _model, _ground;
+	private Mesh _groundMesh;
+	private readonly List<Mesh> _meshes = new List<Mesh>();
+	/// The model's and the ground's triangles as they stand, for finding the spot under a click
+	private readonly List<(Vector3[] Points, int[] Triangles)> _modelHit = new List<(Vector3[], int[])>();
+	private (Vector3[] Points, int[] Triangles) _groundHit;
+	private Bounds _bounds;
+	private string _report = "", _problem;
+
+	private string[] _models = new string[0];
+	private string _filter = "";
+	private Vector2 _scroll, _listScroll;
+
+	private bool _pinning, _drafting, _showClosed;
+	private ModelReviewComment _draft;
+
+	[MenuItem("Tools/Ada3D/Model Review")]
+	public static void Open()
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode)
+		{
+			Debug.LogWarning("Model Review: stop playing first");
+			return;
+		}
+
+		if (!BenchOpen())
+		{
+			if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+			{
+				return;
+			}
+
+			if (!File.Exists(ModelBench.ScenePath))
+			{
+				ModelBench.Create();
+			}
+
+			EditorSceneManager.OpenScene(ModelBench.ScenePath);
+		}
+
+		GetWindow<ModelReview>("Model Review");
+	}
+
+	private static bool BenchOpen() => SceneManager.GetActiveScene().path == ModelBench.ScenePath;
+
+	private static DateTime Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
+
+	private string ModelPath => string.IsNullOrEmpty(_state.model) ? null : $"{Ada3DBake.ModelsFolder}/{_state.model}.ada3d";
+
+	private void OnEnable()
+	{
+		SceneView.duringSceneGui += OnScene;
+		EditorApplication.update += Poll;
+		ListModels();
+		LoadState();
+		LoadNotes();
+		if (BenchOpen() && !EditorApplication.isPlayingOrWillChangePlaymode)
+		{
+			BuildAll();
+		}
+	}
+
+	private void OnDisable()
+	{
+		SceneView.duringSceneGui -= OnScene;
+		EditorApplication.update -= Poll;
+		TearDown();
+	}
+
+	private void OnFocus() => ListModels();
+
+	// ---- Files -----------------------------------------------------------------------------------------------------
+
+	private void ListModels()
+	{
+		List<string> found = new List<string>();
+		if (Directory.Exists(Ada3DBake.ModelsFolder))
+		{
+			foreach (string file in Directory.GetFiles(Ada3DBake.ModelsFolder, "*.ada3d", SearchOption.AllDirectories))
+			{
+				string path = file.Replace('\\', '/');
+				found.Add(path.Substring(Ada3DBake.ModelsFolder.Length + 1, path.Length - Ada3DBake.ModelsFolder.Length - 1 - ".ada3d".Length));
+			}
+		}
+
+		found.Sort(StringComparer.OrdinalIgnoreCase);
+		_models = found.ToArray();
+	}
+
+	/// A file's text, or null while it is missing or another program is part-way through writing it
+	private static string ReadOrNull(string path)
+	{
+		try
+		{
+			return File.Exists(path) ? File.ReadAllText(path) : null;
+		}
+		catch (IOException)
+		{
+			return null;
+		}
+	}
+
+	private void LoadState()
+	{
+		_stateStamp = Stamp(StatePath);
+		string json = ReadOrNull(StatePath);
+		if (string.IsNullOrWhiteSpace(json))
+		{
+			return;
+		}
+
+		try
+		{
+			ModelReviewState read = JsonUtility.FromJson<ModelReviewState>(json);
+			if (read != null)
+			{
+				_state = read;
+			}
+		}
+		catch (ArgumentException e)
+		{
+			_problem = $"{StatePath} could not be read: {e.Message}";
+		}
+	}
+
+	private void SaveState()
+	{
+		Directory.CreateDirectory(Folder);
+		File.WriteAllText(StatePath, JsonUtility.ToJson(_state, true));
+		_stateStamp = Stamp(StatePath);
+	}
+
+	private void LoadNotes()
+	{
+		_notesStamp = Stamp(CommentsPath);
+		string json = ReadOrNull(CommentsPath);
+		if (string.IsNullOrWhiteSpace(json))
+		{
+			return;
+		}
+
+		try
+		{
+			ModelReviewComments read = JsonUtility.FromJson<ModelReviewComments>(json);
+			if (read?.comments != null)
+			{
+				_notes = read;
+			}
+		}
+		catch (ArgumentException e)
+		{
+			_problem = $"{CommentsPath} could not be read: {e.Message}";
+		}
+	}
+
+	/// Written over the file as it now is: an agent's answers saved since the last look are read in first, so they aren't lost
+	private void ChangeNotes(Action<ModelReviewComments> change)
+	{
+		if (Stamp(CommentsPath) != _notesStamp)
+		{
+			LoadNotes();
+		}
+
+		change(_notes);
+		Directory.CreateDirectory(Folder);
+		File.WriteAllText(CommentsPath, JsonUtility.ToJson(_notes, true));
+		_notesStamp = Stamp(CommentsPath);
+		SceneView.RepaintAll();
+		Repaint();
+	}
+
+	/// A few times a second: what an agent changed from outside (the model's file, the state, the comments) is taken up
+	private void Poll()
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.timeSinceStartup < _nextPoll)
+		{
+			return;
+		}
+
+		_nextPoll = EditorApplication.timeSinceStartup + PollEvery;
+		if (!BenchOpen())
+		{
+			if (_holder != null)
+			{
+				TearDown();
+				Repaint();
+			}
+
+			return;
+		}
+
+		if (_holder == null)
+		{
+			BuildAll();
+			Repaint();
+		}
+
+		if (Stamp(StatePath) != _stateStamp)
+		{
+			LoadState();
+			BuildAll();
+			Repaint();
+		}
+
+		if (Stamp(CommentsPath) != _notesStamp)
+		{
+			LoadNotes();
+			SceneView.RepaintAll();
+			Repaint();
+		}
+
+		string path = ModelPath;
+		if (path != null && Stamp(path) != _modelStamp)
+		{
+			BuildModel();
+			Place();
+			Repaint();
+		}
+	}
+
+	// ---- What stands in the scene ----------------------------------------------------------------------------------
+
+	private void BuildAll()
+	{
+		EnsureHolder();
+		BuildModel();
+		ModelReviewTerrain.Build(_state, _groundMesh);
+		_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
+		Place();
+	}
+
+	private void EnsureHolder()
+	{
+		if (_holder != null)
+		{
+			return;
+		}
+
+		// (what an earlier window left behind when the editor's code was reloaded under it)
+		foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+		{
+			if (root.name == HolderName)
+			{
+				DestroyImmediate(root);
+			}
+		}
+
+		_holder = new GameObject(HolderName) { hideFlags = HideFlags.DontSave };
+		_model = new GameObject("Model") { hideFlags = HideFlags.DontSave };
+		_model.transform.SetParent(_holder.transform, false);
+		_ground = new GameObject("Sample Terrain") { hideFlags = HideFlags.DontSave };
+		_ground.transform.SetParent(_holder.transform, false);
+		_groundMesh = new Mesh { name = "Sample Terrain", hideFlags = HideFlags.DontSave };
+		_ground.AddComponent<MeshFilter>().sharedMesh = _groundMesh;
+		Material[] materials = ModelBench.Materials();
+		_ground.AddComponent<MeshRenderer>().sharedMaterial = materials[2];
+	}
+
+	private void TearDown()
+	{
+		ClearModel();
+		if (_holder != null)
+		{
+			DestroyImmediate(_holder);
+		}
+
+		if (_groundMesh != null)
+		{
+			DestroyImmediate(_groundMesh);
+		}
+
+		_holder = _model = _ground = null;
+		_groundMesh = null;
+		Renderer flat = BenchGround();
+		if (flat != null)
+		{
+			flat.enabled = true;
+		}
+	}
+
+	private void ClearModel()
+	{
+		if (_model != null)
+		{
+			for (int i = _model.transform.childCount - 1; i >= 0; i--)
+			{
+				DestroyImmediate(_model.transform.GetChild(i).gameObject);
+			}
+		}
+
+		foreach (Mesh mesh in _meshes)
+		{
+			if (mesh != null)
+			{
+				DestroyImmediate(mesh);
+			}
+		}
+
+		_meshes.Clear();
+		_modelHit.Clear();
+	}
+
+	/// The bench's own flat ground, hidden while the sample terrain stands in its place
+	private static Renderer BenchGround()
+	{
+		foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+		{
+			if (root.name == "Ground")
+			{
+				return root.GetComponent<Renderer>();
+			}
+		}
+
+		return null;
+	}
+
+	/// The model built from its file as it now is. A file that won't build leaves the last good model standing, with the
+	/// reason shown: an agent's half-made change must not empty the bench
+	private void BuildModel()
+	{
+		string path = ModelPath;
+		_modelStamp = path == null ? default : Stamp(path);
+		_problem = null;
+		if (path == null || !File.Exists(path))
+		{
+			ClearModel();
+			_report = "";
+			_problem = path == null ? null : $"no document at {path}";
+			return;
+		}
+
+		List<(string Name, Ada3DBake.Baked Baked)> built = new List<(string, Ada3DBake.Baked)>();
+		StringBuilder report = new StringBuilder();
+		StringBuilder problems = new StringBuilder();
+		try
+		{
+			string json = File.ReadAllText(path);
+			foreach (string name in Ada3DBake.ObjectsWithGraphs(json))
+			{
+				string asset = Ada3DDocumentGraph.ToGraphAsset(json, name, out string why);
+				Ada3DBake.Baked baked = asset == null ? null : Ada3DBake.Run(asset);
+				if (baked == null || baked.Triangles == 0)
+				{
+					problems.AppendLine($"{name}: {why ?? baked?.Problem ?? "the graph made no mesh"}");
+					continue;
+				}
+
+				built.Add((name, baked));
+				report.AppendLine($"{name}: {Ada3DBake.Describe(baked)}");
+				if (baked.Problem != null)
+				{
+					problems.AppendLine($"{name}: the graph reported: {baked.Problem}");
+				}
+			}
+		}
+		catch (IOException)
+		{
+			// Part-way through being written: look again at the next poll
+			_modelStamp = default;
+			return;
+		}
+		catch (Exception e)
+		{
+			_problem = $"The file as saved does not build ({e.GetType().Name}: {e.Message}). Showing the last model that did.";
+			return;
+		}
+
+		if (built.Count == 0)
+		{
+			_problem = (problems.Length > 0 ? problems.ToString().TrimEnd() : "no object in the document carries exactly one Geometry Nodes modifier") + "\nShowing the last model that built.";
+			return;
+		}
+
+		ClearModel();
+		Material[] materials = ModelBench.Materials();
+		bool any = false;
+		foreach ((string name, Ada3DBake.Baked baked) in built)
+		{
+			Mesh mesh = baked.ToMesh(name);
+			mesh.hideFlags = HideFlags.DontSave;
+			_meshes.Add(mesh);
+			_modelHit.Add((mesh.vertices, mesh.triangles));
+			GameObject part = new GameObject(name) { hideFlags = HideFlags.DontSave };
+			part.transform.SetParent(_model.transform, false);
+			part.AddComponent<MeshFilter>().sharedMesh = mesh;
+			Material[] slots = new Material[mesh.subMeshCount];
+			for (int s = 0; s < slots.Length; s++)
+			{
+				slots[s] = materials[Mathf.Clamp(s, 0, materials.Length - 1)];
+			}
+
+			part.AddComponent<MeshRenderer>().sharedMaterials = slots;
+			if (any)
+			{
+				_bounds.Encapsulate(baked.Bounds);
+			}
+			else
+			{
+				_bounds = baked.Bounds;
+				any = true;
+			}
+		}
+
+		_report = report.ToString().TrimEnd();
+		_problem = problems.Length > 0 ? problems.ToString().TrimEnd() : null;
+	}
+
+	/// The model stood where the state says: on the sample terrain by the chosen rule, or on the bench's flat ground
+	private void Place()
+	{
+		if (_holder == null)
+		{
+			return;
+		}
+
+		_ground.SetActive(_state.terrain);
+		Renderer flat = BenchGround();
+		if (flat != null)
+		{
+			flat.enabled = !_state.terrain;
+		}
+
+		float height = _state.lift + (_state.terrain ? ModelReviewTerrain.SitHeight(_state, _bounds) : 0);
+		_model.transform.localPosition = new Vector3(0, height, 0);
+		SceneView.RepaintAll();
+	}
+
+	private Bounds WorldBounds()
+	{
+		Bounds bounds = _bounds;
+		bounds.center += _model != null ? _model.transform.position : Vector3.zero;
+		if (bounds.size.sqrMagnitude < 0.01f)
+		{
+			bounds.size = Vector3.one * 4;
+		}
+
+		return bounds;
+	}
+
+	private void Frame()
+	{
+		SceneView view = SceneView.lastActiveSceneView;
+		if (view != null)
+		{
+			view.Frame(WorldBounds(), false);
+		}
+	}
+
+	private void Show(string model)
+	{
+		_state.model = model;
+		SaveState();
+		BuildModel();
+		Place();
+		Frame();
+	}
+
+	// ---- The window ------------------------------------------------------------------------------------------------
+
+	private void OnGUI()
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode)
+		{
+			EditorGUILayout.HelpBox("The Model Review rests while the game plays.", MessageType.Info);
+			return;
+		}
+
+		if (!BenchOpen())
+		{
+			EditorGUILayout.HelpBox("The model bench's scene isn't open.", MessageType.Info);
+			if (GUILayout.Button("Open the model bench"))
+			{
+				Open();
+			}
+
+			return;
+		}
+
+		_scroll = EditorGUILayout.BeginScrollView(_scroll);
+		ModelGui();
+		EditorGUILayout.Space();
+		TerrainGui();
+		EditorGUILayout.Space();
+		CommentsGui();
+		EditorGUILayout.EndScrollView();
+	}
+
+	private void ModelGui()
+	{
+		EditorGUILayout.LabelField("The model", EditorStyles.boldLabel);
+		EditorGUILayout.LabelField(string.IsNullOrEmpty(_state.model) ? "None chosen: pick one below" : _state.model, EditorStyles.wordWrappedLabel);
+		using (new EditorGUILayout.HorizontalScope())
+		{
+			int at = Array.IndexOf(_models, _state.model);
+			using (new EditorGUI.DisabledScope(_models.Length == 0))
+			{
+				if (GUILayout.Button("Previous"))
+				{
+					Show(_models[(Mathf.Max(at, 0) - 1 + _models.Length) % _models.Length]);
+				}
+
+				if (GUILayout.Button("Next"))
+				{
+					Show(_models[(at + 1) % _models.Length]);
+				}
+			}
+
+			using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(_state.model)))
+			{
+				if (GUILayout.Button("Frame"))
+				{
+					Frame();
+				}
+
+				if (GUILayout.Button("Build again"))
+				{
+					BuildModel();
+					Place();
+				}
+			}
+		}
+
+		_filter = EditorGUILayout.TextField("Find", _filter);
+		_listScroll = EditorGUILayout.BeginScrollView(_listScroll, GUILayout.Height(150));
+		foreach (string model in _models)
+		{
+			if (_filter.Length > 0 && model.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) < 0)
+			{
+				continue;
+			}
+
+			int open = 0;
+			foreach (ModelReviewComment note in _notes.comments)
+			{
+				if (note.model == model && note.status == "open")
+				{
+					open++;
+				}
+			}
+
+			string label = open > 0 ? $"{model}   ({open} open)" : model;
+			if (GUILayout.Button(label, model == _state.model ? EditorStyles.boldLabel : EditorStyles.label))
+			{
+				Show(model);
+			}
+		}
+
+		EditorGUILayout.EndScrollView();
+		if (!string.IsNullOrEmpty(_report))
+		{
+			EditorGUILayout.HelpBox(_report, MessageType.None);
+		}
+
+		if (!string.IsNullOrEmpty(_problem))
+		{
+			EditorGUILayout.HelpBox(_problem, MessageType.Warning);
+		}
+	}
+
+	private void TerrainGui()
+	{
+		EditorGUILayout.LabelField("Sample terrain", EditorStyles.boldLabel);
+		EditorGUI.BeginChangeCheck();
+		_state.terrain = EditorGUILayout.Toggle("Stand it on terrain", _state.terrain);
+		using (new EditorGUI.DisabledScope(!_state.terrain))
+		{
+			_state.shape = Choice("Shape", _state.shape, ModelReviewTerrain.Shapes);
+			_state.steepness = EditorGUILayout.Slider("Steepness (degrees)", _state.steepness, 0, 45);
+			_state.turn = EditorGUILayout.Slider("Climbs towards (degrees)", _state.turn, -180, 180);
+			_state.bumps = EditorGUILayout.Slider("Bumps (m)", _state.bumps, 0, 3);
+			_state.bumpSize = EditorGUILayout.Slider("Bumps apart (m)", _state.bumpSize, 1, 40);
+			_state.size = EditorGUILayout.Slider("Patch (m)", _state.size, 10, 300);
+			_state.seed = EditorGUILayout.IntSlider("Seed", _state.seed, 1, 50);
+			_state.sit = Choice("The model sits on", _state.sit, ModelReviewTerrain.Sits);
+		}
+
+		_state.lift = EditorGUILayout.Slider("Raised by (m)", _state.lift, -5, 5);
+		if (EditorGUI.EndChangeCheck())
+		{
+			SaveState();
+			if (_holder != null)
+			{
+				ModelReviewTerrain.Build(_state, _groundMesh);
+				_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
+				Place();
+			}
+		}
+	}
+
+	private static string Choice(string label, string value, string[] choices)
+	{
+		int at = Mathf.Max(0, Array.FindIndex(choices, c => string.Equals(c, value, StringComparison.OrdinalIgnoreCase)));
+		return choices[EditorGUILayout.Popup(label, at, choices)];
+	}
+
+	private void CommentsGui()
+	{
+		EditorGUILayout.LabelField("Comments", EditorStyles.boldLabel);
+		if (string.IsNullOrEmpty(_state.model))
+		{
+			EditorGUILayout.HelpBox("Choose a model to comment on.", MessageType.None);
+			return;
+		}
+
+		if (_drafting)
+		{
+			EditorGUILayout.LabelField(_draft.pinned ? $"On the spot you clicked ({_draft.on}):" : "On the whole model:");
+			_draft.text = EditorGUILayout.TextArea(_draft.text, EditorStyles.textArea, GUILayout.MinHeight(60));
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_draft.text)))
+				{
+					if (GUILayout.Button("Save the comment"))
+					{
+						SaveDraft();
+					}
+				}
+
+				if (GUILayout.Button("Cancel"))
+				{
+					_drafting = false;
+					_draft = null;
+					SceneView.RepaintAll();
+				}
+			}
+		}
+		else
+		{
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				bool pinning = GUILayout.Toggle(_pinning, _pinning ? "Click a spot in the Scene view..." : "Comment on a spot", "Button");
+				if (pinning != _pinning)
+				{
+					_pinning = pinning;
+					SceneView.RepaintAll();
+				}
+
+				if (GUILayout.Button("Comment on the whole model"))
+				{
+					StartDraft(false, "", Vector3.zero);
+				}
+			}
+		}
+
+		_showClosed = EditorGUILayout.ToggleLeft("Show closed comments too", _showClosed);
+		int shown = 0;
+		ModelReviewComment remove = null;
+		foreach (ModelReviewComment note in _notes.comments)
+		{
+			if (note.model != _state.model || (note.status == "closed" && !_showClosed))
+			{
+				continue;
+			}
+
+			shown++;
+			using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+			{
+				EditorGUILayout.LabelField($"#{note.id}  {note.status}{(note.pinned ? "  (on the " + note.on + ")" : "")}", EditorStyles.miniBoldLabel);
+				EditorGUILayout.LabelField(note.text, EditorStyles.wordWrappedLabel);
+				if (!string.IsNullOrEmpty(note.reply))
+				{
+					EditorGUILayout.LabelField("Claude: " + note.reply, EditorStyles.wordWrappedMiniLabel);
+				}
+
+				using (new EditorGUILayout.HorizontalScope())
+				{
+					if (GUILayout.Button("Look"))
+					{
+						SceneView view = SceneView.lastActiveSceneView;
+						if (view != null)
+						{
+							view.LookAt(note.pivot, note.rotation, note.viewSize);
+						}
+					}
+
+					string next = note.status == "closed" ? "open" : "closed";
+					if (GUILayout.Button(note.status == "closed" ? "Open again" : "Close"))
+					{
+						int id = note.id;
+						ChangeNotes(notes => Set(notes, id, next));
+						GUIUtility.ExitGUI();
+					}
+
+					if (GUILayout.Button("Delete") && EditorUtility.DisplayDialog("Delete the comment?", note.text, "Delete", "Keep"))
+					{
+						remove = note;
+					}
+				}
+			}
+		}
+
+		if (remove != null)
+		{
+			int id = remove.id;
+			ChangeNotes(notes => notes.comments.RemoveAll(n => n.id == id));
+			GUIUtility.ExitGUI();
+		}
+
+		if (shown == 0)
+		{
+			EditorGUILayout.HelpBox("None yet. Say \"read my comments\" to Claude once you have made some.", MessageType.None);
+		}
+	}
+
+	private static void Set(ModelReviewComments notes, int id, string status)
+	{
+		foreach (ModelReviewComment note in notes.comments)
+		{
+			if (note.id == id)
+			{
+				note.status = status;
+			}
+		}
+	}
+
+	// ---- Comments on the model -------------------------------------------------------------------------------------
+
+	private void StartDraft(bool pinned, string on, Vector3 point)
+	{
+		SceneView view = SceneView.lastActiveSceneView;
+		_draft = new ModelReviewComment
+		{
+			model = _state.model,
+			pinned = pinned,
+			on = on,
+			point = point,
+			pivot = view != null ? view.pivot : Vector3.zero,
+			rotation = view != null ? view.rotation : Quaternion.identity,
+			viewSize = view != null ? view.size : 10
+		};
+		_drafting = true;
+		_pinning = false;
+		Repaint();
+		SceneView.RepaintAll();
+	}
+
+	private void SaveDraft()
+	{
+		ModelReviewComment note = _draft;
+		note.text = note.text.Trim();
+		note.created = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+		_drafting = false;
+		_draft = null;
+		ChangeNotes(notes =>
+		{
+			int highest = 0;
+			foreach (ModelReviewComment other in notes.comments)
+			{
+				highest = Mathf.Max(highest, other.id);
+			}
+
+			note.id = highest + 1;
+			note.picture = Picture(note);
+			notes.comments.Add(note);
+		});
+		GUIUtility.ExitGUI();
+	}
+
+	/// A picture of the Scene view's own view through the bench's camera, the comment's spot ringed; its path, or "" when
+	/// there is no view or camera to take it with
+	private string Picture(ModelReviewComment note)
+	{
+		const int Width = 1280, Height = 720;
+		SceneView view = SceneView.lastActiveSceneView;
+		Camera camera = FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+		if (view == null || view.camera == null || camera == null)
+		{
+			return "";
+		}
+
+		camera.transform.SetPositionAndRotation(view.camera.transform.position, view.camera.transform.rotation);
+		camera.orthographic = view.camera.orthographic;
+		camera.orthographicSize = view.camera.orthographicSize;
+		camera.fieldOfView = view.camera.fieldOfView;
+		camera.nearClipPlane = view.camera.nearClipPlane;
+		camera.farClipPlane = view.camera.farClipPlane;
+		camera.scene = SceneManager.GetActiveScene();
+		RenderTexture target = new RenderTexture(Width, Height, 24);
+		camera.targetTexture = target;
+		Vector3 spot = camera.WorldToScreenPoint(_model.transform.TransformPoint(note.point));
+		camera.Render();
+		RenderTexture.active = target;
+		Texture2D picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+		picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+		RenderTexture.active = null;
+		camera.targetTexture = null;
+		if (note.pinned && spot.z > 0)
+		{
+			Ring(picture, Mathf.RoundToInt(spot.x), Mathf.RoundToInt(spot.y));
+		}
+
+		picture.Apply();
+		Directory.CreateDirectory(PicturesFolder);
+		string file = $"{PicturesFolder}/{note.id}.jpg";
+		File.WriteAllBytes(file, picture.EncodeToJPG(88));
+		DestroyImmediate(picture);
+		DestroyImmediate(target);
+		return file;
+	}
+
+	/// A red ring edged in white, to be seen on any colour
+	private static void Ring(Texture2D picture, int x, int y)
+	{
+		const int Reach = 16;
+		for (int dx = -Reach; dx <= Reach; dx++)
+		{
+			for (int dy = -Reach; dy <= Reach; dy++)
+			{
+				int px = x + dx, py = y + dy;
+				float from = Mathf.Sqrt(dx * dx + dy * dy);
+				if (px < 0 || py < 0 || px >= picture.width || py >= picture.height || from < 9 || from > 15)
+				{
+					continue;
+				}
+
+				picture.SetPixel(px, py, from >= 10.5f && from <= 13.5f ? Color.red : Color.white);
+			}
+		}
+	}
+
+	private void OnScene(SceneView view)
+	{
+		if (_model == null || !BenchOpen())
+		{
+			return;
+		}
+
+		// The pins: open in orange, answered in green, the one being written in white
+		foreach (ModelReviewComment note in _notes.comments)
+		{
+			if (note.model == _state.model && note.pinned && note.status != "closed")
+			{
+				Pin(note.point, $"#{note.id}", note.status == "answered" ? new Color(0.3f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.1f));
+			}
+		}
+
+		if (_drafting && _draft != null && _draft.pinned)
+		{
+			Pin(_draft.point, "new", Color.white);
+		}
+
+		if (!_pinning)
+		{
+			return;
+		}
+
+		Event e = Event.current;
+		HandleUtility.AddDefaultControl(GUIUtility.GetControlID(FocusType.Passive));
+		if (e.type != EventType.MouseDown || e.button != 0 || e.alt)
+		{
+			return;
+		}
+
+		// In the model's own frame, which is the scene's moved up or down: the same ray serves the model and the ground
+		Ray ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+		Vector3 lifted = _model.transform.position;
+		Ray inModel = new Ray(ray.origin - lifted, ray.direction);
+		float nearest = float.MaxValue;
+		string on = "";
+		foreach ((Vector3[] points, int[] triangles) in _modelHit)
+		{
+			if (Hit(inModel, points, triangles, ref nearest))
+			{
+				on = "model";
+			}
+		}
+
+		if (_state.terrain && _groundHit.Points != null)
+		{
+			float ground = float.MaxValue;
+			if (Hit(ray, _groundHit.Points, _groundHit.Triangles, ref ground) && ground < nearest)
+			{
+				nearest = ground;
+				on = "ground";
+			}
+		}
+
+		if (on.Length > 0)
+		{
+			StartDraft(true, on, inModel.GetPoint(nearest));
+			Focus();
+		}
+
+		e.Use();
+	}
+
+	private void Pin(Vector3 point, string label, Color colour)
+	{
+		Vector3 world = _model.transform.TransformPoint(point);
+		float size = HandleUtility.GetHandleSize(world) * 0.08f;
+		Handles.color = colour;
+		Handles.SphereHandleCap(0, world, Quaternion.identity, size, EventType.Repaint);
+		Handles.Label(world + Vector3.up * size, " " + label, EditorStyles.whiteBoldLabel);
+	}
+
+	/// Whether the ray meets any of the triangles nearer than nearest, which then becomes how far along it does
+	private static bool Hit(Ray ray, Vector3[] points, int[] triangles, ref float nearest)
+	{
+		bool hit = false;
+		for (int t = 0; t + 2 < triangles.Length; t += 3)
+		{
+			Vector3 a = points[triangles[t]];
+			Vector3 ab = points[triangles[t + 1]] - a, ac = points[triangles[t + 2]] - a;
+			Vector3 p = Vector3.Cross(ray.direction, ac);
+			float det = Vector3.Dot(ab, p);
+			if (Mathf.Abs(det) < 1e-9f)
+			{
+				continue;
+			}
+
+			Vector3 from = ray.origin - a;
+			float u = Vector3.Dot(from, p) / det;
+			if (u < 0 || u > 1)
+			{
+				continue;
+			}
+
+			Vector3 q = Vector3.Cross(from, ab);
+			float v = Vector3.Dot(ray.direction, q) / det;
+			if (v < 0 || u + v > 1)
+			{
+				continue;
+			}
+
+			float along = Vector3.Dot(ac, q) / det;
+			if (along > 0 && along < nearest)
+			{
+				nearest = along;
+				hit = true;
+			}
+		}
+
+		return hit;
+	}
+}

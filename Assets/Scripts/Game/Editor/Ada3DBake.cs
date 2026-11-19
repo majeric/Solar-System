@@ -457,7 +457,7 @@ public static class Ada3DBake
 		return open;
 	}
 
-	private static string Describe(Baked baked)
+	internal static string Describe(Baked baked)
 	{
 		Vector3 size = baked.Bounds.size, centre = baked.Bounds.center;
 		List<string> slots = new List<string>();
@@ -713,7 +713,7 @@ public static class Ada3DBake
 	}
 
 	/// The names of a document's objects that carry exactly one Geometry Nodes modifier, in the scene's order
-	private static List<string> ObjectsWithGraphs(string documentJson)
+	internal static List<string> ObjectsWithGraphs(string documentJson)
 	{
 		List<string> names = new List<string>();
 		Walk(JsonNode.Parse(documentJson)?["scene"]?["rootNodes"] as JsonArray, names);

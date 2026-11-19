@@ -2144,6 +2144,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     should go there and come down to about 300 m, or the explorer (F) should stand there; W A S D must not move the
     view while typing; a site's name should be refused with a line saying so. F8: a line 'Snapshot XXXX' should show
     over the view and the text and picture land in Snapshots. Built 5421ab9d, compiles, awaiting Majeric's look
+  - **test-model-review. Model Review window** [look] (Majeric, 2026-11-18): Tools > Ada3D > Model Review (opens the
+    model bench's scene). Pick a model from the list: it should stand on the bench. Turn on 'Stand it on terrain' and
+    move the sliders: the ground and the model's height should follow. Press 'Comment on a spot', click the model in
+    the Scene view, write a comment and save: an orange pin should stay on the spot. Then say 'read my comments' to
+    Claude. Built and compiled 2026-11-18, not opened; awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and

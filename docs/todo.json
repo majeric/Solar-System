@@ -3321,6 +3321,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-12",
               "body": "Play the Planet Workshop on Humble Abode. F7: type a cell (8457, 3005, 6513 are the stream arches) and Enter; the view should go there and come down to about 300 m, or the explorer (F) should stand there; W A S D must not move the view while typing; a site's name should be refused with a line saying so. F8: a line 'Snapshot XXXX' should show over the view and the text and picture land in Snapshots. Built 5421ab9d, compiles, awaiting Majeric's look"
+            },
+            {
+              "id": "test-model-review",
+              "title": "Model Review window",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-18",
+              "body": "Tools > Ada3D > Model Review (opens the model bench's scene). Pick a model from the list: it should stand on the bench. Turn on 'Stand it on terrain' and move the sliders: the ground and the model's height should follow. Press 'Comment on a spot', click the model in the Scene view, write a comment and save: an orange pin should stay on the spot. Then say 'read my comments' to Claude. Built and compiled 2026-11-18, not opened; awaiting Majeric's look"
             }
           ]
         },

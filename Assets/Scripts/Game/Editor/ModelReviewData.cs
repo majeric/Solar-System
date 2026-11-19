@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// What the Model Review window shows (ModelReview/state.json): the model, the sample terrain and how the model sits on
+/// it. Kept in a file outside Assets so an agent can change it from outside the editor and the window follows
+/// (tools/model-review.py). Shape and sit are words, so the file reads plainly
+[Serializable]
+public class ModelReviewState
+{
+	/// The document under Assets/Ada3D/Models, without ".ada3d" ("Buildings/Civic/Civic Hall")
+	public string model = "";
+	public bool terrain;
+	/// Flat, Slope, Hillside, Hollow or Ridge
+	public string shape = "Slope";
+	/// The steepest the shape gets, in degrees
+	public float steepness = 12;
+	/// Which way the slope climbs, in degrees from north (+z) towards east
+	public float turn;
+	/// How far the bumps rise and fall (m), and how far apart they are (m)
+	public float bumps = 0.3f, bumpSize = 8;
+	/// The patch's side (m)
+	public float size = 60;
+	public int seed = 1;
+	/// Origin, Mean, Lowest or Highest
+	public string sit = "Origin";
+	/// Raised by hand above where it sits (m)
+	public float lift;
+}
+
+/// One of Majeric's comments on a model (ModelReview/comments.json)
+[Serializable]
+public class ModelReviewComment
+{
+	public int id;
+	public string model = "", text = "";
+	/// open (Majeric's, unanswered), answered (an agent has acted and replied), closed (Majeric is satisfied)
+	public string status = "open";
+	public string reply = "";
+	/// Whether it is pinned to a spot, what the spot is on ("model" or "ground"), and where, in the model's own frame
+	public bool pinned;
+	public string on = "";
+	public Vector3 point;
+	/// The Scene view as it was when the comment was made
+	public Vector3 pivot;
+	public Quaternion rotation = Quaternion.identity;
+	public float viewSize = 10;
+	/// A picture of that view with the spot ringed, under ModelReview/pictures
+	public string picture = "";
+	public string created = "";
+}
+
+[Serializable]
+public class ModelReviewComments
+{
+	public List<ModelReviewComment> comments = new List<ModelReviewComment>();
+}
+
+/// The Model Review's sample terrain: a square patch of ground from a few numbers, to see how a model sits on ground
+/// that isn't flat. A height function and the mesh made from it, nothing of the planet
+public static class ModelReviewTerrain
+{
+	public enum Shape
+	{
+		Flat,
+		Slope,
+		Hillside,
+		Hollow,
+		Ridge
+	}
+
+	/// How a model is stood on the ground: its origin on the ground under it (as the settlements' heroes are), on the mean
+	/// of the ground under its origin and its footprint's corners (as the farms' glasshouses are), or on the lowest or
+	/// the highest of those
+	public enum Sit
+	{
+		Origin,
+		Mean,
+		Lowest,
+		Highest
+	}
+
+	public static readonly string[] Shapes = Enum.GetNames(typeof(Shape));
+	public static readonly string[] Sits = Enum.GetNames(typeof(Sit));
+	private const int Cells = 80;
+	private static readonly Color Grass = new Color(0.33f, 0.5f, 0.24f), Earth = new Color(0.45f, 0.38f, 0.27f);
+
+	/// The ground's height (m) at a place on the patch, the patch's middle at the origin
+	public static float Height(ModelReviewState state, float x, float z)
+	{
+		if (!Enum.TryParse(state.shape, true, out Shape shape))
+		{
+			shape = Shape.Flat;
+		}
+
+		float rise = Mathf.Tan(Mathf.Clamp(state.steepness, 0, 60) * Mathf.Deg2Rad);
+		float turn = state.turn * Mathf.Deg2Rad;
+		float along = x * Mathf.Sin(turn) + z * Mathf.Cos(turn);
+		float across = x * Mathf.Cos(turn) - z * Mathf.Sin(turn);
+		float size = Mathf.Max(4, state.size);
+		float height = 0;
+		switch (shape)
+		{
+			case Shape.Slope:
+				height = along * rise;
+				break;
+			case Shape.Hillside:
+				// Level at the foot and the top, at its steepest in the middle
+				float reach = size / 4;
+				height = rise * reach * (float)Math.Tanh(along / reach);
+				break;
+			case Shape.Hollow:
+				// A bowl, at its steepest at the patch's edge
+				height = rise * (x * x + z * z) / size;
+				break;
+			case Shape.Ridge:
+				height = -rise * across * across / size;
+				break;
+		}
+
+		if (state.bumps > 0)
+		{
+			float apart = Mathf.Max(0.5f, state.bumpSize);
+			height += state.bumps * (Mathf.PerlinNoise(x / apart + 1000 + state.seed * 17.31f, z / apart + 1000 + state.seed * 7.77f) * 2 - 1);
+		}
+
+		return height;
+	}
+
+	/// How high a model with that footprint (its bounds, in its own frame) stands on the patch
+	public static float SitHeight(ModelReviewState state, Bounds footprint)
+	{
+		if (!Enum.TryParse(state.sit, true, out Sit sit))
+		{
+			sit = Sit.Origin;
+		}
+
+		float origin = Height(state, 0, 0);
+		if (sit == Sit.Origin)
+		{
+			return origin;
+		}
+
+		float sum = origin, lowest = origin, highest = origin;
+		foreach (float x in new[] { footprint.min.x, footprint.max.x })
+		{
+			foreach (float z in new[] { footprint.min.z, footprint.max.z })
+			{
+				float here = Height(state, x, z);
+				sum += here;
+				lowest = Mathf.Min(lowest, here);
+				highest = Mathf.Max(highest, here);
+			}
+		}
+
+		return sit == Sit.Mean ? sum / 5 : sit == Sit.Lowest ? lowest : highest;
+	}
+
+	/// The patch as a mesh, flat shaded, grass that turns to earth where it is steep; written into the mesh given
+	public static void Build(ModelReviewState state, Mesh mesh)
+	{
+		float size = Mathf.Max(4, state.size), cell = size / Cells, half = size / 2;
+		float[,] heights = new float[Cells + 1, Cells + 1];
+		for (int i = 0; i <= Cells; i++)
+		{
+			for (int j = 0; j <= Cells; j++)
+			{
+				heights[i, j] = Height(state, i * cell - half, j * cell - half);
+			}
+		}
+
+		Vector3 At(int i, int j) => new Vector3(i * cell - half, heights[i, j], j * cell - half);
+		List<Vector3> positions = new List<Vector3>(Cells * Cells * 6);
+		List<Vector3> normals = new List<Vector3>(Cells * Cells * 6);
+		List<Color> colours = new List<Color>(Cells * Cells * 6);
+		List<int> triangles = new List<int>(Cells * Cells * 6);
+		void Face(Vector3 a, Vector3 b, Vector3 c)
+		{
+			Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+			Color colour = Color.Lerp(Grass, Earth, Mathf.Clamp01((1 - normal.y - 0.12f) * 5));
+			foreach (Vector3 corner in new[] { a, b, c })
+			{
+				triangles.Add(positions.Count);
+				positions.Add(corner);
+				normals.Add(normal);
+				colours.Add(colour);
+			}
+		}
+
+		for (int i = 0; i < Cells; i++)
+		{
+			for (int j = 0; j < Cells; j++)
+			{
+				Face(At(i, j), At(i, j + 1), At(i + 1, j + 1));
+				Face(At(i, j), At(i + 1, j + 1), At(i + 1, j));
+			}
+		}
+
+		mesh.Clear();
+		mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt16;
+		mesh.SetVertices(positions);
+		mesh.SetNormals(normals);
+		mesh.SetColors(colours);
+		mesh.SetTriangles(triangles, 0);
+		mesh.RecalculateBounds();
+	}
+}

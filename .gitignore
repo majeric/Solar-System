@@ -89,3 +89,7 @@ __pycache__/
 # Remade before every build by GameAssetsBuildStep
 /Assets/Resources/GameAssets.asset
 /Assets/Resources/GameAssets.asset.meta
+
+# Model Review (Tools > Ada3D > Model Review): what is on the bench now, and the comments' pictures
+/ModelReview/state.json
+/ModelReview/pictures/
