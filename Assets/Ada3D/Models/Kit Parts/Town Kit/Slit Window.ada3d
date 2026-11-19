@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "a088b697458f423aa66886eaa397db3e",
+        "id": "c25e52d27ced4abbbe5cd65509c6690b",
         "name": "Slit Window",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "e06f7646d131457f8dbfece57442c34b",
+        "meshId": "cd7a8cb7b9af41ac910b5f45bd54c953",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "778582f8754b45d6b580ec902f761b8f",
+            "id": "a2ee8d143b6e4937944e2a39f590b546",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a088b697458f423aa66886eaa397db3e",
+    "activeNodeId": "c25e52d27ced4abbbe5cd65509c6690b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "e06f7646d131457f8dbfece57442c34b": {
-      "id": "e06f7646d131457f8dbfece57442c34b",
+    "cd7a8cb7b9af41ac910b5f45bd54c953": {
+      "id": "cd7a8cb7b9af41ac910b5f45bd54c953",
       "name": "Slit Window Input",
       "topology": {
         "vertexIds": [],

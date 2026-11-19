@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e20f9d94abef4d9a81efab707fd7405c",
+        "id": "48a7377cc2f74b20a29776f0880ea2fd",
         "name": "Eave Ring Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b700e35d84a74f3da55e95a8210801bc",
+        "meshId": "25164057928b456b90b4082f532e5113",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "11198ae42dab4ce9a1f420eb5d006476",
+            "id": "cfe9c1a379e04e0cb6e28e352cae3b24",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e20f9d94abef4d9a81efab707fd7405c",
+    "activeNodeId": "48a7377cc2f74b20a29776f0880ea2fd",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b700e35d84a74f3da55e95a8210801bc": {
-      "id": "b700e35d84a74f3da55e95a8210801bc",
+    "25164057928b456b90b4082f532e5113": {
+      "id": "25164057928b456b90b4082f532e5113",
       "name": "Eave Ring Light Input",
       "topology": {
         "vertexIds": [],

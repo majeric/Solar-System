@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "12bfa70cfd1044b298bb8c09a2edc52c",
+        "id": "a232bd848763464b89dde4a1980d2c6c",
         "name": "Vault Byre",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "724d4e86e4df40f98ae798f673f879db",
+        "meshId": "e5985b9fb1c14e5ea2abd71067ff2a53",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "b295ed28e9034394a5a2f9f7f4b99946",
+            "id": "1fd91f053efc4c99ad69e39b8f35f605",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1371,7 +1371,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "12bfa70cfd1044b298bb8c09a2edc52c",
+    "activeNodeId": "a232bd848763464b89dde4a1980d2c6c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1389,8 +1389,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "724d4e86e4df40f98ae798f673f879db": {
-      "id": "724d4e86e4df40f98ae798f673f879db",
+    "e5985b9fb1c14e5ea2abd71067ff2a53": {
+      "id": "e5985b9fb1c14e5ea2abd71067ff2a53",
       "name": "Vault Byre Input",
       "topology": {
         "vertexIds": [],

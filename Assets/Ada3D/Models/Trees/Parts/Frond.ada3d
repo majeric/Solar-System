@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "75c7b6d8869f44f7a363d824f7fbbe11",
+        "id": "66cb5d25ccd0446eab20c35f1e810ebd",
         "name": "Frond",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "c57d48e9acb24ca5a882033de3ad3467",
+        "meshId": "4e604da9fc854db69476d9d113031a42",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ab708e59e1a14631a8c65b3125f935a8",
+            "id": "ecd2d0abe03e43648e29c1d48bee0fb9",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -549,7 +549,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "75c7b6d8869f44f7a363d824f7fbbe11",
+    "activeNodeId": "66cb5d25ccd0446eab20c35f1e810ebd",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -567,8 +567,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "c57d48e9acb24ca5a882033de3ad3467": {
-      "id": "c57d48e9acb24ca5a882033de3ad3467",
+    "4e604da9fc854db69476d9d113031a42": {
+      "id": "4e604da9fc854db69476d9d113031a42",
       "name": "Frond Input",
       "topology": {
         "vertexIds": [],

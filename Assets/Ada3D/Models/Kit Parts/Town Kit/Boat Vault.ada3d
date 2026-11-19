@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "beb716740ad64d0eabc103c4b54838d3",
+        "id": "7810960a9d2145d986b1a698232b877b",
         "name": "Boat Vault",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "2eddc782e47d42a99d74825e289fe889",
+        "meshId": "c6348c3e04004216867274badbcb0e38",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7d86afb2aea446de93a67fda6edd6417",
+            "id": "0c78417b26c345599f39cfea8f3872d2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "beb716740ad64d0eabc103c4b54838d3",
+    "activeNodeId": "7810960a9d2145d986b1a698232b877b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "2eddc782e47d42a99d74825e289fe889": {
-      "id": "2eddc782e47d42a99d74825e289fe889",
+    "c6348c3e04004216867274badbcb0e38": {
+      "id": "c6348c3e04004216867274badbcb0e38",
       "name": "Boat Vault Input",
       "topology": {
         "vertexIds": [],

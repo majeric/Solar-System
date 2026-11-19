@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "53dfd2fa699a4d73bcff01b780a3210b",
+        "id": "bc0ccd62ce684f38bb3942f11ef2af53",
         "name": "Rim Corner",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "95306139fc9644aa965b194af94bf60f",
+        "meshId": "e4ca36eb54bc49258eed3126c7a2ee92",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "06dbbe2241644f8aad207163b0ce4346",
+            "id": "c3e458fb2dd149a09a8e49f5caa2123b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "53dfd2fa699a4d73bcff01b780a3210b",
+    "activeNodeId": "bc0ccd62ce684f38bb3942f11ef2af53",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "95306139fc9644aa965b194af94bf60f": {
-      "id": "95306139fc9644aa965b194af94bf60f",
+    "e4ca36eb54bc49258eed3126c7a2ee92": {
+      "id": "e4ca36eb54bc49258eed3126c7a2ee92",
       "name": "Rim Corner Input",
       "topology": {
         "vertexIds": [],

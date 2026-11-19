@@ -111,25 +111,33 @@ that list names. `Ada3DVariants` counts both worlds into the one list. The Sea L
 
 1. **The game drawing the bakes.** Wired where `LayoutEdges` makes a feature's, a hero's and a kit part's kind, and
    seen in play on 2026-11-18 (Planet Workshop, 150 s: farms' variants, the oak, the wild's tufts and flowers).
-   Wired the same day and compiling, not yet seen in play: the railway's fixed pieces (Rail Pier, Rail Tall Pier,
-   Rail Pier Head, Rail Block, the four turnouts). What the other places that build a graph need (read from the
-   code, 2026-11-18):
-   - **The tiles draw graphs the count missed.** The game loads `Tile ... World` (11 graphs, `TileKit.WorldSuffix`),
-     which the library does not mark in use and no plan lists, so they are not filed or baked; the bakes under
-     `Join Tiles and Paths` are of the plain tiles. They convert clean. The tiles also keep their copies unrealised,
-     with levels, where a bake is one whole mesh: `Ada3DBaked.Replace` would draw them twice as it stands.
-   - **`Rail/Rail Bank Face` does not convert:** Ada3D lacks `World/Bank Face`. The game places it at every river
-     crossing with its own span and skew, so it is not in any count either.
-   - **Finite but unlisted variants:** a tile's look (socket, arms, surface, edge; a ford's depth), a hill portal
-     (apart, twin, stone), the river's rocks and plants by seed (`LayoutRivers`). `Ada3DVariants` counts only
-     features; these would be counted and baked the same way.
-   - **Shaped per stretch, so no bake:** track, viaduct deck, bridges, walls, hedges, fences, the bank face (item 2).
+   Wired the same day, compiling, **not yet seen in play**: the railway's fixed pieces (Rail Pier, Rail Tall Pier,
+   Rail Pier Head, Rail Block, the four turnouts), the plain tiles (`LayoutTiles`), a tile's look and a hill portal
+   (`LayoutEdges`), the rivers' rocks and plants (`LayoutRivers`).
+   - **The first count missed what the code places by name** (found 2026-11-18): the 14 `Tile ... World` graphs
+     (`TileKit.WorldSuffix`) and `Rail/Rail Bank Face`, in no plan and not marked in use by the library.
+     `Ada3DVariants` now lists them, with each tile's looks (`LayoutEdges.TileLookKey`), the portals
+     (`LayoutEdges.PortalInputs`) and the rivers' seeds (`LayoutRivers.BakeVariants`). Any new place that builds a
+     graph by name must be added there, or it is in no count.
+   - **Counts after that round:** 265 placed graphs convert clean and run and are filed; 255 make a mesh and all bake
+     the same as their originals; 514 variants baked, 485 the same, 18 heroes on plots not compared, 3 the Gassho's,
+     and **8 looks of `Tile Crossroads 20 World` differ**: a whole-number input past 2^24 (the four arms packed a
+     byte each) loses bits in Ada3D. With Ada3D's session; re-bake when its fix lands. Until then those eight are
+     drawn wrong while baked models are on.
+   - **The swap, corrected:** a variant with no bake of its own is drawn from its graph (it fell back to the plain
+     bake, the model at other values); a swap takes the graph's unrealised copies with it, as the bake holds them.
+   - **Not baked: the stations** (`RailNetwork`, `Rail Station`): each is built from the ground's heights under it,
+     which only the running game samples. Its plain bake exists and is not drawn.
+   - **Shaped per stretch, so no bake:** track, viaduct deck, bridges, walls, hedges, fences, the bank face at each
+     crossing's span and skew (item 2). The bank face converts and its plain bake matches.
    - **Moving pieces:** the train (item 3).
+   - After Ada3D's package is rebuilt, run `python tools/unity.py compile` before baking: the editor keeps the old
+     engine until it refreshes.
 2. **The 15 graphs handed a curve** have no variants to bake (above).
 3. **Models with moving pieces** (below).
 4. **Ada3D's `verify`** fails one check, by its session's report: the parts allowance for Heliopause's generator
    nodes, which Ada3D's rules leave to Majeric. Its commits are not pushed.
-5. **The repository** carries 99 MB under `Assets/Ada3D` for this: 633 baked meshes and 250 documents.
+5. **The repository** carries 106 MB under `Assets/Ada3D` for this: 769 baked meshes and 265 documents.
 
 **To settle before the game draws a baked model with moving pieces** (the train's doors, a solar flower's head): a
 bake is one mesh with the pieces in it, and `Ada3DBaked` replaces only a graph's fixed near model, so the pieces

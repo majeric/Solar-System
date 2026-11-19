@@ -2473,7 +2473,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   2026-11-18: the railway's fixed pieces wired to their bakes (piers, pier head, block, four turnouts); compiles, not
   seen in play. Found reading the code: the game's 11 'Tile ... World' graphs and Rail Bank Face were never in the
   count of placed graphs; Bank Face lacks World/Bank Face in Ada3D; tile looks, portals and river plants have variants
-  no list counts. Detail in the plan, What is left, item 1. Awaiting Majeric's decision
+  no list counts. Detail in the plan, What is left, item 1. Awaiting Majeric's decision 2026-11-18, second round: the
+  code's own placed graphs counted (14 world tiles, the bank face), with tile looks, portals and river plants: 265
+  graphs convert, run and are filed, 255 baked and the same, 514 variants (485 the same, 18 heroes not compared, 3
+  Gassho, 8 crossroads looks differ: Ada3D loses bits of a whole number past 2^24, with its session). Tiles, looks,
+  portals, river plants and rail pieces wired; compiled, not seen in play. Stations not baked (built from sampled
+  ground). Open: re-bake after Ada3D's fix; a look in play
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8548fbecbcd2410cbb9221b7da28a476",
+        "id": "54cefb37bd5f4a858885dca77c6bc69d",
         "name": "End Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b9905393498b46a587b063e3a1a52d9d",
+        "meshId": "251f073a11634a47be88176f9ec655bc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "60f7e994585040b89e8a03831857fcb5",
+            "id": "6a2825dedf444d4aaeda2e015c86ef9f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8548fbecbcd2410cbb9221b7da28a476",
+    "activeNodeId": "54cefb37bd5f4a858885dca77c6bc69d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b9905393498b46a587b063e3a1a52d9d": {
-      "id": "b9905393498b46a587b063e3a1a52d9d",
+    "251f073a11634a47be88176f9ec655bc": {
+      "id": "251f073a11634a47be88176f9ec655bc",
       "name": "End Roof Light Input",
       "topology": {
         "vertexIds": [],

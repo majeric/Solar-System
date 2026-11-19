@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e5da8279402949acae6894c5278eeb0a",
+        "id": "0a0ce6319a554a83875dba3c2c2d793e",
         "name": "Roof Tray",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "43d4668951304c7391e333657c0aafff",
+        "meshId": "ff67072f6ab848a1a037020ee304a8bd",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "ce88756052e6414099d84c11322ad50b",
+            "id": "fb48fed340d242f1bc30f06a43251027",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e5da8279402949acae6894c5278eeb0a",
+    "activeNodeId": "0a0ce6319a554a83875dba3c2c2d793e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "43d4668951304c7391e333657c0aafff": {
-      "id": "43d4668951304c7391e333657c0aafff",
+    "ff67072f6ab848a1a037020ee304a8bd": {
+      "id": "ff67072f6ab848a1a037020ee304a8bd",
       "name": "Roof Tray Input",
       "topology": {
         "vertexIds": [],

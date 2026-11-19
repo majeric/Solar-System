@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "878a6c5678064612984d397b7fe9eb67",
+        "id": "5e4120e285cc4e7db23f618ca4b6c512",
         "name": "Wash Corner",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8bab138500d94f96a6be1e811ca7c76f",
+        "meshId": "712e33735f734588ab61f72de98e1772",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "606b77f9a1684177beab91822ce612b9",
+            "id": "dda1fb02d0a34333835d6ed5da4264ee",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -128,7 +128,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "878a6c5678064612984d397b7fe9eb67",
+    "activeNodeId": "5e4120e285cc4e7db23f618ca4b6c512",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -146,8 +146,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8bab138500d94f96a6be1e811ca7c76f": {
-      "id": "8bab138500d94f96a6be1e811ca7c76f",
+    "712e33735f734588ab61f72de98e1772": {
+      "id": "712e33735f734588ab61f72de98e1772",
       "name": "Wash Corner Input",
       "topology": {
         "vertexIds": [],

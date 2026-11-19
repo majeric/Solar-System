@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "ff7eb9539a3b49d6a3aaad15ec358d04",
+        "id": "28c114dadad7491fa4b92d9014ef2012",
         "name": "Entrance Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5a5486f913ee447388ba7963e46e7f1f",
+        "meshId": "e56d533d3a954ce4a906ac8fecfe12fc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "82b8c985ec8440d39c0f09568dedec72",
+            "id": "8b521250acec493fb03eea9d640a6c4b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -774,7 +774,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "ff7eb9539a3b49d6a3aaad15ec358d04",
+    "activeNodeId": "28c114dadad7491fa4b92d9014ef2012",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -792,8 +792,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5a5486f913ee447388ba7963e46e7f1f": {
-      "id": "5a5486f913ee447388ba7963e46e7f1f",
+    "e56d533d3a954ce4a906ac8fecfe12fc": {
+      "id": "e56d533d3a954ce4a906ac8fecfe12fc",
       "name": "Entrance Light Input",
       "topology": {
         "vertexIds": [],

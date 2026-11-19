@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "4954117e29bf4f92bbd4799508b2aea5",
+        "id": "ea412de368c54fd7b2b97796fc9d1c24",
         "name": "Spruce",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "6e9e8e1bb58a4a4f9400a677296c83da",
+        "meshId": "1d01c158c5484b7f840af81815bf0213",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "81dc2f82c23e4a278d14f3ec2b09d776",
+            "id": "945211d1ff6c411587bb6af9e1e74f22",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2736,7 +2736,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "4954117e29bf4f92bbd4799508b2aea5",
+    "activeNodeId": "ea412de368c54fd7b2b97796fc9d1c24",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2754,8 +2754,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "6e9e8e1bb58a4a4f9400a677296c83da": {
-      "id": "6e9e8e1bb58a4a4f9400a677296c83da",
+    "1d01c158c5484b7f840af81815bf0213": {
+      "id": "1d01c158c5484b7f840af81815bf0213",
       "name": "Spruce Input",
       "topology": {
         "vertexIds": [],

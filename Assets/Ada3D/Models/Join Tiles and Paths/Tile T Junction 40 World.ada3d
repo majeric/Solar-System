@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "478291595dbf424baeda325eccb409f0",
+        "id": "3f7c03c57e5f499d993b504e7542f7a3",
         "name": "Tile T Junction 40 World",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "0434825bddbb4fa0aa124c315a314d3b",
+        "meshId": "3e0b600047ac4fa19832fc0d04e86d71",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a6053668a1874f28930061b13f1dbfa1",
+            "id": "0a5c6ca33a5a43f4958887062359a467",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -943,7 +943,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "478291595dbf424baeda325eccb409f0",
+    "activeNodeId": "3f7c03c57e5f499d993b504e7542f7a3",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -961,8 +961,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "0434825bddbb4fa0aa124c315a314d3b": {
-      "id": "0434825bddbb4fa0aa124c315a314d3b",
+    "3e0b600047ac4fa19832fc0d04e86d71": {
+      "id": "3e0b600047ac4fa19832fc0d04e86d71",
       "name": "Tile T Junction 40 World Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "b83023591cf8488ea42559bbc3ddcefa",
+        "id": "093ce53d8cca46928abaf2839136c619",
         "name": "Arcology Frame",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "e47516ab138244c9a0351849d8415eb6",
+        "meshId": "231786b13ef7433eaef42e97edb5082c",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "11d54c0ceb9e43958a83daae100f60f9",
+            "id": "f3fadb1e5f104fc5a84e8b990e0cea77",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -672,7 +672,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b83023591cf8488ea42559bbc3ddcefa",
+    "activeNodeId": "093ce53d8cca46928abaf2839136c619",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -690,8 +690,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "e47516ab138244c9a0351849d8415eb6": {
-      "id": "e47516ab138244c9a0351849d8415eb6",
+    "231786b13ef7433eaef42e97edb5082c": {
+      "id": "231786b13ef7433eaef42e97edb5082c",
       "name": "Arcology Frame Input",
       "topology": {
         "vertexIds": [],

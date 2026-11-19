@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "27f98c697cf0490491f41cceaee041bd",
+        "id": "7798ebabe4c54ecf959e5e1526a49881",
         "name": "Rock",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "1f4cdd2669bb47b2a9b0c430317e65af",
+        "meshId": "488dce2996924e2d9c2ec848929fd1b1",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "e18113d3027349eb9d8af34543373294",
+            "id": "e86e72cb568741f9b51abb85b6dc78ad",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -206,7 +206,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "27f98c697cf0490491f41cceaee041bd",
+    "activeNodeId": "7798ebabe4c54ecf959e5e1526a49881",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -224,8 +224,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "1f4cdd2669bb47b2a9b0c430317e65af": {
-      "id": "1f4cdd2669bb47b2a9b0c430317e65af",
+    "488dce2996924e2d9c2ec848929fd1b1": {
+      "id": "488dce2996924e2d9c2ec848929fd1b1",
       "name": "Rock Input",
       "topology": {
         "vertexIds": [],

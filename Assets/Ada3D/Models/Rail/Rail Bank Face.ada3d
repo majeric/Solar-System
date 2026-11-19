@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8eabee7f2e8a493ebecb73faff8a7232",
+        "id": "f34e5c0e5c1f4e10a95062fffad2087a",
         "name": "Rail Bank Face",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "85da48b51fe046e4942fcf57ac5bbb5f",
+        "meshId": "dcc8ee61867643aeabfeb1126640e6e6",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "a474393dd08d4a1e82d0f59051932c77",
+            "id": "d6a6e5d83aff4b4cb26484101a49bfc7",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -531,7 +531,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8eabee7f2e8a493ebecb73faff8a7232",
+    "activeNodeId": "f34e5c0e5c1f4e10a95062fffad2087a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -549,8 +549,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "85da48b51fe046e4942fcf57ac5bbb5f": {
-      "id": "85da48b51fe046e4942fcf57ac5bbb5f",
+    "dcc8ee61867643aeabfeb1126640e6e6": {
+      "id": "dcc8ee61867643aeabfeb1126640e6e6",
       "name": "Rail Bank Face Input",
       "topology": {
         "vertexIds": [],

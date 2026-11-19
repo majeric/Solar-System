@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "7e18d811bb824a3586ea09076e70aa07",
+        "id": "de1085a492ce4493a91011fa16fddf4d",
         "name": "Crown Shell",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "eb311c5d10ee4a9986cda1e5d36de2b3",
+        "meshId": "eb035daceee74e3aa3fb29f237646eb2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "22273510a36943e88a3f6957b9f84251",
+            "id": "fa0ffb6a6d6e4d8cb7bdd7ea6266d395",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1036,7 +1036,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "7e18d811bb824a3586ea09076e70aa07",
+    "activeNodeId": "de1085a492ce4493a91011fa16fddf4d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1054,8 +1054,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "eb311c5d10ee4a9986cda1e5d36de2b3": {
-      "id": "eb311c5d10ee4a9986cda1e5d36de2b3",
+    "eb035daceee74e3aa3fb29f237646eb2": {
+      "id": "eb035daceee74e3aa3fb29f237646eb2",
       "name": "Crown Shell Input",
       "topology": {
         "vertexIds": [],

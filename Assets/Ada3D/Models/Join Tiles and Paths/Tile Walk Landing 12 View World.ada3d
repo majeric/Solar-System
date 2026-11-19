@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "45f6717eb1d241749fc923d56090167b",
+        "id": "6b91250c7e4f4800ae6c260f88ca1958",
         "name": "Tile Walk Landing 12 View World",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8c56e6bf59bf4c628fc5bc7ac565cbb4",
+        "meshId": "f6bc0724125845339681a8f93f89d999",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "cf38e0993b384af38ca88ea5953673b2",
+            "id": "bdb9727f4f63470da5b4d5461902609d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -875,7 +875,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "45f6717eb1d241749fc923d56090167b",
+    "activeNodeId": "6b91250c7e4f4800ae6c260f88ca1958",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -893,8 +893,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8c56e6bf59bf4c628fc5bc7ac565cbb4": {
-      "id": "8c56e6bf59bf4c628fc5bc7ac565cbb4",
+    "f6bc0724125845339681a8f93f89d999": {
+      "id": "f6bc0724125845339681a8f93f89d999",
       "name": "Tile Walk Landing 12 View World Input",
       "topology": {
         "vertexIds": [],

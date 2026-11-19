@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c05bee65757248d5a2acb3c4efdb37de",
+        "id": "5909043406de443198248f7e463c8bd8",
         "name": "Civic Hall",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "900d272772eb4e298051d4a99d0b1610",
+        "meshId": "f77334fa828042668ca55022ad9d3587",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "5a18e5f512ad453ca6e8aed3bb5174e7",
+            "id": "fea6f1b2f7884226840d929d56ec051f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -3683,7 +3683,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c05bee65757248d5a2acb3c4efdb37de",
+    "activeNodeId": "5909043406de443198248f7e463c8bd8",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -3701,8 +3701,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "900d272772eb4e298051d4a99d0b1610": {
-      "id": "900d272772eb4e298051d4a99d0b1610",
+    "f77334fa828042668ca55022ad9d3587": {
+      "id": "f77334fa828042668ca55022ad9d3587",
       "name": "Civic Hall Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "029f4c969348463ca61d690d0de6a662",
+        "id": "9c006a2a960d48bba9db23988cd1c1e8",
         "name": "Tile Turning Head Gated World",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "1f6f8759f8b44f38953aaf35bbc479b1",
+        "meshId": "2d24a53ae7ce4253964cdbcca2b5d9e4",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c260b7bd1b6546d29e19cc09457909aa",
+            "id": "6311a0d1e0b643199a5122f6162cf4f3",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1286,7 +1286,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "029f4c969348463ca61d690d0de6a662",
+    "activeNodeId": "9c006a2a960d48bba9db23988cd1c1e8",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1304,8 +1304,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "1f6f8759f8b44f38953aaf35bbc479b1": {
-      "id": "1f6f8759f8b44f38953aaf35bbc479b1",
+    "2d24a53ae7ce4253964cdbcca2b5d9e4": {
+      "id": "2d24a53ae7ce4253964cdbcca2b5d9e4",
       "name": "Tile Turning Head Gated World Input",
       "topology": {
         "vertexIds": [],

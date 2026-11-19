@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "06a5a7db22ce4b8faec352a0ef6d63e5",
+        "id": "275859eb38f34f5fab64f7432f4501d2",
         "name": "Fin Storey Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "95799c097d8d4b729064c499dd7e8ef2",
+        "meshId": "a6f8664efa5249419d311e1507bbf2b5",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "79976401919740f18ee7dd275168f6e5",
+            "id": "87e9c751f6354640ba36fa170943d400",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "06a5a7db22ce4b8faec352a0ef6d63e5",
+    "activeNodeId": "275859eb38f34f5fab64f7432f4501d2",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "95799c097d8d4b729064c499dd7e8ef2": {
-      "id": "95799c097d8d4b729064c499dd7e8ef2",
+    "a6f8664efa5249419d311e1507bbf2b5": {
+      "id": "a6f8664efa5249419d311e1507bbf2b5",
       "name": "Fin Storey Light Input",
       "topology": {
         "vertexIds": [],

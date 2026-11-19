@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c68113defb294831b292d92688a5a3af",
+        "id": "6babf7b643cf4cd294c326b429c3a135",
         "name": "Lamp Post",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "70bd1bac815f4ee1a8d3e0cb36b4363f",
+        "meshId": "c6307406cc3949e4ae18e9233f0df0cd",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "e7e9588948e7474ebb64ba3c61e4f62c",
+            "id": "643e7a3f04fb48d8a62dd74fd8536fcf",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c68113defb294831b292d92688a5a3af",
+    "activeNodeId": "6babf7b643cf4cd294c326b429c3a135",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "70bd1bac815f4ee1a8d3e0cb36b4363f": {
-      "id": "70bd1bac815f4ee1a8d3e0cb36b4363f",
+    "c6307406cc3949e4ae18e9233f0df0cd": {
+      "id": "c6307406cc3949e4ae18e9233f0df0cd",
       "name": "Lamp Post Input",
       "topology": {
         "vertexIds": [],

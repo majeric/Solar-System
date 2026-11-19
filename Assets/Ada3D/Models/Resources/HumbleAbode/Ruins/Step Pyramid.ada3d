@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "bc9567b85edd4270b1b6b6609a8d65ea",
+        "id": "f4f083553dd34fa0aa7bc7faf881bfdc",
         "name": "Step Pyramid",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "3b1b29de4dd34101b25d197a8d2d4cd2",
+        "meshId": "73eabb5b12dd494a9c1e3fb2491f2946",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "aba9b05947d04aa88159a4f0ce5c1e0e",
+            "id": "6e3f3195f8ac42f494f5b616fbfe7039",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -672,7 +672,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "bc9567b85edd4270b1b6b6609a8d65ea",
+    "activeNodeId": "f4f083553dd34fa0aa7bc7faf881bfdc",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -690,8 +690,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "3b1b29de4dd34101b25d197a8d2d4cd2": {
-      "id": "3b1b29de4dd34101b25d197a8d2d4cd2",
+    "73eabb5b12dd494a9c1e3fb2491f2946": {
+      "id": "73eabb5b12dd494a9c1e3fb2491f2946",
       "name": "Step Pyramid Input",
       "topology": {
         "vertexIds": [],

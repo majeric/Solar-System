@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "3aa7c640f6a44ccf8466a0aba641c478",
+        "id": "ffeaa683135d463ead1fb7e22adbcc69",
         "name": "Tussock",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "bb0509b3c03a45fbb53412c3f3d83293",
+        "meshId": "3f474f56767b40a1aea620aed9401298",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c1cd6c30032444748efd96928bba8a86",
+            "id": "063cf667bd654ccdbb7f5500356ef262",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -851,7 +851,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3aa7c640f6a44ccf8466a0aba641c478",
+    "activeNodeId": "ffeaa683135d463ead1fb7e22adbcc69",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -869,8 +869,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "bb0509b3c03a45fbb53412c3f3d83293": {
-      "id": "bb0509b3c03a45fbb53412c3f3d83293",
+    "3f474f56767b40a1aea620aed9401298": {
+      "id": "3f474f56767b40a1aea620aed9401298",
       "name": "Tussock Input",
       "topology": {
         "vertexIds": [],

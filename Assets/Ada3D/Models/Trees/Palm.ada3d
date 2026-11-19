@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "49cca56b71e24fc587472ef8f0b35773",
+        "id": "2f9b22e3db2f46dda06fc2a50a00c112",
         "name": "Palm",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "daf586b1e3f7461e83fd496f6454b3f5",
+        "meshId": "832f36553e9b431ab5df1e80a5c64233",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c040d09c30214f80b898604b0ac750fc",
+            "id": "c532a83eccfc4c6db4a1327acf6addbd",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -4514,7 +4514,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "49cca56b71e24fc587472ef8f0b35773",
+    "activeNodeId": "2f9b22e3db2f46dda06fc2a50a00c112",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -4532,8 +4532,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "daf586b1e3f7461e83fd496f6454b3f5": {
-      "id": "daf586b1e3f7461e83fd496f6454b3f5",
+    "832f36553e9b431ab5df1e80a5c64233": {
+      "id": "832f36553e9b431ab5df1e80a5c64233",
       "name": "Palm Input",
       "topology": {
         "vertexIds": [],

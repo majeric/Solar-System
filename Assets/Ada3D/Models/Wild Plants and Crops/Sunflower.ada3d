@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "80380f2d6a6449379697870d3e905dcd",
+        "id": "35b62a6cfb1641988aa40a174a8ff34a",
         "name": "Sunflower",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "84646dd8f1554775a200982bdff6c831",
+        "meshId": "4620c1c0d06b4fc3b3c94c6b94e103e1",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "9cb8eafffcb841e89950f1e153336ad5",
+            "id": "a820355c026f46dfbff6b9d0d20a29a8",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1341,7 +1341,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "80380f2d6a6449379697870d3e905dcd",
+    "activeNodeId": "35b62a6cfb1641988aa40a174a8ff34a",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1359,8 +1359,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "84646dd8f1554775a200982bdff6c831": {
-      "id": "84646dd8f1554775a200982bdff6c831",
+    "4620c1c0d06b4fc3b3c94c6b94e103e1": {
+      "id": "4620c1c0d06b4fc3b3c94c6b94e103e1",
       "name": "Sunflower Input",
       "topology": {
         "vertexIds": [],

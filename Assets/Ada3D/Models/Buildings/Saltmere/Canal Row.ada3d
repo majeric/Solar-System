@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "25e5567b9b294acb81e3de9a86d4fff8",
+        "id": "681e05647025409c9e61fddb0a2c3a14",
         "name": "Canal Row",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d4dd64ae962b4eacb908cec39f88e6ac",
+        "meshId": "a6d7d36bb77740318d26dccfcda2045d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "01b5912d05e2428f85f198d3d1a6d6c7",
+            "id": "14d556d3c5cd48a5b742715b9aa521ef",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1002,7 +1002,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "25e5567b9b294acb81e3de9a86d4fff8",
+    "activeNodeId": "681e05647025409c9e61fddb0a2c3a14",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1020,8 +1020,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d4dd64ae962b4eacb908cec39f88e6ac": {
-      "id": "d4dd64ae962b4eacb908cec39f88e6ac",
+    "a6d7d36bb77740318d26dccfcda2045d": {
+      "id": "a6d7d36bb77740318d26dccfcda2045d",
       "name": "Canal Row Input",
       "topology": {
         "vertexIds": [],

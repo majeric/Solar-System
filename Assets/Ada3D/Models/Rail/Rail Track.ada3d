@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "29640555722141509af4495b3ae6cd0b",
+        "id": "cac17dbd97694fe0b22e7d4b32114cc0",
         "name": "Rail Track",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "4eaebeb5a1644184bf3636d155f72499",
+        "meshId": "868af841b9c6470f83d6a78629c8e169",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "09f235d8dfab4d928033025e78aebc3a",
+            "id": "ed3ffd6d9c16448aab8c80d01a7b622a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -3122,7 +3122,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "29640555722141509af4495b3ae6cd0b",
+    "activeNodeId": "cac17dbd97694fe0b22e7d4b32114cc0",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -3140,8 +3140,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "4eaebeb5a1644184bf3636d155f72499": {
-      "id": "4eaebeb5a1644184bf3636d155f72499",
+    "868af841b9c6470f83d6a78629c8e169": {
+      "id": "868af841b9c6470f83d6a78629c8e169",
       "name": "Rail Track Input",
       "topology": {
         "vertexIds": [],

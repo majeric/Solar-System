@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "033f53ebc1be41f489d477e14202b3f1",
+        "id": "bca20d32907d4f00b5d9dd8396012e8e",
         "name": "Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "aae5fe8831424820859647e5929ef4af",
+        "meshId": "f16342b973734a298646fdd1eccb250d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "5b783ec6697248e2ae1a7d33e76bbb0e",
+            "id": "a8f48790dacf427f96d040fc4656cdc9",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1224,7 +1224,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "033f53ebc1be41f489d477e14202b3f1",
+    "activeNodeId": "bca20d32907d4f00b5d9dd8396012e8e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1242,8 +1242,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "aae5fe8831424820859647e5929ef4af": {
-      "id": "aae5fe8831424820859647e5929ef4af",
+    "f16342b973734a298646fdd1eccb250d": {
+      "id": "f16342b973734a298646fdd1eccb250d",
       "name": "Roof Light Input",
       "topology": {
         "vertexIds": [],

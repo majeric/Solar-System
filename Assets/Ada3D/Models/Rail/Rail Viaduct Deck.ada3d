@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "e6584c699bd94d13a95cfc4ad7c2d767",
+        "id": "9ca80b60b47e4b23a55bd864cd223289",
         "name": "Rail Viaduct Deck",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "3b7223ecf92f42d3adc6f92838e5cb30",
+        "meshId": "3f2e7ffb3adb4a9ba048baca6e51f68e",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "0b778bdb69ec44a0b8145237aa4dcf1f",
+            "id": "bdb5c7b0d7a041a8bc7e340b82507602",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -4624,7 +4624,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e6584c699bd94d13a95cfc4ad7c2d767",
+    "activeNodeId": "9ca80b60b47e4b23a55bd864cd223289",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -4642,8 +4642,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "3b7223ecf92f42d3adc6f92838e5cb30": {
-      "id": "3b7223ecf92f42d3adc6f92838e5cb30",
+    "3f2e7ffb3adb4a9ba048baca6e51f68e": {
+      "id": "3f2e7ffb3adb4a9ba048baca6e51f68e",
       "name": "Rail Viaduct Deck Input",
       "topology": {
         "vertexIds": [],

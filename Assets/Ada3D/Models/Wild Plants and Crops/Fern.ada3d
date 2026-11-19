@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "7e5aec6e1f9d471eb3ba01550ed45c30",
+        "id": "d685866b3f7b4b7abed7245df9fb1d98",
         "name": "Fern",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "a67d4f8261e041ccb74068fd6779ae7d",
+        "meshId": "cfc0f15ea9b54a9981c754ce63302ae1",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "7562c1d5571441e999952dbed4bd0d72",
+            "id": "f54f95d38d8a47ea802fc47beeebf75a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -1012,7 +1012,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "7e5aec6e1f9d471eb3ba01550ed45c30",
+    "activeNodeId": "d685866b3f7b4b7abed7245df9fb1d98",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1030,8 +1030,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "a67d4f8261e041ccb74068fd6779ae7d": {
-      "id": "a67d4f8261e041ccb74068fd6779ae7d",
+    "cfc0f15ea9b54a9981c754ce63302ae1": {
+      "id": "cfc0f15ea9b54a9981c754ce63302ae1",
       "name": "Fern Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c6c4802cfb014c43a3c58db2d5c8ef18",
+        "id": "345c6cbb8d254379882c8102c68bc2d7",
         "name": "Pine",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "d073ad44e2aa48eea1df7a56420f4198",
+        "meshId": "f1fee960cc3740c78e2b69304ac5fc79",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "cdc8c604cad9468ba6c1387e1707f559",
+            "id": "9988ccc5e086490d88e53487404f43a4",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -2736,7 +2736,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c6c4802cfb014c43a3c58db2d5c8ef18",
+    "activeNodeId": "345c6cbb8d254379882c8102c68bc2d7",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2754,8 +2754,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "d073ad44e2aa48eea1df7a56420f4198": {
-      "id": "d073ad44e2aa48eea1df7a56420f4198",
+    "f1fee960cc3740c78e2b69304ac5fc79": {
+      "id": "f1fee960cc3740c78e2b69304ac5fc79",
       "name": "Pine Input",
       "topology": {
         "vertexIds": [],

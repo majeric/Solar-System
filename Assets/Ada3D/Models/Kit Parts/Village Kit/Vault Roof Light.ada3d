@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "8818b45c7278434b85c88114a45aa891",
+        "id": "c8139938f04b420bbdaac47443d15715",
         "name": "Vault Roof Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "08a2a36bf8d04b639ee7fb2aab33c8fb",
+        "meshId": "064ab46ca09e4faba10a4204f59e6d84",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "53698e3a1db349979f554234665bf87c",
+            "id": "632b023cc5b642a0b90dccaad29e48bd",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8818b45c7278434b85c88114a45aa891",
+    "activeNodeId": "c8139938f04b420bbdaac47443d15715",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "08a2a36bf8d04b639ee7fb2aab33c8fb": {
-      "id": "08a2a36bf8d04b639ee7fb2aab33c8fb",
+    "064ab46ca09e4faba10a4204f59e6d84": {
+      "id": "064ab46ca09e4faba10a4204f59e6d84",
       "name": "Vault Roof Light Input",
       "topology": {
         "vertexIds": [],

@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "c2e5c40a36374593b8c6d6e1d2417e71",
+        "id": "8c8642fa99b64f0db78a83fb816ea54b",
         "name": "Tile Ground",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "67da56f645de4b46a147ccc600c992b1",
+        "meshId": "3fcbd679e055499d8c9437b31013b20b",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "92e244853d5e49bd811e975862c572ec",
+            "id": "9dd59ee9ab7c4e5eafbd42bb0fab9247",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -333,7 +333,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c2e5c40a36374593b8c6d6e1d2417e71",
+    "activeNodeId": "8c8642fa99b64f0db78a83fb816ea54b",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -351,8 +351,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "67da56f645de4b46a147ccc600c992b1": {
-      "id": "67da56f645de4b46a147ccc600c992b1",
+    "3fcbd679e055499d8c9437b31013b20b": {
+      "id": "3fcbd679e055499d8c9437b31013b20b",
       "name": "Tile Ground Input",
       "topology": {
         "vertexIds": [],

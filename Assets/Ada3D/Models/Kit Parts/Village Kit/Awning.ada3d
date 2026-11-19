@@ -11,7 +11,7 @@
   "scene": {
     "rootNodes": [
       {
-        "id": "7add8df9cb754f11984f7a6f5d1dd2b0",
+        "id": "81be90f431674453b2314711c5edc7fa",
         "name": "Awning",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "5c7b5f7492884325bc31dd3b308eaae2",
+        "meshId": "d931295cd6c049ee868e23acad7bd071",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "f33727ea0a964775bf5d80cbf9f6901d",
+            "id": "9c504ad5606a4b71b78e98dde5b9cd2f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -134,7 +134,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "7add8df9cb754f11984f7a6f5d1dd2b0",
+    "activeNodeId": "81be90f431674453b2314711c5edc7fa",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -152,8 +152,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "5c7b5f7492884325bc31dd3b308eaae2": {
-      "id": "5c7b5f7492884325bc31dd3b308eaae2",
+    "d931295cd6c049ee868e23acad7bd071": {
+      "id": "d931295cd6c049ee868e23acad7bd071",
       "name": "Awning Input",
       "topology": {
         "vertexIds": [],
