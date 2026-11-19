@@ -3,13 +3,13 @@ using UnityEngine;
 namespace World
 {
 	/// The Pad Bridge station's measures the game needs, as the station graph builds them (RailGraphs.Stations is in the
-	/// editor's assembly, which the game can't see): where its pad stands, and where its forecourt's street socket lies
-	/// for a given height of the town's ground
+	/// editor's assembly, which the game can't see): where its pad stands, and where its street flight's foot (the street's
+	/// socket) lies for a given height of the town's ground
 	public static class StationMeasures
 	{
 		/// The plinth's back across the line, the platform's top, the deck's centre across the line and the pad's top over
-		/// the line, the forecourt's depth (m)
-		public const float PlinthBack = 16, PlatformTop = 0.95f, DeckX = 2, PadTop = 7.1f, ForecourtDepth = 20;
+		/// the line, half the street flight's width (m)
+		public const float PlinthBack = 16, PlatformTop = 0.95f, DeckX = 2, PadTop = 7.1f, StreetFlightHalf = 3;
 
 		/// A station's ground inputs are kept within this of its level (m), as the graph's ranges are
 		public const float GroundReach = 15;
@@ -33,8 +33,8 @@ namespace World
 		public const float TownClear = 10;
 
 		/// Which side of a station's line its town's centre lies: +1 on the side right points to, -1 the other, 0 too near
-		/// the line to say or unknown (then the outside of the line's curve decides). Read the same at the bake (WorldStreets'
-		/// forecourt bench) and in the game (RailNetwork), so the forecourt's ground and the platform agree
+		/// the line to say or unknown (then the outside of the line's curve decides). Read the same at the bake (the station's
+		/// street, WorldStreets) and in the game (RailNetwork), so the street and the platform agree
 		public static float TownSide(Vector3 town, Vector3 at, Vector3 right)
 		{
 			if (town == Vector3.zero)
@@ -46,8 +46,9 @@ namespace World
 			return Mathf.Abs(side) < TownClear ? 0 : Mathf.Sign(side);
 		}
 
-		/// The forecourt's street socket (the middle of its town edge) across the line from the track's centre (m)
-		public static float StreetSocket(float townGround) => PlinthBack + FlightRun(townGround) + ForecourtDepth;
+		/// The street's socket (the foot of the street's flight; Majeric, 2026-11-15: no forecourt, "remove it from the design
+		/// entirely") across the line from the track's centre (m)
+		public static float StreetSocket(float townGround) => PlinthBack + FlightRun(townGround);
 
 		/// The forms a station takes, by its level over the land under it (Majeric, 2026-11-12: "Level first, arches where not"):
 		/// on its own levelled ground, raised on stone arches with no bench under it, or sunk in a cutting

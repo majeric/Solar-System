@@ -78,7 +78,7 @@ namespace Layout
 		public static CorridorSettings Default => new CorridorSettings
 		{
 			MainRadius = 300, BranchRadius = 190, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50, RiverClearance = 7,
-			TurnoutLength = 40, StationStraight = 50, AlignTolerance = 20, MergeBelow = 500,
+			TurnoutLength = 40, StationStraight = 70, AlignTolerance = 20, MergeBelow = 500,
 		};
 	}
 

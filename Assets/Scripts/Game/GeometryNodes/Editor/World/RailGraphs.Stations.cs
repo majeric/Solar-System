@@ -52,8 +52,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private const float Riser = 0.17f, Tread = 0.28f, LongestTread = 0.9f, LandingLength = 1.5f;
 		private const int RisersPerFlight = 12;
 
-		/// The street's flight to the forecourt, the paths' flights off the ends and its forecourt (m)
-		private const float StreetFlightWidth = 6f, PathFlightWidth = 2.4f, PathFlightX = 9f, ForecourtDepth = 20f, ForecourtHalf = 17f;
+		/// The street's flight down the back and the paths' flights off the ends (m)
+		private const float StreetFlightWidth = 6f, PathFlightWidth = 2.4f, PathFlightX = 9f;
 
 		/// The deck's stairs: to the platform along its back, and down the far side beyond every track (both along the line,
 		/// so their feet stay on the station's levelled ground)
@@ -64,15 +64,15 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// The Pad Bridge: a 92 x 16 m plinth at platform level with a 76 m platform, a 36 m round deck over the track at
 		/// mid-platform carrying a 15 m landing pad, a glass drum hall under the deck, stairs from the deck to the
-		/// platform and down the far side, two canopies, the forecourt at the town's ground, stepped stone edges, and a
-		/// flight of stairs at each socket sized by the ground's fall. Real lamps: four on the platform, four at the
+		/// platform and down the far side, two canopies, stepped stone edges, and a flight of stairs at each socket sized
+		/// by the ground's fall (no forecourt: Majeric, 2026-11-15, "remove it from the design entirely"). Real lamps: four on the platform, four at the
 		/// apron's edge, one in the hall and one at the far stair's foot (ten).
 		private static void StationGraph(GraphBuilder b)
 		{
 			Seed(b);
 			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone, for the plinth, its courses, the stairs and the deck (PathStyle.Stone)");
 			Param(b, "Tracks", ValueKind.Int, 1, "Tracks through the station: more lie on the far side, the far columns and stair moving out with them", 1, 3, true);
-			Param(b, "Ground Town", ValueKind.Float, 0f, "The town's ground at the forecourt, over the station's levelled ground (m): sets the street's flight and where the forecourt is", -15, 15, true);
+			Param(b, "Ground Town", ValueKind.Float, 0f, "The town's ground at the street flight's foot, over the station's levelled ground (m): sets the street's flight", -15, 15, true);
 			Param(b, "Ground Ahead", ValueKind.Float, 0f, "The ground past the plinth's +z end, over the levelled ground (m): sets that end's flight", -15, 15, true);
 			Param(b, "Ground Behind", ValueKind.Float, 0f, "The ground past the plinth's -z end, over the levelled ground (m): sets that end's flight", -15, 15, true);
 			Param(b, "Size", ValueKind.Int, 1, "The settlement it serves: 0 a village's halt (one canopy), 1 a town's, 2 a city's or the capital's", 0, 2, true);
@@ -83,7 +83,6 @@ namespace Heliopause.GeometryNodes.Editor
 				Unless(b, "Over Land", Part(b, "Stepped Edge", StationSteppedEdge), "On the ground"),
 				When(b, "Over Land", Part(b, "Raised Base", StationRaisedBase), "Raised"),
 				Part(b, "Stair Flights", StationFlights),
-				Part(b, "Forecourt", StationForecourt),
 				Part(b, "Deck", StationDeck),
 				Part(b, "Columns", StationColumns),
 				Part(b, "Drum Hall", StationHall),
@@ -200,12 +199,18 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// A flight's handrails, cyan, 0.9 m over its treads either side: on each step a post at its front and a piece of
 		/// rail from the step before's height to its own, pitched to match, each a little short of the next so the pieces
-		/// stay apart
+		/// stay apart. A post stands from its tread to the rail's underside there (Majeric, 2026-11-15: "railings need to
+		/// connect"): where it stands the rail is still at the step before's height, so on a flight going down a post as tall
+		/// as the rail over its own tread stopped a riser short of it
 		private static GraphBuilder.NodeRef Handrails(GraphBuilder b, GraphBuilder.NodeRef points, Flight f, F from, F length, F top, float width)
 		{
 			const float height = 0.9f, inset = 0.12f;
 			F pitch = Math(b, "To Degrees", Math(b, "Arctan2", f.Rise, length));
 			F span = Math(b, "Subtract", Math(b, "Square Root", Math(b, "Multiply Add", length, length, Math(b, "Multiply", f.Rise, f.Rise))), 0.01f);
+			// The rail's underside over the post (2 cm off its tread, 5 cm thick, 8 cm in from the step's front), at the lower of
+			// the post's two faces along the flight
+			F slant = Math(b, "Divide", f.Rise, length);
+			F tall = Math(b, "Add", Math(b, "Subtract", height - 0.056f, f.Rise), Math(b, "Minimum", Math(b, "Multiply", slant, 0.105f), Math(b, "Multiply", slant, 0.055f)));
 			List<GraphBuilder.NodeRef> sides = new List<GraphBuilder.NodeRef>();
 			foreach (float side in new[] { -1f, 1f })
 			{
@@ -215,14 +220,14 @@ namespace Heliopause.GeometryNodes.Editor
 				GraphBuilder.NodeRef rail = Paint(b, Box(b, Vector3.one), Accent);
 				sides.Add(Realize(b, Instance(b, railAt, "Geometry", rail, Vec(b, Math(b, "Multiply", pitch, -1f), 0f, 0f), Vec(b, 0.06f, 0.06f, span)).Label("Rail")));
 				GraphBuilder.NodeRef postAt = b.Node("Geometry/Set Position").From(points, "Points", "Geometry");
-				Vec(b, x, Math(b, "Add", top, height / 2 - 0.03f), Math(b, "Add", from, 0.08f)).To(postAt, "Position");
-				GraphBuilder.NodeRef post = Paint(b, Box(b, new Vector3(0.05f, height - 0.1f, 0.05f)), Accent);
-				sides.Add(Realize(b, Instance(b, postAt, "Geometry", post, Vec(b, null, null, null)).Label("Posts")));
+				Vec(b, x, Math(b, "Add", Math(b, "Multiply Add", tall, 0.5f, top), 0.02f), Math(b, "Add", from, 0.08f)).To(postAt, "Position");
+				GraphBuilder.NodeRef post = Paint(b, Box(b, new Vector3(0.05f, 1f, 0.05f)), Accent);
+				sides.Add(Realize(b, Instance(b, postAt, "Geometry", post, Vec(b, null, null, null), Vec(b, 1f, tall, 1f)).Label("Posts")));
 			}
 			return Join(b, sides.ToArray()).Label("Handrails");
 		}
 
-		/// The flights: the street's down the back to the forecourt, a path's off each end, the deck's to the platform
+		/// The flights: the street's down the back to the town's ground, a path's off each end, the deck's to the platform
 		/// and down the far side (out past every track)
 		private static GraphBuilder.NodeRef StationFlights(GraphBuilder b)
 		{
@@ -259,41 +264,6 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			return strips.Count > 0 ? Join(b, strips.ToArray()).Label("Landing") : b.Node("Geometry/Join Geometry").Label("No landing");
 		}
-
-		/// The forecourt at the town's ground at the street flight's foot, 34 x 20 m, paved on a stone kerb, a planted
-		/// bed in its middle. Its far edge's middle is the street's socket
-		private static GraphBuilder.NodeRef StationForecourt(GraphBuilder b)
-		{
-			Flight f = new Flight(b, "Ground Town", PlatformTop, true);
-			// On its own levelled ground (WorldStreets' station benches), 5 cm proud of it, in the street's paving and kerbed in
-			// the province's stone as the street that arrives at it is
-			Color street = PathStyle.Surface(SocketKind.Street);
-			const float kerb = 0.3f;
-			GraphBuilder.NodeRef paving = b.Node("Geometry/Box Collider").Set("Name", "Forecourt").From(
-				BoxAt(b, new Vector3(ForecourtDepth - 2 * kerb, 0.05f - ForecourtFoot, 2 * ForecourtHalf - 2 * kerb), new Vector3(ForecourtDepth / 2, (0.05f + ForecourtFoot) / 2, 0), street), "Geometry", "Geometry").Label("Paving");
-			List<GraphBuilder.NodeRef> kerbs = new List<GraphBuilder.NodeRef>();
-			foreach (float side in new[] { -1f, 1f })
-			{
-				kerbs.Add(StoneBlock(b, new Vector3(Apart, ForecourtFoot, side * ForecourtHalf), new Vector3(ForecourtDepth - Apart, 0.08f, side * (ForecourtHalf - kerb + Apart)), "Kerb"));
-			}
-			// The plinth's side, open where the street flight lands, and the town's side, open where the street arrives
-			foreach (float x in new[] { 0f, ForecourtDepth - kerb })
-			{
-				float gap = x > 0 ? 4f : StreetFlightWidth / 2;
-				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, ForecourtFoot, -ForecourtHalf + kerb), new Vector3(x + kerb - Apart, 0.08f, -gap), "Kerb"));
-				kerbs.Add(StoneBlock(b, new Vector3(x + Apart, ForecourtFoot, gap), new Vector3(x + kerb - Apart, 0.08f, ForecourtHalf - kerb), "Kerb"));
-			}
-			GraphBuilder.NodeRef slab = Join(b, paving, Join(b, kerbs.ToArray()).Label("Kerbs"));
-			GraphBuilder.NodeRef bed = Join(b, Paint(b, Move(b, Box(b, new Vector3(5f, 0.4f, 5f)), new Vector3(ForecourtDepth / 2, 0.25f + Apart, 0)), "Stone").Label("Bed"),
-				Slot(b, Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(ForecourtDepth / 2, 1.6f, 0), new Vector3(2f, 1.8f, 2f)), Hedge), Dappled).Label("Shrub"));
-			GraphBuilder.NodeRef court = Join(b, Slot(b, slab, Plain), bed);
-			F at = Vec(b, Math(b, "Add", f.Run, PlinthBack + Apart), Math(b, "Add", "Ground Town", 0f), 0f);
-			return Place(b, court, at).Label("Forecourt");
-		}
-
-		/// How deep the forecourt's slab and kerbs go under its paving (m): a foundation through its levelled ground's edges, not a
-		/// 0.4 m slab that read as loose in the photographs (R12)
-		private const float ForecourtFoot = -1.5f;
 
 		/// The geometry when a graph input is at nothing, else empty: When's other side
 		private static GraphBuilder.NodeRef Unless(GraphBuilder b, string input, GraphBuilder.NodeRef geometry, string label)
@@ -390,7 +360,9 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Place(b, walls, Outward(b)).Label("Far walk parapets"), Plain);
 		}
 
-		/// The deck: a 36 m disc of stone 0.8 m deep, its top 6.8 m over the line, round (a 48-sided collider)
+		/// The deck: a 36 m disc of stone 0.8 m deep, its top 6.8 m over the line, round (a 48-sided collider), its handrail
+		/// open where its two stairs arrive (Majeric, 2026-11-15: "There needs to be a gap where the landing pad meets the
+		/// railing"; it was a whole ring, across the head of both stairs)
 		private static GraphBuilder.NodeRef StationDeck(GraphBuilder b)
 		{
 			float depth = DeckTop - DeckUnder;
@@ -398,8 +370,35 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef solid = b.Node("Geometry/Delete Geometry").Setting("Domain", "Point").Set("Selection", true)
 				.From(b.Node("Geometry/Cylinder Collider").Set("Name", "Pad Deck").Set("Sides", 32).Set("Fit Bounds", false).Set("Radius", DeckRadius).Set("Height", depth)
 					.From(Move(b, Box(b, new Vector3(2 * DeckRadius, depth, 2 * DeckRadius)), new Vector3(DeckX, (DeckTop + DeckUnder) / 2, 0)), "Geometry", "Geometry"), "Geometry", "Geometry").Label("Deck collider");
-			GraphBuilder.NodeRef rail = Paint(b, Revolve(b, DeckRadius - 0.12f, DeckRadius - 0.02f, DeckTop + Apart, DeckTop + 1.1f, 48), Accent).Label("Handrail");
+			const float half = DeckStairWidth / 2, clear = 0.3f;
+			float open = DeckBearing(DeckStairX - half, 1f) - clear, shut = DeckBearing(DeckStairX + half, 1f) + clear;
+			float farOpen = DeckBearing(FarStairX + half, -1f) - clear, farShut = DeckBearing(FarStairX - half, -1f) + clear;
+			GraphBuilder.NodeRef rail = Paint(b, Join(b, DeckRail(b, shut, farOpen), DeckRail(b, farShut, open + 360f)), Accent).Label("Handrail");
 			return Slot(b, Join(b, disc, solid, rail), Plain);
+		}
+
+		/// The bearing round the deck's centre (degrees from +z towards +x) of its edge at x across the line, on its +z side
+		/// (side 1) or its -z (-1)
+		private static float DeckBearing(float x, float side)
+		{
+			float a = Mathf.Asin(Mathf.Clamp((x - DeckX) / DeckRadius, -1f, 1f)) * Mathf.Rad2Deg;
+			return side > 0 ? a : 180f - a;
+		}
+
+		/// The deck's handrail between two bearings: a 0.1 x 1.1 m section swept along a chord every 7.5 degrees or so, its
+		/// ends closed
+		private static GraphBuilder.NodeRef DeckRail(GraphBuilder b, float from, float to)
+		{
+			const float radius = DeckRadius - 0.07f;
+			int pieces = Mathf.Max(1, Mathf.RoundToInt((to - from) / 7.5f));
+			string[] points = new string[pieces + 1];
+			for (int k = 0; k <= pieces; k++)
+			{
+				float a = Mathf.Lerp(from, to, k / (float)pieces) * Mathf.Deg2Rad;
+				points[k] = Fmt(DeckX + radius * Mathf.Sin(a), DeckTop + Apart, radius * Mathf.Cos(a));
+			}
+			GraphBuilder.NodeRef arc = b.Node("Curve/Curve From Points").Set("Points", string.Join("; ", points));
+			return Sweep(b, arc, Rect(b, -0.05f, 0.05f, 0f, 1.1f - Apart));
 		}
 
 		/// A ring (a closed rectangle turned about y), centred over the deck

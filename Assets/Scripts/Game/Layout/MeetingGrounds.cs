@@ -108,9 +108,8 @@ namespace Layout
 		public const float TerminusReach = 46;
 
 		/// The station's footprint: half its width either side of the line (m; the plinth's back 16 m out and its courses,
-		/// the deck 16 m out on the far side) and half its length (the plinth's 46 m and its courses); the forecourt's half
-		/// length along the line
-		public const float Half = 17.5f, HalfLength = 47.5f, ForecourtHalf = 17;
+		/// the deck 16 m out on the far side) and half its length (the plinth's 46 m and its courses)
+		public const float Half = 17.5f, HalfLength = 47.5f;
 
 		/// The graded slope round a station: 1 in 3, 1 in 2 where 1 in 3 would run past 20 m, and no further than the
 		/// benches grade (WorldStreets.BenchBank)
@@ -178,35 +177,26 @@ namespace Layout
 			return sites;
 		}
 
-		/// The land's mean over its forecourt on one side (+1 across, -1 the other) as a height over the station's level to
-		/// the half metre (as the railway reads it back), and the forecourt's middle, where the flight down to that height
-		/// puts it (StationMeasures.StreetSocket); found three times so the two agree
-		public float Forecourt(float side, WorldHeights heights, out Vector3 middle)
+		/// The land at its street flight's foot on one side (+1 across, -1 the other) as a height over the station's level to
+		/// the half metre (as the railway reads it back), and that foot, the street's socket, where the flight down to that
+		/// height puts it (StationMeasures.StreetSocket); found three times so the two agree
+		public float StreetFoot(float side, WorldHeights heights, out Vector3 foot)
 		{
 			float radius = centre.magnitude, height = 0;
-			middle = centre;
-			const float half = World.StationMeasures.ForecourtDepth / 2;
+			foot = centre;
 			for (int pass = 0; pass < 3; pass++)
 			{
-				middle = centre + across * (side * (World.StationMeasures.StreetSocket(height) - half));
+				foot = centre + across * (side * World.StationMeasures.StreetSocket(height));
 				if (heights == null)
 				{
 					break;
 				}
-				float sum = 0;
-				for (int i = -1; i <= 1; i++)
-				{
-					for (int j = -1; j <= 1; j++)
-					{
-						sum += heights.HeightAt((middle + across * (i * half) + along * (j * ForecourtHalf)).normalized * radius);
-					}
-				}
-				height = Mathf.Clamp(Mathf.Round((sum / 9 - level) * 2) / 2, -World.StationMeasures.GroundReach, World.StationMeasures.GroundReach);
+				height = Mathf.Clamp(Mathf.Round((heights.HeightAt(foot.normalized * radius) - level) * 2) / 2, -World.StationMeasures.GroundReach, World.StationMeasures.GroundReach);
 			}
 			return height;
 		}
 
-		/// Which sides its forecourt may stand on: the one facing its town's centre (StationMeasures.TownSide), or both where
+		/// Which sides its street flight may come down: the one facing its town's centre (StationMeasures.TownSide), or both where
 		/// that is too near the line to say or unknown (the outside of the line's curve then decides in the game)
 		public float[] Sides(WorldCells cells, WorldSettlements settlements)
 		{
@@ -261,7 +251,7 @@ namespace Layout
 		}
 
 		/// Its ground (docs/station-concepts.md): the plinth and its bench with the graded slope round it, and on each side
-		/// its forecourt may take, the walk out and the forecourt with its own slope. Held by MeetingGrounds so ways, crossings
+		/// its street flight may come down, the flight's strip out to its foot. Held by MeetingGrounds so ways, crossings
 		/// and stubs keep off it (Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation system")
 		public List<MeetingGround> Grounds(WorldHeights heights, WorldCells cells, WorldSettlements settlements)
 		{
@@ -270,13 +260,8 @@ namespace Layout
 			grounds.Add(new MeetingGround { a = centre - along * HalfLength, b = centre + along * HalfLength, radius = Half + slope });
 			foreach (float side in Sides(cells, settlements))
 			{
-				float height = Forecourt(side, heights, out Vector3 middle);
-				float reach = ForecourtHalf + Graded(Mathf.Abs(height) * 0.25f + 1);
-				Vector3 far = middle + across * (side * World.StationMeasures.ForecourtDepth / 2);
-				Vector3 near = centre + across * (side * Half);
-				float length = Vector3.Distance(near, far);
-				Vector3 end = length > reach - 3 ? far - across * (side * (reach - 3)) : near;
-				grounds.Add(new MeetingGround { a = near, b = end, radius = reach });
+				StreetFoot(side, heights, out Vector3 foot);
+				grounds.Add(new MeetingGround { a = centre + across * (side * Half), b = foot, radius = World.StationMeasures.StreetFlightHalf + Graded(1) });
 			}
 			return grounds;
 		}

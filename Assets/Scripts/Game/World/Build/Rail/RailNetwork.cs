@@ -209,7 +209,7 @@ namespace World
 		/// on the outside of what curve there is either side, clear of the line. Its flights are sized by the land past
 		/// each end and on the town side (rounded to half a metre, so stations alike share one built piece), its pad on
 		/// the deck is listed with the game's pads (LandingPads.Stations, a navigation target, a test site), and its
-		/// forecourt's street socket is kept on the stop
+		/// street flight's foot, the street's socket, is kept on the stop
 		private void Stations(RailLine line)
 		{
 			float radius = _body.radius;
@@ -231,7 +231,7 @@ namespace World
 				}
 
 				// Facing its town where the town's centre lies clearly to one side (StationMeasures.TownSide, as the bake's
-				// forecourt bench and street find it)
+				// station street finds it)
 				float facing = StationMeasures.TownSide(TownCentre(up), at, right);
 				if (facing < 0)
 				{
@@ -246,12 +246,12 @@ namespace World
 				});
 				float Relative(float height) => Mathf.Clamp(Mathf.Round((height - level) * 2) / 2, -StationMeasures.GroundReach, StationMeasures.GroundReach);
 				float town = Relative(land[0]), ahead = Relative(land[1]), behind = Relative(land[2]);
-				// The forecourt stands on its own levelled ground (WorldStreets' station benches), where its flight from that
-				// height puts it: read the town's height again at its middle, twice, so the two agree
+				// The street's flight comes down to the land where its run from that height puts its foot: read the town's
+				// height again at the foot, twice, so the two agree
 				for (int k = 0; k < 2; k++)
 				{
-					Vector3 middle = at + right * (StationMeasures.StreetSocket(town) - StationMeasures.ForecourtDepth / 2);
-					town = Relative(GroundEdits.Sample(_generator.body.shape, radius, new[] { middle.normalized })[0]);
+					Vector3 foot = at + right * StationMeasures.StreetSocket(town);
+					town = Relative(GroundEdits.Sample(_generator.body.shape, radius, new[] { foot.normalized })[0]);
 				}
 				// Its form from the land under its plinth (StationMeasures.FormOf, as the bake's bench asks it): raised on arches with
 				// no bench under it, its piers to the lowest land; else on its levelled ground

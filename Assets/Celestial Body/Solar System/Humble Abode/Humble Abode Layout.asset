@@ -121,7 +121,7 @@ MonoBehaviour:
     JunctionRadius: 50
     RiverClearance: 7
     TurnoutLength: 40
-    StationStraight: 50
+    StationStraight: 70
     AlignTolerance: 20
     MergeBelow: 500
   groundEdits:

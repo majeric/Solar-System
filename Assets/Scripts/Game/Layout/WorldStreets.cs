@@ -133,7 +133,6 @@ namespace Layout
 			List<Plot> plots = new List<Plot>();
 			List<Bench> benches = new List<Bench>();
 			List<int> stationCells = new List<int>();
-			LastForecourts = "";
 			for (int c = 0; c < cells.Count; c++)
 			{
 				int s = settlements.SettlementOf[c];
@@ -284,7 +283,7 @@ namespace Layout
 			// Each station's street once every cell's streets are laid, so it finds those of cells laid after its own
 			foreach (int c in stationCells)
 			{
-				ForecourtStreets(c, cells, corridors, heights, settlements, claims, rules, grounds, lineCandidates[c] ?? none, settings, paths);
+				StationStreets(c, cells, corridors, heights, settlements, claims, rules, grounds, lineCandidates[c] ?? none, settings, paths);
 			}
 			if (surface == SphereSurface.Instance)
 			{
@@ -1283,59 +1282,13 @@ namespace Layout
 					PlatformBench(line, true, Terminus(corridors, line.points[last]), cells, benches);
 				}
 			}
-			foreach (StationSite site in sites)
-			{
-				if (cells.CellAt(site.node) == cell)
-				{
-					ForecourtBenches(site, cells, settlements, heights, benches);
-					foreach (float side in site.Sides(cells, settlements))
-					{
-						if (ForecourtWet(site, side, heights, claims))
-						{
-							LastForecourts += $"cell {cell}: the forecourt's ground ({(side > 0 ? "right" : "left")} of the line) holds a river; ";
-						}
-					}
-				}
-			}
 		}
 
-		/// The stations whose forecourt's ground holds a river, from the last Lay, for the log
-		public static string LastForecourts = "";
-
-		/// Whether a river's claim crosses a station's forecourt on one side, with its kerb and a metre round it
-		private static bool ForecourtWet(StationSite site, float side, WorldHeights heights, WorldClaims claims)
-		{
-			site.Forecourt(side, heights, out Vector3 middle);
-			Vector3 up = middle.normalized;
-			float half = World.StationMeasures.ForecourtDepth / 2 + 1, length = StationSite.ForecourtHalf + 1;
-			foreach (LineClaim line in claims.Lines)
-			{
-				if (line.kind != ClaimKind.River)
-				{
-					continue;
-				}
-				for (int i = 0; i + 1 < line.points.Length; i++)
-				{
-					// (the nearest point of the river's segment to the forecourt's middle, in its plane)
-					Vector3 a = Vector3.ProjectOnPlane(line.points[i] - middle, up), b = Vector3.ProjectOnPlane(line.points[i + 1] - middle, up);
-					Vector3 ab = b - a;
-					float t = ab.sqrMagnitude > 0 ? Mathf.Clamp01(-Vector3.Dot(a, ab) / ab.sqrMagnitude) : 0;
-					Vector3 near = a + ab * t;
-					float reach = line.HalfWidth(i, t);
-					if (Mathf.Abs(Vector3.Dot(near, site.across)) < half + reach && Mathf.Abs(Vector3.Dot(near, site.along)) < length + reach)
-					{
-						return true;
-					}
-				}
-			}
-			return false;
-		}
-
-		/// The street that serves a station: from its forecourt's socket (the middle of its town edge, StationMeasures.
-		/// StreetSocket) to the nearest end of a street or edge path already laid within FurthestToForecourt, asking for its
-		/// crossings as every town way does but free to enter the station's own ground (RailStop.Forecourt is the same point
-		/// in the game). Only where the forecourt's side is known (it faces the town's centre); else no street is led
-		private static void ForecourtStreets(int cell, WorldCells cells, WorldCorridors corridors, WorldHeights heights, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
+		/// The street that serves a station: from its street flight's foot (StationMeasures.StreetSocket; no forecourt,
+		/// Majeric, 2026-11-15) to the nearest end of a street or edge path already laid within FurthestToStation, asking for
+		/// its crossings as every town way does but free to enter the station's own ground (RailStop.Forecourt is the same
+		/// point in the game). Only where the flight's side is known (it faces the town's centre); else no street is led
+		private static void StationStreets(int cell, WorldCells cells, WorldCorridors corridors, WorldHeights heights, WorldSettlements settlements, WorldClaims claims, ClaimRules rules,
 			MeetingGrounds grounds, List<int> candidates, StreetSettings settings, List<StreetPath> paths)
 		{
 			ISurface surface = cells.Surface;
@@ -1346,10 +1299,10 @@ namespace Layout
 				{
 					continue;
 				}
-				site.Forecourt(sides[0], heights, out Vector3 middle);
-				Vector3 socket = (middle + site.across * (sides[0] * World.StationMeasures.ForecourtDepth / 2)).normalized * site.centre.magnitude;
+				site.StreetFoot(sides[0], heights, out Vector3 foot);
+				Vector3 socket = foot.normalized * site.centre.magnitude;
 				Vector3 nearest = socket;
-				float best = FurthestToForecourt;
+				float best = FurthestToStation;
 				foreach (StreetPath path in paths)
 				{
 					foreach (Vector3 end in new[] { path.a, path.b })
@@ -1375,43 +1328,8 @@ namespace Layout
 			}
 		}
 
-		/// How far from a station's forecourt a street may be led to it from the town's ways (m)
-		private const float FurthestToForecourt = 250;
-
-		/// A station's forecourt stands at the town's ground at its street flight's foot, on ground of its own levelled once
-		/// (it lay loose on the slope, cut by the ground at a corner): a bench 20 x 34 m (a metre more each way) either side
-		/// of the line the platform faces (towards the town's centre, StationMeasures.TownSide; both sides where that is too
-		/// near the line to say, as the outside of the curve then decides when the railway is built), at the land's mean there to the half
-		/// metre, as the railway reads it back (RailNetwork), where the flight from the platform to that height puts it
-		/// (StationMeasures.FlightRun), as StationSite reads them, a terminus's at its station's middle
-		private static void ForecourtBenches(StationSite site, WorldCells cells, WorldSettlements settlements, WorldHeights heights, List<Bench> benches)
-		{
-			if (heights == null)
-			{
-				return;
-			}
-			Vector3 along = site.along, across = site.across;
-			float radius = site.centre.magnitude, track = site.level;
-			const float half = World.StationMeasures.ForecourtDepth / 2 + 1, length = StationSite.ForecourtHalf + 1;
-			foreach (float side in site.Sides(cells, settlements))
-			{
-				float height = site.Forecourt(side, heights, out Vector3 middle);
-				Vector3[] corners =
-				{
-					(middle - across * half - along * length).normalized * radius, (middle + across * half - along * length).normalized * radius,
-					(middle + across * half + along * length).normalized * radius, (middle - across * half + along * length).normalized * radius,
-				};
-				HashSet<int> reached = new HashSet<int>(WorldGroundEdits.Reached(cells, middle - across * half, middle + across * half, length + BenchBank));
-				foreach (Vector3 corner in corners)
-				{
-					reached.Add(cells.CellAt(corner));
-				}
-				foreach (int cell in reached)
-				{
-					benches.Add(new Bench { cell = cell, level = track + height, corners = corners });
-				}
-			}
-		}
+		/// How far from a station's street flight a street may be led to it from the town's ways (m)
+		private const float FurthestToStation = 250;
 
 		/// Whether a station's point ends only one railway: a terminus
 		private static bool Terminus(WorldCorridors corridors, Vector3 at)

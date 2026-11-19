@@ -3018,6 +3018,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-12",
               "body": "Rebaked 2026-11-12 from the railways step. The capital's station has left the space elevator's base (cell 10191) for cell 10136 at the city's edge: F7 there, look at the station and at the elevator's base without it, and ride a train in and out. Half the railway now stands on viaducts (a viaduct from 6 m): look at a few from the ground and from the train, and at what passes under them. 47 cells lost their railway and 21 gained it, so towns near the old lines have new plots. Streams are crossed at 4.5 m or more. Plan pictures, old and new: Snapshots/meetings-compare/railway2. The old bake is kept in Snapshots/layout-backups/before-railway-decisions-2026-11-12. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-trains-stations-after-the",
+              "title": "Stations after the snapshot fixes: no square, no turnout, rails joined, rim open",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-18",
+              "body": "Built 2026-11-18 from snapshots YMR3, R9HK, QKHR and M4L4. At the station of those snapshots (Humble Abode local position about -5873, 1920, 80) or any other: no paved square at the foot of the street's stairs, and a street arriving there; no turnout beside the platform (the nearest is 70 m from the station's middle); every handrail post reaching its rail on the stairs; and walking up either deck stair onto the pad's deck with no rail across the top. Awaiting Majeric's look"
             }
           ]
         },
@@ -3652,34 +3660,62 @@
             {
               "id": "station-redesign-remove-the-square",
               "title": "Remove the square that joins a station to its pad",
-              "status": "todo",
+              "status": "look",
               "requestedBy": "Majeric",
               "date": "2026-11-18",
-              "body": "Majeric, 2026-11-15 (snapshot YMR3): 'This square connect to the train station and pad doesn't really work. We should jsut remove it from the design entirely.' The picture shows the forecourt as a loose cream slab askew on the slope. Removing it also answers bug-station-forecourt-loose and the forecourt half of bug-station-ground-not-held. Code: StationMeasures, RailGraphs.Stations, WorldStreets, MeetingGrounds."
+              "updated": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshot YMR3): 'This square connect to the train station and pad doesn't really work. We should jsut remove it from the design entirely.' The picture shows the forecourt as a loose cream slab askew on the slope. Removing it also answers bug-station-forecourt-loose and the forecourt half of bug-station-ground-not-held. Code: StationMeasures, RailGraphs.Stations, WorldStreets, MeetingGrounds.",
+              "notes": [
+                {
+                  "date": "2026-11-18",
+                  "text": "Built 2026-11-18, compiled, world rebaked (from clearing the old lanes, 2.0 minutes). Not seen in play; awaiting Majeric's look. The Forecourt part is out of the station graph (picture in edit mode: no square), no forecourt bench is levelled, and the street is led to the foot of the street's flight (StationSite.StreetFoot). The bake and the game each read the land at the foot themselves now that no bench makes it level, so a street may end a step or so off the flight's foot: say if it shows."
+                }
+              ]
             },
             {
               "id": "station-redesign-no-turnouts-inside",
               "title": "No turnouts inside a station",
-              "status": "todo",
+              "status": "look",
               "requestedBy": "Majeric",
               "date": "2026-11-18",
-              "body": "Majeric, 2026-11-15 (snapshots R9HK and 7Q7H, Humble Abode local position about -5873, 1920, 80): 'Rail splits while in station. We can't do that.' A turnout lies beside the platform, and a kerb cuts across its sleepers. The station should hold its track for its whole length, and lines part beyond it. Changes the baked railway on purpose: own commit and fresh baselines."
+              "updated": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshots R9HK and 7Q7H, Humble Abode local position about -5873, 1920, 80): 'Rail splits while in station. We can't do that.' A turnout lies beside the platform, and a kerb cuts across its sleepers. The station should hold its track for its whole length, and lines part beyond it. Changes the baked railway on purpose: own commit and fresh baselines.",
+              "notes": [
+                {
+                  "date": "2026-11-18",
+                  "text": "Built 2026-11-18, compiled, world rebaked (from clearing the old lanes, 2.0 minutes). Not seen in play; awaiting Majeric's look. StationStraight 50 to 70 m in Humble Abode's layout asset and the default: counted from the baked corridors, all 27 turnouts stand 70 m or more from their station's centre (the plinth ends at 47 m). Fair Weather's asset is still 50 and not rebaked. Not looked into: the stone kerb across the sleepers and the dark block on the rail in snapshot 7Q7H, which are the turnout's own model."
+                }
+              ]
             },
             {
               "id": "station-redesign-station-stair-handrails",
               "title": "Station stair handrails join across landings",
-              "status": "todo",
+              "status": "look",
               "requestedBy": "Majeric",
               "date": "2026-11-18",
-              "body": "Majeric, 2026-11-15 (snapshot QKHR): 'railings need to connect.' Each flight's handrail ends in the air at the landing and the next starts beside it."
+              "updated": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshot QKHR): 'railings need to connect.' Each flight's handrail ends in the air at the landing and the next starts beside it.",
+              "notes": [
+                {
+                  "date": "2026-11-18",
+                  "text": "Built 2026-11-18, compiled, world rebaked (from clearing the old lanes, 2.0 minutes). Not seen in play; awaiting Majeric's look. My reading of the picture (agent): the posts stopped a riser short of the rail on a flight going down, because a post was as tall as the rail over its own tread while the rail there is still at the step before's height. Posts now reach the rail's underside. Too small to judge in the edit-mode picture: if it was something else that didn't connect, say what."
+                }
+              ]
             },
             {
               "id": "station-redesign-an-opening-in",
               "title": "An opening in the pad's rim where the stairs arrive",
-              "status": "todo",
+              "status": "look",
               "requestedBy": "Majeric",
               "date": "2026-11-18",
-              "body": "Majeric, 2026-11-15 (snapshot M4L4): 'There' needs to be a gap where the landing pad meets the railing.' The stairs run up into the pad's solid blue rim."
+              "updated": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshot M4L4): 'There' needs to be a gap where the landing pad meets the railing.' The stairs run up into the pad's solid blue rim.",
+              "notes": [
+                {
+                  "date": "2026-11-18",
+                  "text": "Built 2026-11-18, compiled, world rebaked (from clearing the old lanes, 2.0 minutes). Not seen in play; awaiting Majeric's look. The deck's handrail was a whole ring across the head of both stairs; now two arcs, open 2.4 m and a little more at each stair (seen in the edit-mode picture)."
+                }
+              ]
             }
           ]
         },
@@ -5732,6 +5768,15 @@
           "requestedBy": "Claude",
           "date": "2026-11-18",
           "body": "Found 2026-11-17/18 comparing Ada3D's bake with the game's own build (docs/geometry-nodes/ada3d-building-kits-plan.md). At Width 12, Depth 18, Storeys 3, Warmth 0.5, Wetness 0.2 (seeds 1 to 3) FormMesh.Stitch means to put the roof strips' corners into the gable's edge, where they lie within 20 microns of it; Unity's run leaves two of the five out on each gable (z = +9 and -9), so the thatch's strips meet the gable at T-junctions, which can show as hairline cracks. Ada3D's run of the same code puts all five in, 4 triangles more, the same outline and area, and is what the code means. Widen Stitch's tolerance (or snap) so Unity does the same. The other 19 variants are right."
+        },
+        {
+          "id": "bug-ada3ds-copy-of-the-station",
+          "title": "Ada3D's copy of the station is behind its graph",
+          "status": "bug",
+          "project": "geometry-nodes",
+          "requestedBy": "Claude",
+          "date": "2026-11-18",
+          "body": "2026-11-18: the Rail Station graph changed (no forecourt, the deck's rail in two arcs, taller handrail posts), so Assets/Ada3D/Models/Rail/Rail Station.ada3d and its bake no longer match it. The game builds the station from the graph, not the bake, so nothing shows; the parity count (tools/ada3d-parity.py) will. For Ada3D's session."
         }
       ]
     },

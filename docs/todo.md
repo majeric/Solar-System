@@ -1980,6 +1980,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and 21 gained it, so towns near the old lines have new plots. Streams are crossed at 4.5 m or more. Plan pictures,
     old and new: Snapshots/meetings-compare/railway2. The old bake is kept in
     Snapshots/layout-backups/before-railway-decisions-2026-11-12. Awaiting Majeric's look
+  - **test-trains-stations-after-the. Stations after the snapshot fixes: no square, no turnout, rails joined, rim
+    open** [look] (Claude's suggestion, 2026-11-18): Built 2026-11-18 from snapshots YMR3, R9HK, QKHR and M4L4. At the
+    station of those snapshots (Humble Abode local position about -5873, 1920, 80) or any other: no paved square at
+    the foot of the street's stairs, and a street arriving there; no turnout beside the platform (the nearest is 70 m
+    from the station's middle); every handrail post reaching its rail on the stairs; and walking up either deck stair
+    onto the pad's deck with no rail across the top. Awaiting Majeric's look
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -2365,22 +2371,38 @@ top. Order is by priority (the user can move anything up). Done items move to th
   that stay on the ground.' And: 'redesign the stations so that they have integrated landing pads. I think that would
   be a good double use of them.' An agent is drawing three concepts (Snapshots/intersections/stations) for Majeric to
   choose from; nothing is built until he does.
-  - **station-redesign-remove-the-square. Remove the square that joins a station to its pad** (Majeric, 2026-11-18):
-    Majeric, 2026-11-15 (snapshot YMR3): 'This square connect to the train station and pad doesn't really work. We
-    should jsut remove it from the design entirely.' The picture shows the forecourt as a loose cream slab askew on
-    the slope. Removing it also answers bug-station-forecourt-loose and the forecourt half of
-    bug-station-ground-not-held. Code: StationMeasures, RailGraphs.Stations, WorldStreets, MeetingGrounds.
-  - **station-redesign-no-turnouts-inside. No turnouts inside a station** (Majeric, 2026-11-18): Majeric, 2026-11-15
-    (snapshots R9HK and 7Q7H, Humble Abode local position about -5873, 1920, 80): 'Rail splits while in station. We
-    can't do that.' A turnout lies beside the platform, and a kerb cuts across its sleepers. The station should hold
-    its track for its whole length, and lines part beyond it. Changes the baked railway on purpose: own commit and
-    fresh baselines.
-  - **station-redesign-station-stair-handrails. Station stair handrails join across landings** (Majeric, 2026-11-18):
-    Majeric, 2026-11-15 (snapshot QKHR): 'railings need to connect.' Each flight's handrail ends in the air at the
-    landing and the next starts beside it.
-  - **station-redesign-an-opening-in. An opening in the pad's rim where the stairs arrive** (Majeric, 2026-11-18):
-    Majeric, 2026-11-15 (snapshot M4L4): 'There' needs to be a gap where the landing pad meets the railing.' The
-    stairs run up into the pad's solid blue rim.
+  - **station-redesign-remove-the-square. Remove the square that joins a station to its pad** [look] (Majeric,
+    2026-11-18): Majeric, 2026-11-15 (snapshot YMR3): 'This square connect to the train station and pad doesn't really
+    work. We should jsut remove it from the design entirely.' The picture shows the forecourt as a loose cream slab
+    askew on the slope. Removing it also answers bug-station-forecourt-loose and the forecourt half of
+    bug-station-ground-not-held. Code: StationMeasures, RailGraphs.Stations, WorldStreets, MeetingGrounds. Built
+    2026-11-18, compiled, world rebaked (from clearing the old lanes, 2.0 minutes). Not seen in play; awaiting
+    Majeric's look. The Forecourt part is out of the station graph (picture in edit mode: no square), no forecourt
+    bench is levelled, and the street is led to the foot of the street's flight (StationSite.StreetFoot). The bake and
+    the game each read the land at the foot themselves now that no bench makes it level, so a street may end a step or
+    so off the flight's foot: say if it shows.
+  - **station-redesign-no-turnouts-inside. No turnouts inside a station** [look] (Majeric, 2026-11-18): Majeric,
+    2026-11-15 (snapshots R9HK and 7Q7H, Humble Abode local position about -5873, 1920, 80): 'Rail splits while in
+    station. We can't do that.' A turnout lies beside the platform, and a kerb cuts across its sleepers. The station
+    should hold its track for its whole length, and lines part beyond it. Changes the baked railway on purpose: own
+    commit and fresh baselines. Built 2026-11-18, compiled, world rebaked (from clearing the old lanes, 2.0 minutes).
+    Not seen in play; awaiting Majeric's look. StationStraight 50 to 70 m in Humble Abode's layout asset and the
+    default: counted from the baked corridors, all 27 turnouts stand 70 m or more from their station's centre (the
+    plinth ends at 47 m). Fair Weather's asset is still 50 and not rebaked. Not looked into: the stone kerb across the
+    sleepers and the dark block on the rail in snapshot 7Q7H, which are the turnout's own model.
+  - **station-redesign-station-stair-handrails. Station stair handrails join across landings** [look] (Majeric,
+    2026-11-18): Majeric, 2026-11-15 (snapshot QKHR): 'railings need to connect.' Each flight's handrail ends in the
+    air at the landing and the next starts beside it. Built 2026-11-18, compiled, world rebaked (from clearing the old
+    lanes, 2.0 minutes). Not seen in play; awaiting Majeric's look. My reading of the picture (agent): the posts
+    stopped a riser short of the rail on a flight going down, because a post was as tall as the rail over its own
+    tread while the rail there is still at the step before's height. Posts now reach the rail's underside. Too small
+    to judge in the edit-mode picture: if it was something else that didn't connect, say what.
+  - **station-redesign-an-opening-in. An opening in the pad's rim where the stairs arrive** [look] (Majeric,
+    2026-11-18): Majeric, 2026-11-15 (snapshot M4L4): 'There' needs to be a gap where the landing pad meets the
+    railing.' The stairs run up into the pad's solid blue rim. Built 2026-11-18, compiled, world rebaked (from
+    clearing the old lanes, 2.0 minutes). Not seen in play; awaiting Majeric's look. The deck's handrail was a whole
+    ring across the head of both stairs; now two arcs, open 2.4 m and a little more at each stair (seen in the
+    edit-mode picture).
 
 - *Humble Abode:* **Take the station off the space elevator** [look] (Majeric, 2026-11-11): Majeric, 2026-11-11:
   'Remove the station off the Space elevator. Originally I wanted you to redesign the space elevator base so that it
@@ -2799,6 +2821,10 @@ The node graph system, the landscape test scene and the decoration it will drive
   Garden hedge Prism's inset turning inside out; skipping the bed when inset flips didn't help. Built in
   LandscapeGraphs.Buildings.cs; the look must stay identical (Majeric's visual target). Check with
   tools/manifold-report.py --no-plants 'Assets/GeometryNodes/Landscape/Graphs/Crescent.asset'.
+- **Ada3D's copy of the station is behind its graph** [bug] (Claude's suggestion, 2026-11-18): 2026-11-18: the Rail
+  Station graph changed (no forecourt, the deck's rail in two arcs, taller handrail posts), so
+  Assets/Ada3D/Models/Rail/Rail Station.ada3d and its bake no longer match it. The game builds the station from the
+  graph, not the bake, so nothing shows; the parity count (tools/ada3d-parity.py) will. For Ada3D's session.
 
 ### Ship, crew and flight
 

@@ -12,6 +12,22 @@ itself on the ground. Nothing built yet. Drawings (plan and side, with
 the ground at 0, 10 and 25 per cent): `Snapshots/intersections/stations/concept-N-plan.svg` and `-side.svg`, with
 `draw_stations.py` to redraw them. The station is one piece of the intersections' kit (`docs/intersections-kit.md`).
 
+**Changed by Majeric, 2026-11-15, from snapshots of the built station** (built 2026-11-18, world rebaked from clearing
+the old lanes, 2.0 minutes; awaiting Majeric's look):
+
+- **No forecourt** (YMR3: "This square connect to the train station and pad doesn't really work. We should jsut remove
+  it from the design entirely."). The street's flight comes down the back to the land and its foot is the street's
+  socket (`StationMeasures.StreetSocket`, `StationSite.StreetFoot`); no forecourt bench is levelled, and the station
+  holds the flight's strip as its ground. Where this page says forecourt below, read the street flight's foot.
+- **No turnouts in a station** (R9HK: "Rail splits while in station. We can't do that."). `StationStraight` is 70 m
+  (was 50, 4 m past the plinth's end): the platform's half, the plinth's end and its courses at 47 m, a flight and 10 m.
+  All 27 turnouts stand 70 m or more from their station's centre. Humble Abode's layout asset only; Fair Weather's is
+  still 50.
+- **Handrail posts reach their rail** (QKHR: "railings need to connect."): a post stands from its tread to the rail's
+  underside where it is, not to the rail's height over its own tread.
+- **The deck's rail is open at its two stairs** (M4L4: "There' needs to be a gap where the landing pad meets the
+  railing."): two swept arcs in place of a whole ring.
+
 ## Stations today (read from the code)
 
 - **The model** is one straight graph that knows nothing of the ground (`GeometryNodes/Editor/World/RailGraphs.Stations.cs`):
