@@ -37,6 +37,9 @@ public class ModelReview : EditorWindow
 	private (Vector3[] Points, int[] Triangles) _groundHit;
 	private Bounds _bounds;
 	private string _report = "", _problem;
+	/// The two checks' lines and whether each passed (ModelReviewChecks)
+	private string _manifold = "", _grounded = "";
+	private bool _manifoldOk, _groundedOk;
 
 	private string[] _models = new string[0];
 	private string _filter = "";
@@ -329,6 +332,7 @@ public class ModelReview : EditorWindow
 
 		_meshes.Clear();
 		_modelHit.Clear();
+		_manifold = _grounded = "";
 	}
 
 	/// The bench's own flat ground, hidden while the sample terrain stands in its place
@@ -434,6 +438,7 @@ public class ModelReview : EditorWindow
 
 		_report = report.ToString().TrimEnd();
 		_problem = problems.Length > 0 ? problems.ToString().TrimEnd() : null;
+		_manifold = ModelReviewChecks.Manifold(_meshes, out _manifoldOk);
 	}
 
 	/// The model stood where the state says: on the sample terrain by the chosen rule, or on the bench's flat ground
@@ -453,6 +458,17 @@ public class ModelReview : EditorWindow
 
 		float height = _state.lift + (_state.terrain ? ModelReviewTerrain.SitHeight(_state, _bounds) : 0);
 		_model.transform.localPosition = new Vector3(0, height, 0);
+		if (_modelHit.Count > 0)
+		{
+			List<Vector3[]> points = new List<Vector3[]>();
+			foreach ((Vector3[] Points, int[] Triangles) part in _modelHit)
+			{
+				points.Add(part.Points);
+			}
+
+			_grounded = ModelReviewChecks.Ground(_state, _bounds, points, out _groundedOk);
+		}
+
 		SceneView.RepaintAll();
 	}
 
@@ -511,6 +527,8 @@ public class ModelReview : EditorWindow
 		ModelGui();
 		EditorGUILayout.Space();
 		TerrainGui();
+		EditorGUILayout.Space();
+		ChecksGui();
 		EditorGUILayout.Space();
 		CommentsGui();
 		EditorGUILayout.EndScrollView();
@@ -615,6 +633,22 @@ public class ModelReview : EditorWindow
 				_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
 				Place();
 			}
+		}
+	}
+
+	private void ChecksGui()
+	{
+		EditorGUILayout.LabelField("Checks", EditorStyles.boldLabel);
+		if (string.IsNullOrEmpty(_manifold))
+		{
+			EditorGUILayout.HelpBox("No model built to check.", MessageType.None);
+			return;
+		}
+
+		EditorGUILayout.HelpBox(_manifold, _manifoldOk ? MessageType.Info : MessageType.Error);
+		if (!string.IsNullOrEmpty(_grounded))
+		{
+			EditorGUILayout.HelpBox(_grounded, _groundedOk ? MessageType.Info : MessageType.Error);
 		}
 	}
 

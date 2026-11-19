@@ -8,6 +8,13 @@
                                                          # bumps=0.3 bumpSize=8 size=60 seed=1
                                                          # sit=Origin|Mean|Lowest|Highest lift=0
     python tools/model-review.py state                   # what the window shows now
+    python tools/model-review.py check                   # build the shown model in the editor and check it: is it
+                                                         # manifold, and is its base in the ground all round on the
+                                                         # terrain as set (flat with the terrain off). About 2 s;
+                                                         # needs the editor, not the window, and changes nothing
+
+Modelling with it: show the model, save a change to its document, run check, and look at the window (or ask Majeric
+to). Check a building on flat ground and on a slope (terrain on shape=Slope steepness=12) before calling it done.
 
 The window watches ModelReview/state.json and ModelReview/comments.json and the shown model's .ada3d file, and follows
 a change to any of them within half a second: nothing here touches the editor, so it is safe while anyone works in it.
@@ -17,6 +24,7 @@ the spot in the model's own frame (metres, Unity's axes: y up).
 """
 import json
 import os
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +121,8 @@ def main():
         show(args[1])
     elif command == "terrain":
         terrain(args[1:])
+    elif command == "check":
+        sys.exit(subprocess.run([sys.executable, "tools/unity.py", "eval", "return ModelReviewChecks.Run();"], cwd=ROOT).returncode)
     elif command == "state":
         print(json.dumps(state(), indent=4))
     else:

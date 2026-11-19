@@ -2148,7 +2148,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     model bench's scene). Pick a model from the list: it should stand on the bench. Turn on 'Stand it on terrain' and
     move the sliders: the ground and the model's height should follow. Press 'Comment on a spot', click the model in
     the Scene view, write a comment and save: an orange pin should stay on the spot. Then say 'read my comments' to
-    Claude. Built and compiled 2026-11-18, not opened; awaiting Majeric's look
+    Claude. Built and compiled 2026-11-18, not opened; awaiting Majeric's look 2026-11-18: a Checks section added:
+    'Manifold' and 'Ground' lines, green when they pass, red when they fail. Try Civic Hall on a 12 degree slope:
+    Ground should fail (the base hangs 0.61 m), and pass on flat ground. Run from outside on Civic Hall, 2 s each; the
+    window itself not opened; awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
