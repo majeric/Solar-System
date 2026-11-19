@@ -2528,6 +2528,21 @@ top. Order is by priority (the user can move anything up). Done items move to th
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
 
+### Geometry Nodes
+
+The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
+
+- **Models know their ground and their plot: ground parts fitted on placing** [decided] [high priority] (Majeric,
+  2026-11-19): Majeric, 2026-11-19: "There needs to be a solution in the model definition where the model is fed the
+  ground coordinates or something such that it can adjust to the ground position. Models need to be aware of the
+  volume they are allowed to occupy and the shape of the ground in some way." Decided the same day (question tool):
+  the body stays one baked mesh; the model's definition marks what must meet the ground (base outline, each door's
+  stair, planting, posts) and the plot it may fill; on placing, the world fits those parts to the real ground; the
+  Model Review feeds the same ground and plot so it is checked there first. Not chosen: the whole model built per
+  place (no batching, the Ada3D engine in the game, reverses bake-in-the-editor), a levelled pad under everything
+  (terraces). Today: docs/props-ground-strategies.md (a kit's mesh is made once with no ground; a fixed 3 m base and
+  pads are the only strategies), GroundMeeting.cs, PropGround.cs. Not designed or started.
+
 ### Ship, crew and flight
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
@@ -3853,6 +3868,10 @@ The node graph system, the landscape test scene and the decoration it will drive
   TreeGraphs.cs Stems builds twigs, limbs and trunks as open, uncapped tubes, many inside-out; in the Landscape Town
   alone birch twigs give 14,880 open edges. Trees were left out of the building review: capping every tube adds
   triangles to every wood, so whether trees should be manifold is Majeric's call.
+- **Every face of a building is designed: sides and backs** (Majeric, 2026-11-19): Majeric, 2026-11-19: "the sides and
+  backs of buildings are neglected in their design. No windows, doors or other features that would make up a
+  building." Decided: start after models know their plot (models-know-ground-and-plot), so open faces and faces
+  against a neighbour are designed once. *Waiting on Majeric:* models-know-ground-and-plot
 
 ### Ship, crew and flight
 

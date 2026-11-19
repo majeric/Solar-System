@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-18",
+  "updated": "2026-11-19",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -4280,6 +4280,16 @@
               "text": "Majeric, 2026-11-12, of ground solar arrays lifted about 1.9 m on legs: \"Keep the posts\"."
             }
           ]
+        },
+        {
+          "id": "models-know-ground-and-plot",
+          "title": "Models know their ground and their plot: ground parts fitted on placing",
+          "status": "decided",
+          "priority": "high",
+          "project": "geometry-nodes",
+          "requestedBy": "Majeric",
+          "date": "2026-11-19",
+          "body": "Majeric, 2026-11-19: \"There needs to be a solution in the model definition where the model is fed the ground coordinates or something such that it can adjust to the ground position. Models need to be aware of the volume they are allowed to occupy and the shape of the ground in some way.\" Decided the same day (question tool): the body stays one baked mesh; the model's definition marks what must meet the ground (base outline, each door's stair, planting, posts) and the plot it may fill; on placing, the world fits those parts to the real ground; the Model Review feeds the same ground and plot so it is checked there first. Not chosen: the whole model built per place (no batching, the Ada3D engine in the game, reverses bake-in-the-editor), a levelled pad under everything (terraces). Today: docs/props-ground-strategies.md (a kit's mesh is made once with no ground; a fixed 3 m base and pads are the only strategies), GroundMeeting.cs, PropGround.cs. Not designed or started."
         }
       ]
     },
@@ -6920,6 +6930,16 @@
           "project": "humble-abode",
           "date": "2026-11-06",
           "body": "Wild plants (WildPlanting) are drawn to 120 m (LayoutTiles.PaintedReach), as the crops are, but unlike the crops' rows nothing in the ground's colour carries them on past that. Majeric's rule wants small plentiful things painted beyond their range. Rendering review section 8."
+        },
+        {
+          "id": "buildings-sides-and-backs",
+          "title": "Every face of a building is designed: sides and backs",
+          "status": "todo",
+          "project": "geometry-nodes",
+          "blockedOn": "models-know-ground-and-plot",
+          "requestedBy": "Majeric",
+          "date": "2026-11-19",
+          "body": "Majeric, 2026-11-19: \"the sides and backs of buildings are neglected in their design. No windows, doors or other features that would make up a building.\" Decided: start after models know their plot (models-know-ground-and-plot), so open faces and faces against a neighbour are designed once."
         }
       ]
     },

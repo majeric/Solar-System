@@ -54,6 +54,17 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
   (2026-10-22, `ha-building-brief`). Live.
 - **Modular models.** Tree variants on one trunk, buildings from mixed blocks (2026-10-28). Live as a CLAUDE.md rule,
   though its item `76b` was closed.
+- **Models know their ground and their plot.** "There is no consistent solution that anchors any of these models to
+  the ground. bushes, stairs, foundations or other visual elements just stop at a plain and don't extend to the
+  ground... Models need to be aware of the volume they are allowed to occupy and the shape of the ground in some way"
+  (2026-11-19, from reviewing buildings in the Model Review). Majeric's decision the same day: **ground parts fitted on
+  placing** - the body stays one baked mesh drawn in batches; the model's definition marks what must meet the ground
+  (base outline, each door's stair, planting, posts) and the plot it may fill; on placing, the world fits those parts
+  to the real ground; the Model Review feeds the same ground and plot so it is checked there first. Set aside by him:
+  building the whole model per place, and levelling a pad under everything. To-do `models-know-ground-and-plot`. Live.
+- **Every face of a building is designed.** "the sides and backs of buildings are neglected in their design. No
+  windows, doors or other features that would make up a building" (2026-11-19). To start once models know their plot
+  (which faces are open, which touch a neighbour): to-do `buildings-sides-and-backs`. Live.
 - **60 fps.** "My target is 60fps" (2026-10-26, `perf-60fps`). Live.
 - **Past fossil fuels.** "I do want to communicate that this is a world that has gotten past fossil fuels" (2026-11-04):
   clean energy is seen across the country, solar flowers and wind turbines in some meadows as well as the energy gardens
