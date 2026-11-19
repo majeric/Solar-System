@@ -62,9 +62,9 @@ namespace Heliopause.GeometryNodes
 				{
 					front = Towards(towards, RoofOps.Centre(footprint), front);
 				}
-				foreach ((Vector2 at, Vector2 normal) in along ? AlongFront(poly, front, spacing) : new List<(Vector2, Vector2)> { FrontMost(poly, front) })
+				foreach ((Vector2 at, Vector2 normal) in along ? AlongFront(poly, front, spacing, width / 2 + 0.6f) : new List<(Vector2, Vector2)> { FrontMost(poly, front) })
 				{
-					Door(w, at, normal, y0, width, height, frame, glass);
+					Door(w, footprint, at, normal, y0, width, height, frame, glass);
 					stoop?.Add(w, at, normal, y0, width + 0.6f, offset);
 					doors.Add(new Vector3(at.x, y0, at.y));
 					rotations.Add(new Vector3(0, Mathf.Atan2(normal.x, normal.y) * Mathf.Rad2Deg, 0));
@@ -188,9 +188,9 @@ namespace Heliopause.GeometryNodes
 			return (poly[best], normal);
 		}
 
-		/// Every spacing along each run of edges facing front (outward normal within 45 degrees of it), from half a
-		/// spacing in
-		private static List<(Vector2, Vector2)> AlongFront(List<Vector2> poly, Vector2 front, float spacing)
+		/// Along each run of edges facing front (outward normal within 45 degrees of it): a door every spacing from half a spacing in,
+		/// none nearer a run's end than clear (half a door and its frame), so no door hangs past the end of its wall (Majeric's review)
+		private static List<(Vector2, Vector2)> AlongFront(List<Vector2> poly, Vector2 front, float spacing, float clear)
 		{
 			List<(Vector2, Vector2)> result = new List<(Vector2, Vector2)>();
 			int n = poly.Count;
@@ -210,44 +210,107 @@ namespace Heliopause.GeometryNodes
 			{
 				return result;
 			}
-			float travelled = spacing / 2;
-			for (int i = 1; i <= n; i++)
+
+			List<int> run = new List<int>();
+			for (int i = 1; i <= n + 1; i++)
 			{
 				int k = (start + i) % n;
-				if (!Faces(k))
+				if (i <= n && Faces(k))
 				{
-					travelled = spacing / 2;
+					run.Add(k);
+					continue;
+				}
+				if (run.Count == 0)
+				{
 					continue;
 				}
 
-				Vector2 a = poly[k];
-				Vector2 b = poly[(k + 1) % n];
-				float length = (b - a).magnitude;
-				Vector2 normal = new Vector2(b.y - a.y, -(b.x - a.x)) / length;
-				while (travelled < length)
+				float total = 0;
+				foreach (int e in run)
 				{
-					result.Add((Vector2.Lerp(a, b, travelled / length), normal));
-					travelled += spacing;
+					total += (poly[(e + 1) % n] - poly[e]).magnitude;
 				}
-
-				travelled -= length;
+				// (a run whose one door would stand too near its end takes it at its middle instead)
+				List<float> places = new List<float>();
+				for (float d = spacing / 2; d <= total - clear; d += spacing)
+				{
+					if (d >= clear)
+					{
+						places.Add(d);
+					}
+				}
+				if (places.Count == 0 && total >= 2 * clear && spacing / 2 < total)
+				{
+					places.Add(total / 2);
+				}
+				foreach (float d in places)
+				{
+					float left = d;
+					foreach (int e in run)
+					{
+						Vector2 a = poly[e];
+						Vector2 b = poly[(e + 1) % n];
+						float length = (b - a).magnitude;
+						if (left <= length)
+						{
+							result.Add((Vector2.Lerp(a, b, left / length), new Vector2(b.y - a.y, -(b.x - a.x)) / length));
+							break;
+						}
+						left -= length;
+					}
+				}
+				run.Clear();
 			}
 
 			return result;
 		}
 
-		/// The door: a thin glass leaf 0.12 m out, white posts and lintel round it, a canopy above
-		private static void Door(PrismWriter w, Vector2 at, Vector2 normal, float y0, float width, float height, Color frame, Color glass)
+		/// How far back from p along dir the outline's nearest edge lies (m); none crossed: fallback
+		private static float Behind(List<Vector2> poly, Vector2 p, Vector2 dir, float fallback)
+		{
+			float best = float.MaxValue;
+			for (int k = 0; k < poly.Count; k++)
+			{
+				Vector2 a = poly[k];
+				Vector2 e = poly[(k + 1) % poly.Count] - a;
+				float den = dir.x * e.y - dir.y * e.x;
+				if (Mathf.Abs(den) < 1e-8f)
+				{
+					continue;
+				}
+				Vector2 ap = a - p;
+				float t = (ap.x * e.y - ap.y * e.x) / den;
+				float u = (ap.x * dir.y - ap.y * dir.x) / den;
+				if (t >= -0.01f && u >= 0 && u <= 1)
+				{
+					best = Mathf.Min(best, t);
+				}
+			}
+
+			return best == float.MaxValue ? fallback : Mathf.Max(0, best);
+		}
+
+		/// The door: a thin glass leaf 0.12 m out, white posts and lintel round it, a canopy above. The posts, lintel and canopy reach
+		/// back past the footprint's outline into the wall, however far out the door stands (Offset) and however the wall curves
+		/// behind it, so no gap opens between frame and wall (Majeric's review: "doors and windows aren't flush with the building")
+		private static void Door(PrismWriter w, List<Vector2> footprint, Vector2 at, Vector2 normal, float y0, float width, float height, Color frame, Color glass)
 		{
 			Vector2 t = new Vector2(-normal.y, normal.x);
 			Vector2 foot = at + normal * 0.12f;
+			float side = width / 2 + 0.1f;
+			float Back(Vector2 p) => Mathf.Min(3, Behind(footprint, p, -normal, 0.12f) + 0.1f);
+			float left = Back(foot - t * side), right = Back(foot + t * side), deepest = Mathf.Max(Mathf.Max(left, right), Back(foot));
 			Box(w, foot, t, normal, width / 2, 0.025f, y0, y0 + height, glass);
 			// The posts run on into the lintel, so the two are solids that overlap rather than meet edge to edge
-			Box(w, foot - t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height + 0.1f, frame);
-			Box(w, foot + t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height + 0.1f, frame);
-			Box(w, foot + normal * 0.05f, t, normal, width / 2 + 0.2f, 0.1f, y0 + height, y0 + height + 0.2f, frame);
-			Box(w, foot + normal * 0.6f, t, normal, width / 2 + 0.5f, 0.65f, y0 + height + 0.27f, y0 + height + 0.43f, frame);
+			Post(w, foot - t * side, t, normal, 0.1f, 0.15f, left, y0, y0 + height + 0.1f, frame);
+			Post(w, foot + t * side, t, normal, 0.1f, 0.15f, right, y0, y0 + height + 0.1f, frame);
+			Post(w, foot, t, normal, width / 2 + 0.2f, 0.15f, deepest, y0 + height, y0 + height + 0.2f, frame);
+			Post(w, foot, t, normal, width / 2 + 0.5f, 1.25f, deepest, y0 + height + 0.27f, y0 + height + 0.43f, frame);
 		}
+
+		/// A closed box centred across at c, from front out along n to back behind it
+		private static void Post(PrismWriter w, Vector2 c, Vector2 t, Vector2 n, float ht, float front, float back, float y0, float y1, Color colour) =>
+			Box(w, c + n * ((front - back) / 2), t, n, ht, (front + back) / 2, y0, y1, colour);
 
 		/// A closed box standing from y0 to y1, half widths along t and n
 		private static void Box(PrismWriter w, Vector2 c, Vector2 t, Vector2 n, float ht, float hn, float y0, float y1, Color colour)

@@ -227,6 +227,12 @@ namespace Heliopause.GeometryNodes
 			QuadZ(w, x - width / 2 - 0.08f, x + width / 2 + 0.08f, floor, floor + height + 0.08f, z + 0.02f, 1, White);
 			QuadZ(w, x - width / 2, x + width / 2, floor, floor + height, z + 0.04f, 1, colour);
 		}
+
+		/// Steps out from the front of the block (its foundation's edge, f.Depth / 2) before a ground-floor door at x, a little wider than
+		/// the door, running on below the floor line (FormKitB.StoopZ): the yard is level at the floor line, so they show only where the
+		/// ground falls away in front
+		public static void FrontStoop(PrismWriter w, FormSpec f, float x, float doorWidth) =>
+			StoopZ(w, x, f.Depth / 2, 1, Mathf.Max(doorWidth, HumanScale.DoorWidth) + 0.6f, 0, DarkStone);
 	}
 
 	/// A farm building: a province form that also takes the place's climate

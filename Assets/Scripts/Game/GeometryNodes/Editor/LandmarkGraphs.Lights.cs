@@ -20,7 +20,10 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void HarbourLight(GraphBuilder b)
 		{
 			b.Parameter("Seed", ValueKind.Int, 0).Parameter("Height", ValueKind.Float, 12f, 6, 30, hasRange: true);
-			GraphBuilder.NodeRef plinth = Prim(b, Cyl(b, 12, 2.7f, 0.8f), new Vector3(0, 0.4f, 0), RuinWallNode.StoneLight).Label("Plinth");
+			// (the plinth runs on below the floor line as far as its footprint falls on a hero's steepest ground, GroundRule.Depth at HeroSlope,
+			// so it meets falling ground: Majeric's review, "a foundation that makes the building look like it's actually standing on the ground")
+			float below = GroundRule.Depth(5.4f, GroundRule.HeroSlope);
+			GraphBuilder.NodeRef plinth = Prim(b, Cyl(b, 12, 2.7f, 0.8f + below), new Vector3(0, (0.8f - below) / 2, 0), RuinWallNode.StoneLight).Label("Plinth");
 			GraphBuilder.NodeRef unit = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, 0.5f, 0)).From(Cone(b, 12, 1.5f, 2.2f, 1), "Mesh", "Geometry");
 			GraphBuilder.NodeRef tower = b.Node("Mesh/Set Color").Set("Color", White).From(b.Node("Geometry/Transform").Set("Translation", new Vector3(0, 0.8f, 0))
 				.From(Vec(b, 1f, "Height", 1f), "Vector", "Scale").From(unit, "Geometry", "Geometry"), "Geometry", "Geometry").Label("Tower");

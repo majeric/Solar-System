@@ -137,10 +137,34 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef clerestory = Band(23.4f, 6, -3.5f, "Clerestory footprint");
 			const float base0 = 0.9f, top = base0 + 2 * FloorsNode.FloorHeight + 0.5f, roofLow = top + 1.2f, roofHigh = top + 2;
 
+			// The hall on a plinth of its own as well as the terrace: the crescent's ends reach past the terrace (Majeric's review: "Nothing under
+			// the door"), and the hall would hang there over the ground
 			body.Add(Prism(b, terrace, 0, base0, tint, WarmWhite), "Terrace plinth");
+			body.Add(Prism(b, hall, 0, base0, tint, WarmWhite), "Hall plinth");
 			body.Add(b.Node("Building/Floors").Set("Floors", 2).Set("Base Height", base0).Set("Spandrel", 0.6f).Set("Glass Color", Glass)
 				.From(tint, "Output", "Slab Color").From(hall, "Geometry", "Footprint"), "Glass crescent, two floors");
-			body.Add(Doors(b, hall, base0, 2.6f, 3.2f, 8), "Three doors");
+			// Three doors on the crescent where the terrace lies in front of it, each where the hall's front faces as the columns' points do
+			List<GraphBuilder.NodeRef> doors = new List<GraphBuilder.NodeRef>();
+			foreach (float t in new[] { -0.46f, 0, 0.46f })
+			{
+				GraphBuilder.NodeRef facing = Vec(b, M(b, "Multiply", sag, 2 * t / 13), 0f, 1f);
+				doors.Add(b.Node("Building/Doors").Set("Width", 2.6f).Set("Height", 3.2f).Set("Base Height", base0).Set("Glass Color", DoorGlass)
+					.From(hall, GeoPort(hall), "Footprint").From(facing, "Vector", "Front"));
+			}
+
+			body.Add(Join(b, doors.ToArray()), "Three doors");
+			// Steps down from the terrace's front at its middle, running on below the floor line so on falling ground they still meet it
+			List<GraphBuilder.NodeRef> steps = new List<GraphBuilder.NodeRef>();
+			const float stepsBottom = -0.6f, riser = 0.15f, tread = 0.3f;
+			for (int k = 1; base0 - k * riser > stepsBottom + 0.01f; k++)
+			{
+				float stepTop = base0 - k * riser;
+				// (each step a block from the terrace's face out to its own nose, nested in the one above, so no two share a face)
+				GraphBuilder.NodeRef at = Vec(b, 0f, (stepTop + stepsBottom) / 2, M(b, "Add", M(b, "Multiply", sag, 0.5f), 8 - 0.05f + tread * k / 2));
+				steps.Add(Paint(b, T(b, b.Node("Mesh/Cube").Set("Size", new Vector3(4 - 0.002f * k, stepTop - stepsBottom - 0.002f * k, tread * k + 0.05f)), at), Stone));
+			}
+
+			body.Add(Join(b, steps.ToArray()), "Front steps");
 			body.Add(Prism(b, clerestory, top, roofLow, DarkGlass, DarkGlass), "Clerestory");
 			body.Add(Prism(b, roof, roofLow, roofHigh, tint, Garden), "Sweeping roof");
 
@@ -168,7 +192,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef rim = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 4.5f).From(roof, "Geometry", "Curve");
 			GraphBuilder.NodeRef rimIn = T(b, rim, new Vector3(0, roofHigh, 0), null, new Vector3(0.92f, 1, 0.9f));
 			body.Add(Bushes(b, rimIn, "Geometry", new Vector3(1.3f, 1.1f, 1.3f), Garden), "Roof planting");
-			body.Finish(roof);
+			// (the foundation under the roof's outline and the hall's too: the crescent's ends reach past the roof's)
+			body.Finish(Join(b, roof, hall));
 		}
 
 		/// TownGrammar.School: a two-floor crescent with balconies and a roof garden, a glass drum and faceted glass dome
@@ -343,7 +368,8 @@ namespace Heliopause.GeometryNodes.Editor
 				Ring(b, 3.08f, 3.3f, 1.4f, 1.5f, 16, Accent));
 			body.Add(T(b, platform, Vec(b, 0f, h, 0f)), "Platform, railing, rim");
 			body.Add(Frustum(b, 4, 4, 0, 0.3f, 12, Stone), "Stone pad");
-			body.Add(b.Node("Building/Doors").Set("Width", 1.2f).Set("Height", 2.5f).Set("Offset", 0.05f).Set("Base Height", 0.3f).Set("Glass Color", DoorGlass)
+			// (a door no wider than the core can carry: its frame stands within the core's two metres, Majeric's review)
+			body.Add(b.Node("Building/Doors").Set("Width", 0.8f).Set("Height", 2.3f).Set("Offset", 0.05f).Set("Base Height", 0.3f).Set("Glass Color", DoorGlass)
 				.From(Circle(b, 1), "Geometry", "Footprint"), "Door");
 			body.Finish(Circle(b, 4));
 		}
@@ -361,10 +387,24 @@ namespace Heliopause.GeometryNodes.Editor
 				Ring(b, r - 0.05f, r + 0.05f, 3.2f, 4.2f, 20, DarkGlass).Label("Dark band"),
 				Dome(b, r, r * 0.95f, drum, 20, White).Label("Faceted dome"),
 				T(b, slit, new Vector3(0, drum, 0), Vec(b, 0f, slitTurn, 0f), new Vector3(r * 1.015f, r * 0.95f * 1.015f, r * 1.015f)).Label("Slit, on the dome"),
-				b.Node("Building/Doors").Set("Width", 1.8f).Set("Height", 2.7f).Set("Glass Color", DoorGlass).From(Circle(b, r), "Geometry", "Footprint"));
+				Telescope(b, drum, slitTurn),
+				b.Node("Building/Doors").Set("Width", 1.8f).Set("Height", 2.7f).Set("Offset", 0.05f).Set("Glass Color", DoorGlass).From(Circle(b, r), "Geometry", "Footprint"));
 			GraphBuilder.NodeRef size = Rnd(b, 1, 0.85f, 1.1f).Label("Size");
 			body.Add(T(b, observatory, Vector3.zero, null, Vec(b, size, size, size)), "Observatory");
 			body.Finish(Circle(b, r));
+		}
+
+		/// The observatory's telescope: a white tube on a pivot inside the dome, raised 40 degrees and turned with the slit (the slice
+		/// Revolve sweeps from +x towards -z, its middle 7 degrees round), out through it by about two and a half metres (Majeric's review:
+		/// "No telescope protruding from the gap in the dome")
+		private static GraphBuilder.NodeRef Telescope(GraphBuilder b, float drum, GraphBuilder.NodeRef slitTurn)
+		{
+			const float length = 6.8f;
+			GraphBuilder.NodeRef tube = Join(b,
+				Paint(b, T(b, Cyl(b, 12, 0.35f, length), new Vector3(0, length / 2, 0)), White),
+				Paint(b, T(b, Cyl(b, 12, 0.42f, 0.4f), new Vector3(0, length - 0.2f, 0)), Dark));
+			GraphBuilder.NodeRef raised = T(b, tube, Vector3.zero, new Vector3(0, 0, -50));
+			return T(b, raised, new Vector3(0, drum + 0.8f, 0), Vec(b, 0f, M(b, "Add", slitTurn, 7f), 0f)).Label("Telescope, out through the slit");
 		}
 
 		/// TownGrammar.Boathouse: wooden walls under a white vault with wooden ends, a boat door at the front, and a
@@ -580,8 +620,11 @@ namespace Heliopause.GeometryNodes.Editor
 				GraphBuilder.NodeRef footprintPlaced = OnPlot(b, Frame, T(b, T(b, footprint, recentre), null, null, scale)).Label("Footprint on the plot");
 				// The hero's pad is level under it, but a later edit (a river, a railway) can cut a pad's edge: the base reaches down as the
 				// footprint needs on the steepest ground (GroundRule.Depth at HeroSlope), as every building's foundation does
-				GraphBuilder.NodeRef below = M(b, "Add", M(b, "Multiply", M(b, "Maximum", V.Of(Frame, "Width"), V.Of(Frame, "Depth")),
-					0.5f * Mathf.Tan(GroundRule.HeroSlope * Mathf.Deg2Rad)), GroundRule.Margin);
+				// footprint needs on the steepest ground (GroundRule.Depth at HeroSlope), as every building's foundation does. Sized by the plot or
+				// by the building itself, whichever is the larger: a model baked on its own has no plot (Ada3DBake), and its base must still reach
+				GraphBuilder.NodeRef span = M(b, "Maximum", M(b, "Maximum", V.Of(Frame, "Width"), V.Of(Frame, "Depth")),
+					M(b, "Maximum", M(b, "Subtract", V.Of(max, "X"), V.Of(min, "X")), M(b, "Subtract", V.Of(max, "Z"), V.Of(min, "Z"))));
+				GraphBuilder.NodeRef below = M(b, "Add", M(b, "Multiply", span, 0.5f * Mathf.Tan(GroundRule.HeroSlope * Mathf.Deg2Rad)), GroundRule.Margin);
 				GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").Set("Margin", 0.4f).From(footprintPlaced, "Geometry", "Footprint").From(below, "Value", "Below");
 				GraphBuilder.NodeRef centre = b.Node("Utility/Separate XYZ").From(Frame, "Centre", "Vector");
 				GraphBuilder.NodeRef lift = M(b, "Subtract", V.Of(foundation, "Base Height"), V.Of(centre, "Y"));

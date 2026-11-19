@@ -42,6 +42,7 @@ namespace Heliopause.GeometryNodes
 			PrismWriter d = parts.Details;
 			QuadZ(d, -hx * 0.62f + 0.12f, hx * 0.62f - 0.12f, Eave + 0.1f, Eave + 0.2f, eaveFront + 0.32f, 1, Green);
 			DoorZ(d, 0, eaveFront + 0.3f, 1.2f, 2.4f, new Color(0.22f, 0.36f, 0.30f));
+			FrontStoop(d, f, 0, 1.2f);
 			int bays = Mathf.Max(2, Mathf.RoundToInt(hx * 1.24f / 2.4f));
 			for (int k = 0; k < bays; k++)
 			{
@@ -120,6 +121,7 @@ namespace Heliopause.GeometryNodes
 			RingRoof(parts.Roof, V(0, peg, 0), f.Width / 2, f.Depth / 2, 7, 16, new[] { (0f, 1f), (rise * 0.35f, 0.65f), (rise * 0.7f, 0.3f), (rise, 0.04f) }, Reed, f.Seed);
 			FormKit.Cylinder(parts.Roof, V(0, peg + rise, 0), 0.12f, 0.7f, 6, DarkWood);
 			DoorZ(parts.Details, 0, hz, 1.6f, 1.9f, Tone(DarkWood, 0.7f));
+			FrontStoop(parts.Details, f, 0, 1.6f);
 			return Mathf.Max(poles, peg + rise + 0.7f);
 		}
 	}
@@ -169,8 +171,9 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < steps; k++)
 			{
 				float z1 = hz - k * (0.9f / steps);
-				Box(d, -0.9f, 0.9f, 0, floor * (k + 1) / steps, z1 - 0.9f / steps, z1, Tone(Earth, 1.1f));
+				Box(d, -0.9f, 0.9f, -StoopDepth, floor * (k + 1) / steps, z1 - 0.9f / steps, z1, Tone(Earth, 1.1f));
 			}
+			FrontStoop(d, f, 0, 1.2f);
 			foreach (int side in new[] { -1, 1 })
 			{
 				Shrub(d, V(side * (hx - 0.5f), Step, hz - 1.2f), 0.5f, 0.9f, Green, side + 3);
@@ -281,6 +284,7 @@ namespace Heliopause.GeometryNodes
 			PanelOn(parts.Roof, V(hx * 0.8f, Wall - 0.5f + rise * 0.2f, hz * 0.6f), V(hx * 0.8f, Wall - 0.5f + rise * 0.2f, -hz * 0.6f), V(hx * 0.35f, Wall - 0.5f + rise * 0.65f, -hz * 0.6f), V(hx * 0.35f, Wall - 0.5f + rise * 0.65f, hz * 0.6f), Panel);
 
 			DoorZ(parts.Details, -wx * 0.4f, wz, 1.5f, 1.9f, DarkWood);
+			FrontStoop(parts.Details, f, -wx * 0.4f, 1.5f);
 			Arbour(parts.Details, -wx, wx, wz, 2, Mathf.Max(0.4f, over - 0.25f), climate.Shade, f.Seed);
 			return crest + 0.34f;
 		}
@@ -362,6 +366,7 @@ namespace Heliopause.GeometryNodes
 			PrismWriter d = parts.Details;
 			QuadZ(d, cx - 1.7f, cx + 1.7f, 0, 2.9f, wz + 0.02f, 1, DarkWood);
 			QuadZ(d, cx - 0.03f, cx + 0.03f, 0, 2.9f, wz + 0.04f, 1, Tar);
+			FrontStoop(d, f, cx, 3.4f);
 			foreach (float x in new[] { cx - half * 0.55f, cx + half * 0.55f })
 			{
 				WindowZ(d, x, 2.2f, wz, 1, 1.1f, 1, White, Glass);
@@ -413,6 +418,7 @@ namespace Heliopause.GeometryNodes
 
 			Box(parts.Details, -0.85f, 0.85f, 0, HumanScale.Door + 0.2f, wz, wz + 0.22f, White);
 			QuadZ(parts.Details, -0.65f, 0.65f, 0, HumanScale.Door, wz + 0.24f, 1, Tar);
+			FrontStoop(parts.Details, f, 0, 1.7f);
 			if (f.Storeys > 1)
 			{
 				WindowZ(parts.Details, 0, Storey + 1.3f, wz, 1, 0.8f, 0.8f, White, Tar);

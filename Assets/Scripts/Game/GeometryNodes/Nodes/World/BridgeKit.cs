@@ -49,6 +49,9 @@ namespace Heliopause.GeometryNodes
 		/// A parapet's height over the deck, and how far a deck's surface stands over its slab (m)
 		public const float ParapetHeight = 1.1f, SurfaceLift = 0.04f;
 
+		/// A stone arch bridge's deck slab (m): its spandrel walls stop under it, so the two never share the bridge's side face
+		private const float ArchSlab = 0.35f;
+
 		/// The most a tied arch's straight may turn from the way at its ends (degrees): a crossing curving more takes a girder
 		public const float TiedArchTurn = 8;
 
@@ -326,7 +329,7 @@ namespace Heliopause.GeometryNodes
 			}
 			// The spandrels over the abutments' faces, and the deck's slab on the spandrels
 			Spandrel(w, s, -clear / 2 - 0.01f, -clear / 2 + 0.01f, spring, outer);
-			Slab(w, s, 0.35f, outer, s.stone);
+			Slab(w, s, ArchSlab, outer, s.stone);
 		}
 
 		/// One segmental arch: its ring of stone (underside and faces), stone spandrel walls from its back up to the deck
@@ -346,7 +349,8 @@ namespace Heliopause.GeometryNodes
 				{
 					Vector3 facing = Vector3.right * side;
 					w.Polygon(new[] { new Vector3(side * outer, in0.y, in0.x), new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, out1.y, out1.x), new Vector3(side * outer, in1.y, in1.x) }, facing, s.stone);
-					float top0 = DeckY(s, out0.x) - 0.05f, top1 = DeckY(s, out1.x) - 0.05f;
+					// (up to the slab's underside, not into its side face: Majeric's review found them fighting there)
+					float top0 = Mathf.Max(out0.y, DeckY(s, out0.x) - ArchSlab), top1 = Mathf.Max(out1.y, DeckY(s, out1.x) - ArchSlab);
 					w.Polygon(new[] { new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, top0, out0.x), new Vector3(side * outer, top1, out1.x), new Vector3(side * outer, out1.y, out1.x) }, facing, RuinWriter.Shade(s.stone, 0.95f));
 				}
 			}
@@ -358,21 +362,29 @@ namespace Heliopause.GeometryNodes
 			w.Material = Plain;
 			foreach (float side in new[] { 1f, -1f })
 			{
-				w.Polygon(new[] { new Vector3(side * outer, bottom, z0), new Vector3(side * outer, DeckY(s, z0) - 0.05f, z0), new Vector3(side * outer, DeckY(s, z1) - 0.05f, z1), new Vector3(side * outer, bottom, z1) },
+				w.Polygon(new[] { new Vector3(side * outer, bottom, z0), new Vector3(side * outer, DeckY(s, z0) - ArchSlab, z0), new Vector3(side * outer, DeckY(s, z1) - ArchSlab, z1), new Vector3(side * outer, bottom, z1) },
 					Vector3.right * side, RuinWriter.Shade(s.stone, 0.95f));
 			}
 		}
 
-		/// The deck's slab, thick under the surface, the width of the way and its edges and a little more, following the deck
+		/// The deck's slab, thick under the surface, the width of the way and its edges and a little more, following the deck: a closed
+		/// solid, its top under the way's surface and its ends capped (a girder span on its own has no surface over it, and an open top
+		/// showed its sides from within: Majeric's review, "an interior face that's invisible on one side")
 		private static void Slab(RuinWriter w, Spec s, float thick, float outer, Color colour)
 		{
 			float half = s.span / 2;
 			int n = Steps(s.span, 1.5f);
 			w.Material = Plain;
+			foreach (float end in new[] { -half, half })
+			{
+				float y = DeckY(s, end);
+				w.Polygon(new[] { new Vector3(-outer, y - thick, end), new Vector3(outer, y - thick, end), new Vector3(outer, y, end), new Vector3(-outer, y, end) }, Vector3.forward * Mathf.Sign(end), colour);
+			}
 			for (int i = 0; i < n; i++)
 			{
 				float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
 				float y0 = DeckY(s, z0), y1 = DeckY(s, z1);
+				w.Polygon(new[] { new Vector3(-outer, y0, z0), new Vector3(outer, y0, z0), new Vector3(outer, y1, z1), new Vector3(-outer, y1, z1) }, Vector3.up, colour);
 				w.Polygon(new[] { new Vector3(-outer, y0 - thick, z0), new Vector3(outer, y0 - thick, z0), new Vector3(outer, y1 - thick, z1), new Vector3(-outer, y1 - thick, z1) }, Vector3.down, RuinWriter.Shade(colour, 0.85f));
 				foreach (float side in new[] { 1f, -1f })
 				{
@@ -388,7 +400,8 @@ namespace Heliopause.GeometryNodes
 			int n = Steps(s.span, 1.5f);
 			foreach (float side in new[] { 1f, -1f })
 			{
-				float x = side * (outer + 0.18f);
+				// (on the slab's edge, its outer face flush with the side walls below: standing outside them it hung over nothing)
+				float x = side * (outer - 0.18f);
 				for (int i = 0; i < n; i++)
 				{
 					float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
@@ -418,8 +431,9 @@ namespace Heliopause.GeometryNodes
 				w.Material = Plain;
 				foreach (float end in new[] { -half + 0.35f, half - 0.35f })
 				{
+					// (sunk into the slab, so its foot follows the deck's rise under it and no gap opens: Majeric's review)
 					float y = DeckY(s, end);
-					w.Block(new Vector3(x - 0.3f, y, end - 0.3f), new Vector3(x + 0.3f, y + 1.3f, end + 0.3f), s.stone, RuinWriter.Shade(s.stone, 1.08f));
+					w.Block(new Vector3(x - 0.3f, y - ArchSlab, end - 0.3f), new Vector3(x + 0.3f, y + 1.3f, end + 0.3f), s.stone, RuinWriter.Shade(s.stone, 1.08f));
 				}
 			}
 		}

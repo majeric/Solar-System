@@ -155,6 +155,7 @@ namespace Heliopause.GeometryNodes
 				Cone(parts.Roof, V(x, Drum, cz), radius * 0.98f, height, 7, new Color(0.56f, 0.55f, 0.52f), White, f.Seed + k);
 				top = Mathf.Max(top, Drum + height + 0.7f);
 				DoorZ(parts.Details, x, cz + radius * 0.98f, 0.9f, 1.8f, DarkWood);
+				FrontStoop(parts.Details, f, x, 0.9f);
 								Arbour(parts.Details, x - 1, x + 1, cz + radius * 0.96f, 2.1f, 1.8f, climate.Shade, f.Seed + k);
 			}
 

@@ -90,10 +90,12 @@ namespace Heliopause.GeometryNodes
 			foreach (int side in new[] { -1, 1 })
 			{
 				float x = side * gw * 0.25f;
+				// (the frame stands proud of the plinth's face, zBay + 0.04, which runs under the door to 0.6 m: frame, leaf and glass each a
+				// little further out, so no two share a plane, Majeric's review: "z-fighting where the door meets the wall")
 				Box(d, x - 0.6f, x + 0.6f, 0f, 0.15f, zBay, zBay + 0.7f, Stone, BoxSides.Standing);
-				QuadZ(d, x - 0.58f, x + 0.58f, 0.15f, 2.3f, zBay + 0.02f, 1, White);
-				QuadZ(d, x - 0.48f, x + 0.48f, 0.15f, 2.2f, zBay + 0.04f, 1, side < 0 ? Wood : DarkWood);
-				QuadZ(d, x - 0.32f, x + 0.32f, 1.4f, 2.1f, zBay + 0.05f, 1, Glass);
+				QuadZ(d, x - 0.58f, x + 0.58f, 0.15f, 2.3f, zBay + 0.06f, 1, White);
+				QuadZ(d, x - 0.48f, x + 0.48f, 0.15f, 2.2f, zBay + 0.08f, 1, side < 0 ? Wood : DarkWood);
+				QuadZ(d, x - 0.32f, x + 0.32f, 1.4f, 2.1f, zBay + 0.09f, 1, Glass);
 				Box(d, x - 0.7f, x + 0.7f, 2.4f, 2.5f, zBay, zBay + 0.55f, LightWood, BoxSides.Standing | BoxSides.Bottom);
 			}
 

@@ -82,10 +82,12 @@ namespace Heliopause.GeometryNodes
 			var w = new PrismWriter();
 			if (hits == 0)
 			{
-				// No ground found: stand on the footprint's own height with no plinth
+				// No ground found (a model baked on its own, Ada3DBake): stand on the footprint's own height, the plinth reaching Below
+				// under it, so wherever the model is later stood it meets falling ground as it would have met the ground read here
 				high = low = FootprintHeight(ctx.GeometryRead("Footprint"));
 			}
-			else
+
+			if (hits > 0 || ctx.Float("Below") > 0)
 			{
 				var colour = ctx.Color("Color");
 				var bottom = low - Mathf.Max(0, ctx.Float("Below"));

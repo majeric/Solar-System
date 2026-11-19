@@ -95,8 +95,11 @@ namespace Heliopause.GeometryNodes
 				{
 					// An arched door up three steps, a small window beside it
 					float doorX = colL;
-					Box(d, doorX - 0.8f, doorX + 0.8f, 0f, 0.2f, fk, fk + 0.7f, Stone, BoxSides.Standing);
-					Box(d, doorX - 0.7f, doorX + 0.7f, 0.2f, 0.4f, fk, fk + 0.4f, Stone, BoxSides.Standing);
+					// (the two steps stand on stone below the floor line and a flight runs on down from them, so on falling ground the stair still
+					// reaches it: Majeric's review, "Stairs don't reach all the way to the ground")
+					Box(d, doorX - 0.7f, doorX + 0.7f, -StoopDepth, 0.4f, fk, fk + 0.4f, Stone, BoxSides.All);
+					Box(d, doorX - 0.8f, doorX + 0.8f, -StoopDepth, 0.2f, fk + 0.4f, fk + 0.7f, Stone, BoxSides.All);
+					StoopZ(d, doorX, fk + 0.7f, 1, 1.6f, 0.2f, Stone);
 					ArchZ(d, doorX, 0.4f, 1.3f, 2.5f, fk + 0.02f, 1, DarkStone);
 					ArchZ(d, doorX, 0.4f, 1.1f, 2.4f, fk + 0.04f, 1, Wood);
 					WindowZ(d, colR, 1.9f, fk, 1, 0.8f, 1.1f, White, Glass);

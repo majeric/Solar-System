@@ -51,7 +51,7 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: Depth
       kind: 0
-      x: 0.8
+      x: 2.0234628
       y: 0
       z: 0
       w: 1
@@ -91,7 +91,7 @@ MonoBehaviour:
     - port: Translation
       kind: 3
       x: 0
-      y: 0.4
+      y: -0.2117314
       z: 0
       w: 1
       s: 

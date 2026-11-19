@@ -163,6 +163,34 @@ namespace Heliopause.GeometryNodes
 		public static void Box(PrismWriter w, float x0, float x1, float y0, float y1, float z0, float z1, Color c, BoxSides sides = BoxSides.Standing, Color? top = null) =>
 			Box(w, V(x0, y0, z0), V(x1, y1, z1), c, sides, top);
 
+		/// How far below a threshold a stoop's steps run on (m): the buildings stand on a level yard or pad (FarmPlanner.YardPads,
+		/// Heroes.Pads), so this covers the fall left at its banked edge, and the ground a model meets when it is looked at on a slope
+		public const float StoopDepth = 1.1f;
+
+		/// Stone steps out from an edge at z, facing s along z, width wide centred on x: each a riser down from the threshold top and a
+		/// tread further out, every one standing on bottom, so they run on below the floor line and meet falling ground wherever it
+		/// drops away; on level ground they lie under it (Majeric's review: "steps, stairs and ramps must reach the ground")
+		public static void StoopZ(PrismWriter w, float x, float z, int s, float wide, float top, Color c, float depth = StoopDepth)
+		{
+			float bottom = top - depth;
+			for (int k = 1; top - k * HumanScale.Riser > bottom + 0.01f; k++)
+			{
+				float z0 = z + s * HumanScale.Tread * (k - 1), z1 = z + s * HumanScale.Tread * k;
+				Box(w, x - wide / 2, x + wide / 2, bottom, top - k * HumanScale.Riser, Mathf.Min(z0, z1), Mathf.Max(z0, z1), c, BoxSides.All);
+			}
+		}
+
+		/// The same out from an edge at x, facing s along x, wide centred on z
+		public static void StoopX(PrismWriter w, float z, float x, int s, float wide, float top, Color c, float depth = StoopDepth)
+		{
+			float bottom = top - depth;
+			for (int k = 1; top - k * HumanScale.Riser > bottom + 0.01f; k++)
+			{
+				float x0 = x + s * HumanScale.Tread * (k - 1), x1 = x + s * HumanScale.Tread * k;
+				Box(w, Mathf.Min(x0, x1), Mathf.Max(x0, x1), bottom, top - k * HumanScale.Riser, z - wide / 2, z + wide / 2, c, BoxSides.All);
+			}
+		}
+
 		/// A window on a wall facing s along z: a frame quad, the glass on it and a mullion down the middle
 		public static void WindowZ(PrismWriter w, float cx, float cy, float z, int s, float ww, float wh, Color frame, Color glass)
 		{

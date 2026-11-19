@@ -46,13 +46,24 @@ namespace Heliopause.GeometryNodes
 				QuadX(d, z - 0.05f, z + 0.05f, 1.3f, eave, -wx - 0.02f, -1, Tone(Wood, 0.7f));
 			}
 
-			// The ramp to the barn floor at the rear
-			List<Vector3> ramp = new List<Vector3> { V(-1.6f, 0, -hz + 0.1f), V(1.6f, 0, -hz + 0.1f), V(1.6f, 1.3f, -wz), V(-1.6f, 1.3f, -wz) };
-			FormMesh.Poly(d, ramp, new Vector3(0, 1, 0.4f), Earth);
+			// The earth ramp to the barn floor at the rear: a solid bank, its slope running on below the floor line so on falling ground it
+			// still meets it (Majeric's review: "If this is a ramp, it doesn't reach all the way to the ground")
+			float rampRun = Mathf.Max(0.5f, hz - 0.1f - wz), rampDrop = 1.3f + StoopDepth;
+			float rampFoot = -wz - rampRun * rampDrop / 1.3f;
+			Vector3 topL = V(-1.6f, 1.3f, -wz), topR = V(1.6f, 1.3f, -wz), footL = V(-1.6f, -StoopDepth, rampFoot), footR = V(1.6f, -StoopDepth, rampFoot);
+			Vector3 backL = V(-1.6f, -StoopDepth, -wz), backR = V(1.6f, -StoopDepth, -wz);
+			FormMesh.Begin(d);
+			FormMesh.Poly(d, new List<Vector3> { footL, footR, topR, topL }, new Vector3(0, 1, -1.3f / rampRun), Earth);
+			FormMesh.Poly(d, new List<Vector3> { footR, backR, topR }, Vector3.right, Earth);
+			FormMesh.Poly(d, new List<Vector3> { backL, footL, topL }, Vector3.left, Earth);
+			FormMesh.Poly(d, new List<Vector3> { backR, backL, topL, topR }, Vector3.forward, Earth);
+			FormMesh.Poly(d, new List<Vector3> { footL, backL, backR, footR }, Vector3.down, Earth);
+			FormMesh.End(d);
 			QuadZ(d, -1.5f, 1.5f, 1.3f, 3.6f, -wz - 0.02f, -1, Tar);
 
 			// Windows, door and flower boxes on the white front, and the long balcony across the timber storey
 			DoorZ(d, 0, wz, 1.1f, 2.1f, DarkWood);
+			FrontStoop(d, f, 0, 1.1f);
 			foreach (float x in new[] { -wx * 0.6f, wx * 0.6f })
 			{
 				WindowZ(d, x, 1.7f, wz, 1, 1, 1.1f, Stone, Glass);
@@ -170,11 +181,14 @@ namespace Heliopause.GeometryNodes
 			QuadZ(parts.Details, -0.5f, 0.5f, Legs + 0.1f, Legs + 0.1f + HumanScale.Door, wz + 0.12f, 1, Tar);
 			// A landing at the door, and steps down from it along the wall, so the stair stays inside the block
 			int steps = HumanScale.Steps(Legs) - 1;
-			Box(parts.Details, -0.7f, 0.7f, 0, Legs, wz + 0.15f, wz + 0.7f, Stone);
-			for (int k = 0; k < steps; k++)
+			// (landing and steps stand on stone below the floor line, and the flight runs on down past it, so on falling ground the stair
+			// still reaches the ground: Majeric's review)
+			Box(parts.Details, -0.7f, 0.7f, -StoopDepth, Legs, wz + 0.15f, wz + 0.7f, Stone);
+			float stepRise = Legs / (steps + 1);
+			for (int k = 0; Legs * (steps - k) / (steps + 1) > -StoopDepth + 0.01f; k++)
 			{
 				float x0 = 0.7f + k * HumanScale.Tread;
-				Box(parts.Details, x0, x0 + HumanScale.Tread, 0, Legs * (steps - k) / (steps + 1), wz + 0.15f, wz + 0.7f, Stone);
+				Box(parts.Details, x0, x0 + HumanScale.Tread, -StoopDepth, Legs - (k + 1) * stepRise, wz + 0.15f, wz + 0.7f, Stone);
 			}
 			return top + rise;
 		}
@@ -223,6 +237,7 @@ namespace Heliopause.GeometryNodes
 				if (g == (gables - 1) / 2)
 				{
 					DoorZ(parts.Details, x, hz + 0.02f, 1.1f, 2.1f, DarkWood);
+					FrontStoop(parts.Details, f, x, 1.1f);
 				}
 				else
 				{
@@ -292,6 +307,7 @@ namespace Heliopause.GeometryNodes
 			Box(d, -1.4f, 1.4f, 2.2f, 2.55f, front, hood + 0.2f, DarkWood, BoxSides.Standing | BoxSides.Bottom);
 			RoofZ(d, 0, (front + hood) / 2, 1.5f, (hood - front) / 2 + 0.2f, 2.55f, 3.2f, Turf, DarkWood);
 			QuadZ(d, -0.8f, 0.8f, 0, 2.2f, front + 0.3f, 1, DarkWood);
+			FrontStoop(d, f, 0, 1.6f);
 			return rise + 0.6f;
 		}
 	}
