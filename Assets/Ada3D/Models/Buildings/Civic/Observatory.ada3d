@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-12T18:10:01.9863934Z",
-    "modifiedUtc": "2026-11-12T18:10:01.9863934Z"
+    "createdUtc": "2026-11-19T05:52:13.4365174Z",
+    "modifiedUtc": "2026-11-19T05:52:13.4365174Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "2009239c530b4e40a35b3dbb2b7497d3",
+        "id": "da2408455afc44a2a508abdea8ca8bd1",
         "name": "Observatory",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "0d14b5ccfdef41c6a361a23034669e39",
+        "meshId": "fe1d9ea9a5694eba8a01b248158e721d",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1d8158ef55ce4025a794fb8b607f133f",
+            "id": "8c0618d5fcb543f99b6664d779abb81a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 62,
+                "nextId": 77,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 702.65625,
+                    "y": 1599.5,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Observatory\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 61\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Observatory\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 76\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -94,21 +94,21 @@
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 8130,
-                    "y": 67
+                    "x": 8510,
+                    "y": 77
                   },
                   {
                     "id": "n3",
                     "kind": "Building/Plot Frame",
-                    "x": 2970,
-                    "y": 706.875,
+                    "x": 3350,
+                    "y": 919,
                     "label": "The plot, facing its path"
                   },
                   {
                     "id": "n4",
                     "kind": "Input/Random Value",
                     "x": 290,
-                    "y": 531.9375,
+                    "y": 1433.5,
                     "values": {
                       "Max": 50,
                       "Min": -50
@@ -118,7 +118,7 @@
                     "id": "n5",
                     "kind": "Input/Integer",
                     "x": 0,
-                    "y": 609.9375,
+                    "y": 1511.5,
                     "values": {
                       "Value": 2
                     }
@@ -127,7 +127,7 @@
                     "id": "n6",
                     "kind": "Utility/Math",
                     "x": 670,
-                    "y": 564.9375,
+                    "y": 1466.5,
                     "label": "Slit\u0027s turn",
                     "values": {
                       "B": -97,
@@ -137,8 +137,8 @@
                   {
                     "id": "n7",
                     "kind": "Group/Node Group",
-                    "x": 960,
-                    "y": 897.9375,
+                    "x": 1340,
+                    "y": 1841.5,
                     "label": "Slit",
                     "values": {
                       "$unity": {
@@ -216,8 +216,8 @@
                   {
                     "id": "n8",
                     "kind": "Mesh/Cone",
-                    "x": 670,
-                    "y": 254.9375,
+                    "x": 1050,
+                    "y": 437.5,
                     "values": {
                       "Depth": 4.5,
                       "Radius Bottom": 5,
@@ -228,8 +228,8 @@
                   {
                     "id": "n9",
                     "kind": "Geometry/Transform",
-                    "x": 960,
-                    "y": 265.9375,
+                    "x": 1340,
+                    "y": 448.5,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -241,8 +241,8 @@
                   {
                     "id": "n10",
                     "kind": "Mesh/Set Color",
-                    "x": 1340,
-                    "y": 264.9375,
+                    "x": 1720,
+                    "y": 447.5,
                     "label": "Drum",
                     "values": {
                       "Color": {
@@ -256,8 +256,8 @@
                   {
                     "id": "n11",
                     "kind": "Curve/Curve From Points",
-                    "x": 670,
-                    "y": 752.9375,
+                    "x": 1050,
+                    "y": 1100.5,
                     "values": {
                       "Cyclic": true,
                       "Points": [
@@ -287,8 +287,8 @@
                   {
                     "id": "n12",
                     "kind": "Mesh/Revolve",
-                    "x": 960,
-                    "y": 719.9375,
+                    "x": 1340,
+                    "y": 1067.5,
                     "values": {
                       "Axis": "Y",
                       "Segments": 20
@@ -297,8 +297,8 @@
                   {
                     "id": "n13",
                     "kind": "Mesh/Set Color",
-                    "x": 1340,
-                    "y": 420.9375,
+                    "x": 1720,
+                    "y": 603.5,
                     "label": "Dark band",
                     "values": {
                       "Color": {
@@ -312,8 +312,8 @@
                   {
                     "id": "n14",
                     "kind": "Group/Node Group",
-                    "x": 960,
-                    "y": 1316.9375,
+                    "x": 1340,
+                    "y": 1245.5,
                     "label": "Facet Dome",
                     "values": {
                       "$unity": {
@@ -390,8 +390,8 @@
                   {
                     "id": "n15",
                     "kind": "Geometry/Transform",
-                    "x": 1340,
-                    "y": 1328.9375,
+                    "x": 1720,
+                    "y": 759.5,
                     "label": "Faceted dome",
                     "values": {
                       "Scale": {
@@ -409,8 +409,8 @@
                   {
                     "id": "n16",
                     "kind": "Utility/Combine XYZ",
-                    "x": 960,
-                    "y": 587.9375,
+                    "x": 1340,
+                    "y": 1423.5,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -419,8 +419,8 @@
                   {
                     "id": "n17",
                     "kind": "Geometry/Transform",
-                    "x": 1340,
-                    "y": 576.9375,
+                    "x": 1720,
+                    "y": 1067.5,
                     "label": "Slit, on the dome",
                     "values": {
                       "Scale": {
@@ -437,9 +437,143 @@
                   },
                   {
                     "id": "n18",
-                    "kind": "Building/Doors",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 902.5,
+                    "values": {
+                      "Depth": 6.8,
+                      "Radius": 0.35,
+                      "Vertices": 12
+                    }
+                  },
+                  {
+                    "id": "n19",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 913.5,
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 3.4,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n20",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 912.5,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n21",
+                    "kind": "Mesh/Cylinder",
+                    "x": 0,
+                    "y": 1078.5,
+                    "values": {
+                      "Depth": 0.4,
+                      "Radius": 0.42,
+                      "Vertices": 12
+                    }
+                  },
+                  {
+                    "id": "n22",
+                    "kind": "Geometry/Transform",
+                    "x": 290,
+                    "y": 1069.5,
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 6.6000004,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n23",
+                    "kind": "Mesh/Set Color",
+                    "x": 670,
+                    "y": 1068.5,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.21,
+                        "Z": 0.23,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n24",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 1050,
+                    "y": 924.5
+                  },
+                  {
+                    "id": "n25",
+                    "kind": "Geometry/Transform",
                     "x": 1340,
-                    "y": 974.9375,
+                    "y": 913.5,
+                    "values": {
+                      "Rotation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": -50
+                      },
+                      "Translation": {
+                        "X": 0,
+                        "Y": 0,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n26",
+                    "kind": "Utility/Math",
+                    "x": 1050,
+                    "y": 1532.5,
+                    "values": {
+                      "B": 7,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n27",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1340,
+                    "y": 1555.5,
+                    "values": {
+                      "X": 0,
+                      "Z": 0
+                    }
+                  },
+                  {
+                    "id": "n28",
+                    "kind": "Geometry/Transform",
+                    "x": 1720,
+                    "y": 913.5,
+                    "label": "Telescope, out through the slit",
+                    "values": {
+                      "Translation": {
+                        "X": 0,
+                        "Y": 5.3,
+                        "Z": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n29",
+                    "kind": "Building/Doors",
+                    "x": 1720,
+                    "y": 1465.5,
                     "values": {
                       "Glass Color": {
                         "X": 0.12,
@@ -448,14 +582,15 @@
                         "W": 0
                       },
                       "Height": 2.7,
+                      "Offset": 0.05,
                       "Width": 1.8
                     }
                   },
                   {
-                    "id": "n19",
+                    "id": "n30",
                     "kind": "Building/Footprint",
-                    "x": 670,
-                    "y": 1008.9375,
+                    "x": 1050,
+                    "y": 1710.5,
                     "values": {
                       "Resolution": 16,
                       "Shape": "Circle",
@@ -463,22 +598,22 @@
                     }
                   },
                   {
-                    "id": "n20",
+                    "id": "n31",
                     "kind": "Geometry/Transform",
-                    "x": 960,
-                    "y": 1075.9375
-                  },
-                  {
-                    "id": "n21",
-                    "kind": "Geometry/Join Geometry",
-                    "x": 1720,
-                    "y": 243.9375
-                  },
-                  {
-                    "id": "n22",
-                    "kind": "Input/Random Value",
                     "x": 1340,
-                    "y": 730.9375,
+                    "y": 1687.5
+                  },
+                  {
+                    "id": "n32",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 2100,
+                    "y": 415.5
+                  },
+                  {
+                    "id": "n33",
+                    "kind": "Input/Random Value",
+                    "x": 1720,
+                    "y": 1221.5,
                     "label": "Size",
                     "values": {
                       "Max": 1.1,
@@ -486,25 +621,25 @@
                     }
                   },
                   {
-                    "id": "n23",
+                    "id": "n34",
                     "kind": "Input/Integer",
-                    "x": 960,
-                    "y": 1494.9375,
+                    "x": 1340,
+                    "y": 2019.5,
                     "values": {
                       "Value": 1
                     }
                   },
                   {
-                    "id": "n24",
+                    "id": "n35",
                     "kind": "Utility/Combine XYZ",
-                    "x": 1720,
-                    "y": 441.9375
+                    "x": 2100,
+                    "y": 635.5
                   },
                   {
-                    "id": "n25",
+                    "id": "n36",
                     "kind": "Geometry/Transform",
-                    "x": 2010,
-                    "y": 265.9375,
+                    "x": 2390,
+                    "y": 448.5,
                     "label": "Observatory",
                     "values": {
                       "Translation": {
@@ -515,10 +650,10 @@
                     }
                   },
                   {
-                    "id": "n26",
+                    "id": "n37",
                     "kind": "Building/Footprint",
-                    "x": 3930,
-                    "y": 686.875,
+                    "x": 4310,
+                    "y": 1077,
                     "values": {
                       "Resolution": 16,
                       "Shape": "Circle",
@@ -526,97 +661,97 @@
                     }
                   },
                   {
-                    "id": "n27",
+                    "id": "n38",
                     "kind": "Geometry/Transform",
-                    "x": 4220,
-                    "y": 439.875
+                    "x": 4600,
+                    "y": 652
                   },
                   {
-                    "id": "n28",
+                    "id": "n39",
                     "kind": "Geometry/Join Geometry",
-                    "x": 2390,
-                    "y": 287.9375
+                    "x": 2770,
+                    "y": 470.5
                   },
                   {
-                    "id": "n29",
+                    "id": "n40",
                     "kind": "Geometry/Bounding Box",
-                    "x": 2680,
-                    "y": 508.875,
+                    "x": 3060,
+                    "y": 721,
                     "label": "Size before fitting"
                   },
                   {
-                    "id": "n30",
+                    "id": "n41",
                     "kind": "Utility/Separate XYZ",
-                    "x": 2970,
-                    "y": 442.875
-                  },
-                  {
-                    "id": "n31",
-                    "kind": "Utility/Separate XYZ",
-                    "x": 2970,
-                    "y": 574.875
-                  },
-                  {
-                    "id": "n32",
-                    "kind": "Utility/Math",
                     "x": 3350,
-                    "y": 864.875,
+                    "y": 655
+                  },
+                  {
+                    "id": "n42",
+                    "kind": "Utility/Separate XYZ",
+                    "x": 3350,
+                    "y": 787
+                  },
+                  {
+                    "id": "n43",
+                    "kind": "Utility/Math",
+                    "x": 3730,
+                    "y": 1255,
                     "values": {
                       "B": 2,
                       "Operation": "Subtract"
                     }
                   },
                   {
-                    "id": "n33",
+                    "id": "n44",
                     "kind": "Utility/Math",
-                    "x": 3350,
-                    "y": 508.875,
+                    "x": 3730,
+                    "y": 899,
                     "values": {
                       "Operation": "Subtract"
                     }
                   },
                   {
-                    "id": "n34",
+                    "id": "n45",
                     "kind": "Utility/Math",
-                    "x": 3640,
-                    "y": 508.875,
+                    "x": 4020,
+                    "y": 899,
                     "values": {
                       "Operation": "Divide"
                     }
                   },
                   {
-                    "id": "n35",
+                    "id": "n46",
                     "kind": "Utility/Math",
-                    "x": 3350,
-                    "y": 1042.875,
+                    "x": 3730,
+                    "y": 1433,
                     "values": {
                       "B": 2,
                       "Operation": "Subtract"
                     }
                   },
                   {
-                    "id": "n36",
+                    "id": "n47",
                     "kind": "Utility/Math",
-                    "x": 3350,
-                    "y": 686.875,
+                    "x": 3730,
+                    "y": 1077,
                     "values": {
                       "Operation": "Subtract"
                     }
                   },
                   {
-                    "id": "n37",
+                    "id": "n48",
                     "kind": "Utility/Math",
-                    "x": 3640,
-                    "y": 686.875,
+                    "x": 4020,
+                    "y": 1077,
                     "values": {
                       "Operation": "Divide"
                     }
                   },
                   {
-                    "id": "n38",
+                    "id": "n49",
                     "kind": "Utility/Clamp",
-                    "x": 4220,
-                    "y": 307.875,
+                    "x": 4600,
+                    "y": 520,
                     "label": "Fit the plot",
                     "values": {
                       "Max": 1,
@@ -624,184 +759,220 @@
                     }
                   },
                   {
-                    "id": "n39",
+                    "id": "n50",
                     "kind": "Utility/Math",
-                    "x": 3930,
-                    "y": 508.875,
+                    "x": 4310,
+                    "y": 899,
                     "values": {
                       "Operation": "Minimum"
                     }
                   },
                   {
-                    "id": "n40",
+                    "id": "n51",
                     "kind": "Utility/Combine XYZ",
-                    "x": 4600,
-                    "y": 163.75,
+                    "x": 4980,
+                    "y": 364,
                     "values": {
                       "Y": 1
                     }
                   },
                   {
-                    "id": "n41",
+                    "id": "n52",
                     "kind": "Utility/Math",
-                    "x": 3640,
-                    "y": 152.875,
+                    "x": 4020,
+                    "y": 187,
                     "values": {
                       "Operation": "Add"
                     }
                   },
                   {
-                    "id": "n42",
+                    "id": "n53",
                     "kind": "Utility/Math",
-                    "x": 3930,
-                    "y": 152.875,
+                    "x": 4310,
+                    "y": 187,
                     "values": {
                       "B": -0.5,
                       "Operation": "Multiply"
                     }
                   },
                   {
-                    "id": "n43",
+                    "id": "n54",
                     "kind": "Utility/Math",
-                    "x": 3640,
-                    "y": 330.875,
+                    "x": 4020,
+                    "y": 721,
                     "values": {
                       "Operation": "Add"
                     }
                   },
                   {
-                    "id": "n44",
+                    "id": "n55",
                     "kind": "Utility/Math",
-                    "x": 3930,
-                    "y": 330.875,
+                    "x": 4310,
+                    "y": 721,
                     "values": {
                       "B": -0.5,
                       "Operation": "Multiply"
                     }
                   },
                   {
-                    "id": "n45",
+                    "id": "n56",
                     "kind": "Utility/Combine XYZ",
-                    "x": 4220,
-                    "y": 175.875,
+                    "x": 4600,
+                    "y": 210,
                     "label": "Centre on the plot",
                     "values": {
                       "Y": 0
                     }
                   },
                   {
-                    "id": "n46",
-                    "kind": "Geometry/Transform",
-                    "x": 4600,
-                    "y": 295.75
-                  },
-                  {
-                    "id": "n47",
+                    "id": "n57",
                     "kind": "Geometry/Transform",
                     "x": 4980,
-                    "y": 271.5
+                    "y": 210
                   },
                   {
-                    "id": "n48",
+                    "id": "n58",
                     "kind": "Geometry/Transform",
                     "x": 5360,
-                    "y": 271.5,
+                    "y": 210
+                  },
+                  {
+                    "id": "n59",
+                    "kind": "Geometry/Transform",
+                    "x": 5740,
+                    "y": 210,
                     "label": "Footprint on the plot"
                   },
                   {
-                    "id": "n49",
+                    "id": "n60",
                     "kind": "Utility/Math",
                     "x": 4600,
-                    "y": 449.75,
+                    "y": 342,
                     "values": {
                       "Operation": "Maximum"
                     }
                   },
                   {
-                    "id": "n50",
+                    "id": "n61",
+                    "kind": "Utility/Math",
+                    "x": 4310,
+                    "y": 365,
+                    "values": {
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n62",
+                    "kind": "Utility/Math",
+                    "x": 4310,
+                    "y": 543,
+                    "values": {
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n63",
+                    "kind": "Utility/Math",
+                    "x": 4600,
+                    "y": 32,
+                    "values": {
+                      "Operation": "Maximum"
+                    }
+                  },
+                  {
+                    "id": "n64",
                     "kind": "Utility/Math",
                     "x": 4980,
-                    "y": 425.5,
+                    "y": 32,
+                    "values": {
+                      "Operation": "Maximum"
+                    }
+                  },
+                  {
+                    "id": "n65",
+                    "kind": "Utility/Math",
+                    "x": 5360,
+                    "y": 32,
                     "values": {
                       "B": 0.1339746,
                       "Operation": "Multiply"
                     }
                   },
                   {
-                    "id": "n51",
+                    "id": "n66",
                     "kind": "Utility/Math",
-                    "x": 5360,
-                    "y": 93.5,
+                    "x": 5740,
+                    "y": 32,
                     "values": {
                       "B": 0.5,
                       "Operation": "Add"
                     }
                   },
                   {
-                    "id": "n52",
+                    "id": "n67",
                     "kind": "Building/Foundation",
-                    "x": 5740,
-                    "y": 61.5,
+                    "x": 6120,
+                    "y": 0,
                     "values": {
                       "Margin": 0.4
                     }
                   },
                   {
-                    "id": "n53",
+                    "id": "n68",
                     "kind": "Utility/Separate XYZ",
-                    "x": 5740,
-                    "y": 303.5
+                    "x": 6120,
+                    "y": 242
                   },
                   {
-                    "id": "n54",
+                    "id": "n69",
                     "kind": "Utility/Math",
-                    "x": 6120,
-                    "y": 165,
+                    "x": 6500,
+                    "y": 32,
                     "values": {
                       "Operation": "Subtract"
                     }
                   },
                   {
-                    "id": "n55",
+                    "id": "n70",
                     "kind": "Geometry/Transform",
-                    "x": 6410,
-                    "y": 34
+                    "x": 6790,
+                    "y": 187
                   },
                   {
-                    "id": "n56",
+                    "id": "n71",
                     "kind": "Utility/Combine XYZ",
-                    "x": 6410,
-                    "y": 188,
+                    "x": 6790,
+                    "y": 55,
                     "values": {
                       "X": 0,
                       "Z": 0
                     }
                   },
                   {
-                    "id": "n57",
+                    "id": "n72",
                     "kind": "Geometry/Transform",
-                    "x": 6790,
-                    "y": 34,
+                    "x": 7170,
+                    "y": 44,
                     "label": "Fitted, on the ground"
                   },
                   {
-                    "id": "n58",
+                    "id": "n73",
                     "kind": "Geometry/Transform",
-                    "x": 7170,
-                    "y": 34,
+                    "x": 7550,
+                    "y": 44,
                     "label": "On its plot"
                   },
                   {
-                    "id": "n59",
+                    "id": "n74",
                     "kind": "Geometry/Join Geometry",
-                    "x": 7550,
-                    "y": 45
+                    "x": 7930,
+                    "y": 55
                   },
                   {
-                    "id": "n60",
+                    "id": "n75",
                     "kind": "Building/Settle on Ground",
-                    "x": 7840,
-                    "y": 0,
+                    "x": 8220,
+                    "y": 10,
                     "label": "Down to the ground",
                     "values": {
                       "Mode": "ReachDown"
@@ -811,7 +982,7 @@
                 "links": [
                   {
                     "from": {
-                      "node": "n60",
+                      "node": "n75",
                       "port": "Geometry"
                     },
                     "to": {
@@ -951,21 +1122,131 @@
                   },
                   {
                     "from": {
-                      "node": "n20",
-                      "port": "Geometry"
+                      "node": "n18",
+                      "port": "Mesh"
                     },
                     "to": {
-                      "node": "n18",
-                      "port": "Footprint"
+                      "node": "n19",
+                      "port": "Geometry"
                     }
                   },
                   {
                     "from": {
                       "node": "n19",
-                      "port": "Curve"
+                      "port": "Geometry"
                     },
                     "to": {
                       "node": "n20",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n21",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n22",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n23",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n23",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n24",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n25",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n26",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "Y"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n25",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n27",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Rotation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n31",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Footprint"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n30",
+                      "port": "Curve"
+                    },
+                    "to": {
+                      "node": "n31",
                       "port": "Geometry"
                     }
                   },
@@ -975,7 +1256,7 @@
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n21",
+                      "node": "n32",
                       "port": "Geometry"
                     }
                   },
@@ -985,7 +1266,7 @@
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n21",
+                      "node": "n32",
                       "port": "Geometry"
                     }
                   },
@@ -995,7 +1276,7 @@
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n21",
+                      "node": "n32",
                       "port": "Geometry"
                     }
                   },
@@ -1005,27 +1286,37 @@
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n21",
+                      "node": "n32",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n18",
+                      "node": "n28",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n32",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n29",
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n21",
+                      "node": "n32",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n23",
+                      "node": "n34",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n22",
+                      "node": "n33",
                       "port": "ID"
                     }
                   },
@@ -1035,107 +1326,107 @@
                       "port": "Seed"
                     },
                     "to": {
-                      "node": "n22",
+                      "node": "n33",
                       "port": "Seed"
                     }
                   },
                   {
                     "from": {
-                      "node": "n22",
+                      "node": "n33",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n24",
+                      "node": "n35",
                       "port": "X"
                     }
                   },
                   {
                     "from": {
-                      "node": "n22",
+                      "node": "n33",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n24",
+                      "node": "n35",
                       "port": "Y"
                     }
                   },
                   {
                     "from": {
-                      "node": "n22",
+                      "node": "n33",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n24",
+                      "node": "n35",
                       "port": "Z"
                     }
                   },
                   {
                     "from": {
-                      "node": "n21",
+                      "node": "n32",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n25",
+                      "node": "n36",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n24",
+                      "node": "n35",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n25",
+                      "node": "n36",
                       "port": "Scale"
                     }
                   },
                   {
                     "from": {
-                      "node": "n26",
+                      "node": "n37",
                       "port": "Curve"
                     },
                     "to": {
-                      "node": "n27",
+                      "node": "n38",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n25",
+                      "node": "n36",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n28",
+                      "node": "n39",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n28",
+                      "node": "n39",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n29",
+                      "node": "n40",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n29",
+                      "node": "n40",
                       "port": "Min"
                     },
                     "to": {
-                      "node": "n30",
+                      "node": "n41",
                       "port": "Vector"
                     }
                   },
                   {
                     "from": {
-                      "node": "n29",
+                      "node": "n40",
                       "port": "Max"
                     },
                     "to": {
-                      "node": "n31",
+                      "node": "n42",
                       "port": "Vector"
                     }
                   },
@@ -1145,47 +1436,47 @@
                       "port": "Width"
                     },
                     "to": {
-                      "node": "n32",
+                      "node": "n43",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n31",
+                      "node": "n42",
                       "port": "X"
                     },
                     "to": {
-                      "node": "n33",
+                      "node": "n44",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n30",
+                      "node": "n41",
                       "port": "X"
                     },
                     "to": {
-                      "node": "n33",
+                      "node": "n44",
                       "port": "B"
                     }
                   },
                   {
                     "from": {
-                      "node": "n32",
+                      "node": "n43",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n34",
+                      "node": "n45",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n33",
+                      "node": "n44",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n34",
+                      "node": "n45",
                       "port": "B"
                     }
                   },
@@ -1195,227 +1486,227 @@
                       "port": "Depth"
                     },
                     "to": {
-                      "node": "n35",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n31",
-                      "port": "Z"
-                    },
-                    "to": {
-                      "node": "n36",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n30",
-                      "port": "Z"
-                    },
-                    "to": {
-                      "node": "n36",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n35",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n37",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n36",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n37",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n39",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n38",
-                      "port": "Value"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n34",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n39",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n37",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n39",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n38",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n40",
-                      "port": "X"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n38",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n40",
-                      "port": "Z"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n30",
-                      "port": "X"
-                    },
-                    "to": {
-                      "node": "n41",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n31",
-                      "port": "X"
-                    },
-                    "to": {
-                      "node": "n41",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n41",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n42",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n30",
-                      "port": "Z"
-                    },
-                    "to": {
-                      "node": "n43",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n31",
-                      "port": "Z"
-                    },
-                    "to": {
-                      "node": "n43",
-                      "port": "B"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n43",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n44",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n42",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n45",
-                      "port": "X"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n44",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n45",
-                      "port": "Z"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n27",
-                      "port": "Geometry"
-                    },
-                    "to": {
                       "node": "n46",
-                      "port": "Geometry"
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n42",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n47",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n41",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n47",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n46",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n48",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n47",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n48",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n50",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n49",
+                      "port": "Value"
                     }
                   },
                   {
                     "from": {
                       "node": "n45",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n50",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n48",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n50",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n49",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n51",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n49",
+                      "port": "Result"
+                    },
+                    "to": {
+                      "node": "n51",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n41",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n52",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n42",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n52",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n52",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n53",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n41",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n54",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n42",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n54",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n54",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n55",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n53",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n56",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n55",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n56",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n38",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n57",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n56",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n46",
+                      "node": "n57",
                       "port": "Translation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n46",
+                      "node": "n57",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n47",
+                      "node": "n58",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n40",
+                      "node": "n51",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n47",
+                      "node": "n58",
                       "port": "Scale"
                     }
                   },
                   {
                     "from": {
-                      "node": "n47",
+                      "node": "n58",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n48",
+                      "node": "n59",
                       "port": "Geometry"
                     }
                   },
@@ -1425,7 +1716,7 @@
                       "port": "Centre"
                     },
                     "to": {
-                      "node": "n48",
+                      "node": "n59",
                       "port": "Translation"
                     }
                   },
@@ -1435,7 +1726,7 @@
                       "port": "Rotation"
                     },
                     "to": {
-                      "node": "n48",
+                      "node": "n59",
                       "port": "Rotation"
                     }
                   },
@@ -1445,7 +1736,7 @@
                       "port": "Width"
                     },
                     "to": {
-                      "node": "n49",
+                      "node": "n60",
                       "port": "A"
                     }
                   },
@@ -1455,47 +1746,127 @@
                       "port": "Depth"
                     },
                     "to": {
-                      "node": "n49",
+                      "node": "n60",
                       "port": "B"
                     }
                   },
                   {
                     "from": {
-                      "node": "n49",
-                      "port": "Value"
+                      "node": "n42",
+                      "port": "X"
                     },
                     "to": {
-                      "node": "n50",
+                      "node": "n61",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n50",
-                      "port": "Value"
+                      "node": "n41",
+                      "port": "X"
                     },
                     "to": {
-                      "node": "n51",
+                      "node": "n61",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n42",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n62",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n48",
+                      "node": "n41",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n62",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n61",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n63",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n62",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n63",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n60",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n64",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n63",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n64",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n64",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n65",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n65",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n66",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n59",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n52",
+                      "node": "n67",
                       "port": "Footprint"
                     }
                   },
                   {
                     "from": {
-                      "node": "n51",
+                      "node": "n66",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n52",
+                      "node": "n67",
                       "port": "Below"
                     }
                   },
@@ -1505,97 +1876,97 @@
                       "port": "Centre"
                     },
                     "to": {
-                      "node": "n53",
+                      "node": "n68",
                       "port": "Vector"
                     }
                   },
                   {
                     "from": {
-                      "node": "n52",
+                      "node": "n67",
                       "port": "Base Height"
                     },
                     "to": {
-                      "node": "n54",
+                      "node": "n69",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n53",
+                      "node": "n68",
                       "port": "Y"
                     },
                     "to": {
-                      "node": "n54",
+                      "node": "n69",
                       "port": "B"
                     }
                   },
                   {
                     "from": {
-                      "node": "n28",
+                      "node": "n39",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n55",
+                      "node": "n70",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n45",
+                      "node": "n56",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n55",
+                      "node": "n70",
                       "port": "Translation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n54",
+                      "node": "n69",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n56",
+                      "node": "n71",
                       "port": "Y"
                     }
                   },
                   {
                     "from": {
-                      "node": "n55",
+                      "node": "n70",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n57",
+                      "node": "n72",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n56",
+                      "node": "n71",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n57",
+                      "node": "n72",
                       "port": "Translation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n40",
+                      "node": "n51",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n57",
+                      "node": "n72",
                       "port": "Scale"
                     }
                   },
                   {
                     "from": {
-                      "node": "n57",
+                      "node": "n72",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n58",
+                      "node": "n73",
                       "port": "Geometry"
                     }
                   },
@@ -1605,7 +1976,7 @@
                       "port": "Centre"
                     },
                     "to": {
-                      "node": "n58",
+                      "node": "n73",
                       "port": "Translation"
                     }
                   },
@@ -1615,37 +1986,37 @@
                       "port": "Rotation"
                     },
                     "to": {
-                      "node": "n58",
+                      "node": "n73",
                       "port": "Rotation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n52",
+                      "node": "n67",
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n59",
+                      "node": "n74",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n58",
+                      "node": "n73",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n59",
+                      "node": "n74",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n59",
+                      "node": "n74",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n60",
+                      "node": "n75",
                       "port": "Geometry"
                     }
                   }
@@ -2050,7 +2421,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "2009239c530b4e40a35b3dbb2b7497d3",
+    "activeNodeId": "da2408455afc44a2a508abdea8ca8bd1",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2068,8 +2439,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "0d14b5ccfdef41c6a361a23034669e39": {
-      "id": "0d14b5ccfdef41c6a361a23034669e39",
+    "fe1d9ea9a5694eba8a01b248158e721d": {
+      "id": "fe1d9ea9a5694eba8a01b248158e721d",
       "name": "Observatory Input",
       "topology": {
         "vertexIds": [],

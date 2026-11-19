@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-12T18:10:01.964215Z",
-    "modifiedUtc": "2026-11-12T18:10:01.964215Z"
+    "createdUtc": "2026-11-19T05:49:26.7730304Z",
+    "modifiedUtc": "2026-11-19T05:49:26.7730304Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "7d0ab63afcea4b77b9ae8b745bf25027",
+        "id": "23b594ef46eb4d3f8d8ab7e316901fb2",
         "name": "Shelter",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "059f85bcde7a470a8ea107d260acb9c6",
+        "meshId": "be6937eb5df644ffb48a88144af39ae9",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6c86cbe0a46f4c229f8eabcd089765d7",
+            "id": "6fc97834a67e4ed3a844faa9a13e3876",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 80,
+                "nextId": 84,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 1046.9375,
+                    "y": 1203.5,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Shelter\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 79\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Shelter\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 83\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -95,20 +95,20 @@
                     "id": "n2",
                     "kind": "Group/Group Output",
                     "x": 7260,
-                    "y": 67
+                    "y": 77
                   },
                   {
                     "id": "n3",
                     "kind": "Building/Plot Frame",
                     "x": 2100,
-                    "y": 706.875,
+                    "y": 919,
                     "label": "The plot, facing its path"
                   },
                   {
                     "id": "n4",
                     "kind": "Mesh/Cone",
                     "x": 0,
-                    "y": 254.9375,
+                    "y": 437.5,
                     "values": {
                       "Depth": 2.6000001,
                       "Radius Bottom": 0.08,
@@ -120,7 +120,7 @@
                     "id": "n5",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 265.9375,
+                    "y": 448.5,
                     "values": {
                       "Translation": {
                         "X": -2.6,
@@ -133,7 +133,7 @@
                     "id": "n6",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 264.9375,
+                    "y": 447.5,
                     "values": {
                       "Color": {
                         "X": 0.97,
@@ -147,7 +147,7 @@
                     "id": "n7",
                     "kind": "Mesh/Cone",
                     "x": 0,
-                    "y": 430.9375,
+                    "y": 613.5,
                     "values": {
                       "Depth": 2.6000001,
                       "Radius Bottom": 0.08,
@@ -159,7 +159,7 @@
                     "id": "n8",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 421.9375,
+                    "y": 604.5,
                     "values": {
                       "Translation": {
                         "X": -2.6,
@@ -172,7 +172,7 @@
                     "id": "n9",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 420.9375,
+                    "y": 603.5,
                     "values": {
                       "Color": {
                         "X": 0.97,
@@ -186,7 +186,7 @@
                     "id": "n10",
                     "kind": "Mesh/Cone",
                     "x": 0,
-                    "y": 606.9375,
+                    "y": 789.5,
                     "values": {
                       "Depth": 2.6000001,
                       "Radius Bottom": 0.08,
@@ -198,7 +198,7 @@
                     "id": "n11",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 577.9375,
+                    "y": 760.5,
                     "values": {
                       "Translation": {
                         "X": 2.6,
@@ -211,7 +211,7 @@
                     "id": "n12",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 576.9375,
+                    "y": 759.5,
                     "values": {
                       "Color": {
                         "X": 0.97,
@@ -225,7 +225,7 @@
                     "id": "n13",
                     "kind": "Mesh/Cone",
                     "x": 0,
-                    "y": 782.9375,
+                    "y": 965.5,
                     "values": {
                       "Depth": 2.6000001,
                       "Radius Bottom": 0.08,
@@ -237,7 +237,7 @@
                     "id": "n14",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 733.9375,
+                    "y": 916.5,
                     "values": {
                       "Translation": {
                         "X": 2.6,
@@ -250,7 +250,7 @@
                     "id": "n15",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 732.9375,
+                    "y": 915.5,
                     "values": {
                       "Color": {
                         "X": 0.97,
@@ -264,14 +264,14 @@
                     "id": "n16",
                     "kind": "Geometry/Join Geometry",
                     "x": 1140,
-                    "y": 254.9375,
+                    "y": 437.5,
                     "label": "Posts"
                   },
                   {
                     "id": "n17",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 958.9375,
+                    "y": 1335.5,
                     "values": {
                       "Size": {
                         "X": 3.6,
@@ -284,7 +284,7 @@
                     "id": "n18",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 889.9375,
+                    "y": 1072.5,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -297,7 +297,7 @@
                     "id": "n19",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 888.9375,
+                    "y": 1071.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -311,7 +311,7 @@
                     "id": "n20",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 1178.9375,
+                    "y": 1423.5,
                     "values": {
                       "Size": {
                         "X": 0.1,
@@ -324,7 +324,7 @@
                     "id": "n21",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 1045.9375,
+                    "y": 1228.5,
                     "values": {
                       "Translation": {
                         "X": -1.4,
@@ -337,7 +337,7 @@
                     "id": "n22",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 1044.9375,
+                    "y": 1227.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -351,7 +351,7 @@
                     "id": "n23",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 1266.9375,
+                    "y": 1511.5,
                     "values": {
                       "Size": {
                         "X": 0.1,
@@ -364,7 +364,7 @@
                     "id": "n24",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 1201.9375,
+                    "y": 1384.5,
                     "values": {
                       "Translation": {
                         "X": 1.4,
@@ -377,7 +377,7 @@
                     "id": "n25",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 1200.9375,
+                    "y": 1383.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -391,7 +391,7 @@
                     "id": "n26",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 1390.9375,
+                    "y": 1599.5,
                     "values": {
                       "Size": {
                         "X": 3.6,
@@ -404,7 +404,7 @@
                     "id": "n27",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 1357.9375,
+                    "y": 1540.5,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -417,7 +417,7 @@
                     "id": "n28",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 1356.9375,
+                    "y": 1539.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -431,7 +431,7 @@
                     "id": "n29",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 1788.9375,
+                    "y": 1971.5,
                     "values": {
                       "Size": {
                         "X": 3.6,
@@ -444,7 +444,7 @@
                     "id": "n30",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 1755.9375,
+                    "y": 1938.5,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -457,7 +457,7 @@
                     "id": "n31",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 1644.9375,
+                    "y": 1827.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -471,7 +471,7 @@
                     "id": "n32",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 1942.9375,
+                    "y": 2125.5,
                     "values": {
                       "Size": {
                         "X": 0.1,
@@ -484,7 +484,7 @@
                     "id": "n33",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 1909.9375,
+                    "y": 2092.5,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -497,7 +497,7 @@
                     "id": "n34",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 1800.9375,
+                    "y": 1983.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -511,7 +511,7 @@
                     "id": "n35",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 2096.9375,
+                    "y": 2279.5,
                     "values": {
                       "Size": {
                         "X": 0.1,
@@ -524,7 +524,7 @@
                     "id": "n36",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 2063.9375,
+                    "y": 2246.5,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -537,7 +537,7 @@
                     "id": "n37",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 1956.9375,
+                    "y": 2139.5,
                     "values": {
                       "Color": {
                         "X": 0.56,
@@ -551,14 +551,14 @@
                     "id": "n38",
                     "kind": "Geometry/Join Geometry",
                     "x": 1140,
-                    "y": 430.9375,
+                    "y": 613.5,
                     "label": "Table and benches"
                   },
                   {
                     "id": "n39",
                     "kind": "Input/Random Value",
                     "x": 380,
-                    "y": 1511.9375,
+                    "y": 1694.5,
                     "label": "Canopy rise",
                     "values": {
                       "Max": 1.1,
@@ -569,7 +569,7 @@
                     "id": "n40",
                     "kind": "Input/Integer",
                     "x": 0,
-                    "y": 2184.9375,
+                    "y": 2367.5,
                     "values": {
                       "Value": 1
                     }
@@ -578,7 +578,7 @@
                     "id": "n41",
                     "kind": "Group/Node Group",
                     "x": 760,
-                    "y": 2112.9375,
+                    "y": 2295.5,
                     "label": "Vault",
                     "values": {
                       "$unity": {
@@ -671,7 +671,7 @@
                     "id": "n42",
                     "kind": "Utility/Combine XYZ",
                     "x": 760,
-                    "y": 1512.9375,
+                    "y": 1695.5,
                     "values": {
                       "X": 3.6,
                       "Z": 5.2
@@ -681,7 +681,7 @@
                     "id": "n43",
                     "kind": "Geometry/Transform",
                     "x": 1140,
-                    "y": 672.9375,
+                    "y": 855.5,
                     "label": "Canopy",
                     "values": {
                       "Translation": {
@@ -695,7 +695,7 @@
                     "id": "n44",
                     "kind": "Building/Footprint",
                     "x": 3060,
-                    "y": 686.875,
+                    "y": 1077,
                     "values": {
                       "Corner Radius": 0.05,
                       "Depth": 4,
@@ -707,7 +707,7 @@
                     "id": "n45",
                     "kind": "Geometry/Transform",
                     "x": 3350,
-                    "y": 439.875,
+                    "y": 652,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -720,32 +720,32 @@
                     "id": "n46",
                     "kind": "Geometry/Join Geometry",
                     "x": 1520,
-                    "y": 265.9375
+                    "y": 448.5
                   },
                   {
                     "id": "n47",
                     "kind": "Geometry/Bounding Box",
                     "x": 1810,
-                    "y": 508.875,
+                    "y": 721,
                     "label": "Size before fitting"
                   },
                   {
                     "id": "n48",
                     "kind": "Utility/Separate XYZ",
                     "x": 2100,
-                    "y": 442.875
+                    "y": 655
                   },
                   {
                     "id": "n49",
                     "kind": "Utility/Separate XYZ",
                     "x": 2100,
-                    "y": 574.875
+                    "y": 787
                   },
                   {
                     "id": "n50",
                     "kind": "Utility/Math",
                     "x": 2480,
-                    "y": 864.875,
+                    "y": 1255,
                     "values": {
                       "B": 2,
                       "Operation": "Subtract"
@@ -755,7 +755,7 @@
                     "id": "n51",
                     "kind": "Utility/Math",
                     "x": 2480,
-                    "y": 508.875,
+                    "y": 899,
                     "values": {
                       "Operation": "Subtract"
                     }
@@ -764,7 +764,7 @@
                     "id": "n52",
                     "kind": "Utility/Math",
                     "x": 2770,
-                    "y": 508.875,
+                    "y": 899,
                     "values": {
                       "Operation": "Divide"
                     }
@@ -773,7 +773,7 @@
                     "id": "n53",
                     "kind": "Utility/Math",
                     "x": 2480,
-                    "y": 1042.875,
+                    "y": 1433,
                     "values": {
                       "B": 2,
                       "Operation": "Subtract"
@@ -783,7 +783,7 @@
                     "id": "n54",
                     "kind": "Utility/Math",
                     "x": 2480,
-                    "y": 686.875,
+                    "y": 1077,
                     "values": {
                       "Operation": "Subtract"
                     }
@@ -792,7 +792,7 @@
                     "id": "n55",
                     "kind": "Utility/Math",
                     "x": 2770,
-                    "y": 686.875,
+                    "y": 1077,
                     "values": {
                       "Operation": "Divide"
                     }
@@ -801,7 +801,7 @@
                     "id": "n56",
                     "kind": "Utility/Clamp",
                     "x": 3350,
-                    "y": 307.875,
+                    "y": 520,
                     "label": "Fit the plot",
                     "values": {
                       "Max": 1,
@@ -812,7 +812,7 @@
                     "id": "n57",
                     "kind": "Utility/Math",
                     "x": 3060,
-                    "y": 508.875,
+                    "y": 899,
                     "values": {
                       "Operation": "Minimum"
                     }
@@ -821,7 +821,7 @@
                     "id": "n58",
                     "kind": "Utility/Combine XYZ",
                     "x": 3730,
-                    "y": 163.75,
+                    "y": 364,
                     "values": {
                       "Y": 1
                     }
@@ -830,7 +830,7 @@
                     "id": "n59",
                     "kind": "Utility/Math",
                     "x": 2770,
-                    "y": 152.875,
+                    "y": 187,
                     "values": {
                       "Operation": "Add"
                     }
@@ -839,7 +839,7 @@
                     "id": "n60",
                     "kind": "Utility/Math",
                     "x": 3060,
-                    "y": 152.875,
+                    "y": 187,
                     "values": {
                       "B": -0.5,
                       "Operation": "Multiply"
@@ -849,7 +849,7 @@
                     "id": "n61",
                     "kind": "Utility/Math",
                     "x": 2770,
-                    "y": 330.875,
+                    "y": 721,
                     "values": {
                       "Operation": "Add"
                     }
@@ -858,7 +858,7 @@
                     "id": "n62",
                     "kind": "Utility/Math",
                     "x": 3060,
-                    "y": 330.875,
+                    "y": 721,
                     "values": {
                       "B": -0.5,
                       "Operation": "Multiply"
@@ -868,7 +868,7 @@
                     "id": "n63",
                     "kind": "Utility/Combine XYZ",
                     "x": 3350,
-                    "y": 175.875,
+                    "y": 210,
                     "label": "Centre on the plot",
                     "values": {
                       "Y": 0
@@ -878,26 +878,26 @@
                     "id": "n64",
                     "kind": "Geometry/Transform",
                     "x": 3730,
-                    "y": 295.75
+                    "y": 210
                   },
                   {
                     "id": "n65",
                     "kind": "Geometry/Transform",
                     "x": 4110,
-                    "y": 271.5
+                    "y": 210
                   },
                   {
                     "id": "n66",
                     "kind": "Geometry/Transform",
                     "x": 4490,
-                    "y": 271.5,
+                    "y": 210,
                     "label": "Footprint on the plot"
                   },
                   {
                     "id": "n67",
                     "kind": "Utility/Math",
-                    "x": 3730,
-                    "y": 449.75,
+                    "x": 3350,
+                    "y": 342,
                     "values": {
                       "Operation": "Maximum"
                     }
@@ -905,88 +905,124 @@
                   {
                     "id": "n68",
                     "kind": "Utility/Math",
+                    "x": 3060,
+                    "y": 365,
+                    "values": {
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n69",
+                    "kind": "Utility/Math",
+                    "x": 3060,
+                    "y": 543,
+                    "values": {
+                      "Operation": "Subtract"
+                    }
+                  },
+                  {
+                    "id": "n70",
+                    "kind": "Utility/Math",
+                    "x": 3350,
+                    "y": 32,
+                    "values": {
+                      "Operation": "Maximum"
+                    }
+                  },
+                  {
+                    "id": "n71",
+                    "kind": "Utility/Math",
+                    "x": 3730,
+                    "y": 32,
+                    "values": {
+                      "Operation": "Maximum"
+                    }
+                  },
+                  {
+                    "id": "n72",
+                    "kind": "Utility/Math",
                     "x": 4110,
-                    "y": 425.5,
+                    "y": 32,
                     "values": {
                       "B": 0.1339746,
                       "Operation": "Multiply"
                     }
                   },
                   {
-                    "id": "n69",
+                    "id": "n73",
                     "kind": "Utility/Math",
                     "x": 4490,
-                    "y": 93.5,
+                    "y": 32,
                     "values": {
                       "B": 0.5,
                       "Operation": "Add"
                     }
                   },
                   {
-                    "id": "n70",
+                    "id": "n74",
                     "kind": "Building/Foundation",
                     "x": 4870,
-                    "y": 61.5,
+                    "y": 0,
                     "values": {
                       "Margin": 0.4
                     }
                   },
                   {
-                    "id": "n71",
+                    "id": "n75",
                     "kind": "Utility/Separate XYZ",
                     "x": 4870,
-                    "y": 303.5
+                    "y": 242
                   },
                   {
-                    "id": "n72",
+                    "id": "n76",
                     "kind": "Utility/Math",
                     "x": 5250,
-                    "y": 165,
+                    "y": 32,
                     "values": {
                       "Operation": "Subtract"
                     }
                   },
                   {
-                    "id": "n73",
+                    "id": "n77",
                     "kind": "Geometry/Transform",
                     "x": 5540,
-                    "y": 34
+                    "y": 187
                   },
                   {
-                    "id": "n74",
+                    "id": "n78",
                     "kind": "Utility/Combine XYZ",
                     "x": 5540,
-                    "y": 188,
+                    "y": 55,
                     "values": {
                       "X": 0,
                       "Z": 0
                     }
                   },
                   {
-                    "id": "n75",
+                    "id": "n79",
                     "kind": "Geometry/Transform",
                     "x": 5920,
-                    "y": 34,
+                    "y": 44,
                     "label": "Fitted, on the ground"
                   },
                   {
-                    "id": "n76",
+                    "id": "n80",
                     "kind": "Geometry/Transform",
                     "x": 6300,
-                    "y": 34,
+                    "y": 44,
                     "label": "On its plot"
                   },
                   {
-                    "id": "n77",
+                    "id": "n81",
                     "kind": "Geometry/Join Geometry",
                     "x": 6680,
-                    "y": 45
+                    "y": 55
                   },
                   {
-                    "id": "n78",
+                    "id": "n82",
                     "kind": "Building/Settle on Ground",
                     "x": 6970,
-                    "y": 0,
+                    "y": 10,
                     "label": "Down to the ground",
                     "values": {
                       "Mode": "ReachDown"
@@ -996,7 +1032,7 @@
                 "links": [
                   {
                     "from": {
-                      "node": "n78",
+                      "node": "n82",
                       "port": "Geometry"
                     },
                     "to": {
@@ -1796,8 +1832,8 @@
                   },
                   {
                     "from": {
-                      "node": "n67",
-                      "port": "Value"
+                      "node": "n49",
+                      "port": "X"
                     },
                     "to": {
                       "node": "n68",
@@ -1806,11 +1842,91 @@
                   },
                   {
                     "from": {
+                      "node": "n48",
+                      "port": "X"
+                    },
+                    "to": {
+                      "node": "n68",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n49",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n69",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n48",
+                      "port": "Z"
+                    },
+                    "to": {
+                      "node": "n69",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
                       "node": "n68",
                       "port": "Value"
                     },
                     "to": {
+                      "node": "n70",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
                       "node": "n69",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n70",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n67",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n71",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n70",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n71",
+                      "port": "B"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n71",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n72",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n72",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n73",
                       "port": "A"
                     }
                   },
@@ -1820,17 +1936,17 @@
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n70",
+                      "node": "n74",
                       "port": "Footprint"
                     }
                   },
                   {
                     "from": {
-                      "node": "n69",
+                      "node": "n73",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n70",
+                      "node": "n74",
                       "port": "Below"
                     }
                   },
@@ -1840,27 +1956,27 @@
                       "port": "Centre"
                     },
                     "to": {
-                      "node": "n71",
+                      "node": "n75",
                       "port": "Vector"
                     }
                   },
                   {
                     "from": {
-                      "node": "n70",
+                      "node": "n74",
                       "port": "Base Height"
                     },
                     "to": {
-                      "node": "n72",
+                      "node": "n76",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n71",
+                      "node": "n75",
                       "port": "Y"
                     },
                     "to": {
-                      "node": "n72",
+                      "node": "n76",
                       "port": "B"
                     }
                   },
@@ -1870,7 +1986,7 @@
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n73",
+                      "node": "n77",
                       "port": "Geometry"
                     }
                   },
@@ -1880,37 +1996,37 @@
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n73",
+                      "node": "n77",
                       "port": "Translation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n72",
+                      "node": "n76",
                       "port": "Value"
                     },
                     "to": {
-                      "node": "n74",
+                      "node": "n78",
                       "port": "Y"
                     }
                   },
                   {
                     "from": {
-                      "node": "n73",
+                      "node": "n77",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n75",
+                      "node": "n79",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n74",
+                      "node": "n78",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n75",
+                      "node": "n79",
                       "port": "Translation"
                     }
                   },
@@ -1920,17 +2036,17 @@
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n75",
+                      "node": "n79",
                       "port": "Scale"
                     }
                   },
                   {
                     "from": {
-                      "node": "n75",
+                      "node": "n79",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n76",
+                      "node": "n80",
                       "port": "Geometry"
                     }
                   },
@@ -1940,7 +2056,7 @@
                       "port": "Centre"
                     },
                     "to": {
-                      "node": "n76",
+                      "node": "n80",
                       "port": "Translation"
                     }
                   },
@@ -1950,37 +2066,37 @@
                       "port": "Rotation"
                     },
                     "to": {
-                      "node": "n76",
+                      "node": "n80",
                       "port": "Rotation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n70",
+                      "node": "n74",
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n77",
+                      "node": "n81",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n76",
+                      "node": "n80",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n77",
+                      "node": "n81",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n77",
+                      "node": "n81",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n78",
+                      "node": "n82",
                       "port": "Geometry"
                     }
                   }
@@ -2631,7 +2747,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "7d0ab63afcea4b77b9ae8b745bf25027",
+    "activeNodeId": "23b594ef46eb4d3f8d8ab7e316901fb2",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2649,8 +2765,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "059f85bcde7a470a8ea107d260acb9c6": {
-      "id": "059f85bcde7a470a8ea107d260acb9c6",
+    "be6937eb5df644ffb48a88144af39ae9": {
+      "id": "be6937eb5df644ffb48a88144af39ae9",
       "name": "Shelter Input",
       "topology": {
         "vertexIds": [],

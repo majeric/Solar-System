@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-04T04:33:43.7326419Z",
-    "modifiedUtc": "2026-11-04T04:33:43.7326419Z"
+    "createdUtc": "2026-11-19T05:49:26.9586498Z",
+    "modifiedUtc": "2026-11-19T05:49:26.9586498Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "b761307c21e2493eb571e08dae49d0e1",
+        "id": "942c5b5eb97744f9a4bd428069a1069d",
         "name": "Harbour Light",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "754243b2e49247f2bbe722be5aaa1994",
+        "meshId": "f52f0a1938104b2d917806e3f3a1b726",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "3e53422984784371b69bb82fb8f63c2e",
+            "id": "0de600290aa74f2da0a4dd5ef87abc4d",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -95,7 +95,7 @@
                     "x": 290,
                     "y": 1301,
                     "values": {
-                      "Depth": 0.8,
+                      "Depth": 2.0234628,
                       "Fill Caps": true,
                       "Radius": 2.7,
                       "Vertices": 12
@@ -119,7 +119,7 @@
                       },
                       "Translation": {
                         "X": 0,
-                        "Y": 0.4,
+                        "Y": -0.2117314,
                         "Z": 0
                       }
                     }
@@ -909,7 +909,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "b761307c21e2493eb571e08dae49d0e1",
+    "activeNodeId": "942c5b5eb97744f9a4bd428069a1069d",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -927,8 +927,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "754243b2e49247f2bbe722be5aaa1994": {
-      "id": "754243b2e49247f2bbe722be5aaa1994",
+    "f52f0a1938104b2d917806e3f3a1b726": {
+      "id": "f52f0a1938104b2d917806e3f3a1b726",
       "name": "Harbour Light Input",
       "topology": {
         "vertexIds": [],
