@@ -15,7 +15,9 @@ using Object = UnityEngine.Object;
 /// on"): one Ada3D model (a document in Assets/Ada3D/Models) stood on the model bench's scene, built straight from its
 /// file as a bake would build it, and built again whenever the file changes, so an agent's edit shows as it is saved.
 /// Majeric clicks a spot on the model and writes a comment; each is kept in ModelReview/comments.json with its spot, the
-/// view and a picture, for the agent to read, act on and answer (tools/model-review.py). A patch of sample ground can
+/// view and a picture, for the agent to read, act on and answer (tools/model-review.py). Majeric verifies an answer
+/// from the comments' list: picking one shows its model on the terrain and from the view it was made on, with its pin
+/// marked, and ticking it closes it. A patch of sample ground can
 /// take the bench's flat one's place, shaped by a few numbers, which live with the model's name in ModelReview/state.json
 /// so the agent can set them too. Everything it stands in the scene is unsaved and goes when the window closes.
 /// Tools > Ada3D > Model Review.
@@ -60,7 +62,12 @@ public class ModelReview : EditorWindow
 	private string _filter = "";
 	private Vector2 _scroll, _listScroll;
 
-	private bool _pinning, _drafting, _showClosed;
+	private bool _pinning, _drafting;
+	/// Which comments the list holds (ShowNames), whether from every model or the shown one, and the one picked
+	private int _show;
+	private bool _everyModel = true;
+	private int _selected;
+	private static readonly string[] ShowNames = { "To verify", "Open", "Closed", "All" };
 	private ModelReviewComment _draft;
 
 	[MenuItem("Tools/Ada3D/Model Review")]
@@ -880,20 +887,49 @@ public class ModelReview : EditorWindow
 			}
 		}
 
-		_showClosed = EditorGUILayout.ToggleLeft("Show closed comments too", _showClosed);
+		// The list: answered comments wait to be verified. Picking one shows what it was made on; its tick closes it
+		EditorGUILayout.Space();
+		_show = GUILayout.Toolbar(_show, ShowNames);
+		_everyModel = EditorGUILayout.ToggleLeft("From every model", _everyModel);
 		int shown = 0;
-		ModelReviewComment remove = null;
+		ModelReviewComment pick = null, remove = null;
+		bool asItWas = false;
+		int setId = 0;
+		string setTo = null;
 		foreach (ModelReviewComment note in _notes.comments)
 		{
-			if (note.model != _state.model || (note.status == "closed" && !_showClosed))
+			if ((!_everyModel && note.model != _state.model) || !Shows(note.status))
 			{
 				continue;
 			}
 
 			shown++;
-			using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+			bool selected = note.id == _selected, closed = note.status == "closed";
+			using (new EditorGUILayout.VerticalScope(selected ? EditorStyles.helpBox : GUIStyle.none))
 			{
-				EditorGUILayout.LabelField($"#{note.id}  {note.status}{(note.pinned ? "  (on the " + note.on + ")" : "")}", EditorStyles.miniBoldLabel);
+				using (new EditorGUILayout.HorizontalScope())
+				{
+					bool tick = EditorGUILayout.Toggle(closed, GUILayout.Width(18));
+					if (tick != closed)
+					{
+						setId = note.id;
+						setTo = tick ? "closed" : "open";
+					}
+
+					string line = $"#{note.id}  {Path.GetFileName(note.model)}: {note.text.Replace('\n', ' ')}";
+					GUIContent row = new GUIContent(line, "Show this comment's model, with the terrain and the view it was made on");
+					if (GUILayout.Button(row, selected ? EditorStyles.boldLabel : EditorStyles.label, GUILayout.MinWidth(40)))
+					{
+						pick = note;
+					}
+				}
+
+				if (!selected)
+				{
+					continue;
+				}
+
+				EditorGUILayout.LabelField($"{note.status}  -  {note.model}{(note.pinned ? "  -  on the " + note.on : "")}  -  {note.created}", EditorStyles.miniLabel);
 				EditorGUILayout.LabelField(note.text, EditorStyles.wordWrappedLabel);
 				if (!string.IsNullOrEmpty(note.reply))
 				{
@@ -902,28 +938,22 @@ public class ModelReview : EditorWindow
 
 				using (new EditorGUILayout.HorizontalScope())
 				{
-					if (GUILayout.Button(new GUIContent("Look", "The view the comment was made from, on the terrain as it then was")))
-					{
-						Look(note);
-					}
-
 					using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(note.snapshot) || !File.Exists(note.snapshot)))
 					{
-						if (GUILayout.Button(new GUIContent("As it was", "The same, with the model as it was when the comment was made")))
+						if (GUILayout.Button(new GUIContent("As it was", "The model as it was when the comment was made, to compare")))
 						{
-							_asItWas = note.snapshot;
-							_asItWasFor = note.id;
-							BuildModel();
-							Look(note);
+							pick = note;
+							asItWas = true;
 						}
 					}
 
-					string next = note.status == "closed" ? "open" : "closed";
-					if (GUILayout.Button(note.status == "closed" ? "Open again" : "Close"))
+					using (new EditorGUI.DisabledScope(note.status == "open"))
 					{
-						int id = note.id;
-						ChangeNotes(notes => Set(notes, id, next));
-						GUIUtility.ExitGUI();
+						if (GUILayout.Button(new GUIContent("Not fixed", "Open it again for Claude to take up")))
+						{
+							setId = note.id;
+							setTo = "open";
+						}
 					}
 
 					if (GUILayout.Button("Delete") && EditorUtility.DisplayDialog("Delete the comment?", note.text, "Delete", "Keep"))
@@ -934,40 +964,76 @@ public class ModelReview : EditorWindow
 			}
 		}
 
+		if (shown == 0)
+		{
+			EditorGUILayout.HelpBox(_show == 0 ? "Nothing waits to be verified." : "No comments here.", MessageType.None);
+		}
+
+		if (pick != null)
+		{
+			Select(pick, asItWas);
+			GUIUtility.ExitGUI();
+		}
+
+		if (setTo != null)
+		{
+			string status = setTo;
+			int id = setId;
+			ChangeNotes(notes => Set(notes, id, status));
+			GUIUtility.ExitGUI();
+		}
+
 		if (remove != null)
 		{
 			int id = remove.id;
 			ChangeNotes(notes => notes.comments.RemoveAll(n => n.id == id));
 			GUIUtility.ExitGUI();
 		}
+	}
 
-		if (shown == 0)
+	private bool Shows(string status)
+	{
+		switch (_show)
 		{
-			EditorGUILayout.HelpBox("None yet. Say \"read my comments\" to Claude once you have made some.", MessageType.None);
+			case 0:
+				return status == "answered";
+			case 1:
+				return status == "open";
+			case 2:
+				return status == "closed";
+			default:
+				return true;
 		}
 	}
 
-	/// The Scene view as it was for a comment, and the terrain with it where the comment kept its settings
-	private void Look(ModelReviewComment note)
+	/// A comment picked from the list: its model on the bench (as it is now, or the comment's copy of it as it was),
+	/// with the terrain, the properties and the curve the comment was made on, the Scene view where it was, and its
+	/// pin marked. This is how Majeric verifies an answer before ticking it closed
+	private void Select(ModelReviewComment note, bool asItWas)
 	{
+		_selected = note.id;
 		if (note.kept && note.state != null)
 		{
 			_state = JsonUtility.FromJson<ModelReviewState>(JsonUtility.ToJson(note.state));
-			_state.model = note.model;
-			SaveState();
-			if (_holder != null)
-			{
-				ModelReviewTerrain.Build(_state, _groundMesh);
-				_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
-			}
+		}
+		else if (note.model != _state.model)
+		{
+			_state.inputs.Clear();
 		}
 
-		Place();
+		_state.model = note.model;
+		_asItWas = asItWas && !string.IsNullOrEmpty(note.snapshot) && File.Exists(note.snapshot) ? note.snapshot : null;
+		_asItWasFor = note.id;
+		SaveState();
+		ListModels();
+		BuildAll();
 		SceneView view = SceneView.lastActiveSceneView;
 		if (view != null)
 		{
 			view.LookAt(note.pivot, note.rotation, note.viewSize);
 		}
+
+		Repaint();
 	}
 
 	private static void Set(ModelReviewComments notes, int id, string status)
@@ -1103,18 +1169,28 @@ public class ModelReview : EditorWindow
 			return;
 		}
 
-		// The pins: open in orange, answered in green, the one being written in white
+		// The pins: open in orange, answered in green, the one being written in white; the one picked from the list
+		// larger and yellow, and shown even when closed
 		foreach (ModelReviewComment note in _notes.comments)
 		{
-			if (note.model == _state.model && note.pinned && note.status != "closed")
+			if (note.model != _state.model || !note.pinned)
 			{
-				Pin(note.point, $"#{note.id}", note.status == "answered" ? new Color(0.3f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.1f));
+				continue;
+			}
+
+			if (note.id == _selected)
+			{
+				Pin(note.point, $"#{note.id}", Color.yellow, 2.2f);
+			}
+			else if (note.status != "closed")
+			{
+				Pin(note.point, $"#{note.id}", note.status == "answered" ? new Color(0.3f, 0.85f, 0.4f) : new Color(1f, 0.55f, 0.1f), 1);
 			}
 		}
 
 		if (_drafting && _draft != null && _draft.pinned)
 		{
-			Pin(_draft.point, "new", Color.white);
+			Pin(_draft.point, "new", Color.white, 1);
 		}
 
 		if (!_pinning)
@@ -1162,10 +1238,10 @@ public class ModelReview : EditorWindow
 		e.Use();
 	}
 
-	private void Pin(Vector3 point, string label, Color colour)
+	private void Pin(Vector3 point, string label, Color colour, float scale)
 	{
 		Vector3 world = _model.transform.TransformPoint(point);
-		float size = HandleUtility.GetHandleSize(world) * 0.08f;
+		float size = HandleUtility.GetHandleSize(world) * 0.08f * scale;
 		Handles.color = colour;
 		Handles.SphereHandleCap(0, world, Quaternion.identity, size, EventType.Repaint);
 		Handles.Label(world + Vector3.up * size, " " + label, EditorStyles.whiteBoldLabel);

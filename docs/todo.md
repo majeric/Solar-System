@@ -2167,7 +2167,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     wanders sliders, and moving the terrain rebuilds it along the ground. Try Field Wall on a bumpy slope. (2) The
     list leaves out models that are only parts of other models (the graph library's 'used inside', and Parts folders),
     with a 'Show parts of other models too' tick under it; kit parts the game composes buildings from are still
-    listed. Checked from outside on Field Wall and Bridge; not seen in the window; awaiting Majeric's look
+    listed. Checked from outside on Field Wall and Bridge; not seen in the window; awaiting Majeric's look 2026-11-18:
+    the comments list is now for verifying. Tabs: To verify (answered), Open, Closed, All; 'From every model' ticked
+    by default. Click a row: its model loads with the terrain, properties and view the comment was made on, and its
+    pin shows large and yellow. Tick the box to close it; 'Not fixed' opens it again for Claude; 'As it was' shows the
+    old model to compare. Compiled, not seen; awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
