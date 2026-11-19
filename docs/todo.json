@@ -3350,6 +3350,10 @@
                 {
                   "date": "2026-11-18",
                   "text": "2026-11-18: a Properties section lists the model's own inputs (numbers, whole numbers, switches, colours, vectors) with sliders in their ranges and a Reset each; a change builds the model again, and a comment keeps the values. Models that take a curve, region or paths from the game say so and are built without: the Ada3D engine can't be handed geometry from outside yet. Run from outside on Field Wall; the section itself not seen; awaiting Majeric's look"
+                },
+                {
+                  "date": "2026-11-18",
+                  "text": "2026-11-18: (1) a model that follows a curve (walls, hedges, bridges, rail track, tile strips) is now given one laid on the sample terrain: Properties has 'Follows a curve' with length, turns and wanders sliders, and moving the terrain rebuilds it along the ground. Try Field Wall on a bumpy slope. (2) The list leaves out models that are only parts of other models (the graph library's 'used inside', and Parts folders), with a 'Show parts of other models too' tick under it; kit parts the game composes buildings from are still listed. Checked from outside on Field Wall and Bridge; not seen in the window; awaiting Majeric's look"
                 }
               ]
             }

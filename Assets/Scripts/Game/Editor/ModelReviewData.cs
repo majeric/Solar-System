@@ -26,6 +26,11 @@ public class ModelReviewState
 	public string sit = "Origin";
 	/// Raised by hand above where it sits (m)
 	public float lift;
+	/// For a model that follows a curve (a wall, a hedge, a track): whether it is given one here, the curve's length
+	/// (m), how far it turns from end to end (degrees) and how far it wanders from side to side (m). The curve lies
+	/// on the sample terrain, so the model is seen following the ground
+	public bool curve = true;
+	public float curveLength = 20, curveBend, curveWiggle;
 	/// The model's properties given a value other than its author's (ModelReviewBuild); the rest keep their own
 	public List<ModelReviewInput> inputs = new List<ModelReviewInput>();
 }
@@ -168,6 +173,47 @@ public static class ModelReviewTerrain
 		}
 
 		return sit == Sit.Mean ? sum / 5 : sit == Sit.Lowest ? lowest : highest;
+	}
+
+	/// How high a model stands: by the chosen rule, or, following a curve laid on the ground, with its origin on the
+	/// ground under it, which is where the curve's own middle lies
+	public static float SitHeight(ModelReviewState state, Bounds footprint, bool followsCurve)
+	{
+		if (!state.terrain)
+		{
+			return state.lift;
+		}
+
+		return state.lift + (followsCurve ? Height(state, 0, 0) : SitHeight(state, footprint));
+	}
+
+	/// The curve a curve-following model is given, in the model's own frame: a point every two metres along x through
+	/// the origin, turned and wandering as the state says, each at the ground's height there
+	public static List<Vector3> Curve(ModelReviewState state)
+	{
+		float length = Mathf.Clamp(state.curveLength, 2, 400);
+		int steps = Mathf.Clamp(Mathf.CeilToInt(length / 2), 2, 120);
+		float turn = state.curveBend * Mathf.Deg2Rad;
+		float middle = state.terrain ? Height(state, 0, 0) : 0;
+		List<Vector3> points = new List<Vector3>();
+		for (int i = 0; i <= steps; i++)
+		{
+			float along = (i / (float)steps - 0.5f) * length;
+			float x = along, z = 0;
+			if (Mathf.Abs(turn) > 0.001f)
+			{
+				// An arc of that length through the origin, bending towards +z
+				float radius = length / turn;
+				x = radius * Mathf.Sin(along / radius);
+				z = radius * (1 - Mathf.Cos(along / radius));
+			}
+
+			z += state.curveWiggle * Mathf.Sin(along * Mathf.PI * 2 / 14);
+			float y = state.terrain ? Height(state, x, z) - middle : 0;
+			points.Add(new Vector3(x, y, z));
+		}
+
+		return points;
 	}
 
 	/// The patch as a mesh, flat shaded, grass that turns to earth where it is steep; written into the mesh given

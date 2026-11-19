@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -43,6 +45,15 @@ public class ModelReview : EditorWindow
 	/// The shown model's properties, and the geometry the game hands it that can't be given here (ModelReviewBuild)
 	private List<ModelReviewBuild.Input> _inputs = new List<ModelReviewBuild.Input>();
 	private List<string> _geometry = new List<string>();
+	private bool _followsCurve;
+
+	/// The graph library's record of every graph and why it is in use: a model it says is only "used inside" another
+	/// is a part, not a model the game places, and is left out of the list unless asked for
+	private const string LibraryPath = "docs/journal/graph-library.json";
+	private readonly HashSet<string> _parts = new HashSet<string>();
+	private DateTime _libraryStamp;
+	private bool _showParts;
+	private int _hidden;
 	private bool _manifoldOk, _groundedOk;
 
 	private string[] _models = new string[0];
@@ -125,8 +136,43 @@ public class ModelReview : EditorWindow
 			}
 		}
 
+		ReadParts();
+		_hidden = found.RemoveAll(model => !_showParts && model != _state.model && IsPart(model));
 		found.Sort(StringComparer.OrdinalIgnoreCase);
 		_models = found.ToArray();
+	}
+
+	private bool IsPart(string model) => _parts.Contains(model) || model.Contains("/Parts/");
+
+	private void ReadParts()
+	{
+		if (Stamp(LibraryPath) == _libraryStamp)
+		{
+			return;
+		}
+
+		_libraryStamp = Stamp(LibraryPath);
+		_parts.Clear();
+		try
+		{
+			if (JsonNode.Parse(File.ReadAllText(LibraryPath))?["entries"] is not JsonArray entries)
+			{
+				return;
+			}
+
+			foreach (JsonNode entry in entries)
+			{
+				string why = (string)entry?["why"], model = (string)entry?["rel"];
+				if (why != null && model != null && why.StartsWith("used inside", StringComparison.Ordinal))
+				{
+					_parts.Add(model);
+				}
+			}
+		}
+		catch (Exception e) when (e is IOException || e is JsonException)
+		{
+			_libraryStamp = default;
+		}
 	}
 
 	/// A file's text, or null while it is missing or another program is part-way through writing it
@@ -381,7 +427,7 @@ public class ModelReview : EditorWindow
 		ModelReviewBuild.Result result;
 		try
 		{
-			result = ModelReviewBuild.Build(path, _state.inputs);
+			result = ModelReviewBuild.Build(path, _state);
 		}
 		catch (IOException)
 		{
@@ -397,6 +443,7 @@ public class ModelReview : EditorWindow
 
 		_inputs = result.Inputs;
 		_geometry = result.Geometry;
+		_followsCurve = result.FollowsCurve;
 		List<(string Name, Ada3DBake.Baked Baked)> built = result.Built;
 		if (built.Count == 0)
 		{
@@ -454,17 +501,11 @@ public class ModelReview : EditorWindow
 			flat.enabled = !_state.terrain;
 		}
 
-		float height = _state.lift + (_state.terrain ? ModelReviewTerrain.SitHeight(_state, _bounds) : 0);
+		float height = ModelReviewTerrain.SitHeight(_state, _bounds, _followsCurve);
 		_model.transform.localPosition = new Vector3(0, height, 0);
 		if (_modelHit.Count > 0)
 		{
-			List<Vector3[]> points = new List<Vector3[]>();
-			foreach ((Vector3[] Points, int[] Triangles) part in _modelHit)
-			{
-				points.Add(part.Points);
-			}
-
-			_grounded = ModelReviewChecks.Ground(_state, _bounds, points, out _groundedOk);
+			_grounded = ModelReviewChecks.Ground(_state, _bounds, _modelHit, _followsCurve, out _groundedOk);
 		}
 
 		SceneView.RepaintAll();
@@ -498,6 +539,7 @@ public class ModelReview : EditorWindow
 		_state.inputs.Clear();
 		_inputs = new List<ModelReviewBuild.Input>();
 		_geometry = new List<string>();
+		_followsCurve = false;
 		SaveState();
 		BuildModel();
 		Place();
@@ -610,6 +652,13 @@ public class ModelReview : EditorWindow
 		}
 
 		EditorGUILayout.EndScrollView();
+		bool parts = EditorGUILayout.ToggleLeft(_showParts ? "Showing parts of other models too" : $"Show parts of other models too ({_hidden} hidden)", _showParts);
+		if (parts != _showParts)
+		{
+			_showParts = parts;
+			ListModels();
+		}
+
 		if (!string.IsNullOrEmpty(_report))
 		{
 			EditorGUILayout.HelpBox(_report, MessageType.None);
@@ -646,6 +695,12 @@ public class ModelReview : EditorWindow
 			{
 				ModelReviewTerrain.Build(_state, _groundMesh);
 				_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
+				if (_followsCurve)
+				{
+					// (its curve lies on the ground, so it is built again on the ground as it now is)
+					BuildModel();
+				}
+
 				Place();
 			}
 		}
@@ -655,10 +710,29 @@ public class ModelReview : EditorWindow
 	private void PropertiesGui()
 	{
 		EditorGUILayout.LabelField("Properties", EditorStyles.boldLabel);
-		if (_inputs.Count == 0 && _geometry.Count == 0)
+		if (_inputs.Count == 0 && _geometry.Count == 0 && !TakesCurve())
 		{
 			EditorGUILayout.HelpBox("This model has no properties to change.", MessageType.None);
 			return;
+		}
+
+		if (TakesCurve())
+		{
+			EditorGUI.BeginChangeCheck();
+			_state.curve = EditorGUILayout.Toggle(new GUIContent("Follows a curve", "Give the model a curve laid on the ground to follow; off, it is built with none"), _state.curve);
+			using (new EditorGUI.DisabledScope(!_state.curve))
+			{
+				_state.curveLength = EditorGUILayout.Slider("Curve length (m)", _state.curveLength, 4, 120);
+				_state.curveBend = EditorGUILayout.Slider("Curve turns (degrees)", _state.curveBend, -180, 180);
+				_state.curveWiggle = EditorGUILayout.Slider("Curve wanders (m)", _state.curveWiggle, 0, 6);
+			}
+
+			if (EditorGUI.EndChangeCheck())
+			{
+				SaveState();
+				BuildModel();
+				Place();
+			}
 		}
 
 		string changed = null, to = null;
@@ -731,6 +805,9 @@ public class ModelReview : EditorWindow
 		BuildModel();
 		Place();
 	}
+
+	/// Whether the shown model has a curve input: given one (it follows it) or not (named among what it lacks)
+	private bool TakesCurve() => _followsCurve || _geometry.Contains("Curve");
 
 	private void ChecksGui()
 	{

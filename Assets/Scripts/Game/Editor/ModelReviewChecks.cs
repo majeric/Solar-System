@@ -26,13 +26,19 @@ public static class ModelReviewChecks
 		return $"Manifold: {(ok ? "ok" : "FAILS")}, {result}";
 	}
 
-	/// The model's points are in its own frame; it stands at the height the state gives it
-	public static string Ground(ModelReviewState state, Bounds bounds, IEnumerable<Vector3[]> models, out bool ok)
+	/// The model's points are in its own frame; it stands at the height the state gives it. A model that follows a
+	/// curve has no one base: it is asked instead whether it meets the ground in every metre square it stands over
+	public static string Ground(ModelReviewState state, Bounds bounds, List<(Vector3[] Points, int[] Triangles)> models, bool followsCurve, out bool ok)
 	{
-		float sit = state.lift + (state.terrain ? ModelReviewTerrain.SitHeight(state, bounds) : 0);
+		float sit = ModelReviewTerrain.SitHeight(state, bounds, followsCurve);
 		float GroundAt(Vector3 p) => state.terrain ? ModelReviewTerrain.Height(state, p.x, p.z) : 0;
+		if (followsCurve)
+		{
+			return Along(state, sit, models, GroundAt, out ok);
+		}
+
 		float floor = float.MaxValue;
-		foreach (Vector3[] points in models)
+		foreach ((Vector3[] points, int[] _) in models)
 		{
 			foreach (Vector3 p in points)
 			{
@@ -50,7 +56,7 @@ public static class ModelReviewChecks
 		// Its base is every vertex in the lowest few centimetres: where each stands against the ground under it
 		float gap = float.MinValue, rise = float.MinValue, needs = float.MinValue;
 		Vector3 gapAt = default, riseAt = default;
-		foreach (Vector3[] points in models)
+		foreach ((Vector3[] points, int[] _) in models)
 		{
 			foreach (Vector3 p in points)
 			{
@@ -90,6 +96,80 @@ public static class ModelReviewChecks
 		return text.ToString();
 	}
 
+	private static string Along(ModelReviewState state, float sit, List<(Vector3[] Points, int[] Triangles)> models, Func<Vector3, float> groundAt, out bool ok)
+	{
+		// The lowest the model comes to the ground in each metre square, read along every edge of it a step at a time:
+		// its vertices alone are metres apart along a wall, and would leave squares holding nothing but its top
+		const float Step = 0.25f;
+		Dictionary<(int, int), (float Gap, Vector3 At)> lowestIn = new Dictionary<(int, int), (float, Vector3)>();
+		foreach ((Vector3[] points, int[] triangles) in models)
+		{
+			for (int t = 0; t + 2 < triangles.Length; t += 3)
+			{
+				for (int k = 0; k < 3; k++)
+				{
+					Vector3 from = points[triangles[t + k]], to = points[triangles[t + (k + 1) % 3]];
+					int steps = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(from, to) / Step), 1, 400);
+					for (int i = 0; i < steps; i++)
+					{
+						Vector3 p = Vector3.Lerp(from, to, i / (float)steps);
+						(int, int) square = (Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z));
+						float gap = sit + p.y - groundAt(p);
+						if (!lowestIn.TryGetValue(square, out (float Gap, Vector3 At) lowest) || gap < lowest.Gap)
+						{
+							lowestIn[square] = (gap, p);
+						}
+					}
+				}
+			}
+		}
+
+		// A square is judged with its neighbours: a wall swept up a slope leans, and its top overhangs its foot by less
+		// than a square. So a gap under a metre or two wide is not seen here
+		Dictionary<(int, int), (float Gap, Vector3 At)> squares = new Dictionary<(int, int), (float, Vector3)>();
+		foreach (KeyValuePair<(int, int), (float Gap, Vector3 At)> square in lowestIn)
+		{
+			float gap = square.Value.Gap;
+			for (int dx = -1; dx <= 1; dx++)
+			{
+				for (int dz = -1; dz <= 1; dz++)
+				{
+					if (lowestIn.TryGetValue((square.Key.Item1 + dx, square.Key.Item2 + dz), out (float Gap, Vector3 At) beside))
+					{
+						gap = Mathf.Min(gap, beside.Gap);
+					}
+				}
+			}
+
+			squares[square.Key] = (gap, square.Value.At);
+		}
+
+		float worst = float.MinValue, deepest = float.MaxValue;
+		Vector3 worstAt = default;
+		foreach ((float Gap, Vector3 At) lowest in squares.Values)
+		{
+			deepest = Mathf.Min(deepest, lowest.Gap);
+			if (lowest.Gap > worst)
+			{
+				worst = lowest.Gap;
+				worstAt = lowest.At;
+			}
+		}
+
+		string on = state.terrain ? $"{state.shape} {state.steepness:0.#} degrees, bumps {state.bumps:0.##} m" : "flat ground";
+		string curve = $"a curve {state.curveLength:0.#} m long, turning {state.curveBend:0.#} degrees, wandering {state.curveWiggle:0.##} m";
+		if (squares.Count == 0)
+		{
+			ok = false;
+			return $"Ground ({on}; {curve}): no model to check";
+		}
+
+		ok = worst <= GapAllowed;
+		return $"Ground ({on}; {curve}): " + (ok
+			? $"ok, it meets the ground in every metre square it stands over ({squares.Count}), {-worst:0.##} m into it at the least and {-deepest:0.##} m at the most"
+			: $"FAILS, it stands {worst:0.##} m clear of the ground at ({worstAt.x:0.#}, {worstAt.z:0.#}); a span meant to cross open air fails here by design");
+	}
+
 	/// For an agent: a model built here and checked on a terrain; both lines, its properties, and the bake's own
 	/// measure of each object. Given a state as JSON (a file's path), that model on that terrain; given none, what
 	/// ModelReview/state.json names, which is what Majeric has on the bench. Changes nothing, the bench included
@@ -111,7 +191,7 @@ public static class ModelReviewChecks
 		List<Mesh> meshes = new List<Mesh>();
 		try
 		{
-			ModelReviewBuild.Result result = ModelReviewBuild.Build(path, state.inputs);
+			ModelReviewBuild.Result result = ModelReviewBuild.Build(path, state);
 			StringBuilder report = new StringBuilder(state.model);
 			foreach (ModelReviewBuild.Input input in result.Inputs)
 			{
@@ -140,17 +220,23 @@ public static class ModelReviewChecks
 				return report.Append("\nnothing built, nothing checked").ToString();
 			}
 
-			List<Vector3[]> points = new List<Vector3[]>();
+			List<(Vector3[] Points, int[] Triangles)> points = new List<(Vector3[], int[])>();
 			Bounds bounds = result.Built[0].Baked.Bounds;
 			foreach ((string name, Ada3DBake.Baked baked) in result.Built)
 			{
 				bounds.Encapsulate(baked.Bounds);
 				meshes.Add(baked.ToMesh(name));
-				points.Add(baked.Positions.ToArray());
+				List<int> triangles = new List<int>();
+				foreach (List<int> submesh in baked.Submeshes)
+				{
+					triangles.AddRange(submesh);
+				}
+
+				points.Add((baked.Positions.ToArray(), triangles.ToArray()));
 			}
 
 			report.Append('\n').Append(Manifold(meshes, out _));
-			report.Append('\n').Append(Ground(state, bounds, points, out _));
+			report.Append('\n').Append(Ground(state, bounds, points, result.FollowsCurve, out _));
 			return report.ToString();
 		}
 		catch (Exception e)

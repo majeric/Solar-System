@@ -7,6 +7,10 @@
                                                          # shape=Flat|Slope|Hillside|Hollow|Ridge steepness=12 turn=0
                                                          # bumps=0.3 bumpSize=8 size=60 seed=1
                                                          # sit=Origin|Mean|Lowest|Highest lift=0
+                                                         # and, for a model that follows a curve (a wall, a track):
+                                                         # curve=true|false curveLength=20 curveBend=0 (degrees it
+                                                         # turns end to end) curveWiggle=0 (m side to side). The
+                                                         # curve lies on the terrain; the model is built along it
     python tools/model-review.py input Name=value ...    # give the model's properties values ("Seed=3" "Width=7.5"
                                                          # "Colliders=true" "Colour=#aabbccff" "Offset=0,1,0");
                                                          # Name= alone gives one back its own, --reset all of them.
@@ -44,7 +48,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = os.path.join(ROOT, "ModelReview")
 STATE = os.path.join(FOLDER, "state.json")
 COMMENTS = os.path.join(FOLDER, "comments.json")
-DEFAULTS = dict(inputs=[], model="", terrain=False, shape="Slope", steepness=12.0, turn=0.0, bumps=0.3, bumpSize=8.0, size=60.0, seed=1, sit="Origin", lift=0.0)
+DEFAULTS = dict(curve=True, curveLength=20.0, curveBend=0.0, curveWiggle=0.0, inputs=[], model="", terrain=False, shape="Slope", steepness=12.0, turn=0.0, bumps=0.3, bumpSize=8.0, size=60.0, seed=1, sit="Origin", lift=0.0)
 
 
 def read(path, fallback):
@@ -60,6 +64,14 @@ def write(path, data):
     with open(scratch, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=4)
     os.replace(scratch, path)
+
+
+def typed(key, value):
+    """A setting's words as the kind its default is."""
+    kind = type(DEFAULTS[key])
+    if kind is bool:
+        return value.lower() in ("1", "true", "on", "yes")
+    return value.capitalize() if kind is str else kind(float(value))
 
 
 def comments(everything):
@@ -123,8 +135,7 @@ def check(args):
             if arg in ("on", "off"):
                 s["terrain"] = arg == "on"
             elif key in DEFAULTS and key not in ("model", "terrain", "inputs"):
-                kind = type(DEFAULTS[key])
-                s[key] = value.capitalize() if kind is str else kind(float(value))
+                s[key] = typed(key, value)
             else:
                 s["inputs"].append({"name": key, "value": value})
         os.makedirs(os.path.join(ROOT, "Temp"), exist_ok=True)
@@ -152,8 +163,7 @@ def terrain(args):
         key, _, value = arg.partition("=")
         if key not in DEFAULTS or key in ("model", "terrain", "inputs"):
             sys.exit(f"unknown setting '{key}'")
-        kind = type(DEFAULTS[key])
-        s[key] = value.capitalize() if kind is str else kind(float(value))
+        s[key] = typed(key, value)
     write(STATE, s)
     print(json.dumps(s, indent=4))
 

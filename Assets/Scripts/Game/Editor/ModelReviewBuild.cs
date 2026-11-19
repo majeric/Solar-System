@@ -29,11 +29,18 @@ public static class ModelReviewBuild
 		/// The curves, regions and paths the game hands the model as it builds a place, which nothing here can give it
 		public readonly List<string> Geometry = new List<string>();
 		public string Report = "", Problems = "";
+		/// Whether the model was given the state's curve to follow
+		public bool FollowsCurve;
 	}
 
-	/// Every object of the document that carries a graph, built with the values given where it has a property of that name
-	public static Result Build(string documentPath, List<ModelReviewInput> given)
+	/// The geometry input a curve can be given to
+	private const string CurveInput = "Curve";
+
+	/// Every object of the document that carries a graph, built with the state's values where it has a property of that
+	/// name, and following the state's curve where it takes one
+	public static Result Build(string documentPath, ModelReviewState state)
 	{
+		List<ModelReviewInput> given = state.inputs;
 		string json = File.ReadAllText(documentPath);
 		Result result = new Result();
 		StringBuilder report = new StringBuilder(), problems = new StringBuilder();
@@ -68,7 +75,12 @@ public static class ModelReviewBuild
 
 			foreach (string geometry in GeometryInputs(asset))
 			{
-				if (!result.Geometry.Contains(geometry))
+				if (geometry == CurveInput && state.curve)
+				{
+					asset = GiveCurve(asset, CurveInput, ModelReviewTerrain.Curve(state));
+					result.FollowsCurve = true;
+				}
+				else if (!result.Geometry.Contains(geometry))
 				{
 					result.Geometry.Add(geometry);
 				}
@@ -106,6 +118,69 @@ public static class ModelReviewBuild
 			default:
 				return value;
 		}
+	}
+
+	/// A copy of the graph asset with a curve through the points in place of what its geometry input of that name is
+	/// given: the Ada3D runner takes no geometry from outside, so a Curve From Points node is added to the copy and
+	/// every link from the Group Input's port is moved to it (as Ada3DDocumentGraph cuts a copy into parts). The points
+	/// are in Unity's frame, as the graph's own numbers are
+	private static string GiveCurve(string assetJson, string input, List<Vector3> points)
+	{
+		JsonNode asset = JsonNode.Parse(assetJson);
+		if (asset?["settings"]?["graph"] is not JsonObject graph || graph["nodes"] is not JsonArray nodes || graph["links"] is not JsonArray links)
+		{
+			return assetJson;
+		}
+
+		HashSet<string> groupInputs = new HashSet<string>();
+		int highest = 0;
+		foreach (JsonNode node in nodes)
+		{
+			string id = (string)node?["id"] ?? "";
+			if ((string)node?["kind"] == "Group/Group Input")
+			{
+				groupInputs.Add(id);
+			}
+
+			if (id.Length > 1 && int.TryParse(id.Substring(1), out int number))
+			{
+				highest = Mathf.Max(highest, number);
+			}
+		}
+
+		int next = Mathf.Max(highest + 1, graph["nextId"]?.GetValue<int>() ?? 0);
+		string curve = "n" + next;
+		JsonArray list = new JsonArray();
+		foreach (Vector3 point in points)
+		{
+			list.Add(new JsonObject { ["X"] = point.x, ["Y"] = point.y, ["Z"] = point.z });
+		}
+
+		bool any = false;
+		foreach (JsonNode link in links)
+		{
+			if ((string)link?["from"]?["port"] == input && groupInputs.Contains((string)link["from"]["node"] ?? ""))
+			{
+				link["from"] = new JsonObject { ["node"] = curve, ["port"] = "Curve" };
+				any = true;
+			}
+		}
+
+		if (!any)
+		{
+			return assetJson;
+		}
+
+		nodes.Add(new JsonObject
+		{
+			["id"] = curve,
+			["kind"] = "Curve/Curve From Points",
+			["x"] = -300,
+			["y"] = 0,
+			["values"] = new JsonObject { ["Cyclic"] = false, ["Points"] = list }
+		});
+		graph["nextId"] = next + 1;
+		return asset.ToJsonString();
 	}
 
 	/// The names of the graph's inputs that are geometry, bar the object's own mesh
