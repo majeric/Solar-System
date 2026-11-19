@@ -3805,6 +3805,10 @@
             {
               "date": "2026-11-18",
               "text": "2026-11-18, second round: the code's own placed graphs counted (14 world tiles, the bank face), with tile looks, portals and river plants: 265 graphs convert, run and are filed, 255 baked and the same, 514 variants (485 the same, 18 heroes not compared, 3 Gassho, 8 crossroads looks differ: Ada3D loses bits of a whole number past 2^24, with its session). Tiles, looks, portals, river plants and rail pieces wired; compiled, not seen in play. Stations not baked (built from sampled ground). Open: re-bake after Ada3D's fix; a look in play"
+            },
+            {
+              "date": "2026-11-18",
+              "text": "Seen in play 2026-11-18 (Planet Workshop, 159 s, cells 2015, 2036, 3026, 3170, 3437): tile looks (Y and T junctions, turning heads, dead end, walk landing, crossroads) and the rail piers and pier heads drawn from their bakes; the viaduct's piers look right. Not confirmed by that run: plain tiles, hill portals, turnouts, the block, river plants (the tool's list lost its count and its front; fixed in tools/workshop-photos.py). Awaiting Majeric's look"
             }
           ]
         }

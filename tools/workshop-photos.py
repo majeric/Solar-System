@@ -17,6 +17,8 @@ OUT = os.path.abspath(sys.argv[1])
 STEPS = sys.argv[2:]
 BEGUN = time.time()
 LIMIT = 285
+# How many models had been drawn from Ada3D bakes at the last picture, so each picture names only the new ones
+BAKED = [0]
 UNITY = [sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "claude"]
 OWNER = os.path.join(ROOT, "Temp", "play-owner.json")
 os.makedirs(OUT, exist_ok=True)
@@ -104,7 +106,10 @@ try:
         note(step + " builders", settle(30))
         note(step, ev(find + SHOT % path)[-140:])
         # (how many models so far were drawn from their Ada3D bakes, and a few of their names)
-        note(step + " baked", ev("return Ada3DBaked.Use + \" \" + Ada3DBaked.Swapped + \" drawn from bakes: \" + string.Join(\", \", System.Linq.Enumerable.Take(System.Linq.Enumerable.Distinct(Ada3DBaked.Names), 12));")[-400:])
+        told = ev("return Ada3DBaked.Swapped + \" drawn from bakes so far; new: \" + string.Join(\", \", System.Linq.Enumerable.Skip(Ada3DBaked.Names, %d));" % BAKED[0])
+        BAKED[0] = int(told.split(" ")[0]) if told.split(" ")[0].isdigit() else BAKED[0]
+        # (the count is at the front, so a long list loses its middle, not its ends)
+        note(step + " baked", told if len(told) < 1600 else told[:800] + " ... " + told[-800:])
 finally:
     ev("UnityEditor.EditorApplication.isPlaying = false; return \"stop\";")
     for _ in range(10):
