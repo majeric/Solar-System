@@ -72,7 +72,10 @@ namespace Layout
 			{
 				yield return FrameBudget.Wait;
 			}
-			MakeTemplate("Rail Block", job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
+			GeometryOutput output = job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+			// (drawn from its Ada3D bake where there is one: Ada3DBaked)
+			Ada3DBaked.Swap(output, "World/Rail/Rail Block");
+			MakeTemplate("Rail Block", output, holder.layer);
 		}
 
 		/// A copy of a block's template with its vertex colours set to a colour (keeping their alpha), made once per colour: the

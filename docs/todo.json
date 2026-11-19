@@ -1439,7 +1439,7 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-10-26",
-          "updated": "2026-11-11",
+          "updated": "2026-11-18",
           "body": "Majeric, 2026-10-26: 'My target is 60fps', and to keep monitoring and expanding the profiling. The frame profile (FrameProfile, 2026-10-26, editor play at elevator-base and layout-cell-8727): 47-53 fps in the editor with the Scene view open; the game's own main thread 10.4-11.8 ms, render thread 1.4, GPU about 4; 8-10 ms of each frame the editor's (Scene view, gizmos, windows). Triangles in the Game view's stats 5.9 million idle (both cameras and the shadow passes; likely mostly the planet's near mesh, 2.9M for the whole sphere: to measure). Wins named: the cabin's surroundings (done, perf-shipcabin-update), the HUD repainting every frame (about 2 ms), physics stepping 2.3 times a frame at 0.01 s (1.4 ms; a physics change, Majeric's call), draw-call submission (about 3 ms for 1,000-1,300 a view). First: measure in a build, and a profile with the Scene view closed.",
           "notes": [
             {
@@ -1457,6 +1457,10 @@
             {
               "date": "2026-11-11",
               "text": "2026-11-11, the capital (Majeric: 'The city around the space elevator base is a pretty good test location'), development build with the flight profiled, camera over park cell 10047 facing 212: street level 9.1 ms, 150 m up 8.4 ms, flying 11.6 ms. Of 30 flying frames over 20 ms: physics steps of 10 to 18 ms led 8, garbage collection 6, a builder step past its budget 4, a wait on a job 2, the rest one-offs or spread. The towers draw in a built game. Next: what makes the physics step jump. Detail in docs/performance-plan.md"
+            },
+            {
+              "date": "2026-11-18",
+              "text": "Majeric, 2026-11-15, the capital's pad in the editor (snapshots MAA4 and 4ARH, local position about -4626, 3, -4109, 75 to 80 s after start): 'poor framrate' at 17 fps while edges and rivers were building (edges 1 + 6, rivers 1 + 1), and 'it's in the red here' at 27 fps (37 ms) with nothing loading, facing 090 across the pad to the city. A named slow spot to measure."
             }
           ]
         },
@@ -3643,7 +3647,41 @@
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-11",
-          "body": "Majeric, 2026-11-11: 'Stations need a design because the ramps att the end often just hang off cliff etc...All external edges should be stepped. They can be raised if needed but favour stations that stay on the ground.' And: 'redesign the stations so that they have integrated landing pads. I think that would be a good double use of them.' An agent is drawing three concepts (Snapshots/intersections/stations) for Majeric to choose from; nothing is built until he does."
+          "body": "Majeric, 2026-11-11: 'Stations need a design because the ramps att the end often just hang off cliff etc...All external edges should be stepped. They can be raised if needed but favour stations that stay on the ground.' And: 'redesign the stations so that they have integrated landing pads. I think that would be a good double use of them.' An agent is drawing three concepts (Snapshots/intersections/stations) for Majeric to choose from; nothing is built until he does.",
+          "children": [
+            {
+              "id": "station-redesign-remove-the-square",
+              "title": "Remove the square that joins a station to its pad",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshot YMR3): 'This square connect to the train station and pad doesn't really work. We should jsut remove it from the design entirely.' The picture shows the forecourt as a loose cream slab askew on the slope. Removing it also answers bug-station-forecourt-loose and the forecourt half of bug-station-ground-not-held. Code: StationMeasures, RailGraphs.Stations, WorldStreets, MeetingGrounds."
+            },
+            {
+              "id": "station-redesign-no-turnouts-inside",
+              "title": "No turnouts inside a station",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshots R9HK and 7Q7H, Humble Abode local position about -5873, 1920, 80): 'Rail splits while in station. We can't do that.' A turnout lies beside the platform, and a kerb cuts across its sleepers. The station should hold its track for its whole length, and lines part beyond it. Changes the baked railway on purpose: own commit and fresh baselines."
+            },
+            {
+              "id": "station-redesign-station-stair-handrails",
+              "title": "Station stair handrails join across landings",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshot QKHR): 'railings need to connect.' Each flight's handrail ends in the air at the landing and the next starts beside it."
+            },
+            {
+              "id": "station-redesign-an-opening-in",
+              "title": "An opening in the pad's rim where the stairs arrive",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-11-18",
+              "body": "Majeric, 2026-11-15 (snapshot M4L4): 'There' needs to be a gap where the landing pad meets the railing.' The stairs run up into the pad's solid blue rim."
+            }
+          ]
         },
         {
           "id": "elevator-station-removed",
@@ -3697,7 +3735,7 @@
         {
           "id": "ada3d-all-models",
           "title": "Convert every model the game places to Ada3D, to completion",
-          "status": "look",
+          "status": "todo",
           "priority": "high",
           "requestedBy": "Majeric",
           "date": "2026-11-17",
@@ -3723,6 +3761,10 @@
             {
               "date": "2026-11-18",
               "text": "Seen in play on 2026-11-18 (Planet Workshop, one session of 150 s, cells 3343, 3546, 3917, 4050): the farms' variants, the oak and the wild's tufts and flowers were drawn from their Ada3D bakes (Ada3DBaked.Names) and look right. No count of swaps was kept, and the railway, tiles and borders are still not wired. tools/workshop-photos.py now reports what was drawn from bakes after each picture. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-18",
+              "text": "2026-11-18: the railway's fixed pieces wired to their bakes (piers, pier head, block, four turnouts); compiles, not seen in play. Found reading the code: the game's 11 'Tile ... World' graphs and Rail Bank Face were never in the count of placed graphs; Bank Face lacks World/Bank Face in Ada3D; tile looks, portals and river plants have variants no list counts. Detail in the plan, What is left, item 1. Awaiting Majeric's decision"
             }
           ]
         }
@@ -6790,12 +6832,12 @@
         {
           "id": "bug-far-towers-change-shape",
           "title": "Tall towers stand before their cell spawns, then vanish and come back a different shape; their distant model has something sticking up past the top",
-          "status": "fixed",
+          "status": "bug",
           "priority": "high",
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-12",
-          "updated": "2026-11-12",
+          "updated": "2026-11-18",
           "completed": "2026-11-12",
           "body": "Majeric, 2026-11-12, playing the Planet Workshop at night by a viaduct: \"Some tall towers already exist before a cell spawns in... and then they disappear and respawn in with a different shape.\" \"Also the distant LOD for these buildings are horrible: SOmething sticks up past the top and it makes no senses.\" His picture shows a round white tower, and beside it a tower with a tall wood-coloured slab standing well past its roof with white strips torn across it.",
           "notes": [
@@ -6814,6 +6856,10 @@
             {
               "date": "2026-11-12",
               "text": "2026-11-12, the other buildings' far level, Majeric's \"Fix the snapping\" (agent): the tower and terrace kit parts' middle and far levels now snap to a grid fitted to each part's own bounds (on each axis the step nearest 0.5 m or 2 m that divides the part's size, counted from its lowest corner), so every outer face stays exactly where it is. Chosen over snapping only across the plan because depth was wrong too (a 6.2 m deep storey became 8 m), and this keeps both. Thin parts keep their thickness rather than being dropped (a fin's 0.6 m has one step, so both faces stay). Measured from the levels graphs before and after: far level of a storey 0 to 2.6 m was 0 to 2 m, now 0 to 2.6 m; fin storey and glazed storey 0 to 4 m, now 0 to 3.4 m, depth ±4 m now ±3.09 m; fin thickness 0, now 0.6 m; vault roof 2 m, now 2.9 m. Far-level triangles over the 19 kinds: 1,318 before, 1,162 after (12% fewer; tray +12%, tower roof +28 triangles, fin +8). 197 levels graphs regenerated (Kit Parts/Village Kit/Levels, all earths, and Props/Levels Lamp Post and Shop Sign). Sky towers keep their near model. No baked file changed; awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-18",
+              "text": "Majeric, 2026-11-18 (snapshot QW37, Humble Abode local position about -2068, -1239, -5926, 225 s into the scene): 'These 3 towers showed up initially and then poppped back in when the cell reloaded. I thought we got rid of these pre-loaded towers.' Three sky towers 30 m away. Reopened. Unconfirmed guess (agent): the stand-ins (CitySkyline) draw at close range until the cell builds."
             }
           ]
         },

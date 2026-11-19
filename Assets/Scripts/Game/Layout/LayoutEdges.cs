@@ -2761,7 +2761,10 @@ namespace Layout
 				{
 					yield return FrameBudget.Wait;
 				}
-				MakeTemplate(name, job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
+				GeometryOutput output = job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+				// (drawn from its Ada3D bake where there is one: Ada3DBaked)
+				Ada3DBaked.Swap(output, $"World/Rail/{name}");
+				MakeTemplate(name, output, holder.layer);
 			}
 		}
 
@@ -2827,7 +2830,10 @@ namespace Layout
 			{
 				template = new GameObject(turnoutName) { layer = holder.layer };
 				template.transform.SetParent(templateHolder, false);
-				GeometryOutput.From(job.Result).Build(template.transform, portalMaterials, colliders: false, layer: holder.layer);
+				GeometryOutput output = GeometryOutput.From(job.Result);
+				// (drawn from its Ada3D bake where there is one: Ada3DBaked)
+				Ada3DBaked.Swap(output, $"World/Rail/{turnoutName}");
+				output.Build(template.transform, portalMaterials, colliders: false, layer: holder.layer);
 			}
 			templates[turnoutName] = template;
 		}

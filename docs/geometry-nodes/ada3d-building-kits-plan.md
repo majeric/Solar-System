@@ -110,8 +110,21 @@ that list names. `Ada3DVariants` counts both worlds into the one list. The Sea L
 **What is left of the task, none of it the conversion itself:**
 
 1. **The game drawing the bakes.** Wired where `LayoutEdges` makes a feature's, a hero's and a kit part's kind, and
-   compiling; never seen running, since this work may not play the game. Other places that build a graph (the
-   railway, the tiles, the borders, the wild scatter) are not wired.
+   seen in play on 2026-11-18 (Planet Workshop, 150 s: farms' variants, the oak, the wild's tufts and flowers).
+   Wired the same day and compiling, not yet seen in play: the railway's fixed pieces (Rail Pier, Rail Tall Pier,
+   Rail Pier Head, Rail Block, the four turnouts). What the other places that build a graph need (read from the
+   code, 2026-11-18):
+   - **The tiles draw graphs the count missed.** The game loads `Tile ... World` (11 graphs, `TileKit.WorldSuffix`),
+     which the library does not mark in use and no plan lists, so they are not filed or baked; the bakes under
+     `Join Tiles and Paths` are of the plain tiles. They convert clean. The tiles also keep their copies unrealised,
+     with levels, where a bake is one whole mesh: `Ada3DBaked.Replace` would draw them twice as it stands.
+   - **`Rail/Rail Bank Face` does not convert:** Ada3D lacks `World/Bank Face`. The game places it at every river
+     crossing with its own span and skew, so it is not in any count either.
+   - **Finite but unlisted variants:** a tile's look (socket, arms, surface, edge; a ford's depth), a hill portal
+     (apart, twin, stone), the river's rocks and plants by seed (`LayoutRivers`). `Ada3DVariants` counts only
+     features; these would be counted and baked the same way.
+   - **Shaped per stretch, so no bake:** track, viaduct deck, bridges, walls, hedges, fences, the bank face (item 2).
+   - **Moving pieces:** the train (item 3).
 2. **The 15 graphs handed a curve** have no variants to bake (above).
 3. **Models with moving pieces** (below).
 4. **Ada3D's `verify`** fails one check, by its session's report: the parts allowance for Heliopause's generator
