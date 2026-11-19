@@ -40,6 +40,9 @@ public class ModelReview : EditorWindow
 	private string _report = "", _problem;
 	/// The two checks' lines and whether each passed (ModelReviewChecks)
 	private string _manifold = "", _grounded = "";
+	/// The shown model's properties, and the geometry the game hands it that can't be given here (ModelReviewBuild)
+	private List<ModelReviewBuild.Input> _inputs = new List<ModelReviewBuild.Input>();
+	private List<string> _geometry = new List<string>();
 	private bool _manifoldOk, _groundedOk;
 
 	private string[] _models = new string[0];
@@ -375,29 +378,10 @@ public class ModelReview : EditorWindow
 			return;
 		}
 
-		List<(string Name, Ada3DBake.Baked Baked)> built = new List<(string, Ada3DBake.Baked)>();
-		StringBuilder report = new StringBuilder();
-		StringBuilder problems = new StringBuilder();
+		ModelReviewBuild.Result result;
 		try
 		{
-			string json = File.ReadAllText(path);
-			foreach (string name in Ada3DBake.ObjectsWithGraphs(json))
-			{
-				string asset = Ada3DDocumentGraph.ToGraphAsset(json, name, out string why);
-				Ada3DBake.Baked baked = asset == null ? null : Ada3DBake.Run(asset);
-				if (baked == null || baked.Triangles == 0)
-				{
-					problems.AppendLine($"{name}: {why ?? baked?.Problem ?? "the graph made no mesh"}");
-					continue;
-				}
-
-				built.Add((name, baked));
-				report.AppendLine($"{name}: {Ada3DBake.Describe(baked)}");
-				if (baked.Problem != null)
-				{
-					problems.AppendLine($"{name}: the graph reported: {baked.Problem}");
-				}
-			}
+			result = ModelReviewBuild.Build(path, _state.inputs);
 		}
 		catch (IOException)
 		{
@@ -411,9 +395,12 @@ public class ModelReview : EditorWindow
 			return;
 		}
 
+		_inputs = result.Inputs;
+		_geometry = result.Geometry;
+		List<(string Name, Ada3DBake.Baked Baked)> built = result.Built;
 		if (built.Count == 0)
 		{
-			_problem = (problems.Length > 0 ? problems.ToString().TrimEnd() : "no object in the document carries exactly one Geometry Nodes modifier") + "\nShowing the last model that built.";
+			_problem = (result.Problems.Length > 0 ? result.Problems : "no object in the document carries exactly one Geometry Nodes modifier") + "\nShowing the last model that built.";
 			return;
 		}
 
@@ -447,8 +434,8 @@ public class ModelReview : EditorWindow
 			}
 		}
 
-		_report = report.ToString().TrimEnd();
-		_problem = problems.Length > 0 ? problems.ToString().TrimEnd() : null;
+		_report = result.Report;
+		_problem = result.Problems.Length > 0 ? result.Problems : null;
 		_manifold = ModelReviewChecks.Manifold(_meshes, out _manifoldOk);
 	}
 
@@ -508,6 +495,9 @@ public class ModelReview : EditorWindow
 	{
 		_asItWas = null;
 		_state.model = model;
+		_state.inputs.Clear();
+		_inputs = new List<ModelReviewBuild.Input>();
+		_geometry = new List<string>();
 		SaveState();
 		BuildModel();
 		Place();
@@ -537,6 +527,8 @@ public class ModelReview : EditorWindow
 
 		_scroll = EditorGUILayout.BeginScrollView(_scroll);
 		ModelGui();
+		EditorGUILayout.Space();
+		PropertiesGui();
 		EditorGUILayout.Space();
 		TerrainGui();
 		EditorGUILayout.Space();
@@ -657,6 +649,87 @@ public class ModelReview : EditorWindow
 				Place();
 			}
 		}
+	}
+
+	/// The model's own properties, each with the control its kind and range call for; a change builds the model again
+	private void PropertiesGui()
+	{
+		EditorGUILayout.LabelField("Properties", EditorStyles.boldLabel);
+		if (_inputs.Count == 0 && _geometry.Count == 0)
+		{
+			EditorGUILayout.HelpBox("This model has no properties to change.", MessageType.None);
+			return;
+		}
+
+		string changed = null, to = null;
+		foreach (ModelReviewBuild.Input input in _inputs)
+		{
+			ModelReviewInput set = _state.inputs.Find(g => g.name == input.Name);
+			object value = (set == null ? null : ModelReviewBuild.Parse(input.Type, set.value)) ?? input.Default;
+			GUIContent label = new GUIContent(input.Name, input.Description);
+			bool ranged = input.Min.HasValue && input.Max.HasValue && input.Max > input.Min;
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				EditorGUI.BeginChangeCheck();
+				object now = value;
+				switch (value)
+				{
+					case float f:
+						now = ranged ? EditorGUILayout.Slider(label, f, input.Min.Value, input.Max.Value) : EditorGUILayout.DelayedFloatField(label, f);
+						break;
+					case int i:
+						now = ranged ? EditorGUILayout.IntSlider(label, i, Mathf.RoundToInt(input.Min.Value), Mathf.RoundToInt(input.Max.Value)) : EditorGUILayout.DelayedIntField(label, i);
+						break;
+					case bool b:
+						now = EditorGUILayout.Toggle(label, b);
+						break;
+					case Color c:
+						now = EditorGUILayout.ColorField(label, c);
+						break;
+					case Vector3 v:
+						now = EditorGUILayout.Vector3Field(label, v);
+						break;
+					default:
+						EditorGUILayout.LabelField(label, new GUIContent($"({input.Type}: not changed here)"));
+						break;
+				}
+
+				if (EditorGUI.EndChangeCheck())
+				{
+					changed = input.Name;
+					to = ModelReviewBuild.Text(now);
+				}
+
+				using (new EditorGUI.DisabledScope(set == null))
+				{
+					if (GUILayout.Button(new GUIContent("Reset", "Back to the value the model's author left"), GUILayout.Width(50)))
+					{
+						changed = input.Name;
+						to = null;
+					}
+				}
+			}
+		}
+
+		if (_geometry.Count > 0)
+		{
+			EditorGUILayout.HelpBox($"The game hands this model {string.Join(", ", _geometry)} as it builds a place. Nothing here can give it one yet, so it is built without.", MessageType.Info);
+		}
+
+		if (changed == null)
+		{
+			return;
+		}
+
+		_state.inputs.RemoveAll(g => g.name == changed);
+		if (to != null)
+		{
+			_state.inputs.Add(new ModelReviewInput { name = changed, value = to });
+		}
+
+		SaveState();
+		BuildModel();
+		Place();
 	}
 
 	private void ChecksGui()

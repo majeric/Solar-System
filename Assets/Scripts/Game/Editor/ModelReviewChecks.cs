@@ -90,11 +90,13 @@ public static class ModelReviewChecks
 		return text.ToString();
 	}
 
-	/// For an agent: the model and the terrain ModelReview/state.json names, built here and checked; both lines, and
-	/// the bake's own measure of each object. Changes nothing
-	public static string Run()
+	/// For an agent: a model built here and checked on a terrain; both lines, its properties, and the bake's own
+	/// measure of each object. Given a state as JSON (a file's path), that model on that terrain; given none, what
+	/// ModelReview/state.json names, which is what Majeric has on the bench. Changes nothing, the bench included
+	public static string Run(string stateFile = null)
 	{
-		ModelReviewState state = File.Exists(StatePath) ? JsonUtility.FromJson<ModelReviewState>(File.ReadAllText(StatePath)) : null;
+		string from = string.IsNullOrEmpty(stateFile) ? StatePath : stateFile;
+		ModelReviewState state = File.Exists(from) ? JsonUtility.FromJson<ModelReviewState>(File.ReadAllText(from)) : null;
 		if (state == null || string.IsNullOrEmpty(state.model))
 		{
 			return "no model chosen: python tools/model-review.py show \"<model>\"";
@@ -106,45 +108,45 @@ public static class ModelReviewChecks
 			return $"no document at {path}";
 		}
 
-		string json = File.ReadAllText(path);
-		StringBuilder report = new StringBuilder(state.model);
 		List<Mesh> meshes = new List<Mesh>();
-		List<Vector3[]> points = new List<Vector3[]>();
-		Bounds bounds = default;
 		try
 		{
-			foreach (string name in Ada3DBake.ObjectsWithGraphs(json))
+			ModelReviewBuild.Result result = ModelReviewBuild.Build(path, state.inputs);
+			StringBuilder report = new StringBuilder(state.model);
+			foreach (ModelReviewBuild.Input input in result.Inputs)
 			{
-				string asset = Ada3DDocumentGraph.ToGraphAsset(json, name, out string why);
-				Ada3DBake.Baked baked = asset == null ? null : Ada3DBake.Run(asset);
-				if (baked == null || baked.Triangles == 0)
-				{
-					report.Append($"\n{name}: NOT BUILT, {why ?? baked?.Problem ?? "the graph made no mesh"}");
-					continue;
-				}
-
-				report.Append($"\n{name}: {Ada3DBake.Describe(baked)}");
-				if (baked.Problem != null)
-				{
-					report.Append($"\n{name}: the graph reported: {baked.Problem}");
-				}
-
-				if (meshes.Count == 0)
-				{
-					bounds = baked.Bounds;
-				}
-				else
-				{
-					bounds.Encapsulate(baked.Bounds);
-				}
-
-				meshes.Add(baked.ToMesh(name));
-				points.Add(baked.Positions.ToArray());
+				ModelReviewInput set = state.inputs.Find(g => g.name == input.Name);
+				string range = input.Min.HasValue && input.Max.HasValue ? $" [{input.Min:0.###}..{input.Max:0.###}]" : "";
+				report.Append($"\nproperty {input.Name} ({input.Type}{range}): {(set != null ? set.value + ", its own " : "")}{ModelReviewBuild.Text(input.Default)}");
 			}
 
-			if (meshes.Count == 0)
+			if (result.Geometry.Count > 0)
+			{
+				report.Append($"\ntakes from the game, and is built here without: {string.Join(", ", result.Geometry)}");
+			}
+
+			if (result.Report.Length > 0)
+			{
+				report.Append('\n').Append(result.Report);
+			}
+
+			if (result.Problems.Length > 0)
+			{
+				report.Append("\nPROBLEMS:\n").Append(result.Problems);
+			}
+
+			if (result.Built.Count == 0)
 			{
 				return report.Append("\nnothing built, nothing checked").ToString();
+			}
+
+			List<Vector3[]> points = new List<Vector3[]>();
+			Bounds bounds = result.Built[0].Baked.Bounds;
+			foreach ((string name, Ada3DBake.Baked baked) in result.Built)
+			{
+				bounds.Encapsulate(baked.Bounds);
+				meshes.Add(baked.ToMesh(name));
+				points.Add(baked.Positions.ToArray());
 			}
 
 			report.Append('\n').Append(Manifold(meshes, out _));
@@ -153,7 +155,7 @@ public static class ModelReviewChecks
 		}
 		catch (Exception e)
 		{
-			return report.Append($"\nFAILED: {e.GetType().Name}: {e.Message}").ToString();
+			return $"{state.model}\nFAILED: {e.GetType().Name}: {e.Message}";
 		}
 		finally
 		{

@@ -274,6 +274,9 @@ public static class Ada3DBake
 					case Color c:
 						runner.Set(name, new System.Numerics.Vector4(c.r, c.g, c.b, c.a));
 						break;
+					case Vector3 v:
+						runner.Set(name, new System.Numerics.Vector3(v.x, v.y, v.z));
+						break;
 				}
 			}
 

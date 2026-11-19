@@ -7,11 +7,22 @@
                                                          # shape=Flat|Slope|Hillside|Hollow|Ridge steepness=12 turn=0
                                                          # bumps=0.3 bumpSize=8 size=60 seed=1
                                                          # sit=Origin|Mean|Lowest|Highest lift=0
+    python tools/model-review.py input Name=value ...    # give the model's properties values ("Seed=3" "Width=7.5"
+                                                         # "Colliders=true" "Colour=#aabbccff" "Offset=0,1,0");
+                                                         # Name= alone gives one back its own, --reset all of them.
+                                                         # check lists a model's properties, kinds and ranges
     python tools/model-review.py state                   # what the window shows now
-    python tools/model-review.py check                   # build the shown model in the editor and check it: is it
-                                                         # manifold, and is its base in the ground all round on the
-                                                         # terrain as set (flat with the terrain off). About 2 s;
-                                                         # needs the editor, not the window, and changes nothing
+    python tools/model-review.py check ["<model>"] [on|off] [key=value ...] [Name=value ...]
+                                                         # build a model in the editor and check it: is it manifold,
+                                                         # and is its base in the ground all round. With a model
+                                                         # named it is built apart, on flat ground unless terrain
+                                                         # settings are given (as for terrain) and with any property
+                                                         # values given (as for input): the bench is NOT touched.
+                                                         # With none, what the bench shows. About 2 s; needs the
+                                                         # editor, not the window
+
+Majeric uses the window too, and show, terrain and input change what he is looking at: use them only when he has asked
+to be shown something. For your own modelling and checking, name the model to check.
 
 Modelling with it: show the model, save a change to its document, run check, and look at the window (or ask Majeric
 to). Check a building on flat ground and on a slope (terrain on shape=Slope steepness=12) before calling it done.
@@ -33,7 +44,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = os.path.join(ROOT, "ModelReview")
 STATE = os.path.join(FOLDER, "state.json")
 COMMENTS = os.path.join(FOLDER, "comments.json")
-DEFAULTS = dict(model="", terrain=False, shape="Slope", steepness=12.0, turn=0.0, bumps=0.3, bumpSize=8.0, size=60.0, seed=1, sit="Origin", lift=0.0)
+DEFAULTS = dict(inputs=[], model="", terrain=False, shape="Slope", steepness=12.0, turn=0.0, bumps=0.3, bumpSize=8.0, size=60.0, seed=1, sit="Origin", lift=0.0)
 
 
 def read(path, fallback):
@@ -67,6 +78,8 @@ def comments(everything):
             t = n.get("state", {})
             ground = f"{t.get('shape')} {t.get('steepness'):g} degrees towards {t.get('turn'):g}, bumps {t.get('bumps'):g} m every {t.get('bumpSize'):g} m, seed {t.get('seed')}, sits on {t.get('sit')}" if t.get("terrain") else "flat ground"
             print(f"    made on: {ground}, raised {t.get('lift', 0):g} m")
+            if t.get("inputs"):
+                print("    with: " + ", ".join(f"{g['name']}={g['value']}" for g in t["inputs"]))
         if n.get("snapshot"):
             print(f"    the model as it was: {os.path.join(ROOT, n['snapshot'])}")
         if n.get("reply"):
@@ -89,7 +102,7 @@ def state():
     return {**DEFAULTS, **read(STATE, {})}
 
 
-def show(model):
+def named(model):
     model = model.replace("\\", "/")
     if model.startswith("Assets/Ada3D/Models/"):
         model = model[len("Assets/Ada3D/Models/"):]
@@ -97,8 +110,35 @@ def show(model):
         model = model[:-len(".ada3d")]
     if not os.path.exists(os.path.join(ROOT, "Assets", "Ada3D", "Models", model + ".ada3d")):
         sys.exit(f"no document Assets/Ada3D/Models/{model}.ada3d")
+    return model
+
+
+def check(args):
+    """The bench's own state, or one made here for the model named and kept apart from it (Temp/model-review-check.json)."""
+    code = "return ModelReviewChecks.Run();"
+    if args:
+        s = dict(DEFAULTS, model=named(args[0]), inputs=[])
+        for arg in args[1:]:
+            key, _, value = arg.partition("=")
+            if arg in ("on", "off"):
+                s["terrain"] = arg == "on"
+            elif key in DEFAULTS and key not in ("model", "terrain", "inputs"):
+                kind = type(DEFAULTS[key])
+                s[key] = value.capitalize() if kind is str else kind(float(value))
+            else:
+                s["inputs"].append({"name": key, "value": value})
+        os.makedirs(os.path.join(ROOT, "Temp"), exist_ok=True)
+        with open(os.path.join(ROOT, "Temp", "model-review-check.json"), "w", encoding="utf-8") as f:
+            json.dump(s, f)
+        code = 'return ModelReviewChecks.Run("Temp/model-review-check.json");'
+    sys.exit(subprocess.run([sys.executable, "tools/unity.py", "eval", code], cwd=ROOT).returncode)
+
+
+def show(model):
+    model = named(model)
     s = state()
     s["model"] = model
+    s["inputs"] = []
     write(STATE, s)
     print(f"showing {model}")
 
@@ -110,12 +150,29 @@ def terrain(args):
             s["terrain"] = arg == "on"
             continue
         key, _, value = arg.partition("=")
-        if key not in DEFAULTS or key in ("model", "terrain"):
+        if key not in DEFAULTS or key in ("model", "terrain", "inputs"):
             sys.exit(f"unknown setting '{key}'")
         kind = type(DEFAULTS[key])
         s[key] = value.capitalize() if kind is str else kind(float(value))
     write(STATE, s)
     print(json.dumps(s, indent=4))
+
+
+def set_inputs(args):
+    s = state()
+    given = [] if "--reset" in args else list(s.get("inputs") or [])
+    for arg in args:
+        if arg == "--reset":
+            continue
+        name, equals, value = arg.partition("=")
+        if not equals:
+            sys.exit(f"'{arg}' is not Name=value")
+        given = [g for g in given if g["name"] != name]
+        if value:
+            given.append({"name": name, "value": value})
+    s["inputs"] = given
+    write(STATE, s)
+    print(", ".join(f"{g['name']}={g['value']}" for g in given) or "every property has its own value")
 
 
 def main():
@@ -129,8 +186,10 @@ def main():
         show(args[1])
     elif command == "terrain":
         terrain(args[1:])
+    elif command == "input" and len(args) > 1:
+        set_inputs(args[1:])
     elif command == "check":
-        sys.exit(subprocess.run([sys.executable, "tools/unity.py", "eval", "return ModelReviewChecks.Run();"], cwd=ROOT).returncode)
+        check(args[1:])
     elif command == "state":
         print(json.dumps(state(), indent=4))
     else:

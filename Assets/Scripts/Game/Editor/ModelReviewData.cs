@@ -26,6 +26,15 @@ public class ModelReviewState
 	public string sit = "Origin";
 	/// Raised by hand above where it sits (m)
 	public float lift;
+	/// The model's properties given a value other than its author's (ModelReviewBuild); the rest keep their own
+	public List<ModelReviewInput> inputs = new List<ModelReviewInput>();
+}
+
+/// A value given to one of a model's properties, as words: "3.5", "4", "true", "#rrggbbaa", "x,y,z"
+[Serializable]
+public class ModelReviewInput
+{
+	public string name = "", value = "";
 }
 
 /// One of Majeric's comments on a model (ModelReview/comments.json)

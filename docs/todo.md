@@ -2154,7 +2154,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     window itself not opened; awaiting Majeric's look 2026-11-18: each new comment keeps the terrain's settings and a
     copy of the model's file. 'Look' puts the terrain back as it was with the view; 'As it was' also shows the model
     as it was, with a yellow notice and a 'Back to the model as it is now' button. Compiled, not opened; awaiting
-    Majeric's look
+    Majeric's look 2026-11-18: a Properties section lists the model's own inputs (numbers, whole numbers, switches,
+    colours, vectors) with sliders in their ranges and a Reset each; a change builds the model again, and a comment
+    keeps the values. Models that take a curve, region or paths from the game say so and are built without: the Ada3D
+    engine can't be handed geometry from outside yet. Run from outside on Field Wall; the section itself not seen;
+    awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
