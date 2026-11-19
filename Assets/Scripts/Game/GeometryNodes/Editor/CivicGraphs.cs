@@ -188,6 +188,16 @@ namespace Heliopause.GeometryNodes.Editor
 
 			body.Add(Join(b, planters.ToArray()), "Terrace planting");
 
+			// The forecourt, at the floor line's ground and marked so the placing fits it to the ground there (Majeric's decision of
+			// 2026-11-19, "Models know their ground and their plot"): a bush each side of the steps stands as a whole piece (Rooted), and
+			// the paving in front of the steps' foot lies on the ground a quad at a time (Draped), cut about a metre square to follow it.
+			// Each is built from nodes of its own, so its mark reaches nothing of the body's
+			GraphBuilder.NodeRef bushZ = M(b, "Add", M(b, "Multiply", sag, 0.5f - 0.077f), 9f);
+			body.Add(Join(b, BushAt(b, Vec(b, -3.6f, 0f, bushZ), 1.6f, Garden), BushAt(b, Vec(b, 3.6f, 0f, bushZ), 1.6f, Garden)), "Rooted: Forecourt planting");
+			GraphBuilder.NodeRef slab = b.Node("Mesh/Subdivide Mesh").Set("Level", 3).From(b.Node("Mesh/Cube").Set("Size", new Vector3(6, 0.06f, 5)), "Mesh", "Mesh");
+			GraphBuilder.NodeRef pavingAt = Vec(b, 0f, 0.03f, M(b, "Add", M(b, "Multiply", sag, 0.5f), 9.8f + 2.5f));
+			body.Add(Paint(b, T(b, slab, pavingAt), Stone), "Draped: Forecourt paving");
+
 			// The roof planted round its rim: points on the roof's outline drawn 8-10% in (about 1.2 m)
 			GraphBuilder.NodeRef rim = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 4.5f).From(roof, "Geometry", "Curve");
 			GraphBuilder.NodeRef rimIn = T(b, rim, new Vector3(0, roofHigh, 0), null, new Vector3(0.92f, 1, 0.9f));
