@@ -7007,6 +7007,15 @@
           "requestedBy": "Majeric",
           "date": "2026-11-19",
           "body": "Majeric, 2026-11-19: \"the sides and backs of buildings are neglected in their design. No windows, doors or other features that would make up a building.\" Decided: start after models know their plot (models-know-ground-and-plot), so open faces and faces against a neighbour are designed once."
+        },
+        {
+          "id": "paraglide-off-the-peaks",
+          "title": "Paraglide off a peak",
+          "status": "idea",
+          "project": "flight",
+          "requestedBy": "Majeric",
+          "date": "2026-11-19",
+          "body": "Majeric, 2026-11-20, standing near the top of a 740 m summit on Humble Abode (cell 2437; the planet's highest ground is 820 m, cell 3730): \"I would love to paraglide off this peak. :)\" A wing the astronaut can launch from high ground and fly down under the planet's gravity and air. Not designed."
         }
       ]
     },

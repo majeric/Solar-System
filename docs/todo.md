@@ -3977,6 +3977,9 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   spot and saves a snapshot automatically, so any future fall leaves evidence. About 30 lines, in or beside
   PlayerController. Related: LiftOntoNewGround in LayoutCellGround only lifts up to 10 m, with its ray starting 30 m
   up. Changes player behaviour, so a check needs Majeric's OK; about 1 minute.
+- **Paraglide off a peak** (Majeric, 2026-11-19): Majeric, 2026-11-20, standing near the top of a 740 m summit on
+  Humble Abode (cell 2437; the planet's highest ground is 820 m, cell 3730): "I would love to paraglide off this peak.
+  :)" A wing the astronaut can launch from high ground and fly down under the planet's gravity and air. Not designed.
 
 ### Multiplayer
 
