@@ -2948,7 +2948,21 @@ The editor tools, the test suites, the to-do window, tidying.
   rule; the ground stays outside the list. Needs a height for every kind before it is built: plan sizes,
   LaneSides.Heights, the composers' heights, and the Ada3D bakes' measured bounds per variant (variants.json) as a
   table. Where the list is made: first on the worker that already reads the plan (LayoutEdges.Prepare), so no bake or
-  checksum changes; in the cell pack later only if sorting shows as a cost.
+  checksum changes; in the cell pack later only if sorting shows as a cost. *2026-11-19:* Majeric (2026-11-20): "I
+  think we have to explore rivers and rail lines differently." Exploration (Fable, from the code, not built): the plan
+  already holds each as a whole line (RailLine's points every 5 m, WorldRivers' courses); only the runtime cuts them
+  by cell (the cell plan's pieces, built by LayoutEdges and LayoutRivers). Proposed: lines get their own loader beside
+  the cells' height index. The unit is a stretch of the line (a few hundred metres of its length), indexed along the
+  line, judged by the same window of view but with two changes: its range comes from how it reads, not its height (a
+  river by its width, a viaduct by its height above the ground, plain track by its bed), and for a player riding the
+  train the look-ahead follows the line's own curve, not a straight path. Each stretch has two forms: a coarse body
+  (water ribbon, deck and piers, track) that needs only the planet's coarse heights and so can run far past 1 km, and
+  the fine body laid on the fine ground. What stays with the cells: everything bound to a cell's fine ground or claims
+  (beds laid on its triangles, river grass and rocks, banks) as entries in that cell's index, and every meeting
+  (bridges, culverts, fords, crossings, piers), owned by its cell as the intersection decision of 2026-11-11 has it.
+  Not established: whether the far ground shows the carved channel and cut beds a coarse ribbon would sit in; where
+  coarse hands over to fine without a step in the water or the deck; what the coarse bodies cost for all lines in
+  view.
 
 ## Open bugs
 
