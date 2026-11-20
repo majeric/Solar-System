@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-03T06:06:34.2607279Z",
-    "modifiedUtc": "2026-11-03T06:06:34.2607279Z"
+    "createdUtc": "2026-11-20T02:36:34.6032891Z",
+    "modifiedUtc": "2026-11-20T02:36:34.6032891Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "783eeefbacc04fcb8f47c06c07cb1c7e",
+        "id": "74866dfa245d4be687390ce783552303",
         "name": "Greenhouse",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "78dd6f706bcb4cef8cfb04f1e4e73d43",
+        "meshId": "af843a544e334b50a7df0314d72628a2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "d311c6f5dedd4ee4b3da71b1523e7d06",
+            "id": "74283e49753b460baf23bb156c97d45f",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -50,7 +50,7 @@
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 288.66852,
+                    "y": 290.7599,
                     "values": {
                       "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Greenhouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 38\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
@@ -101,14 +101,14 @@
                     "id": "n3",
                     "kind": "Building/Plot Frame",
                     "x": 290,
-                    "y": 256.6713,
+                    "y": 261.8997,
                     "label": "The plot, facing its path"
                   },
                   {
                     "id": "n4",
                     "kind": "Utility/Math",
                     "x": 580,
-                    "y": 439.41666,
+                    "y": 440.6389,
                     "values": {
                       "B": 4,
                       "Operation": "Subtract"
@@ -118,7 +118,7 @@
                     "id": "n5",
                     "kind": "Utility/Math",
                     "x": 870,
-                    "y": 439.41666,
+                    "y": 440.6389,
                     "label": "Length",
                     "values": {
                       "B": 20,
@@ -129,7 +129,7 @@
                     "id": "n6",
                     "kind": "Utility/Math",
                     "x": 580,
-                    "y": 211.625,
+                    "y": 213.45833,
                     "values": {
                       "B": 4,
                       "Operation": "Subtract"
@@ -139,7 +139,7 @@
                     "id": "n7",
                     "kind": "Utility/Math",
                     "x": 870,
-                    "y": 211.625,
+                    "y": 213.45833,
                     "label": "Span",
                     "values": {
                       "B": 8,
@@ -150,7 +150,7 @@
                     "id": "n8",
                     "kind": "Building/Footprint",
                     "x": 1160,
-                    "y": 303.25,
+                    "y": 306.91666,
                     "label": "Footprint",
                     "values": {
                       "Corner Radius": 0.01,
@@ -162,13 +162,13 @@
                     "id": "n9",
                     "kind": "Geometry/Transform",
                     "x": 1450,
-                    "y": 232
+                    "y": 246.66667
                   },
                   {
                     "id": "n10",
                     "kind": "Building/Foundation",
                     "x": 1830,
-                    "y": 188,
+                    "y": 202.66667,
                     "label": "Foundation",
                     "values": {
                       "Margin": 0.4
@@ -178,13 +178,13 @@
                     "id": "n11",
                     "kind": "Utility/Separate XYZ",
                     "x": 1830,
-                    "y": 430
+                    "y": 444.6667
                   },
                   {
                     "id": "n12",
                     "kind": "Utility/Math",
                     "x": 2210,
-                    "y": 375,
+                    "y": 404.33334,
                     "label": "Ground height",
                     "values": {
                       "Operation": "Subtract"
@@ -320,7 +320,7 @@
                     "id": "n20",
                     "kind": "Input/Integer",
                     "x": 2210,
-                    "y": 553,
+                    "y": 582.3334,
                     "values": {
                       "Value": 2
                     }
@@ -479,7 +479,7 @@
                     "kind": "Building/Settle on Ground",
                     "x": 4780,
                     "y": 265,
-                    "label": "Bed on the ground",
+                    "label": "Rooted: Bed on the ground",
                     "values": {
                       "Sink": 0.3
                     }
@@ -816,16 +816,6 @@
                     "to": {
                       "node": "n22",
                       "port": "Door Clear"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n12",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n22",
-                      "port": "Height"
                     }
                   },
                   {
@@ -1259,7 +1249,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "783eeefbacc04fcb8f47c06c07cb1c7e",
+    "activeNodeId": "74866dfa245d4be687390ce783552303",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1277,8 +1267,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "78dd6f706bcb4cef8cfb04f1e4e73d43": {
-      "id": "78dd6f706bcb4cef8cfb04f1e4e73d43",
+    "af843a544e334b50a7df0314d72628a2": {
+      "id": "af843a544e334b50a7df0314d72628a2",
       "name": "Greenhouse Input",
       "topology": {
         "vertexIds": [],

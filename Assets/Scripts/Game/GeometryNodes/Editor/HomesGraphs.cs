@@ -460,7 +460,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef slot = Box(b, Vec(b, M(b, "Multiply", w, 0.35f), slotHeight, 0.2f), Vec(b, 0f, M(b, "Add", lift, slotHeight / 2), M(b, "Multiply", d, 0.5f)), Dark)
 				.Label("Door slot");
 			GraphBuilder.NodeRef bed = b.Node("Building/Plant Rim").From(footprint, "Curve", "Outline").Set("Inset", -1.2f).Set("Spacing", 4f).Set("Big Share", 0f)
-				.From(M(b, "Multiply Add", w, 0.2f, 1.5f), "Value", "Door Clear").From(lift, "Value", "Height").FromInput("Seed", "Seed").Label("Bed round the foot");
+				.From(M(b, "Multiply Add", w, 0.2f, 1.5f), "Value", "Door Clear").FromInput("Seed", "Seed").Label("Bed round the foot");
 			b.Output(Join(b, Grounded(b, Join(b, foundation, OnPlot(b, frame, Join(b, low, vault, slot)))), Bed(b, frame, Shrubs(b, bed, "Plants"))));
 		}
 
@@ -483,7 +483,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef capPlaced = Prim(b, b.Node("Geometry/Transform").From(cap, "Mesh", "Geometry").From(Vec(b, r, M(b, "Multiply", r, 0.6f), r), "Vector", "Scale"),
 				Vec(b, 0f, M(b, "Add", lift, h), 0f), White).Label("Faceted cap");
 			GraphBuilder.NodeRef ring = b.Node("Building/Plant Rim").From(circle, "Curve", "Outline").Set("Inset", -1.3f).Set("Spacing", 3.5f).Set("Big Share", 0f)
-				.Set("Door Clear", 1.6f).From(lift, "Value", "Height").FromInput("Seed", "Seed").Label("Shrub ring");
+				.Set("Door Clear", 1.6f).FromInput("Seed", "Seed").Label("Shrub ring");
 			GraphBuilder.NodeRef door = b.Node("Building/Doors").From(circle, "Curve", "Footprint").From(lift, "Value", "Base Height").Set("Width", 1.2f).Set("Height", 2.5f)
 				.Set("Offset", 0.15f).Set("Glass Color", DoorGlass).Label("Door");
 			b.Output(Join(b, Grounded(b, Join(b, foundation, OnPlot(b, frame, Join(b, shell, band, capPlaced, door)))), Bed(b, frame, Shrubs(b, ring, "Plants"))));
@@ -505,7 +505,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.Set("Rib Color", White).From(Rnd(b, 2, 2f, 3f), "Value", "Rib Spacing").Label("Ribbed glass vault");
 			GraphBuilder.NodeRef turned = b.Node("Geometry/Transform").From(vault, "Mesh", "Geometry").Set("Rotation", new Vector3(0, 90, 0));
 			GraphBuilder.NodeRef bed = b.Node("Building/Plant Rim").From(footprint, "Curve", "Outline").Set("Inset", -1.2f).Set("Spacing", 4f).Set("Big Share", 0f)
-				.From(M(b, "Multiply Add", w, 0.3f, 1.5f), "Value", "Door Clear").From(lift, "Value", "Height").FromInput("Seed", "Seed").Label("Bed round the foot");
+				.From(M(b, "Multiply Add", w, 0.3f, 1.5f), "Value", "Door Clear").FromInput("Seed", "Seed").Label("Bed round the foot");
 			GraphBuilder.NodeRef door = b.Node("Building/Doors").From(footprint, "Curve", "Footprint").From(lift, "Value", "Base Height").Set("Glass Color", DoorGlass).Label("Door");
 			b.Output(Join(b, Grounded(b, Join(b, foundation, OnPlot(b, frame, Join(b, low, turned, door)))), Bed(b, frame, Shrubs(b, bed, "Plants"))));
 		}
@@ -551,10 +551,12 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Node("Building/Settle on Ground").Setting("Mode", "Reach Down").From(building, "Geometry", "Geometry").Label("Down to the ground");
 
 		/// Shrubs (instances, built in the plot's frame) set on the plot, each on the ground under it, sunk 0.3 m so a
-		/// slope doesn't show under its low side
+		/// slope doesn't show under its low side. Marked as ground parts (Ada3DGroundMarks, Rooted: each shrub moves as one to the
+		/// ground under it wherever the model is placed), so nothing feeding it may make the building's faces: the rim's
+		/// spots are drawn at the floor line (no Height from the Foundation), as a bake has no ground and the lift there is 0
 		private static GraphBuilder.NodeRef Bed(GraphBuilder b, GraphBuilder.NodeRef frame, GraphBuilder.NodeRef shrubs) =>
 			b.Node("Building/Settle on Ground").Set("Sink", 0.3f).From(b.Node("Geometry/Transform").From(shrubs, "Instances", "Geometry").From(frame, "Centre", "Translation")
-				.From(frame, "Rotation", "Rotation"), "Geometry", "Geometry").Label("Bed on the ground");
+				.From(frame, "Rotation", "Rotation"), "Geometry", "Geometry").Label("Rooted: Bed on the ground");
 
 		/// Geometry built in the plot's frame, set on the plot
 		private static GraphBuilder.NodeRef OnPlot(GraphBuilder b, GraphBuilder.NodeRef frame, GraphBuilder.NodeRef local) =>

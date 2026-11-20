@@ -15,7 +15,7 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 288.66852}
+    position: {x: 0, y: 290.7599}
     label: 
     settings: []
     defaults: []
@@ -29,14 +29,14 @@ MonoBehaviour:
     debugView: 0
   - id: 3
     type: Building/Plot Frame
-    position: {x: 290, y: 256.6713}
+    position: {x: 290, y: 261.8997}
     label: The plot, facing its path
     settings: []
     defaults: []
     debugView: 0
   - id: 4
     type: Utility/Math
-    position: {x: 580, y: 439.41666}
+    position: {x: 580, y: 440.6389}
     label: 
     settings:
     - name: Operation
@@ -53,7 +53,7 @@ MonoBehaviour:
     debugView: 0
   - id: 5
     type: Utility/Math
-    position: {x: 870, y: 439.41666}
+    position: {x: 870, y: 440.6389}
     label: Length
     settings:
     - name: Operation
@@ -70,7 +70,7 @@ MonoBehaviour:
     debugView: 0
   - id: 6
     type: Utility/Math
-    position: {x: 580, y: 211.625}
+    position: {x: 580, y: 213.45833}
     label: 
     settings:
     - name: Operation
@@ -87,7 +87,7 @@ MonoBehaviour:
     debugView: 0
   - id: 7
     type: Utility/Math
-    position: {x: 870, y: 211.625}
+    position: {x: 870, y: 213.45833}
     label: Span
     settings:
     - name: Operation
@@ -104,7 +104,7 @@ MonoBehaviour:
     debugView: 0
   - id: 8
     type: Building/Footprint
-    position: {x: 1160, y: 303.25}
+    position: {x: 1160, y: 306.91666}
     label: Footprint
     settings:
     - name: Shape
@@ -129,14 +129,14 @@ MonoBehaviour:
     debugView: 0
   - id: 9
     type: Geometry/Transform
-    position: {x: 1450, y: 232}
+    position: {x: 1450, y: 246.66667}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 10
     type: Building/Foundation
-    position: {x: 1830, y: 188}
+    position: {x: 1830, y: 202.66667}
     label: Foundation
     settings: []
     defaults:
@@ -151,14 +151,14 @@ MonoBehaviour:
     debugView: 0
   - id: 11
     type: Utility/Separate XYZ
-    position: {x: 1830, y: 430}
+    position: {x: 1830, y: 444.6667}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 12
     type: Utility/Math
-    position: {x: 2210, y: 375}
+    position: {x: 2210, y: 404.33334}
     label: Ground height
     settings:
     - name: Operation
@@ -368,7 +368,7 @@ MonoBehaviour:
     debugView: 0
   - id: 20
     type: Input/Integer
-    position: {x: 2210, y: 553}
+    position: {x: 2210, y: 582.3334}
     label: 
     settings: []
     defaults:
@@ -576,7 +576,7 @@ MonoBehaviour:
   - id: 35
     type: Building/Settle on Ground
     position: {x: 4780, y: 265}
-    label: Bed on the ground
+    label: 'Rooted: Bed on the ground'
     settings: []
     defaults:
     - port: Sink
@@ -731,10 +731,6 @@ MonoBehaviour:
     fromPort: Value
     toNode: 22
     toPort: Door Clear
-  - fromNode: 12
-    fromPort: Value
-    toNode: 22
-    toPort: Height
   - fromNode: 1
     fromPort: Seed
     toNode: 22

@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-03T06:06:34.3329724Z",
-    "modifiedUtc": "2026-11-03T06:06:34.3329724Z"
+    "createdUtc": "2026-11-20T02:36:34.6233911Z",
+    "modifiedUtc": "2026-11-20T02:36:34.6233911Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "d5872c0834c147da9627c8fd92aca46d",
+        "id": "a6f98a882d83463a8044049c733ab9ce",
         "name": "Barn",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "19109b4b211d4ec3b55c05a58343820c",
+        "meshId": "2a8ffbdad6674cdcbb66bb6ce731a7c3",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "06ec8ec6db5a47c6ba28e5d09f7cee75",
+            "id": "751534b045f145339dd313330d37cc41",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -50,7 +50,7 @@
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 479.9259,
+                    "y": 497.4403,
                     "values": {
                       "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Barn\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 43\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
@@ -101,14 +101,14 @@
                     "id": "n3",
                     "kind": "Building/Plot Frame",
                     "x": 290,
-                    "y": 427.85184,
+                    "y": 462.88065,
                     "label": "The plot, facing its path"
                   },
                   {
                     "id": "n4",
                     "kind": "Utility/Math",
                     "x": 580,
-                    "y": 991.3333,
+                    "y": 999.62964,
                     "values": {
                       "B": 4,
                       "Operation": "Subtract"
@@ -118,7 +118,7 @@
                     "id": "n5",
                     "kind": "Utility/Math",
                     "x": 870,
-                    "y": 991.3333,
+                    "y": 999.62964,
                     "label": "Width",
                     "values": {
                       "B": 20,
@@ -129,7 +129,7 @@
                     "id": "n6",
                     "kind": "Utility/Math",
                     "x": 580,
-                    "y": 813.3333,
+                    "y": 821.62964,
                     "values": {
                       "B": 4,
                       "Operation": "Subtract"
@@ -139,7 +139,7 @@
                     "id": "n7",
                     "kind": "Utility/Math",
                     "x": 870,
-                    "y": 813.3333,
+                    "y": 821.62964,
                     "label": "Depth",
                     "values": {
                       "B": 12,
@@ -150,7 +150,7 @@
                     "id": "n8",
                     "kind": "Building/Footprint",
                     "x": 1160,
-                    "y": 293,
+                    "y": 317.8889,
                     "label": "Footprint",
                     "values": {
                       "Corner Radius": 0.01,
@@ -162,13 +162,13 @@
                     "id": "n9",
                     "kind": "Geometry/Transform",
                     "x": 1450,
-                    "y": 369
+                    "y": 443.66666
                   },
                   {
                     "id": "n10",
                     "kind": "Building/Foundation",
                     "x": 1830,
-                    "y": 325,
+                    "y": 399.66666,
                     "label": "Foundation",
                     "values": {
                       "Margin": 0.4
@@ -178,13 +178,13 @@
                     "id": "n11",
                     "kind": "Utility/Separate XYZ",
                     "x": 1830,
-                    "y": 715
+                    "y": 864.3333
                   },
                   {
                     "id": "n12",
                     "kind": "Utility/Math",
                     "x": 2210,
-                    "y": 692,
+                    "y": 841.3333,
                     "label": "Ground height",
                     "values": {
                       "Operation": "Subtract"
@@ -516,7 +516,7 @@
                     "kind": "Building/Settle on Ground",
                     "x": 5070,
                     "y": 222,
-                    "label": "Bed on the ground",
+                    "label": "Rooted: Bed on the ground",
                     "values": {
                       "Sink": 0.3
                     }
@@ -923,16 +923,6 @@
                     "to": {
                       "node": "n28",
                       "port": "Door Clear"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n12",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n28",
-                      "port": "Height"
                     }
                   },
                   {
@@ -1346,7 +1336,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "d5872c0834c147da9627c8fd92aca46d",
+    "activeNodeId": "a6f98a882d83463a8044049c733ab9ce",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1364,8 +1354,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "19109b4b211d4ec3b55c05a58343820c": {
-      "id": "19109b4b211d4ec3b55c05a58343820c",
+    "2a8ffbdad6674cdcbb66bb6ce731a7c3": {
+      "id": "2a8ffbdad6674cdcbb66bb6ce731a7c3",
       "name": "Barn Input",
       "topology": {
         "vertexIds": [],
