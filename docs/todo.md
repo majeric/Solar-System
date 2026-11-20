@@ -2938,6 +2938,17 @@ The editor tools, the test suites, the to-do window, tidying.
   root of (R squared minus (d sin a) squared), over s. That is the window of view from numbers measured camera to
   cell, with no path drawn. A second angle may weigh the order only: the cell's angle from where the camera looks
   (LayoutWoods already favours a cone ahead), never whether it is built, as a head turns faster than a cell builds.
+  *2026-11-19:* Majeric (2026-11-20): "Rather than layers, can we not create an index based on height of cell
+  objects?" Yes, and it is the better form (Fable, not built): each cell keeps one list of what it holds, tallest
+  first, each entry with its height; a cell's state is a cursor in that list. The window of view gives each cell a
+  least height worth building (the needed range over LayoutTiles.RangePerMetre, 468 m a metre), and the loader builds
+  down the list to it: nearing or slowing moves the cursor down, leaving moves it back. No fixed bands, so nothing
+  arrives in steps. Entries are not always single objects: a run of wall or hedge is one entry at its height (they
+  merge per cell), a field's crop patches one entry, a stretch of river water or viaduct one entry tied to its line's
+  rule; the ground stays outside the list. Needs a height for every kind before it is built: plan sizes,
+  LaneSides.Heights, the composers' heights, and the Ada3D bakes' measured bounds per variant (variants.json) as a
+  table. Where the list is made: first on the worker that already reads the plan (LayoutEdges.Prepare), so no bake or
+  checksum changes; in the cell pack later only if sorting shows as a cost.
 
 ## Open bugs
 
