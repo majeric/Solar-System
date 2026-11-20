@@ -60,9 +60,16 @@ namespace Heliopause.GeometryNodes
 			List<Vector2> court = new List<Vector2> { new(-chx, -chz), new(chx, -chz), new(chx, chz), new(-chx, chz) };
 			w.Walls(outer, 0, h, true, wall);
 			w.Walls(court, 0, h, false, wall);
-			FormMesh.Begin(w);
-			w.Cap(court, 0.04f, true, FormKit.Paving);
-			FormMesh.End(w);
+			// (the ring under the walls closes them as one solid round the court, and the court's paving is a plate of its own a hair in
+			// from the court's walls: the court was a hole capped twice, a sheet: Majeric, 2026-11-20, "not have any planes")
+			for (int k = 0; k < 4; k++)
+			{
+				Vector2 o0 = outer[k], o1 = outer[(k + 1) % 4], c0 = court[k], c1 = court[(k + 1) % 4];
+				FormMesh.Poly(w, new[] { new Vector3(o0.x, 0, o0.y), new Vector3(o1.x, 0, o1.y), new Vector3(c1.x, 0, c1.y), new Vector3(c0.x, 0, c0.y) }, Vector3.down, wall);
+			}
+
+			FormMesh.Slab(w, new[] { new Vector3(-chx + 0.002f, 0.04f, -chz + 0.002f), new Vector3(chx - 0.002f, 0.04f, -chz + 0.002f), new Vector3(chx - 0.002f, 0.04f, chz - 0.002f),
+				new Vector3(-chx + 0.002f, 0.04f, chz - 0.002f) }, Vector3.up, 0.038f, FormKit.Paving, FormKit.Paving);
 
 			// The four wing terraces (plan rectangles), then their roofs
 			(float x0, float x1, float z0, float z1, bool longAlongX)[] wings =
@@ -171,8 +178,8 @@ namespace Heliopause.GeometryNodes
 			// The panel tilts down towards the back (south-facing front)
 			Vector3 a = centre + new Vector3(-sx / 2, post + 0.45f, -sz / 2), b = centre + new Vector3(sx / 2, post + 0.45f, -sz / 2);
 			Vector3 c = centre + new Vector3(sx / 2, post - 0.05f, sz / 2), d = centre + new Vector3(-sx / 2, post - 0.05f, sz / 2);
-			FormMesh.Poly(w, new[] { a, b, c, d }, Vector3.up, FormKit.Solar);
-			FormMesh.Poly(w, new[] { a, b, c, d }, Vector3.down, FormKit.SolarFrame);
+			// (the panel a plate 6 cm thick, its frame colour under it: it was a sheet)
+			FormMesh.Slab(w, new[] { a, b, c, d }, Vector3.Cross(b - a, d - a).y > 0 ? Vector3.Cross(b - a, d - a) : Vector3.Cross(d - a, b - a), 0.06f, FormKit.Solar, FormKit.SolarFrame);
 			return y + post + 0.45f;
 		}
 
@@ -252,11 +259,11 @@ namespace Heliopause.GeometryNodes
 			float pool = Mathf.Clamp(room * 0.4f, 0.8f, 1.3f);
 			Vector3 poolAt = new Vector3(-treeSide * Mathf.Min(chx * 0.4f, 2.4f), 0, 0);
 			FormKit.BoxAt(w, poolAt + Vector3.up * 0.15f, new Vector3(pool * 2, 0.22f, pool * 2), FormKit.StoneGrey);
-			FormMesh.Poly(w, new[]
+			FormMesh.Slab(w, new[]
 			{
 				poolAt + new Vector3(-pool * 0.85f, 0.27f, -pool * 0.85f), poolAt + new Vector3(pool * 0.85f, 0.27f, -pool * 0.85f),
 				poolAt + new Vector3(pool * 0.85f, 0.27f, pool * 0.85f), poolAt + new Vector3(-pool * 0.85f, 0.27f, pool * 0.85f),
-			}, Vector3.up, FormKit.Water);
+			}, Vector3.up, 0.008f, FormKit.Water, FormKit.Water);
 		}
 
 		/// Planting on the terraces: planters along the parapet with a bush in each

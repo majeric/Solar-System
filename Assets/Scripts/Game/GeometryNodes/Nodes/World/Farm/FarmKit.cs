@@ -207,14 +207,15 @@ namespace Heliopause.GeometryNodes
 			{
 				Vector3 a = V(x + side, 0, z + lean), b = V(x + side, height, z);
 				Vector3 thick = V(0.04f, 0, 0);
-				FormMesh.Poly(w, new[] { a - thick, a + thick, b + thick, b - thick }, new Vector3(0, lean, height), colour);
+				// (each rail a 4 cm plate, not a sheet: Majeric, 2026-11-20, "not have any planes")
+				FormMesh.Slab(w, new[] { a - thick, a + thick, b + thick, b - thick }, new Vector3(0, lean, height), 0.04f, colour, colour);
 			}
 
 			int rungs = Mathf.FloorToInt(height / 0.35f);
 			for (int k = 1; k < rungs; k++)
 			{
 				float t = k / (float)rungs;
-				Box(w, x - 0.22f, x + 0.22f, height * t - 0.02f, height * t + 0.02f, z + lean * (1 - t) - 0.02f, z + lean * (1 - t) + 0.02f, colour, BoxSides.Front | BoxSides.Top);
+				Box(w, x - 0.18f, x + 0.18f, height * t - 0.02f, height * t + 0.02f, z + lean * (1 - t) - 0.02f, z + lean * (1 - t) + 0.02f, colour, BoxSides.All);
 			}
 		}
 

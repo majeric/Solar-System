@@ -69,12 +69,21 @@ namespace Heliopause.GeometryNodes
 			FormMesh.End(w);
 		}
 
-		/// A flat quad on a wall (glass, a dark opening), standing off the surface by depth
+		/// A pane on a wall (glass, a dark opening), its face standing off the surface by depth: a plate 8 mm thick behind its face, not a
+		/// sheet (Majeric, 2026-11-20: "not have any planes"), or a face of the solid being written
 		public static void WallQuad(PrismWriter w, Vector3 origin, Vector3 outward, float width, float height, float depth, Color colour, float lift = 0)
 		{
 			Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
 			Vector3 o = origin + Vector3.up * lift + outward * depth;
-			FormMesh.Poly(w, new[] { o - right * width / 2, o + right * width / 2, o + right * width / 2 + Vector3.up * height, o - right * width / 2 + Vector3.up * height }, outward, colour);
+			Vector3[] face = { o - right * width / 2, o + right * width / 2, o + right * width / 2 + Vector3.up * height, o - right * width / 2 + Vector3.up * height };
+			if (FormMesh.Inside(w))
+			{
+				FormMesh.Poly(w, face, outward, colour);
+			}
+			else
+			{
+				FormMesh.Slab(w, face, outward, Mathf.Min(0.008f, Mathf.Max(0.002f, depth - 0.002f)), colour, colour);
+			}
 		}
 
 		/// A window: a frame box standing off the wall with a dark or glazed pane on its face

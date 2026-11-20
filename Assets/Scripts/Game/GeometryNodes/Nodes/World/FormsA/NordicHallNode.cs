@@ -95,9 +95,15 @@ namespace Heliopause.GeometryNodes
 			Vector3 a = new Vector3(px - pw - 0.15f, ph, zFront), b = new Vector3(px - pw - 0.15f, ph, depth / 2);
 			Vector3 c = new Vector3(px + pw + 0.15f, ph, depth / 2), d = new Vector3(px + pw + 0.15f, ph, zFront);
 			Vector3 r0 = new Vector3(px, ridge, zFront), r1 = new Vector3(px, ridge, depth / 2);
+			// (the porch's roof one closed solid: two turf slopes, the eaves' underside, its back end and its front gable in the cladding; it was
+			// two sheets over a gable, Majeric, 2026-11-20: "not have any planes")
+			FormMesh.Begin(w);
 			FormMesh.Poly(w, new[] { a, b, r1, r0 }, new Vector3(-1, 1, 0), Turf);
 			FormMesh.Poly(w, new[] { d, c, r1, r0 }, new Vector3(1, 1, 0), Turf);
-			FormMesh.Poly(w, new[] { new Vector3(px - pw, ph, front), new Vector3(px + pw, ph, front), new Vector3(px, ridge, front) }, Vector3.forward, Cladding);
+			FormMesh.Poly(w, new[] { a, d, c, b }, Vector3.down, Cladding);
+			FormMesh.Poly(w, new[] { a, r0, d }, Vector3.back, Cladding);
+			FormMesh.Poly(w, new[] { b, r1, c }, Vector3.forward, Cladding);
+			FormMesh.End(w);
 
 			// A steel flue through the roof near the ridge, on the porch's far side
 			float halfSpan = (depth - FrontReserve) / 2 + RoofOverhang;

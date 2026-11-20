@@ -175,7 +175,7 @@ namespace Heliopause.GeometryNodes
 		/// A metre of planted bed at a wall's foot
 		private static void FootBed(PrismWriter w)
 		{
-			Box(w, -0.5f, 0.5f, 0, 0.3f, 0, 0.28f, White, BoxSides.Front | BoxSides.Top, Garden);
+			Box(w, -0.5f, 0.5f, 0, 0.3f, 0, 0.28f, White, BoxSides.All, Garden);
 			Shrub(w, V(0, 0.3f, 0.14f), 0.24f, 0.5f, Hedge, 3);
 		}
 
@@ -271,6 +271,8 @@ namespace Heliopause.GeometryNodes
 			float tread = HumanScale.Tread;
 			float Height(int k) => k >= steps ? 0 : StiltDeck * (steps - k) / steps;
 			List<Vector3> outline = new List<Vector3> { V(0, 0, 0) };
+			// (its quads are the faces of one solid, so it is bracketed as one: a quad on its own is a plate, FormKitB.Sheet)
+			FormMesh.Begin(w);
 			for (int k = 0; k < steps; k++)
 			{
 				outline.Add(V(0, Height(k), k * tread));
@@ -284,6 +286,7 @@ namespace Heliopause.GeometryNodes
 			QuadY(w, -0.7f, 0.7f, 0, steps * tread, 0, -1, White);
 			Fill(w, outline.Select(p => V(0.7f, p.y, p.z)).ToList(), Vector3.right, White);
 			Fill(w, outline.Select(p => V(-0.7f, p.y, p.z)).ToList(), Vector3.left, White);
+			FormMesh.End(w);
 		}
 	}
 

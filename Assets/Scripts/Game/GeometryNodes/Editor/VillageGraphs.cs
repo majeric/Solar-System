@@ -423,7 +423,10 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef triangle = b.Node("Geometry/Transform").From(Text(b, "0,0,0; 1,-0.25,0.5; 1,-0.1,-0.5", true), "Curve", "Geometry")
 				.From(Vec(b, "Width", 1f, "Depth"), "Vector", "Scale").From(Vec(b, 0f, "Height", 0f), "Vector", "Translation");
 			GraphBuilder.NodeRef top = b.Node("Curve/Fill Curve").From(triangle, "Geometry", "Curve");
-			GraphBuilder.NodeRef sail = Paint(b, Join(b, top, b.Node("Mesh/Flip Faces").From(top, "Mesh", "Mesh")), "Geometry", Canvas).Label("Sail, both sides");
+			// (the canvas 3 cm thick: the triangle pushed up into a plate and closed under, not two faces back to back; Majeric, 2026-11-20,
+			// "not have any planes")
+			GraphBuilder.NodeRef plate = b.Node("Mesh/Extrude Faces").From(top, "Mesh", "Mesh").Set("Offset", new Vector3(0, 0.03f, 0));
+			GraphBuilder.NodeRef sail = Paint(b, Join(b, plate, b.Node("Mesh/Flip Faces").From(top, "Mesh", "Mesh")), "Geometry", Canvas).Label("Sail, a thin plate");
 			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { sail, Box(b, new Vector3(0.12f, 0.12f, 0.12f), Vec(b, 0f, "Height", 0f), Brass) };
 			foreach ((float z, float drop) in new[] { (0.5f, 0.25f), (-0.5f, 0.1f) })
 			{

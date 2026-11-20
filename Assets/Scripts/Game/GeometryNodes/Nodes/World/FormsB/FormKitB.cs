@@ -39,17 +39,35 @@ namespace Heliopause.GeometryNodes
 
 		public static Vector3 V(float x, float y, float z) => new(x, y, z);
 
-		/// A flat quad on a plane of constant z, facing s (+1 front, -1 back)
+		/// How thick a quad laid on its own is (m): a window's frame, glass and mullion, a door, a panel or a sign stand off their wall in
+		/// steps of 2 cm, so each is a plate this thick behind its face, its face where it was and a hair clear of the step behind it
+		/// (Majeric, 2026-11-20: "not have any planes"; they were sheets the finish closed with a back face)
+		public const float Sheet = 0.012f;
+
+		/// A flat quad on a plane of constant z, facing s (+1 front, -1 back): a face of the solid being written, or on its own a plate
+		/// Sheet thick behind it
 		public static void QuadZ(PrismWriter w, float x0, float x1, float y0, float y1, float z, int s, Color c) =>
-			FormMesh.Poly(w, new[] { V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z) }, new Vector3(0, 0, s), c);
+			Quad(w, new[] { V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z) }, new Vector3(0, 0, s), c);
 
-		/// A flat quad on a plane of constant x, facing s
+		/// A flat quad on a plane of constant x, facing s, as QuadZ
 		public static void QuadX(PrismWriter w, float z0, float z1, float y0, float y1, float x, int s, Color c) =>
-			FormMesh.Poly(w, new[] { V(x, y0, z0), V(x, y0, z1), V(x, y1, z1), V(x, y1, z0) }, new Vector3(s, 0, 0), c);
+			Quad(w, new[] { V(x, y0, z0), V(x, y0, z1), V(x, y1, z1), V(x, y1, z0) }, new Vector3(s, 0, 0), c);
 
-		/// A flat quad on a plane of constant y, facing s (+1 up)
+		/// A flat quad on a plane of constant y, facing s (+1 up), as QuadZ
 		public static void QuadY(PrismWriter w, float x0, float x1, float z0, float z1, float y, int s, Color c) =>
-			FormMesh.Poly(w, new[] { V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1) }, new Vector3(0, s, 0), c);
+			Quad(w, new[] { V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1) }, new Vector3(0, s, 0), c);
+
+		private static void Quad(PrismWriter w, Vector3[] points, Vector3 facing, Color c)
+		{
+			if (FormMesh.Inside(w))
+			{
+				FormMesh.Poly(w, points, facing, c);
+			}
+			else
+			{
+				FormMesh.Slab(w, points, facing, Sheet, c, c);
+			}
+		}
 
 		/// A flat outline that may be concave (a stepped gable), ear-clipped, facing the way given
 		public static void Fill(PrismWriter w, List<Vector3> points, Vector3 facing, Color c)
