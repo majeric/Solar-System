@@ -379,6 +379,29 @@ namespace Layout
 		/// left cells for the next
 		private void TryRound()
 		{
+			if (ready && loader.Away)
+			{
+				// The camera has left for another world (Majeric, 2026-11-20: "Take it down"): what is shown goes, by the swap
+				// that any round ends with, once the round under way and the planet's cut are done (asked again from Update)
+				if (shownFine.Count > 0 || shownBorder.Count > 0)
+				{
+					if (underWay || near.HolesBusy)
+					{
+						replan = true;
+						return;
+					}
+					RefreshLog.Body = body.transform;
+					RefreshLog.Write("fine ground", $"the camera has left: {shownFine.Count} fine and {shownBorder.Count} border cells taken down");
+					Vector3 left = surface.At(centre, seedRadius);
+					Swap(new HashSet<int>(), new HashSet<int>(), new Dictionary<int, Piece>());
+					Forget(left);
+					Report = $"{shownFine.Count} fine cells and {shownBorder.Count} border cells shown, {fine.Count} fine built; taken down, the camera away";
+				}
+				// (and a round from wherever it comes back to, however near the place it left)
+				replan = false;
+				centre = Vector3.zero;
+				return;
+			}
 			if (!ready || loader.Round == 0 || !loader.GroundInReach)
 			{
 				return;

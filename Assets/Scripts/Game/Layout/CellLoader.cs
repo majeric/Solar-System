@@ -130,6 +130,9 @@ namespace Layout
 
 		/// Whether the camera is too far from the body to be followed (LateUpdate)
 		private bool away;
+
+		/// Whether the camera has left for somewhere out of the body's reach: the builders take down what they hold
+		public bool Away => away;
 		private float nextRound;
 		private Vector3 judgedAt;
 		private Vector3 judgedVelocity;
