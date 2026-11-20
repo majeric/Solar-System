@@ -149,6 +149,31 @@ namespace Layout
 			File.WriteAllText(ListPath, list.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
 		}
 
+		/// The height table the cell loading sorts by (HeightTable): how far every baked model stands above its root, from
+		/// the bakes' own bounds. Written after a bake (Ada3DBake calls it), and from the menu; reads the meshes, bakes nothing
+		[MenuItem("Tools/Ada3D/Write the models' heights")]
+		public static void WriteHeights()
+		{
+			const string baked = "Assets/Ada3D/Baked";
+			Dictionary<string, float> tops = new Dictionary<string, float>();
+			if (AssetDatabase.IsValidFolder(baked))
+			{
+				foreach (string guid in AssetDatabase.FindAssets("t:Mesh", new[] { baked }))
+				{
+					string path = AssetDatabase.GUIDToAssetPath(guid);
+					Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+					if (mesh != null && mesh.vertexCount > 0)
+					{
+						tops[HeightTable.NameOf(path)] = mesh.bounds.max.y;
+					}
+				}
+			}
+
+			File.WriteAllText(HeightTable.Path, HeightTable.Text(tops));
+			AssetDatabase.ImportAsset(HeightTable.Path);
+			Debug.Log($"Ada3D: {tops.Count} models' heights written to {HeightTable.Path}");
+		}
+
 		private static void Stop()
 		{
 			EditorApplication.update -= Step;
