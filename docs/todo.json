@@ -4339,6 +4339,15 @@
               "text": "2026-11-19, reworked after Majeric's 'If you need the planet workshop, you've decided on the wrong solution' and 'I should be able to place the model on any terrain and have that portion of it dynamically conform': one routine, GroundFit, in the game's own code, used by the bench, by the GroundConform component (any scene's colliders, refits as the object moves) and by LayoutEdges (pieces by a house; a marked feature's own mesh fitted per placing). On the bench: the model drags anywhere on the terrain, a self-conforming copy can be dropped, and Composed/<Province> house shows the game's composed houses with their pieces set on the ground (all six provinces ok on a 10 degree bumpy slope; unset, a Lavender's foot 1.23 m in the air). Still owed: marks on the other models (with the model-fixes session); the world's wiring has not been run"
             }
           ]
+        },
+        {
+          "id": "perf-tallest-first",
+          "title": "Cells load tallest first, by distance from the player's cell",
+          "status": "idea",
+          "project": "performance",
+          "requestedBy": "Majeric",
+          "date": "2026-11-20",
+          "body": "Majeric (2026-11-20, on a 740 m summit): \"loading cells from their tallest object to their shortest objects based on relative distance to the cell of the player.\" Explored by a side session, not built. Today: every cell within 1 km (LayoutCellGround.Reach = LayoutTiles.FarReach) is built whole, nearest first, one cell at a time (LayoutEdges.Update/GatherFine); a cell's build runs plan, ground heights, paths, walls, hedges, rail, bridges, strips, then features in plan order (buildings, trees, crops, plants). Small kinds are built at 900 m though drawn only to their own range (crops and wild plants 120 m, PaintedReach; others RangeOf(height)); beyond 1 km only sky towers' stand-ins (CitySkyline) and woods (1700 m) stand. Heights known before building: feature kind, plan size (farm/town blocks, storeys), LaneSides.Heights for lane trees, composer's returned height; a kit's own height only once its mesh is made (Kit.sized on first Add). Options: A) two passes per cell, tall (buildings, heroes, farm buildings, trees, turbines, bridges, walls) then detail (crops, wild plants, signposts, benches, small solar parts), detail queued only within its draw reach; B) distance bands per cell (Majeric's literal reading), each band adding the kinds whose range reaches it, cells upgraded as the player nears; C) one global queue of items ranked by height over distance (screen size), the biggest rewrite. Recommended: A, as the first step of B. Smallest first step: skip CropPatch and WildPlant beyond PaintedReach and add them when the cell comes within it (tiles are per cell instances, so adding later is cheap). Check needs Majeric's OK: a play session at a summit (Planet Workshop, about 60 s load) reading the edges' Report before/after, about 5 minutes."
         }
       ]
     },
