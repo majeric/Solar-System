@@ -2990,7 +2990,10 @@ The editor tools, the test suites, the to-do window, tidying.
   stretch takes to build; the track under and just ahead of the train is a guarantee, not a priority (a missing run
   once left a hole the train drove through), bores and bridges with it. Case 2, off the line: the window of view by
   distance, speed and angle, the range from how a run reads: viaducts and bridges by their height, far; plain track by
-  its bed, near.
+  its bed, near. *2026-11-19:* The plan for hand-over is docs/cell-loading-plan.md (written 2026-11-20 at Majeric's
+  request: "create a detailed plan that we'll hand off to another session"): the decisions, today's loading, the
+  design, the seams and their owners, stages 0 to 7, what is not established and three questions for Majeric. Listed
+  in the architecture index. Nothing built.
 
 ## Open bugs
 
