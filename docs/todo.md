@@ -2978,7 +2978,19 @@ The editor tools, the test suites, the to-do window, tidying.
   colours (as CropRows carries the fields), fine ground the real water and bed. River grass, rocks and bank plants are
   not ground: entries in the cell's height index. This answers two of the open points (the far ground does show the
   channel; the hand-over is the ground's own swap). Railways keep a loader of their own along the line. Still open:
-  what the border ring of cells shows, and painted water's look at the hand-over.
+  what the border ring of cells shows, and painted water's look at the hand-over. *2026-11-19:* Majeric (2026-11-20):
+  "The railway loader would have 2 cases. When travelling on the track, it would prioritize the line that it's on or
+  any potential line that it might go on. It would spawn farther along that line. When not on the line, it would
+  follow the distance and velocity policy... but it would prioritize the viaduct spawning over the track spawning
+  (assuming that they are separate)." Recorded as the direction for railways (Fable's notes from the code, not built).
+  They are separate: LayoutEdges builds each cell's rail in runs by kind (track on its bed, a viaduct's deck with its
+  piers after it, a bore, the river bridges), each run its own step, so a viaduct's runs can go first. Case 1, riding:
+  stretches ahead along the line the train is on, and along every branch a turnout ahead could take until the route is
+  known, come before everything else and reach further than the off-line range, by the train's speed times the time a
+  stretch takes to build; the track under and just ahead of the train is a guarantee, not a priority (a missing run
+  once left a hole the train drove through), bores and bridges with it. Case 2, off the line: the window of view by
+  distance, speed and angle, the range from how a run reads: viaducts and bridges by their height, far; plain track by
+  its bed, near.
 
 ## Open bugs
 
