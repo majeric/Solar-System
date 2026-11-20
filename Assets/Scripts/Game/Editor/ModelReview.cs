@@ -331,9 +331,27 @@ public class ModelReview : EditorWindow
 	{
 		EnsureHolder();
 		BuildModel();
+		BuildGround();
+		Place();
+	}
+
+	/// The sample terrain from the state, with a collider, so a model that conforms by itself (GroundConform) finds it
+	private void BuildGround()
+	{
 		ModelReviewTerrain.Build(_state, _groundMesh);
 		_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
-		Place();
+		MeshCollider solid = _ground.GetComponent<MeshCollider>();
+		if (solid == null)
+		{
+			solid = _ground.AddComponent<MeshCollider>();
+		}
+
+		solid.sharedMesh = null;
+		solid.sharedMesh = _groundMesh;
+		foreach (GroundConform copy in _holder.GetComponentsInChildren<GroundConform>())
+		{
+			copy.Refit();
+		}
 	}
 
 	private void EnsureHolder()
@@ -520,7 +538,7 @@ public class ModelReview : EditorWindow
 		}
 
 		float height = ModelReviewTerrain.SitHeight(_state, _bounds, _followsCurve);
-		_model.transform.localPosition = new Vector3(0, height, 0);
+		_model.transform.localPosition = new Vector3(_state.atX, height, _state.atZ);
 		// Its ground parts moved to the ground as it now is; the checks and a click then read the model as it is shown
 		for (int i = 0; i < _modelBase.Count && i < _meshes.Count; i++)
 		{
@@ -578,6 +596,7 @@ public class ModelReview : EditorWindow
 		_state.model = model;
 		// (a raise by hand is for one look at one model: carried to the next it leaves every model hanging in the air)
 		_state.lift = 0;
+		_state.atX = _state.atZ = 0;
 		_state.inputs.Clear();
 		_inputs = new List<ModelReviewBuild.Input>();
 		_geometry = new List<string>();
@@ -729,6 +748,29 @@ public class ModelReview : EditorWindow
 			_state.sit = Choice("The model sits on", _state.sit, ModelReviewTerrain.Sits);
 		}
 
+		using (new EditorGUI.DisabledScope(!_state.terrain))
+		{
+			Vector2 at = EditorGUILayout.Vector2Field(new GUIContent("Stands at (m)", "Where on the patch the model stands. Drag the blue ring under it in the Scene view to move it: its ground parts follow the ground as it goes"), new Vector2(_state.atX, _state.atZ));
+			_state.atX = at.x;
+			_state.atZ = at.y;
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				if (GUILayout.Button("Back to the middle"))
+				{
+					_state.atX = _state.atZ = 0;
+					GUI.changed = true;
+				}
+
+				using (new EditorGUI.DisabledScope(_meshes.Count == 0))
+				{
+					if (GUILayout.Button(new GUIContent("Drop a copy that conforms by itself", "A copy of the model with the Ground Conform component: move it with the Move tool and it fits itself to the terrain's collider, as it would to any ground in any scene")))
+					{
+						DropCopy();
+					}
+				}
+			}
+		}
+
 		_state.lift = EditorGUILayout.Slider(new GUIContent("Raised by hand (m)", "Lifts the model off where it stands, to look under it. 0 is on the ground; it goes back to 0 with each new model"), _state.lift, -5, 5);
 		if (Mathf.Abs(_state.lift) > 0.001f)
 		{
@@ -745,15 +787,7 @@ public class ModelReview : EditorWindow
 			SaveState();
 			if (_holder != null)
 			{
-				ModelReviewTerrain.Build(_state, _groundMesh);
-				_groundHit = (_groundMesh.vertices, _groundMesh.triangles);
-				if (_followsCurve)
-				{
-					// (its curve lies on the ground, so it is built again on the ground as it now is)
-					BuildModel();
-				}
-
-				Place();
+				Moved();
 			}
 		}
 	}
@@ -915,6 +949,60 @@ public class ModelReview : EditorWindow
 		{
 			EditorGUILayout.HelpBox(_partsLine, _partsOk ? MessageType.Info : MessageType.Error);
 		}
+	}
+
+	/// The terrain or the model's place on it has changed: the ground built again (a pad goes where the model goes), a
+	/// model that follows a curve built again along the ground it now lies on, and everything stood and fitted afresh
+	private void Moved()
+	{
+		BuildGround();
+		if (_followsCurve)
+		{
+			BuildModel();
+		}
+
+		Place();
+	}
+
+	/// A copy of the model as built, free of this window's own placing: an object with the Ground Conform component,
+	/// which stands and fits itself on the terrain's collider wherever it is moved. It goes when the window closes
+	private void DropCopy()
+	{
+		GameObject copy = new GameObject($"{Path.GetFileName(_state.model)} (conforms by itself)") { hideFlags = HideFlags.DontSave };
+		copy.transform.SetParent(_holder.transform, false);
+		copy.transform.position = _model.transform.position + new Vector3(Mathf.Max(4, _bounds.size.x + 2), 0, 0);
+		Material[] materials = ModelBench.Materials();
+		for (int i = 0; i < _meshes.Count && i < _modelBase.Count; i++)
+		{
+			// (the model as built, before this window fitted it: the component does its own fitting)
+			Mesh asBuilt = Instantiate(_meshes[i]);
+			asBuilt.vertices = _modelBase[i].Points;
+			asBuilt.RecalculateBounds();
+			asBuilt.hideFlags = HideFlags.DontSave;
+			asBuilt.name = _meshes[i].name;
+			GameObject part = i == 0 ? copy : new GameObject(asBuilt.name) { hideFlags = HideFlags.DontSave };
+			if (i > 0)
+			{
+				part.transform.SetParent(copy.transform, false);
+			}
+
+			part.AddComponent<MeshFilter>().sharedMesh = asBuilt;
+			Material[] slots = new Material[asBuilt.subMeshCount];
+			for (int slot = 0; slot < slots.Length; slot++)
+			{
+				slots[slot] = materials[Mathf.Clamp(slot, 0, materials.Length - 1)];
+			}
+
+			part.AddComponent<MeshRenderer>().sharedMaterials = slots;
+			GroundConform conform = part.AddComponent<GroundConform>();
+			conform.source = asBuilt;
+			conform.standOnGround = i == 0;
+			conform.Refit();
+		}
+
+		Selection.activeGameObject = copy;
+		Tools.current = Tool.Move;
+		SceneView.RepaintAll();
 	}
 
 	private static string Choice(string label, string value, string[] choices)
@@ -1281,6 +1369,24 @@ public class ModelReview : EditorWindow
 
 		if (!_pinning)
 		{
+			if (_state.terrain && !_drafting)
+			{
+				// A ring under the model to drag it across the terrain by: it stands, and its ground parts fit, as it goes
+				Vector3 foot = _model.transform.position;
+				Handles.color = new Color(0.25f, 0.75f, 1f);
+				EditorGUI.BeginChangeCheck();
+				Vector3 dragged = Handles.Slider2D(foot, Vector3.up, Vector3.right, Vector3.forward, Mathf.Max(1.2f, HandleUtility.GetHandleSize(foot) * 0.2f), Handles.CircleHandleCap, 0f);
+				if (EditorGUI.EndChangeCheck())
+				{
+					float edge = Mathf.Max(2, _state.size / 2 - 1);
+					_state.atX = Mathf.Clamp(dragged.x, -edge, edge);
+					_state.atZ = Mathf.Clamp(dragged.z, -edge, edge);
+					SaveState();
+					Moved();
+					Repaint();
+				}
+			}
+
 			return;
 		}
 

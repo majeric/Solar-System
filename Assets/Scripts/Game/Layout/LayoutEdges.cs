@@ -1892,15 +1892,26 @@ namespace Layout
 							LayoutCellGround.GroundSurface under = ground.Surface();
 							Matrix4x4 toBody = ground.UnitToBody, toUnit = toBody.inverse;
 							Vector3 upHere = up;
+							// The fine ground as GroundFit asks of it: the one routine the Model Review's bench uses too
+							GroundFit.Ground fine = (Vector3 point, Vector3 along, out Vector3 onGround) =>
+							{
+								onGround = point;
+								if (!under.GroundAt(toUnit.MultiplyPoint3x4(point), out Vector3 found, out Vector3 _))
+								{
+									return false;
+								}
+
+								onGround = toBody.MultiplyPoint3x4(found);
+								return true;
+							};
 							Task<float[]> reading = Task.Run(() =>
 							{
 								float[] drops = new float[feet.Count];
 								for (int k = 0; k < drops.Length; k++)
 								{
 									// (the building's point is already sunk; the piece is sunk as much into its own ground)
-									drops[k] = under.GroundAt(toUnit.MultiplyPoint3x4(feet[k]), out Vector3 found, out Vector3 _)
-										? Vector3.Dot(toBody.MultiplyPoint3x4(found) - feet[k], upHere) - Sink
-										: 0;
+									float rise = GroundFit.Drop(feet[k], upHere, fine, MostDrop);
+									drops[k] = rise == 0 ? 0 : rise - Sink;
 								}
 
 								return drops;

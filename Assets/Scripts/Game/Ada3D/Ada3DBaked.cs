@@ -244,6 +244,10 @@ public static class Ada3DBaked
 		Dictionary<int, int> moved = new Dictionary<int, int>();
 		List<Vector3> newPositions = new List<Vector3>(), newNormals = new List<Vector3>();
 		List<Color32> newColours = new List<Color32>();
+		// (its ground marks go with it, each anchor moved and scaled in plan as its vertex is: GroundFit)
+		List<Vector4> marks = new List<Vector4>(), newMarks = new List<Vector4>();
+		whole.GetUVs(GroundFit.Channel, marks);
+		bool marked = false;
 		for (int i = 0; i < triangles.Length; i++)
 		{
 			if (!moved.TryGetValue(triangles[i], out int index))
@@ -255,6 +259,9 @@ public static class Ada3DBaked
 				// (a face squeezed in plan leans a little more upright)
 				newNormals.Add(new Vector3(n.x / fit, n.y, n.z / fit).normalized);
 				newColours.Add(colours.Length > 0 ? colours[triangles[i]] : new Color32(255, 255, 255, 255));
+				Vector4 mark = triangles[i] < marks.Count ? marks[triangles[i]] : Vector4.zero;
+				newMarks.Add(new Vector4((mark.x - centre.x) * fit, (mark.y - centre.z) * fit, mark.z, 0));
+				marked |= mark.z > 0;
 			}
 
 			triangles[i] = index;
@@ -264,6 +271,11 @@ public static class Ada3DBaked
 		mesh.SetVertices(newPositions);
 		mesh.SetNormals(newNormals);
 		mesh.SetColors(newColours);
+		if (marked)
+		{
+			mesh.SetUVs(GroundFit.Channel, newMarks);
+		}
+
 		mesh.SetTriangles(triangles, 0, false);
 		mesh.RecalculateBounds();
 		return mesh;

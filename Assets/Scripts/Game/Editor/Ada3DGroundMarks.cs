@@ -18,9 +18,9 @@ using UnityEngine;
 public static class Ada3DGroundMarks
 {
 	public const string RootedLabel = "Rooted:", DrapedLabel = "Draped:";
-	public const int RootedMode = 1, DrapedMode = 2;
+	public const int RootedMode = GroundFit.RootedMode, DrapedMode = GroundFit.DrapedMode;
 	/// The mesh's UV channel the marks are kept in
-	public const int Channel = 2;
+	public const int Channel = GroundFit.Channel;
 
 	/// The mode of each node at the top of the graph that makes a ground part: the nodes labelled as one and every node
 	/// feeding them. Empty for a graph with no marks

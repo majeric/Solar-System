@@ -31,7 +31,7 @@ public static class ModelReviewChecks
 	public static string Ground(ModelReviewState state, Bounds bounds, List<(Vector3[] Points, int[] Triangles)> models, bool followsCurve, out bool ok)
 	{
 		float sit = ModelReviewTerrain.SitHeight(state, bounds, followsCurve);
-		float GroundAt(Vector3 p) => state.terrain ? ModelReviewTerrain.Height(state, p.x, p.z) : 0;
+		float GroundAt(Vector3 p) => state.terrain ? ModelReviewTerrain.Under(state, p.x, p.z) : 0;
 		if (followsCurve)
 		{
 			return Along(state, sit, models, GroundAt, out ok);
@@ -110,7 +110,7 @@ public static class ModelReviewChecks
 	/// (fitted, or not, as the state says), each with its marks; "" for a model that marks none
 	public static string Parts(ModelReviewState state, float sit, List<(Vector3[] Points, Vector4[] Marks)> models, out bool ok)
 	{
-		float GroundAt(float x, float z) => state.terrain ? ModelReviewTerrain.Height(state, x, z) : 0;
+		float GroundAt(float x, float z) => state.terrain ? ModelReviewTerrain.Under(state, x, z) : 0;
 		Dictionary<(int, int), float> feet = new Dictionary<(int, int), float>();
 		float above = float.MinValue, below = float.MaxValue;
 		int draped = 0;

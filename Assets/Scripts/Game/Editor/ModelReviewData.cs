@@ -26,6 +26,8 @@ public class ModelReviewState
 	public string sit = "Origin";
 	/// Raised by hand above where it sits (m)
 	public float lift;
+	/// Where on the patch the model stands (m from its middle): it can be put anywhere on the terrain
+	public float atX, atZ;
 	/// For a model that follows a curve (a wall, a hedge, a track): whether it is given one here, the curve's length
 	/// (m), how far it turns from end to end (degrees) and how far it wanders from side to side (m). The curve lies
 	/// on the sample terrain, so the model is seen following the ground
@@ -127,19 +129,32 @@ public static class ModelReviewTerrain
 		}
 
 		float flat = new Vector2(state.plotWidth, state.plotDepth).magnitude / 2 + PadMargin;
-		float level = Land(state, 0, 0);
+		float level = Land(state, state.atX, state.atZ);
 		for (int k = 0; k < 8; k++)
 		{
-			level += Land(state, Mathf.Cos(k * Mathf.PI / 4) * flat, Mathf.Sin(k * Mathf.PI / 4) * flat);
+			level += Land(state, state.atX + Mathf.Cos(k * Mathf.PI / 4) * flat, state.atZ + Mathf.Sin(k * Mathf.PI / 4) * flat);
 		}
 
-		float out0 = Mathf.Sqrt(x * x + z * z) - flat;
+		float out0 = Mathf.Sqrt((x - state.atX) * (x - state.atX) + (z - state.atZ) * (z - state.atZ)) - flat;
 		return Mathf.Lerp(level / 9, land, Mathf.SmoothStep(0, 1, out0 / PadBank));
 	}
 
-	/// A model's vertices with its ground parts moved to the ground: a marked vertex takes the ground's height at its
-	/// anchor less the ground's height where the model stands (standsAt, the raise by hand not counted). The points
-	/// themselves when there is nothing to fit
+	/// The ground under a place in the model's own frame: the model stands at atX, atZ on the patch
+	public static float Under(ModelReviewState state, float x, float z) => Height(state, x + state.atX, z + state.atZ);
+
+	/// The patch as the ground GroundFit asks of: the height function itself, so no collider is needed
+	public static GroundFit.Ground Ground(ModelReviewState state)
+	{
+		return (Vector3 point, Vector3 up, out Vector3 onGround) =>
+		{
+			onGround = new Vector3(point.x, Height(state, point.x, point.z), point.z);
+			return true;
+		};
+	}
+
+	/// A model's vertices with its ground parts moved to the ground, by the one routine the world uses too (GroundFit):
+	/// the model stands at atX, atZ at the height standsAt (the raise by hand not counted). The points themselves when
+	/// there is nothing to fit
 	public static Vector3[] Fit(ModelReviewState state, float standsAt, Vector3[] points, Vector4[] ground)
 	{
 		if (ground == null || !state.fit || !state.terrain)
@@ -147,15 +162,7 @@ public static class ModelReviewTerrain
 			return points;
 		}
 
-		Vector3[] fitted = (Vector3[])points.Clone();
-		for (int i = 0; i < fitted.Length && i < ground.Length; i++)
-		{
-			if (ground[i].z > 0)
-			{
-				fitted[i].y += Height(state, ground[i].x, ground[i].y) - standsAt;
-			}
-		}
-
+		GroundFit.Fit(points, ground, Matrix4x4.Translate(new Vector3(state.atX, standsAt, state.atZ)), Ground(state), out Vector3[] fitted);
 		return fitted;
 	}
 
@@ -216,7 +223,7 @@ public static class ModelReviewTerrain
 			sit = Sit.Origin;
 		}
 
-		float origin = Height(state, 0, 0);
+		float origin = Under(state, 0, 0);
 		if (sit == Sit.Origin)
 		{
 			return origin;
@@ -227,7 +234,7 @@ public static class ModelReviewTerrain
 		{
 			foreach (float z in new[] { footprint.min.z, footprint.max.z })
 			{
-				float here = Height(state, x, z);
+				float here = Under(state, x, z);
 				sum += here;
 				lowest = Mathf.Min(lowest, here);
 				highest = Mathf.Max(highest, here);
@@ -246,7 +253,7 @@ public static class ModelReviewTerrain
 			return state.lift;
 		}
 
-		return state.lift + (followsCurve ? Height(state, 0, 0) : SitHeight(state, footprint));
+		return state.lift + (followsCurve ? Under(state, 0, 0) : SitHeight(state, footprint));
 	}
 
 	/// The curve a curve-following model is given, in the model's own frame: a point every two metres along x through
@@ -256,7 +263,7 @@ public static class ModelReviewTerrain
 		float length = Mathf.Clamp(state.curveLength, 2, 400);
 		int steps = Mathf.Clamp(Mathf.CeilToInt(length / 2), 2, 120);
 		float turn = state.curveBend * Mathf.Deg2Rad;
-		float middle = state.terrain ? Height(state, 0, 0) : 0;
+		float middle = state.terrain ? Under(state, 0, 0) : 0;
 		List<Vector3> points = new List<Vector3>();
 		for (int i = 0; i <= steps; i++)
 		{
@@ -271,7 +278,7 @@ public static class ModelReviewTerrain
 			}
 
 			z += state.curveWiggle * Mathf.Sin(along * Mathf.PI * 2 / 14);
-			float y = state.terrain ? Height(state, x, z) - middle : 0;
+			float y = state.terrain ? Under(state, x, z) - middle : 0;
 			points.Add(new Vector3(x, y, z));
 		}
 
