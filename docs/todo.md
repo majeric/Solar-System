@@ -2909,7 +2909,19 @@ The editor tools, the test suites, the to-do window, tidying.
   With it: distance measured from the camera itself, not its foot on the ground (LayoutEdges.Gather uses the foot
   today, with a flat 1500 m ceiling), so height above the land thins the layers the same way; the queue leans to the
   cells ahead along the velocity; the speed is smoothed and what is built stays, so slowing to land fills the detail
-  in from the player's cell outward rather than flickering.
+  in from the player's cell outward rather than flickering. *2026-11-19:* Majeric (2026-11-20): "evaluating if a cell
+  is loaded is based on the proximity and the relative velocity to the cell... and if you are moving away from it
+  (negative velocity) would be judged differently than positive velocity. Is there a cohesive solution in this?"
+  Answer (Fable, not built): yes, one quantity per cell and layer, its window of view. From the camera's place and
+  smoothed velocity over the body, a straight path ahead gives for a layer of range R the time it comes within R
+  (enter) and the time it leaves (exit): never, if the path misses the cell by more than R; standing still, anything
+  within R has no exit. Build a layer when enter is within the look-ahead (the build time and a margin) and exit minus
+  enter is longer than a few seconds; order by enter soonest, then by apparent size. Approaching, receding and
+  standing are the same sum: a cell ahead is built before it is in range, one being left has a short window so nothing
+  new starts there and what stands is kept only to its exit and a grace (longer on foot, so turning round shows it as
+  it was), a cell flown over at 200 m/s has a window only for its tall layers. Height and descent come with it, the
+  distance being the camera's own. Limits: a turn makes the prediction wrong, so the look-ahead stays short and the
+  velocity smoothed; the flood from the player's cell must reach along the path, not a circle.
 
 ## Open bugs
 
