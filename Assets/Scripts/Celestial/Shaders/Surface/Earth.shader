@@ -18,6 +18,21 @@ Shader "Celestial/Earth"
 		// The ground's dissolve (GroundFade): when this began to appear (x) and to go (y); 0 for never. The fine ground's
 		// pieces are given theirs by their renderers; a tile's cells have theirs in _HiddenCells
 		[HideInInspector] _GroundFade ("Ground fade times", Vector) = (0, 0, 0, 0)
+		// Rivers painted on the far ground (FarWater.hlsl), set from code (Layout.FarWater): off unless a body's rivers are
+		// given. The colours are World Water's, which the real water draws with, and its bed's
+		[HideInInspector] _RiverPaint ("River paint", Float) = 0
+		[HideInInspector] _RiverRadius ("River radius (m)", Float) = 1
+		[HideInInspector] _RiverCells ("River cells", 2D) = "black" {}
+		[HideInInspector] _RiverCourse ("River courses", 2D) = "black" {}
+		[HideInInspector] _RiverDeep ("River deep", Color) = (0.10, 0.33, 0.45, 1)
+		[HideInInspector] _RiverShallow ("River shallow", Color) = (0.32, 0.62, 0.64, 1)
+		[HideInInspector] _RiverSiltDeep ("River silt, deep", Color) = (0.40, 0.31, 0.20, 1)
+		[HideInInspector] _RiverSiltShallow ("River silt, shallow", Color) = (0.62, 0.52, 0.36, 1)
+		[HideInInspector] _RiverPeatDeep ("River peat, deep", Color) = (0.16, 0.09, 0.05, 1)
+		[HideInInspector] _RiverPeatShallow ("River peat, shallow", Color) = (0.50, 0.33, 0.16, 1)
+		[HideInInspector] _RiverMilkDeep ("River glacial milk, deep", Color) = (0.36, 0.70, 0.72, 1)
+		[HideInInspector] _RiverMilkShallow ("River glacial milk, shallow", Color) = (0.62, 0.86, 0.82, 1)
+		[HideInInspector] _RiverBed ("River bed", Color) = (0.45, 0.41, 0.36, 1)
 
 		[Header(Flat Terrain)]
 		_ShoreLow("Shore Low", Color) = (0,0,0,1)
@@ -124,9 +139,12 @@ Shader "Celestial/Earth"
 			float4 _FresnelCol;
 			float _FresnelStrengthNear, _FresnelStrengthFar, _FresnelPow, _Glossiness, _Metallic;
 			float4 _TestParams;
+			float _RiverPaint, _RiverRadius;
+			float4 _RiverCells_TexelSize, _RiverCourse_TexelSize;
+			float4 _RiverDeep, _RiverShallow, _RiverSiltDeep, _RiverSiltShallow, _RiverPeatDeep, _RiverPeatShallow, _RiverMilkDeep, _RiverMilkShallow, _RiverBed;
 		CBUFFER_END
 
-		sampler2D _HiddenCells, _CoastMap, _NoiseTex;
+		sampler2D _HiddenCells, _CoastMap, _NoiseTex, _RiverCells, _RiverCourse;
 
 		#define POLAR_ICE_PROPERTIES_DECLARED
 		#include "../Includes/Math.cginc"
@@ -135,6 +153,7 @@ Shader "Celestial/Earth"
 		#include "../Includes/FarSunShadow.cginc"
 		#include "../Includes/EarthSurface.hlsl"
 		#include "Assets/Rendering/URP/CropRows.hlsl"
+		#include "Assets/Rendering/URP/FarWater.hlsl"
 
 		struct Attributes
 		{
@@ -198,6 +217,8 @@ Shader "Celestial/Earth"
 				float4 crop : TEXCOORD6;
 				// (the same at a triangle's three corners: not interpolated, so every pixel gets the very numbers)
 				nointerpolation float2 fade : TEXCOORD7;
+				// The cell's rivers, for the water painted on the far ground (FarWater): the same at a triangle's three corners
+				nointerpolation float2 river : TEXCOORD8;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -213,10 +234,15 @@ Shader "Celestial/Earth"
 				o.terrainData = v.uv0;
 				// Only the fine ground has this channel. Read on the tiles and the coarse mesh, which have none, it came out
 				// as something other than zero, and the distant ground went lime and magenta
+				// The cell whose rivers are painted (FarWater). The planet's tiles carry theirs in uv3 (the same test as
+				// FadeTimes makes). Of the fine ground's pieces only the border ring's carry one, in the crops' spare number
+				// (nought on a fine cell, one on its fields, a border cell's number and two): a fine cell has the real water
 				#ifdef FINE_GROUND_CROPS
 				o.crop = v.uv2;
+				o.river = FarWaterList(v.uv2.z - 1);
 				#else
 				o.crop = 0;
+				o.river = _CellHiding > 0.5 ? FarWaterList(v.uv3.x) : 0;
 				#endif
 				o.positionWS = TransformObjectToWorld(p.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -242,7 +268,29 @@ Shader "Celestial/Earth"
 				input.terrainData = i.terrainData;
 				input.fresnel = i.fresnel;
 				EarthOutput s = EarthSurface(input);
-				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), CropRows(s.albedo, i.crop, s.noise, s.noise2), s.metallic, s.smoothness, 0, 1, false);
+				float3 albedo = CropRows(s.albedo, i.crop, s.noise, s.noise2);
+				float3 normal = normalize(i.normalWS);
+				float smoothness = s.smoothness;
+				// A river past the fine ground: its water painted in the channel. Lit as the real water is, level (the planet's
+				// own up, not the channel's banks) and glossy, so the two agree where one hands over to the other
+				float3 water;
+				float waterAlpha;
+				float wet = FarWater(i.vertPos, i.river, water, waterAlpha);
+				if (wet > 0)
+				{
+					albedo = lerp(albedo, water, wet);
+					float3 up = TransformObjectToWorldDir(i.vertPos * rsqrt(max(dot(i.vertPos, i.vertPos), 1e-12)));
+					normal = normalize(lerp(normal, up, wet));
+					smoothness = lerp(smoothness, FAR_WATER_GLOSS, wet * waterAlpha);
+				}
+				half4 lit = UrpLit(i.positionCS, i.positionWS, normal, albedo, s.metallic, smoothness, 0, 1, false);
+				if (wet > 0)
+				{
+					// The ground is lit without the sky's light (ambient false); the real water has it, so the painted water
+					// takes the same real term, by the water's share of the pixel
+					lit.rgb += SampleSH(normal) * water * (0.96 * wet * waterAlpha);
+				}
+				return lit;
 			}
 			ENDHLSL
 		}
