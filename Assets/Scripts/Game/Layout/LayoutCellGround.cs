@@ -1160,6 +1160,7 @@ namespace Layout
 			nextLook = now + CollideEvery;
 			wanted.Clear();
 			float longest = ReachHere + Margin;
+			Rigidbody ground = body.GetComponent<Rigidbody>();
 			foreach (Mover mover in movers)
 			{
 				if (!mover.Here || !mover.Active)
@@ -1170,6 +1171,12 @@ namespace Layout
 				if (mover.fresh)
 				{
 					mover.velocity = Vector3.zero;
+				}
+				else if (mover.body && ground)
+				{
+					// (a body's own speed over the ground, from the physics: places taken apart a tenth of a second, far from the
+					// floating origin, gave a parked ship metres of speed that came and went, and its cells' colliders with it)
+					mover.velocity = body.transform.InverseTransformDirection(mover.body.linearVelocity - ground.GetPointVelocity(mover.body.position));
 				}
 				else if (now > mover.lookedAt)
 				{
