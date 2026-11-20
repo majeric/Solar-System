@@ -2968,7 +2968,17 @@ The editor tools, the test suites, the to-do window, tidying.
   (bridges, culverts, fords, crossings, piers), owned by its cell as the intersection decision of 2026-11-11 has it.
   Not established: whether the far ground shows the carved channel and cut beds a coarse ribbon would sit in; where
   coarse hands over to fine without a step in the water or the deck; what the coarse bodies cost for all lines in
-  view.
+  view. *2026-11-19:* Majeric (2026-11-20): "Rivers should be managed at the same time that the terrain detail is
+  managed." Taken as the direction for rivers, in place of the line loader proposed for them (Fable, from the code,
+  not built): a river is part of the ground. Today the channel already is (LayoutGround's edits carve it in the
+  planet's own heights, so every level of the terrain has it), but the water and bed are LayoutRivers' own queue on
+  the fine cells, built after the ground and faded in later. Proposed: the ground's round (LayoutCellGround) makes a
+  cell's water and bed with its fine ground and swaps them in together, so a river is there the moment its ground is
+  and leaves with it; each level of terrain has its river: far ground the channel painted as water in the ground's own
+  colours (as CropRows carries the fields), fine ground the real water and bed. River grass, rocks and bank plants are
+  not ground: entries in the cell's height index. This answers two of the open points (the far ground does show the
+  channel; the hand-over is the ground's own swap). Railways keep a loader of their own along the line. Still open:
+  what the border ring of cells shows, and painted water's look at the hand-over.
 
 ## Open bugs
 
