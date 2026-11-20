@@ -10,23 +10,21 @@ namespace Heliopause.GeometryNodes
 	public static class RuinParts
 	{
 		/// A solid from eight corners: the bottom four anticlockwise seen from above, then the top four over them;
-		/// each face turned away from the middle, the top in its own colour (and material; -1 the writer's)
-		public static void Hexa(RuinWriter w, IList<Vector3> c, Color side, Color top, int topMaterial = -1)
+		/// each face turned away from the middle, the top in its own colour (and material; -1 the writer's). A closed
+		/// shell of its own (RuinWriter.Prism)
+		public static void Hexa(RuinWriter w, IList<Vector3> c, Color side, Color top, int topMaterial = -1) =>
+			w.Prism(new[] { c[0], c[1], c[2], c[3] }, new[] { c[4], c[5], c[6], c[7] }, side, top, topMaterial);
+
+		/// A fallen block written in the ruin's own mesh, as the graphs' Fallen blocks are (about size times a 0.8 x 0.45 x
+		/// 0.55 m block, tumbled a little, weathered on top), lying at at (its foot a little sunk): for blocks lying on the
+		/// ruin itself, which must move with the piece they lie on. index picks its own numbers
+		public static void Fallen(RuinWriter w, Vector3 at, float size, Color stone, int seed, int index)
 		{
-			Vector3 mid = Vector3.zero;
-			for (int k = 0; k < 8; k++)
-			{
-				mid += c[k] / 8;
-			}
-			w.Polygon(new[] { c[0], c[1], c[2], c[3] }, Vector3.down, side);
-			w.Polygon(new[] { c[4], c[5], c[6], c[7] }, Vector3.up, top, topMaterial < 0 ? w.Material : topMaterial);
-			for (int k = 0; k < 4; k++)
-			{
-				int m = (k + 1) % 4;
-				Vector3[] face = { c[k], c[m], c[m + 4], c[k + 4] };
-				Vector3 centre = (face[0] + face[1] + face[2] + face[3]) / 4;
-				w.Polygon(face, centre - mid, side);
-			}
+			int id = index * 8;
+			float R(float a, float b) => GeoRandom.Range(id++, seed, a, b, 87);
+			Vector3 half = new Vector3(0.4f * R(0.5f, 1.5f), 0.225f * R(0.6f, 1.3f), 0.275f * R(0.6f, 1.4f)) * size;
+			RuinWriter.Tipped(R(0, 360), R(-10, 10), R(-10, 10), out Vector3 right, out Vector3 up);
+			w.Box(at + Vector3.up * (half.y * 0.6f), right, up, half, RuinWriter.Shade(stone, R(0.85f, 1.02f)), Color.Lerp(stone, RuinWriter.Weathering, R(0.3f, 0.6f)));
 		}
 
 		/// A wall's block from p0 to p1 in plan, thick across, from foot to top; its outer face (towards outward)
@@ -125,8 +123,8 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// An upright ring of Sides sides round centre (plan), radius r, wall thick, each side from foot to its own top
-		/// (tops[k]; full where whole); outer faces in paint, a shade apart side by side, inner faces in inside; broken
-		/// tops mossed. A box collider per side, named name + side.
+		/// (tops[k]; full where whole); outer faces in paint, a shade apart side by side, inner faces and ends in inside;
+		/// broken tops mossed. Each side a closed block of its own. A box collider per side, named name + side.
 		public static void Shell(RuinWriter w, string name, Vector2 centre, float r, float thick, float foot, float[] tops, float full, Color paint, Color inside,
 			int seed, ref int draw)
 		{
@@ -138,25 +136,27 @@ namespace Heliopause.GeometryNodes
 				float yt = tops[k];
 				bool broken = yt < full - 0.01f;
 				float shade = GeoRandom.Range(draw++, seed, 0.92f, 1.04f, 81);
-				Vector3 mid = P((a0 + a1) / 2, foot, 0) - new Vector3(centre.x, foot, centre.y);
-				w.Polygon(new[] { P(a0, foot, 0), P(a1, foot, 0), P(a1, yt, 0), P(a0, yt, 0) }, new Vector3(mid.x, 0, mid.z), RuinWriter.Shade(paint, shade));
-				w.Polygon(new[] { P(a0, foot, thick), P(a1, foot, thick), P(a1, yt, thick), P(a0, yt, thick) }, new Vector3(-mid.x, 0, -mid.z), inside);
 				Color cap = broken ? Color.Lerp(inside, RuinWriter.Weathering, GeoRandom.Range(draw++, seed, 0.3f, 0.8f, 82)) : Color.Lerp(paint, RuinWallNode.Lichen, 0.4f);
-				w.Polygon(new[] { P(a0, yt, 0), P(a1, yt, 0), P(a1, yt, thick), P(a0, yt, thick) }, Vector3.up, cap);
-				// The ends, where a neighbour is lower
-				foreach ((float a, int other) in new[] { (a0, (k + sides - 1) % sides), (a1, (k + 1) % sides) })
-				{
-					if (tops[other] < yt - 0.01f)
-					{
-						Vector3 side = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * (a == a0 ? -1 : 1);
-						w.Polygon(new[] { P(a, tops[other], 0), P(a, tops[other], thick), P(a, yt, thick), P(a, yt, 0) }, side, inside);
-					}
-				}
+				ShellSide(w, P(a0, foot, 0), P(a1, foot, 0), P(a1, foot, thick), P(a0, foot, thick), yt - foot, RuinWriter.Shade(paint, shade), inside, cap);
 				Vector3 c0 = P(a0, foot, thick / 2), c1 = P(a1, foot, thick / 2);
 				Vector3 along = (c1 - c0).normalized;
 				w.Collide($"{name} side {k + 1}", (c0 + c1) / 2 + Vector3.up * ((yt - foot) / 2), along, Vector3.up,
 					new Vector3((c1 - c0).magnitude / 2 + 0.1f, (yt - foot) / 2, thick / 2));
 			}
+		}
+
+		/// One side of a round wall as a closed block: its foot's outer edge o0 to o1 and inner edge i1 to i0, high
+		/// tall; its outer face in paint, the rest in inside, its top in cap
+		public static void ShellSide(RuinWriter w, Vector3 o0, Vector3 o1, Vector3 i1, Vector3 i0, float high, Color paint, Color inside, Color cap)
+		{
+			if (high <= 0.01f)
+			{
+				return;
+			}
+			Vector3 h = Vector3.up * high;
+			Vector3[] bottom = { o0, o1, i1, i0 };
+			Vector3[] top = { o0 + h, o1 + h, i1 + h, i0 + h };
+			w.Prism(bottom, top, inside, cap, -1, null, new[] { paint, inside, inside, inside });
 		}
 	}
 }

@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-10T02:51:27.9076718Z",
-    "modifiedUtc": "2026-10-10T02:51:27.9076718Z"
+    "createdUtc": "2026-11-20T04:28:30.7653762Z",
+    "modifiedUtc": "2026-11-20T04:28:30.7653762Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "8448504e91fe49a8b106fc36c03e947c",
+        "id": "f6762c56cc4f4ed2b01229ee24e81048",
         "name": "Sea Lighthouse",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "1f5360b9dd25405e8c02e693bb090c5c",
+        "meshId": "f1da5c52f2ff4fea85675e2252c36ce7",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c931183186034304a0de75ecdf1e5606",
+            "id": "5b2a26b9c7ef4fe0843e47d0c0958d3b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 21,
+                "nextId": 7,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 342,
+                    "y": 121.5,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Sea Lighthouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Ground\n    kind: 6\n    defaultValue:\n      port: Ground\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ground under the ruin, a mesh in its frame (y up); none: flat ground\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Planet Radius\n    kind: 0\n    defaultValue:\n      port: Planet Radius\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The planet\u0027s radius (m), for ruins long enough to follow its curve; 0 for flat ground\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 28\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 16\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Base Radius\n    kind: 0\n    defaultValue:\n      port: Base Radius\n      kind: 0\n      x: 4.6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 7\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Top Radius\n    kind: 0\n    defaultValue:\n      port: Top Radius\n      kind: 0\n      x: 3.3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 20\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Sea Lighthouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Ground\n    kind: 6\n    defaultValue:\n      port: Ground\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ground under the ruin, a mesh in its frame (y up); none: flat ground\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Planet Radius\n    kind: 0\n    defaultValue:\n      port: Planet Radius\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The planet\u0027s radius (m), for ruins long enough to follow its curve; 0 for flat ground\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 28\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 16\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The tower\u0027s height (m)\n    bodyInterface: {fileID: 0}\n  - name: Base Radius\n    kind: 0\n    defaultValue:\n      port: Base Radius\n      kind: 0\n      x: 4.6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 7\n    hasRange: 1\n    live: 0\n    tooltip: The tower\u0027s radius at its foot (m)\n    bodyInterface: {fileID: 0}\n  - name: Top Radius\n    kind: 0\n    defaultValue:\n      port: Top Radius\n      kind: 0\n      x: 3.3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: The tower\u0027s radius at its top (m)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n--- !u!114 \u00267169827393117885031\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Fallen blocks\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 353}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2770, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Ruins/Sea Lighthouse\n    position: {x: 1430, y: 11}\n    label: Where they fell\n    settings: []\n    defaults:\n    - port: Part\n      kind: 1\n      x: 99\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Utility/Mix\n    position: {x: 670, y: 231}\n    label: \n    settings:\n    - name: Type\n      value: Color\n    defaults:\n    - port: A\n      kind: 4\n      x: 0.67\n      y: 0.65\n      z: 0.6\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: B\n      kind: 4\n      x: 0.5\n      y: 0.49\n      z: 0.45\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Input/Random Value\n    position: {x: 290, y: 187}\n    label: \n    settings:\n    - name: Type\n      value: Float\n    defaults:\n    - port: Min\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Input/Integer\n    position: {x: 0, y: 265}\n    label: \n    settings: []\n    defaults:\n    - port: Value\n      kind: 1\n      x: 210\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Mesh/Cylinder\n    position: {x: 0, y: 529}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius\n      kind: 0\n      x: 0.70710677\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Geometry/Transform\n    position: {x: 290, y: 431}\n    label: \n    settings: []\n    defaults:\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 45\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Geometry/Transform\n    position: {x: 670, y: 387}\n    label: \n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 0.88000005\n      y: 0.495\n      z: 0.605\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.10225003\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Mesh/Set Color\n    position: {x: 1430, y: 231}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.47\n      y: 0.5\n      z: 0.4\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Mesh/Set Color\n    position: {x: 1050, y: 231}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 12\n    type: Point/Instance on Points\n    position: {x: 1810, y: 0}\n    label: Fallen blocks\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 13\n    type: Input/Random Value\n    position: {x: 1430, y: 387}\n    label: \n    settings:\n    - name: Type\n      value: Vector\n    defaults:\n    - port: Min Vector\n      kind: 3\n      x: -10\n      y: 0\n      z: -10\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max Vector\n      kind: 3\n      x: 10\n      y: 360\n      z: 10\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Utility/Math\n    position: {x: 1050, y: 420}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 211000\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 15\n    type: Input/Random Value\n    position: {x: 1430, y: 631}\n    label: \n    settings:\n    - name: Type\n      value: Vector\n    defaults:\n    - port: Min Vector\n      kind: 3\n      x: 0.5\n      y: 0.6\n      z: 0.6\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max Vector\n      kind: 3\n      x: 1.5\n      y: 1.3\n      z: 1.4\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 16\n    type: Utility/Math\n    position: {x: 1050, y: 664}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 212000\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Mesh/Set Material\n    position: {x: 2480, y: 55}\n    label: \n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 18\n    type: Point/Realize Instances\n    position: {x: 2190, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Ground\n    toNode: 3\n    toPort: Ground\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Height\n    toNode: 3\n    toPort: Height\n  - fromNode: 1\n    fromPort: Base Radius\n    toNode: 3\n    toPort: Base Radius\n  - fromNode: 1\n    fromPort: Top Radius\n    toNode: 3\n    toPort: Top Radius\n  - fromNode: 6\n    fromPort: Value\n    toNode: 5\n    toPort: ID\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 5\n    toPort: Seed\n  - fromNode: 5\n    fromPort: Value\n    toNode: 4\n    toPort: Factor\n  - fromNode: 7\n    fromPort: Mesh\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Top\n    toNode: 10\n    toPort: Selection\n  - fromNode: 4\n    fromPort: Result\n    toNode: 11\n    toPort: Color\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 11\n    toPort: Geometry\n  - fromNode: 11\n    fromPort: Geometry\n    toNode: 10\n    toPort: Geometry\n  - fromNode: 3\n    fromPort: Rubble\n    toNode: 12\n    toPort: Points\n  - fromNode: 10\n    fromPort: Geometry\n    toNode: 12\n    toPort: Instance\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 14\n    toPort: A\n  - fromNode: 14\n    fromPort: Value\n    toNode: 13\n    toPort: Seed\n  - fromNode: 13\n    fromPort: Value\n    toNode: 12\n    toPort: Rotation\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 16\n    toPort: A\n  - fromNode: 16\n    fromPort: Value\n    toNode: 15\n    toPort: Seed\n  - fromNode: 15\n    fromPort: Value\n    toNode: 12\n    toPort: Scale\n  - fromNode: 12\n    fromPort: Instances\n    toNode: 18\n    toPort: Geometry\n  - fromNode: 18\n    fromPort: Geometry\n    toNode: 17\n    toPort: Geometry\n  - fromNode: 17\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Ground\n    kind: 6\n    defaultValue:\n      port: Ground\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The ground under the ruin, a mesh in its frame (y up); none: flat ground\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Height\n    kind: 0\n    defaultValue:\n      port: Height\n      kind: 0\n      x: 28\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The tower\u0027s height (m)\n    bodyInterface: {fileID: 0}\n  - name: Base Radius\n    kind: 0\n    defaultValue:\n      port: Base Radius\n      kind: 0\n      x: 4.6\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The tower\u0027s radius at its foot (m)\n    bodyInterface: {fileID: 0}\n  - name: Top Radius\n    kind: 0\n    defaultValue:\n      port: Top Radius\n      kind: 0\n      x: 3.3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The tower\u0027s radius at its top (m)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 19\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -75,7 +75,7 @@
                             "Min": null,
                             "Max": null,
                             "Frame": "None",
-                            "Description": null
+                            "Description": "Makes a different one"
                           },
                           {
                             "Name": "Planet Radius",
@@ -99,7 +99,7 @@
                             "Min": 16,
                             "Max": 40,
                             "Frame": "None",
-                            "Description": null
+                            "Description": "The tower\u0027s height (m)"
                           },
                           {
                             "Name": "Base Radius",
@@ -111,7 +111,7 @@
                             "Min": 3,
                             "Max": 7,
                             "Frame": "None",
-                            "Description": null
+                            "Description": "The tower\u0027s radius at its foot (m)"
                           },
                           {
                             "Name": "Top Radius",
@@ -123,7 +123,7 @@
                             "Min": 2,
                             "Max": 6,
                             "Frame": "None",
-                            "Description": null
+                            "Description": "The tower\u0027s radius at its top (m)"
                           }
                         ]
                       }
@@ -132,234 +132,120 @@
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 3060,
-                    "y": 77
+                    "x": 870,
+                    "y": 66
                   },
                   {
                     "id": "n3",
                     "kind": "Ruins/Sea Lighthouse",
-                    "x": 1430,
-                    "y": 22,
-                    "label": "Lighthouse"
+                    "x": 290,
+                    "y": 0,
+                    "label": "Lighthouse",
+                    "values": {
+                      "Part": 0
+                    }
                   },
                   {
                     "id": "n4",
-                    "kind": "Utility/Mix",
-                    "x": 670,
+                    "kind": "Group/Node Group",
+                    "x": 290,
                     "y": 220,
+                    "label": "Rooted: Fallen blocks",
                     "values": {
-                      "A": {
-                        "X": 0.67,
-                        "Y": 0.65,
-                        "Z": 0.6,
-                        "W": 1
+                      "$unity": {
+                        "defaults": [
+                          {
+                            "port": "Graph",
+                            "kind": 7,
+                            "x": 0,
+                            "y": 0,
+                            "z": 0,
+                            "w": 1,
+                            "s": "",
+                            "obj": "{fileID: 7169827393117885031}"
+                          }
+                        ],
+                        "settings": []
                       },
-                      "B": {
-                        "X": 0.5,
-                        "Y": 0.49,
-                        "Z": 0.45,
-                        "W": 1
-                      },
-                      "Type": "Color"
+                      "Graph": {
+                        "Group": "Fallen blocks",
+                        "Name": "Fallen blocks",
+                        "Problem": null,
+                        "Inputs": [
+                          {
+                            "Name": "Ground",
+                            "Type": "Geometry",
+                            "Default": [],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The ground under the ruin, a mesh in its frame (y up); none: flat ground"
+                          },
+                          {
+                            "Name": "Seed",
+                            "Type": "Int",
+                            "Default": [
+                              0
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "Makes a different one"
+                          },
+                          {
+                            "Name": "Height",
+                            "Type": "Float",
+                            "Default": [
+                              28
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The tower\u0027s height (m)"
+                          },
+                          {
+                            "Name": "Base Radius",
+                            "Type": "Float",
+                            "Default": [
+                              4.6
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The tower\u0027s radius at its foot (m)"
+                          },
+                          {
+                            "Name": "Top Radius",
+                            "Type": "Float",
+                            "Default": [
+                              3.3
+                            ],
+                            "Text": "",
+                            "Min": null,
+                            "Max": null,
+                            "Frame": "None",
+                            "Description": "The tower\u0027s radius at its top (m)"
+                          }
+                        ],
+                        "Outputs": []
+                      }
                     }
                   },
                   {
                     "id": "n5",
-                    "kind": "Input/Random Value",
-                    "x": 290,
-                    "y": 176,
-                    "values": {
-                      "$unity": {
-                        "defaults": [],
-                        "settings": [
-                          {
-                            "name": "Type",
-                            "value": "Float"
-                          }
-                        ]
-                      },
-                      "Max": 1,
-                      "Min": 0
-                    }
-                  },
-                  {
-                    "id": "n6",
-                    "kind": "Input/Integer",
-                    "x": 0,
-                    "y": 254,
-                    "values": {
-                      "Value": 210
-                    }
-                  },
-                  {
-                    "id": "n7",
-                    "kind": "Mesh/Cylinder",
-                    "x": 0,
-                    "y": 540,
-                    "values": {
-                      "Depth": 1,
-                      "Radius": 0.70710677,
-                      "Vertices": 4
-                    }
-                  },
-                  {
-                    "id": "n8",
-                    "kind": "Geometry/Transform",
-                    "x": 290,
-                    "y": 420,
-                    "values": {
-                      "Rotation": {
-                        "X": 0,
-                        "Y": 45,
-                        "Z": 0
-                      }
-                    }
-                  },
-                  {
-                    "id": "n9",
-                    "kind": "Geometry/Transform",
-                    "x": 670,
-                    "y": 376,
-                    "values": {
-                      "Scale": {
-                        "X": 0.88000005,
-                        "Y": 0.495,
-                        "Z": 0.605
-                      },
-                      "Translation": {
-                        "X": 0,
-                        "Y": 0,
-                        "Z": 0
-                      }
-                    }
-                  },
-                  {
-                    "id": "n10",
-                    "kind": "Mesh/Set Color",
-                    "x": 1430,
-                    "y": 220,
-                    "values": {
-                      "Color": {
-                        "X": 0.47,
-                        "Y": 0.5,
-                        "Z": 0.4,
-                        "W": 1
-                      }
-                    }
-                  },
-                  {
-                    "id": "n11",
-                    "kind": "Mesh/Set Color",
-                    "x": 1050,
-                    "y": 220
-                  },
-                  {
-                    "id": "n12",
-                    "kind": "Point/Instance on Points",
-                    "x": 1810,
-                    "y": 0,
-                    "label": "Fallen blocks"
-                  },
-                  {
-                    "id": "n13",
-                    "kind": "Input/Random Value",
-                    "x": 1430,
-                    "y": 376,
-                    "values": {
-                      "$unity": {
-                        "defaults": [],
-                        "settings": [
-                          {
-                            "name": "Type",
-                            "value": "Vector"
-                          }
-                        ]
-                      },
-                      "Max Vector": {
-                        "X": 25,
-                        "Y": 360,
-                        "Z": 25
-                      },
-                      "Min Vector": {
-                        "X": -25,
-                        "Y": 0,
-                        "Z": -25
-                      }
-                    }
-                  },
-                  {
-                    "id": "n14",
-                    "kind": "Utility/Math",
-                    "x": 1050,
-                    "y": 409,
-                    "values": {
-                      "B": 211000,
-                      "Operation": "Add"
-                    }
-                  },
-                  {
-                    "id": "n15",
-                    "kind": "Input/Random Value",
-                    "x": 1430,
-                    "y": 620,
-                    "values": {
-                      "$unity": {
-                        "defaults": [],
-                        "settings": [
-                          {
-                            "name": "Type",
-                            "value": "Vector"
-                          }
-                        ]
-                      },
-                      "Max Vector": {
-                        "X": 1.5,
-                        "Y": 1.3,
-                        "Z": 1.4
-                      },
-                      "Min Vector": {
-                        "X": 0.5,
-                        "Y": 0.6,
-                        "Z": 0.6
-                      }
-                    }
-                  },
-                  {
-                    "id": "n16",
-                    "kind": "Utility/Math",
-                    "x": 1050,
-                    "y": 653,
-                    "values": {
-                      "B": 212000,
-                      "Operation": "Add"
-                    }
-                  },
-                  {
-                    "id": "n17",
-                    "kind": "Mesh/Set Material",
-                    "x": 2480,
-                    "y": 55,
-                    "values": {
-                      "Material Index": 2
-                    }
-                  },
-                  {
-                    "id": "n18",
-                    "kind": "Point/Realize Instances",
-                    "x": 2190,
-                    "y": 77
-                  },
-                  {
-                    "id": "n19",
                     "kind": "Geometry/Join Geometry",
-                    "x": 2770,
-                    "y": 55
+                    "x": 580,
+                    "y": 44
                   }
                 ],
                 "links": [
                   {
                     "from": {
-                      "node": "n19",
+                      "node": "n5",
                       "port": "Geometry"
                     },
                     "to": {
@@ -419,22 +305,12 @@
                   },
                   {
                     "from": {
-                      "node": "n5",
-                      "port": "Value"
+                      "node": "n1",
+                      "port": "Ground"
                     },
                     "to": {
                       "node": "n4",
-                      "port": "Factor"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n6",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n5",
-                      "port": "ID"
+                      "port": "Ground"
                     }
                   },
                   {
@@ -443,168 +319,38 @@
                       "port": "Seed"
                     },
                     "to": {
-                      "node": "n5",
-                      "port": "Seed"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n7",
-                      "port": "Mesh"
-                    },
-                    "to": {
-                      "node": "n8",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n8",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n9",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n7",
-                      "port": "Top"
-                    },
-                    "to": {
-                      "node": "n10",
-                      "port": "Selection"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n11",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n10",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
                       "node": "n4",
-                      "port": "Result"
-                    },
-                    "to": {
-                      "node": "n11",
-                      "port": "Color"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n9",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n11",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n3",
-                      "port": "Rubble"
-                    },
-                    "to": {
-                      "node": "n12",
-                      "port": "Points"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n10",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n12",
-                      "port": "Instance"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n13",
-                      "port": "Vector"
-                    },
-                    "to": {
-                      "node": "n12",
-                      "port": "Rotation"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n15",
-                      "port": "Vector"
-                    },
-                    "to": {
-                      "node": "n12",
-                      "port": "Scale"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n14",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n13",
                       "port": "Seed"
                     }
                   },
                   {
                     "from": {
                       "node": "n1",
-                      "port": "Seed"
+                      "port": "Height"
                     },
                     "to": {
-                      "node": "n14",
-                      "port": "A"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n16",
-                      "port": "Value"
-                    },
-                    "to": {
-                      "node": "n15",
-                      "port": "Seed"
+                      "node": "n4",
+                      "port": "Height"
                     }
                   },
                   {
                     "from": {
                       "node": "n1",
-                      "port": "Seed"
+                      "port": "Base Radius"
                     },
                     "to": {
-                      "node": "n16",
-                      "port": "A"
+                      "node": "n4",
+                      "port": "Base Radius"
                     }
                   },
                   {
                     "from": {
-                      "node": "n18",
-                      "port": "Geometry"
+                      "node": "n1",
+                      "port": "Top Radius"
                     },
                     "to": {
-                      "node": "n17",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n12",
-                      "port": "Instances"
-                    },
-                    "to": {
-                      "node": "n18",
-                      "port": "Geometry"
+                      "node": "n4",
+                      "port": "Top Radius"
                     }
                   },
                   {
@@ -613,23 +359,579 @@
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n19",
+                      "node": "n5",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n17",
+                      "node": "n4",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n19",
+                      "node": "n5",
                       "port": "Geometry"
                     }
                   }
                 ]
               },
-              "groups": null,
+              "groups": {
+                "Fallen blocks": {
+                  "name": "Fallen blocks",
+                  "graph": {
+                    "format": "rodinia.graph",
+                    "version": 1,
+                    "nextId": 20,
+                    "nodes": [
+                      {
+                        "id": "n1",
+                        "kind": "Group/Group Input",
+                        "x": 0,
+                        "y": 353,
+                        "values": {
+                          "Interface": {
+                            "Parameters": [
+                              {
+                                "Name": "Ground",
+                                "Type": "Geometry",
+                                "Default": [],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The ground under the ruin, a mesh in its frame (y up); none: flat ground"
+                              },
+                              {
+                                "Name": "Seed",
+                                "Type": "Int",
+                                "Default": [
+                                  0
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "Makes a different one"
+                              },
+                              {
+                                "Name": "Height",
+                                "Type": "Float",
+                                "Default": [
+                                  28
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The tower\u0027s height (m)"
+                              },
+                              {
+                                "Name": "Base Radius",
+                                "Type": "Float",
+                                "Default": [
+                                  4.6
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The tower\u0027s radius at its foot (m)"
+                              },
+                              {
+                                "Name": "Top Radius",
+                                "Type": "Float",
+                                "Default": [
+                                  3.3
+                                ],
+                                "Text": "",
+                                "Min": null,
+                                "Max": null,
+                                "Frame": "None",
+                                "Description": "The tower\u0027s radius at its top (m)"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "n2",
+                        "kind": "Group/Group Output",
+                        "x": 2770,
+                        "y": 77
+                      },
+                      {
+                        "id": "n3",
+                        "kind": "Ruins/Sea Lighthouse",
+                        "x": 1430,
+                        "y": 11,
+                        "label": "Where they fell",
+                        "values": {
+                          "Part": 99
+                        }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "Utility/Mix",
+                        "x": 670,
+                        "y": 231,
+                        "values": {
+                          "A": {
+                            "X": 0.67,
+                            "Y": 0.65,
+                            "Z": 0.6,
+                            "W": 1
+                          },
+                          "B": {
+                            "X": 0.5,
+                            "Y": 0.49,
+                            "Z": 0.45,
+                            "W": 1
+                          },
+                          "Type": "Color"
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Input/Random Value",
+                        "x": 290,
+                        "y": 187,
+                        "values": {
+                          "$unity": {
+                            "defaults": [],
+                            "settings": [
+                              {
+                                "name": "Type",
+                                "value": "Float"
+                              }
+                            ]
+                          },
+                          "Max": 1,
+                          "Min": 0
+                        }
+                      },
+                      {
+                        "id": "n6",
+                        "kind": "Input/Integer",
+                        "x": 0,
+                        "y": 265,
+                        "values": {
+                          "Value": 210
+                        }
+                      },
+                      {
+                        "id": "n7",
+                        "kind": "Mesh/Cylinder",
+                        "x": 0,
+                        "y": 529,
+                        "values": {
+                          "Depth": 1,
+                          "Radius": 0.70710677,
+                          "Vertices": 4
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Geometry/Transform",
+                        "x": 290,
+                        "y": 431,
+                        "values": {
+                          "Rotation": {
+                            "X": 0,
+                            "Y": 45,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Geometry/Transform",
+                        "x": 670,
+                        "y": 387,
+                        "values": {
+                          "Scale": {
+                            "X": 0.88000005,
+                            "Y": 0.495,
+                            "Z": 0.605
+                          },
+                          "Translation": {
+                            "X": 0,
+                            "Y": 0.10225003,
+                            "Z": 0
+                          }
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Mesh/Set Color",
+                        "x": 1430,
+                        "y": 231,
+                        "values": {
+                          "Color": {
+                            "X": 0.47,
+                            "Y": 0.5,
+                            "Z": 0.4,
+                            "W": 1
+                          }
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Mesh/Set Color",
+                        "x": 1050,
+                        "y": 231
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Point/Instance on Points",
+                        "x": 1810,
+                        "y": 0,
+                        "label": "Fallen blocks"
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Input/Random Value",
+                        "x": 1430,
+                        "y": 387,
+                        "values": {
+                          "$unity": {
+                            "defaults": [],
+                            "settings": [
+                              {
+                                "name": "Type",
+                                "value": "Vector"
+                              }
+                            ]
+                          },
+                          "Max Vector": {
+                            "X": 10,
+                            "Y": 360,
+                            "Z": 10
+                          },
+                          "Min Vector": {
+                            "X": -10,
+                            "Y": 0,
+                            "Z": -10
+                          }
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Utility/Math",
+                        "x": 1050,
+                        "y": 420,
+                        "values": {
+                          "B": 211000,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Input/Random Value",
+                        "x": 1430,
+                        "y": 631,
+                        "values": {
+                          "$unity": {
+                            "defaults": [],
+                            "settings": [
+                              {
+                                "name": "Type",
+                                "value": "Vector"
+                              }
+                            ]
+                          },
+                          "Max Vector": {
+                            "X": 1.5,
+                            "Y": 1.3,
+                            "Z": 1.4
+                          },
+                          "Min Vector": {
+                            "X": 0.5,
+                            "Y": 0.6,
+                            "Z": 0.6
+                          }
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Utility/Math",
+                        "x": 1050,
+                        "y": 664,
+                        "values": {
+                          "B": 212000,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Mesh/Set Material",
+                        "x": 2480,
+                        "y": 55,
+                        "values": {
+                          "Material Index": 2
+                        }
+                      },
+                      {
+                        "id": "n18",
+                        "kind": "Point/Realize Instances",
+                        "x": 2190,
+                        "y": 77
+                      }
+                    ],
+                    "links": [
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n2",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Ground"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Ground"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Height"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Height"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Base Radius"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Base Radius"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Top Radius"
+                        },
+                        "to": {
+                          "node": "n3",
+                          "port": "Top Radius"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Factor"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n6",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "ID"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Top"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Selection"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Result"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Color"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Rubble"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Points"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Instance"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Rotation"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Vector"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "Scale"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Instances"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "Geometry"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
               "frame": 1
             }
           }
@@ -672,7 +974,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "8448504e91fe49a8b106fc36c03e947c",
+    "activeNodeId": "f6762c56cc4f4ed2b01229ee24e81048",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -690,8 +992,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "1f5360b9dd25405e8c02e693bb090c5c": {
-      "id": "1f5360b9dd25405e8c02e693bb090c5c",
+    "f1da5c52f2ff4fea85675e2252c36ce7": {
+      "id": "f1da5c52f2ff4fea85675e2252c36ce7",
       "name": "Sea Lighthouse Input",
       "topology": {
         "vertexIds": [],

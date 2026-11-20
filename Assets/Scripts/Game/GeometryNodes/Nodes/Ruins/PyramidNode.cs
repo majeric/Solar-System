@@ -34,8 +34,10 @@ namespace Heliopause.GeometryNodes
 			InInt("Tiers", 9);
 			InInt("Seed");
 			InBool("Colliders", true);
+			InInt("Part", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
+			OutGeometry("Rubble On");
 		}
 
 		public override void Run(NodeContext ctx)
@@ -45,8 +47,8 @@ namespace Heliopause.GeometryNodes
 			int tiers = Mathf.Clamp(ctx.Int("Tiers"), 3, 14);
 			int seed = ctx.Int("Seed");
 			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders"));
-			PointCloud rubble = new PointCloud();
+			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new PointCloud(), rubbleOn = new PointCloud();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 101);
 			bool Chance(float p) => R(0, 1) < p;
@@ -117,7 +119,14 @@ namespace Heliopause.GeometryNodes
 							{
 								float u = R(u0, u1);
 								Vector2 at = n * (s0 + R(1, 6)) + t * (u * s0);
-								rubble.Add(new Vector3(at.x, k == 0 ? Ground(at.x, at.y) : Y(Mathf.Max(0, k - 1)) + th, at.y));
+								if (k == 0)
+								{
+									rubble.Add(new Vector3(at.x, Ground(at.x, at.y), at.y));
+								}
+								else
+								{
+									rubbleOn.Add(new Vector3(at.x, Y(Mathf.Max(0, k - 1)) + th, at.y));
+								}
 							}
 						}
 					}
@@ -152,7 +161,7 @@ namespace Heliopause.GeometryNodes
 			{
 				float along = R(0.1f, 0.8f);
 				Vector3 at = Vector3.Lerp(new Vector3(0, footY, footZ), new Vector3(0, topY, stairTopZ), along) + new Vector3(R(-3, 3), 0.15f, 0);
-				rubble.Add(at);
+				rubbleOn.Add(at);
 			}
 			for (int side = -1; side <= 1; side += 2)
 			{
@@ -186,8 +195,11 @@ namespace Heliopause.GeometryNodes
 					{
 						outward = -outward;
 					}
-					a += -outward * (Thick / 2) - dir * (Thick / 2);
-					b += -outward * (Thick / 2) + dir * (Thick / 2);
+					// The back and front run through the corners; the sides stop against them (overlapping there, a side's
+					// corner and a back piece's lined up and welded, and the shell was no longer closed)
+					float reach = side % 2 == 0 ? Thick / 2 : -Thick / 2;
+					a += -outward * (Thick / 2) - dir * reach;
+					b += -outward * (Thick / 2) + dir * reach;
 					float length = (b - a).magnitude;
 					// The front in seven, so its three doorways each take one
 					int pieces = side == 2 ? 7 : Mathf.RoundToInt(length / 1.6f);
@@ -210,14 +222,14 @@ namespace Heliopause.GeometryNodes
 							// The lintel's underside, dark
 							Vector2 o = outward * (Thick / 2);
 							float y = y0 + DoorHigh - 0.01f;
-							w.Polygon(new[] { new Vector3(p0.x + o.x, y, p0.y + o.y), new Vector3(p1.x + o.x, y, p1.y + o.y), new Vector3(p1.x - o.x, y, p1.y - o.y),
-								new Vector3(p0.x - o.x, y, p0.y - o.y) }, Vector3.down, Opening);
+							w.Slab(new[] { new Vector3(p0.x + o.x, y, p0.y + o.y), new Vector3(p1.x + o.x, y, p1.y + o.y), new Vector3(p1.x - o.x, y, p1.y - o.y),
+								new Vector3(p0.x - o.x, y, p0.y - o.y) }, Vector3.down, 0.02f, Opening);
 						}
 						if (fallen)
 						{
 							for (int q = 0; q < 3; q++)
 							{
-								rubble.Add(new Vector3(p0.x + R(-1, 1), y0, p0.y + outward.y * R(1, 3)));
+								rubbleOn.Add(new Vector3(p0.x + R(-1, 1), y0, p0.y + outward.y * R(1, 3)));
 							}
 						}
 					}
@@ -233,8 +245,8 @@ namespace Heliopause.GeometryNodes
 					float xa = left ? -Hx : 0, xb = left ? 0 : Hx, za = back ? cz - Hz : cz, zb = back ? cz : cz + Hz;
 					Vector3 min = new Vector3(xa - 0.2f, y0 + Wall, za - 0.2f), max = new Vector3(xb + 0.2f, y0 + Wall + 0.7f, zb + 0.2f);
 					w.Block(min, max, lime, Color.Lerp(Limestone, RuinWriter.Weathering, R(0.2f, 0.4f)));
-					w.Polygon(new[] { new Vector3(xa, y0 + Wall - 0.01f, za), new Vector3(xb, y0 + Wall - 0.01f, za), new Vector3(xb, y0 + Wall - 0.01f, zb),
-						new Vector3(xa, y0 + Wall - 0.01f, zb) }, Vector3.down, Opening);
+					w.Slab(new[] { new Vector3(xa, y0 + Wall - 0.01f, za), new Vector3(xb, y0 + Wall - 0.01f, za), new Vector3(xb, y0 + Wall - 0.01f, zb),
+						new Vector3(xa, y0 + Wall - 0.01f, zb) }, Vector3.down, 0.02f, Opening);
 					w.Collide($"Shrine roof {q + 1}", min, max);
 				}
 				// The roof comb over the back half: posts and bands, pierced, its top broken
@@ -274,6 +286,7 @@ namespace Heliopause.GeometryNodes
 
 			ctx.Set("Mesh", w.Geometry());
 			ctx.Set("Rubble", new Geometry { Points = rubble });
+			ctx.Set("Rubble On", new Geometry { Points = rubbleOn });
 		}
 	}
 }

@@ -32,6 +32,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Top Radius", 3.3f);
 			InInt("Seed");
 			InBool("Colliders", true);
+			InInt("Part", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
 		}
@@ -42,7 +43,7 @@ namespace Heliopause.GeometryNodes
 			float r0 = Mathf.Max(2.5f, ctx.Float("Base Radius")), r1 = Mathf.Clamp(ctx.Float("Top Radius"), 1.5f, r0);
 			int seed = ctx.Int("Seed");
 			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders"));
+			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
 			PointCloud rubble = new PointCloud();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 41);
@@ -78,8 +79,10 @@ namespace Heliopause.GeometryNodes
 				Vector3 P(float a, float y, float inset) => new(Mathf.Cos(a) * (Radius(y) - inset), y, Mathf.Sin(a) * (Radius(y) - inset));
 				float yb = g - Sink, yt = tops[k];
 				bool broken = yt < top - 0.01f;
-				// The outside in bands: limewash, the faded red band, limewash; flaking to bare stone here and there
+				// The outside in bands: limewash, the faded red band, limewash; flaking to bare stone here and there. Each
+				// band is a closed block of the wall, its outer face painted
 				float[] cuts = { yb, Mathf.Min(bandLow, yt), Mathf.Min(bandHigh, yt), yt };
+				Color[] paints = new Color[3];
 				for (int c = 0; c < 3; c++)
 				{
 					if (cuts[c + 1] - cuts[c] < 0.01f)
@@ -87,24 +90,26 @@ namespace Heliopause.GeometryNodes
 						continue;
 					}
 					Color paint = c == 1 ? FadedRed : Limewash;
-					paint = Chance(0.15f) ? Color.Lerp(paint, RuinWallNode.StoneLight, 0.6f) : RuinWriter.Shade(paint, R(0.93f, 1.02f));
-					Vector3 mid = P((a0 + a1) / 2, cuts[c], 0);
-					w.Polygon(new[] { P(a0, cuts[c], 0), P(a1, cuts[c], 0), P(a1, cuts[c + 1], 0), P(a0, cuts[c + 1], 0) }, new Vector3(mid.x, 0, mid.z), paint);
+					paints[c] = Chance(0.15f) ? Color.Lerp(paint, RuinWallNode.StoneLight, 0.6f) : RuinWriter.Shade(paint, R(0.93f, 1.02f));
 				}
-				Vector3 inMid = P((a0 + a1) / 2, g, WallThick);
 				Color inside = Color.Lerp(RuinWallNode.StoneLight, RuinWallNode.StoneDark, R(0.2f, 0.6f));
-				w.Polygon(new[] { P(a0, yb, WallThick), P(a1, yb, WallThick), P(a1, yt, WallThick), P(a0, yt, WallThick) }, new Vector3(-inMid.x, 0, -inMid.z), inside);
-				w.Polygon(new[] { P(a0, yt, 0), P(a1, yt, 0), P(a1, yt, WallThick), P(a0, yt, WallThick) }, Vector3.up, broken ? Color.Lerp(inside, RuinWriter.Weathering, R(0.25f, 0.5f)) : inside);
-				foreach (float a in new[] { a0, a1 })
+				Color cap = broken ? Color.Lerp(inside, RuinWriter.Weathering, R(0.25f, 0.5f)) : inside;
+				int last = cuts[3] - cuts[2] >= 0.01f ? 2 : cuts[2] - cuts[1] >= 0.01f ? 1 : 0;
+				for (int c = 0; c < 3; c++)
 				{
-					Vector3 side = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * (a == a0 ? -1 : 1);
-					w.Polygon(new[] { P(a, yb, 0), P(a, yb, WallThick), P(a, yt, WallThick), P(a, yt, 0) }, side, inside);
+					if (cuts[c + 1] - cuts[c] < 0.01f)
+					{
+						continue;
+					}
+					float y0 = cuts[c], y1 = cuts[c + 1];
+					w.Prism(new[] { P(a0, y0, 0), P(a1, y0, 0), P(a1, y0, WallThick), P(a0, y0, WallThick) }, new[] { P(a0, y1, 0), P(a1, y1, 0), P(a1, y1, WallThick), P(a0, y1, WallThick) },
+						inside, c == last ? cap : inside, -1, null, new[] { paints[c], inside, inside, inside });
 				}
 				if (k == door)
 				{
 					Vector3 d0 = P(a0 + 0.08f, g, -0.03f), d1 = P(a1 - 0.08f, g, -0.03f);
 					Vector3 mid = (d0 + d1) / 2;
-					w.Polygon(new[] { d0, d1, d1 + Vector3.up * 2.3f, d0 + Vector3.up * 2.3f }, new Vector3(mid.x, 0, mid.z), Doorway);
+					w.Slab(new[] { d0, d1, d1 + Vector3.up * 2.3f, d0 + Vector3.up * 2.3f }, new Vector3(mid.x, 0, mid.z), 0.02f, Doorway);
 				}
 				// Its collider: a box along the side's chord, as thick as the wall, up to its top
 				Vector3 c0 = P(a0, g, WallThick / 2), c1 = P(a1, g, WallThick / 2);
@@ -137,11 +142,7 @@ namespace Heliopause.GeometryNodes
 				Vector3[] t = { Q(a0, Newel, y), Q(a0, outer, y), Q(a1, outer, y), Q(a1, Newel, y) };
 				Vector3[] b = { Q(a0, Newel, y - 0.2f), Q(a0, outer, y - 0.2f), Q(a1, outer, y - 0.2f), Q(a1, Newel, y - 0.2f) };
 				Color stone = RuinWriter.Shade(RuinWallNode.StoneLight, R(0.85f, 1.0f));
-				w.Polygon(t, Vector3.up, stone);
-				w.Polygon(b, Vector3.down, stone);
-				w.Polygon(new[] { b[0], b[1], t[1], t[0] }, new Vector3(Mathf.Sin(a0), 0, -Mathf.Cos(a0)), stone);
-				w.Polygon(new[] { b[3], b[2], t[2], t[3] }, new Vector3(-Mathf.Sin(a1), 0, Mathf.Cos(a1)), stone);
-				w.Polygon(new[] { b[1], b[2], t[2], t[1] }, Q((a0 + a1) / 2, 1, 0), stone);
+				w.Prism(b, t, stone, stone);
 				Vector3 mid = Q((a0 + a1) / 2, (Newel + outer) / 2, y - 0.1f);
 				Vector3 radial = Q((a0 + a1) / 2, 1, 0);
 				w.Collide($"Step {i + 1}", mid, radial, Vector3.up, new Vector3((outer - Newel) / 2, 0.1f, Mathf.Tan(turn / 2) * (outer + Newel) / 2));
@@ -160,9 +161,8 @@ namespace Heliopause.GeometryNodes
 				Vector3[] slab = { G(a0, 0.6f, top), G(a0, gr + 0.9f, top), G(a1, gr + 0.9f, top), G(a1, 0.6f, top) };
 				Vector3[] under = { G(a0, gr - WallThick, top - 0.3f), G(a0, gr + 0.9f, top - 0.3f), G(a1, gr + 0.9f, top - 0.3f), G(a1, gr - WallThick, top - 0.3f) };
 				Color slabStone = Color.Lerp(RuinWallNode.StoneLight, RuinWallNode.Lichen, R(0.2f, 0.6f));
-				w.Polygon(slab, Vector3.up, slabStone);
-				w.Polygon(under, Vector3.down, RuinWallNode.StoneDark);
-				w.Polygon(new[] { under[1], under[2], slab[2], slab[1] }, G((a0 + a1) / 2, 1, 0), Limewash);
+				w.Prism(under, slab, RuinWallNode.StoneDark, slabStone, -1, RuinWallNode.StoneDark,
+					new[] { RuinWallNode.StoneDark, Limewash, RuinWallNode.StoneDark, RuinWallNode.StoneDark });
 				Vector3 gc = G((a0 + a1) / 2, (gr + 0.9f + 0.6f) / 2, top - 0.15f);
 				w.Collide($"Gallery {k + 1}", gc, G((a0 + a1) / 2, 1, 0), Vector3.up, new Vector3((gr + 0.3f) / 2, 0.15f, Mathf.Sin(Mathf.PI / Sides) * (gr + 0.9f)));
 				// The railing: a post at each corner, a rail round
@@ -224,15 +224,16 @@ namespace Heliopause.GeometryNodes
 			return c;
 		}
 
-		/// An upright prism's sides round an outline (no caps), through the writer's faces
+		/// An upright closed prism round an outline, through the writer's faces
 		private static void PrismWriterWalls(RuinWriter w, List<Vector2> poly, float y0, float y1, Color colour)
 		{
+			Vector3[] bottom = new Vector3[poly.Count], top = new Vector3[poly.Count];
 			for (int k = 0; k < poly.Count; k++)
 			{
-				Vector2 p0 = poly[k], p1 = poly[(k + 1) % poly.Count];
-				Vector2 mid = (p0 + p1) / 2;
-				w.Polygon(new[] { new Vector3(p0.x, y0, p0.y), new Vector3(p1.x, y0, p1.y), new Vector3(p1.x, y1, p1.y), new Vector3(p0.x, y1, p0.y) }, new Vector3(mid.x, 0, mid.y), colour);
+				bottom[k] = new Vector3(poly[k].x, y0, poly[k].y);
+				top[k] = new Vector3(poly[k].x, y1, poly[k].y);
 			}
+			w.Prism(bottom, top, colour, colour);
 		}
 
 		/// The keeper's cottage: 8 x 6 m, walls 0.5 m thick in pieces about a metre long, to the eaves at 3 m and up

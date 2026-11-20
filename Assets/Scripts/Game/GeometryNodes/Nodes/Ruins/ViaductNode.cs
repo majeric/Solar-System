@@ -4,7 +4,8 @@ using GeometryNodes;
 namespace Heliopause.GeometryNodes
 {
 	/// A collapsed stone viaduct along x, centred on the origin, across a valley in the Ground (a mesh in the same
-	/// frame; none: flat ground Deck Level less 25 m down): Length between its abutments in round arches of about
+	/// frame; none: flat ground at the origin's level, which is where whoever places it sets the ground, so its
+	/// fallen blocks lie on it and its piers reach it): Length between its abutments in round arches of about
 	/// Span, its deck at Deck Level (falling away x²/2R with Planet Radius, so it stays level on a planet), Width
 	/// across. Tall tapering piers with pilasters and string courses, voussoir rings in their own shades, a weathered
 	/// stone deck with broken parapets. A run of Fallen spans over the deepest ground is gone: the piers inside it
@@ -38,6 +39,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Planet Radius", 0);
 			InInt("Seed");
 			InBool("Colliders", true);
+			InInt("Part", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
 		}
@@ -52,13 +54,13 @@ namespace Heliopause.GeometryNodes
 			float radius = ctx.Float("Planet Radius");
 			int seed = ctx.Int("Seed");
 			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders"));
+			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
 			PointCloud rubble = new PointCloud();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 31);
 			bool Chance(float p) => R(0, 1) < p;
 			float Deck(float x) => level - (radius > 0 ? x * x / (2 * radius) : 0);
-			float Ground(float x, float z) => ground.Height(new Vector2(x, z), level - 25);
+			float Ground(float x, float z) => ground.Height(new Vector2(x, z), 0);
 			float Lowest(float x, float z, float hx, float hz) =>
 				Mathf.Min(Mathf.Min(Ground(x, z), Ground(x - hx, z - hz)), Mathf.Min(Mathf.Min(Ground(x + hx, z - hz), Ground(x - hx, z + hz)), Ground(x + hx, z + hz)));
 
@@ -225,18 +227,12 @@ namespace Heliopause.GeometryNodes
 			float lift = stump ? 1.2f + 1.8f * r : 0;
 			Vector3[] t = { new(x - hx, top + lift, -across), new(x + hx, top, -across), new(x + hx, top + lift * 0.4f, across), new(x - hx, top + lift * 0.8f, across) };
 			Color shaded = RuinWriter.Shade(stone, 0.95f + 0.08f * r);
-			w.Polygon(b, Vector3.down, shaded);
-			w.Polygon(t, Vector3.up, stump ? Color.Lerp(stone, RuinWriter.Weathering, 0.5f) : shaded);
-			for (int k = 0; k < 4; k++)
-			{
-				int n = (k + 1) % 4;
-				Vector3 mid = (b[k] + b[n]) / 2;
-				w.Polygon(new[] { b[k], b[n], t[n], t[k] }, new Vector3(mid.x - x, 0, mid.z), shaded);
-			}
+			w.Prism(b, t, shaded, stump ? Color.Lerp(stone, RuinWriter.Weathering, 0.5f) : shaded);
 		}
 
 		/// A round arch from cx-a to cx+a springing at spring, the ring of voussoirs (each its own shade) out to Ring,
-		/// the spandrel walls above it up to the deck's underside, and the soffit under it
+		/// the spandrel walls above it up to the deck's underside, and the soffit under it: each voussoir and the
+		/// spandrel over it a closed block through the arch from face to face
 		private static void Arch(RuinWriter w, float cx, float spring, float under, float a, float hw, Color stone, Color ringStone, int seed)
 		{
 			Vector2 P(float r, int k)
@@ -245,25 +241,29 @@ namespace Heliopause.GeometryNodes
 				return new Vector2(cx + r * Mathf.Cos(t), Mathf.Min(under, spring + r * Mathf.Sin(t)));
 			}
 
-			foreach (float z in new[] { -hw, hw })
+			Vector3[] Ring2(Vector2[] outline, float z)
 			{
-				Vector3 facing = new Vector3(0, 0, z);
-				for (int k = 0; k < Segments; k++)
+				Vector3[] ring = new Vector3[outline.Length];
+				for (int i = 0; i < outline.Length; i++)
 				{
-					Vector2 p0 = P(a, k), p1 = P(a, k + 1), q0 = P(a + Ring, k), q1 = P(a + Ring, k + 1);
-					Color voussoir = RuinWriter.Shade(ringStone, GeoRandom.Range(k, seed, 0.9f, 1.08f, 33));
-					w.Polygon(new[] { new Vector3(p0.x, p0.y, z), new Vector3(p1.x, p1.y, z), new Vector3(q1.x, q1.y, z), new Vector3(q0.x, q0.y, z) }, facing, voussoir);
-					w.Polygon(new[] { new Vector3(q0.x, q0.y, z), new Vector3(q1.x, q1.y, z), new Vector3(q1.x, under, z), new Vector3(q0.x, under, z) }, facing, stone);
+					ring[i] = new Vector3(outline[i].x, outline[i].y, z);
 				}
+				return ring;
 			}
-
+			Color soffit = RuinWriter.Shade(ringStone, 0.85f);
 			for (int k = 0; k < Segments; k++)
 			{
-				Vector2 p0 = P(a, k), p1 = P(a, k + 1);
-				Vector2 mid = (p0 + p1) / 2;
-				Vector3 inward = new Vector3(cx - mid.x, spring - mid.y, 0);
-				w.Polygon(new[] { new Vector3(p0.x, p0.y, -hw), new Vector3(p1.x, p1.y, -hw), new Vector3(p1.x, p1.y, hw), new Vector3(p0.x, p0.y, hw) }, inward,
-					RuinWriter.Shade(ringStone, 0.85f));
+				Vector2 p0 = P(a, k), p1 = P(a, k + 1), q0 = P(a + Ring, k), q1 = P(a + Ring, k + 1);
+				Color voussoir = RuinWriter.Shade(ringStone, GeoRandom.Range(k, seed, 0.9f, 1.08f, 33));
+				// The voussoir: its faces on the arch's two faces, the soffit under it (p0 to p1)
+				Vector2[] stoneOutline = { p0, p1, q1, q0 };
+				w.Prism(Ring2(stoneOutline, -hw), Ring2(stoneOutline, hw), voussoir, voussoir, -1, null, new[] { soffit, voussoir, voussoir, voussoir });
+				// The spandrel over it, up to the deck's underside
+				if (under - Mathf.Max(q0.y, q1.y) > 0.01f)
+				{
+					Vector2[] wall = { q0, q1, new(q1.x, under), new(q0.x, under) };
+					w.Prism(Ring2(wall, -hw), Ring2(wall, hw), stone, stone);
+				}
 			}
 		}
 

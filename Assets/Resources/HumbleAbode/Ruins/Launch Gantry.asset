@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &11400000
+--- !u!114 &-4592462117146162998
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10,33 +10,41 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Launch Gantry
+  m_Name: Fallen blocks
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 342}
+    position: {x: 0, y: 353}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 3060, y: 77}
+    position: {x: 2770, y: 77}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Ruins/Launch Gantry
-    position: {x: 1430, y: 22}
-    label: Gantry
+    position: {x: 1430, y: 11}
+    label: Where they fell
     settings: []
-    defaults: []
+    defaults:
+    - port: Part
+      kind: 1
+      x: 99
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
     debugView: 0
   - id: 4
     type: Utility/Mix
-    position: {x: 670, y: 220}
+    position: {x: 670, y: 231}
     label: 
     settings:
     - name: Type
@@ -61,7 +69,7 @@ MonoBehaviour:
     debugView: 0
   - id: 5
     type: Input/Random Value
-    position: {x: 290, y: 176}
+    position: {x: 290, y: 187}
     label: 
     settings:
     - name: Type
@@ -86,7 +94,7 @@ MonoBehaviour:
     debugView: 0
   - id: 6
     type: Input/Integer
-    position: {x: 0, y: 254}
+    position: {x: 0, y: 265}
     label: 
     settings: []
     defaults:
@@ -101,7 +109,7 @@ MonoBehaviour:
     debugView: 0
   - id: 7
     type: Mesh/Cylinder
-    position: {x: 0, y: 540}
+    position: {x: 0, y: 529}
     label: 
     settings: []
     defaults:
@@ -132,7 +140,7 @@ MonoBehaviour:
     debugView: 0
   - id: 8
     type: Geometry/Transform
-    position: {x: 290, y: 420}
+    position: {x: 290, y: 431}
     label: 
     settings: []
     defaults:
@@ -147,7 +155,7 @@ MonoBehaviour:
     debugView: 0
   - id: 9
     type: Geometry/Transform
-    position: {x: 670, y: 376}
+    position: {x: 670, y: 387}
     label: 
     settings: []
     defaults:
@@ -162,7 +170,7 @@ MonoBehaviour:
     - port: Translation
       kind: 3
       x: 0
-      y: 0
+      y: 0.07250002
       z: 0
       w: 1
       s: 
@@ -170,7 +178,7 @@ MonoBehaviour:
     debugView: 0
   - id: 10
     type: Mesh/Set Color
-    position: {x: 1430, y: 220}
+    position: {x: 1430, y: 231}
     label: 
     settings: []
     defaults:
@@ -185,7 +193,7 @@ MonoBehaviour:
     debugView: 0
   - id: 11
     type: Mesh/Set Color
-    position: {x: 1050, y: 220}
+    position: {x: 1050, y: 231}
     label: 
     settings: []
     defaults: []
@@ -199,7 +207,7 @@ MonoBehaviour:
     debugView: 0
   - id: 13
     type: Input/Random Value
-    position: {x: 1430, y: 376}
+    position: {x: 1430, y: 387}
     label: 
     settings:
     - name: Type
@@ -207,24 +215,24 @@ MonoBehaviour:
     defaults:
     - port: Min Vector
       kind: 3
-      x: -25
+      x: -10
       y: 0
-      z: -25
+      z: -10
       w: 1
       s: 
       obj: {fileID: 0}
     - port: Max Vector
       kind: 3
-      x: 25
+      x: 10
       y: 360
-      z: 25
+      z: 10
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 14
     type: Utility/Math
-    position: {x: 1050, y: 409}
+    position: {x: 1050, y: 420}
     label: 
     settings:
     - name: Operation
@@ -241,7 +249,7 @@ MonoBehaviour:
     debugView: 0
   - id: 15
     type: Input/Random Value
-    position: {x: 1430, y: 620}
+    position: {x: 1430, y: 631}
     label: 
     settings:
     - name: Type
@@ -266,7 +274,7 @@ MonoBehaviour:
     debugView: 0
   - id: 16
     type: Utility/Math
-    position: {x: 1050, y: 653}
+    position: {x: 1050, y: 664}
     label: 
     settings:
     - name: Operation
@@ -299,13 +307,6 @@ MonoBehaviour:
   - id: 18
     type: Point/Realize Instances
     position: {x: 2190, y: 77}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 19
-    type: Geometry/Join Geometry
-    position: {x: 2770, y: 55}
     label: 
     settings: []
     defaults: []
@@ -407,15 +408,7 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 17
     toPort: Geometry
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 19
-    toPort: Geometry 1
   - fromNode: 17
-    fromPort: Geometry
-    toNode: 19
-    toPort: Geometry 2
-  - fromNode: 19
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -452,7 +445,794 @@ MonoBehaviour:
     max: 1
     hasRange: 0
     live: 0
-    tooltip: 
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 80
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The tower's height (m)
+    bodyInterface: {fileID: 0}
+  - name: Pad Size
+    kind: 0
+    defaultValue:
+      port: Pad Size
+      kind: 0
+      x: 56
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The pad's side (m)
+    bodyInterface: {fileID: 0}
+  - name: Crawlerway
+    kind: 0
+    defaultValue:
+      port: Crawlerway
+      kind: 0
+      x: 200
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far the crawlerway runs off (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 19
+  notes: 
+  formatVersion: 1
+--- !u!114 &-2253224748221767729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Fallen blocks on it
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 353}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2770, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Ruins/Launch Gantry
+    position: {x: 1430, y: 11}
+    label: Where they lie
+    settings: []
+    defaults:
+    - port: Part
+      kind: 1
+      x: 99
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Utility/Mix
+    position: {x: 670, y: 231}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: A
+      kind: 4
+      x: 0.67
+      y: 0.65
+      z: 0.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 0.5
+      y: 0.49
+      z: 0.45
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Input/Random Value
+    position: {x: 290, y: 187}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Input/Integer
+    position: {x: 0, y: 265}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 270
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Cylinder
+    position: {x: 0, y: 529}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.70710677
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 290, y: 431}
+    label: 
+    settings: []
+    defaults:
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 45
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Transform
+    position: {x: 670, y: 387}
+    label: 
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 0.8
+      y: 0.45
+      z: 0.55
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Color
+    position: {x: 1430, y: 231}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.47
+      y: 0.5
+      z: 0.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Mesh/Set Color
+    position: {x: 1050, y: 231}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Point/Instance on Points
+    position: {x: 1810, y: 0}
+    label: Fallen blocks
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Input/Random Value
+    position: {x: 1430, y: 387}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -25
+      y: 0
+      z: -25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 25
+      y: 360
+      z: 25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Utility/Math
+    position: {x: 1050, y: 420}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 271000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Input/Random Value
+    position: {x: 1430, y: 631}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: 0.5
+      y: 0.6
+      z: 0.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 1.5
+      y: 1.3
+      z: 1.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Utility/Math
+    position: {x: 1050, y: 664}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 272000
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Mesh/Set Material
+    position: {x: 2480, y: 55}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Point/Realize Instances
+    position: {x: 2190, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 3
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Height
+    toNode: 3
+    toPort: Height
+  - fromNode: 1
+    fromPort: Pad Size
+    toNode: 3
+    toPort: Pad Size
+  - fromNode: 1
+    fromPort: Crawlerway
+    toNode: 3
+    toPort: Crawlerway
+  - fromNode: 6
+    fromPort: Value
+    toNode: 5
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 5
+    fromPort: Value
+    toNode: 4
+    toPort: Factor
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Top
+    toNode: 10
+    toPort: Selection
+  - fromNode: 4
+    fromPort: Result
+    toNode: 11
+    toPort: Color
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Rubble On
+    toNode: 12
+    toPort: Points
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 12
+    toPort: Instance
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 14
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 13
+    toPort: Seed
+  - fromNode: 13
+    fromPort: Value
+    toNode: 12
+    toPort: Rotation
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 16
+    toPort: A
+  - fromNode: 16
+    fromPort: Value
+    toNode: 15
+    toPort: Seed
+  - fromNode: 15
+    fromPort: Value
+    toNode: 12
+    toPort: Scale
+  - fromNode: 12
+    fromPort: Instances
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Ground
+    kind: 6
+    defaultValue:
+      port: Ground
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The ground under the ruin, a mesh in its frame (y up); none: flat ground'
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 80
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The tower's height (m)
+    bodyInterface: {fileID: 0}
+  - name: Pad Size
+    kind: 0
+    defaultValue:
+      port: Pad Size
+      kind: 0
+      x: 56
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The pad's side (m)
+    bodyInterface: {fileID: 0}
+  - name: Crawlerway
+    kind: 0
+    defaultValue:
+      port: Crawlerway
+      kind: 0
+      x: 200
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far the crawlerway runs off (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 19
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Launch Gantry
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 342}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 66}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Ruins/Launch Gantry
+    position: {x: 290, y: 0}
+    label: Gantry
+    settings: []
+    defaults:
+    - port: Part
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Ruins/Launch Gantry
+    position: {x: 290, y: 220}
+    label: 'Draped: Crawlerway'
+    settings: []
+    defaults:
+    - port: Part
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 440}
+    label: Fallen blocks on it
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -2253224748221767729}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 662}
+    label: 'Rooted: Fallen blocks'
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -4592462117146162998}
+    debugView: 0
+  - id: 7
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 22}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 3
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Height
+    toNode: 3
+    toPort: Height
+  - fromNode: 1
+    fromPort: Pad Size
+    toNode: 3
+    toPort: Pad Size
+  - fromNode: 1
+    fromPort: Crawlerway
+    toNode: 3
+    toPort: Crawlerway
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 4
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Height
+    toNode: 4
+    toPort: Height
+  - fromNode: 1
+    fromPort: Pad Size
+    toNode: 4
+    toPort: Pad Size
+  - fromNode: 1
+    fromPort: Crawlerway
+    toNode: 4
+    toPort: Crawlerway
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 5
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Height
+    toNode: 5
+    toPort: Height
+  - fromNode: 1
+    fromPort: Pad Size
+    toNode: 5
+    toPort: Pad Size
+  - fromNode: 1
+    fromPort: Crawlerway
+    toNode: 5
+    toPort: Crawlerway
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 6
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 6
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Height
+    toNode: 6
+    toPort: Height
+  - fromNode: 1
+    fromPort: Pad Size
+    toNode: 6
+    toPort: Pad Size
+  - fromNode: 1
+    fromPort: Crawlerway
+    toNode: 6
+    toPort: Crawlerway
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Ground
+    kind: 6
+    defaultValue:
+      port: Ground
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The ground under the ruin, a mesh in its frame (y up); none: flat ground'
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
     bodyInterface: {fileID: 0}
   - name: Planet Radius
     kind: 0
@@ -487,7 +1267,7 @@ MonoBehaviour:
     max: 100
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: The tower's height (m)
     bodyInterface: {fileID: 0}
   - name: Pad Size
     kind: 0
@@ -504,7 +1284,7 @@ MonoBehaviour:
     max: 80
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: The pad's side (m)
     bodyInterface: {fileID: 0}
   - name: Crawlerway
     kind: 0
@@ -521,9 +1301,9 @@ MonoBehaviour:
     max: 300
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: How far the crawlerway runs off (m)
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 20
+  nextId: 8
   notes: 
   formatVersion: 1

@@ -29,12 +29,30 @@ namespace Heliopause.GeometryNodes
 		/// The material the next faces take
 		public int Material = Stone;
 
+		/// Which of the ruin's parts the faces and colliders that follow belong to (0: its body), and which part this
+		/// writer keeps (-1: every part). A ruin whose pieces stand on the ground by themselves runs its node once a part,
+		/// each run keeping its own, so the graph can mark each part's node (Ada3DGroundMarks) while every run draws the
+		/// same seed's numbers in the same order
+		public int Part, Wanted = -1;
+
+		/// The part no faces belong to: a run wanting it writes nothing, only its Rubble (the points the fallen blocks
+		/// stand on, which the graph marks as standing on the ground by themselves)
+		public const int RubblePart = 99;
+
+		/// How far each solid's corners are drawn in towards its middle (m), so solids that touch face to face (a wall's
+		/// pieces side by side, a tier on the one below) keep a hairline gap and stay closed shells of their own rather
+		/// than sharing edges four ways (Majeric, 2026-11-20: every model closed and manifold)
+		public const float Inset = 0.001f;
+
 		public RuinWriter(bool colliders)
 		{
 			_collide = colliders;
 		}
 
 		public int FaceCount => _w.Mesh.FaceCount;
+
+		/// Whether what follows is kept (its part is the one wanted)
+		public bool Writing => Wanted < 0 || Part == Wanted;
 
 		private void Mark()
 		{
@@ -47,6 +65,10 @@ namespace Heliopause.GeometryNodes
 		/// One face through the points, turned to face facing
 		public void Polygon(IList<Vector3> points, Vector3 facing, Color colour)
 		{
+			if (!Writing)
+			{
+				return;
+			}
 			_w.Polygon(points, facing, colour);
 			Mark();
 		}
@@ -64,6 +86,7 @@ namespace Heliopause.GeometryNodes
 		/// (the +up face) in its own colour and material (-1: the current one)
 		public void Box(Vector3 centre, Vector3 right, Vector3 up, Vector3 half, Color side, Color top, int topMaterial = -1)
 		{
+			half = new Vector3(Shrunk(half.x), Shrunk(half.y), Shrunk(half.z));
 			Vector3 forward = Vector3.Cross(right, up);
 			Vector3 P(float sx, float sy, float sz) => centre + right * (half.x * sx) + up * (half.y * sy) + forward * (half.z * sz);
 			Vector3[] c =
@@ -77,6 +100,123 @@ namespace Heliopause.GeometryNodes
 			Polygon(new[] { c[3], c[2], c[6], c[7] }, forward, side);
 			Polygon(new[] { c[0], c[3], c[7], c[4] }, -right, side);
 			Polygon(new[] { c[1], c[2], c[6], c[5] }, right, side);
+		}
+
+		/// A half size less the inset, where it's big enough to take it
+		private static float Shrunk(float half) => half > 4 * Inset ? half - Inset : half;
+
+		/// A closed solid between two rings of corners (bottom[k] under top[k], each ring in order round it; a ring
+		/// may be any outline, a pane's face and its back as well as a block's foot and top): the ends and a side for
+		/// each pair of edges, every face turned away from the solid's middle, its top in its own colour and material
+		/// (-1: the current one), its bottom in bottomColour (none: the side's), each side in sides[k] where given (the
+		/// side from corner k to k + 1). The corners are drawn in by Inset
+		public void Prism(IList<Vector3> bottom, IList<Vector3> top, Color side, Color topColour, int topMaterial = -1, Color? bottomColour = null,
+			IList<Color> sides = null)
+		{
+			int n = bottom.Count;
+			Vector3 mid = Vector3.zero;
+			for (int k = 0; k < n; k++)
+			{
+				mid += (bottom[k] + top[k]) / (2 * n);
+			}
+			// Each corner drawn in along the inward normals of the three faces meeting at it, so every face moves in by
+			// about Inset whichever way the solid lies (a corner drawn straight towards the middle can move the same way
+			// as its neighbour's across a shared face, and the two then still weld)
+			Vector3 Newell(IList<Vector3> ring, Vector3 facing)
+			{
+				Vector3 normal = Vector3.zero;
+				for (int k = 0; k < ring.Count; k++)
+				{
+					normal += Vector3.Cross(ring[k], ring[(k + 1) % ring.Count]);
+				}
+				if (normal.sqrMagnitude < 1e-14f)
+				{
+					return Vector3.zero;
+				}
+				normal = normal.normalized;
+				return Vector3.Dot(normal, facing) < 0 ? -normal : normal;
+			}
+			Vector3 bm0 = Vector3.zero, tm0 = Vector3.zero;
+			for (int k = 0; k < n; k++)
+			{
+				bm0 += bottom[k] / n;
+				tm0 += top[k] / n;
+			}
+			Vector3 axis0 = tm0 - bm0;
+			if (axis0.sqrMagnitude < 1e-8f)
+			{
+				return;
+			}
+			Vector3 bottomNormal = Newell(bottom, bm0 - mid), topNormal = Newell(top, tm0 - mid);
+			Vector3[] sideNormal = new Vector3[n];
+			for (int k = 0; k < n; k++)
+			{
+				int m = (k + 1) % n;
+				Vector3[] face = { bottom[k], bottom[m], top[m], top[k] };
+				Vector3 centre = (face[0] + face[1] + face[2] + face[3]) / 4;
+				Vector3 onAxis = bm0 + axis0 * (Vector3.Dot(centre - bm0, axis0) / axis0.sqrMagnitude);
+				sideNormal[k] = Newell(face, centre - onAxis);
+			}
+			Vector3[] b = new Vector3[n], t = new Vector3[n];
+			Vector3 bm = Vector3.zero, tm = Vector3.zero;
+			for (int k = 0; k < n; k++)
+			{
+				Vector3 sides2 = sideNormal[k] + sideNormal[(k + n - 1) % n];
+				b[k] = bottom[k] - (bottomNormal + sides2) * Inset;
+				t[k] = top[k] - (topNormal + sides2) * Inset;
+				bm += b[k] / n;
+				tm += t[k] / n;
+			}
+			if ((tm - bm).sqrMagnitude < 1e-8f)
+			{
+				return;
+			}
+			Polygon(b, bm - mid, bottomColour ?? side);
+			Polygon(t, tm - mid, topColour, topMaterial < 0 ? Material : topMaterial);
+			for (int k = 0; k < n; k++)
+			{
+				int m = (k + 1) % n;
+				Vector3[] face = { b[k], b[m], t[m], t[k] };
+				Vector3 centre = (face[0] + face[1] + face[2] + face[3]) / 4;
+				// (facing out from the line between the ends' middles, so a long, tilted solid's sides turn the right way)
+				Vector3 axis = tm - bm;
+				Vector3 onAxis = bm + axis * (Vector3.Dot(centre - bm, axis) / axis.sqrMagnitude);
+				Polygon(face, centre - onAxis, sides != null ? sides[k] : side);
+			}
+		}
+
+		/// A face given a thickness: a thin closed slab whose front is the face, set off ahead of it by proud (m, so it
+		/// stands clear of a wall it is painted on), going back thick along the face's own normal (a window's dark pane,
+		/// a flag, a pane of glass)
+		public void Slab(IList<Vector3> face, Vector3 facing, float thick, Color colour, int material = -1, float proud = 0)
+		{
+			Vector3 n = Vector3.zero;
+			for (int k = 0; k < face.Count; k++)
+			{
+				n += Vector3.Cross(face[k], face[(k + 1) % face.Count]);
+			}
+			if (n.sqrMagnitude < 1e-12f)
+			{
+				return;
+			}
+			n = n.normalized;
+			if (Vector3.Dot(n, facing) < 0)
+			{
+				n = -n;
+			}
+			Vector3[] front = new Vector3[face.Count], back = new Vector3[face.Count];
+			for (int k = 0; k < face.Count; k++)
+			{
+				front[k] = face[k] + n * proud;
+				back[k] = front[k] - n * thick;
+			}
+			int was = Material;
+			if (material >= 0)
+			{
+				Material = material;
+			}
+			Prism(back, front, colour, colour);
+			Material = was;
 		}
 
 		/// An upright box between two heights, square to the axes
@@ -106,7 +246,7 @@ namespace Heliopause.GeometryNodes
 		/// A box collider, if colliders are wanted, square to its own axes
 		public void Collide(string name, Vector3 centre, Vector3 right, Vector3 up, Vector3 half)
 		{
-			if (!_collide)
+			if (!_collide || !Writing)
 			{
 				return;
 			}

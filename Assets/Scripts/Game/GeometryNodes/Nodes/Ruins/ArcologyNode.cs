@@ -33,6 +33,7 @@ namespace Heliopause.GeometryNodes
 			InInt("Ribs", 20);
 			InInt("Seed");
 			InBool("Colliders", true);
+			InInt("Part", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
 		}
@@ -47,7 +48,7 @@ namespace Heliopause.GeometryNodes
 			int n = Mathf.Clamp(ctx.Int("Ribs"), 6, 48);
 			int seed = ctx.Int("Seed");
 			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders"));
+			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
 			PointCloud rubble = new PointCloud();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 61);
@@ -147,11 +148,11 @@ namespace Heliopause.GeometryNodes
 				outward.y = 0;
 				if (Chance(0.5f))
 				{
-					w.Polygon(new[] { a, b, c, d }, outward, Glass, RuinWriter.Plain);
+					w.Slab(new[] { a, b, c, d }, outward, 0.04f, Glass, RuinWriter.Plain, 0.02f);
 				}
 				else
 				{
-					w.Polygon(new[] { a, b, Vector3.Lerp(b, c, R(0.3f, 0.8f)) }, outward, Glass, RuinWriter.Plain);
+					w.Slab(new[] { a, b, Vector3.Lerp(b, c, R(0.3f, 0.8f)) }, outward, 0.04f, Glass, RuinWriter.Plain, 0.02f);
 				}
 			}
 

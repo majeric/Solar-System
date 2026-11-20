@@ -14,6 +14,13 @@ namespace Heliopause.GeometryNodes
 	/// colours strung from poles and the roofs, one fallen. Snow (0..1) lies on the roofs, the ledges and the steps.
 	/// Rubble: downhill of the broken walls, in the roofless hall, along the stair. Colliders: boxes for the walls, the
 	/// halls' plinths and roofs, the stair's flights and landings, the stupas and the poles.
+	/// It follows the ground it is put on (Majeric, 2026-11-20: "it needs to follow the contour the terrain as well"):
+	/// built in parts (Part), each of which the graph marks (Ada3DGroundMarks) so whoever places it sets each on its own
+	/// ground: each hall with its roof, its rubble and (the lowest) its door's landing moves as one; the footings under
+	/// the halls' walls, in two alternating runs so each is a piece of its own, reach down below a hall's foot where the
+	/// ground falls away; the stair and its landings lie on the ground step by step (draped), each tread a little higher
+	/// at its front so a slope reads as steps; each stupa, and each flag pole with its line and stake, stands as one.
+	/// The flag lines run within a piece: over the roofed halls and from each pole down to its stake.
 	[GeoNode("Ruins/Mountain Temple")]
 	public class TempleNode : GeoNode
 	{
@@ -33,10 +40,21 @@ namespace Heliopause.GeometryNodes
 			new(0.22f, 0.40f, 0.72f), new(0.92f, 0.91f, 0.88f), new(0.75f, 0.22f, 0.18f), new(0.26f, 0.55f, 0.30f), new(0.88f, 0.75f, 0.25f),
 		};
 
-		/// The walls' thickness and lean (in for every metre up), the band's depth, how deep the feet go into the rock
-		private const float Thick = 1.2f, Batter = 0.07f, Band = 1.1f, Sink = 1;
+		/// The walls' thickness and lean (in for every metre up), the band's depth, how deep the feet go into the ground
+		/// (no more than a ground piece's foot may be sunk)
+		private const float Thick = 1.2f, Batter = 0.07f, Band = 1.1f, Sink = 0.45f;
+
+		/// The parts (Part): the halls, the two runs of footings under their walls, the stair, the stupas and flag poles
+		public const int Halls = 1, FootingsA = 2, FootingsB = 3, Stairs = 4, Stupas = 5;
+
+		/// How high a footing reaches into its wall over the wall's foot (m): hidden in the wall wherever the ground is
+		/// up to about 2.5 m higher or lower under it than under its hall's middle
+		private const float FootingHigh = 2.45f;
 		/// The stair's width and tread, and the steepest it climbs (rise over run)
-		private const float StairWide = 2.6f, Tread = 0.4f, StairSteepest = 0.65f;
+		private const float StairWide = 2.6f, Tread = 0.4f;
+		/// A draped step's tread over the ground at its front and its back, and how far its foot is sunk (m): on a slope
+		/// of about one in six the tread lies level and each front stands a riser over the tread below
+		private const float StepFront = 0.26f, StepBack = 0.18f, StepSunk = 0.04f;
 
 		/// One hall: its footprint (x centre, z front and back, half width), its height over its floor, its walls'
 		/// colour, and how it's broken
@@ -53,6 +71,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Snow", 0.6f);
 			InInt("Seed");
 			InBool("Colliders", true);
+			InInt("Part", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
 		}
@@ -62,7 +81,7 @@ namespace Heliopause.GeometryNodes
 			float snow = Mathf.Clamp01(ctx.Float("Snow"));
 			int seed = ctx.Int("Seed");
 			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders"));
+			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
 			PointCloud rubble = new PointCloud();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 111);
@@ -84,6 +103,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			// ---- the gilt pavilion on the top hall's roof
+			w.Part = Halls;
 			{
 				Hall top = halls[2];
 				float y = floor[2] + top.high + 0.4f;
@@ -105,7 +125,8 @@ namespace Heliopause.GeometryNodes
 				w.Collide("Pavilion", new Vector3(top.x - 2.2f, y, cz - 2.2f), new Vector3(top.x + 2.2f, y + 2.6f, cz + 2.2f));
 			}
 
-			// ---- the stair: switchbacks from below up to the lowest hall's door
+			// ---- the stair: switchbacks from below up to the lowest hall's door, lying on the ground step by step
+			w.Part = Stairs;
 			float doorY = floor[0];
 			Vector2 door = new Vector2(halls[0].x, 1.2f);
 			List<Vector2> path = new List<Vector2> { new(-12, 84), new(13, 66), new(-13, 48), new(13, 30), new(-10, 14), new(door.x + 6, 5), new(door.x, 4) };
@@ -114,7 +135,6 @@ namespace Heliopause.GeometryNodes
 			{
 				path[k] += new Vector2(R(-3, 3), R(-2, 2));
 			}
-			// Heights along it: never below the ground, never falling, never steeper than StairSteepest, arriving at the door
 			List<float> length = new List<float> { 0 };
 			for (int k = 1; k < path.Count; k++)
 			{
@@ -133,31 +153,16 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 			marks.Add((path[path.Count - 1], total, true));
-			float[] h = new float[marks.Count];
-			float lowest = float.MinValue;
-			for (int k = 0; k < marks.Count; k++)
-			{
-				Vector2 p = marks[k].p;
-				Vector2 side = k + 1 < marks.Count ? (marks[k + 1].p - p).normalized : Vector2.up;
-				Vector2 across = new Vector2(side.y, -side.x) * (StairWide / 2);
-				float g = Mathf.Max(Ground(p.x, p.y), Mathf.Max(Ground(p.x + across.x, p.y + across.y), Ground(p.x - across.x, p.y - across.y)));
-				lowest = Mathf.Max(lowest, g + 0.2f);
-				h[k] = Mathf.Max(lowest, doorY - StairSteepest * (total - marks[k].s));
-			}
-			h[marks.Count - 1] = doorY;
 			Color stairStone = Color.Lerp(Rock, Whitewash, 0.25f);
 			for (int k = 0; k + 1 < marks.Count; k++)
 			{
 				Vector2 a = marks[k].p, b = marks[k + 1].p;
-				RuinParts.Flight(w, $"Stair flight {k + 1}", new Vector3(a.x, h[k], a.y), new Vector3(b.x, h[k + 1], b.y), StairWide, Tread, Ground, stairStone, Cap(stairStone), false);
-				// A landing at each turn, to look at: the flights' own slopes meet there to walk on (a landing's box stood
-				// proud of the flight arriving at it and stopped the astronaut)
+				DrapedFlight(w, $"Stair flight {k + 1}", a, b, Ground, stairStone, Cap(stairStone));
+				// A landing at each turn, lying on the ground like the steps
 				if (marks[k].corner && k > 0)
 				{
-					Vector3 min = new Vector3(a.x - StairWide * 0.55f, Ground(a.x, a.y) - 1, a.y - StairWide * 0.55f);
-					Vector3 max = new Vector3(a.x + StairWide * 0.55f, h[k] - 0.03f, a.y + StairWide * 0.55f);
-					min.y = Mathf.Min(min.y, h[k] - 1);
-					w.Block(min, max, stairStone, Cap(stairStone));
+					float l = StairWide * 0.55f;
+					DrapedBlock(w, new Vector2(a.x - l, a.y - l), new Vector2(a.x + l, a.y + l), StepFront - 0.02f, Ground, stairStone, Cap(stairStone));
 				}
 				// Its downhill edge crumbled here and there
 				if (Chance(0.12f))
@@ -166,40 +171,63 @@ namespace Heliopause.GeometryNodes
 					rubble.Add(new Vector3(at.x, Ground(at.x, at.y), at.y));
 				}
 			}
-			// The door's landing before the hall, at its floor
+			// The door's landing before the hall, at its floor: part of the hall, so it stays at its door
+			w.Part = Halls;
 			{
-				Vector3 min = new Vector3(door.x - 2.5f, Ground(door.x, 3) - 1, 0.2f), max = new Vector3(door.x + 2.5f, doorY, 4.5f);
+				Vector3 min = new Vector3(door.x - 2.5f, Ground(door.x, 3) - Sink, 0.2f), max = new Vector3(door.x + 2.5f, doorY, 4.5f);
 				w.Block(min, max, stairStone, Cap(stairStone));
 				w.Collide("Door landing", min, max);
 			}
 
+			// ---- prayer flags over the roofed halls: from the gilt pavilion's finial down to the top hall's corner banners,
+			// and across the lowest hall's roof between its banners
+			{
+				Vector3 Banner(Hall hall, float floorY, int corner)
+				{
+					Vector2 c = new Vector2(corner == 0 || corner == 3 ? hall.x - hall.half : hall.x + hall.half, corner < 2 ? hall.back : hall.front);
+					Vector2 at = Vector2.MoveTowards(c, new Vector2(hall.x, (hall.front + hall.back) / 2), 1);
+					return new Vector3(at.x, floorY + hall.high + 1.7f, at.y);
+				}
+				Hall top = halls[2];
+				Vector3 finial = new Vector3(top.x, floor[2] + top.high + 0.4f + 5.6f, (top.front + top.back) / 2);
+				for (int k = 0; k < 4; k++)
+				{
+					FlagLine(w, finial, Banner(top, floor[2], k), seed, ref draw);
+				}
+				FlagLine(w, Banner(halls[0], floor[0], 0), Banner(halls[0], floor[0], 2), seed, ref draw);
+				FlagLine(w, Banner(halls[0], floor[0], 1), Banner(halls[0], floor[0], 3), seed, ref draw);
+			}
+
 			// ---- the stupas: one beside the lowest hall, one by the stair's foot (its spire fallen)
+			w.Part = Stupas;
 			Vector2 stupaHall = new Vector2(halls[0].x + (Chance(0.5f) ? 1 : -1) * (halls[0].half + 7), -5);
 			Stupa(w, rubble, "Stupa 1", stupaHall, Ground, Cap, false, seed, ref draw);
 			Vector2 foot = path[0] + new Vector2(5, 3);
 			Stupa(w, rubble, "Stupa 2", foot, Ground, Cap, true, seed, ref draw);
 
-			// ---- prayer flags: lines from the top hall's front corners and between poles across the slope
+			// ---- prayer flag poles across the slope, each with its line down to a stake (a piece of its own, so the line
+			// stays strung wherever the pole stands); one pole fallen, its line on the ground
 			Vector3 Pole(string name, Vector2 at, float high)
 			{
 				float g = Ground(at.x, at.y);
-				w.Beam(new Vector3(at.x, g - 0.5f, at.y), new Vector3(at.x, g + high, at.y), 0.16f, Wood, name);
+				w.Beam(new Vector3(at.x, g - 0.4f, at.y), new Vector3(at.x, g + high, at.y), 0.16f, Wood, name);
 				return new Vector3(at.x, g + high - 0.2f, at.y);
 			}
-			Hall upper = halls[2];
-			float upperRoof = floor[2] + upper.high;
-			Vector3 cornerL = new Vector3(upper.x - upper.half, upperRoof + 0.3f, upper.front), cornerR = new Vector3(upper.x + upper.half, upperRoof + 0.3f, upper.front);
-			Vector3 poleL = Pole("Flag pole 1", new Vector2(halls[0].x - halls[0].half - 4, -14), 7.5f);
-			Vector3 poleR = Pole("Flag pole 2", new Vector2(halls[0].x + halls[0].half + 4, -14), 7.5f);
-			Vector3 poleA = Pole("Flag pole 3", new Vector2(-24, 22), 6.5f);
-			Vector3 poleB = Pole("Flag pole 4", new Vector2(22, 34), 6.5f);
-			FlagLine(w, cornerL, poleL, seed, ref draw);
-			FlagLine(w, cornerR, poleR, seed, ref draw);
-			FlagLine(w, poleL, new Vector3(stupaHall.x, Ground(stupaHall.x, stupaHall.y) + 8, stupaHall.y), seed, ref draw);
-			FlagLine(w, poleA, poleB, seed, ref draw);
+			void Staked(string name, Vector2 at, float high, Vector2 towards)
+			{
+				Vector3 top = Pole(name, at, high);
+				Vector2 stake = at + towards.normalized * 7;
+				float g = Ground(stake.x, stake.y);
+				w.Block(new Vector3(stake.x - 0.08f, g - 0.3f, stake.y - 0.08f), new Vector3(stake.x + 0.08f, g + 0.6f, stake.y + 0.08f), Wood, Wood);
+				FlagLine(w, top, new Vector3(stake.x, g + 0.55f, stake.y), seed, ref draw);
+			}
+			Staked("Flag pole 1", new Vector2(halls[0].x - halls[0].half - 4, -14), 7.5f, new Vector2(-1, 0.6f));
+			Staked("Flag pole 2", new Vector2(halls[0].x + halls[0].half + 4, -14), 7.5f, new Vector2(1, 0.6f));
+			Staked("Flag pole 3", new Vector2(-24, 22), 6.5f, new Vector2(1, 0.3f));
+			Staked("Flag pole 4", new Vector2(22, 34), 6.5f, new Vector2(-1, -0.3f));
 			// The fallen line: from a pole's top down to the ground
 			Vector3 fallen = Pole("Flag pole 5", new Vector2(-20, 58), 6);
-			Vector2 end = new Vector2(-6, 63);
+			Vector2 end = new Vector2(-20, 58) + new Vector2(14, 5).normalized * 7;
 			FlagLine(w, fallen, new Vector3(end.x, Ground(end.x, end.y) + 0.3f, end.y), seed, ref draw);
 
 			ctx.Set("Mesh", w.Geometry());
@@ -214,6 +242,7 @@ namespace Heliopause.GeometryNodes
 			int id = draw;
 			float R(float a, float b) => GeoRandom.Range(id++, seed, a, b, 113);
 			string name = $"Hall {index + 1}";
+			w.Part = Halls;
 			float x0 = hall.x - hall.half, x1 = hall.x + hall.half;
 			float floorY = float.MinValue, low = float.MaxValue;
 			for (int j = 0; j <= 4; j++)
@@ -279,12 +308,27 @@ namespace Heliopause.GeometryNodes
 						RuinParts.PieceCollider(w, $"{name} wall {side + 1}.{p + 1} sill", p0, p1, Thick, pieceFoot, floorY);
 						Vector3 o = new Vector3(outward.x, 0, outward.y) * (Thick / 2);
 						float y = floorY + 3.19f;
-						w.Polygon(new[] { new Vector3(p0.x, y, p0.y) + o, new Vector3(p1.x, y, p1.y) + o, new Vector3(p1.x, y, p1.y) - o, new Vector3(p0.x, y, p0.y) - o }, Vector3.down, Window);
+						w.Slab(new[] { new Vector3(p0.x, y, p0.y) + o, new Vector3(p1.x, y, p1.y) + o, new Vector3(p1.x, y, p1.y) - o, new Vector3(p0.x, y, p0.y) - o }, Vector3.down, 0.02f, Window);
 					}
 					else
 					{
 						RuinParts.Piece(w, p0, p1, outward, Thick, pieceFoot, broken ? top : top - Band, Batter, foot, wall, r, cap(wall));
 						RuinParts.PieceCollider(w, $"{name} wall {side + 1}.{p + 1}", p0, p1, Thick, pieceFoot, top);
+						// Its footing: inside the wall's foot, reaching down where the ground falls away under it; the runs
+						// alternate piece by piece so each footing is a piece of its own
+						float footingTop = Mathf.Min(pieceFoot + FootingHigh, (broken ? top : top - Band) - 2.6f);
+						if (footingTop > pieceFoot + 0.6f)
+						{
+							w.Part = (p + side) % 2 == 0 ? FootingsA : FootingsB;
+							Vector2 i0 = p0 - outward * (Thick / 2 - 0.05f), i1 = p1 - outward * (Thick / 2 - 0.05f);
+							Vector2 e0 = p0 + outward * (Thick / 2 - 0.35f), e1 = p1 + outward * (Thick / 2 - 0.35f);
+							RuinParts.Hexa(w, new[]
+							{
+								new Vector3(e0.x, pieceFoot, e0.y), new Vector3(e1.x, pieceFoot, e1.y), new Vector3(i1.x, pieceFoot, i1.y), new Vector3(i0.x, pieceFoot, i0.y),
+								new Vector3(e0.x, footingTop, e0.y), new Vector3(e1.x, footingTop, e1.y), new Vector3(i1.x, footingTop, i1.y), new Vector3(i0.x, footingTop, i0.y),
+							}, RuinWriter.Shade(Rock, 0.95f), Rock);
+							w.Part = Halls;
+						}
 					}
 					// The band under the roof's edge: maroon, a little proud of the wall
 					if (!broken)
@@ -311,7 +355,7 @@ namespace Heliopause.GeometryNodes
 							Vector3 n = new Vector3(outward.x, 0, outward.y);
 							Vector3 along = new Vector3(dir.x, 0, dir.y);
 							Vector3 at = new Vector3(m.x, y, m.y);
-							w.Polygon(new[] { at - along * 0.55f, at + along * 0.55f, at + along * 0.42f + Vector3.up * 1.3f, at - along * 0.42f + Vector3.up * 1.3f }, n, Window);
+							w.Slab(new[] { at - along * 0.55f, at + along * 0.55f, at + along * 0.42f + Vector3.up * 1.3f, at - along * 0.42f + Vector3.up * 1.3f }, n, 0.03f, Window);
 							Vector3 lintel = at + Vector3.up * 1.42f + n * 0.12f;
 							w.Box(lintel, along, Vector3.up, new Vector3(0.75f, 0.12f, 0.18f), Maroon, cap(Maroon));
 						}
@@ -333,8 +377,8 @@ namespace Heliopause.GeometryNodes
 					Vector3 min = new Vector3(xa, topY - 0.5f, za), max = new Vector3(xb, topY + 0.25f, zb);
 					w.Block(min, max, Roof, cap(Roof));
 					w.Collide($"{name} roof {q + 1}", min, max);
-					w.Polygon(new[] { new Vector3(xa, topY - 0.51f, za), new Vector3(xb, topY - 0.51f, za), new Vector3(xb, topY - 0.51f, zb), new Vector3(xa, topY - 0.51f, zb) }, Vector3.down,
-						Window);
+					w.Slab(new[] { new Vector3(xa, topY - 0.51f, za), new Vector3(xb, topY - 0.51f, za), new Vector3(xb, topY - 0.51f, zb), new Vector3(xa, topY - 0.51f, zb) }, Vector3.down,
+						0.02f, Window);
 				}
 				// The banners at the roof's corners: dark drums on poles, gilt tops
 				foreach (Vector2 c in corners)
@@ -348,9 +392,10 @@ namespace Heliopause.GeometryNodes
 			{
 				float y = topY - 0.6f;
 				w.Beam(new Vector3(x0 + 1, y, centre.y + R(-3, 3)), new Vector3(x1 - 1, y - R(0.5f, 2.5f), centre.y + R(-3, 3)), 0.3f, Wood);
+				// Its fallen stones on its floor, lying in the hall (part of it, wherever it stands)
 				for (int q = 0; q < 6; q++)
 				{
-					rubble.Add(new Vector3(R(x0 + 2, x1 - 2), floorY, R(hall.back + 2, hall.front - 2)));
+					RuinParts.Fallen(w, new Vector3(R(x0 + 2, x1 - 2), floorY, R(hall.back + 2, hall.front - 2)), 1, hall.wall, seed, 700 + index * 10 + q);
 				}
 			}
 			draw = id;
@@ -371,11 +416,11 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < steps.Length; k++)
 			{
 				float s = steps[k];
-				Vector3 min = new Vector3(at.x - s, k == 0 ? g - 0.8f : y - 0.01f, at.y - s), max = new Vector3(at.x + s, y + 0.7f, at.y + s);
+				Vector3 min = new Vector3(at.x - s, k == 0 ? g - Sink : y - 0.01f, at.y - s), max = new Vector3(at.x + s, y + 0.7f, at.y + s);
 				w.Block(min, max, RuinWriter.Shade(Whitewash, R(0.94f, 1.02f)), cap(Whitewash));
 				y += 0.7f;
 			}
-			w.Collide($"{name} base", new Vector3(at.x - steps[0], g - 0.8f, at.y - steps[0]), new Vector3(at.x + steps[0], y, at.y + steps[0]));
+			w.Collide($"{name} base", new Vector3(at.x - steps[0], g - Sink, at.y - steps[0]), new Vector3(at.x + steps[0], y, at.y + steps[0]));
 			// The dome: an eight-sided bulb, widest a third of the way up
 			float[] radii = { 1.25f, 1.55f, 1.6f, 1.45f, 1.05f, 0.55f };
 			float[] heights = { 0, 0.45f, 0.9f, 1.4f, 1.85f, 2.1f };
@@ -396,7 +441,8 @@ namespace Heliopause.GeometryNodes
 				Vector3 s1 = s0 + dir * 2.4f;
 				s1.y = ground(s1.x, s1.z) + 0.3f;
 				w.Beam(s0, s1, 0.6f, Gilt, $"{name} spire");
-				rubble.Add(new Vector3(at.x, top, at.y));
+				// The dome's broken crown lying in it
+				RuinParts.Fallen(w, new Vector3(at.x, top, at.y), 1, Whitewash, seed, 900 + id);
 				draw = id;
 				return;
 			}
@@ -414,23 +460,56 @@ namespace Heliopause.GeometryNodes
 			draw = id;
 		}
 
+		/// A flight of steps from a to b in plan, uphill towards b, lying on the ground (draped): each step a block from a
+		/// little under the ground up to its tread, StepFront over the ground at its front and StepBack at its back, so on
+		/// a slope each front stands a riser over the tread before it. One sloping collider over it
+		private static void DrapedFlight(RuinWriter w, string name, Vector2 a, Vector2 b, System.Func<float, float, float> ground, Color stone, Color cap)
+		{
+			float run = (b - a).magnitude;
+			if (run < 0.1f)
+			{
+				return;
+			}
+			int steps = Mathf.Max(1, Mathf.RoundToInt(run / Tread));
+			Vector2 along = (b - a) / run;
+			Vector2 across = new Vector2(along.y, -along.x) * (StairWide / 2);
+			float t = run / steps;
+			Vector3 On(Vector2 p, float over) => new(p.x, ground(p.x, p.y) + over, p.y);
+			for (int s = 0; s < steps; s++)
+			{
+				Vector2 p0 = a + along * (s * t), p1 = a + along * ((s + 1) * t);
+				RuinParts.Hexa(w, new[]
+				{
+					On(p0 - across, -StepSunk), On(p1 - across, -StepSunk), On(p1 + across, -StepSunk), On(p0 + across, -StepSunk),
+					On(p0 - across, StepFront), On(p1 - across, StepBack), On(p1 + across, StepBack), On(p0 + across, StepFront),
+				}, stone, cap);
+			}
+			RuinParts.Slope(w, name, On(a, StepFront), On(b, StepFront), StairWide);
+		}
+
+		/// A block lying on the ground (draped) over a plan rectangle, its top over the ground by over
+		private static void DrapedBlock(RuinWriter w, Vector2 min, Vector2 max, float over, System.Func<float, float, float> ground, Color stone, Color cap)
+		{
+			Vector3 On(float x, float z, float y) => new(x, ground(x, z) + y, z);
+			RuinParts.Hexa(w, new[]
+			{
+				On(min.x, min.y, -StepSunk), On(max.x, min.y, -StepSunk), On(max.x, max.y, -StepSunk), On(min.x, max.y, -StepSunk),
+				On(min.x, min.y, over), On(max.x, min.y, over), On(max.x, max.y, over), On(min.x, max.y, over),
+			}, stone, cap);
+		}
+
 		/// An eight-sided frustum on the plan point at, from y0 (radius r0) to y1 (r1), its top in the cap colour
 		private static void Frustum(RuinWriter w, Vector2 at, float y0, float y1, float r0, float r1, Color side, Color top)
 		{
 			const int Sides = 8;
-			List<Vector3> lid = new List<Vector3>();
+			Vector3[] foot = new Vector3[Sides], lid = new Vector3[Sides];
 			for (int k = 0; k < Sides; k++)
 			{
-				float a0 = (k + 0.5f) * 2 * Mathf.PI / Sides, a1 = (k + 1.5f) * 2 * Mathf.PI / Sides;
-				Vector3 P(float a, float r, float y) => new(at.x + Mathf.Cos(a) * r, y, at.y + Mathf.Sin(a) * r);
-				Vector3 mid = P((a0 + a1) / 2, 1, 0) - new Vector3(at.x, 0, at.y);
-				w.Polygon(new[] { P(a0, r0, y0), P(a1, r0, y0), P(a1, r1, y1), P(a0, r1, y1) }, new Vector3(mid.x, (r0 - r1) / Mathf.Max(0.01f, y1 - y0), mid.z), side);
-				lid.Add(P(a0, r1, y1));
+				float a = (k + 0.5f) * 2 * Mathf.PI / Sides;
+				foot[k] = new Vector3(at.x + Mathf.Cos(a) * r0, y0, at.y + Mathf.Sin(a) * r0);
+				lid[k] = new Vector3(at.x + Mathf.Cos(a) * r1, y1, at.y + Mathf.Sin(a) * r1);
 			}
-			if (r1 > 0.05f)
-			{
-				w.Polygon(lid, Vector3.up, top);
-			}
+			w.Prism(foot, lid, side, top);
 		}
 
 		/// A line of prayer flags from a to b, sagging, a flag every 0.55 m in the five colours in turn, faded, both
@@ -461,8 +540,7 @@ namespace Heliopause.GeometryNodes
 					top - along * 0.17f, top + along * 0.17f, top + along * 0.17f + Vector3.down * 0.42f + blow, top - along * 0.17f + Vector3.down * 0.42f + blow,
 				};
 				Vector3 n = Vector3.Cross(q[1] - q[0], q[3] - q[0]);
-				w.Polygon(q, n, colour, RuinWriter.Plain);
-				w.Polygon(q, -n, RuinWriter.Shade(colour, 0.9f), RuinWriter.Plain);
+				w.Slab(q, n, 0.01f, colour, RuinWriter.Plain, 0.005f);
 			}
 			draw = id;
 		}

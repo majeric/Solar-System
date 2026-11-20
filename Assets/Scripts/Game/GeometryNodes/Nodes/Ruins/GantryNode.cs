@@ -12,6 +12,11 @@ namespace Heliopause.GeometryNodes
 	/// ground, weathered. Nothing grows on it (Majeric, 2026-10-08: the ruins are looked after). Rubble: spalled
 	/// concrete round the pad and the tower's foot. Colliders: the pad round
 	/// the pit, the pit's floor, the tower's base, legs and platforms, the fallen arm.
+	/// It conforms to the ground it is put on (Majeric, 2026-11-20: "needs to dynamically conform to the terrain"), in
+	/// parts (Part) the graph marks (Ada3DGroundMarks): the pad, its tower and arms are the rigid body, its plinth
+	/// reaching 8 m down so it meets ground falling away under its edges (and is buried where it rises); the crawlerway
+	/// lies on the ground under every point of it (draped), its ramp rising to just under the pad's edge; the spalled
+	/// concrete off the pad (Rubble) stands on its own ground, that lying on the pad (Rubble On) stays with the pad.
 	[GeoNode("Ruins/Launch Gantry")]
 	public class GantryNode : GeoNode
 	{
@@ -26,6 +31,12 @@ namespace Heliopause.GeometryNodes
 		/// The tower's side, a level's height, the slabs' size, the blast pit's half sizes and depth (m)
 		private const float Side = 8, Level = 6, Slab = 4, PitX = 5, PitZ = 7, PitDepth = 9;
 
+		/// The parts (Part): the rigid body, and the crawlerway lying on the ground
+		public const int Body = 0, Crawlerway = 1;
+
+		/// How far the pad's top stands over the highest ground under it, and how deep its plinth reaches under the lowest (m)
+		private const float PadOver = 0.3f, PadDeep = 8;
+
 		public override void Define()
 		{
 			InGeometry("Ground");
@@ -34,8 +45,10 @@ namespace Heliopause.GeometryNodes
 			InFloat("Crawlerway", 200);
 			InInt("Seed");
 			InBool("Colliders", true);
+			InInt("Part", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
+			OutGeometry("Rubble On");
 		}
 
 		public override void Run(NodeContext ctx)
@@ -45,8 +58,8 @@ namespace Heliopause.GeometryNodes
 			float crawl = Mathf.Max(0, ctx.Float("Crawlerway"));
 			int seed = ctx.Int("Seed");
 			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders"));
-			PointCloud rubble = new PointCloud();
+			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part"), Part = Body };
+			PointCloud rubble = new PointCloud(), rubbleOn = new PointCloud();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 51);
 			bool Chance(float p) => R(0, 1) < p;
@@ -63,9 +76,9 @@ namespace Heliopause.GeometryNodes
 					low = Mathf.Min(low, y);
 				}
 			}
-			float top = high + 0.5f;
+			float top = high + PadOver;
 			float baseY = top - 0.15f;
-			float foot = low - 1.2f;
+			float foot = low - PadDeep;
 			// The plinth in four blocks round the pit
 			(Vector3 min, Vector3 max)[] blocks =
 			{
@@ -108,24 +121,35 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			// The blast pit: scorched walls down to a scorched floor
+			// The blast pit: scorched walls (a lining just inside the plinth's faces) down to a scorched floor
 			float pitFloor = top - PitDepth;
-			Vector3[] rim = { new(-PitX, top, -PitZ), new(PitX, top, -PitZ), new(PitX, top, PitZ), new(-PitX, top, PitZ) };
+			const float Lining = 0.3f;
 			for (int k = 0; k < 4; k++)
 			{
-				Vector3 a = rim[k], b = rim[(k + 1) % 4];
-				Vector3 inward = -((a + b) / 2 - new Vector3(0, top, 0));
-				w.Polygon(new[] { a, b, new Vector3(b.x, pitFloor, b.z), new Vector3(a.x, pitFloor, a.z) }, new Vector3(inward.x, 0, inward.z),
-					Color.Lerp(Scorch, Concrete, R(0, 0.35f)));
+				Color scorched = Color.Lerp(Scorch, Concrete, R(0, 0.35f));
+				Vector3 min = k switch
+				{
+					0 => new Vector3(-PitX, pitFloor, -PitZ),
+					1 => new Vector3(PitX - Lining, pitFloor, -PitZ + Lining),
+					2 => new Vector3(-PitX, pitFloor, PitZ - Lining),
+					_ => new Vector3(-PitX, pitFloor, -PitZ + Lining),
+				};
+				Vector3 max = k switch
+				{
+					0 => new Vector3(PitX, top - 0.01f, -PitZ + Lining),
+					1 => new Vector3(PitX, top - 0.01f, PitZ - Lining),
+					2 => new Vector3(PitX, top - 0.01f, PitZ),
+					_ => new Vector3(-PitX + Lining, top - 0.01f, PitZ - Lining),
+				};
+				w.Block(min, max, scorched, scorched);
 			}
-			w.Polygon(new[] { new Vector3(-PitX, pitFloor, -PitZ), new Vector3(PitX, pitFloor, -PitZ), new Vector3(PitX, pitFloor, PitZ), new Vector3(-PitX, pitFloor, PitZ) },
-				Vector3.up, Color.Lerp(Scorch, Concrete, 0.3f), RuinWriter.Stone);
+			w.Block(new Vector3(-PitX, pitFloor - 1, -PitZ), new Vector3(PitX, pitFloor, PitZ), Scorch, Color.Lerp(Scorch, Concrete, 0.3f));
 			w.Collide("Pit floor", new Vector3(-PitX, pitFloor - 1, -PitZ), new Vector3(PitX, pitFloor, PitZ));
 			// The flame deflector: a wedge across the pit's floor, rusted
-			w.Polygon(new[] { new Vector3(-PitX, pitFloor, -PitZ * 0.6f), new Vector3(PitX, pitFloor, -PitZ * 0.6f), new Vector3(PitX, pitFloor + 4, 0), new Vector3(-PitX, pitFloor + 4, 0) },
-				new Vector3(0, 1, -1), RustDark, RuinWriter.Stone);
-			w.Polygon(new[] { new Vector3(-PitX, pitFloor, PitZ * 0.6f), new Vector3(PitX, pitFloor, PitZ * 0.6f), new Vector3(PitX, pitFloor + 4, 0), new Vector3(-PitX, pitFloor + 4, 0) },
-				new Vector3(0, 1, 1), Rust, RuinWriter.Stone);
+			{
+				Vector3[] Wedge(float wx) => new[] { new Vector3(wx, pitFloor, -PitZ * 0.6f), new Vector3(wx, pitFloor + 4, 0), new Vector3(wx, pitFloor, PitZ * 0.6f) };
+				w.Prism(Wedge(-PitX + Lining), Wedge(PitX - Lining), RustDark, RustDark, -1, null, new[] { RustDark, Rust, Scorch });
+			}
 
 			// ---- the tower on its base block at the pad's -z edge
 			float tz = -PitZ - 2 - Side / 2;
@@ -200,7 +224,7 @@ namespace Heliopause.GeometryNodes
 				for (int k = 0; k < 6; k++)
 				{
 					Vector3 p = Vector3.Lerp(a, b, R(0, 1)) + new Vector3(R(-3, 3), 0, R(-3, 3));
-					rubble.Add(new Vector3(p.x, top, p.z));
+					rubbleOn.Add(new Vector3(p.x, top, p.z));
 				}
 			}
 
@@ -210,10 +234,18 @@ namespace Heliopause.GeometryNodes
 			{
 				float a = R(0, Mathf.PI * 2);
 				float x = Mathf.Clamp(Mathf.Cos(a) * half * 1.4f, -half - 4, half + 4) + R(-2, 2), z = Mathf.Clamp(Mathf.Sin(a) * half * 1.4f, -half - 4, half + 4) + R(-2, 2);
-				rubble.Add(new Vector3(x, Mathf.Abs(x) < half && Mathf.Abs(z) < half ? top : Ground(x, z), z));
+				if (Mathf.Abs(x) < half && Mathf.Abs(z) < half)
+				{
+					rubbleOn.Add(new Vector3(x, top, z));
+				}
+				else
+				{
+					rubble.Add(new Vector3(x, Ground(x, z), z));
+				}
 			}
 
 			// ---- the crawlerway: two lanes off along +x, down a ramp from the pad, following the ground, weathered further out
+			w.Part = Crawlerway;
 			if (crawl > 0)
 			{
 				const float LaneHalf = 3.2f, Median = 3.5f, Seg = 8, Ramp = 32;
@@ -228,21 +260,21 @@ namespace Heliopause.GeometryNodes
 						{
 							float g = Ground(x, zc) + 0.15f;
 							float t = Mathf.Clamp01((x - half) / Ramp);
-							return Mathf.Lerp(top, g, Mathf.SmoothStep(0, 1, t));
+							// (up to just under the pad's edge: no more over the ground than a draped part may be)
+							return Mathf.Lerp(Mathf.Min(top, Ground(half, zc) + 0.25f), g, Mathf.SmoothStep(0, 1, t));
 						}
 						float ya = Y(xa), yb = Y(xb);
 						float along = s / (float)segs;
 						bool weathered = R(0, 1) < 0.25f + 0.6f * along;
 						Color colour = weathered ? Color.Lerp(Gravel, RuinWriter.Weathering, R(0.15f, 0.35f)) : RuinWriter.Shade(Gravel, R(0.88f, 1.05f));
 						Vector3[] q = { new(xa, ya, zc - LaneHalf), new(xb, yb, zc - LaneHalf), new(xb, yb, zc + LaneHalf), new(xa, ya, zc + LaneHalf) };
-						w.Polygon(q, Vector3.up, colour, RuinWriter.Stone);
-						// Kerbs down to the ground on both edges, so a lane never floats
-						foreach (float e in new[] { -1f, 1f })
+						// The lane's bed, its kerbs down just into the ground on both edges, so a lane never floats
+						Vector3[] bed = new Vector3[4];
+						for (int c = 0; c < 4; c++)
 						{
-							float ze = zc + e * LaneHalf;
-							w.Polygon(new[] { new Vector3(xa, ya, ze), new Vector3(xb, yb, ze), new Vector3(xb, Ground(xb, ze) - 0.3f, ze), new Vector3(xa, Ground(xa, ze) - 0.3f, ze) },
-								new Vector3(0, 0, e), RuinWriter.Shade(Gravel, 0.8f));
+							bed[c] = new Vector3(q[c].x, Ground(q[c].x, q[c].z) - 0.04f, q[c].z);
 						}
+						w.Prism(bed, q, RuinWriter.Shade(Gravel, 0.8f), colour, RuinWriter.Stone);
 						if (xa < half + Ramp)
 						{
 							w.Collide($"Crawlerway ramp {(lane < 0 ? 1 : 2)}.{s + 1}", (q[0] + q[2]) / 2 - new Vector3(0, 0.3f, 0), new Vector3(xb - xa, yb - ya, 0).normalized, Vector3.Cross(Vector3.forward, new Vector3(xb - xa, yb - ya, 0).normalized),
@@ -254,6 +286,7 @@ namespace Heliopause.GeometryNodes
 
 			ctx.Set("Mesh", w.Geometry());
 			ctx.Set("Rubble", new Geometry { Points = rubble });
+			ctx.Set("Rubble On", new Geometry { Points = rubbleOn });
 		}
 
 		/// A service arm's truss from a to b: two chords and their zigzag, a collider along it if named

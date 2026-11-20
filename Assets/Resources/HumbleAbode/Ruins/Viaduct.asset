@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &11400000
+--- !u!114 &-2257489608390692624
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10,19 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Viaduct
+  m_Name: Fallen blocks
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 386}
+    position: {x: 0, y: 408}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 3060, y: 88}
+    position: {x: 2770, y: 99}
     label: 
     settings: []
     defaults: []
@@ -30,13 +30,21 @@ MonoBehaviour:
   - id: 3
     type: Ruins/Viaduct
     position: {x: 1430, y: 0}
-    label: Viaduct
+    label: Where they fell
     settings: []
-    defaults: []
+    defaults:
+    - port: Part
+      kind: 1
+      x: 99
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
     debugView: 0
   - id: 4
     type: Utility/Mix
-    position: {x: 670, y: 264}
+    position: {x: 670, y: 286}
     label: 
     settings:
     - name: Type
@@ -61,7 +69,7 @@ MonoBehaviour:
     debugView: 0
   - id: 5
     type: Input/Random Value
-    position: {x: 290, y: 220}
+    position: {x: 290, y: 242}
     label: 
     settings:
     - name: Type
@@ -86,7 +94,7 @@ MonoBehaviour:
     debugView: 0
   - id: 6
     type: Input/Integer
-    position: {x: 0, y: 298}
+    position: {x: 0, y: 320}
     label: 
     settings: []
     defaults:
@@ -101,7 +109,7 @@ MonoBehaviour:
     debugView: 0
   - id: 7
     type: Mesh/Cylinder
-    position: {x: 0, y: 628}
+    position: {x: 0, y: 650}
     label: 
     settings: []
     defaults:
@@ -132,7 +140,7 @@ MonoBehaviour:
     debugView: 0
   - id: 8
     type: Geometry/Transform
-    position: {x: 290, y: 464}
+    position: {x: 290, y: 486}
     label: 
     settings: []
     defaults:
@@ -147,7 +155,7 @@ MonoBehaviour:
     debugView: 0
   - id: 9
     type: Geometry/Transform
-    position: {x: 670, y: 420}
+    position: {x: 670, y: 442}
     label: 
     settings: []
     defaults:
@@ -162,7 +170,7 @@ MonoBehaviour:
     - port: Translation
       kind: 3
       x: 0
-      y: 0
+      y: 0.16175
       z: 0
       w: 1
       s: 
@@ -170,7 +178,7 @@ MonoBehaviour:
     debugView: 0
   - id: 10
     type: Mesh/Set Color
-    position: {x: 1430, y: 264}
+    position: {x: 1430, y: 286}
     label: 
     settings: []
     defaults:
@@ -185,21 +193,21 @@ MonoBehaviour:
     debugView: 0
   - id: 11
     type: Mesh/Set Color
-    position: {x: 1050, y: 264}
+    position: {x: 1050, y: 286}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 12
     type: Point/Instance on Points
-    position: {x: 1810, y: 11}
+    position: {x: 1810, y: 22}
     label: Fallen blocks
     settings: []
     defaults: []
     debugView: 0
   - id: 13
     type: Input/Random Value
-    position: {x: 1430, y: 420}
+    position: {x: 1430, y: 442}
     label: 
     settings:
     - name: Type
@@ -207,24 +215,24 @@ MonoBehaviour:
     defaults:
     - port: Min Vector
       kind: 3
-      x: -25
+      x: -10
       y: 0
-      z: -25
+      z: -10
       w: 1
       s: 
       obj: {fileID: 0}
     - port: Max Vector
       kind: 3
-      x: 25
+      x: 10
       y: 360
-      z: 25
+      z: 10
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 14
     type: Utility/Math
-    position: {x: 1050, y: 453}
+    position: {x: 1050, y: 475}
     label: 
     settings:
     - name: Operation
@@ -241,7 +249,7 @@ MonoBehaviour:
     debugView: 0
   - id: 15
     type: Input/Random Value
-    position: {x: 1430, y: 664}
+    position: {x: 1430, y: 686}
     label: 
     settings:
     - name: Type
@@ -266,7 +274,7 @@ MonoBehaviour:
     debugView: 0
   - id: 16
     type: Utility/Math
-    position: {x: 1050, y: 697}
+    position: {x: 1050, y: 719}
     label: 
     settings:
     - name: Operation
@@ -283,7 +291,7 @@ MonoBehaviour:
     debugView: 0
   - id: 17
     type: Mesh/Set Material
-    position: {x: 2480, y: 66}
+    position: {x: 2480, y: 77}
     label: 
     settings: []
     defaults:
@@ -298,14 +306,7 @@ MonoBehaviour:
     debugView: 0
   - id: 18
     type: Point/Realize Instances
-    position: {x: 2190, y: 88}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 19
-    type: Geometry/Join Geometry
-    position: {x: 2770, y: 66}
+    position: {x: 2190, y: 99}
     label: 
     settings: []
     defaults: []
@@ -419,15 +420,7 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 17
     toPort: Geometry
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 19
-    toPort: Geometry 1
   - fromNode: 17
-    fromPort: Geometry
-    toNode: 19
-    toPort: Geometry 2
-  - fromNode: 19
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -464,7 +457,290 @@ MonoBehaviour:
     max: 1
     hasRange: 0
     live: 0
-    tooltip: 
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  - name: Planet Radius
+    kind: 0
+    defaultValue:
+      port: Planet Radius
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The planet's radius (m), for ruins long enough to follow its curve;
+      0 for flat ground
+    bodyInterface: {fileID: 0}
+  - name: Length
+    kind: 0
+    defaultValue:
+      port: Length
+      kind: 0
+      x: 220
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Between the abutments (m)
+    bodyInterface: {fileID: 0}
+  - name: Deck Level
+    kind: 0
+    defaultValue:
+      port: Deck Level
+      kind: 0
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The deck's height over the origin (m)
+    bodyInterface: {fileID: 0}
+  - name: Span
+    kind: 0
+    defaultValue:
+      port: Span
+      kind: 0
+      x: 18
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: About how wide each arch is (m)
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Across the deck (m)
+    bodyInterface: {fileID: 0}
+  - name: Fallen
+    kind: 1
+    defaultValue:
+      port: Fallen
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How many spans have fallen
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 19
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Viaduct
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 165.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 99}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Ruins/Viaduct
+    position: {x: 290, y: 0}
+    label: Viaduct
+    settings: []
+    defaults:
+    - port: Part
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 286}
+    label: 'Rooted: Fallen blocks'
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -2257489608390692624}
+    debugView: 0
+  - id: 5
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 3
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Planet Radius
+    toNode: 3
+    toPort: Planet Radius
+  - fromNode: 1
+    fromPort: Length
+    toNode: 3
+    toPort: Length
+  - fromNode: 1
+    fromPort: Deck Level
+    toNode: 3
+    toPort: Deck Level
+  - fromNode: 1
+    fromPort: Span
+    toNode: 3
+    toPort: Span
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Fallen
+    toNode: 3
+    toPort: Fallen
+  - fromNode: 1
+    fromPort: Ground
+    toNode: 4
+    toPort: Ground
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Planet Radius
+    toNode: 4
+    toPort: Planet Radius
+  - fromNode: 1
+    fromPort: Length
+    toNode: 4
+    toPort: Length
+  - fromNode: 1
+    fromPort: Deck Level
+    toNode: 4
+    toPort: Deck Level
+  - fromNode: 1
+    fromPort: Span
+    toNode: 4
+    toPort: Span
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: Width
+  - fromNode: 1
+    fromPort: Fallen
+    toNode: 4
+    toPort: Fallen
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Ground
+    kind: 6
+    defaultValue:
+      port: Ground
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The ground under the ruin, a mesh in its frame (y up); none: flat ground'
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
     bodyInterface: {fileID: 0}
   - name: Planet Radius
     kind: 0
@@ -499,7 +775,7 @@ MonoBehaviour:
     max: 420
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: Between the abutments (m)
     bodyInterface: {fileID: 0}
   - name: Deck Level
     kind: 0
@@ -516,7 +792,7 @@ MonoBehaviour:
     max: 1
     hasRange: 0
     live: 0
-    tooltip: 
+    tooltip: The deck's height over the origin (m)
     bodyInterface: {fileID: 0}
   - name: Span
     kind: 0
@@ -533,7 +809,7 @@ MonoBehaviour:
     max: 30
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: About how wide each arch is (m)
     bodyInterface: {fileID: 0}
   - name: Width
     kind: 0
@@ -550,7 +826,7 @@ MonoBehaviour:
     max: 12
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: Across the deck (m)
     bodyInterface: {fileID: 0}
   - name: Fallen
     kind: 1
@@ -567,9 +843,9 @@ MonoBehaviour:
     max: 5
     hasRange: 1
     live: 0
-    tooltip: 
+    tooltip: How many spans have fallen
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 20
+  nextId: 6
   notes: 
   formatVersion: 1
