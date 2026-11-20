@@ -2875,7 +2875,15 @@ The editor tools, the test suites, the to-do window, tidying.
   size), the biggest rewrite. Recommended: A, as the first step of B. Smallest first step: skip CropPatch and
   WildPlant beyond PaintedReach and add them when the cell comes within it (tiles are per cell instances, so adding
   later is cheap). Check needs Majeric's OK: a play session at a summit (Planet Workshop, about 60 s load) reading the
-  edges' Report before/after, about 5 minutes.
+  edges' Report before/after, about 5 minutes. *2026-11-19:* Majeric (2026-11-20): "Things that fall outside of
+  'cells' would have to build differently. Like rivers and train tracks." In the code both are already cut into cells
+  (LayoutEdges builds each cell's rail stretch, viaduct and piers, and its rail bridges; LayoutRivers builds each
+  stretch in the cell its middle lies in, on the same fine cells), so a pass system can reach them, but as lines they
+  need their own rule: one level along the whole line within reach, never a different level cell to cell (with
+  distance bands a viaduct would stop where a band ends). Proposed: viaduct decks, piers, bridges and the river's
+  water in the tall pass for every cell within 1 km; river grass and rocks in the detail pass; past 1 km a stand-in
+  per line, as CitySkyline does for towers (viaducts and piers as one coarse mesh, a river as a flat ribbon), so lines
+  carry on to the horizon. Not built; Majeric to choose.
 
 ## Open bugs
 
