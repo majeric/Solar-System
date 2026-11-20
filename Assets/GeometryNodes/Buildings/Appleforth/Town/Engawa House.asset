@@ -15,14 +15,14 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 78.333336}
+    position: {x: 0, y: 23}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 870, y: 56}
+    position: {x: 580, y: 56}
     label: 
     settings: []
     defaults: []
@@ -42,28 +42,6 @@ MonoBehaviour:
       s: 
       obj: {fileID: 11400000, guid: 2261a48264dd0bb4a9dde62dbbc403fc, type: 2}
     debugView: 0
-  - id: 4
-    type: World/Town Plinth
-    position: {x: 290, y: 200}
-    label: Plinth
-    settings: []
-    defaults:
-    - port: Drop
-      kind: 0
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 34}
-    label: On its plinth
-    settings: []
-    defaults: []
-    debugView: 0
   links:
   - fromNode: 1
     fromPort: Width
@@ -81,23 +59,7 @@ MonoBehaviour:
     fromPort: Seed
     toNode: 3
     toPort: Seed
-  - fromNode: 1
-    fromPort: Width
-    toNode: 4
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 4
-    toPort: Depth
   - fromNode: 3
-    fromPort: Geometry
-    toNode: 5
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Mesh
-    toNode: 5
-    toPort: Geometry 2
-  - fromNode: 5
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -171,6 +133,6 @@ MonoBehaviour:
     tooltip: Grain within one building, never what it is
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 6
+  nextId: 4
   notes: 
   formatVersion: 1

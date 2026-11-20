@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-03T01:41:46.314146Z",
-    "modifiedUtc": "2026-11-03T01:41:46.314146Z"
+    "createdUtc": "2026-11-20T04:28:29.230821Z",
+    "modifiedUtc": "2026-11-20T04:28:29.230821Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "fbc9637d75ab4831962c564ceccb78e3",
+        "id": "be8eca582f7940c5be0e4ffcc069f802",
         "name": "Long Hall",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "7fbaaba743f64a48a9fa27de8b5fc25f",
+        "meshId": "b270e25b296f437aac2dbd31c6005fbb",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "304e260d60aa462ca41961d534ace0a5",
+            "id": "c5a99fc65ee144bcb14a9a0e1e8176a0",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 8,
+                "nextId": 6,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 78.333336,
+                    "y": 23,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Long Hall\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 14\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Long Hall\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 14\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 5\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -110,7 +110,7 @@
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 1250,
+                    "x": 960,
                     "y": 56
                   },
                   {
@@ -195,25 +195,8 @@
                   },
                   {
                     "id": "n4",
-                    "kind": "World/Town Plinth",
-                    "x": 290,
-                    "y": 200,
-                    "label": "Plinth",
-                    "values": {
-                      "Drop": 3
-                    }
-                  },
-                  {
-                    "id": "n5",
-                    "kind": "Geometry/Join Geometry",
-                    "x": 580,
-                    "y": 34,
-                    "label": "On its plinth"
-                  },
-                  {
-                    "id": "n6",
                     "kind": "Geometry/Box Collider",
-                    "x": 870,
+                    "x": 580,
                     "y": 23,
                     "label": "Collider",
                     "values": {
@@ -224,7 +207,7 @@
                 "links": [
                   {
                     "from": {
-                      "node": "n6",
+                      "node": "n4",
                       "port": "Geometry"
                     },
                     "to": {
@@ -274,51 +257,11 @@
                   },
                   {
                     "from": {
-                      "node": "n1",
-                      "port": "Width"
-                    },
-                    "to": {
-                      "node": "n4",
-                      "port": "Width"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n1",
-                      "port": "Depth"
-                    },
-                    "to": {
-                      "node": "n4",
-                      "port": "Depth"
-                    }
-                  },
-                  {
-                    "from": {
                       "node": "n3",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n5",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
                       "node": "n4",
-                      "port": "Mesh"
-                    },
-                    "to": {
-                      "node": "n5",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n5",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n6",
                       "port": "Geometry"
                     }
                   }
@@ -330,13 +273,13 @@
                   "graph": {
                     "format": "rodinia.graph",
                     "version": 1,
-                    "nextId": 7,
+                    "nextId": 8,
                     "nodes": [
                       {
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 104,
+                        "y": 162.44444,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -415,7 +358,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: -846523515231147877}"
+                                "obj": "{fileID: -115400116101742542}"
                               }
                             ],
                             "settings": []
@@ -495,7 +438,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: -8030730454922806958}"
+                                "obj": "{fileID: 5458686555623443897}"
                               }
                             ],
                             "settings": []
@@ -548,15 +491,25 @@
                       },
                       {
                         "id": "n5",
+                        "kind": "World/Town Plinth",
+                        "x": 290,
+                        "y": 378,
+                        "label": "Plinth",
+                        "values": {
+                          "Drop": 3
+                        }
+                      },
+                      {
+                        "id": "n6",
                         "kind": "Geometry/Join Geometry",
                         "x": 580,
-                        "y": 34
+                        "y": 23
                       }
                     ],
                     "links": [
                       {
                         "from": {
-                          "node": "n5",
+                          "node": "n6",
                           "port": "Geometry"
                         },
                         "to": {
@@ -636,11 +589,31 @@
                       },
                       {
                         "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
                           "node": "n3",
                           "port": "Geometry"
                         },
                         "to": {
-                          "node": "n5",
+                          "node": "n6",
                           "port": "Geometry"
                         }
                       },
@@ -650,7 +623,17 @@
                           "port": "Geometry"
                         },
                         "to": {
+                          "node": "n6",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
                           "node": "n5",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n6",
                           "port": "Geometry"
                         }
                       }
@@ -1087,7 +1070,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "fbc9637d75ab4831962c564ceccb78e3",
+    "activeNodeId": "be8eca582f7940c5be0e4ffcc069f802",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1105,8 +1088,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "7fbaaba743f64a48a9fa27de8b5fc25f": {
-      "id": "7fbaaba743f64a48a9fa27de8b5fc25f",
+    "b270e25b296f437aac2dbd31c6005fbb": {
+      "id": "b270e25b296f437aac2dbd31c6005fbb",
       "name": "Long Hall Input",
       "topology": {
         "vertexIds": [],

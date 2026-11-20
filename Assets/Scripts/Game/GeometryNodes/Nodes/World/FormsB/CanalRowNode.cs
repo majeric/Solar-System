@@ -48,6 +48,7 @@ namespace Heliopause.GeometryNodes
 				House? right = i < houses.Count - 1 ? houses[i + 1] : null;
 				Body(parts, f, h, left, right, zFront, zBack, i);
 				Details(parts.Details, f, h, zFront, i);
+				BackDetails(parts.Details, f, h, zBack, i);
 				tallest = Mathf.Max(tallest, h.Height + h.Rise + 1f);
 			}
 
@@ -316,6 +317,30 @@ namespace Heliopause.GeometryNodes
 			float beamY = h.Height + apex;
 			Box(d, xm - 0.07f, xm + 0.07f, beamY, beamY + 0.14f, zFront - Slab, zFront + 0.9f, DarkWood, BoxSides.Standing);
 			Box(d, xm - 0.05f, xm + 0.05f, beamY - 0.35f, beamY, zFront + 0.82f, zFront + 0.88f, Dark, BoxSides.Walls);
+		}
+
+		/// The back of a house, onto its yard (Majeric's review: "The building design neglects the back of building. It's just flat building
+		/// with no windows or door or anything"): a back door under the front's window column, so the two doors don't line up, with steps
+		/// down to the yard; a window at the other column; and a pair of windows on each storey above, as the front has
+		private static void BackDetails(PrismWriter d, FormSpec f, House h, float zBack, int index)
+		{
+			float w = h.X1 - h.X0;
+			int storeys = Mathf.RoundToInt((h.Height - Floor) / Storey);
+			float ww = Mathf.Min(1.2f, 0.24f * w);
+			float colL = h.X0 + 0.27f * w, colR = h.X0 + 0.73f * w;
+			bool frontDoorLeft = f.Rnd(index * 7 + 40) < 0.5f;
+			float doorX = frontDoorLeft ? colR : colL;
+			float winX = frontDoorLeft ? colL : colR;
+			StoopZ(d, doorX, zBack, -1, 1.2f, Floor, Stone);
+			QuadZ(d, doorX - 0.57f, doorX + 0.57f, Floor, Floor + 2.35f, zBack - 0.02f, -1, White);
+			QuadZ(d, doorX - 0.45f, doorX + 0.45f, Floor, Floor + 2.25f, zBack - 0.04f, -1, Wood);
+			WindowZ(d, winX, Floor + 1.6f, zBack, -1, ww, 1.4f, White, Glass);
+			for (int k = 1; k < storeys; k++)
+			{
+				float y = Floor + Storey * k + 1.6f;
+				WindowZ(d, colL, y, zBack, -1, ww, 1.6f, White, Glass);
+				WindowZ(d, colR, y, zBack, -1, ww, 1.6f, White, Glass);
+			}
 		}
 	}
 }

@@ -1,372 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Cottage Pair
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 223}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1250, y: 56}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Group/Node Group
-    position: {x: 290, y: 0}
-    label: Walls
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 5844023898469671684}
-    debugView: 0
-  - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 200}
-    label: Roof
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 7357523059632099965}
-    debugView: 0
-  - id: 5
-    type: Group/Node Group
-    position: {x: 290, y: 400}
-    label: Details
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 5639028400026344352}
-    debugView: 0
-  - id: 6
-    type: Geometry/Join Geometry
-    position: {x: 580, y: 23}
-    label: The whole building
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 7
-    type: Geometry/Box Collider
-    position: {x: 870, y: 23}
-    label: Collider
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Cottage Pair
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Width
-    toNode: 3
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 3
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 3
-    toPort: Storeys
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 3
-    toPort: Seed
-  - fromNode: 1
-    fromPort: Width
-    toNode: 4
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 4
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 4
-    toPort: Storeys
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 4
-    toPort: Seed
-  - fromNode: 1
-    fromPort: Width
-    toNode: 5
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 5
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 5
-    toPort: Storeys
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 5
-    toPort: Seed
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 6
-    toPort: Geometry 3
-  - fromNode: 6
-    fromPort: Geometry
-    toNode: 7
-    toPort: Geometry
-  - fromNode: 7
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 14
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 3
-    max: 60
-    hasRange: 1
-    live: 0
-    tooltip: The block along the street (m)
-    bodyInterface: {fileID: 0}
-  - name: Depth
-    kind: 0
-    defaultValue:
-      port: Depth
-      kind: 0
-      x: 15
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 3
-    max: 40
-    hasRange: 1
-    live: 0
-    tooltip: The block from back to front (m); the front is +z
-    bodyInterface: {fileID: 0}
-  - name: Storeys
-    kind: 1
-    defaultValue:
-      port: Storeys
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 1
-    max: 6
-    hasRange: 1
-    live: 0
-    tooltip: Storeys (the tallest, for a row)
-    bodyInterface: {fileID: 0}
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 99
-    hasRange: 1
-    live: 0
-    tooltip: Grain within one building, never what it is
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 8
-  notes: 
-  formatVersion: 1
---- !u!114 &5639028400026344352
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Details
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 12}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 580, y: 45}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: World/Cottage Pair
-    position: {x: 290, y: 0}
-    label: Details
-    settings:
-    - name: Part
-      value: Details
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Width
-    toNode: 3
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 3
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 3
-    toPort: Storeys
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 3
-    toPort: Seed
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 14
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block along the street (m)
-    bodyInterface: {fileID: 0}
-  - name: Depth
-    kind: 0
-    defaultValue:
-      port: Depth
-      kind: 0
-      x: 15
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block from back to front (m); the front is +z
-    bodyInterface: {fileID: 0}
-  - name: Storeys
-    kind: 1
-    defaultValue:
-      port: Storeys
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: Storeys (the tallest, for a row)
-    bodyInterface: {fileID: 0}
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: Grain within one building, never what it is
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 4
-  notes: 
-  formatVersion: 1
---- !u!114 &5844023898469671684
+--- !u!114 &-9100736477680260043
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -496,7 +130,7 @@ MonoBehaviour:
   nextId: 4
   notes: 
   formatVersion: 1
---- !u!114 &7357523059632099965
+--- !u!114 &-4282063949563985074
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -624,5 +258,398 @@ MonoBehaviour:
     bodyInterface: {fileID: 0}
   outputs: []
   nextId: 4
+  notes: 
+  formatVersion: 1
+--- !u!114 &-2991554346290907181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Details
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: World/Cottage Pair
+    position: {x: 290, y: 0}
+    label: Details
+    settings:
+    - name: Part
+      value: Details
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block along the street (m)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block from back to front (m); the front is +z
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Storeys (the tallest, for a row)
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Grain within one building, never what it is
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Cottage Pair
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 275.2857}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1250, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Walls
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -9100736477680260043}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 200}
+    label: Roof
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -4282063949563985074}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 400}
+    label: Details
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -2991554346290907181}
+    debugView: 0
+  - id: 6
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 12}
+    label: The whole building
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: World/Town Plinth
+    position: {x: 290, y: 600}
+    label: Plinth
+    settings: []
+    defaults:
+    - port: Drop
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Box Collider
+    position: {x: 870, y: 23}
+    label: Collider
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Cottage Pair
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 4
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 4
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Width
+    toNode: 5
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 5
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 5
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 3
+  - fromNode: 1
+    fromPort: Width
+    toNode: 7
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 7
+    toPort: Depth
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry 4
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 3
+    max: 60
+    hasRange: 1
+    live: 0
+    tooltip: The block along the street (m)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 3
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: The block from back to front (m); the front is +z
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: Storeys (the tallest, for a row)
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 99
+    hasRange: 1
+    live: 0
+    tooltip: Grain within one building, never what it is
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
   notes: 
   formatVersion: 1

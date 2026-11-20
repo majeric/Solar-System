@@ -128,7 +128,7 @@ namespace Heliopause.GeometryNodes.Editor
 				return CityGraphs.Place(p, group, CityGraphs.Vec(p, x, y, z));
 			});
 			GraphBuilder.NodeRef maybe = b.Node("Utility/Switch").Setting("Type", "Geometry").FromInput("Wind Catcher", "Switch").From(tower, "Geometry", "True").Label("Wind catcher, if wanted");
-			b.Output(CityGraphs.Join(b, house, maybe), "Geometry");
+			b.Output(CityGraphs.Join(b, house, maybe, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
 		/// Thwaite: the stilted house and its saddle roof, the roof's eaves at the room's top
@@ -143,7 +143,7 @@ namespace Heliopause.GeometryNodes.Editor
 				eave.To(node, "Eave");
 				return node;
 			});
-			b.Output(CityGraphs.Join(b, house, roof), "Geometry");
+			b.Output(CityGraphs.Join(b, house, roof, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
 		/// Wintermarch's long hall: walls, plinth, porch and flue, under the existing pitched roof in turf
@@ -162,7 +162,7 @@ namespace Heliopause.GeometryNodes.Editor
 				eave.To(shed, "Base Height");
 				return CityGraphs.Place(p, shed, new Vector3(0, 0, NordicHallNode.RoofCentreZ));
 			});
-			b.Output(CityGraphs.Join(b, walls, roof), "Geometry");
+			b.Output(CityGraphs.Join(b, walls, roof, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
 		/// Wintermarch's glasshouse: domes on plinths, with a real lamp under each crown
@@ -177,7 +177,7 @@ namespace Heliopause.GeometryNodes.Editor
 					.Set("Color", new Color(1f, 0.82f, 0.62f)).Set("Intensity", 1.4f).FromInput("Lamp Range", "Range").Label("Grow lamps");
 				return CityGraphs.Join(p, house, lamps);
 			});
-			b.Output(domes, "Geometry");
+			b.Output(CityGraphs.Join(b, domes, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
 		// ---- the sheets

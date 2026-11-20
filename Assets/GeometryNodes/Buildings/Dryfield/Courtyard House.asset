@@ -1,133 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-9093786372674406283
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Court House
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 580, y: 33}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: World/Courtyard House
-    position: {x: 290, y: 0}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Width
-    toNode: 3
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 3
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 3
-    toPort: Storeys
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 3
-    toPort: Seed
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 16
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block's width, along x (metres)
-    bodyInterface: {fileID: 0}
-  - name: Depth
-    kind: 0
-    defaultValue:
-      port: Depth
-      kind: 0
-      x: 14
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block's depth, along z; the front is +z (metres)
-    bodyInterface: {fileID: 0}
-  - name: Storeys
-    kind: 1
-    defaultValue:
-      port: Storeys
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: How many storeys
-    bodyInterface: {fileID: 0}
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: Makes a different one
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 4
-  notes: 
-  formatVersion: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -143,7 +15,7 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 110.888885}
+    position: {x: 0, y: 151.45454}
     label: 
     settings: []
     defaults: []
@@ -168,7 +40,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -9093786372674406283}
+      obj: {fileID: 9074896149826690233}
     debugView: 0
   - id: 4
     type: Group/Node Group
@@ -183,7 +55,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 689099449066968477}
+      obj: {fileID: 611695633405934870}
     debugView: 0
   - id: 5
     type: Utility/Switch
@@ -195,8 +67,23 @@ MonoBehaviour:
     defaults: []
     debugView: 0
   - id: 6
+    type: World/Town Plinth
+    position: {x: 580, y: 356}
+    label: Plinth
+    settings: []
+    defaults:
+    - port: Drop
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
     type: Geometry/Join Geometry
-    position: {x: 870, y: 34}
+    position: {x: 870, y: 23}
     label: 
     settings: []
     defaults: []
@@ -242,15 +129,27 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 5
     toPort: True
+  - fromNode: 1
+    fromPort: Width
+    toNode: 6
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 6
+    toPort: Depth
   - fromNode: 3
     fromPort: Geometry
-    toNode: 6
+    toNode: 7
     toPort: Geometry 1
   - fromNode: 5
     fromPort: Output
-    toNode: 6
+    toNode: 7
     toPort: Geometry 2
   - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 3
+  - fromNode: 7
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -341,10 +240,10 @@ MonoBehaviour:
     tooltip: A wind catcher on a corner of the roof
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 7
+  nextId: 8
   notes: 
   formatVersion: 1
---- !u!114 &689099449066968477
+--- !u!114 &611695633405934870
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -828,5 +727,133 @@ MonoBehaviour:
     bodyInterface: {fileID: 0}
   outputs: []
   nextId: 22
+  notes: 
+  formatVersion: 1
+--- !u!114 &9074896149826690233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Court House
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: World/Courtyard House
+    position: {x: 290, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block's width, along x (metres)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block's depth, along z; the front is +z (metres)
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How many storeys
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
   notes: 
   formatVersion: 1

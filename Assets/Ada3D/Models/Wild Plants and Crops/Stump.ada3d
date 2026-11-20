@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-02T05:49:34.956259Z",
-    "modifiedUtc": "2026-10-02T05:49:34.956259Z"
+    "createdUtc": "2026-11-20T04:28:25.5475109Z",
+    "modifiedUtc": "2026-11-20T04:28:25.5475109Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "c36218ceb89d49f5a555e814e59848ba",
+        "id": "4be21194c8544fba8ceaeddd5b4d1ec3",
         "name": "Stump",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "3333361b7bec4252838fb9e85595ce3e",
+        "meshId": "1b0c19755d9e4460b4380747e6b6decc",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "31d184193349480bbf3748a88e8362f0",
+            "id": "9455b4876121415f98b6c3c2bb3e9c6e",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -50,9 +50,9 @@
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 162.66667,
+                    "y": 108.66667,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Stump\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.3\n      z: 0.21\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the bark\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 8\n  notes: \n--- !u!114 \u00264450142780485620589\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Roots\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 298.5}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2390, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cone\n    position: {x: 580, y: 33}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Bottom\n      kind: 0\n      x: 0.17\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Top\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.75\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 960, y: 44}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.1\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 0.6\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 96\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 1340, y: 43}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Points\n    position: {x: 1340, y: 199}\n    label: \n    settings: []\n    defaults:\n    - port: Count\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Input/Index\n    position: {x: 290, y: 331}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 8\n    type: Utility/Math\n    position: {x: 580, y: 286}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 72\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Input/Random Value\n    position: {x: 580, y: 464}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Utility/Math\n    position: {x: 290, y: 497}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 126704\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Math\n    position: {x: 960, y: 286}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults: []\n    debugView: 0\n  - id: 12\n    type: Utility/Combine XYZ\n    position: {x: 1340, y: 309}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Point/Instance on Points\n    position: {x: 1720, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 14\n    type: Point/Realize Instances\n    position: {x: 2100, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 5\n    toPort: Color\n  - fromNode: 7\n    fromPort: Index\n    toNode: 8\n    toPort: A\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 10\n    toPort: A\n  - fromNode: 10\n    fromPort: Value\n    toNode: 9\n    toPort: Seed\n  - fromNode: 8\n    fromPort: Value\n    toNode: 11\n    toPort: A\n  - fromNode: 9\n    fromPort: Value\n    toNode: 11\n    toPort: B\n  - fromNode: 11\n    fromPort: Value\n    toNode: 12\n    toPort: Y\n  - fromNode: 6\n    fromPort: Points\n    toNode: 13\n    toPort: Points\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 13\n    toPort: Instance\n  - fromNode: 12\n    fromPort: Vector\n    toNode: 13\n    toPort: Rotation\n  - fromNode: 13\n    fromPort: Instances\n    toNode: 14\n    toPort: Geometry\n  - fromNode: 14\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.3\n      z: 0.21\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the bark\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 15\n  notes: \n--- !u!114 \u00265055002349645660518\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Trunk\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 233}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1340, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cone\n    position: {x: 0, y: 33}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Bottom\n      kind: 0\n      x: 0.62\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Top\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 290, y: 44}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.4\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 670, y: 43}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Cylinder\n    position: {x: 0, y: 321}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius\n      kind: 0\n      x: 0.47\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.04\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 290, y: 200}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.81\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 670, y: 199}\n    label: Cut top\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.8\n      y: 0.66\n      z: 0.46\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Mesh/Cone\n    position: {x: 0, y: 475}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Bottom\n      kind: 0\n      x: 0.18\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Top\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.35\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Geometry/Transform\n    position: {x: 290, y: 356}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0.22\n      y: 0.95\n      z: 0.1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Mesh/Set Color\n    position: {x: 670, y: 355}\n    label: Splinter\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 12\n    type: Geometry/Join Geometry\n    position: {x: 1050, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 5\n    toPort: Color\n  - fromNode: 6\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 9\n    fromPort: Mesh\n    toNode: 10\n    toPort: Geometry\n  - fromNode: 10\n    fromPort: Geometry\n    toNode: 11\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 11\n    toPort: Color\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 12\n    toPort: Geometry 1\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 12\n    toPort: Geometry 2\n  - fromNode: 11\n    fromPort: Geometry\n    toNode: 12\n    toPort: Geometry 3\n  - fromNode: 12\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.3\n      z: 0.21\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the bark\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 13\n  notes: \n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Stump\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.3\n      z: 0.21\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the bark\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 8\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-6774322159276075607\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Roots\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 298.5}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2390, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cone\n    position: {x: 580, y: 33}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Bottom\n      kind: 0\n      x: 0.17\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Top\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.75\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 960, y: 44}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.1\n      z: 0.5\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 0.6\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 96\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 1340, y: 43}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Points\n    position: {x: 1340, y: 199}\n    label: \n    settings: []\n    defaults:\n    - port: Count\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Input/Index\n    position: {x: 290, y: 331}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 8\n    type: Utility/Math\n    position: {x: 580, y: 286}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 72\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Input/Random Value\n    position: {x: 580, y: 464}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Utility/Math\n    position: {x: 290, y: 497}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 126704\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Math\n    position: {x: 960, y: 286}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults: []\n    debugView: 0\n  - id: 12\n    type: Utility/Combine XYZ\n    position: {x: 1340, y: 309}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Point/Instance on Points\n    position: {x: 1720, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 14\n    type: Point/Realize Instances\n    position: {x: 2100, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 5\n    toPort: Color\n  - fromNode: 7\n    fromPort: Index\n    toNode: 8\n    toPort: A\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 10\n    toPort: A\n  - fromNode: 10\n    fromPort: Value\n    toNode: 9\n    toPort: Seed\n  - fromNode: 8\n    fromPort: Value\n    toNode: 11\n    toPort: A\n  - fromNode: 9\n    fromPort: Value\n    toNode: 11\n    toPort: B\n  - fromNode: 11\n    fromPort: Value\n    toNode: 12\n    toPort: Y\n  - fromNode: 6\n    fromPort: Points\n    toNode: 13\n    toPort: Points\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 13\n    toPort: Instance\n  - fromNode: 12\n    fromPort: Vector\n    toNode: 13\n    toPort: Rotation\n  - fromNode: 13\n    fromPort: Instances\n    toNode: 14\n    toPort: Geometry\n  - fromNode: 14\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.3\n      z: 0.21\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the bark\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 15\n  notes: \n  formatVersion: 1\n--- !u!114 \u00263504250173491147265\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Trunk\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1340, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Cone\n    position: {x: 0, y: 122}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Bottom\n      kind: 0\n      x: 0.62\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius Top\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 290, y: 1}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.4\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 670, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Mesh/Cylinder\n    position: {x: 0, y: 298}\n    label: \n    settings: []\n    defaults:\n    - port: Vertices\n      kind: 1\n      x: 9\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Radius\n      kind: 0\n      x: 0.47\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Depth\n      kind: 0\n      x: 0.04\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Fill Caps\n      kind: 2\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Geometry/Transform\n    position: {x: 290, y: 157}\n    label: \n    settings: []\n    defaults:\n    - port: Translation\n      kind: 3\n      x: 0\n      y: 0.81\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Rotation\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Mesh/Set Color\n    position: {x: 670, y: 156}\n    label: Cut top\n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.8\n      y: 0.66\n      z: 0.46\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Geometry/Join Geometry\n    position: {x: 1050, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 5\n    toPort: Color\n  - fromNode: 6\n    fromPort: Mesh\n    toNode: 7\n    toPort: Geometry\n  - fromNode: 7\n    fromPort: Geometry\n    toNode: 8\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry 1\n  - fromNode: 8\n    fromPort: Geometry\n    toNode: 9\n    toPort: Geometry 2\n  - fromNode: 9\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.4\n      y: 0.3\n      z: 0.21\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the bark\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 10\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -90,13 +90,13 @@
                     "id": "n2",
                     "kind": "Group/Group Output",
                     "x": 1540,
-                    "y": 77
+                    "y": 23
                   },
                   {
                     "id": "n3",
                     "kind": "Group/Node Group",
                     "x": 290,
-                    "y": 54,
+                    "y": 0,
                     "label": "Trunk",
                     "values": {
                       "$unity": {
@@ -109,7 +109,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 5055002349645660518}"
+                            "obj": "{fileID: 3504250173491147265}"
                           }
                         ],
                         "settings": []
@@ -143,7 +143,7 @@
                     "id": "n4",
                     "kind": "Group/Node Group",
                     "x": 290,
-                    "y": 188,
+                    "y": 134,
                     "label": "Roots",
                     "values": {
                       "$unity": {
@@ -156,7 +156,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 4450142780485620589}"
+                            "obj": "{fileID: -6774322159276075607}"
                           }
                         ],
                         "settings": []
@@ -202,13 +202,13 @@
                     "id": "n5",
                     "kind": "Geometry/Join Geometry",
                     "x": 670,
-                    "y": 0
+                    "y": 1
                   },
                   {
                     "id": "n6",
                     "kind": "Mesh/Set Material",
                     "x": 960,
-                    "y": 55,
+                    "y": 1,
                     "values": {
                       "Material Index": 1
                     }
@@ -217,7 +217,7 @@
                     "id": "n7",
                     "kind": "Group/Node Group",
                     "x": 1250,
-                    "y": 54,
+                    "y": 0,
                     "label": "Unit height",
                     "values": {
                       "$unity": {
@@ -345,13 +345,13 @@
                   "graph": {
                     "format": "rodinia.graph",
                     "version": 1,
-                    "nextId": 14,
+                    "nextId": 11,
                     "nodes": [
                       {
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 233,
+                        "y": 34,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -378,13 +378,13 @@
                         "id": "n2",
                         "kind": "Group/Group Output",
                         "x": 1340,
-                        "y": 77
+                        "y": 34
                       },
                       {
                         "id": "n3",
                         "kind": "Mesh/Cone",
                         "x": 0,
-                        "y": 33,
+                        "y": 122,
                         "values": {
                           "Depth": 0.8,
                           "Fill Caps": true,
@@ -397,7 +397,7 @@
                         "id": "n4",
                         "kind": "Geometry/Transform",
                         "x": 290,
-                        "y": 44,
+                        "y": 1,
                         "values": {
                           "Rotation": {
                             "X": 0,
@@ -420,13 +420,13 @@
                         "id": "n5",
                         "kind": "Mesh/Set Color",
                         "x": 670,
-                        "y": 43
+                        "y": 0
                       },
                       {
                         "id": "n6",
                         "kind": "Mesh/Cylinder",
                         "x": 0,
-                        "y": 321,
+                        "y": 298,
                         "values": {
                           "Depth": 0.04,
                           "Fill Caps": true,
@@ -438,7 +438,7 @@
                         "id": "n7",
                         "kind": "Geometry/Transform",
                         "x": 290,
-                        "y": 200,
+                        "y": 157,
                         "values": {
                           "Rotation": {
                             "X": 0,
@@ -461,7 +461,7 @@
                         "id": "n8",
                         "kind": "Mesh/Set Color",
                         "x": 670,
-                        "y": 199,
+                        "y": 156,
                         "label": "Cut top",
                         "values": {
                           "Color": {
@@ -474,58 +474,15 @@
                       },
                       {
                         "id": "n9",
-                        "kind": "Mesh/Cone",
-                        "x": 0,
-                        "y": 475,
-                        "values": {
-                          "Depth": 0.35,
-                          "Fill Caps": true,
-                          "Radius Bottom": 0.18,
-                          "Radius Top": 0,
-                          "Vertices": 3
-                        }
-                      },
-                      {
-                        "id": "n10",
-                        "kind": "Geometry/Transform",
-                        "x": 290,
-                        "y": 356,
-                        "values": {
-                          "Rotation": {
-                            "X": 0,
-                            "Y": 0,
-                            "Z": 0
-                          },
-                          "Scale": {
-                            "X": 1,
-                            "Y": 1,
-                            "Z": 1
-                          },
-                          "Translation": {
-                            "X": 0.22,
-                            "Y": 0.95,
-                            "Z": 0.1
-                          }
-                        }
-                      },
-                      {
-                        "id": "n11",
-                        "kind": "Mesh/Set Color",
-                        "x": 670,
-                        "y": 355,
-                        "label": "Splinter"
-                      },
-                      {
-                        "id": "n12",
                         "kind": "Geometry/Join Geometry",
                         "x": 1050,
-                        "y": 0
+                        "y": 12
                       }
                     ],
                     "links": [
                       {
                         "from": {
-                          "node": "n12",
+                          "node": "n9",
                           "port": "Geometry"
                         },
                         "to": {
@@ -585,41 +542,11 @@
                       },
                       {
                         "from": {
-                          "node": "n9",
-                          "port": "Mesh"
-                        },
-                        "to": {
-                          "node": "n10",
-                          "port": "Geometry"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n10",
-                          "port": "Geometry"
-                        },
-                        "to": {
-                          "node": "n11",
-                          "port": "Geometry"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n1",
-                          "port": "Colour"
-                        },
-                        "to": {
-                          "node": "n11",
-                          "port": "Color"
-                        }
-                      },
-                      {
-                        "from": {
                           "node": "n5",
                           "port": "Geometry"
                         },
                         "to": {
-                          "node": "n12",
+                          "node": "n9",
                           "port": "Geometry"
                         }
                       },
@@ -629,17 +556,7 @@
                           "port": "Geometry"
                         },
                         "to": {
-                          "node": "n12",
-                          "port": "Geometry"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n11",
-                          "port": "Geometry"
-                        },
-                        "to": {
-                          "node": "n12",
+                          "node": "n9",
                           "port": "Geometry"
                         }
                       }
@@ -1171,7 +1088,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c36218ceb89d49f5a555e814e59848ba",
+    "activeNodeId": "4be21194c8544fba8ceaeddd5b4d1ec3",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1189,8 +1106,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "3333361b7bec4252838fb9e85595ce3e": {
-      "id": "3333361b7bec4252838fb9e85595ce3e",
+    "1b0c19755d9e4460b4380747e6b6decc": {
+      "id": "1b0c19755d9e4460b4380747e6b6decc",
       "name": "Stump Input",
       "topology": {
         "vertexIds": [],

@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-23T06:36:51.6392336Z",
-    "modifiedUtc": "2026-10-23T06:36:51.6392336Z"
+    "createdUtc": "2026-11-20T04:28:28.5348248Z",
+    "modifiedUtc": "2026-11-20T04:28:28.5348248Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "e38b694f18914cefa88c258da275b6a8",
+        "id": "93fc185a0e154fb9bef41fbfcc5a8abc",
         "name": "Engawa House",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "cc1cbc9d00cf4608914d77ab7f6801e3",
+        "meshId": "0107d3ce2d964c4db9af9c2186a73721",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "11ee12c2f8a44d2caf928a7f4306044a",
+            "id": "fc973271f1284eb3bf1efc90e4c740a2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 9,
+                "nextId": 10,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 223,
+                    "y": 275.2857,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Engawa House\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 8\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-4529198019893237258\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Roof\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Engawa House\n    position: {x: 290, y: 0}\n    label: Roof\n    settings:\n    - name: Part\n      value: Roof\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u00262573517688159334333\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Walls\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Engawa House\n    position: {x: 290, y: 0}\n    label: Walls\n    settings:\n    - name: Part\n      value: Walls\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u00264826472578897063980\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Details\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Engawa House\n    position: {x: 290, y: 0}\n    label: Details\n    settings:\n    - name: Part\n      value: Details\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Engawa House\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 9\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026323201030412845681\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Roof\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Engawa House\n    position: {x: 290, y: 0}\n    label: Roof\n    settings:\n    - name: Part\n      value: Roof\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u00261727676885149076760\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Walls\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Engawa House\n    position: {x: 290, y: 0}\n    label: Walls\n    settings:\n    - name: Part\n      value: Walls\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u00264506254390514943880\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Details\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 12}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 580, y: 45}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Engawa House\n    position: {x: 290, y: 0}\n    label: Details\n    settings:\n    - name: Part\n      value: Details\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block along the street (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block from back to front (m); the front is \u002Bz\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Storeys (the tallest, for a row)\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -130,7 +130,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 2573517688159334333}"
+                            "obj": "{fileID: 1727676885149076760}"
                           }
                         ],
                         "settings": []
@@ -210,7 +210,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: -4529198019893237258}"
+                            "obj": "{fileID: 323201030412845681}"
                           }
                         ],
                         "settings": []
@@ -290,7 +290,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 4826472578897063980}"
+                            "obj": "{fileID: 4506254390514943880}"
                           }
                         ],
                         "settings": []
@@ -357,11 +357,21 @@
                     "id": "n6",
                     "kind": "Geometry/Join Geometry",
                     "x": 580,
-                    "y": 23,
+                    "y": 12,
                     "label": "The whole building"
                   },
                   {
                     "id": "n7",
+                    "kind": "World/Town Plinth",
+                    "x": 290,
+                    "y": 600,
+                    "label": "Plinth",
+                    "values": {
+                      "Drop": 3
+                    }
+                  },
+                  {
+                    "id": "n8",
                     "kind": "Geometry/Box Collider",
                     "x": 870,
                     "y": 23,
@@ -374,7 +384,7 @@
                 "links": [
                   {
                     "from": {
-                      "node": "n7",
+                      "node": "n8",
                       "port": "Geometry"
                     },
                     "to": {
@@ -534,11 +544,41 @@
                   },
                   {
                     "from": {
+                      "node": "n7",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n6",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n7",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
                       "node": "n6",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n7",
+                      "node": "n8",
                       "port": "Geometry"
                     }
                   }
@@ -1002,7 +1042,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "e38b694f18914cefa88c258da275b6a8",
+    "activeNodeId": "93fc185a0e154fb9bef41fbfcc5a8abc",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1020,8 +1060,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "cc1cbc9d00cf4608914d77ab7f6801e3": {
-      "id": "cc1cbc9d00cf4608914d77ab7f6801e3",
+    "0107d3ce2d964c4db9af9c2186a73721": {
+      "id": "0107d3ce2d964c4db9af9c2186a73721",
       "name": "Engawa House Input",
       "topology": {
         "vertexIds": [],

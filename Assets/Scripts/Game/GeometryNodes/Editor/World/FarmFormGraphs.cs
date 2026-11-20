@@ -143,13 +143,20 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(b.Node("Geometry/Box Collider").From(all, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
 		}
 
-		/// The building's foundation: stone under its block, from just under its floor down through the ground (VillageKit.FoundationDepth),
-		/// so that on a slope it meets the ground
+		/// The building's foundation: stone under its block, from just under its floor down through the ground, so that on a slope it meets
+		/// the ground: VillageKit.FoundationDepth, or deeper for a long block, as far as its half falls on the steepest ground a building stands on
+		/// (GroundRule.Depth at BuildingSlope, as the town plinths are sized). A fixed 3 m left the Einhof's far corner hanging on the Model
+		/// Review's rough slope (Majeric's review of its ramp and foundation)
 		private static GraphBuilder.NodeRef Foundation(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef block = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Corner Radius", 0.3f).Set("Resolution", 4)
 				.FromInput("Width", "Width").FromInput("Depth", "Depth").Label("Its block");
-			return b.Node("Building/Prism").From(block, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth).Set("Height", VillageKit.FoundationDepth - 0.02f)
+			CityGraphs.F longSide = CityGraphs.Math(b, "Maximum", "Width", "Depth");
+			CityGraphs.F fall = CityGraphs.Math(b, "Add", CityGraphs.Math(b, "Multiply", longSide, 0.5f * Mathf.Tan(GroundRule.BuildingSlope * Mathf.Deg2Rad)), GroundRule.Margin);
+			CityGraphs.F depth = CityGraphs.Math(b, "Maximum", VillageKit.FoundationDepth, fall);
+			CityGraphs.F bottom = CityGraphs.Math(b, "Multiply", depth, -1f);
+			CityGraphs.F height = CityGraphs.Math(b, "Subtract", depth, 0.02f);
+			return b.Node("Building/Prism").From(block, "Curve", "Outline").From(bottom.Node, bottom.Port, "Bottom").From(height.Node, height.Port, "Height")
 				.Set("Wall Color", HomesGraphs.Stone).Set("Top Color", HomesGraphs.Stone).Set("Bottom Color", HomesGraphs.Stone).Label("Foundation");
 		}
 

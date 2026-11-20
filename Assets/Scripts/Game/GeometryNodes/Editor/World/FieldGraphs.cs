@@ -45,7 +45,10 @@ namespace Heliopause.GeometryNodes.Editor
 			Seed(b);
 			GeometryGraph house = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(FarmlandGreenhouse));
 			GraphBuilder.NodeRef plot = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Width", PlotLength).Set("Depth", PlotWidth).Set("Corner Radius", 0.01f).Set("Resolution", 1).Label("Its plot");
-			GraphBuilder.NodeRef built = b.Node("Group/Node Group").Set("Graph", house).From(plot, "Curve", "Region").FromInput("Seed", "Seed").Label("Greenhouse");
+			// (marked Rooted, Majeric's review: "the bushes around the greenhouse float in mid-air". A mark reads the node at the top of this graph,
+			// and the greenhouse's bed is inside its group, so the group is marked: each piece of it moves as one to the ground under its own
+			// middle, every shrub to its own ground, and the house, whose middle is where the model stands, not at all)
+			GraphBuilder.NodeRef built = b.Node("Group/Node Group").Set("Graph", house).From(plot, "Curve", "Region").FromInput("Seed", "Seed").Label("Rooted: Greenhouse and its bed");
 			// (its foundation: stone under its vault, sunk through the ground, so that on a slope it meets the ground)
 			GraphBuilder.NodeRef vault = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Width", 20f).Set("Depth", 8f).Set("Corner Radius", 0.01f).Set("Resolution", 1)
 				.Label("Under its vault");

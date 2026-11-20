@@ -108,7 +108,8 @@ namespace Heliopause.GeometryNodes
 				FormMesh.Poly(w, new[] { pa, pb, pc }, mid, FormKit.Lime);
 				Vector3 m = (pa + pb + pc) / 3;
 				Vector3 lift = mid.normalized * 0.05f;
-				FormMesh.Poly(w, new[] { m + (pa - m) * 0.82f + lift, m + (pb - m) * 0.82f + lift, m + (pc - m) * 0.82f + lift }, mid, FormKit.Glass);
+				// (each pane a plate 4 cm thick standing off its frame, not a sheet: Majeric, 2026-11-20, "not have any planes")
+				FormMesh.Slab(w, new[] { m + (pa - m) * 0.82f + lift, m + (pb - m) * 0.82f + lift, m + (pc - m) * 0.82f + lift }, mid, 0.04f, FormKit.Glass, FormKit.Glass);
 			}
 
 			// The entry: a white box on the front with a glass door and a solar roof
@@ -116,16 +117,13 @@ namespace Heliopause.GeometryNodes
 			FormKit.Box(w, front + new Vector3(-1.1f, 0, 0), front + new Vector3(1.1f, 2.7f, 1.35f), FormKit.Lime);
 			FormKit.WallBox(w, front + new Vector3(0, 0, 1.35f), Vector3.forward, 1.2f, 2.1f, 0.08f, FormKit.DarkTimber);
 			FormKit.WallQuad(w, front + new Vector3(0, 0, 1.35f), Vector3.forward, 0.95f, 1.95f, 0.092f, FormKit.Glass);
-			FormMesh.Poly(w, new[]
+			// (the solar roof a panel 8 cm thick, its frame colour round its edges and under it; it was a sheet, Majeric's review: "The
+			// solarpanel is a single plane. It should have volume")
+			FormMesh.Slab(w, new[]
 			{
 				front + new Vector3(-1.2f, 3.0f, 0), front + new Vector3(1.2f, 3.0f, 0),
 				front + new Vector3(1.2f, 2.75f, 1.45f), front + new Vector3(-1.2f, 2.75f, 1.45f),
-			}, Vector3.up, FormKit.Solar);
-			FormMesh.Poly(w, new[]
-			{
-				front + new Vector3(-1.2f, 3.0f, 0), front + new Vector3(1.2f, 3.0f, 0),
-				front + new Vector3(1.2f, 2.75f, 1.45f), front + new Vector3(-1.2f, 2.75f, 1.45f),
-			}, Vector3.down, FormKit.SolarFrame);
+			}, new Vector3(0, 1.45f, 0.25f), 0.08f, FormKit.Solar, FormKit.SolarFrame);
 
 			// Planting inside: beds of bushes and a small tree, seen through the panes
 			for (int k = 0; k < 7; k++)

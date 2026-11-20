@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-7518813018874711275
+--- !u!114 &-4236963948088673396
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Roof
+  m_Name: Walls
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -30,10 +30,10 @@ MonoBehaviour:
   - id: 3
     type: World/Hill House
     position: {x: 290, y: 0}
-    label: Roof
+    label: Walls
     settings:
     - name: Part
-      value: Roof
+      value: Walls
     defaults: []
     debugView: 0
   links:
@@ -166,7 +166,7 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 245}
+    position: {x: 0, y: 291.94116}
     label: 
     settings: []
     defaults: []
@@ -191,7 +191,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 7838236853795250487}
+      obj: {fileID: -4236963948088673396}
     debugView: 0
   - id: 4
     type: Group/Node Group
@@ -206,7 +206,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -7518813018874711275}
+      obj: {fileID: 8260354126988969477}
     debugView: 0
   - id: 5
     type: Group/Node Group
@@ -221,16 +221,31 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 7338518977487348608}
+      obj: {fileID: 314143914493550054}
     debugView: 0
   - id: 6
     type: Geometry/Join Geometry
-    position: {x: 580, y: 34}
+    position: {x: 580, y: 23}
     label: The whole building
     settings: []
     defaults: []
     debugView: 0
   - id: 7
+    type: World/Town Plinth
+    position: {x: 290, y: 666}
+    label: Plinth
+    settings: []
+    defaults:
+    - port: Drop
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
     type: Geometry/Box Collider
     position: {x: 870, y: 34}
     label: Collider
@@ -318,11 +333,23 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 6
     toPort: Geometry 3
+  - fromNode: 1
+    fromPort: Width
+    toNode: 7
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 7
+    toPort: Depth
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry 4
   - fromNode: 6
     fromPort: Geometry
-    toNode: 7
+    toNode: 8
     toPort: Geometry
-  - fromNode: 7
+  - fromNode: 8
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -413,10 +440,10 @@ MonoBehaviour:
     tooltip: Grain within one building, never what it is
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 8
+  nextId: 9
   notes: 
   formatVersion: 1
---- !u!114 &7338518977487348608
+--- !u!114 &314143914493550054
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -567,7 +594,7 @@ MonoBehaviour:
   nextId: 4
   notes: 
   formatVersion: 1
---- !u!114 &7838236853795250487
+--- !u!114 &8260354126988969477
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -577,7 +604,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Walls
+  m_Name: Roof
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -597,10 +624,10 @@ MonoBehaviour:
   - id: 3
     type: World/Hill House
     position: {x: 290, y: 0}
-    label: Walls
+    label: Roof
     settings:
     - name: Part
-      value: Walls
+      value: Roof
     defaults: []
     debugView: 0
   links:

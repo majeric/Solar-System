@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-23T06:40:19.7000473Z",
-    "modifiedUtc": "2026-10-23T06:40:19.7000473Z"
+    "createdUtc": "2026-11-20T04:28:27.742763Z",
+    "modifiedUtc": "2026-11-20T04:28:27.742763Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "5d67fb5a1d2149dd85e1761b4d75c02f",
+        "id": "617f6e74f47b4f399f88df5804503858",
         "name": "Glasshouse",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "ce8164f80a1549a4bf15af927209284f",
+        "meshId": "2a6246d631ab415da3de57dc424b1071",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "51d2999861d94941a6db8a2af644ccbc",
+            "id": "2f3a48010856436fb68fac9628d8b218",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 5,
+                "nextId": 7,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 23,
+                    "y": 73.57143,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Glasshouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 6\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 6\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 2\n    hasRange: 1\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Lamp Range\n    kind: 0\n    defaultValue:\n      port: Lamp Range\n      kind: 0\n      x: 14\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 4\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: How far each grow lamp lights (metres)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 4\n  notes: \n  formatVersion: 1\n--- !u!114 \u00267432862168667217955\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Domes and Grow Lamps\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 35}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1250, y: 79}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Glasshouse\n    position: {x: 290, y: 46}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 4\n    type: Geometry/Point Light\n    position: {x: 580, y: 0}\n    label: Grow lamps\n    settings:\n    - name: Mode\n      value: At Points\n    defaults:\n    - port: Color\n      kind: 4\n      x: 1\n      y: 0.82\n      z: 0.62\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Intensity\n      kind: 0\n      x: 1.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Geometry/Join Geometry\n    position: {x: 960, y: 57}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Lamps\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Lamp Range\n    toNode: 4\n    toPort: Range\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 5\n    toPort: Geometry 1\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry 2\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Lamp Range\n    kind: 0\n    defaultValue:\n      port: Lamp Range\n      kind: 0\n      x: 14\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How far each grow lamp lights (metres)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Glasshouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 6\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 6\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 2\n    hasRange: 1\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Lamp Range\n    kind: 0\n    defaultValue:\n      port: Lamp Range\n      kind: 0\n      x: 14\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 4\n    max: 30\n    hasRange: 1\n    live: 0\n    tooltip: How far each grow lamp lights (metres)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n--- !u!114 \u00262454689411799419389\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Domes and Grow Lamps\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 35}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1250, y: 79}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: World/Glasshouse\n    position: {x: 290, y: 46}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 4\n    type: Geometry/Point Light\n    position: {x: 580, y: 0}\n    label: Grow lamps\n    settings:\n    - name: Mode\n      value: At Points\n    defaults:\n    - port: Color\n      kind: 4\n      x: 1\n      y: 0.82\n      z: 0.62\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Intensity\n      kind: 0\n      x: 1.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Geometry/Join Geometry\n    position: {x: 960, y: 57}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 1\n    fromPort: Width\n    toNode: 3\n    toPort: Width\n  - fromNode: 1\n    fromPort: Depth\n    toNode: 3\n    toPort: Depth\n  - fromNode: 1\n    fromPort: Storeys\n    toNode: 3\n    toPort: Storeys\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 3\n    toPort: Seed\n  - fromNode: 3\n    fromPort: Lamps\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Lamp Range\n    toNode: 4\n    toPort: Range\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 5\n    toPort: Geometry 1\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry 2\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s width, along x (metres)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: The block\u0027s depth, along z; the front is \u002Bz (metres)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How many storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Lamp Range\n    kind: 0\n    defaultValue:\n      port: Lamp Range\n      kind: 0\n      x: 14\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: How far each grow lamp lights (metres)\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 6\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -122,7 +122,7 @@
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 580,
+                    "x": 870,
                     "y": 67
                   },
                   {
@@ -142,7 +142,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 7432862168667217955}"
+                            "obj": "{fileID: 2454689411799419389}"
                           }
                         ],
                         "settings": []
@@ -216,12 +216,28 @@
                         "Outputs": []
                       }
                     }
+                  },
+                  {
+                    "id": "n4",
+                    "kind": "World/Town Plinth",
+                    "x": 290,
+                    "y": 222,
+                    "label": "Plinth",
+                    "values": {
+                      "Drop": 3
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 580,
+                    "y": 45
                   }
                 ],
                 "links": [
                   {
                     "from": {
-                      "node": "n3",
+                      "node": "n5",
                       "port": "Geometry"
                     },
                     "to": {
@@ -277,6 +293,46 @@
                     "to": {
                       "node": "n3",
                       "port": "Lamp Range"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Width"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n4",
+                      "port": "Depth"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n3",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n4",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n5",
+                      "port": "Geometry"
                     }
                   }
                 ]
@@ -534,7 +590,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "5d67fb5a1d2149dd85e1761b4d75c02f",
+    "activeNodeId": "617f6e74f47b4f399f88df5804503858",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -552,8 +608,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ce8164f80a1549a4bf15af927209284f": {
-      "id": "ce8164f80a1549a4bf15af927209284f",
+    "2a6246d631ab415da3de57dc424b1071": {
+      "id": "2a6246d631ab415da3de57dc424b1071",
       "name": "Glasshouse Input",
       "topology": {
         "vertexIds": [],

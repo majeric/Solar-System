@@ -16,9 +16,6 @@ namespace Heliopause.GeometryNodes.Editor
 	{
 		private static readonly string[] Inputs = { "Width", "Depth", "Storeys", "Seed" };
 
-		/// How far a plinth reaches down (m): past the fall across the largest block on the trial towns' slopes
-		private const float Drop = 3;
-
 		[MenuItem("Tools/Geometry Nodes/Create Town Forms")]
 		private static void Menu() => Debug.Log($"Made {CreateAll().Count} town graphs in {TownForms.Root}");
 
@@ -58,9 +55,8 @@ namespace Heliopause.GeometryNodes.Editor
 				building.FromInput(input, input);
 			}
 
-			GraphBuilder.NodeRef plinth = b.Node("World/Town Plinth").FromInput("Width", "Width").FromInput("Depth", "Depth").Set("Drop", Drop).Label("Plinth");
-			GraphBuilder.NodeRef all = b.Node("Geometry/Join Geometry").From(building, "Geometry", "Geometry 1").From(plinth, "Mesh", "Geometry 2").Label("On its plinth");
-			b.Output(form.AddCollider ? b.Node("Geometry/Box Collider").From(all, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider") : all);
+			// (the form's own graph carries its stone plinth now, ProvinceFormsB.Plinth, so it meets the ground looked at alone too)
+			b.Output(form.AddCollider ? b.Node("Geometry/Box Collider").From(building, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider") : building);
 		}
 
 		/// Tiles of the buildings the house style was drawn from, at their own defaults

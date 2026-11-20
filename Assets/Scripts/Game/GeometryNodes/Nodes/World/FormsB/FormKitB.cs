@@ -164,8 +164,10 @@ namespace Heliopause.GeometryNodes
 			Box(w, V(x0, y0, z0), V(x1, y1, z1), c, sides, top);
 
 		/// How far below a threshold a stoop's steps run on (m): the buildings stand on a level yard or pad (FarmPlanner.YardPads,
-		/// Heroes.Pads), so this covers the fall left at its banked edge, and the ground a model meets when it is looked at on a slope
-		public const float StoopDepth = 1.1f;
+		/// Heroes.Pads), so this covers the fall left at its banked edge, and the ground a model meets when it is looked at alone on rough
+		/// ground: on the Model Review's 12 degree slope with 2.6 m bumps a door stood up to 2.3 m over the grass and the old 1.1 m of steps
+		/// stopped short (Majeric's review: "Stairs don't extend to the ground"). The flight runs out about 5 m, under the ground where it is level
+		public const float StoopDepth = 2.5f;
 
 		/// Stone steps out from an edge at z, facing s along z, width wide centred on x: each a riser down from the threshold top and a
 		/// tread further out, every one standing on bottom, so they run on below the floor line and meet falling ground wherever it

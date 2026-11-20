@@ -202,8 +202,9 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef rim = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 4.5f).From(roof, "Geometry", "Curve");
 			GraphBuilder.NodeRef rimIn = T(b, rim, new Vector3(0, roofHigh, 0), null, new Vector3(0.92f, 1, 0.9f));
 			body.Add(Bushes(b, rimIn, "Geometry", new Vector3(1.3f, 1.1f, 1.3f), Garden), "Roof planting");
-			// (the foundation under the roof's outline and the hall's too: the crescent's ends reach past the roof's)
-			body.Finish(Join(b, roof, hall));
+			// (the foundation under the roof's outline and the hall's too: the crescent's ends reach past the roof's. The two share their back
+			// line, so the hall's is set 3 mm forward and their plinths don't meet along an edge)
+			body.Finish(Join(b, roof, T(b, hall, new Vector3(0, 0, 0.003f))));
 		}
 
 		/// TownGrammar.School: a two-floor crescent with balconies and a roof garden, a glass drum and faceted glass dome
@@ -413,7 +414,8 @@ namespace Heliopause.GeometryNodes.Editor
 			const float length = 6.8f;
 			GraphBuilder.NodeRef tube = Join(b,
 				Paint(b, T(b, Cyl(b, 12, 0.35f, length), new Vector3(0, length / 2, 0)), White),
-				Paint(b, T(b, Cyl(b, 12, 0.42f, 0.4f), new Vector3(0, length - 0.2f, 0)), Dark));
+				// (the dark rim stands a centimetre past the tube's end, so their ends don't share a plane: Majeric's review, "z-fighting")
+				Paint(b, T(b, Cyl(b, 12, 0.42f, 0.4f), new Vector3(0, length - 0.19f, 0)), Dark));
 			GraphBuilder.NodeRef raised = T(b, tube, Vector3.zero, new Vector3(0, 0, -50));
 			return T(b, raised, new Vector3(0, drum + 0.8f, 0), Vec(b, 0f, M(b, "Add", slitTurn, 7f), 0f)).Label("Telescope, out through the slit");
 		}

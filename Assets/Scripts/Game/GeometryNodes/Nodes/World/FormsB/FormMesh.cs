@@ -222,6 +222,43 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
+		/// A flat plate with thickness (Majeric, 2026-11-20: "not have any planes"): the polygon through the points as its face, facing
+		/// the way given, a copy thickness behind it as its underside and the sides between, one closed solid. For panels, panes and
+		/// canopies that were a sheet
+		public static void Slab(PrismWriter w, IList<Vector3> points, Vector3 facing, float thickness, Color face, Color under)
+		{
+			Vector3 back = -facing.normalized * thickness;
+			Vector3 centre = Vector3.zero;
+			foreach (Vector3 p in points)
+			{
+				centre += p;
+			}
+
+			centre /= points.Count;
+			List<Vector3> low = new List<Vector3>(points.Count);
+			for (int i = points.Count - 1; i >= 0; i--)
+			{
+				low.Add(points[i] + back);
+			}
+
+			Begin(w);
+			Poly(w, points, facing, face);
+			Poly(w, low, -facing, under);
+			for (int k = 0; k < points.Count; k++)
+			{
+				Vector3 a = points[k], b = points[(k + 1) % points.Count];
+				Vector3 side = Vector3.Cross(b - a, facing);
+				if (Vector3.Dot(side, (a + b) / 2 - centre) < 0)
+				{
+					side = -side;
+				}
+
+				Poly(w, new[] { a, b, b + back, a + back }, side, under);
+			}
+
+			End(w);
+		}
+
 		/// A polygon through the points facing the way given; an ordinary convex one is passed on whole
 		public static void Poly(PrismWriter w, IList<Vector3> points, Vector3 facing, Color colour, bool mark = false)
 		{

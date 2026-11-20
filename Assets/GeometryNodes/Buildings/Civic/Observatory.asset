@@ -447,7 +447,7 @@ MonoBehaviour:
     - port: Translation
       kind: 3
       x: 0
-      y: 6.6000004
+      y: 6.61
       z: 0
       w: 1
       s: 

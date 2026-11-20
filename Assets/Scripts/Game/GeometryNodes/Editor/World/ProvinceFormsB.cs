@@ -127,7 +127,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef roof = Part(b, def, "Roof");
 			GraphBuilder.NodeRef details = Part(b, def, "Details");
 			GraphBuilder.NodeRef all = b.Node("Geometry/Join Geometry").From(walls, "Geometry", "Geometry 1").From(roof, "Geometry", "Geometry 2")
-				.From(details, "Geometry", "Geometry 3").Label("The whole building");
+				.From(details, "Geometry", "Geometry 3").From(Plinth(b), "Mesh", "Geometry 4").Label("The whole building");
 			GraphBuilder.NodeRef solid = b.Node("Geometry/Box Collider").From(all, "Geometry", "Geometry").Set("Name", def.Name).Label("Collider");
 			b.Output(solid);
 		}
@@ -137,6 +137,12 @@ namespace Heliopause.GeometryNodes.Editor
 			Declared[name] = (kind, value, tip);
 			b.Parameter(name, kind, value, min, max, true, tip);
 		}
+
+		/// The form's stone plinth, under its whole block from just below its floor down through the ground, so that looked at alone it meets
+		/// falling ground (Majeric's review, "The model doesn't sit on the terrain"). It was the town graphs' (TownFormGraphs), which now
+		/// take it from here; Drop as theirs, 3 m or more for a large block (TownPlinthNode.DropFor)
+		internal static GraphBuilder.NodeRef Plinth(GraphBuilder b) =>
+			b.Node("World/Town Plinth").FromInput("Width", "Width").FromInput("Depth", "Depth").Set("Drop", 3f).Label("Plinth");
 
 		/// A named group holding the form's node set to draw one part, the inputs it reads forwarded from the graph's
 		private static GraphBuilder.NodeRef Part(GraphBuilder b, FormDef def, string part)

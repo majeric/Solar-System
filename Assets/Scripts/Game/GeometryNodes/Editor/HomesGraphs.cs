@@ -448,8 +448,10 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void VaultedShed(GraphBuilder b, float maxWidth, float maxDepth, float wall, float rise, Color walls, Color ends)
 		{
 			GraphBuilder.NodeRef frame = Frame(b);
-			GraphBuilder.NodeRef w = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 4f), maxWidth).Label("Width");
-			GraphBuilder.NodeRef d = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), maxDepth).Label("Depth");
+			// (never under 60% of its largest: given no plot, or a small one, it is still a shed rather than a sliver; Majeric's review of the
+			// Barn alone, "How is this a barn?")
+			GraphBuilder.NodeRef w = M(b, "Maximum", M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 4f), maxWidth), maxWidth * 0.6f).Label("Width");
+			GraphBuilder.NodeRef d = M(b, "Maximum", M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), maxDepth), maxDepth * 0.6f).Label("Depth");
 			GraphBuilder.NodeRef footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 0.01f).Set("Resolution", 8).Label("Footprint");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, footprint, "Curve", 0.4f);
 			GraphBuilder.NodeRef tint = Tint(b, Rnd(b, 1, 0, 1));
@@ -469,7 +471,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Silo(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef frame = Frame(b);
-			GraphBuilder.NodeRef r = M(b, "Minimum", M(b, "Multiply", M(b, "Subtract", M(b, "Minimum", V.Of(frame, "Width"), V.Of(frame, "Depth")), 4.6f), 0.5f), 3.5f).Label("Radius");
+			GraphBuilder.NodeRef r = M(b, "Maximum", M(b, "Minimum", M(b, "Multiply", M(b, "Subtract", M(b, "Minimum", V.Of(frame, "Width"), V.Of(frame, "Depth")), 4.6f), 0.5f), 3.5f), 2.1f).Label("Radius");
 			GraphBuilder.NodeRef h = Rnd(b, 1, 10f, 14f).Label("Height");
 			GraphBuilder.NodeRef circle = Footprint(b, "Circle", M(b, "Multiply", r, 2f), M(b, "Multiply", r, 2f)).Set("Resolution", 14).Label("Footprint");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, circle, "Curve", 0.4f);
@@ -494,8 +496,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Greenhouse(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef frame = Frame(b);
-			GraphBuilder.NodeRef w = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 4f), 20f).Label("Length");
-			GraphBuilder.NodeRef d = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), 8f).Label("Span");
+			GraphBuilder.NodeRef w = M(b, "Maximum", M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 4f), 20f), 12f).Label("Length");
+			GraphBuilder.NodeRef d = M(b, "Maximum", M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), 8f), 4.8f).Label("Span");
 			GraphBuilder.NodeRef footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 0.01f).Set("Resolution", 8).Label("Footprint");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, footprint, "Curve", 0.4f);
 			GraphBuilder.NodeRef low = Prism(b, footprint, "Curve", lift, 0f, 0.798f, White).Label("Low white wall");

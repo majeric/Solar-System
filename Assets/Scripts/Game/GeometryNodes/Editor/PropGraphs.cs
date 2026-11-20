@@ -503,15 +503,15 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(UnitHeight(b, Slot(b, fronds, Dappled)));
 		}
 
-		/// A tree stump: a tapering trunk with a pale cut top and a splinter, five root flares round its foot
+		/// A tree stump: a tapering trunk with a pale cut top, five root flares round its foot (no splinter on the cut: Majeric's review,
+		/// "remove this spike")
 		private static void Stump(GraphBuilder b)
 		{
 			Seed(b);
 			Colour(b, Bark, "The bark");
 			GraphBuilder.NodeRef trunk = Part(b, "Trunk", p => Join(p,
 				Paint(p, Move(p, Frustum(p, 9, 0.62f, 0.5f, 0.8f), new Vector3(0, 0.4f, 0)), "Colour"),
-				Paint(p, Move(p, Cyl(p, 9, 0.47f, 0.04f), new Vector3(0, 0.81f, 0)), CutWood).Label("Cut top"),
-				Paint(p, Move(p, Frustum(p, 3, 0.18f, 0, 0.35f), new Vector3(0.22f, 0.95f, 0.1f)), "Colour").Label("Splinter")));
+				Paint(p, Move(p, Cyl(p, 9, 0.47f, 0.04f), new Vector3(0, 0.81f, 0)), CutWood).Label("Cut top")));
 			GraphBuilder.NodeRef roots = Part(b, "Roots", p =>
 			{
 				GraphBuilder.NodeRef root = Paint(p, Move(p, Frustum(p, 4, 0.17f, 0, 0.75f), new Vector3(0, 0.1f, 0.5f), new Vector3(1, 1, 0.6f), new Vector3(96, 0, 0)), "Colour");
@@ -686,7 +686,8 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(UnitHeight(b, Slot(b, Join(b, rosette, stem), Dappled)));
 		}
 
-		/// A staked tomato: a wooden stake, leafy clusters up it and five to eight tomatoes among them (by seed)
+		/// A staked tomato: a wooden stake, leafy clusters up it and three to five tomatoes, each on the side of a cluster (Majeric's
+		/// review, "floating tomato": they were scattered round the stake, some clear of every leaf)
 		private static void Tomato(GraphBuilder b)
 		{
 			Seed(b);
@@ -704,8 +705,16 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef fruit = Part(b, "Tomatoes", p =>
 			{
 				GraphBuilder.NodeRef tomato = Paint(p, Ico(p, 0.04f, 0), "Colour");
-				GraphBuilder.NodeRef spots = p.Node("Mesh/Points").From(RandInt(p, 5, 8, 41).Node, "Value", "Count")
-					.From(RandVec(p, new Vector3(-0.15f, 0.2f, -0.15f), new Vector3(0.15f, 0.75f, 0.15f), 42).Node, "Value", "Position");
+				// Tomato i hangs on leaf cluster i: the cluster's own place and size (the same salts, read by the same index), out to one
+				// side by a little less than the cluster's radius, so it sits half in the leaves
+				F size = Rand(p, 0.8f, 1.2f, 39);
+				F sideX = Add(p, Mul(p, RandBool(p, 0.5f, 43), 2), -1);
+				F sideZ = Add(p, Mul(p, RandBool(p, 0.5f, 44), 2), -1);
+				F x = AddF(p, Rand(p, -0.08f, 0.08f, 37), Mul(p, MulF(p, sideX, size), 0.07f));
+				F z = AddF(p, Rand(p, -0.08f, 0.08f, 38), Mul(p, MulF(p, sideZ, size), 0.07f));
+				F y = AddF(p, Add(p, Mul(p, Index(p), 0.15f), 0.2f), Mul(p, size, -0.03f));
+				F position = Vec(p, x, y, z, Vector3.zero);
+				GraphBuilder.NodeRef spots = p.Node("Mesh/Points").From(RandInt(p, 3, 5, 41).Node, "Value", "Count").From(position.Node, position.Port, "Position");
 				return Realize(p, Instance(p, spots, "Points", tomato, Vec(p, null, null, null, Vector3.zero)));
 			});
 			b.Output(UnitHeight(b, Slot(b, Join(b, stake, leaves, fruit), Dappled)));
@@ -910,6 +919,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private static F Mul(GraphBuilder b, F a, float k) => new(b.Node("Utility/Math").Setting("Operation", "Multiply").From(a.Node, a.Port, "A").Set("B", k), "Value");
 
 		private static F Add(GraphBuilder b, F a, float k) => new(b.Node("Utility/Math").Setting("Operation", "Add").From(a.Node, a.Port, "A").Set("B", k), "Value");
+
+		private static F MulF(GraphBuilder b, F a, F c) => new(b.Node("Utility/Math").Setting("Operation", "Multiply").From(a.Node, a.Port, "A").From(c.Node, c.Port, "B"), "Value");
 
 		private static F AddF(GraphBuilder b, F a, F c) => new(b.Node("Utility/Math").Setting("Operation", "Add").From(a.Node, a.Port, "A").From(c.Node, c.Port, "B"), "Value");
 

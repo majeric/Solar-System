@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-02T05:49:34.9423358Z",
-    "modifiedUtc": "2026-10-02T05:49:34.9423358Z"
+    "createdUtc": "2026-11-20T04:28:25.5417661Z",
+    "modifiedUtc": "2026-11-20T04:28:25.5417661Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "3fd1b1a1c9ca4f8589546b1bd98a5be2",
+        "id": "2d03f1d45f5342c1826f99f4babc0c2f",
         "name": "Tomato",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "60d6d84737cf444cb6cf21a94a2cd76a",
+        "meshId": "06366b46bf734769aa8289ca8b8242d2",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1d6c02ba0f604109ab42ba627121745d",
+            "id": "da8db60c80914af0bf4c944970da8ad1",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -50,9 +50,9 @@
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 307.66666,
+                    "y": 264.66666,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tomato\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.86\n      y: 0.2\n      z: 0.14\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the tomatoes\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 11\n  notes: \n--- !u!114 \u0026193232489864845570\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Leaves\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 726.25}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2390, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Ico Sphere\n    position: {x: 960, y: 66}\n    label: \n    settings: []\n    defaults:\n    - port: Radius\n      kind: 0\n      x: 0.13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Subdivisions\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Mesh/Set Color\n    position: {x: 1340, y: 43}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.3\n      y: 0.52\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Input/Index\n    position: {x: 0, y: 454}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Utility/Math\n    position: {x: 290, y: 409}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Utility/Math\n    position: {x: 580, y: 409}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Input/Random Value\n    position: {x: 580, y: 587}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Utility/Math\n    position: {x: 290, y: 620}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 293003\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Input/Random Value\n    position: {x: 580, y: 1009}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Math\n    position: {x: 290, y: 1042}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 300922\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Utility/Combine XYZ\n    position: {x: 960, y: 432}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Mesh/Points\n    position: {x: 1340, y: 443}\n    label: \n    settings: []\n    defaults:\n    - port: Count\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Input/Random Value\n    position: {x: 960, y: 564}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: 0.8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 1.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 15\n    type: Utility/Math\n    position: {x: 580, y: 831}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 308841\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 16\n    type: Input/Random Value\n    position: {x: 1340, y: 199}\n    label: \n    settings:\n    - name: Type\n      value: Vector\n    defaults:\n    - port: Min Vector\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max Vector\n      kind: 3\n      x: 0\n      y: 360\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Utility/Math\n    position: {x: 960, y: 232}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 316760\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 18\n    type: Utility/Combine XYZ\n    position: {x: 1340, y: 553}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 19\n    type: Point/Instance on Points\n    position: {x: 1720, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 20\n    type: Point/Realize Instances\n    position: {x: 2100, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Index\n    toNode: 6\n    toPort: A\n  - fromNode: 6\n    fromPort: Value\n    toNode: 7\n    toPort: A\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 9\n    toPort: A\n  - fromNode: 9\n    fromPort: Value\n    toNode: 8\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 11\n    toPort: A\n  - fromNode: 11\n    fromPort: Value\n    toNode: 10\n    toPort: Seed\n  - fromNode: 8\n    fromPort: Value\n    toNode: 12\n    toPort: X\n  - fromNode: 7\n    fromPort: Value\n    toNode: 12\n    toPort: Y\n  - fromNode: 10\n    fromPort: Value\n    toNode: 12\n    toPort: Z\n  - fromNode: 12\n    fromPort: Vector\n    toNode: 13\n    toPort: Position\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 15\n    toPort: A\n  - fromNode: 15\n    fromPort: Value\n    toNode: 14\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 17\n    toPort: A\n  - fromNode: 17\n    fromPort: Value\n    toNode: 16\n    toPort: Seed\n  - fromNode: 14\n    fromPort: Value\n    toNode: 18\n    toPort: X\n  - fromNode: 14\n    fromPort: Value\n    toNode: 18\n    toPort: Y\n  - fromNode: 14\n    fromPort: Value\n    toNode: 18\n    toPort: Z\n  - fromNode: 13\n    fromPort: Points\n    toNode: 19\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 19\n    toPort: Instance\n  - fromNode: 16\n    fromPort: Value\n    toNode: 19\n    toPort: Rotation\n  - fromNode: 18\n    fromPort: Vector\n    toNode: 19\n    toPort: Scale\n  - fromNode: 19\n    fromPort: Instances\n    toNode: 20\n    toPort: Geometry\n  - fromNode: 20\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 21\n  notes: \n--- !u!114 \u00261225272041386693735\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tomatoes\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 265.3333}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2010, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Ico Sphere\n    position: {x: 580, y: 66}\n    label: \n    settings: []\n    defaults:\n    - port: Radius\n      kind: 0\n      x: 0.04\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Subdivisions\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Mesh/Set Color\n    position: {x: 960, y: 43}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 5\n    type: Mesh/Points\n    position: {x: 960, y: 199}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Input/Random Value\n    position: {x: 580, y: 176}\n    label: \n    settings:\n    - name: Type\n      value: Int\n    defaults:\n    - port: Min\n      kind: 0\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Utility/Math\n    position: {x: 290, y: 209}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 324679\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Input/Random Value\n    position: {x: 580, y: 420}\n    label: \n    settings:\n    - name: Type\n      value: Vector\n    defaults:\n    - port: Min Vector\n      kind: 3\n      x: -0.15\n      y: 0.2\n      z: -0.15\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max Vector\n      kind: 3\n      x: 0.15\n      y: 0.75\n      z: 0.15\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Utility/Math\n    position: {x: 290, y: 453}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 332598\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Utility/Combine XYZ\n    position: {x: 960, y: 309}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Point/Instance on Points\n    position: {x: 1340, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 12\n    type: Point/Realize Instances\n    position: {x: 1720, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 4\n    toPort: Color\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 7\n    toPort: A\n  - fromNode: 7\n    fromPort: Value\n    toNode: 6\n    toPort: Seed\n  - fromNode: 6\n    fromPort: Value\n    toNode: 5\n    toPort: Count\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 9\n    toPort: A\n  - fromNode: 9\n    fromPort: Value\n    toNode: 8\n    toPort: Seed\n  - fromNode: 8\n    fromPort: Value\n    toNode: 5\n    toPort: Position\n  - fromNode: 5\n    fromPort: Points\n    toNode: 11\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 11\n    toPort: Instance\n  - fromNode: 10\n    fromPort: Vector\n    toNode: 11\n    toPort: Rotation\n  - fromNode: 11\n    fromPort: Instances\n    toNode: 12\n    toPort: Geometry\n  - fromNode: 12\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.86\n      y: 0.2\n      z: 0.14\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the tomatoes\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 13\n  notes: \n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tomato\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 100\n    hasRange: 1\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.86\n      y: 0.2\n      z: 0.14\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the tomatoes\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 11\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-8183185263214683467\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tomatoes\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 748.5714}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 4020, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Ico Sphere\n    position: {x: 2590, y: 66}\n    label: \n    settings: []\n    defaults:\n    - port: Radius\n      kind: 0\n      x: 0.04\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Subdivisions\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Mesh/Set Color\n    position: {x: 2970, y: 43}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 5\n    type: Input/Random Value\n    position: {x: 1250, y: 1208}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: 0.8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 1.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Utility/Math\n    position: {x: 960, y: 1241}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 308841\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Input/Random Value\n    position: {x: 580, y: 997}\n    label: \n    settings:\n    - name: Type\n      value: Bool\n    defaults:\n    - port: Probability\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Utility/Math\n    position: {x: 290, y: 1030}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 340517\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Utility/Math\n    position: {x: 960, y: 1030}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Utility/Math\n    position: {x: 1250, y: 1030}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Input/Random Value\n    position: {x: 580, y: 1419}\n    label: \n    settings:\n    - name: Type\n      value: Bool\n    defaults:\n    - port: Probability\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Utility/Math\n    position: {x: 290, y: 1452}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 348436\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Utility/Math\n    position: {x: 960, y: 1452}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Utility/Math\n    position: {x: 1250, y: 1452}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 15\n    type: Input/Random Value\n    position: {x: 1920, y: 364}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 16\n    type: Utility/Math\n    position: {x: 1630, y: 397}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 293003\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Utility/Math\n    position: {x: 1630, y: 1030}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults: []\n    debugView: 0\n  - id: 18\n    type: Utility/Math\n    position: {x: 1920, y: 1030}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.07\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 19\n    type: Utility/Math\n    position: {x: 2300, y: 397}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults: []\n    debugView: 0\n  - id: 20\n    type: Input/Random Value\n    position: {x: 1920, y: 608}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 21\n    type: Utility/Math\n    position: {x: 1630, y: 641}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 300922\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 22\n    type: Utility/Math\n    position: {x: 1630, y: 1208}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults: []\n    debugView: 0\n  - id: 23\n    type: Utility/Math\n    position: {x: 1920, y: 1208}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.07\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 24\n    type: Utility/Math\n    position: {x: 2300, y: 575}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults: []\n    debugView: 0\n  - id: 25\n    type: Input/Index\n    position: {x: 1250, y: 1630}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 26\n    type: Utility/Math\n    position: {x: 1630, y: 1386}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 27\n    type: Utility/Math\n    position: {x: 1920, y: 1386}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 28\n    type: Utility/Math\n    position: {x: 1920, y: 852}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: -0.03\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 29\n    type: Utility/Math\n    position: {x: 2300, y: 753}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults: []\n    debugView: 0\n  - id: 30\n    type: Utility/Combine XYZ\n    position: {x: 2590, y: 420}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 31\n    type: Mesh/Points\n    position: {x: 2970, y: 199}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 32\n    type: Input/Random Value\n    position: {x: 2590, y: 176}\n    label: \n    settings:\n    - name: Type\n      value: Int\n    defaults:\n    - port: Min\n      kind: 0\n      x: 3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 33\n    type: Utility/Math\n    position: {x: 2300, y: 209}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 324679\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 34\n    type: Utility/Combine XYZ\n    position: {x: 2970, y: 309}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 35\n    type: Point/Instance on Points\n    position: {x: 3350, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 36\n    type: Point/Realize Instances\n    position: {x: 3730, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 1\n    fromPort: Colour\n    toNode: 4\n    toPort: Color\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 6\n    toPort: A\n  - fromNode: 6\n    fromPort: Value\n    toNode: 5\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 8\n    toPort: A\n  - fromNode: 8\n    fromPort: Value\n    toNode: 7\n    toPort: Seed\n  - fromNode: 7\n    fromPort: Value\n    toNode: 9\n    toPort: A\n  - fromNode: 9\n    fromPort: Value\n    toNode: 10\n    toPort: A\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 12\n    toPort: A\n  - fromNode: 12\n    fromPort: Value\n    toNode: 11\n    toPort: Seed\n  - fromNode: 11\n    fromPort: Value\n    toNode: 13\n    toPort: A\n  - fromNode: 13\n    fromPort: Value\n    toNode: 14\n    toPort: A\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 16\n    toPort: A\n  - fromNode: 16\n    fromPort: Value\n    toNode: 15\n    toPort: Seed\n  - fromNode: 10\n    fromPort: Value\n    toNode: 17\n    toPort: A\n  - fromNode: 5\n    fromPort: Value\n    toNode: 17\n    toPort: B\n  - fromNode: 17\n    fromPort: Value\n    toNode: 18\n    toPort: A\n  - fromNode: 15\n    fromPort: Value\n    toNode: 19\n    toPort: A\n  - fromNode: 18\n    fromPort: Value\n    toNode: 19\n    toPort: B\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 21\n    toPort: A\n  - fromNode: 21\n    fromPort: Value\n    toNode: 20\n    toPort: Seed\n  - fromNode: 14\n    fromPort: Value\n    toNode: 22\n    toPort: A\n  - fromNode: 5\n    fromPort: Value\n    toNode: 22\n    toPort: B\n  - fromNode: 22\n    fromPort: Value\n    toNode: 23\n    toPort: A\n  - fromNode: 20\n    fromPort: Value\n    toNode: 24\n    toPort: A\n  - fromNode: 23\n    fromPort: Value\n    toNode: 24\n    toPort: B\n  - fromNode: 25\n    fromPort: Index\n    toNode: 26\n    toPort: A\n  - fromNode: 26\n    fromPort: Value\n    toNode: 27\n    toPort: A\n  - fromNode: 5\n    fromPort: Value\n    toNode: 28\n    toPort: A\n  - fromNode: 27\n    fromPort: Value\n    toNode: 29\n    toPort: A\n  - fromNode: 28\n    fromPort: Value\n    toNode: 29\n    toPort: B\n  - fromNode: 19\n    fromPort: Value\n    toNode: 30\n    toPort: X\n  - fromNode: 29\n    fromPort: Value\n    toNode: 30\n    toPort: Y\n  - fromNode: 24\n    fromPort: Value\n    toNode: 30\n    toPort: Z\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 33\n    toPort: A\n  - fromNode: 33\n    fromPort: Value\n    toNode: 32\n    toPort: Seed\n  - fromNode: 32\n    fromPort: Value\n    toNode: 31\n    toPort: Count\n  - fromNode: 30\n    fromPort: Vector\n    toNode: 31\n    toPort: Position\n  - fromNode: 31\n    fromPort: Points\n    toNode: 35\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 35\n    toPort: Instance\n  - fromNode: 34\n    fromPort: Vector\n    toNode: 35\n    toPort: Rotation\n  - fromNode: 35\n    fromPort: Instances\n    toNode: 36\n    toPort: Geometry\n  - fromNode: 36\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Colour\n    kind: 4\n    defaultValue:\n      port: Colour\n      kind: 4\n      x: 0.86\n      y: 0.2\n      z: 0.14\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027The main colour: the tomatoes\u0027\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 37\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-220780010722750370\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Leaves\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 726.25}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 2390, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Mesh/Ico Sphere\n    position: {x: 960, y: 66}\n    label: \n    settings: []\n    defaults:\n    - port: Radius\n      kind: 0\n      x: 0.13\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Subdivisions\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Mesh/Set Color\n    position: {x: 1340, y: 43}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.3\n      y: 0.52\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Input/Index\n    position: {x: 0, y: 454}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Utility/Math\n    position: {x: 290, y: 409}\n    label: \n    settings:\n    - name: Operation\n      value: Multiply\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.15\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 7\n    type: Utility/Math\n    position: {x: 580, y: 409}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 0.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 8\n    type: Input/Random Value\n    position: {x: 580, y: 587}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 9\n    type: Utility/Math\n    position: {x: 290, y: 620}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 293003\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 10\n    type: Input/Random Value\n    position: {x: 580, y: 1009}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: -0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 0.08\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 11\n    type: Utility/Math\n    position: {x: 290, y: 1042}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 300922\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 12\n    type: Utility/Combine XYZ\n    position: {x: 960, y: 432}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 13\n    type: Mesh/Points\n    position: {x: 1340, y: 443}\n    label: \n    settings: []\n    defaults:\n    - port: Count\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 14\n    type: Input/Random Value\n    position: {x: 960, y: 564}\n    label: \n    settings: []\n    defaults:\n    - port: Min\n      kind: 0\n      x: 0.8\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max\n      kind: 0\n      x: 1.2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 15\n    type: Utility/Math\n    position: {x: 580, y: 831}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 308841\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 16\n    type: Input/Random Value\n    position: {x: 1340, y: 199}\n    label: \n    settings:\n    - name: Type\n      value: Vector\n    defaults:\n    - port: Min Vector\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Max Vector\n      kind: 3\n      x: 0\n      y: 360\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 17\n    type: Utility/Math\n    position: {x: 960, y: 232}\n    label: \n    settings:\n    - name: Operation\n      value: Add\n    defaults:\n    - port: B\n      kind: 0\n      x: 316760\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 18\n    type: Utility/Combine XYZ\n    position: {x: 1340, y: 553}\n    label: \n    settings: []\n    defaults:\n    - port: X\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Y\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Z\n      kind: 0\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 19\n    type: Point/Instance on Points\n    position: {x: 1720, y: 0}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 20\n    type: Point/Realize Instances\n    position: {x: 2100, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Mesh\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Index\n    toNode: 6\n    toPort: A\n  - fromNode: 6\n    fromPort: Value\n    toNode: 7\n    toPort: A\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 9\n    toPort: A\n  - fromNode: 9\n    fromPort: Value\n    toNode: 8\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 11\n    toPort: A\n  - fromNode: 11\n    fromPort: Value\n    toNode: 10\n    toPort: Seed\n  - fromNode: 8\n    fromPort: Value\n    toNode: 12\n    toPort: X\n  - fromNode: 7\n    fromPort: Value\n    toNode: 12\n    toPort: Y\n  - fromNode: 10\n    fromPort: Value\n    toNode: 12\n    toPort: Z\n  - fromNode: 12\n    fromPort: Vector\n    toNode: 13\n    toPort: Position\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 15\n    toPort: A\n  - fromNode: 15\n    fromPort: Value\n    toNode: 14\n    toPort: Seed\n  - fromNode: 1\n    fromPort: Seed\n    toNode: 17\n    toPort: A\n  - fromNode: 17\n    fromPort: Value\n    toNode: 16\n    toPort: Seed\n  - fromNode: 14\n    fromPort: Value\n    toNode: 18\n    toPort: X\n  - fromNode: 14\n    fromPort: Value\n    toNode: 18\n    toPort: Y\n  - fromNode: 14\n    fromPort: Value\n    toNode: 18\n    toPort: Z\n  - fromNode: 13\n    fromPort: Points\n    toNode: 19\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 19\n    toPort: Instance\n  - fromNode: 16\n    fromPort: Value\n    toNode: 19\n    toPort: Rotation\n  - fromNode: 18\n    fromPort: Vector\n    toNode: 19\n    toPort: Scale\n  - fromNode: 19\n    fromPort: Instances\n    toNode: 20\n    toPort: Geometry\n  - fromNode: 20\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs:\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: Makes a different one\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 21\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -90,13 +90,13 @@
                     "id": "n2",
                     "kind": "Group/Group Output",
                     "x": 2010,
-                    "y": 77
+                    "y": 34
                   },
                   {
                     "id": "n3",
                     "kind": "Mesh/Cube",
                     "x": 0,
-                    "y": 77,
+                    "y": 34,
                     "values": {
                       "Size": {
                         "X": 0.035,
@@ -109,7 +109,7 @@
                     "id": "n4",
                     "kind": "Geometry/Transform",
                     "x": 380,
-                    "y": 44,
+                    "y": 1,
                     "values": {
                       "Rotation": {
                         "X": 0,
@@ -132,7 +132,7 @@
                     "id": "n5",
                     "kind": "Mesh/Set Color",
                     "x": 760,
-                    "y": 43,
+                    "y": 0,
                     "label": "Stake",
                     "values": {
                       "Color": {
@@ -147,7 +147,7 @@
                     "id": "n6",
                     "kind": "Group/Node Group",
                     "x": 760,
-                    "y": 199,
+                    "y": 156,
                     "label": "Leaves",
                     "values": {
                       "$unity": {
@@ -160,7 +160,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 193232489864845570}"
+                            "obj": "{fileID: -220780010722750370}"
                           }
                         ],
                         "settings": []
@@ -191,7 +191,7 @@
                     "id": "n7",
                     "kind": "Group/Node Group",
                     "x": 760,
-                    "y": 333,
+                    "y": 290,
                     "label": "Tomatoes",
                     "values": {
                       "$unity": {
@@ -204,7 +204,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 1225272041386693735}"
+                            "obj": "{fileID: -8183185263214683467}"
                           }
                         ],
                         "settings": []
@@ -250,13 +250,13 @@
                     "id": "n8",
                     "kind": "Geometry/Join Geometry",
                     "x": 1140,
-                    "y": 0
+                    "y": 1
                   },
                   {
                     "id": "n9",
                     "kind": "Mesh/Set Material",
                     "x": 1430,
-                    "y": 55,
+                    "y": 12,
                     "values": {
                       "Material Index": 1
                     }
@@ -265,7 +265,7 @@
                     "id": "n10",
                     "kind": "Group/Node Group",
                     "x": 1720,
-                    "y": 54,
+                    "y": 11,
                     "label": "Unit height",
                     "values": {
                       "$unity": {
@@ -895,13 +895,13 @@
                   "graph": {
                     "format": "rodinia.graph",
                     "version": 1,
-                    "nextId": 14,
+                    "nextId": 38,
                     "nodes": [
                       {
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 265.3333,
+                        "y": 748.5714,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -939,13 +939,13 @@
                       {
                         "id": "n2",
                         "kind": "Group/Group Output",
-                        "x": 2010,
+                        "x": 4020,
                         "y": 77
                       },
                       {
                         "id": "n3",
                         "kind": "Mesh/Ico Sphere",
-                        "x": 580,
+                        "x": 2590,
                         "y": 66,
                         "values": {
                           "Radius": 0.04,
@@ -955,19 +955,287 @@
                       {
                         "id": "n4",
                         "kind": "Mesh/Set Color",
-                        "x": 960,
+                        "x": 2970,
                         "y": 43
                       },
                       {
                         "id": "n5",
-                        "kind": "Mesh/Points",
-                        "x": 960,
-                        "y": 199
+                        "kind": "Input/Random Value",
+                        "x": 1250,
+                        "y": 1208,
+                        "values": {
+                          "Max": 1.2,
+                          "Min": 0.8
+                        }
                       },
                       {
                         "id": "n6",
+                        "kind": "Utility/Math",
+                        "x": 960,
+                        "y": 1241,
+                        "values": {
+                          "B": 308841,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n7",
                         "kind": "Input/Random Value",
                         "x": 580,
+                        "y": 997,
+                        "values": {
+                          "$unity": {
+                            "defaults": [],
+                            "settings": [
+                              {
+                                "name": "Type",
+                                "value": "Bool"
+                              }
+                            ]
+                          },
+                          "Probability": 0.5
+                        }
+                      },
+                      {
+                        "id": "n8",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 1030,
+                        "values": {
+                          "B": 340517,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n9",
+                        "kind": "Utility/Math",
+                        "x": 960,
+                        "y": 1030,
+                        "values": {
+                          "B": 2,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n10",
+                        "kind": "Utility/Math",
+                        "x": 1250,
+                        "y": 1030,
+                        "values": {
+                          "B": -1,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n11",
+                        "kind": "Input/Random Value",
+                        "x": 580,
+                        "y": 1419,
+                        "values": {
+                          "$unity": {
+                            "defaults": [],
+                            "settings": [
+                              {
+                                "name": "Type",
+                                "value": "Bool"
+                              }
+                            ]
+                          },
+                          "Probability": 0.5
+                        }
+                      },
+                      {
+                        "id": "n12",
+                        "kind": "Utility/Math",
+                        "x": 290,
+                        "y": 1452,
+                        "values": {
+                          "B": 348436,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n13",
+                        "kind": "Utility/Math",
+                        "x": 960,
+                        "y": 1452,
+                        "values": {
+                          "B": 2,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n14",
+                        "kind": "Utility/Math",
+                        "x": 1250,
+                        "y": 1452,
+                        "values": {
+                          "B": -1,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n15",
+                        "kind": "Input/Random Value",
+                        "x": 1920,
+                        "y": 364,
+                        "values": {
+                          "Max": 0.08,
+                          "Min": -0.08
+                        }
+                      },
+                      {
+                        "id": "n16",
+                        "kind": "Utility/Math",
+                        "x": 1630,
+                        "y": 397,
+                        "values": {
+                          "B": 293003,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n17",
+                        "kind": "Utility/Math",
+                        "x": 1630,
+                        "y": 1030,
+                        "values": {
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n18",
+                        "kind": "Utility/Math",
+                        "x": 1920,
+                        "y": 1030,
+                        "values": {
+                          "B": 0.07,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n19",
+                        "kind": "Utility/Math",
+                        "x": 2300,
+                        "y": 397,
+                        "values": {
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n20",
+                        "kind": "Input/Random Value",
+                        "x": 1920,
+                        "y": 608,
+                        "values": {
+                          "Max": 0.08,
+                          "Min": -0.08
+                        }
+                      },
+                      {
+                        "id": "n21",
+                        "kind": "Utility/Math",
+                        "x": 1630,
+                        "y": 641,
+                        "values": {
+                          "B": 300922,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n22",
+                        "kind": "Utility/Math",
+                        "x": 1630,
+                        "y": 1208,
+                        "values": {
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n23",
+                        "kind": "Utility/Math",
+                        "x": 1920,
+                        "y": 1208,
+                        "values": {
+                          "B": 0.07,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n24",
+                        "kind": "Utility/Math",
+                        "x": 2300,
+                        "y": 575,
+                        "values": {
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n25",
+                        "kind": "Input/Index",
+                        "x": 1250,
+                        "y": 1630
+                      },
+                      {
+                        "id": "n26",
+                        "kind": "Utility/Math",
+                        "x": 1630,
+                        "y": 1386,
+                        "values": {
+                          "B": 0.15,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n27",
+                        "kind": "Utility/Math",
+                        "x": 1920,
+                        "y": 1386,
+                        "values": {
+                          "B": 0.2,
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n28",
+                        "kind": "Utility/Math",
+                        "x": 1920,
+                        "y": 852,
+                        "values": {
+                          "B": -0.03,
+                          "Operation": "Multiply"
+                        }
+                      },
+                      {
+                        "id": "n29",
+                        "kind": "Utility/Math",
+                        "x": 2300,
+                        "y": 753,
+                        "values": {
+                          "Operation": "Add"
+                        }
+                      },
+                      {
+                        "id": "n30",
+                        "kind": "Utility/Combine XYZ",
+                        "x": 2590,
+                        "y": 420,
+                        "values": {
+                          "X": 0,
+                          "Y": 0,
+                          "Z": 0
+                        }
+                      },
+                      {
+                        "id": "n31",
+                        "kind": "Mesh/Points",
+                        "x": 2970,
+                        "y": 199
+                      },
+                      {
+                        "id": "n32",
+                        "kind": "Input/Random Value",
+                        "x": 2590,
                         "y": 176,
                         "values": {
                           "$unity": {
@@ -979,14 +1247,14 @@
                               }
                             ]
                           },
-                          "Max": 8,
-                          "Min": 5
+                          "Max": 5,
+                          "Min": 3
                         }
                       },
                       {
-                        "id": "n7",
+                        "id": "n33",
                         "kind": "Utility/Math",
-                        "x": 290,
+                        "x": 2300,
                         "y": 209,
                         "values": {
                           "B": 324679,
@@ -994,46 +1262,9 @@
                         }
                       },
                       {
-                        "id": "n8",
-                        "kind": "Input/Random Value",
-                        "x": 580,
-                        "y": 420,
-                        "values": {
-                          "$unity": {
-                            "defaults": [],
-                            "settings": [
-                              {
-                                "name": "Type",
-                                "value": "Vector"
-                              }
-                            ]
-                          },
-                          "Max Vector": {
-                            "X": 0.15,
-                            "Y": 0.75,
-                            "Z": 0.15
-                          },
-                          "Min Vector": {
-                            "X": -0.15,
-                            "Y": 0.2,
-                            "Z": -0.15
-                          }
-                        }
-                      },
-                      {
-                        "id": "n9",
-                        "kind": "Utility/Math",
-                        "x": 290,
-                        "y": 453,
-                        "values": {
-                          "B": 332598,
-                          "Operation": "Add"
-                        }
-                      },
-                      {
-                        "id": "n10",
+                        "id": "n34",
                         "kind": "Utility/Combine XYZ",
-                        "x": 960,
+                        "x": 2970,
                         "y": 309,
                         "values": {
                           "X": 0,
@@ -1042,22 +1273,22 @@
                         }
                       },
                       {
-                        "id": "n11",
+                        "id": "n35",
                         "kind": "Point/Instance on Points",
-                        "x": 1340,
+                        "x": 3350,
                         "y": 0
                       },
                       {
-                        "id": "n12",
+                        "id": "n36",
                         "kind": "Point/Realize Instances",
-                        "x": 1720,
+                        "x": 3730,
                         "y": 77
                       }
                     ],
                     "links": [
                       {
                         "from": {
-                          "node": "n12",
+                          "node": "n36",
                           "port": "Geometry"
                         },
                         "to": {
@@ -1088,30 +1319,350 @@
                       {
                         "from": {
                           "node": "n6",
-                          "port": "Int"
+                          "port": "Value"
                         },
                         "to": {
                           "node": "n5",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n6",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n8",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n7",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n8",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n7",
+                          "port": "Bool"
+                        },
+                        "to": {
+                          "node": "n9",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n9",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n10",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n12",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n11",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n12",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n11",
+                          "port": "Bool"
+                        },
+                        "to": {
+                          "node": "n13",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n13",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n14",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n16",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n15",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n16",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n10",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n17",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n17",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n18",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n15",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n19",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n18",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n19",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n21",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n20",
+                          "port": "Seed"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Seed"
+                        },
+                        "to": {
+                          "node": "n21",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n14",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n22",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n22",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n23",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n20",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n24",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n23",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n24",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n25",
+                          "port": "Index"
+                        },
+                        "to": {
+                          "node": "n26",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n26",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n27",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n5",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n28",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n27",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n29",
+                          "port": "A"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n28",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n29",
+                          "port": "B"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n19",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n30",
+                          "port": "X"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n29",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n30",
+                          "port": "Y"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n24",
+                          "port": "Value"
+                        },
+                        "to": {
+                          "node": "n30",
+                          "port": "Z"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n32",
+                          "port": "Int"
+                        },
+                        "to": {
+                          "node": "n31",
                           "port": "Count"
                         }
                       },
                       {
                         "from": {
-                          "node": "n8",
+                          "node": "n30",
                           "port": "Vector"
                         },
                         "to": {
-                          "node": "n5",
+                          "node": "n31",
                           "port": "Position"
                         }
                       },
                       {
                         "from": {
-                          "node": "n7",
+                          "node": "n33",
                           "port": "Value"
                         },
                         "to": {
-                          "node": "n6",
+                          "node": "n32",
                           "port": "Seed"
                         }
                       },
@@ -1121,37 +1672,17 @@
                           "port": "Seed"
                         },
                         "to": {
-                          "node": "n7",
+                          "node": "n33",
                           "port": "A"
                         }
                       },
                       {
                         "from": {
-                          "node": "n9",
-                          "port": "Value"
-                        },
-                        "to": {
-                          "node": "n8",
-                          "port": "Seed"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n1",
-                          "port": "Seed"
-                        },
-                        "to": {
-                          "node": "n9",
-                          "port": "A"
-                        }
-                      },
-                      {
-                        "from": {
-                          "node": "n5",
+                          "node": "n31",
                           "port": "Points"
                         },
                         "to": {
-                          "node": "n11",
+                          "node": "n35",
                           "port": "Points"
                         }
                       },
@@ -1161,27 +1692,27 @@
                           "port": "Geometry"
                         },
                         "to": {
-                          "node": "n11",
+                          "node": "n35",
                           "port": "Instance"
                         }
                       },
                       {
                         "from": {
-                          "node": "n10",
+                          "node": "n34",
                           "port": "Vector"
                         },
                         "to": {
-                          "node": "n11",
+                          "node": "n35",
                           "port": "Rotation"
                         }
                       },
                       {
                         "from": {
-                          "node": "n11",
+                          "node": "n35",
                           "port": "Instances"
                         },
                         "to": {
-                          "node": "n12",
+                          "node": "n36",
                           "port": "Geometry"
                         }
                       }
@@ -1397,7 +1928,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "3fd1b1a1c9ca4f8589546b1bd98a5be2",
+    "activeNodeId": "2d03f1d45f5342c1826f99f4babc0c2f",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -1415,8 +1946,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "60d6d84737cf444cb6cf21a94a2cd76a": {
-      "id": "60d6d84737cf444cb6cf21a94a2cd76a",
+    "06366b46bf734769aa8289ca8b8242d2": {
+      "id": "06366b46bf734769aa8289ca8b8242d2",
       "name": "Tomato Input",
       "topology": {
         "vertexIds": [],

@@ -71,7 +71,7 @@ MonoBehaviour:
   - id: 4
     type: Group/Node Group
     position: {x: 290, y: 0}
-    label: Greenhouse
+    label: 'Rooted: Greenhouse and its bed'
     settings: []
     defaults:
     - port: Graph

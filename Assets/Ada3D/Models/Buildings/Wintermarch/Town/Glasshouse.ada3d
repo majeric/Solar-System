@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-03T01:41:46.3118387Z",
-    "modifiedUtc": "2026-11-03T01:41:46.3118387Z"
+    "createdUtc": "2026-11-20T04:28:29.2256951Z",
+    "modifiedUtc": "2026-11-20T04:28:29.2256951Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "5db587eda3c54119a9bcd414298dc06a",
+        "id": "56434f5a6eb941f18371558f6b3418c1",
         "name": "Glasshouse",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "823bf729d0474f50a9eadbbca83fe385",
+        "meshId": "c29834092252447aabdf30f6332b4f8f",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "db17026e616f4cd391e9bd8193e39d14",
+            "id": "b029cd021f7d417d84c84dc4cba4e20c",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 8,
+                "nextId": 6,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 93,
+                    "y": 34,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Glasshouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Glasshouse\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 16\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 3\n    max: 40\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: Storeys\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 5\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -110,7 +110,7 @@
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 1250,
+                    "x": 960,
                     "y": 67
                   },
                   {
@@ -207,25 +207,8 @@
                   },
                   {
                     "id": "n4",
-                    "kind": "World/Town Plinth",
-                    "x": 290,
-                    "y": 222,
-                    "label": "Plinth",
-                    "values": {
-                      "Drop": 3
-                    }
-                  },
-                  {
-                    "id": "n5",
-                    "kind": "Geometry/Join Geometry",
-                    "x": 580,
-                    "y": 45,
-                    "label": "On its plinth"
-                  },
-                  {
-                    "id": "n6",
                     "kind": "Geometry/Box Collider",
-                    "x": 870,
+                    "x": 580,
                     "y": 34,
                     "label": "Collider",
                     "values": {
@@ -236,7 +219,7 @@
                 "links": [
                   {
                     "from": {
-                      "node": "n6",
+                      "node": "n4",
                       "port": "Geometry"
                     },
                     "to": {
@@ -286,51 +269,11 @@
                   },
                   {
                     "from": {
-                      "node": "n1",
-                      "port": "Width"
-                    },
-                    "to": {
-                      "node": "n4",
-                      "port": "Width"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n1",
-                      "port": "Depth"
-                    },
-                    "to": {
-                      "node": "n4",
-                      "port": "Depth"
-                    }
-                  },
-                  {
-                    "from": {
                       "node": "n3",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n5",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
                       "node": "n4",
-                      "port": "Mesh"
-                    },
-                    "to": {
-                      "node": "n5",
-                      "port": "Geometry"
-                    }
-                  },
-                  {
-                    "from": {
-                      "node": "n5",
-                      "port": "Geometry"
-                    },
-                    "to": {
-                      "node": "n6",
                       "port": "Geometry"
                     }
                   }
@@ -342,13 +285,13 @@
                   "graph": {
                     "format": "rodinia.graph",
                     "version": 1,
-                    "nextId": 5,
+                    "nextId": 7,
                     "nodes": [
                       {
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 23,
+                        "y": 73.57143,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -419,7 +362,7 @@
                       {
                         "id": "n2",
                         "kind": "Group/Group Output",
-                        "x": 580,
+                        "x": 870,
                         "y": 67
                       },
                       {
@@ -439,7 +382,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: 7432862168667217955}"
+                                "obj": "{fileID: 2454689411799419389}"
                               }
                             ],
                             "settings": []
@@ -513,12 +456,28 @@
                             "Outputs": []
                           }
                         }
+                      },
+                      {
+                        "id": "n4",
+                        "kind": "World/Town Plinth",
+                        "x": 290,
+                        "y": 222,
+                        "label": "Plinth",
+                        "values": {
+                          "Drop": 3
+                        }
+                      },
+                      {
+                        "id": "n5",
+                        "kind": "Geometry/Join Geometry",
+                        "x": 580,
+                        "y": 45
                       }
                     ],
                     "links": [
                       {
                         "from": {
-                          "node": "n3",
+                          "node": "n5",
                           "port": "Geometry"
                         },
                         "to": {
@@ -574,6 +533,46 @@
                         "to": {
                           "node": "n3",
                           "port": "Lamp Range"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Width"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Width"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n1",
+                          "port": "Depth"
+                        },
+                        "to": {
+                          "node": "n4",
+                          "port": "Depth"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n3",
+                          "port": "Geometry"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
+                        }
+                      },
+                      {
+                        "from": {
+                          "node": "n4",
+                          "port": "Mesh"
+                        },
+                        "to": {
+                          "node": "n5",
+                          "port": "Geometry"
                         }
                       }
                     ]
@@ -831,7 +830,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "5db587eda3c54119a9bcd414298dc06a",
+    "activeNodeId": "56434f5a6eb941f18371558f6b3418c1",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -849,8 +848,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "823bf729d0474f50a9eadbbca83fe385": {
-      "id": "823bf729d0474f50a9eadbbca83fe385",
+    "c29834092252447aabdf30f6332b4f8f": {
+      "id": "c29834092252447aabdf30f6332b4f8f",
       "name": "Glasshouse Input",
       "topology": {
         "vertexIds": [],
