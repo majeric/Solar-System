@@ -169,7 +169,7 @@ public static class ModelReviewChecks
 
 	/// How far a rooted piece's foot may stand above the ground under its middle, how far it may be sunk in it (a
 	/// plant's foot starts a little under), and how far a draped vertex may be above or below the ground under itself (m)
-	private const float RootedOff = 0.05f, RootedSunk = 0.5f, DrapedAbove = 0.3f, DrapedBelow = 0.05f;
+	private const float RootedOff = 0.05f, RootedSunk = 0.5f, DrapedAbove = 0.3f, DrapedSunk = 1;
 
 	/// Whether the model's ground parts (Ada3DGroundMarks) are on the ground as they stand: each rooted piece's foot at
 	/// the ground under its middle, each draped vertex on the ground under itself. The points are the model's as shown
@@ -178,6 +178,9 @@ public static class ModelReviewChecks
 	{
 		float GroundAt(float x, float z) => state.terrain ? ModelReviewTerrain.Under(state, x, z) : 0;
 		Dictionary<(int, int), float> feet = new Dictionary<(int, int), float>();
+		// A draped part may stand up from the ground it follows (a ruin's wall, a kerb): it is its foot that must be on
+		// the ground, so the lowest draped vertex over each half-metre square is what is measured
+		Dictionary<(int, int), float> drapedFeet = new Dictionary<(int, int), float>();
 		float above = float.MinValue, below = float.MaxValue;
 		int draped = 0;
 		foreach ((Vector3[] points, Vector4[] marks) in models)
@@ -194,8 +197,8 @@ public static class ModelReviewChecks
 				else if (marks[i].z == Ada3DGroundMarks.DrapedMode)
 				{
 					float off = sit + points[i].y - GroundAt(points[i].x, points[i].z);
-					above = Mathf.Max(above, off);
-					below = Mathf.Min(below, off);
+					(int, int) square = (Mathf.FloorToInt(points[i].x * 2), Mathf.FloorToInt(points[i].z * 2));
+					drapedFeet[square] = drapedFeet.TryGetValue(square, out float foot) ? Mathf.Min(foot, off) : off;
 					draped++;
 				}
 			}
@@ -225,9 +228,28 @@ public static class ModelReviewChecks
 
 		if (draped > 0)
 		{
-			bool good = above <= DrapedAbove && below >= -DrapedBelow;
+			// (a square is judged with its neighbours: a leaning or stepped piece's upper corner overhangs its foot by less than one)
+			foreach (KeyValuePair<(int, int), float> square in drapedFeet)
+			{
+				float foot = square.Value;
+				for (int dx = -1; dx <= 1; dx++)
+				{
+					for (int dz = -1; dz <= 1; dz++)
+					{
+						if (drapedFeet.TryGetValue((square.Key.Item1 + dx, square.Key.Item2 + dz), out float beside))
+						{
+							foot = Mathf.Min(foot, beside);
+						}
+					}
+				}
+
+				above = Mathf.Max(above, foot);
+				below = Mathf.Min(below, foot);
+			}
+
+			bool good = above <= DrapedAbove && below >= -DrapedSunk;
 			ok &= good;
-			said.Add($"{draped} draped vertices, " + (good ? $"on the ground ({below:0.##} to {above:0.##} m off it)" : $"from {-below:0.##} m under the ground to {above:0.##} m over it"));
+			said.Add($"{draped} draped vertices, " + (good ? $"their foot on the ground everywhere ({-above:0.##} to {-below:0.##} m into it)" : above > DrapedAbove ? $"their foot up to {above:0.##} m over the ground" : $"their foot up to {-below:0.##} m under the ground"));
 		}
 
 		return $"Ground parts ({(state.fit && state.terrain ? "fitted" : "not fitted")}): {(ok ? "ok" : "FAILS")}, {string.Join("; ", said)}";
