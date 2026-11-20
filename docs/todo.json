@@ -3885,12 +3885,19 @@
         {
           "id": "models-all-manifold",
           "title": "Every model closed and manifold: no open meshes, no planes",
-          "status": "now",
+          "status": "look",
           "priority": "high",
           "project": "geometry-nodes",
           "requestedBy": "Majeric",
           "date": "2026-11-19",
-          "body": "Majeric, 2026-11-20: \"review all the modles. None of t hem should have open models. They should all be composed of manifold models and not have any planes or open model.\" His decision the same day (question tool): buildings and props only; trees, bushes and plants keep their exemption. Audit (python tools/model-review.py audit, about 3 minutes, every .ada3d built as the bench builds it and put to ManifoldCheck): 265 models, 177 closed and manifold, 88 not, of which 35 are plants. The 53 others: the Bridge, Civic Hall's plain bake (1 edge), the farm Greenhouse, 25 path tiles, 14 village kit parts (awning, balcony, roofs, dome, column, fronts, fountain), Lamp Post, three rail pieces, seven ruins, one empty part. The list as run: ModelReview/audit-2026-11-20.txt. Fixing is with the model-fixes session"
+          "updated": "2026-11-19",
+          "body": "Majeric, 2026-11-20: \"review all the modles. None of t hem should have open models. They should all be composed of manifold models and not have any planes or open model.\" His decision the same day (question tool): buildings and props only; trees, bushes and plants keep their exemption. Audit (python tools/model-review.py audit, about 3 minutes, every .ada3d built as the bench builds it and put to ManifoldCheck): 265 models, 177 closed and manifold, 88 not, of which 35 are plants. The 53 others: the Bridge, Civic Hall's plain bake (1 edge), the farm Greenhouse, 25 path tiles, 14 village kit parts (awning, balcony, roofs, dome, column, fronts, fountain), Lamp Post, three rail pieces, seven ruins, one empty part. The list as run: ModelReview/audit-2026-11-20.txt. Fixing is with the model-fixes session",
+          "notes": [
+            {
+              "date": "2026-11-19",
+              "text": "2026-11-20: the model-fixes session closed the 52 structures (tiles and rail as 0.3 m slabs, village kit parts as solids, the Bridge's arches and way, the seven ruins, Civic Hall's foundations; commits 5a815df4, 6515a475, 58603201, 4775cbb2, d2726c71). The coordinating session's own audit afterwards: 265 models, 229 closed and manifold, 36 not: 35 plants (exempt) and Props/Parts/Unit Height, a helper that makes no mesh (ModelReview/audit-2026-11-20-after.txt). Still to do: the province and farm forms' windows and doors are sheets closed with a back face, manifold to the check but planes to the eye (one shared change in FormKitB, asked of the session). The worlds are not rebaked. Awaiting Majeric's look"
+            }
+          ]
         }
       ]
     },

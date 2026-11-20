@@ -1,0 +1,38 @@
+done 265
+265 objects in 265 models: 229 closed and manifold, 36 not (35 of those are plants)
+  Props/Parts/Unit Height: EMPTY, Unit Height: the graph made no mesh
+  Bushes/Bramble: 30 open (470 triangles, 21 shells)
+  Bushes/Hawthorn: 48 open (488 triangles, 28 shells)
+  Bushes/Hazel: 88 open (328 triangles, 27 shells)
+  Bushes/Holly: 20 open (470 triangles, 23 shells)
+  Bushes/Juniper: 20 open (278 triangles, 7 shells)
+  Bushes/Lavender: 104 open (244 triangles, 33 shells)
+  Bushes/Thornbush: 48 open (308 triangles, 19 shells)
+  Trees/Acacia: 114 open (1130 triangles, 28 shells)
+  Trees/Beech: 68 open (1070 triangles, 18 shells)
+  Trees/Birch: 120 open (476 triangles, 34 shells)
+  Trees/Cypress: 24 open, 2 zero-area (412 triangles, 12 shells)
+  Trees/Fruit Tree: 134 open (1290 triangles, 41 shells)
+  Trees/Jacaranda: 178 open (1334 triangles, 37 shells)
+  Trees/Larch: 24 open, 135 flipped (330 triangles, 8 shells)
+  Trees/Maple: 174 open (1410 triangles, 35 shells)
+  Trees/Oak: 190 open (1352 triangles, 35 shells)
+  Trees/Palm: 14 open, 90 non-manifold (1044 triangles, 11 shells)
+  Trees/Parts/Crown Shell: EMPTY, Crown Shell: the graph made no mesh
+  Trees/Parts/Disc Points: EMPTY, Disc Points: the graph made no mesh
+  Trees/Parts/Frond: 10 non-manifold (40 triangles, 1 shells)
+  Trees/Parts/Leaf Clusters: EMPTY, Leaf Clusters: the graph made no mesh
+  Trees/Parts/Limbs: EMPTY, Limbs: the graph made no mesh
+  Trees/Parts/Strand: 4 open (4 triangles, 1 shells)
+  Trees/Parts/Trunk: 24 open (60 triangles, 2 shells)
+  Trees/Parts/Unit Height: EMPTY, Unit Height: the graph made no mesh
+  Trees/Pine: 24 open (594 triangles, 10 shells)
+  Trees/Small Tree: 24 open (412 triangles, 12 shells)
+  Trees/Spruce: 24 open (468 triangles, 7 shells)
+  Trees/Umbrella Pine: 96 open (932 triangles, 24 shells)
+  Trees/Willow: 352 open (1188 triangles, 78 shells)
+  Wild Plants and Crops/Fern: 60 open (60 triangles, 10 shells)
+  Wild Plants and Crops/Reeds: 39 open (111 triangles, 19 shells)
+  Wild Plants and Crops/Sunflower: 52 open (164 triangles, 18 shells)
+  Wild Plants and Crops/Tussock: 84 open (84 triangles, 21 shells)
+  Wild Plants and Crops/Village/Lavender: EMPTY, Lavender: the graph made no mesh

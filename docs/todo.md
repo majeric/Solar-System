@@ -2541,7 +2541,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
   past 2^24): the eight crossroads looks match. 265 graphs, 255 baked and the same, 514 variants: 493 the same, 18
   heroes not compared, 3 Gassho. Awaiting Majeric's look
 
-- *Geometry Nodes:* **Every model closed and manifold: no open meshes, no planes** [now] [high priority] (Majeric,
+- *Geometry Nodes:* **Every model closed and manifold: no open meshes, no planes** [look] [high priority] (Majeric,
   2026-11-19): Majeric, 2026-11-20: "review all the modles. None of t hem should have open models. They should all be
   composed of manifold models and not have any planes or open model." His decision the same day (question tool):
   buildings and props only; trees, bushes and plants keep their exemption. Audit (python tools/model-review.py audit,
@@ -2549,7 +2549,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   manifold, 88 not, of which 35 are plants. The 53 others: the Bridge, Civic Hall's plain bake (1 edge), the farm
   Greenhouse, 25 path tiles, 14 village kit parts (awning, balcony, roofs, dome, column, fronts, fountain), Lamp Post,
   three rail pieces, seven ruins, one empty part. The list as run: ModelReview/audit-2026-11-20.txt. Fixing is with
-  the model-fixes session
+  the model-fixes session *2026-11-19:* 2026-11-20: the model-fixes session closed the 52 structures (tiles and rail
+  as 0.3 m slabs, village kit parts as solids, the Bridge's arches and way, the seven ruins, Civic Hall's foundations;
+  commits 5a815df4, 6515a475, 58603201, 4775cbb2, d2726c71). The coordinating session's own audit afterwards: 265
+  models, 229 closed and manifold, 36 not: 35 plants (exempt) and Props/Parts/Unit Height, a helper that makes no mesh
+  (ModelReview/audit-2026-11-20-after.txt). Still to do: the province and farm forms' windows and doors are sheets
+  closed with a back face, manifold to the check but planes to the eye (one shared change in FormKitB, asked of the
+  session). The worlds are not rebaked. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
