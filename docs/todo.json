@@ -6115,15 +6115,6 @@
           "requestedBy": "Claude",
           "date": "2026-11-20",
           "body": "Reviewer's finding on the cell loading build (2026-11-20): TestCamera.WorldSettled does not include the loader's CellLoader.Current, so straight after a jump it can say settled for the place left. F7 on a planet is protected by LayoutCellGround.CollisionReady; a path with no collision hold has only the calm wait."
-        },
-        {
-          "id": "bug-loader-jumps-on-ring",
-          "title": "Cell loader counts jumps all the time on Fair Weather, so its speed never builds",
-          "status": "bug",
-          "project": "performance",
-          "requestedBy": "Claude",
-          "date": "2026-11-20",
-          "body": "Seen in play 2026-11-20 while debugging the cell loader (perf-tallest-first). Standing on Fair Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and 781 in a later session, and Humble Abode's loader, 1,500 km away, 3,710: CellLoader.LateUpdate reads a step of more than JumpStep (20 m) with a change of speed over JumpSpeed (1500 m/s) between frames, though nothing jumped. Likely the body's transform (the spinning ring, the far planet) and the camera's being read a physics step apart. Each jump sets the camera's speed to nothing, so on the ring the window of view may always judge the player as standing (everything loads; safe, but the speed rule does nothing there). Not established: whether walking or riding the tram on the ring shows a speed at all. Not fixed."
         }
       ]
     },
@@ -7211,6 +7202,23 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-loader-jumps-on-ring",
+          "title": "Cell loader counts jumps all the time on Fair Weather, so its speed never builds",
+          "status": "fixed",
+          "project": "performance",
+          "requestedBy": "Claude",
+          "date": "2026-11-20",
+          "updated": "2026-11-20",
+          "completed": "2026-11-20",
+          "body": "Seen in play 2026-11-20 while debugging the cell loader (perf-tallest-first). Standing on Fair Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and 781 in a later session, and Humble Abode's loader, 1,500 km away, 3,710: CellLoader.LateUpdate reads a step of more than JumpStep (20 m) with a change of speed over JumpSpeed (1500 m/s) between frames, though nothing jumped. Likely the body's transform (the spinning ring, the far planet) and the camera's being read a physics step apart. Each jump sets the camera's speed to nothing, so on the ring the window of view may always judge the player as standing (everything loads; safe, but the speed rule does nothing there). Not established: whether walking or riding the tram on the ring shows a speed at all. Not fixed.",
+          "notes": [
+            {
+              "date": "2026-11-20",
+              "text": "Fixed 2026-11-20. Measured in play: standing on the ring its own loader reads 0.0 m/s, so the ring's speed is right; the jumps came from the body the player is not on (the camera moves at 15 km/s in the far planet's turning frame). A loader past its furthest reach now lets go of what it kept, judges once more and waits; coming back is a jump. After: 1 to 5 jumps in a session with two changes of world. Seen and left: the far world's builders keep what they had built round the place left (96 fine cells and 96 cells' edges on Humble Abode while on the ring, 40 on the ring while on the planet) though the loader asks for none; before this fix the planet's fell to about 12 round the parked ship. They are not drawn or colliding from there, but they are held in memory: Majeric's call whether to take them down. Awaiting Majeric's look"
+            }
+          ]
+        },
         {
           "id": "bug-elevator-station-overlaps",
           "title": "Space elevator stations: z-fighting from overlapping geometry",

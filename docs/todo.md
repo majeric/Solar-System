@@ -4095,15 +4095,6 @@ The editor tools, the test suites, the to-do window, tidying.
   dates from phase 1 and acb770e; fa6e9261 didn't move it. Options: switch a whole building's parts by the building's
   distance rather than each part's; make the far level keep the near silhouette and normals (a coarser grid bulges and
   darkens); or draw tall towers' near level further. Rendering's.
-- **Cell loader counts jumps all the time on Fair Weather, so its speed never builds** [bug] (Claude's suggestion,
-  2026-11-20): Seen in play 2026-11-20 while debugging the cell loader (perf-tallest-first). Standing on Fair
-  Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and 781 in a later session, and Humble
-  Abode's loader, 1,500 km away, 3,710: CellLoader.LateUpdate reads a step of more than JumpStep (20 m) with a change
-  of speed over JumpSpeed (1500 m/s) between frames, though nothing jumped. Likely the body's transform (the spinning
-  ring, the far planet) and the camera's being read a physics step apart. Each jump sets the camera's speed to
-  nothing, so on the ring the window of view may always judge the player as standing (everything loads; safe, but the
-  speed rule does nothing there). Not established: whether walking or riding the tram on the ring shows a speed at
-  all. Not fixed.
 
 ## Backlog: retired, won't do
 
@@ -10115,6 +10106,22 @@ The development journal.
 
 ### Performance
 
+- 2026-11-20: [awaiting your look] **Cell loader counts jumps all the time on Fair Weather, so its speed never
+  builds** (Claude's suggestion, 2026-11-20): Seen in play 2026-11-20 while debugging the cell loader
+  (perf-tallest-first). Standing on Fair Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and
+  781 in a later session, and Humble Abode's loader, 1,500 km away, 3,710: CellLoader.LateUpdate reads a step of more
+  than JumpStep (20 m) with a change of speed over JumpSpeed (1500 m/s) between frames, though nothing jumped. Likely
+  the body's transform (the spinning ring, the far planet) and the camera's being read a physics step apart. Each jump
+  sets the camera's speed to nothing, so on the ring the window of view may always judge the player as standing
+  (everything loads; safe, but the speed rule does nothing there). Not established: whether walking or riding the tram
+  on the ring shows a speed at all. Not fixed. Fixed 2026-11-20. Measured in play: standing on the ring its own loader
+  reads 0.0 m/s, so the ring's speed is right; the jumps came from the body the player is not on (the camera moves at
+  15 km/s in the far planet's turning frame). A loader past its furthest reach now lets go of what it kept, judges
+  once more and waits; coming back is a jump. After: 1 to 5 jumps in a session with two changes of world. Seen and
+  left: the far world's builders keep what they had built round the place left (96 fine cells and 96 cells' edges on
+  Humble Abode while on the ring, 40 on the ring while on the planet) though the loader asks for none; before this fix
+  the planet's fell to about 12 round the parked ship. They are not drawn or colliding from there, but they are held
+  in memory: Majeric's call whether to take them down. Awaiting Majeric's look
 - 2026-11-04: [checked] **Try dropping the built-in pipeline's second depth pass** (2026-10-30): Idea from the URP
   spike, 2026-10-30 (docs/urp-spike.md on branch urp-spike): URP's draw calls fell about 3.5x, likely because it
   copies depth instead of redrawing the scene (unmeasured). Cheap to try on the built-in pipeline, and it may hold
