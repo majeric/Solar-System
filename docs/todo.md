@@ -2929,7 +2929,15 @@ The editor tools, the test suites, the to-do window, tidying.
   the ship is at 200 m/s, and would look like standing still and load everything. So two numbers from the same
   measure: the closing speed decides when and whether (approaching, leaving), the camera's whole speed over the land
   (the same for every cell of a body) decides how long a layer stays in view (range over speed) and so how far down
-  the heights to build.
+  the heights to build. *2026-11-19:* Majeric (2026-11-20): "closing speed wouldn't be the only factor... and the
+  velocity vector would still have some value judgement... like there a relationship between the angle the cell is to
+  the player." Agreed (Fable, not built): three measures per cell give the whole judgement, its distance d, the
+  camera's speed s over the land, and the angle a between the velocity and the bearing to the cell. Closing speed is s
+  cos a (ahead positive, abeam nought, behind negative); the nearest the cell will come is d sin a, so a layer of
+  range R is never seen if that is more than R; time to the nearest point is d cos a over s; time in view is twice the
+  root of (R squared minus (d sin a) squared), over s. That is the window of view from numbers measured camera to
+  cell, with no path drawn. A second angle may weigh the order only: the cell's angle from where the camera looks
+  (LayoutWoods already favours a cone ahead), never whether it is built, as a head turns faster than a cell builds.
 
 ## Open bugs
 
