@@ -59,9 +59,9 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 1.75
+      x: 1.7488333
       y: 1.1875
-      z: 0.22625
+      z: 0.225
       w: 1
       s: 
       obj: {fileID: 0}
@@ -83,9 +83,9 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 0.5
+      x: 0.49966666
       y: 0.475
-      z: 0.4525
+      z: 0.45
       w: 1
       s: 
       obj: {fileID: 0}
@@ -100,7 +100,7 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: -1.5
+      x: -1.499
       y: -0.95
       z: 0
       w: 1
@@ -122,7 +122,7 @@ MonoBehaviour:
     defaults:
     - port: Distance
       kind: 0
-      x: 0.113125
+      x: 0.1125
       y: 0
       z: 0
       w: 1
@@ -139,9 +139,9 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 2.25
+      x: 2.998
       y: 1.425
-      z: 0.905
+      z: 0.9
       w: 1
       s: 
       obj: {fileID: 0}
@@ -163,9 +163,9 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: 1.5
+      x: 2.998
       y: 0.95
-      z: 1.81
+      z: 1.8
       w: 1
       s: 
       obj: {fileID: 0}
@@ -180,7 +180,7 @@ MonoBehaviour:
     defaults:
     - port: B
       kind: 3
-      x: -1.5
+      x: -1.499
       y: -0.95
       z: 0
       w: 1

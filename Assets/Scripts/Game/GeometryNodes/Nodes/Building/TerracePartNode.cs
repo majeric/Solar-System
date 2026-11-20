@@ -162,7 +162,7 @@ namespace Heliopause.GeometryNodes
 				case Part.ShopFront:
 					w.Prism(bay, 0, Wall, earth, TowerParts.Stucco);
 					Front(w, 0, 3.2f, 0.1f, 0.45f, TowerParts.Timber);
-					Front(w, 0, 3.2f, 0.45f, 2.3f, TowerParts.Glass, 0.03f);
+					Front(w, 0, 3.2f, 0.45f + Gap, 2.3f, TowerParts.Glass, 0.03f);
 					Front(w, 0, 1.1f, 0, 2.3f, TowerParts.Timber, 0.06f);
 					Windows(w, 0, 2);
 					break;
@@ -172,7 +172,7 @@ namespace Heliopause.GeometryNodes
 					Color frame = new Color(earth.r * 0.8f, earth.g * 0.76f, earth.b * 0.7f);
 					Front(w, -2.55f, 0.4f, 0, 2.85f, frame, 0.1f);
 					Front(w, 2.55f, 0.4f, 0, 2.85f, frame, 0.1f);
-					Front(w, 0, 5.5f, 2.5f, 2.85f, frame, 0.1f);
+					Front(w, 0, 5.5f, 2.5f, 2.85f - Gap, frame, 0.1f);
 					Front(w, 0, 4.7f, 0, 2.5f, TowerParts.Timber, 0.05f);
 					for (float x = -2.0f; x <= 2.01f; x += 0.5f)
 					{
@@ -187,7 +187,7 @@ namespace Heliopause.GeometryNodes
 					w.Prism(bay, 0, Wall, earth, TowerParts.Stucco);
 					Front(w, -0.75f, 0.3f, 0, 2.5f, earth, 0.45f);
 					Front(w, 0.75f, 0.3f, 0, 2.5f, earth, 0.45f);
-					Front(w, 0, 1.8f, 2.25f, 2.5f, earth, 0.45f);
+					Front(w, 0, 1.8f, 2.25f, 2.5f - Gap, earth, 0.45f);
 					Front(w, 0, 1.2f, 0, 2.25f, TowerParts.Timber, 0.04f);
 					foreach (float x in new[] { -2.6f, 2.6f })
 					{
@@ -205,7 +205,10 @@ namespace Heliopause.GeometryNodes
 						float a = Mathf.PI * i / resolution;
 						slab.Add(new Vector2(-1.5f * Mathf.Cos(a), 1.0f * Mathf.Sin(a)));
 					}
-					List<Vector2> under = BuildingOps.Inset(slab, 0.35f);
+					// (counter-clockwise in plan, as the insets and the walls take their outlines)
+					slab.Reverse();
+					// (the underside drawn in towards the wall by scale: an inset folds over at the slab's sharp ends)
+					List<Vector2> under = slab.ConvertAll(p => new Vector2(p.x * 0.76f, p.y * 0.7f));
 					w.Between(under, -0.35f, slab, 0, earth, TowerParts.Stucco);
 					w.Cap(under, -0.35f, false, earth, TowerParts.Stucco);
 					List<Vector2> inner = BuildingOps.Inset(slab, 0.12f);
@@ -217,17 +220,18 @@ namespace Heliopause.GeometryNodes
 				}
 				case Part.Awning:
 				{
-					// (a curved canvas from the wall out over the pavement, striped across, its valance hanging at the front)
-					float[] zs = { 0, 0.7f, 1.3f, 1.8f }, ys = { 0, -0.12f, -0.36f, -0.7f };
+					// (a curved canvas from the wall out over the pavement, striped across, its valance hanging at the front: each stripe a thin
+					// solid, its profile drawn over the top, down the valance and back along the underside, a hair apart from the next)
+					List<Vector2> canvasProfile = new List<Vector2>
+					{
+						new(0, 0), new(0.7f, -0.12f), new(1.3f, -0.36f), new(1.8f, -0.7f), new(1.8f, -0.95f), new(1.77f, -0.95f), new(1.77f, -0.71f), new(1.3f, -0.39f),
+						new(0.7f, -0.15f), new(0, -0.03f),
+					};
 					for (int k = 0; k < 6; k++)
 					{
 						float x0 = -1.5f + k * 0.5f, x1 = x0 + 0.5f;
 						Color canvas = k % 2 == 0 ? earth : Cream;
-						for (int i = 0; i < zs.Length - 1; i++)
-						{
-							w.Between(new List<Vector2> { new(x0, zs[i]), new(x1, zs[i]) }, ys[i], new List<Vector2> { new(x0, zs[i + 1]), new(x1, zs[i + 1]) }, ys[i + 1], canvas, TowerParts.Plain);
-						}
-						w.Box(new Vector2((x0 + x1) / 2, 1.8f), Vector2.right, Vector2.up, 0.02f, 0.5f, -0.95f, -0.7f, 0.01f, canvas, TowerParts.Plain);
+						Extrude(w, canvasProfile, true, x0 + Gap, x1 - Gap, _ => (canvas, TowerParts.Plain), canvas, TowerParts.Plain);
 					}
 					break;
 				}
@@ -240,37 +244,47 @@ namespace Heliopause.GeometryNodes
 					break;
 				case Part.Fountain:
 				{
+					// (the basin a solid with its water as its floor, the pillar standing a hair above the water and under the bowl's foot, the
+					// bowl's cone, rim and water, the jet a hair above its water: each touching piece kept apart, so none shares an edge)
 					List<Vector2> basin = BuildingOps.Superellipse(3.2f, 3.2f, 2, 24), rim = BuildingOps.Inset(basin, 0.35f);
 					w.Walls(basin, 0, 0.6f, StoneGrey, TowerParts.Plain);
+					w.Cap(basin, 0, false, StoneGrey, TowerParts.Plain);
 					w.Ring(basin, rim, 0.6f, true, StoneGrey, TowerParts.Plain);
-					w.Walls(rim, 0.4f, 0.6f, StoneGrey, TowerParts.Plain, false);
+					w.Walls(rim, 0.42f, 0.6f, StoneGrey, TowerParts.Plain, false);
 					w.Cap(rim, 0.42f, true, Water, TowerParts.Plain);
-					w.Prism(BuildingOps.Superellipse(0.45f, 0.45f, 2, 10), 0, 1.6f, StoneGrey, TowerParts.Plain);
-					List<Vector2> bowl = BuildingOps.Superellipse(1.2f, 1.2f, 2, 14), foot = BuildingOps.Superellipse(0.45f, 0.45f, 2, 14);
+					w.Prism(BuildingOps.Superellipse(0.45f, 0.45f, 2, 10), 0.42f + Gap, 1.5f - Gap, StoneGrey, TowerParts.Plain);
+					List<Vector2> bowl = BuildingOps.Superellipse(1.2f, 1.2f, 2, 14), foot = BuildingOps.Superellipse(0.45f, 0.45f, 2, 14), bowlRim = BuildingOps.Inset(bowl, 0.1f);
+					w.Cap(foot, 1.5f, false, StoneGrey, TowerParts.Plain);
 					w.Between(foot, 1.5f, bowl, 1.85f, StoneGrey, TowerParts.Plain);
 					w.Walls(bowl, 1.85f, 1.95f, StoneGrey, TowerParts.Plain);
-					w.Cap(bowl, 1.92f, true, Water, TowerParts.Plain);
-					w.Prism(BuildingOps.Superellipse(0.1f, 0.1f, 2, 6), 1.9f, 2.7f, new Color(0.78f, 0.90f, 0.96f, 0f), TowerParts.Plain);
+					w.Ring(bowl, bowlRim, 1.95f, true, StoneGrey, TowerParts.Plain);
+					w.Walls(bowlRim, 1.92f, 1.95f, StoneGrey, TowerParts.Plain, false);
+					w.Cap(bowlRim, 1.92f, true, Water, TowerParts.Plain);
+					w.Prism(BuildingOps.Superellipse(0.1f, 0.1f, 2, 6), 1.92f + Gap, 2.7f, new Color(0.78f, 0.90f, 0.96f, 0f), TowerParts.Plain);
 					break;
 				}
 				case Part.LampPost:
 					w.Prism(BuildingOps.Superellipse(0.2f, 0.2f, 2, 8), 0, 0.3f, Iron, TowerParts.Plain);
 					w.Prism(BuildingOps.Superellipse(0.08f, 0.08f, 2, 8), 0.3f, 3.6f, Iron, TowerParts.Plain);
 					w.Prism(BuildingOps.Superellipse(0.24f, 0.24f, 2, 8), 3.6f, 4.05f, Lantern, TowerParts.Plain);
-					w.Between(BuildingOps.Superellipse(0.3f, 0.3f, 2, 8), 4.05f, BuildingOps.Superellipse(0.05f, 0.05f, 2, 8), 4.3f, Iron, TowerParts.Plain);
+					// (the cowl closed at both ends, a hair above the lantern)
+					w.Cap(BuildingOps.Superellipse(0.3f, 0.3f, 2, 8), 4.05f + Gap, false, Iron, TowerParts.Plain);
+					w.Between(BuildingOps.Superellipse(0.3f, 0.3f, 2, 8), 4.05f + Gap, BuildingOps.Superellipse(0.05f, 0.05f, 2, 8), 4.3f, Iron, TowerParts.Plain);
+					w.Cap(BuildingOps.Superellipse(0.05f, 0.05f, 2, 8), 4.3f, true, Iron, TowerParts.Plain);
 					break;
 				case Part.Dome:
 				{
 					// (a planted dome on a stucco drum's rim, rings drawn in towards its crown)
 					List<Vector2> previous = BuildingOps.Superellipse(TowerParts.Radius + 0.3f, TowerParts.Radius + 0.3f, 2, 20);
 					w.Walls(previous, 0, 0.4f, earth, TowerParts.Stucco);
+					w.Cap(previous, 0, false, earth, TowerParts.Stucco);
 					float y = 0.4f;
 					for (int k = 1; k <= 5; k++)
 					{
 						float a = k * Mathf.PI / 2 / 5, r = (TowerParts.Radius + 0.3f) * Mathf.Cos(a);
 						List<Vector2> ring = BuildingOps.Superellipse(Mathf.Max(r, 0.2f), Mathf.Max(r, 0.2f), 2, 20);
 						float ny = 0.4f + 3.2f * Mathf.Sin(a);
-						w.Between(previous, y, ring, ny, TowerParts.Moss, TowerParts.Planting);
+						Loft(w, previous, y, ring, ny, true, TowerParts.Moss, TowerParts.Planting);
 						previous = ring;
 						y = ny;
 					}
@@ -296,29 +310,20 @@ namespace Heliopause.GeometryNodes
 					break;
 				case Part.VaultRoof:
 				{
-					// (the turf over a half ellipse across the bay, the street's end a white tympanum holding a round window, the back's plain)
+					// (the turf over a half ellipse across the bay, a solid along it; the street's end a white tympanum holding a round window
+					// of glass a hair proud of it, the back's plain)
 					const float Rise = 2.9f, Front = HalfDepth + 0.3f;
-					int n = 10;
-					List<Vector3> front = new List<Vector3> { new Vector3(0, 0, Front + 0.01f) }, back = new List<Vector3> { new Vector3(0, 0, -HalfDepth - 0.01f) };
-					List<Vector3> glass = new List<Vector3> { new Vector3(0, 0.25f, Front + 0.03f) };
+					const int n = 10;
+					List<Vector2> arch = new List<Vector2>(), glass = new List<Vector2>();
 					for (int i = 0; i <= n; i++)
 					{
 						float a = Mathf.PI * i / n;
-						Vector2 p = new Vector2(-HalfWidth * Mathf.Cos(a), Rise * Mathf.Sin(a));
-						front.Add(new Vector3(p.x, p.y, Front + 0.01f));
-						back.Add(new Vector3(p.x, p.y, -HalfDepth - 0.01f));
-						glass.Add(new Vector3(p.x * 0.72f, 0.25f + (p.y) * 0.72f, Front + 0.03f));
-						if (i < n)
-						{
-							float b = Mathf.PI * (i + 1) / n;
-							Vector2 q = new Vector2(-HalfWidth * Mathf.Cos(b), Rise * Mathf.Sin(b));
-							w.Between(new List<Vector2> { new(p.x, -HalfDepth - 0.05f), new(p.x, Front + 0.05f) }, p.y, new List<Vector2> { new(q.x, -HalfDepth - 0.05f), new(q.x, Front + 0.05f) }, q.y,
-								TowerParts.Moss, TowerParts.Planting);
-						}
+						Vector2 p = new Vector2(-HalfWidth * Mathf.Cos(a), i == 0 || i == n ? 0 : Rise * Mathf.Sin(a));
+						arch.Add(p);
+						glass.Add(new Vector2(p.x * 0.72f, 0.25f + p.y * 0.72f));
 					}
-					w.Face(front, Vector3.forward, earth, TowerParts.Stucco);
-					w.Face(back, Vector3.back, earth, TowerParts.Stucco);
-					w.Face(glass, Vector3.forward, TowerParts.Glass, TowerParts.Plain);
+					Extrude(w, arch, false, -HalfDepth - 0.01f, Front + 0.01f, i => i < n ? (TowerParts.Moss, TowerParts.Planting) : (earth, TowerParts.Stucco), earth, TowerParts.Stucco);
+					Extrude(w, glass, false, Front + 0.01f + Gap, Front + 0.04f, _ => (TowerParts.Glass, TowerParts.Plain), TowerParts.Glass, TowerParts.Plain);
 					break;
 				}
 				case Part.Fin:
@@ -349,34 +354,38 @@ namespace Heliopause.GeometryNodes
 				case Part.EaveFront:
 					foreach (float side in new[] { 1f, -1f })
 					{
-						List<Vector2> wall = new List<Vector2> { new(-HalfWidth, side * HalfDepth), new(HalfWidth, side * HalfDepth) };
-						List<Vector2> edge = new List<Vector2> { new(-HalfWidth, side * (HalfDepth + EaveOut)), new(HalfWidth, side * (HalfDepth + EaveOut)) };
-						w.Between(wall, Pitch + 0.15f, edge, Pitch - 0.45f, TowerParts.Moss, TowerParts.Planting);
-						// (its underside timber, a hand's breadth under the planting, so from the street it reads as a deep eave)
-						w.Between(wall, Pitch + 0.03f, edge, Pitch - 0.57f, TowerParts.Timber, TowerParts.Plain);
-						w.Box(new Vector2(0, side * (HalfDepth + EaveOut)), Vector2.right, side * Vector2.up, 0.14f, 2 * HalfWidth, Pitch - 0.85f, Pitch - 0.4f, 0.07f, TowerParts.Timber, TowerParts.Plain);
+						// (one solid along the bay's front or back: the planting over a timber underside a hand's breadth under it, and at the edge
+						// a timber trim standing a little above and well below, so from the street it reads as a deep eave)
+						float zw = HalfDepth, zt = HalfDepth + EaveOut - 0.07f, zf = HalfDepth + EaveOut + 0.07f, drop = 0.6f * (zt - zw) / EaveOut;
+						List<Vector2> eave = new List<Vector2>
+						{
+							new(side * zw, Pitch + 0.15f), new(side * zt, Pitch + 0.15f - drop), new(side * zt, Pitch - 0.4f), new(side * zf, Pitch - 0.4f), new(side * zf, Pitch - 0.85f),
+							new(side * zt, Pitch - 0.85f), new(side * zt, Pitch + 0.03f - drop), new(side * zw, Pitch + 0.03f),
+						};
+						Extrude(w, eave, true, -HalfWidth, HalfWidth, i => i == 0 ? (TowerParts.Moss, TowerParts.Planting) : (TowerParts.Timber, TowerParts.Plain), TowerParts.Timber, TowerParts.Plain);
 					}
 					break;
 				case Part.EaveRing:
 				{
+					// (a hollow frame round the bay: planting over timber, closed at its inner and outer edges)
 					List<Vector2> edge = BuildingOps.Inset(bay, -EaveOut);
-					w.Between(bay, Pitch + 0.15f, edge, Pitch - 0.45f, TowerParts.Moss, TowerParts.Planting);
-					List<Vector2> under = new List<Vector2>(bay), underEdge = new List<Vector2>(edge);
-					under.Reverse();
-					underEdge.Reverse();
-					w.Between(under, Pitch + 0.1f, underEdge, Pitch - 0.5f, TowerParts.Timber, TowerParts.Plain);
+					Loft(w, bay, Pitch + 0.15f, edge, Pitch - 0.45f, true, TowerParts.Moss, TowerParts.Planting);
+					Loft(w, bay, Pitch + 0.03f, edge, Pitch - 0.57f, false, TowerParts.Timber, TowerParts.Plain);
+					w.Walls(bay, Pitch + 0.03f, Pitch + 0.15f, TowerParts.Timber, TowerParts.Plain, false);
+					w.Walls(edge, Pitch - 0.57f, Pitch - 0.45f, TowerParts.Timber, TowerParts.Plain);
 					break;
 				}
 				case Part.PitchRoof:
-					foreach (float side in new[] { 1f, -1f })
+				{
+					// (the turf slopes over a solid gable along the row, their eaves a hand thick, its gable ends earth)
+					List<Vector2> pitch = new List<Vector2>
 					{
-						List<Vector2> eave = new List<Vector2> { new(-HalfWidth, side * (HalfDepth + EaveOut)), new(HalfWidth, side * (HalfDepth + EaveOut)) };
-						List<Vector2> ridge = new List<Vector2> { new(-HalfWidth, 0), new(HalfWidth, 0) };
-						w.Between(eave, -0.3f, ridge, RoofRise, TowerParts.Moss, TowerParts.Planting);
-						w.Face(new[] { new Vector3(side * HalfWidth, 0, -HalfDepth), new Vector3(side * HalfWidth, 0, HalfDepth), new Vector3(side * HalfWidth, RoofRise - 0.3f, 0) },
-							Vector3.right * side, earth, TowerParts.Stucco);
-					}
+						new(-HalfDepth, 0), new(HalfDepth, 0), new(HalfDepth, 0.47f), new(HalfDepth + EaveOut, -0.45f), new(HalfDepth + EaveOut, -0.3f), new(0, RoofRise),
+						new(-HalfDepth - EaveOut, -0.3f), new(-HalfDepth - EaveOut, -0.45f), new(-HalfDepth, 0.47f),
+					};
+					Extrude(w, pitch, true, -HalfWidth, HalfWidth, i => i == 4 || i == 5 ? (TowerParts.Moss, TowerParts.Planting) : (earth, TowerParts.Stucco), earth, TowerParts.Stucco);
 					break;
+				}
 				case Part.HipRoof:
 				{
 					float x0 = -HalfWidth - EaveOut, x1 = HalfWidth + EaveOut, z0 = -HalfDepth - EaveOut, z1 = HalfDepth + EaveOut, rx = HalfWidth - HalfDepth;
@@ -390,11 +399,17 @@ namespace Heliopause.GeometryNodes
 					break;
 				}
 				case Part.Column:
+				{
+					// (the plinth, then the shaft, its flare and the capital as one solid, standing a hair above the plinth)
+					List<Vector2> shaft = BuildingOps.Superellipse(0.38f, 0.38f, 2, 10), capital = BuildingOps.Superellipse(0.6f, 0.6f, 2, 10);
 					w.Prism(BuildingOps.Superellipse(0.55f, 0.55f, 2.6f, 8), 0, 0.35f, earth, TowerParts.Stucco);
-					w.Prism(BuildingOps.Superellipse(0.38f, 0.38f, 2, 10), 0.35f, 6.6f, earth, TowerParts.Stucco);
-					w.Between(BuildingOps.Superellipse(0.38f, 0.38f, 2, 10), 6.6f, BuildingOps.Superellipse(0.6f, 0.6f, 2, 10), 7.0f, earth, TowerParts.Stucco);
-					w.Prism(BuildingOps.Superellipse(0.6f, 0.6f, 2, 10), 7.0f, 7.2f, earth, TowerParts.Stucco);
+					w.Cap(shaft, 0.35f + Gap, false, earth, TowerParts.Stucco);
+					w.Walls(shaft, 0.35f + Gap, 6.6f, earth, TowerParts.Stucco);
+					w.Between(shaft, 6.6f, capital, 7.0f, earth, TowerParts.Stucco);
+					w.Walls(capital, 7.0f, 7.2f, earth, TowerParts.Stucco);
+					w.Cap(capital, 7.2f, true, earth, TowerParts.Stucco);
 					break;
+				}
 			}
 			return w.Finish();
 		}
@@ -415,16 +430,32 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// A soft rounded parapet round a planted, sunk top, with low shrubs in it: the parapet rising, its top curving in over a quarter
-		/// round, down inside to the soil
+		/// round, down inside to the soil. An end's runs all round; a bay's only along its front and back, the planting running out flush at
+		/// its sides where its neighbours' meet it
 		private static void Roof(TowerParts.Writer w, List<Vector2> outline, Color earth, bool all)
 		{
-			List<Vector2> mid = all ? BuildingOps.Inset(outline, 0.12f) : Out(outline, -0.12f, false), inner = all ? BuildingOps.Inset(outline, 0.32f) : Out(outline, -0.32f, false);
-			w.Walls(outline, 0, 0.45f, earth, TowerParts.Stucco);
-			w.Cap(outline, 0, false, earth, TowerParts.Stucco);
-			w.Between(outline, 0.45f, mid, 0.66f, earth, TowerParts.Stucco);
-			w.Between(mid, 0.66f, inner, 0.72f, earth, TowerParts.Stucco);
-			w.Walls(inner, 0.5f, 0.72f, earth, TowerParts.Stucco, false);
-			w.Cap(inner, 0.5f, true, TowerParts.Moss, TowerParts.Planting);
+			List<Vector2> inner = all ? BuildingOps.Inset(outline, 0.32f) : Out(outline, -0.32f, false);
+			if (all)
+			{
+				List<Vector2> mid = BuildingOps.Inset(outline, 0.12f);
+				w.Walls(outline, 0, 0.45f, earth, TowerParts.Stucco);
+				w.Cap(outline, 0, false, earth, TowerParts.Stucco);
+				Loft(w, outline, 0.45f, mid, 0.66f, true, earth, TowerParts.Stucco);
+				Loft(w, mid, 0.66f, inner, 0.72f, true, earth, TowerParts.Stucco);
+				w.Walls(inner, 0.5f, 0.72f, earth, TowerParts.Stucco, false);
+				w.Cap(inner, 0.5f, true, TowerParts.Moss, TowerParts.Planting);
+			}
+			else
+			{
+				// (the parapet's section across the bay, pulled along it)
+				List<Vector2> section = new List<Vector2>
+				{
+					new(-HalfDepth, 0), new(HalfDepth, 0), new(HalfDepth, 0.45f), new(HalfDepth - 0.12f, 0.66f), new(HalfDepth - 0.32f, 0.72f), new(HalfDepth - 0.32f, 0.5f),
+					new(-HalfDepth + 0.32f, 0.5f), new(-HalfDepth + 0.32f, 0.72f), new(-HalfDepth + 0.12f, 0.66f), new(-HalfDepth, 0.45f),
+				};
+				Extrude(w, section, true, -HalfWidth, HalfWidth, i => i == 5 ? (TowerParts.Moss, TowerParts.Planting) : (earth, TowerParts.Stucco), earth, TowerParts.Stucco);
+			}
+
 			Vector2 low = inner[0], high = inner[0];
 			foreach (Vector2 p in inner)
 			{
@@ -437,6 +468,106 @@ namespace Heliopause.GeometryNodes
 				float s = 0.3f + 0.08f * (k % 3);
 				w.Box(at, Vector2.right, Vector2.up, 2 * s, 2 * s, 0.5f, 0.5f + 1.6f * s, s, TowerParts.Moss, TowerParts.Planting);
 			}
+		}
+
+		/// A hair of clearance (m) between solids that meet, so none shares an edge with another: the manifold check welds what lies within a
+		/// tenth of a millimetre
+		private const float Gap = 0.001f;
+
+		/// Faces between two outlines of the same count at two heights, all turned up or all down: for a ring that slopes, where the outward-and-down
+		/// turn Writer.Between gives is wrong for a shallow slope or one that leans in
+		private static void Loft(TowerParts.Writer w, List<Vector2> a, float ya, List<Vector2> b, float yb, bool up, Color colour, int slot)
+		{
+			int n = Mathf.Min(a.Count, b.Count);
+			for (int k = 0; k < n; k++)
+			{
+				Vector2 a0 = a[k], a1 = a[(k + 1) % n], b0 = b[k], b1 = b[(k + 1) % n];
+				w.Face(new[] { new Vector3(a0.x, ya, a0.y), new Vector3(a1.x, ya, a1.y), new Vector3(b1.x, yb, b1.y), new Vector3(b0.x, yb, b0.y) }, up ? Vector3.up : Vector3.down, colour, slot);
+			}
+		}
+
+		/// A closed solid: a profile of points (z, y) pulled along x from t0 to t1, or one of (x, y) along z. Each profile edge is a face looking
+		/// out of the solid, its colour and slot from look; the two ends are triangulated in the cap's. The profile has no collinear points
+		private static void Extrude(TowerParts.Writer w, List<Vector2> profile, bool alongX, float t0, float t1, System.Func<int, (Color, int)> look, Color cap, int capSlot)
+		{
+			int n = profile.Count;
+			float area = 0;
+			for (int i = 0; i < n; i++)
+			{
+				Vector2 a = profile[i], b = profile[(i + 1) % n];
+				area += a.x * b.y - b.x * a.y;
+			}
+			float sign = area >= 0 ? 1 : -1;
+			Vector3 At(Vector2 q, float t) => alongX ? new Vector3(t, q.y, q.x) : new Vector3(q.x, q.y, t);
+			for (int i = 0; i < n; i++)
+			{
+				Vector2 a = profile[i], b = profile[(i + 1) % n], edge = b - a, outward = sign * new Vector2(edge.y, -edge.x);
+				(Color colour, int slot) = look(i);
+				w.Face(new[] { At(a, t0), At(a, t1), At(b, t1), At(b, t0) }, alongX ? new Vector3(0, outward.y, outward.x) : new Vector3(outward.x, outward.y, 0), colour, slot);
+			}
+			foreach (int[] t in Triangulate(profile, sign > 0))
+			{
+				w.Face(new[] { At(profile[t[0]], t1), At(profile[t[1]], t1), At(profile[t[2]], t1) }, alongX ? Vector3.right : Vector3.forward, cap, capSlot);
+				w.Face(new[] { At(profile[t[0]], t0), At(profile[t[1]], t0), At(profile[t[2]], t0) }, alongX ? Vector3.left : Vector3.back, cap, capSlot);
+			}
+		}
+
+		/// A simple polygon's triangles by ear clipping, as indices into its points
+		private static List<int[]> Triangulate(List<Vector2> p, bool counterClockwise)
+		{
+			List<int> rest = new List<int>();
+			for (int i = 0; i < p.Count; i++)
+			{
+				rest.Add(i);
+			}
+			if (!counterClockwise)
+			{
+				rest.Reverse();
+			}
+			List<int[]> triangles = new List<int[]>();
+			while (rest.Count > 3)
+			{
+				bool cut = false;
+				for (int i = 0; i < rest.Count && !cut; i++)
+				{
+					int ia = rest[(i + rest.Count - 1) % rest.Count], ib = rest[i], ic = rest[(i + 1) % rest.Count];
+					Vector2 a = p[ia], b = p[ib], c = p[ic];
+					if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) <= 1e-6f)
+					{
+						continue;
+					}
+					bool blocked = false;
+					foreach (int other in rest)
+					{
+						if (other == ia || other == ib || other == ic)
+						{
+							continue;
+						}
+						Vector2 q = p[other];
+						float d0 = (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x), d1 = (c.x - b.x) * (q.y - b.y) - (c.y - b.y) * (q.x - b.x), d2 = (a.x - c.x) * (q.y - c.y) - (a.y - c.y) * (q.x - c.x);
+						if (d0 >= -1e-6f && d1 >= -1e-6f && d2 >= -1e-6f)
+						{
+							blocked = true;
+							break;
+						}
+					}
+					if (!blocked)
+					{
+						triangles.Add(new[] { ia, ib, ic });
+						rest.RemoveAt(i);
+						cut = true;
+					}
+				}
+				if (!cut)
+				{
+					break;
+				}
+			}
+			if (rest.Count == 3)
+			{
+				triangles.Add(new[] { rest[0], rest[1], rest[2] });
+			}
+			return triangles;
 		}
 
 		/// Windows along a bay's front and back, so many on each

@@ -15,6 +15,9 @@ namespace Heliopause.GeometryNodes
 		/// width and height, the tower's radius and height, the garden wall's length (m)
 		public const float ShellWidth = 8, ShellDepth = 6, ShellHeight = 3.6f, GlassWidth = 3, GlassHeight = 2.88f, TowerRadius = 1.15f, TowerHeight = 5.5f, WallLength = 4;
 
+		/// The garden wall's bow back towards -z at its middle, and its thickness (m): what the composer keeps its beds clear of
+		public const float GardenWallBow = 0.5f, GardenWallThickness = 0.35f;
+
 		/// The cob shell's wall profile (VillageGraphs' WallProfile): how far in from the foot the wall stands (m, at the kit's size) at
 		/// shares of its height, for laying glass along it
 		private static readonly Vector2[] Profile = { new Vector2(0, 0), new Vector2(0.052f, 0.17f), new Vector2(0.39f, 0.62f), new Vector2(0.832f, 0.89f), new Vector2(1.3f, 1) };
@@ -239,7 +242,7 @@ namespace Heliopause.GeometryNodes
 	/// the province's VillageStyle sets the rest. Returns the height, for the collider
 	public static class VillageComposer
 	{
-		private const float Exponent = 2.6f, Batter = 1.3f, BatterAtGlassTop = 0.527f;
+		private const float Exponent = 2.6f;
 
 		/// Warmth and Wetness (0 to 1, the place's climate, as the farm buildings take it) modify the province's way: heat raises the
 		/// tower and the shade and takes glass away, cold the reverse; wet ground lifts the house on its plinth and adds a barrel
@@ -285,14 +288,17 @@ namespace Heliopause.GeometryNodes
 				float glassW = Mathf.Min(bays * 0.95f, w * 0.45f);
 				float gx = w * 0.2f * side;
 				float glassH = h * 0.8f;
-				float gz = Front(gx, halfW) * halfD - (Batter * BatterAtGlassTop + 0.15f);
+				// (the glass's top edge, with the head's thickness behind it, stands on the wall's face at that height: the wall's batter at the
+				// glass top is taken at the shell's own depth scale, and the glazing is a hair off it)
+				float gz = Front(gx, halfW) * halfD - VillageKit.Inset(0.8f) * d / VillageKit.ShellDepth + 0.1f * glassH / VillageKit.GlassHeight;
 				into.Add(new TownPiece(Part("Glazing"), new Vector3(gx, lift, houseZ + gz), 0, new Vector3(glassW / VillageKit.GlassWidth, glassH / VillageKit.GlassHeight, glassH / VillageKit.GlassHeight)));
 			}
 
 			float doorX = -w * 0.22f * side;
 			float doorZ = houseZ + Front(doorX, halfW) * halfD + 0.2f;
 			into.Add(new TownPiece(Part("Entrance"), new Vector3(doorX, lift, doorZ), 0, Vector3.one));
-			if (R(11) < style.PergolaShare + heat * 0.6f)
+			bool pergola = R(11) < style.PergolaShare + heat * 0.6f;
+			if (pergola)
 			{
 				into.Add(new TownPiece(VillageKit.Of("Pergola"), new Vector3(doorX, 0, doorZ + 1), 0, Vector3.one));
 			}
@@ -319,21 +325,26 @@ namespace Heliopause.GeometryNodes
 
 			// The garden before it: beds, a barrel by the door, a sail over the side yard, low walls with a gap at the door
 			float plotFront = depth / 2;
+			float wallZ = plotFront - 0.45f;
+			(float From, float To)[] walls = { (-width / 2 + 0.5f, doorX - 1), (doorX + 1, width / 2 - 0.5f) };
 			float bedX = halfW * 0.55f * side;
 			if (R(14) < style.BedShare + 0.4f)
 			{
-				into.Add(new TownPiece(VillageKit.Of("Raised Bed"), new Vector3(bedX, 0, plotFront - 1.2f), 0, Vector3.one));
+				into.Add(new TownPiece(VillageKit.Of("Raised Bed"), new Vector3(bedX, 0, BedZ(bedX, 0.7f, plotFront - 1.2f, wallZ, walls)), 0, Vector3.one));
 			}
 
 			if (R(15) < style.BedShare)
 			{
-				into.Add(new TownPiece(VillageKit.Of("Raised Bed"), new Vector3(bedX + side * 1.7f, 0, plotFront - 1.5f), 0, Vector3.one * 0.78f));
+				float x = bedX + side * 1.7f;
+				into.Add(new TownPiece(VillageKit.Of("Raised Bed"), new Vector3(x, 0, BedZ(x, 0.7f * 0.78f, plotFront - 1.5f, wallZ, walls)), 0, Vector3.one * 0.78f));
 			}
 
-			into.Add(new TownPiece(VillageKit.Of("Water Barrel"), new Vector3(doorX - side * 1.3f, 0, doorZ - 0.25f), 0, Vector3.one));
+			// The barrels beside the door, beyond the pergola's posts if there is one, and standing off the wall's foot
+			float barrelOut = pergola ? PergolaReach + BarrelRadius + 0.1f : 1.3f;
+			into.Add(new TownPiece(VillageKit.Of("Water Barrel"), new Vector3(doorX - side * barrelOut, 0, BarrelZ(doorX - side * barrelOut, houseZ, halfW, halfD)), 0, Vector3.one));
 			if (wet > 0.6f)
 			{
-				into.Add(new TownPiece(VillageKit.Of("Water Barrel"), new Vector3(doorX - side * 2.1f, 0, doorZ - 0.45f), 0, Vector3.one));
+				into.Add(new TownPiece(VillageKit.Of("Water Barrel"), new Vector3(doorX - side * (barrelOut + 0.8f), 0, BarrelZ(doorX - side * (barrelOut + 0.8f), houseZ, halfW, halfD)), 0, Vector3.one));
 			}
 			if (R(16) < style.SailShare + heat * 0.6f && width / 2 - halfW > 1.2f)
 			{
@@ -341,11 +352,46 @@ namespace Heliopause.GeometryNodes
 					new Vector3((width / 2 - halfW + 0.35f) / 2.4f, 1, 1)));
 			}
 
-			float wallZ = plotFront - 0.45f;
-			GardenWall(into, Part("Garden Wall"), -width / 2 + 0.5f, doorX - 1, wallZ);
-			GardenWall(into, Part("Garden Wall"), doorX + 1, width / 2 - 0.5f, wallZ);
+			GardenWall(into, Part("Garden Wall"), walls[0].From, walls[0].To, wallZ);
+			GardenWall(into, Part("Garden Wall"), walls[1].From, walls[1].To, wallZ);
 			return top;
 		}
+
+		/// The pergola's reach from its middle to the outside of a post (half its width and a post's half thickness, m), and a water barrel's radius
+		private const float PergolaReach = 1.4f + 0.07f, BarrelRadius = 0.335f;
+
+		/// How far forward a raised bed of a radius may stand at x (m): the nearer of where it was put (limit) and clear of the garden walls'
+		/// backs, which bow towards the house at their middles (Majeric, 2026-11-20: "Planter intersects wall")
+		private static float BedZ(float x, float radius, float limit, float wallZ, (float From, float To)[] walls)
+		{
+			float z = limit;
+			foreach ((float from, float to) in walls)
+			{
+				if (to - from <= 0.8f)
+				{
+					continue;
+				}
+
+				for (int i = 0; i <= 8; i++)
+				{
+					float at = x - radius + 2 * radius * i / 8;
+					if (at < from || at > to)
+					{
+						continue;
+					}
+
+					float t = (at - from) / (to - from);
+					float back = wallZ - 4 * VillageKit.GardenWallBow * t * (1 - t) - VillageKit.GardenWallThickness * 0.55f;
+					z = Mathf.Min(z, back - radius - 0.05f);
+				}
+			}
+
+			return z;
+		}
+
+		/// Where a water barrel stands at x: off the wall's foot and the plinth round it, which the footprint's front at x says (Majeric,
+		/// 2026-11-20: "barrell intersects post")
+		private static float BarrelZ(float x, float houseZ, float halfW, float halfD) => houseZ + Front(x, halfW) * halfD + 0.75f;
 
 		/// A shell and its planted roof on a footprint w by d, centred at x, z
 		private static void Shell(List<TownPiece> into, int shell, int roof, float x, float z, float w, float d, float h, float lift)

@@ -118,7 +118,7 @@ namespace Heliopause.GeometryNodes.Editor
 				"Glazing" => Group("Glazed Front").Set("Width", VillageKit.GlassWidth).Set("Height", VillageKit.GlassHeight).Set("Run", VillageKit.GlassHeight * 0.62f).Set("Bays", 3).Set("Color", colour),
 				"Entrance" => Group("Entrance").Set("Color", colour),
 				"Tower" => Group("Wind Tower").Set("Radius", VillageKit.TowerRadius).Set("Height", VillageKit.TowerHeight).Set("Color", colour).Set("Segments", 14).Set("Rows", 3).Set("Holes", 5),
-				"Garden Wall" => Group("Garden Wall").Set("Length", VillageKit.WallLength).Set("Height", 0.6f).Set("Bow", 0.5f).Set("Color", colour),
+				"Garden Wall" => Group("Garden Wall").Set("Length", VillageKit.WallLength).Set("Height", 0.6f).Set("Bow", VillageKit.GardenWallBow).Set("Thickness", VillageKit.GardenWallThickness).Set("Color", colour),
 				_ when VillageKit.TowerPart.TryGetValue(part, out TowerParts.Part tower) => b.Node("Building/Tower Part").Setting("Part", tower.ToString()).Set("Color", colour)
 					.Label(name),
 				_ when VillageKit.TerracePart.TryGetValue(part, out TerraceParts.Part terrace) => b.Node("Building/Terrace Part").Setting("Part", terrace.ToString())
