@@ -2883,7 +2883,23 @@ The editor tools, the test suites, the to-do window, tidying.
   distance bands a viaduct would stop where a band ends). Proposed: viaduct decks, piers, bridges and the river's
   water in the tall pass for every cell within 1 km; river grass and rocks in the detail pass; past 1 km a stand-in
   per line, as CitySkyline does for towers (viaducts and piers as one coarse mesh, a river as a flat ribbon), so lines
-  carry on to the horizon. Not built; Majeric to choose.
+  carry on to the horizon. Not built; Majeric to choose. *2026-11-19:* Majeric (2026-11-20): "It would replace
+  existing cell loading strategies." Review and expansion (Fable, not built). As a replacement: one loader in place of
+  the four streamers' own gathers and queues (LayoutCellGround 1000 m, LayoutEdges and LayoutRivers on its fine cells,
+  LayoutWoods 1700 m, each nearest first with its own FrameBudget share) and of CitySkyline's special case. Unit of
+  work: a layer of a cell, not a cell. Rule: a layer is built where the cell is nearer than the layer's draw range
+  (LayoutTiles.RangeOf of its height, the number the tiles already cull at), so nothing is built that cannot be drawn.
+  Order: by apparent size (height over distance), the player's own cell first whatever its heights. Rings: horizon
+  past 1 km (stand-ins on the planet's coarse heights: towers as now, viaducts, heroes, turbines, river ribbons,
+  woods), skyline to 1 km (buildings, trees, bridges, water), middle to about 500 m (walls, hedges, fences, props by
+  range), near to 120-150 m (crops, plants, river grass, rocks, colliders). Exceptions the words do not cover: the
+  ground is the lowest thing yet goes first wherever things are laid on its triangles; colliders go by nearness, not
+  height; lines keep one level along their length; wide flat things (paths, lakes) read far though low. Risks:
+  LayoutEdges.Build is one 700-line coroutine and walls merge per cell; cells need levels, upgrades and hysteresis;
+  both worlds must run on it. Staged, each a whole piece: 1 one shared queue the streamers ask (no visible change), 2
+  edges in layers with detail by range, 3 rivers and woods as layers, 4 horizon stand-ins for lines and heroes, 5
+  colliders by nearness (perf-near-colliders). First: measure what share of a cell's build is detail (one play
+  session, about 5 minutes, needs Majeric's OK).
 
 ## Open bugs
 
