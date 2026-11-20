@@ -5,6 +5,8 @@ using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
 using Ada3D.Features.GeometryNodes;
+using Heliopause.GeometryNodes;
+using UnityEditor;
 using UnityEngine;
 
 /// Builds a model for the Model Review from its document, with the values Majeric or an agent has given its
@@ -31,6 +33,144 @@ public static class ModelReviewBuild
 		public string Report = "", Problems = "";
 		/// Whether the model was given the state's curve to follow, and its plot to stand on
 		public bool FollowsCurve, OnPlot;
+	}
+
+	/// A building the game composes from the village kit's parts, not a model of its own: listed as "Composed/Dryfield
+	/// house" and built here by the game's own composer (VillageComposer), each part its baked mesh
+	public const string ComposedPrefix = "Composed/";
+
+	/// One part of a composed building: where the composer put it in the building's frame, whether it stands on the
+	/// ground by itself (VillageKit.StandsOnGround), and how far it is then moved to its own ground (Stand)
+	public sealed class Piece
+	{
+		public string Name;
+		public Mesh Mesh;
+		/// The material slot the whole mesh is drawn in; -1 for a baked mesh, whose submeshes are its slots
+		public int Slot = -1;
+		public Matrix4x4 Local;
+		public bool Stands;
+		public float Drop;
+
+		/// Where it is in the building's frame, moved to its ground
+		public Matrix4x4 Placed => Matrix4x4.Translate(Vector3.up * Drop) * Local;
+	}
+
+	public static bool IsComposed(string model) => model != null && model.StartsWith(ComposedPrefix);
+
+	/// A village house of each province
+	public static List<string> ComposedModels()
+	{
+		List<string> models = new List<string>();
+		foreach (string province in Provinces.Names)
+		{
+			models.Add($"{ComposedPrefix}{province} house");
+		}
+
+		return models;
+	}
+
+	/// What a composed house can be given: its plot, its seed and its place's climate
+	public static List<Input> ComposedInputs() => new List<Input>
+	{
+		new Input { Name = "Width", Type = "Float", Default = 9f, Min = 5, Max = 16, Description = "The plot's width (m)" },
+		new Input { Name = "Depth", Type = "Float", Default = 8f, Min = 5, Max = 16, Description = "The plot's depth (m)" },
+		new Input { Name = "Seed", Type = "Int", Default = 1, Min = 0, Max = 100, Description = "Makes a different one" },
+		new Input { Name = "Warmth", Type = "Float", Default = 0.5f, Min = 0, Max = 1, Description = "How warm its place is" },
+		new Input { Name = "Wetness", Type = "Float", Default = 0.5f, Min = 0, Max = 1, Description = "How wet its place is" },
+	};
+
+	/// The house the state names, as the game's composer makes it: its parts in the building's frame, each with its
+	/// baked mesh. A part with no bake is left out and named in problems
+	public static List<Piece> Compose(ModelReviewState state, out string problems)
+	{
+		object Value(string name)
+		{
+			Input input = ComposedInputs().Find(i => i.Name == name);
+			ModelReviewInput set = state.inputs?.Find(g => g.name == name);
+			return (set == null ? null : Parse(input.Type, set.value)) ?? input.Default;
+		}
+
+		string province = state.model.Substring(ComposedPrefix.Length);
+		province = province.EndsWith(" house") ? province.Substring(0, province.Length - " house".Length) : province;
+		List<TownPiece> made = new List<TownPiece>();
+		VillageComposer.Compose(province, (float)Value("Width"), (float)Value("Depth"), (int)Value("Seed"), (float)Value("Warmth"), (float)Value("Wetness"), made);
+		List<Piece> pieces = new List<Piece>();
+		List<string> missing = new List<string>();
+		foreach (TownPiece piece in made)
+		{
+			List<(Mesh Mesh, int Slot)> meshes = PartMeshes(piece.Part);
+			if (meshes.Count == 0 && !missing.Contains(VillageKit.Names[piece.Part]))
+			{
+				missing.Add(VillageKit.Names[piece.Part]);
+			}
+
+			foreach ((Mesh mesh, int slot) in meshes)
+			{
+				pieces.Add(new Piece { Name = VillageKit.Names[piece.Part], Mesh = mesh, Slot = slot, Local = piece.Local, Stands = VillageKit.StandsOnGround(piece) });
+			}
+		}
+
+		problems = missing.Count == 0 ? "" : "Nothing to draw for: " + string.Join(", ", missing) + " (left out)";
+		return pieces;
+	}
+
+	private static readonly Dictionary<int, List<(Mesh, int)>> PartsBuilt = new Dictionary<int, List<(Mesh, int)>>();
+
+	/// A kit part's meshes: its baked model, or, where it has none (the earthen parts, one of each earth), what its own
+	/// graph builds, near level, a mesh for each material. Built once and kept
+	private static List<(Mesh Mesh, int Slot)> PartMeshes(int part)
+	{
+		if (PartsBuilt.TryGetValue(part, out List<(Mesh, int)> known) && known.TrueForAll(m => m.Item1 != null))
+		{
+			return known;
+		}
+
+		List<(Mesh, int)> meshes = new List<(Mesh, int)>();
+		string path = Ada3DBaked.PathFor(VillageKit.Graph(part));
+		Mesh baked = path == null ? null : AssetDatabase.LoadAssetAtPath<Mesh>(path);
+		if (baked != null)
+		{
+			meshes.Add((baked, -1));
+		}
+		else
+		{
+			GeometryNodes.GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryNodes.GeometryGraph>(GeometryNodes.GraphFolders.Resolve(VillageKit.Path(part)));
+			GeometryNodes.GraphResult result = graph == null ? null : graph.Evaluate();
+			if (result != null && result.Ok)
+			{
+				GeometryNodes.GeometryOutput output = GeometryNodes.GeometryOutput.From(result);
+				List<GeometryNodes.GeometryOutput.MeshPart> parts = new List<GeometryNodes.GeometryOutput.MeshPart>(output.Meshes);
+				foreach ((string _, List<GeometryNodes.GeometryOutput.MeshPart> named) in output.Parts)
+				{
+					parts.AddRange(named);
+				}
+
+				foreach (GeometryNodes.GeometryOutput.MeshPart made in parts)
+				{
+					if (made.Mesh != null && made.Level == 0)
+					{
+						made.Mesh.hideFlags = HideFlags.DontSave;
+						meshes.Add((made.Mesh, made.Material));
+					}
+				}
+			}
+		}
+
+		PartsBuilt[part] = meshes;
+		return meshes;
+	}
+
+	/// Stands each piece that stands on the ground by itself on the terrain under it, by the routine the world uses
+	/// (GroundFit.Drop): the building at atX, atZ at the height standsAt
+	public static void Stand(List<Piece> pieces, ModelReviewState state, float standsAt)
+	{
+		GroundFit.Ground ground = ModelReviewTerrain.Ground(state);
+		Matrix4x4 root = Matrix4x4.Translate(new Vector3(state.atX, standsAt, state.atZ));
+		foreach (Piece piece in pieces)
+		{
+			Vector3 level = root.MultiplyPoint3x4(new Vector3(piece.Local.m03, 0, piece.Local.m23));
+			piece.Drop = piece.Stands && state.fit && state.terrain ? GroundFit.Drop(level, Vector3.up, ground, 4) : 0;
+		}
 	}
 
 	/// The geometry inputs a curve and a plot can be given to

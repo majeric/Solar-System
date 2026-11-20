@@ -44,6 +44,9 @@ public class ModelReview : EditorWindow
 	private readonly List<(Vector3[] Points, Vector4[] Ground)> _modelBase = new List<(Vector3[], Vector4[])>();
 	private int _groundVertices;
 	private bool _onPlot;
+	/// A composed building's pieces (ModelReviewBuild.Compose), each with its object under the model; null for a model of its own
+	[NonSerialized] private List<ModelReviewBuild.Piece> _pieces;
+	private readonly List<Transform> _pieceObjects = new List<Transform>();
 	private Bounds _bounds;
 	private string _report = "", _problem;
 	/// The two checks' lines and whether each passed (ModelReviewChecks)
@@ -149,6 +152,7 @@ public class ModelReview : EditorWindow
 			}
 		}
 
+		found.AddRange(ModelReviewBuild.ComposedModels());
 		ReadParts();
 		_hidden = found.RemoveAll(model => !_showParts && model != _state.model && IsPart(model));
 		found.Sort(StringComparer.OrdinalIgnoreCase);
@@ -424,6 +428,8 @@ public class ModelReview : EditorWindow
 		_meshes.Clear();
 		_modelHit.Clear();
 		_modelBase.Clear();
+		_pieces = null;
+		_pieceObjects.Clear();
 		_groundVertices = 0;
 		_manifold = _grounded = _partsLine = "";
 	}
@@ -446,6 +452,12 @@ public class ModelReview : EditorWindow
 	/// reason shown: an agent's half-made change must not empty the bench
 	private void BuildModel()
 	{
+		if (ModelReviewBuild.IsComposed(_state.model) && string.IsNullOrEmpty(_asItWas))
+		{
+			BuildComposed();
+			return;
+		}
+
 		string path = ModelPath;
 		_modelStamp = path == null ? default : Stamp(path);
 		_problem = null;
@@ -522,6 +534,73 @@ public class ModelReview : EditorWindow
 		_manifold = ModelReviewChecks.Manifold(_meshes, out _manifoldOk);
 	}
 
+	/// A building the game composes from the village kit (ModelReviewBuild.Compose): each piece an object under the model
+	/// drawing its kit part's baked mesh, which is an asset and is not this window's to destroy
+	private void BuildComposed()
+	{
+		ClearModel();
+		_modelStamp = default;
+		_pieces = ModelReviewBuild.Compose(_state, out string problems);
+		_inputs = ModelReviewBuild.ComposedInputs();
+		_geometry = new List<string>();
+		_followsCurve = _onPlot = false;
+		Material[] materials = ModelBench.Materials();
+		int standing = 0;
+		foreach (ModelReviewBuild.Piece piece in _pieces)
+		{
+			GameObject part = new GameObject(piece.Name) { hideFlags = HideFlags.DontSave };
+			part.transform.SetParent(_model.transform, false);
+			part.AddComponent<MeshFilter>().sharedMesh = piece.Mesh;
+			Material[] slots = new Material[piece.Mesh.subMeshCount];
+			for (int slot = 0; slot < slots.Length; slot++)
+			{
+				slots[slot] = materials[Mathf.Clamp(piece.Slot >= 0 ? piece.Slot : slot, 0, materials.Length - 1)];
+			}
+
+			part.AddComponent<MeshRenderer>().sharedMaterials = slots;
+			_pieceObjects.Add(part.transform);
+			standing += piece.Stands ? 1 : 0;
+		}
+
+		_groundVertices = 0;
+		_report = $"{_pieces.Count} kit pieces as the game's composer places them, {standing} of them standing on the ground by themselves";
+		_problem = problems.Length > 0 ? problems : null;
+		_manifold = "Manifold: not checked for a composed building; each kit part is checked as its own model";
+		_manifoldOk = true;
+	}
+
+	/// A composed building stood on the terrain: its height from its footprint, then each piece that stands on the ground by
+	/// itself moved to its own ground (GroundFit, as the world does), and the checks read from the pieces as placed
+	private void PlaceComposed()
+	{
+		List<(ModelReviewBuild.Piece, Vector3[])> placed = new List<(ModelReviewBuild.Piece, Vector3[])>();
+		_modelHit.Clear();
+		ModelReviewBuild.Stand(_pieces, _state, 0);
+		foreach (ModelReviewBuild.Piece piece in _pieces)
+		{
+			piece.Drop = 0;
+		}
+
+		ModelReviewChecks.Read(_pieces, placed, _modelHit, out _bounds);
+		float height = ModelReviewTerrain.SitHeight(_state, _bounds, false);
+		_model.transform.localPosition = new Vector3(_state.atX, height, _state.atZ);
+		ModelReviewBuild.Stand(_pieces, _state, height - _state.lift);
+		placed.Clear();
+		_modelHit.Clear();
+		ModelReviewChecks.Read(_pieces, placed, _modelHit, out _bounds);
+		for (int i = 0; i < _pieces.Count && i < _pieceObjects.Count; i++)
+		{
+			Matrix4x4 at = _pieces[i].Placed;
+			_pieceObjects[i].localPosition = at.GetColumn(3);
+			_pieceObjects[i].localRotation = at.rotation;
+			_pieceObjects[i].localScale = at.lossyScale;
+		}
+
+		_grounded = ModelReviewChecks.Ground(_state, _bounds, _modelHit, false, out _groundedOk);
+		_partsLine = ModelReviewChecks.Pieces(_state, height, placed, out _partsOk);
+		SceneView.RepaintAll();
+	}
+
 	/// The model stood where the state says: on the sample terrain by the chosen rule, or on the bench's flat ground
 	private void Place()
 	{
@@ -535,6 +614,12 @@ public class ModelReview : EditorWindow
 		if (flat != null)
 		{
 			flat.enabled = !_state.terrain;
+		}
+
+		if (_pieces != null)
+		{
+			PlaceComposed();
+			return;
 		}
 
 		float height = ModelReviewTerrain.SitHeight(_state, _bounds, _followsCurve);
@@ -924,9 +1009,9 @@ public class ModelReview : EditorWindow
 			return;
 		}
 
-		if (_groundVertices > 0)
+		if (_groundVertices > 0 || _pieces != null)
 		{
-			bool fit = EditorGUILayout.ToggleLeft($"Fit its ground parts to the terrain ({_groundVertices} vertices marked)", _state.fit);
+			bool fit = EditorGUILayout.ToggleLeft(_pieces != null ? "Set the pieces standing by it on the terrain" : $"Fit its ground parts to the terrain ({_groundVertices} vertices marked)", _state.fit);
 			if (fit != _state.fit)
 			{
 				_state.fit = fit;

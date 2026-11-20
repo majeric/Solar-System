@@ -17,6 +17,10 @@
                                                          # fit=false leaves the model's ground parts unfitted
                                                          # atX=0 atZ=0: where on the patch the model stands
 
+Composed buildings: "Composed/<Province> house" (Dryfield, Saltmere, Thwaite, Carrowmoor, Appleforth, Wintermarch)
+is a village house as the game's composer makes it from the kit's parts, with its barrels, beds and pergola; its
+properties are Width, Depth, Seed, Warmth, Wetness. check says whether each piece standing by the house is on its ground.
+
 Ground parts: a node of a model's graph labelled "Rooted: <name>" (stands on the ground as whole pieces: a bush, a
 planter, a post) or "Draped: <name>" (lies on the ground: paving) marks what it and the nodes feeding it make. The bake
 carries the marks (Ada3DGroundMarks.cs) and check fits them to the terrain, as the window does; check's first lines
@@ -130,6 +134,8 @@ def named(model):
         model = model[len("Assets/Ada3D/Models/"):]
     if model.endswith(".ada3d"):
         model = model[:-len(".ada3d")]
+    if model.startswith("Composed/"):
+        return model
     if not os.path.exists(os.path.join(ROOT, "Assets", "Ada3D", "Models", model + ".ada3d")):
         sys.exit(f"no document Assets/Ada3D/Models/{model}.ada3d")
     return model

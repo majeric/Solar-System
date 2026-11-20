@@ -172,3 +172,14 @@ level (one worker task a building) and moves the piece, and its own `PieceFoot` 
 `MostDrop` 4 m; the same sink as the building's). A piece put higher, on a roof or terrace, is not moved. Cost: a build-time wait of a
 frame or more for each building that has such pieces; nothing per frame, and the pieces stay instances of their kit. Compiled, not seen in
 play. Not yet: parts inside one mesh (paving, a hero's forecourt), which wait on the shader route.
+
+## One routine, proved on the bench (2026-11-19, later the same day)
+
+Majeric: "If you need the planet workshop, you've decided on the wrong solution" and "I should be able to place the model on any terrain
+and have that portion of it dynamically conform." So the fitting is one routine in the game's own code, `GroundFit` (`Fit` for a mesh's
+marked vertices, `Drop` for a whole piece), told what the ground is by whoever places the model: the Model Review's sample terrain, any
+scene's colliders (the `GroundConform` component, which refits when its object moves), the world's fine ground (`LayoutEdges.FineGround`).
+The bench is where it is seen: a model dragged across the terrain, and the game's own composed houses (`Composed/<Province> house`) with
+their barrels, beds and pergolas. `LayoutEdges` uses the same calls for pieces (above) and, new, for a feature whose model carries marks
+(a hero): that placing gets its own fitted copy of the model's meshes, kept under "<key> on its ground in <cell>/<number>".
+Not covered: the long Garden Wall beside a house is one rigid piece and is not yet ground-standing; trial-town forms.

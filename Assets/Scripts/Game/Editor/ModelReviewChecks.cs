@@ -167,6 +167,118 @@ public static class ModelReviewChecks
 		return $"Ground parts ({(state.fit && state.terrain ? "fitted" : "not fitted")}): {(ok ? "ok" : "FAILS")}, {string.Join("; ", said)}";
 	}
 
+	/// Whether a composed building's pieces that stand on the ground by themselves do: each one's foot against the
+	/// ground under its own place. points are each piece's vertices in the building's frame as placed
+	public static string Pieces(ModelReviewState state, float sit, List<(ModelReviewBuild.Piece Piece, Vector3[] Points)> pieces, out bool ok)
+	{
+		int standing = 0;
+		float highest = float.MinValue, deepest = float.MaxValue;
+		string highestName = "", deepestName = "";
+		foreach ((ModelReviewBuild.Piece piece, Vector3[] points) in pieces)
+		{
+			if (!piece.Stands || points.Length == 0)
+			{
+				continue;
+			}
+
+			standing++;
+			float foot = float.MaxValue;
+			foreach (Vector3 p in points)
+			{
+				foot = Mathf.Min(foot, p.y);
+			}
+
+			float off = sit + foot - (state.terrain ? ModelReviewTerrain.Under(state, piece.Local.m03, piece.Local.m23) : 0);
+			if (off > highest)
+			{
+				highest = off;
+				highestName = piece.Name;
+			}
+
+			if (off < deepest)
+			{
+				deepest = off;
+				deepestName = piece.Name;
+			}
+		}
+
+		ok = true;
+		if (standing == 0)
+		{
+			return "Ground pieces: this building has no piece standing on the ground by itself";
+		}
+
+		ok = highest <= RootedOff && deepest >= -RootedSunk;
+		string fitted = state.fit && state.terrain ? "set on their ground" : "not set on their ground";
+		return $"Ground pieces ({fitted}): {(ok ? "ok" : "FAILS")}, {standing} piece{(standing == 1 ? "" : "s")} standing by the house, "
+			+ (ok ? $"each foot on or in the ground under it ({-highest:0.##} to {-deepest:0.##} m deep)"
+				: highest > RootedOff ? $"a {highestName}'s foot {highest:0.##} m above the ground under it" : $"a {deepestName}'s foot {-deepest:0.##} m under the ground");
+	}
+
+	/// A composed building as the checks read it: each piece's vertices in the building's frame as placed, and all of
+	/// them with their triangles for the ground check
+	public static void Read(List<ModelReviewBuild.Piece> pieces, List<(ModelReviewBuild.Piece Piece, Vector3[] Points)> placed, List<(Vector3[] Points, int[] Triangles)> all, out Bounds bounds)
+	{
+		bounds = default;
+		bool any = false;
+		foreach (ModelReviewBuild.Piece piece in pieces)
+		{
+			Vector3[] points = piece.Mesh.vertices;
+			Matrix4x4 at = piece.Placed;
+			for (int i = 0; i < points.Length; i++)
+			{
+				points[i] = at.MultiplyPoint3x4(points[i]);
+				if (any)
+				{
+					bounds.Encapsulate(points[i]);
+				}
+				else
+				{
+					bounds = new Bounds(points[i], Vector3.zero);
+					any = true;
+				}
+			}
+
+			placed.Add((piece, points));
+			all.Add((points, piece.Mesh.triangles));
+		}
+	}
+
+	private static string Composed(ModelReviewState state)
+	{
+		List<ModelReviewBuild.Piece> pieces = ModelReviewBuild.Compose(state, out string problems);
+		StringBuilder report = new StringBuilder(state.model);
+		foreach (ModelReviewBuild.Input input in ModelReviewBuild.ComposedInputs())
+		{
+			ModelReviewInput set = state.inputs.Find(g => g.name == input.Name);
+			report.Append($"\nproperty {input.Name} ({input.Type} [{input.Min:0.###}..{input.Max:0.###}]): {(set != null ? set.value + ", its own " : "")}{ModelReviewBuild.Text(input.Default)}");
+		}
+
+		if (problems.Length > 0)
+		{
+			report.Append("\nPROBLEMS:\n").Append(problems);
+		}
+
+		if (pieces.Count == 0)
+		{
+			return report.Append("\nnothing built, nothing checked").ToString();
+		}
+
+		// Stood twice: the building's height comes from its footprint, and its footprint from its pieces as first placed
+		List<(ModelReviewBuild.Piece, Vector3[])> placed = new List<(ModelReviewBuild.Piece, Vector3[])>();
+		List<(Vector3[], int[])> all = new List<(Vector3[], int[])>();
+		Read(pieces, placed, all, out Bounds bounds);
+		float sit = ModelReviewTerrain.SitHeight(state, bounds, false);
+		ModelReviewBuild.Stand(pieces, state, sit - state.lift);
+		placed.Clear();
+		all.Clear();
+		Read(pieces, placed, all, out bounds);
+		report.Append($"\n{pieces.Count} kit pieces, size {bounds.size.x:0.##} x {bounds.size.y:0.##} x {bounds.size.z:0.##} m");
+		report.Append('\n').Append(Ground(state, bounds, all, false, out _));
+		report.Append('\n').Append(Pieces(state, sit, placed, out _));
+		return report.ToString();
+	}
+
 	private static string Along(ModelReviewState state, float sit, List<(Vector3[] Points, int[] Triangles)> models, Func<Vector3, float> groundAt, out bool ok)
 	{
 		// The lowest the model comes to the ground in each metre square, read along every edge of it a step at a time:
@@ -251,6 +363,11 @@ public static class ModelReviewChecks
 		if (state == null || string.IsNullOrEmpty(state.model))
 		{
 			return "no model chosen: python tools/model-review.py show \"<model>\"";
+		}
+
+		if (ModelReviewBuild.IsComposed(state.model))
+		{
+			return Composed(state);
 		}
 
 		string path = $"{Ada3DBake.ModelsFolder}/{state.model}.ada3d";

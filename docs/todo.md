@@ -2575,7 +2575,14 @@ The node graph system, the landscape test scene and the decoration it will drive
   pieces first (Majeric's choice): LayoutEdges sets each ground-standing kit piece of a village, town or city building
   (VillageKit.GroundStanding) on the fine ground under it. Compiled, not seen in play (test-pieces-on-their-ground).
   Still to do: the shader route for parts inside one mesh; marks on other models; Ada3DBaked.Slice dropping the marks'
-  UV channel
+  UV channel 2026-11-19, reworked after Majeric's 'If you need the planet workshop, you've decided on the wrong
+  solution' and 'I should be able to place the model on any terrain and have that portion of it dynamically conform':
+  one routine, GroundFit, in the game's own code, used by the bench, by the GroundConform component (any scene's
+  colliders, refits as the object moves) and by LayoutEdges (pieces by a house; a marked feature's own mesh fitted per
+  placing). On the bench: the model drags anywhere on the terrain, a self-conforming copy can be dropped, and
+  Composed/<Province> house shows the game's composed houses with their pieces set on the ground (all six provinces ok
+  on a 10 degree bumpy slope; unset, a Lavender's foot 1.23 m in the air). Still owed: marks on the other models (with
+  the model-fixes session); the world's wiring has not been run
 
 ### Ship, crew and flight
 
