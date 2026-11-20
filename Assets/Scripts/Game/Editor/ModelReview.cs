@@ -106,10 +106,12 @@ public class ModelReview : EditorWindow
 	private static DateTime Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
 
 	/// A comment's copy of the model as it was, shown in place of the model as it is now; null to show the model itself
-	private string _asItWas;
-	private int _asItWasFor;
+	/// (not kept across a reload of the editor's code: Unity keeps a window's private text, and gives back "" for none,
+	/// which once read as a file's path, so that after every compile the window showed no model at all)
+	[NonSerialized] private string _asItWas;
+	[NonSerialized] private int _asItWasFor;
 
-	private string ModelPath => _asItWas ?? (string.IsNullOrEmpty(_state.model) ? null : $"{Ada3DBake.ModelsFolder}/{_state.model}.ada3d");
+	private string ModelPath => !string.IsNullOrEmpty(_asItWas) ? _asItWas : string.IsNullOrEmpty(_state.model) ? null : $"{Ada3DBake.ModelsFolder}/{_state.model}.ada3d";
 
 	private void OnEnable()
 	{
@@ -574,6 +576,8 @@ public class ModelReview : EditorWindow
 	{
 		_asItWas = null;
 		_state.model = model;
+		// (a raise by hand is for one look at one model: carried to the next it leaves every model hanging in the air)
+		_state.lift = 0;
 		_state.inputs.Clear();
 		_inputs = new List<ModelReviewBuild.Input>();
 		_geometry = new List<string>();
@@ -622,7 +626,7 @@ public class ModelReview : EditorWindow
 	{
 		EditorGUILayout.LabelField("The model", EditorStyles.boldLabel);
 		EditorGUILayout.LabelField(string.IsNullOrEmpty(_state.model) ? "None chosen: pick one below" : _state.model, EditorStyles.wordWrappedLabel);
-		if (_asItWas != null)
+		if (!string.IsNullOrEmpty(_asItWas))
 		{
 			EditorGUILayout.HelpBox($"Showing the model as it was when comment #{_asItWasFor} was made, not as it is now.", MessageType.Warning);
 			if (GUILayout.Button("Back to the model as it is now"))
@@ -725,7 +729,17 @@ public class ModelReview : EditorWindow
 			_state.sit = Choice("The model sits on", _state.sit, ModelReviewTerrain.Sits);
 		}
 
-		_state.lift = EditorGUILayout.Slider("Raised by (m)", _state.lift, -5, 5);
+		_state.lift = EditorGUILayout.Slider(new GUIContent("Raised by hand (m)", "Lifts the model off where it stands, to look under it. 0 is on the ground; it goes back to 0 with each new model"), _state.lift, -5, 5);
+		if (Mathf.Abs(_state.lift) > 0.001f)
+		{
+			EditorGUILayout.HelpBox($"The model is held {Mathf.Abs(_state.lift):0.##} m {(_state.lift > 0 ? "above" : "below")} where it stands, by hand. It is not on the ground, and the ground check will fail.", MessageType.Warning);
+			if (GUILayout.Button("Put it back on the ground"))
+			{
+				_state.lift = 0;
+				GUI.changed = true;
+			}
+		}
+
 		if (EditorGUI.EndChangeCheck())
 		{
 			SaveState();
@@ -1093,6 +1107,7 @@ public class ModelReview : EditorWindow
 		}
 
 		_state.model = note.model;
+		_state.lift = 0;
 		_asItWas = asItWas && !string.IsNullOrEmpty(note.snapshot) && File.Exists(note.snapshot) ? note.snapshot : null;
 		_asItWasFor = note.id;
 		SaveState();

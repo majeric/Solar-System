@@ -3344,7 +3344,7 @@
               "status": "look",
               "requestedBy": "Majeric",
               "date": "2026-11-18",
-              "updated": "2026-11-18",
+              "updated": "2026-11-19",
               "body": "Tools > Ada3D > Model Review (opens the model bench's scene). Pick a model from the list: it should stand on the bench. Turn on 'Stand it on terrain' and move the sliders: the ground and the model's height should follow. Press 'Comment on a spot', click the model in the Scene view, write a comment and save: an orange pin should stay on the spot. Then say 'read my comments' to Claude. Built and compiled 2026-11-18, not opened; awaiting Majeric's look",
               "notes": [
                 {
@@ -3366,6 +3366,10 @@
                 {
                   "date": "2026-11-18",
                   "text": "2026-11-18: the comments list is now for verifying. Tabs: To verify (answered), Open, Closed, All; 'From every model' ticked by default. Click a row: its model loads with the terrain, properties and view the comment was made on, and its pin shows large and yellow. Tick the box to close it; 'Not fixed' opens it again for Claude; 'As it was' shows the old model to compare. Compiled, not seen; awaiting Majeric's look"
+                },
+                {
+                  "date": "2026-11-19",
+                  "text": "2026-11-19: two faults fixed after Majeric found models not on the ground. (1) After any recompile the window showed no model at all (a private text field came back from the reload as empty and was read as a file's path). (2) 'Raised by' had stayed at 2.03 m since the 18th, holding every model in the air: it now goes back to 0 with each new model and each comment picked, and a yellow warning with a 'Put it back on the ground' button shows while it is not 0. Looked at through the bench's camera: Lavender stands on a bumpy 12 degree slope"
                 }
               ]
             },

@@ -2177,7 +2177,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the comments list is now for verifying. Tabs: To verify (answered), Open, Closed, All; 'From every model' ticked
     by default. Click a row: its model loads with the terrain, properties and view the comment was made on, and its
     pin shows large and yellow. Tick the box to close it; 'Not fixed' opens it again for Claude; 'As it was' shows the
-    old model to compare. Compiled, not seen; awaiting Majeric's look
+    old model to compare. Compiled, not seen; awaiting Majeric's look 2026-11-19: two faults fixed after Majeric found
+    models not on the ground. (1) After any recompile the window showed no model at all (a private text field came
+    back from the reload as empty and was read as a file's path). (2) 'Raised by' had stayed at 2.03 m since the 18th,
+    holding every model in the air: it now goes back to 0 with each new model and each comment picked, and a yellow
+    warning with a 'Put it back on the ground' button shows while it is not 0. Looked at through the bench's camera:
+    Lavender stands on a bumpy 12 degree slope
   - **test-ground-parts. Model Review: Civic Hall's ground parts fitted to a slope** [look] (Majeric, 2026-11-19):
     Tools > Ada3D > Model Review, pick Buildings/Civic/Civic Hall. In Properties tick 'Stands on a plot' (44 x 26).
     Turn on the terrain, Slope, about 8 degrees, Raised by 0. In Checks, untick and tick 'Fit its ground parts to the
