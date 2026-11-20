@@ -2899,7 +2899,17 @@ The editor tools, the test suites, the to-do window, tidying.
   both worlds must run on it. Staged, each a whole piece: 1 one shared queue the streamers ask (no visible change), 2
   edges in layers with detail by range, 3 rivers and woods as layers, 4 horizon stand-ins for lines and heroes, 5
   colliders by nearness (perf-near-colliders). First: measure what share of a cell's build is detail (one play
-  session, about 5 minutes, needs Majeric's OK).
+  session, about 5 minutes, needs Majeric's OK). *2026-11-19:* Majeric (2026-11-20): "Of course the ground would be an
+  exception. I also think that the player's velocity relative to the cell would also play a role in if an object in
+  the cell gets loaded. Walking on the ground and everything in the vicinity gets loaded... Travelling in a ship
+  across a cell at 200m/s you're only going to load the tallest things." Expansion (Fable, not built): one rule covers
+  both, time in view. A layer is built only if its draw range divided by the player's speed over the body (in the
+  body's own turning frame) is longer than a few seconds: at 200 m/s crops (120 m) are in view 0.6 s and walls (about
+  500 m) 2.5 s, so neither is built; buildings and trees (1 km) 5 s, so they are; walking at 5 m/s everything passes.
+  With it: distance measured from the camera itself, not its foot on the ground (LayoutEdges.Gather uses the foot
+  today, with a flat 1500 m ceiling), so height above the land thins the layers the same way; the queue leans to the
+  cells ahead along the velocity; the speed is smoothed and what is built stays, so slowing to land fills the detail
+  in from the player's cell outward rather than flickering.
 
 ## Open bugs
 
