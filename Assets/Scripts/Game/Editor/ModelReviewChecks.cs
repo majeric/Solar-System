@@ -101,6 +101,72 @@ public static class ModelReviewChecks
 		return text.ToString();
 	}
 
+	/// How far a rooted piece's foot may stand above the ground under its middle, how far it may be sunk in it (a
+	/// plant's foot starts a little under), and how far a draped vertex may be above or below the ground under itself (m)
+	private const float RootedOff = 0.05f, RootedSunk = 0.5f, DrapedAbove = 0.3f, DrapedBelow = 0.05f;
+
+	/// Whether the model's ground parts (Ada3DGroundMarks) are on the ground as they stand: each rooted piece's foot at
+	/// the ground under its middle, each draped vertex on the ground under itself. The points are the model's as shown
+	/// (fitted, or not, as the state says), each with its marks; "" for a model that marks none
+	public static string Parts(ModelReviewState state, float sit, List<(Vector3[] Points, Vector4[] Marks)> models, out bool ok)
+	{
+		float GroundAt(float x, float z) => state.terrain ? ModelReviewTerrain.Height(state, x, z) : 0;
+		Dictionary<(int, int), float> feet = new Dictionary<(int, int), float>();
+		float above = float.MinValue, below = float.MaxValue;
+		int draped = 0;
+		foreach ((Vector3[] points, Vector4[] marks) in models)
+		{
+			for (int i = 0; marks != null && i < points.Length && i < marks.Length; i++)
+			{
+				if (marks[i].z == Ada3DGroundMarks.RootedMode)
+				{
+					// A piece is its anchor; its foot is its lowest vertex
+					(int, int) piece = (Mathf.RoundToInt(marks[i].x * 1000), Mathf.RoundToInt(marks[i].y * 1000));
+					float off = sit + points[i].y - GroundAt(marks[i].x, marks[i].y);
+					feet[piece] = feet.TryGetValue(piece, out float lowest) ? Mathf.Min(lowest, off) : off;
+				}
+				else if (marks[i].z == Ada3DGroundMarks.DrapedMode)
+				{
+					float off = sit + points[i].y - GroundAt(points[i].x, points[i].z);
+					above = Mathf.Max(above, off);
+					below = Mathf.Min(below, off);
+					draped++;
+				}
+			}
+		}
+
+		ok = true;
+		if (feet.Count == 0 && draped == 0)
+		{
+			return "";
+		}
+
+		List<string> said = new List<string>();
+		if (feet.Count > 0)
+		{
+			float highest = float.MinValue, deepest = float.MaxValue;
+			foreach (float off in feet.Values)
+			{
+				highest = Mathf.Max(highest, off);
+				deepest = Mathf.Min(deepest, off);
+			}
+
+			bool good = highest <= RootedOff && deepest >= -RootedSunk;
+			ok &= good;
+			said.Add($"{feet.Count} rooted piece{(feet.Count == 1 ? "" : "s")}, " + (good ? $"each foot in the ground under it ({-highest:0.##} to {-deepest:0.##} m deep)"
+				: highest > RootedOff ? $"one's foot {highest:0.##} m above the ground under it" : $"one's foot {-deepest:0.##} m under the ground"));
+		}
+
+		if (draped > 0)
+		{
+			bool good = above <= DrapedAbove && below >= -DrapedBelow;
+			ok &= good;
+			said.Add($"{draped} draped vertices, " + (good ? $"on the ground ({below:0.##} to {above:0.##} m off it)" : $"from {-below:0.##} m under the ground to {above:0.##} m over it"));
+		}
+
+		return $"Ground parts ({(state.fit && state.terrain ? "fitted" : "not fitted")}): {(ok ? "ok" : "FAILS")}, {string.Join("; ", said)}";
+	}
+
 	private static string Along(ModelReviewState state, float sit, List<(Vector3[] Points, int[] Triangles)> models, Func<Vector3, float> groundAt, out bool ok)
 	{
 		// The lowest the model comes to the ground in each metre square, read along every edge of it a step at a time:
@@ -242,17 +308,26 @@ public static class ModelReviewChecks
 
 			// Its ground parts fitted to the terrain, as the window shows them
 			float stands = ModelReviewTerrain.SitHeight(state, bounds, result.FollowsCurve) - state.lift;
+			List<(Vector3[] Points, Vector4[] Marks)> marked = new List<(Vector3[], Vector4[])>();
 			for (int i = 0; i < points.Count; i++)
 			{
 				Ada3DBake.Baked baked = result.Built[i].Baked;
 				if (baked.GroundVertices > 0)
 				{
 					points[i] = (ModelReviewTerrain.Fit(state, stands, points[i].Points, baked.Ground.ToArray()), points[i].Triangles);
+					marked.Add((points[i].Points, baked.Ground.ToArray()));
 				}
 			}
 
+			string parts = Parts(state, stands + state.lift, marked, out _);
+
 			report.Append('\n').Append(Manifold(meshes, out _));
 			report.Append('\n').Append(Ground(state, bounds, points, result.FollowsCurve, out _));
+			if (parts.Length > 0)
+			{
+				report.Append('\n').Append(parts);
+			}
+
 			return report.ToString();
 		}
 		catch (Exception e)

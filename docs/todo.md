@@ -2172,6 +2172,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     by default. Click a row: its model loads with the terrain, properties and view the comment was made on, and its
     pin shows large and yellow. Tick the box to close it; 'Not fixed' opens it again for Claude; 'As it was' shows the
     old model to compare. Compiled, not seen; awaiting Majeric's look
+  - **test-ground-parts. Model Review: Civic Hall's ground parts fitted to a slope** [look] (Majeric, 2026-11-19):
+    Tools > Ada3D > Model Review, pick Buildings/Civic/Civic Hall. In Properties tick 'Stands on a plot' (44 x 26).
+    Turn on the terrain, Slope, about 8 degrees, Raised by 0. In Checks, untick and tick 'Fit its ground parts to the
+    terrain': the paved forecourt and the two bushes in front of the steps should drop onto the slope when ticked and
+    hang level when not, and the 'Ground parts' line turn from red to green. Then tick 'Levelled pad under it' to see
+    it as the world stands a hero. Checked from outside; not seen in the window; awaiting Majeric's look
 
 - *Performance:* **Three TextMesh Pro shaders report compile errors on URP** (2026-11-01): After the URP merge,
   ShaderUtil.ShaderHasError is true for TextMeshPro/Distance Field SSD, TextMeshPro/Mobile/Distance Field SSD and
@@ -2547,7 +2553,14 @@ The node graph system, the landscape test scene and the decoration it will drive
   Ada3DBake.Run); the Model Review fits them to its sample terrain, gives a plot-taking model its plot (a Region) and
   can level a pad under it as the world does for heroes. Found on the way: buildings are drawn as GPU instances, one
   mesh a kind, so the world's fitting is to be a few numbers per building read in the vertex shader, not a mesh per
-  building. No model carries a mark yet; the world's placing untouched
+  building. No model carries a mark yet; the world's placing untouched 2026-11-19, proved on Civic Hall in the Model
+  Review: its forecourt (two bushes labelled Rooted:, a paved slab labelled Draped:, added by the model-fixes session,
+  080bea58) bakes with 2136 vertices marked, after Ada3D's bridge was changed to keep a face's maker through
+  Heliopause's nodes (Majeric's choice over a mark in colour; committed in Ada3D). On an 8 degree slope on a 44 x 26 m
+  plot: fitted, the paving lies 0 to 0.06 m off the ground and the bushes' feet are 0.12 m in it; unfitted, the paving
+  runs from 1.73 m under the ground to 0.74 m over it. A third check, Ground parts, says so in the window and in
+  tools/model-review.py check. Not built: the world's fitting on placing (per-building numbers read in the vertex
+  shader), marks on any other model. Awaiting Majeric's look in the window
 
 ### Ship, crew and flight
 

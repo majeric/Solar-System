@@ -47,7 +47,7 @@ public class ModelReview : EditorWindow
 	private Bounds _bounds;
 	private string _report = "", _problem;
 	/// The two checks' lines and whether each passed (ModelReviewChecks)
-	private string _manifold = "", _grounded = "";
+	private string _manifold = "", _grounded = "", _partsLine = "";
 	/// The shown model's properties, and the geometry the game hands it that can't be given here (ModelReviewBuild)
 	private List<ModelReviewBuild.Input> _inputs = new List<ModelReviewBuild.Input>();
 	private List<string> _geometry = new List<string>();
@@ -60,7 +60,7 @@ public class ModelReview : EditorWindow
 	private DateTime _libraryStamp;
 	private bool _showParts;
 	private int _hidden;
-	private bool _manifoldOk, _groundedOk;
+	private bool _manifoldOk, _groundedOk, _partsOk;
 
 	private string[] _models = new string[0];
 	private string _filter = "";
@@ -405,7 +405,7 @@ public class ModelReview : EditorWindow
 		_modelHit.Clear();
 		_modelBase.Clear();
 		_groundVertices = 0;
-		_manifold = _grounded = "";
+		_manifold = _grounded = _partsLine = "";
 	}
 
 	/// The bench's own flat ground, hidden while the sample terrain stands in its place
@@ -537,6 +537,13 @@ public class ModelReview : EditorWindow
 		if (_modelHit.Count > 0)
 		{
 			_grounded = ModelReviewChecks.Ground(_state, _bounds, _modelHit, _followsCurve, out _groundedOk);
+			List<(Vector3[] Points, Vector4[] Marks)> marked = new List<(Vector3[], Vector4[])>();
+			for (int i = 0; i < _modelBase.Count && i < _modelHit.Count; i++)
+			{
+				marked.Add((_modelHit[i].Points, _modelBase[i].Ground));
+			}
+
+			_partsLine = ModelReviewChecks.Parts(_state, height, marked, out _partsOk);
 		}
 
 		SceneView.RepaintAll();
@@ -888,6 +895,11 @@ public class ModelReview : EditorWindow
 		if (!string.IsNullOrEmpty(_grounded))
 		{
 			EditorGUILayout.HelpBox(_grounded, _groundedOk ? MessageType.Info : MessageType.Error);
+		}
+
+		if (!string.IsNullOrEmpty(_partsLine))
+		{
+			EditorGUILayout.HelpBox(_partsLine, _partsOk ? MessageType.Info : MessageType.Error);
 		}
 	}
 
