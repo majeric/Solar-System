@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-19T05:49:26.7775825Z",
-    "modifiedUtc": "2026-11-19T05:49:26.7775825Z"
+    "createdUtc": "2026-11-20T02:36:34.4259646Z",
+    "modifiedUtc": "2026-11-20T02:36:34.4259646Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "f94f4750f664403287d291b3c6fdd973",
+        "id": "ca841415d95540a1889956c1583dcb19",
         "name": "Pavilion",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "ea255d5cfbde4c03b139d23049cb51a4",
+        "meshId": "a5df2d94cdbb479190d8b80d5a63d49a",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "c0a36f56af124263aaa78f49f4d822ee",
+            "id": "7f9728ebee014441ad33a744f918033b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -513,7 +513,7 @@
                     "values": {
                       "Size": {
                         "X": 2.4,
-                        "Y": 0.2,
+                        "Y": 0.8,
                         "Z": 0.7
                       }
                     }
@@ -526,7 +526,7 @@
                     "values": {
                       "Translation": {
                         "X": 0,
-                        "Y": 0.1,
+                        "Y": -0.2,
                         "Z": 5.3
                       }
                     }
@@ -2602,7 +2602,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "f94f4750f664403287d291b3c6fdd973",
+    "activeNodeId": "ca841415d95540a1889956c1583dcb19",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2620,8 +2620,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "ea255d5cfbde4c03b139d23049cb51a4": {
-      "id": "ea255d5cfbde4c03b139d23049cb51a4",
+    "a5df2d94cdbb479190d8b80d5a63d49a": {
+      "id": "a5df2d94cdbb479190d8b80d5a63d49a",
       "name": "Pavilion Input",
       "topology": {
         "vertexIds": [],

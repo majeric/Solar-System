@@ -275,7 +275,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef tint = Tint(b, 2);
 			GraphBuilder.NodeRef pavilion = Join(b,
 				Frustum(b, r, r, 0, 0.4f, 16, Stone).Label("Stone base"),
-				Box(b, new Vector3(2.4f, 0.2f, 0.7f), new Vector3(0, 0.1f, r + 0.3f), Stone).Label("Step"),
+				// (the step stands past the base and its foundation: it runs on below the floor line, so on falling ground it still meets it)
+				Box(b, new Vector3(2.4f, 0.8f, 0.7f), new Vector3(0, -0.2f, r + 0.3f), Stone).Label("Step"),
 				Join(b, columns.ToArray()).Label("Eight columns"),
 				Frustum(b, r, r, 3.6f, 4.1f, 16, White).Label("Ring"),
 				Dome(b, r * 0.95f, r * 0.55f, 4.1f, 16, tint).Label("Faceted dome"));
