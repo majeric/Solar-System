@@ -10121,7 +10121,12 @@ The development journal.
   left: the far world's builders keep what they had built round the place left (96 fine cells and 96 cells' edges on
   Humble Abode while on the ring, 40 on the ring while on the planet) though the loader asks for none; before this fix
   the planet's fell to about 12 round the parked ship. They are not drawn or colliding from there, but they are held
-  in memory: Majeric's call whether to take them down. Awaiting Majeric's look
+  in memory: Majeric's call whether to take them down. Awaiting Majeric's look Majeric, 2026-11-20, on the land left
+  behind: "Take it down". Built: a world the camera has left swaps its fine ground to nothing, and the edges and woods
+  follow. Seen in play (planet, ring, planet): 132 fine and 42 border cells down on leaving Humble Abode, 43 and 14 on
+  leaving Fair Weather, the pad's cell built again on return, woods 0 on the world left, no errors. Still held hidden
+  on the world left: the usual 48 cells of ground and of edges kept for turning round, and the rivers' holders for 104
+  cells, which were not looked into. Awaiting Majeric's look
 - 2026-11-04: [checked] **Try dropping the built-in pipeline's second depth pass** (2026-10-30): Idea from the URP
   spike, 2026-10-30 (docs/urp-spike.md on branch urp-spike): URP's draw calls fell about 3.5x, likely because it
   copies depth instead of redrawing the scene (unmeasured). Cheap to try on the built-in pipeline, and it may hold
