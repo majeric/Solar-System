@@ -3074,7 +3074,16 @@ The editor tools, the test suites, the to-do window, tidying.
   rivers show. Not checked: riding the train, F7 jumps, walking into colliders, Fair Weather, a flight that ends over
   land (the test camera's flights from the pad ran out to sea, where it follows the sea bed), the frame rate against
   the old loader (30 to 38 fps at the pad while building, 88 settled over the sea; no baseline). Seen and not
-  explained: one ground step of about 120 ms on the first fine cell, each run.
+  explained: one ground step of about 120 ms on the first fine cell, each run. Second round in the editor, 2026-11-20
+  (Majeric: "Carry on"), five more sessions. F7 jumps to a city cell (6920) and a farm cell (8672): arrive, stand,
+  build, no errors (the city at night with lit windows and towers; the farm with crops, greenhouse, lanes and a
+  viaduct). A train sent from Central Station leaves and the loader counts the cells ahead of it; not ridden. Fair
+  Weather: found 11 to 13 fps, the planet's ground colliders switching on and off under the parked ship; fixed (89 to
+  96 fps after). Open: bug-loader-jumps-on-ring; one ground step of about 120 ms on the first fine cell each run;
+  where a viaduct's stand-in hands over to the real arches the far part shows plain piers (for Majeric's eye);
+  TestSites' layout-cell sites say 'no flat, clear ground' at 6920 (F7 itself works); the test camera's flights follow
+  the sea bed off the coast. Still Majeric's: riding the train, walking into walls and buildings, the frame rate
+  against the old loader.
 
 ## Open bugs
 
@@ -4086,6 +4095,15 @@ The editor tools, the test suites, the to-do window, tidying.
   dates from phase 1 and acb770e; fa6e9261 didn't move it. Options: switch a whole building's parts by the building's
   distance rather than each part's; make the far level keep the near silhouette and normals (a coarser grid bulges and
   darkens); or draw tall towers' near level further. Rendering's.
+- **Cell loader counts jumps all the time on Fair Weather, so its speed never builds** [bug] (Claude's suggestion,
+  2026-11-20): Seen in play 2026-11-20 while debugging the cell loader (perf-tallest-first). Standing on Fair
+  Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and 781 in a later session, and Humble
+  Abode's loader, 1,500 km away, 3,710: CellLoader.LateUpdate reads a step of more than JumpStep (20 m) with a change
+  of speed over JumpSpeed (1500 m/s) between frames, though nothing jumped. Likely the body's transform (the spinning
+  ring, the far planet) and the camera's being read a physics step apart. Each jump sets the camera's speed to
+  nothing, so on the ring the window of view may always judge the player as standing (everything loads; safe, but the
+  speed rule does nothing there). Not established: whether walking or riding the tram on the ring shows a speed at
+  all. Not fixed.
 
 ## Backlog: retired, won't do
 

@@ -4504,6 +4504,10 @@
             {
               "date": "2026-11-20",
               "text": "First play in the editor, 2026-11-20 (Majeric: \"Now use the editor to debug it\"), five sessions under 5 minutes each in the solar system's scene. Found and fixed (commit after bcf59107): the edges never started (an empty kit name threw in LayoutEdges.Start); every river's water failed on a threading fault in WorldLakes' wet points; tiles drew destroyed meshes after play ended. After the fixes, no errors: at the elevator's pad the ground, town, woods and rivers build (136 fine cells, 134 cells' edges, settled); with the test camera at 200 m/s the loader reads 213 m/s, cells ahead build, a viaduct and rivers show. Not checked: riding the train, F7 jumps, walking into colliders, Fair Weather, a flight that ends over land (the test camera's flights from the pad ran out to sea, where it follows the sea bed), the frame rate against the old loader (30 to 38 fps at the pad while building, 88 settled over the sea; no baseline). Seen and not explained: one ground step of about 120 ms on the first fine cell, each run."
+            },
+            {
+              "date": "2026-11-20",
+              "text": "Second round in the editor, 2026-11-20 (Majeric: \"Carry on\"), five more sessions. F7 jumps to a city cell (6920) and a farm cell (8672): arrive, stand, build, no errors (the city at night with lit windows and towers; the farm with crops, greenhouse, lanes and a viaduct). A train sent from Central Station leaves and the loader counts the cells ahead of it; not ridden. Fair Weather: found 11 to 13 fps, the planet's ground colliders switching on and off under the parked ship; fixed (89 to 96 fps after). Open: bug-loader-jumps-on-ring; one ground step of about 120 ms on the first fine cell each run; where a viaduct's stand-in hands over to the real arches the far part shows plain piers (for Majeric's eye); TestSites' layout-cell sites say 'no flat, clear ground' at 6920 (F7 itself works); the test camera's flights follow the sea bed off the coast. Still Majeric's: riding the train, walking into walls and buildings, the frame rate against the old loader."
             }
           ]
         }
@@ -6111,6 +6115,15 @@
           "requestedBy": "Claude",
           "date": "2026-11-20",
           "body": "Reviewer's finding on the cell loading build (2026-11-20): TestCamera.WorldSettled does not include the loader's CellLoader.Current, so straight after a jump it can say settled for the place left. F7 on a planet is protected by LayoutCellGround.CollisionReady; a path with no collision hold has only the calm wait."
+        },
+        {
+          "id": "bug-loader-jumps-on-ring",
+          "title": "Cell loader counts jumps all the time on Fair Weather, so its speed never builds",
+          "status": "bug",
+          "project": "performance",
+          "requestedBy": "Claude",
+          "date": "2026-11-20",
+          "body": "Seen in play 2026-11-20 while debugging the cell loader (perf-tallest-first). Standing on Fair Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and 781 in a later session, and Humble Abode's loader, 1,500 km away, 3,710: CellLoader.LateUpdate reads a step of more than JumpStep (20 m) with a change of speed over JumpSpeed (1500 m/s) between frames, though nothing jumped. Likely the body's transform (the spinning ring, the far planet) and the camera's being read a physics step apart. Each jump sets the camera's speed to nothing, so on the ring the window of view may always judge the player as standing (everything loads; safe, but the speed rule does nothing there). Not established: whether walking or riding the tram on the ring shows a speed at all. Not fixed."
         }
       ]
     },
