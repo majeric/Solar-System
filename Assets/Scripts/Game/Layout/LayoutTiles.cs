@@ -565,6 +565,17 @@ namespace Layout
 			{
 				return;
 			}
+			if (!Application.isPlaying)
+			{
+				// (play has ended and the frame count stands still: the tiles' meshes are gone, and the scene view would draw them for ever)
+				foreach (LayoutTiles left in Live)
+				{
+					left.listed = false;
+				}
+				Live.Clear();
+				CameraEvents.PreCull -= DrawAll;
+				return;
+			}
 			for (int i = Live.Count - 1; i >= 0; i--)
 			{
 				LayoutTiles tiles = Live[i];

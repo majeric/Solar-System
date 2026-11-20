@@ -334,7 +334,7 @@ namespace Layout
 			// the composers' own part numbers)
 			_ = Heliopause.GeometryNodes.VillageKit.Names.Count;
 			Heliopause.GeometryNodes.VillageKit.StandsOnGround(default);
-			Heliopause.GeometryNodes.TownKit.Of("");
+			Heliopause.GeometryNodes.TownKit.Of(Heliopause.GeometryNodes.TownKit.Parts[0].Name);
 			foreach (System.Type composer in new[] { typeof(Heliopause.GeometryNodes.VillageKit), typeof(Heliopause.GeometryNodes.TownKit), typeof(Heliopause.GeometryNodes.VillageComposer),
 				         typeof(Heliopause.GeometryNodes.CityComposer), typeof(Heliopause.GeometryNodes.TownComposer), typeof(Heliopause.GeometryNodes.TownForms), typeof(Heliopause.GeometryNodes.Provinces) })
 			{

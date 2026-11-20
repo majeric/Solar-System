@@ -115,9 +115,11 @@ namespace Layout
 		/// The lake whose water lies nearest a point on the base surface, within reach (at most WetCell), or -1
 		private int LakeNear(Vector3 point, float reach)
 		{
-			if (wetPoints == null)
+			// (made whole before it is kept: several workers ask at once, and one must never read what another is still filling)
+			Dictionary<Vector3Int, List<(Vector3, int)>> wet = wetPoints;
+			if (wet == null)
 			{
-				wetPoints = new Dictionary<Vector3Int, List<(Vector3, int)>>();
+				wet = new Dictionary<Vector3Int, List<(Vector3, int)>>();
 				for (int l = 0; l < Lakes.Length; l++)
 				{
 					Lake lake = Lakes[l];
@@ -126,14 +128,15 @@ namespace Layout
 						if (lake.ground[i] < lake.surface)
 						{
 							Vector3Int key = Vector3Int.FloorToInt(lake.points[i] / WetCell);
-							if (!wetPoints.TryGetValue(key, out List<(Vector3, int)> list))
+							if (!wet.TryGetValue(key, out List<(Vector3, int)> list))
 							{
-								wetPoints[key] = list = new List<(Vector3, int)>();
+								wet[key] = list = new List<(Vector3, int)>();
 							}
 							list.Add((lake.points[i], l));
 						}
 					}
 				}
+				wetPoints = wet;
 			}
 			Vector3Int at = Vector3Int.FloorToInt(point / WetCell);
 			float nearest = reach;
@@ -144,7 +147,7 @@ namespace Layout
 				{
 					for (int z = -1; z <= 1; z++)
 					{
-						if (wetPoints.TryGetValue(at + new Vector3Int(x, y, z), out List<(Vector3, int)> list))
+						if (wet.TryGetValue(at + new Vector3Int(x, y, z), out List<(Vector3, int)> list))
 						{
 							foreach ((Vector3 p, int lake) in list)
 							{
