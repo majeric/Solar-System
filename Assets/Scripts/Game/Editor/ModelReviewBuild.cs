@@ -174,7 +174,11 @@ public static class ModelReviewBuild
 	}
 
 	/// The geometry inputs a curve and a plot can be given to
-	private const string CurveInput = "Curve", RegionInput = "Region";
+	private const string CurveInput = "Curve", RegionInput = "Region", FootprintInput = "Footprint";
+
+	/// The outline a part that takes a Footprint is given (a shell, a planted roof): 8 by 6 m round the origin, as
+	/// tools/manifold-report.py gives one
+	private static readonly List<Vector3> Footprint = new List<Vector3> { new Vector3(-4, 0, -3), new Vector3(4, 0, -3), new Vector3(4, 0, 3), new Vector3(-4, 0, 3) };
 
 	/// Every object of the document that carries a graph, built with the state's values where it has a property of that
 	/// name, and following the state's curve where it takes one
@@ -224,6 +228,10 @@ public static class ModelReviewBuild
 				{
 					asset = GiveCurve(asset, RegionInput, ModelReviewTerrain.Plot(state), true);
 					result.OnPlot = true;
+				}
+				else if (geometry == FootprintInput)
+				{
+					asset = GiveCurve(asset, FootprintInput, Footprint, true);
 				}
 				else if (!result.Geometry.Contains(geometry))
 				{

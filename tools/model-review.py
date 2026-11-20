@@ -29,6 +29,10 @@ say how many vertices a model marks.
                                                          # "Colliders=true" "Colour=#aabbccff" "Offset=0,1,0");
                                                          # Name= alone gives one back its own, --reset all of them.
                                                          # check lists a model's properties, kinds and ranges
+    python tools/model-review.py audit                   # every model's manifold check (a few minutes, a model a
+                                                         # frame in the editor): the counts, and each model that is
+                                                         # not closed and manifold with what is wrong. The rows are
+                                                         # in Temp/model-review-audit/report.tsv
     python tools/model-review.py state                   # what the window shows now
     python tools/model-review.py check ["<model>"] [on|off] [key=value ...] [Name=value ...]
                                                          # build a model in the editor and check it: is it manifold,
@@ -54,9 +58,11 @@ made on and a copy of the model's document as it then was (ModelReview/snapshots
 the document to see what has changed since.
 """
 import json
+import csv
 import os
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = os.path.join(ROOT, "ModelReview")
@@ -201,6 +207,39 @@ def set_inputs(args):
     print(", ".join(f"{g['name']}={g['value']}" for g in given) or "every property has its own value")
 
 
+PLANTS = ("Trees/", "Bushes/", "Wild Plants and Crops/")
+
+
+def audit():
+    """Starts the audit in the editor, waits for it and sums up its rows."""
+    folder = os.path.join(ROOT, "Temp", "model-review-audit")
+    if subprocess.run([sys.executable, "tools/unity.py", "eval", "return ModelReviewChecks.StartAudit();"], cwd=ROOT, capture_output=True).returncode != 0:
+        sys.exit("the editor did not start the audit")
+    progress = ""
+    for _ in range(280):
+        time.sleep(2)
+        try:
+            with open(os.path.join(folder, "progress.txt"), encoding="utf-8") as f:
+                progress = f.read().strip()
+        except OSError:
+            continue
+        if progress.startswith(("done", "stopped")):
+            break
+    print(progress)
+    with open(os.path.join(folder, "report.tsv"), encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    good = [r for r in rows if r["manifold"] == "yes"]
+    bad = [r for r in rows if r["manifold"] != "yes"]
+    plants = [r for r in bad if r["model"].startswith(PLANTS)]
+    print(f"{len(rows)} objects in {len({r['model'] for r in rows})} models: {len(good)} closed and manifold, {len(bad)} not ({len(plants)} of those are plants)")
+    for r in sorted(bad, key=lambda r: (r["model"].startswith(PLANTS), r["model"])):
+        if r["manifold"] in ("empty", "failed"):
+            print(f"  {r['model']}: {r['manifold'].upper()}, {r['problem']}")
+            continue
+        faults = [f"{r[k]} {k}" for k in ("open", "non-manifold", "flipped", "zero-area", "stray", "inside-out") if r[k] != "0"]
+        print(f"  {r['model']}: {', '.join(faults)} ({r['triangles']} triangles, {r['shells']} shells)")
+
+
 def main():
     args = sys.argv[1:]
     command = args[0] if args else ""
@@ -216,6 +255,8 @@ def main():
         set_inputs(args[1:])
     elif command == "check":
         check(args[1:])
+    elif command == "audit":
+        audit()
     elif command == "state":
         print(json.dumps(state(), indent=4))
     else:

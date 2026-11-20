@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using GeometryNodes.Editor;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -18,6 +19,71 @@ public static class ModelReviewChecks
 	private const float BaseBand = 0.05f, GapAllowed = 0.01f;
 	/// Ground this far above the model's floor line (its y = 0, where its doors stand) is worth a word (m)
 	private const float RiseNoted = 0.3f;
+
+	/// Where the audit of every model writes: progress.txt ("12/265", then "done 265") and report.tsv
+	public const string AuditFolder = "Temp/model-review-audit";
+
+	private static Queue<string> auditWaiting;
+	private static StringBuilder auditRows;
+	private static int auditTotal;
+
+	/// Every model's manifold check (Majeric, 2026-11-20: "None of them should have open models. They should all be
+	/// composed of manifold models and not have any planes or open model"): each document built as the bench builds it
+	/// (a curve-follower along a 20 m curve) and each object's mesh put to the house check, a document a frame so the
+	/// editor stays answering. A row an object in report.tsv. tools/model-review.py audit starts it, waits and sums up
+	public static string StartAudit()
+	{
+		Directory.CreateDirectory(AuditFolder);
+		List<string> documents = new List<string>(Directory.GetFiles(Ada3DBake.ModelsFolder, "*.ada3d", SearchOption.AllDirectories));
+		documents.Sort(StringComparer.OrdinalIgnoreCase);
+		auditWaiting = new Queue<string>(documents);
+		auditTotal = documents.Count;
+		auditRows = new StringBuilder("model\tobject\ttriangles\tshells\topen\tnon-manifold\tflipped\tzero-area\tstray\tinside-out\tmanifold\tproblem\n");
+		File.WriteAllText($"{AuditFolder}/progress.txt", $"0/{auditTotal}");
+		EditorApplication.update -= AuditStep;
+		EditorApplication.update += AuditStep;
+		return $"queued {auditTotal}";
+	}
+
+	private static void AuditStep()
+	{
+		if (EditorApplication.isPlayingOrWillChangePlaymode || auditWaiting == null || auditWaiting.Count == 0)
+		{
+			EditorApplication.update -= AuditStep;
+			bool finished = auditWaiting != null && auditWaiting.Count == 0;
+			File.WriteAllText($"{AuditFolder}/report.tsv", auditRows?.ToString() ?? "");
+			File.WriteAllText($"{AuditFolder}/progress.txt", finished ? $"done {auditTotal}" : $"stopped for play at {auditTotal - (auditWaiting?.Count ?? 0)}/{auditTotal}");
+			return;
+		}
+
+		string document = auditWaiting.Dequeue().Replace('\\', '/');
+		string model = document.Substring(Ada3DBake.ModelsFolder.Length + 1, document.Length - Ada3DBake.ModelsFolder.Length - 1 - ".ada3d".Length);
+		try
+		{
+			// (a plot-taker on a plot 14 by 11 m, as tools/manifold-report.py gives one, so it is built at all)
+			ModelReviewBuild.Result result = ModelReviewBuild.Build(document, new ModelReviewState { plot = true, plotWidth = 14, plotDepth = 11 });
+			foreach ((string name, Ada3DBake.Baked baked) in result.Built)
+			{
+				Mesh mesh = baked.ToMesh(name);
+				ManifoldCheck.Result check = ManifoldCheck.Check(new[] { mesh });
+				Object.DestroyImmediate(mesh);
+				auditRows.Append($"{model}\t{name}\t{check.Triangles}\t{check.Shells}\t{check.OpenEdges}\t{check.NonManifoldEdges}\t{check.FlippedEdges}\t{check.ZeroArea}\t{check.Stray}\t{check.InsideOut}\t{(check.Manifold ? "yes" : "no")}\t\n");
+			}
+
+			if (result.Built.Count == 0)
+			{
+				auditRows.Append($"{model}\t\t0\t0\t0\t0\t0\t0\t0\t0\tempty\t{Flat(result.Problems)}\n");
+			}
+		}
+		catch (Exception e)
+		{
+			auditRows.Append($"{model}\t\t0\t0\t0\t0\t0\t0\t0\t0\tfailed\t{e.GetType().Name}: {Flat(e.Message)}\n");
+		}
+
+		File.WriteAllText($"{AuditFolder}/progress.txt", $"{auditTotal - auditWaiting.Count}/{auditTotal}");
+	}
+
+	private static string Flat(string text) => (text ?? "").Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
 
 	public static string Manifold(IEnumerable<Mesh> meshes, out bool ok)
 	{

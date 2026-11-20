@@ -2541,6 +2541,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   past 2^24): the eight crossroads looks match. 265 graphs, 255 baked and the same, 514 variants: 493 the same, 18
   heroes not compared, 3 Gassho. Awaiting Majeric's look
 
+- *Geometry Nodes:* **Every model closed and manifold: no open meshes, no planes** [now] [high priority] (Majeric,
+  2026-11-19): Majeric, 2026-11-20: "review all the modles. None of t hem should have open models. They should all be
+  composed of manifold models and not have any planes or open model." His decision the same day (question tool):
+  buildings and props only; trees, bushes and plants keep their exemption. Audit (python tools/model-review.py audit,
+  about 3 minutes, every .ada3d built as the bench builds it and put to ManifoldCheck): 265 models, 177 closed and
+  manifold, 88 not, of which 35 are plants. The 53 others: the Bridge, Civic Hall's plain bake (1 edge), the farm
+  Greenhouse, 25 path tiles, 14 village kit parts (awning, balcony, roofs, dome, column, fronts, fountain), Lamp Post,
+  three rail pieces, seven ruins, one empty part. The list as run: ModelReview/audit-2026-11-20.txt. Fixing is with
+  the model-fixes session
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
