@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-02T15:32:40.4566368Z",
-    "modifiedUtc": "2026-10-02T15:32:40.4566368Z"
+    "createdUtc": "2026-11-20T02:50:20.5404494Z",
+    "modifiedUtc": "2026-11-20T02:50:20.5404494Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "061c2c586e824a98a8a8e92792257deb",
+        "id": "43d351ca182f42bfb0af7cd6a12c0218",
         "name": "Colonnade",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "526ac61e528e46688bfba9279e677b65",
+        "meshId": "4c46c4e20ebd4806ac0788f49bd1e7d3",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "8f9f7141f3ae427fbe6710509e649274",
+            "id": "098d5763e1e34ad0853e3d5bb8f5b767",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -50,9 +50,9 @@
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 4560,
+                    "y": 4450,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Colonnade\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Position\n    kind: 3\n    defaultValue:\n      port: Position\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Yaw\n    kind: 0\n    defaultValue:\n      port: Yaw\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  - name: Count\n    kind: 1\n    defaultValue:\n      port: Count\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 10\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 128\n  notes: \n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Colonnade\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Position\n    kind: 3\n    defaultValue:\n      port: Position\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Yaw\n    kind: 0\n    defaultValue:\n      port: Yaw\n      kind: 0\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  - name: Count\n    kind: 1\n    defaultValue:\n      port: Count\n      kind: 1\n      x: 5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 10\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 128\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -131,7 +131,7 @@
                     "id": "n3",
                     "kind": "Utility/Math",
                     "x": 670,
-                    "y": 4839,
+                    "y": 4729,
                     "values": {
                       "B": 1,
                       "Operation": "Subtract"
@@ -141,7 +141,7 @@
                     "id": "n4",
                     "kind": "Utility/Math",
                     "x": 1050,
-                    "y": 4839,
+                    "y": 4729,
                     "values": {
                       "B": 1.6,
                       "Operation": "Multiply"
@@ -151,13 +151,13 @@
                     "id": "n5",
                     "kind": "Curve/Curve Line",
                     "x": 2190,
-                    "y": 3975
+                    "y": 3865
                   },
                   {
                     "id": "n6",
                     "kind": "Utility/Math",
                     "x": 1430,
-                    "y": 4796,
+                    "y": 4686,
                     "values": {
                       "B": -1,
                       "Operation": "Multiply"
@@ -167,7 +167,7 @@
                     "id": "n7",
                     "kind": "Utility/Combine XYZ",
                     "x": 1810,
-                    "y": 4773,
+                    "y": 4663,
                     "values": {
                       "Y": 0,
                       "Z": 0
@@ -177,7 +177,7 @@
                     "id": "n8",
                     "kind": "Utility/Combine XYZ",
                     "x": 1810,
-                    "y": 4905,
+                    "y": 4795,
                     "values": {
                       "Y": 0,
                       "Z": 0
@@ -187,7 +187,7 @@
                     "id": "n9",
                     "kind": "Geometry/Delete Geometry",
                     "x": 2950,
-                    "y": 2697,
+                    "y": 2587,
                     "values": {
                       "Domain": "Point"
                     }
@@ -196,13 +196,13 @@
                     "id": "n10",
                     "kind": "Curve/Curve to Points",
                     "x": 2570,
-                    "y": 3952
+                    "y": 3842
                   },
                   {
                     "id": "n11",
                     "kind": "Input/Random Value",
                     "x": 2570,
-                    "y": 2642,
+                    "y": 2532,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -220,7 +220,7 @@
                     "id": "n12",
                     "kind": "Utility/Math",
                     "x": 2190,
-                    "y": 2675,
+                    "y": 2565,
                     "values": {
                       "B": 1000,
                       "Operation": "Add"
@@ -230,13 +230,13 @@
                     "id": "n13",
                     "kind": "Geometry/Transform",
                     "x": 3330,
-                    "y": 1824
+                    "y": 1714
                   },
                   {
                     "id": "n14",
                     "kind": "Utility/Combine XYZ",
                     "x": 2950,
-                    "y": 1835,
+                    "y": 1725,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -246,13 +246,13 @@
                     "id": "n15",
                     "kind": "Input/Position",
                     "x": 2190,
-                    "y": 4107
+                    "y": 3997
                   },
                   {
                     "id": "n16",
                     "kind": "Utility/Vector Math",
                     "x": 2570,
-                    "y": 4130,
+                    "y": 4020,
                     "values": {
                       "B": {
                         "X": 0,
@@ -266,7 +266,7 @@
                     "id": "n17",
                     "kind": "Sample/Physics Raycast",
                     "x": 2950,
-                    "y": 3231,
+                    "y": 3121,
                     "values": {
                       "Ray Length": 120
                     }
@@ -275,7 +275,7 @@
                     "id": "n18",
                     "kind": "Utility/Switch",
                     "x": 3330,
-                    "y": 2864,
+                    "y": 2754,
                     "values": {
                       "Type": "Vector"
                     }
@@ -284,7 +284,7 @@
                     "id": "n19",
                     "kind": "Geometry/Set Position",
                     "x": 3710,
-                    "y": 1824,
+                    "y": 1714,
                     "label": "On the ground",
                     "values": {
                       "Offset": {
@@ -298,7 +298,7 @@
                     "id": "n20",
                     "kind": "Utility/Mix",
                     "x": 3330,
-                    "y": 3972,
+                    "y": 3862,
                     "label": "Pale stone",
                     "values": {
                       "A": {
@@ -320,7 +320,7 @@
                     "id": "n21",
                     "kind": "Input/Random Value",
                     "x": 2950,
-                    "y": 4073,
+                    "y": 3985,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -339,7 +339,7 @@
                     "id": "n22",
                     "kind": "Input/Integer",
                     "x": 2570,
-                    "y": 4796,
+                    "y": 4686,
                     "values": {
                       "Value": 2
                     }
@@ -348,7 +348,7 @@
                     "id": "n23",
                     "kind": "Utility/Combine XYZ",
                     "x": 4090,
-                    "y": 540,
+                    "y": 430,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -358,7 +358,7 @@
                     "id": "n24",
                     "kind": "Utility/Vector Math",
                     "x": 4470,
-                    "y": 517,
+                    "y": 407,
                     "values": {
                       "Operation": "Add"
                     }
@@ -367,7 +367,7 @@
                     "id": "n25",
                     "kind": "Input/Random Value",
                     "x": 4090,
-                    "y": 1050,
+                    "y": 940,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -394,7 +394,7 @@
                     "id": "n26",
                     "kind": "Utility/Math",
                     "x": 3710,
-                    "y": 1461,
+                    "y": 1351,
                     "values": {
                       "B": 3000,
                       "Operation": "Add"
@@ -404,14 +404,14 @@
                     "id": "n27",
                     "kind": "Point/Instance on Points",
                     "x": 4850,
-                    "y": 485,
+                    "y": 375,
                     "label": "Plinths"
                   },
                   {
                     "id": "n28",
                     "kind": "Mesh/Cylinder",
                     "x": 2950,
-                    "y": 4935,
+                    "y": 4847,
                     "values": {
                       "Depth": 1,
                       "Radius": 0.70710677,
@@ -422,7 +422,7 @@
                     "id": "n29",
                     "kind": "Geometry/Transform",
                     "x": 3330,
-                    "y": 4284,
+                    "y": 4174,
                     "values": {
                       "Rotation": {
                         "X": 0,
@@ -435,16 +435,16 @@
                     "id": "n30",
                     "kind": "Geometry/Transform",
                     "x": 3710,
-                    "y": 2996,
+                    "y": 2886,
                     "values": {
                       "Scale": {
                         "X": 1.7,
-                        "Y": 1.5,
+                        "Y": 1.25,
                         "Z": 1.7
                       },
                       "Translation": {
                         "X": 0,
-                        "Y": 0.15,
+                        "Y": 0.275,
                         "Z": 0
                       }
                     }
@@ -453,7 +453,7 @@
                     "id": "n31",
                     "kind": "Mesh/Set Color",
                     "x": 4470,
-                    "y": 1403,
+                    "y": 1293,
                     "values": {
                       "Color": {
                         "X": 0.36,
@@ -467,13 +467,13 @@
                     "id": "n32",
                     "kind": "Mesh/Set Color",
                     "x": 4090,
-                    "y": 2222
+                    "y": 2112
                   },
                   {
                     "id": "n33",
                     "kind": "Mesh/Cylinder",
                     "x": 2950,
-                    "y": 3919,
+                    "y": 3809,
                     "values": {
                       "Depth": 1,
                       "Radius": 0.42,
@@ -484,7 +484,7 @@
                     "id": "n34",
                     "kind": "Geometry/Transform",
                     "x": 3330,
-                    "y": 3662,
+                    "y": 3552,
                     "values": {
                       "Translation": {
                         "X": 0,
@@ -497,19 +497,19 @@
                     "id": "n35",
                     "kind": "Utility/Separate XYZ",
                     "x": 2190,
-                    "y": 4195
+                    "y": 4085
                   },
                   {
                     "id": "n36",
                     "kind": "Input/Position",
                     "x": 1810,
-                    "y": 5037
+                    "y": 4927
                   },
                   {
                     "id": "n37",
                     "kind": "Utility/Compare",
                     "x": 3330,
-                    "y": 2530,
+                    "y": 2420,
                     "values": {
                       "B": 0.9,
                       "Operation": "GreaterThan"
@@ -519,7 +519,7 @@
                     "id": "n38",
                     "kind": "Utility/Math",
                     "x": 2570,
-                    "y": 4308,
+                    "y": 4198,
                     "values": {
                       "B": 0.5,
                       "Operation": "Multiply"
@@ -529,7 +529,7 @@
                     "id": "n39",
                     "kind": "Input/Random Value",
                     "x": 2570,
-                    "y": 3530,
+                    "y": 3420,
                     "values": {
                       "Max": 0.08,
                       "Min": -0.08
@@ -539,7 +539,7 @@
                     "id": "n40",
                     "kind": "Utility/Math",
                     "x": 2190,
-                    "y": 3563,
+                    "y": 3453,
                     "values": {
                       "B": 4000,
                       "Operation": "Add"
@@ -549,7 +549,7 @@
                     "id": "n41",
                     "kind": "Utility/Math",
                     "x": 2950,
-                    "y": 3563,
+                    "y": 3453,
                     "values": {
                       "Operation": "Add"
                     }
@@ -558,13 +558,13 @@
                     "id": "n42",
                     "kind": "Geometry/Set Position",
                     "x": 3710,
-                    "y": 2530
+                    "y": 2420
                   },
                   {
                     "id": "n43",
                     "kind": "Utility/Combine XYZ",
                     "x": 3330,
-                    "y": 3376,
+                    "y": 3266,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -574,7 +574,7 @@
                     "id": "n44",
                     "kind": "Mesh/Set Color",
                     "x": 4470,
-                    "y": 1247,
+                    "y": 1137,
                     "label": "Broken column",
                     "values": {
                       "Color": {
@@ -589,13 +589,13 @@
                     "id": "n45",
                     "kind": "Mesh/Set Color",
                     "x": 4090,
-                    "y": 2066
+                    "y": 1956
                   },
                   {
                     "id": "n46",
                     "kind": "Geometry/Separate Geometry",
                     "x": 4090,
-                    "y": 916,
+                    "y": 806,
                     "values": {
                       "Domain": "Point"
                     }
@@ -604,7 +604,7 @@
                     "id": "n47",
                     "kind": "Input/Random Value",
                     "x": 3710,
-                    "y": 861,
+                    "y": 751,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -622,7 +622,7 @@
                     "id": "n48",
                     "kind": "Utility/Math",
                     "x": 3330,
-                    "y": 894,
+                    "y": 784,
                     "values": {
                       "B": 5000,
                       "Operation": "Add"
@@ -632,11 +632,11 @@
                     "id": "n49",
                     "kind": "Geometry/Set Position",
                     "x": 4470,
-                    "y": 695,
+                    "y": 585,
                     "values": {
                       "Offset": {
                         "X": 0,
-                        "Y": 0.9,
+                        "Y": -0.1,
                         "Z": 0
                       }
                     }
@@ -654,15 +654,15 @@
                     "x": 4090,
                     "y": 0,
                     "values": {
-                      "Max": 3.6,
-                      "Min": 0.5
+                      "Max": 4.6,
+                      "Min": 1.5
                     }
                   },
                   {
                     "id": "n52",
                     "kind": "Utility/Math",
                     "x": 3710,
-                    "y": 1105,
+                    "y": 995,
                     "values": {
                       "B": 6000,
                       "Operation": "Add"
@@ -682,7 +682,7 @@
                     "id": "n54",
                     "kind": "Input/Random Value",
                     "x": 4090,
-                    "y": 672,
+                    "y": 562,
                     "values": {
                       "Max": 360,
                       "Min": 0
@@ -692,7 +692,7 @@
                     "id": "n55",
                     "kind": "Utility/Math",
                     "x": 3710,
-                    "y": 1283,
+                    "y": 1173,
                     "values": {
                       "B": 7000,
                       "Operation": "Add"
@@ -712,9 +712,9 @@
                     "id": "n57",
                     "kind": "Mesh/Cylinder",
                     "x": 2570,
-                    "y": 5062,
+                    "y": 4952,
                     "values": {
-                      "Depth": 1.9,
+                      "Depth": 1.6,
                       "Radius": 0.42,
                       "Vertices": 10
                     }
@@ -723,7 +723,7 @@
                     "id": "n58",
                     "kind": "Geometry/Transform",
                     "x": 2950,
-                    "y": 4603,
+                    "y": 4515,
                     "values": {
                       "Rotation": {
                         "X": 90,
@@ -746,7 +746,7 @@
                     "id": "n59",
                     "kind": "Mesh/Set Color",
                     "x": 3330,
-                    "y": 4128,
+                    "y": 4018,
                     "values": {
                       "Color": {
                         "X": 1,
@@ -760,13 +760,13 @@
                     "id": "n60",
                     "kind": "Mesh/Set Color",
                     "x": 3710,
-                    "y": 2840
+                    "y": 2730
                   },
                   {
                     "id": "n61",
                     "kind": "Input/Random Value",
                     "x": 1810,
-                    "y": 5655,
+                    "y": 5545,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -785,7 +785,7 @@
                     "id": "n62",
                     "kind": "Input/Integer",
                     "x": 1430,
-                    "y": 6465,
+                    "y": 6355,
                     "values": {
                       "Value": 10
                     }
@@ -794,7 +794,7 @@
                     "id": "n63",
                     "kind": "Input/Random Value",
                     "x": 670,
-                    "y": 3875,
+                    "y": 3765,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -813,7 +813,7 @@
                     "id": "n64",
                     "kind": "Input/Integer",
                     "x": 290,
-                    "y": 3953,
+                    "y": 3843,
                     "values": {
                       "Value": 11
                     }
@@ -822,7 +822,7 @@
                     "id": "n65",
                     "kind": "Input/Random Value",
                     "x": 1810,
-                    "y": 5279,
+                    "y": 5169,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -841,7 +841,7 @@
                     "id": "n66",
                     "kind": "Input/Integer",
                     "x": 1430,
-                    "y": 6377,
+                    "y": 6267,
                     "values": {
                       "Value": 12
                     }
@@ -850,7 +850,7 @@
                     "id": "n67",
                     "kind": "Input/Random Value",
                     "x": 1430,
-                    "y": 5955,
+                    "y": 5845,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -869,7 +869,7 @@
                     "id": "n68",
                     "kind": "Input/Integer",
                     "x": 1050,
-                    "y": 6498,
+                    "y": 6388,
                     "values": {
                       "Value": 13
                     }
@@ -878,7 +878,7 @@
                     "id": "n69",
                     "kind": "Utility/Math",
                     "x": 1810,
-                    "y": 5899,
+                    "y": 5789,
                     "values": {
                       "B": 1,
                       "Operation": "Multiply"
@@ -888,7 +888,7 @@
                     "id": "n70",
                     "kind": "Utility/Combine XYZ",
                     "x": 2190,
-                    "y": 5050,
+                    "y": 4940,
                     "values": {
                       "Y": 0
                     }
@@ -897,13 +897,13 @@
                     "id": "n71",
                     "kind": "Utility/Vector Rotate",
                     "x": 2190,
-                    "y": 4630
+                    "y": 4520
                   },
                   {
                     "id": "n72",
                     "kind": "Utility/Math",
                     "x": 1050,
-                    "y": 4618,
+                    "y": 4508,
                     "values": {
                       "B": 1,
                       "Operation": "Subtract"
@@ -913,7 +913,7 @@
                     "id": "n73",
                     "kind": "Utility/Math",
                     "x": 1430,
-                    "y": 4618,
+                    "y": 4508,
                     "values": {
                       "B": 2,
                       "Operation": "Multiply"
@@ -923,7 +923,7 @@
                     "id": "n74",
                     "kind": "Utility/Combine XYZ",
                     "x": 1810,
-                    "y": 4641,
+                    "y": 4531,
                     "values": {
                       "X": 0,
                       "Y": 0
@@ -933,7 +933,7 @@
                     "id": "n75",
                     "kind": "Utility/Vector Math",
                     "x": 2570,
-                    "y": 4618,
+                    "y": 4508,
                     "values": {
                       "Operation": "Add"
                     }
@@ -942,25 +942,25 @@
                     "id": "n76",
                     "kind": "Curve/Curve to Points",
                     "x": 3330,
-                    "y": 3198
+                    "y": 3088
                   },
                   {
                     "id": "n77",
                     "kind": "Curve/Curve Line",
                     "x": 2950,
-                    "y": 4471
+                    "y": 4383
                   },
                   {
                     "id": "n78",
                     "kind": "Geometry/Transform",
                     "x": 3710,
-                    "y": 1670
+                    "y": 1560
                   },
                   {
                     "id": "n79",
                     "kind": "Utility/Combine XYZ",
                     "x": 3330,
-                    "y": 1681,
+                    "y": 1571,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -970,13 +970,13 @@
                     "id": "n80",
                     "kind": "Input/Position",
                     "x": 2570,
-                    "y": 5216
+                    "y": 5128
                   },
                   {
                     "id": "n81",
                     "kind": "Utility/Vector Math",
                     "x": 2950,
-                    "y": 4757,
+                    "y": 4669,
                     "values": {
                       "B": {
                         "X": 0,
@@ -990,7 +990,7 @@
                     "id": "n82",
                     "kind": "Sample/Physics Raycast",
                     "x": 3330,
-                    "y": 3508,
+                    "y": 3398,
                     "values": {
                       "Ray Length": 120
                     }
@@ -999,7 +999,7 @@
                     "id": "n83",
                     "kind": "Utility/Switch",
                     "x": 3710,
-                    "y": 2684,
+                    "y": 2574,
                     "values": {
                       "Type": "Vector"
                     }
@@ -1008,12 +1008,12 @@
                     "id": "n84",
                     "kind": "Geometry/Set Position",
                     "x": 4090,
-                    "y": 1670,
+                    "y": 1560,
                     "label": "On the ground",
                     "values": {
                       "Offset": {
                         "X": 0,
-                        "Y": 0.13,
+                        "Y": 0.05,
                         "Z": 0
                       }
                     }
@@ -1022,7 +1022,7 @@
                     "id": "n85",
                     "kind": "Utility/Math",
                     "x": 3330,
-                    "y": 2686,
+                    "y": 2576,
                     "values": {
                       "Operation": "Add"
                     }
@@ -1031,7 +1031,7 @@
                     "id": "n86",
                     "kind": "Input/Random Value",
                     "x": 3330,
-                    "y": 1978,
+                    "y": 1868,
                     "values": {
                       "Max": 8,
                       "Min": -8
@@ -1041,7 +1041,7 @@
                     "id": "n87",
                     "kind": "Utility/Math",
                     "x": 2950,
-                    "y": 2519,
+                    "y": 2409,
                     "values": {
                       "B": 14000,
                       "Operation": "Add"
@@ -1051,7 +1051,7 @@
                     "id": "n88",
                     "kind": "Utility/Math",
                     "x": 3710,
-                    "y": 1978,
+                    "y": 1868,
                     "values": {
                       "Operation": "Add"
                     }
@@ -1060,7 +1060,7 @@
                     "id": "n89",
                     "kind": "Utility/Combine XYZ",
                     "x": 4090,
-                    "y": 1538,
+                    "y": 1428,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -1070,14 +1070,14 @@
                     "id": "n90",
                     "kind": "Point/Instance on Points",
                     "x": 4470,
-                    "y": 1005,
+                    "y": 895,
                     "label": "Fallen column"
                   },
                   {
                     "id": "n91",
                     "kind": "Input/Random Value",
                     "x": 1430,
-                    "y": 5711,
+                    "y": 5601,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -1096,7 +1096,7 @@
                     "id": "n92",
                     "kind": "Input/Integer",
                     "x": 1050,
-                    "y": 6410,
+                    "y": 6300,
                     "values": {
                       "Value": 20
                     }
@@ -1105,7 +1105,7 @@
                     "id": "n93",
                     "kind": "Input/Random Value",
                     "x": 290,
-                    "y": 4394,
+                    "y": 4284,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -1124,7 +1124,7 @@
                     "id": "n94",
                     "kind": "Input/Integer",
                     "x": 0,
-                    "y": 4472,
+                    "y": 4362,
                     "values": {
                       "Value": 21
                     }
@@ -1133,7 +1133,7 @@
                     "id": "n95",
                     "kind": "Input/Random Value",
                     "x": 1430,
-                    "y": 5467,
+                    "y": 5357,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -1152,7 +1152,7 @@
                     "id": "n96",
                     "kind": "Input/Integer",
                     "x": 1050,
-                    "y": 5545,
+                    "y": 5435,
                     "values": {
                       "Value": 22
                     }
@@ -1161,7 +1161,7 @@
                     "id": "n97",
                     "kind": "Input/Random Value",
                     "x": 1050,
-                    "y": 6166,
+                    "y": 6056,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -1180,7 +1180,7 @@
                     "id": "n98",
                     "kind": "Input/Integer",
                     "x": 670,
-                    "y": 6244,
+                    "y": 6134,
                     "values": {
                       "Value": 23
                     }
@@ -1189,7 +1189,7 @@
                     "id": "n99",
                     "kind": "Utility/Math",
                     "x": 1430,
-                    "y": 6199,
+                    "y": 6089,
                     "values": {
                       "B": -1,
                       "Operation": "Multiply"
@@ -1199,7 +1199,7 @@
                     "id": "n100",
                     "kind": "Utility/Combine XYZ",
                     "x": 1810,
-                    "y": 5523,
+                    "y": 5413,
                     "values": {
                       "Y": 0
                     }
@@ -1208,13 +1208,13 @@
                     "id": "n101",
                     "kind": "Utility/Vector Rotate",
                     "x": 1810,
-                    "y": 5125
+                    "y": 5015
                   },
                   {
                     "id": "n102",
                     "kind": "Utility/Math",
                     "x": 670,
-                    "y": 5113,
+                    "y": 5003,
                     "values": {
                       "B": 1,
                       "Operation": "Subtract"
@@ -1224,7 +1224,7 @@
                     "id": "n103",
                     "kind": "Utility/Math",
                     "x": 1050,
-                    "y": 5113,
+                    "y": 5003,
                     "values": {
                       "B": 2,
                       "Operation": "Multiply"
@@ -1234,7 +1234,7 @@
                     "id": "n104",
                     "kind": "Utility/Combine XYZ",
                     "x": 1430,
-                    "y": 5136,
+                    "y": 5026,
                     "values": {
                       "X": 0,
                       "Y": 0
@@ -1244,7 +1244,7 @@
                     "id": "n105",
                     "kind": "Utility/Vector Math",
                     "x": 2190,
-                    "y": 4784,
+                    "y": 4674,
                     "values": {
                       "Operation": "Add"
                     }
@@ -1253,25 +1253,25 @@
                     "id": "n106",
                     "kind": "Curve/Curve to Points",
                     "x": 2950,
-                    "y": 3741
+                    "y": 3631
                   },
                   {
                     "id": "n107",
                     "kind": "Curve/Curve Line",
                     "x": 2570,
-                    "y": 4486
+                    "y": 4376
                   },
                   {
                     "id": "n108",
                     "kind": "Geometry/Transform",
                     "x": 3330,
-                    "y": 2376
+                    "y": 2266
                   },
                   {
                     "id": "n109",
                     "kind": "Utility/Combine XYZ",
                     "x": 2950,
-                    "y": 2387,
+                    "y": 2277,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -1281,13 +1281,13 @@
                     "id": "n110",
                     "kind": "Input/Position",
                     "x": 2190,
-                    "y": 4962
+                    "y": 4852
                   },
                   {
                     "id": "n111",
                     "kind": "Utility/Vector Math",
                     "x": 2570,
-                    "y": 4884,
+                    "y": 4774,
                     "values": {
                       "B": {
                         "X": 0,
@@ -1301,7 +1301,7 @@
                     "id": "n112",
                     "kind": "Sample/Physics Raycast",
                     "x": 2950,
-                    "y": 4317,
+                    "y": 4229,
                     "values": {
                       "Ray Length": 120
                     }
@@ -1310,7 +1310,7 @@
                     "id": "n113",
                     "kind": "Utility/Switch",
                     "x": 3330,
-                    "y": 3816,
+                    "y": 3706,
                     "values": {
                       "Type": "Vector"
                     }
@@ -1319,12 +1319,12 @@
                     "id": "n114",
                     "kind": "Geometry/Set Position",
                     "x": 3710,
-                    "y": 2376,
+                    "y": 2266,
                     "label": "On the ground",
                     "values": {
                       "Offset": {
                         "X": 0,
-                        "Y": 0.13,
+                        "Y": 0.05,
                         "Z": 0
                       }
                     }
@@ -1333,7 +1333,7 @@
                     "id": "n115",
                     "kind": "Utility/Math",
                     "x": 2950,
-                    "y": 3385,
+                    "y": 3275,
                     "values": {
                       "Operation": "Add"
                     }
@@ -1342,7 +1342,7 @@
                     "id": "n116",
                     "kind": "Input/Random Value",
                     "x": 2950,
-                    "y": 2987,
+                    "y": 2877,
                     "values": {
                       "Max": 8,
                       "Min": -8
@@ -1352,7 +1352,7 @@
                     "id": "n117",
                     "kind": "Utility/Math",
                     "x": 2570,
-                    "y": 3774,
+                    "y": 3664,
                     "values": {
                       "B": 24000,
                       "Operation": "Add"
@@ -1362,7 +1362,7 @@
                     "id": "n118",
                     "kind": "Utility/Math",
                     "x": 3330,
-                    "y": 3020,
+                    "y": 2910,
                     "values": {
                       "Operation": "Add"
                     }
@@ -1371,7 +1371,7 @@
                     "id": "n119",
                     "kind": "Utility/Combine XYZ",
                     "x": 3710,
-                    "y": 2244,
+                    "y": 2134,
                     "values": {
                       "X": 0,
                       "Z": 0
@@ -1381,14 +1381,14 @@
                     "id": "n120",
                     "kind": "Point/Instance on Points",
                     "x": 4090,
-                    "y": 1824,
+                    "y": 1714,
                     "label": "Fallen column"
                   },
                   {
                     "id": "n121",
                     "kind": "Utility/Switch",
                     "x": 4470,
-                    "y": 849,
+                    "y": 739,
                     "values": {
                       "Type": "Geometry"
                     }
@@ -1397,7 +1397,7 @@
                     "id": "n122",
                     "kind": "Input/Random Value",
                     "x": 4090,
-                    "y": 1294,
+                    "y": 1184,
                     "values": {
                       "$unity": {
                         "defaults": [],
@@ -1415,7 +1415,7 @@
                     "id": "n123",
                     "kind": "Input/Integer",
                     "x": 3710,
-                    "y": 2156,
+                    "y": 2046,
                     "values": {
                       "Value": 30
                     }
@@ -1431,6 +1431,7 @@
                     "kind": "Mesh/Set Material",
                     "x": 5810,
                     "y": 56,
+                    "label": "Rooted: Plinths and columns",
                     "values": {
                       "Material Index": 2
                     }
@@ -1445,7 +1446,7 @@
                     "id": "n127",
                     "kind": "Geometry/Join Geometry",
                     "x": 5230,
-                    "y": 1
+                    "y": 45
                   }
                 ],
                 "links": [
@@ -3264,7 +3265,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "061c2c586e824a98a8a8e92792257deb",
+    "activeNodeId": "43d351ca182f42bfb0af7cd6a12c0218",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -3282,8 +3283,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "526ac61e528e46688bfba9279e677b65": {
-      "id": "526ac61e528e46688bfba9279e677b65",
+    "4c46c4e20ebd4806ac0788f49bd1e7d3": {
+      "id": "4c46c4e20ebd4806ac0788f49bd1e7d3",
       "name": "Colonnade Input",
       "topology": {
         "vertexIds": [],

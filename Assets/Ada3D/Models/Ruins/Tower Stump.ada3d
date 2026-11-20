@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-02T15:32:40.4551152Z",
-    "modifiedUtc": "2026-10-02T15:32:40.4551152Z"
+    "createdUtc": "2026-11-20T02:36:34.8453292Z",
+    "modifiedUtc": "2026-11-20T02:36:34.8453292Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "a90c082f554e49ab895061a1f1698b05",
+        "id": "89a35289be9c46ef921b1b2309fb5f14",
         "name": "Tower Stump",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "42dcf581c0ef4d3b89912d95bb920b75",
+        "meshId": "ba07cff1f69c43248d1f6cb5f7e233ad",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "6a13de250ee944868bd242cfb8b7f980",
+            "id": "81fac70596334c5eafc5bfb47dea99af",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -52,7 +52,7 @@
                     "x": 0,
                     "y": 106.8,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tower Stump\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Position\n    kind: 3\n    defaultValue:\n      port: Position\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Radius\n    kind: 0\n    defaultValue:\n      port: Radius\n      kind: 0\n      x: 3.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  outputs:\n  - name: Rubble\n    kind: 6\n    defaultValue:\n      port: Rubble\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  nextId: 9\n  notes: \n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tower Stump\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Position\n    kind: 3\n    defaultValue:\n      port: Position\n      kind: 3\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Radius\n    kind: 0\n    defaultValue:\n      port: Radius\n      kind: 0\n      x: 3.4\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 2\n    max: 6\n    hasRange: 1\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  outputs:\n  - name: Rubble\n    kind: 6\n    defaultValue:\n      port: Rubble\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  nextId: 9\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -190,6 +190,7 @@
                     "kind": "Mesh/Set Material",
                     "x": 1250,
                     "y": 78,
+                    "label": "Draped: Stump",
                     "values": {
                       "Material Index": 2
                     }
@@ -361,7 +362,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a90c082f554e49ab895061a1f1698b05",
+    "activeNodeId": "89a35289be9c46ef921b1b2309fb5f14",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -379,8 +380,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "42dcf581c0ef4d3b89912d95bb920b75": {
-      "id": "42dcf581c0ef4d3b89912d95bb920b75",
+    "ba07cff1f69c43248d1f6cb5f7e233ad": {
+      "id": "ba07cff1f69c43248d1f6cb5f7e233ad",
       "name": "Tower Stump Input",
       "topology": {
         "vertexIds": [],

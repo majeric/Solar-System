@@ -604,7 +604,9 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(RndEach(b, 82, new Vector3(-25, 0, -25), new Vector3(25, 360, 25)), "Value", "Rotation")
 				.From(RndEach(b, 83, new Vector3(0.5f, 0.6f, 0.6f), new Vector3(1.4f, 1.2f, 1.3f)), "Value", "Scale").Label("Rubble");
 			pieces.Add(b.Node("Point/Realize Instances").From(blocks, "Instances", "Geometry"));
-			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(Join(b, pieces.ToArray()), "Geometry", "Geometry").Label("All stone"));
+			// (marked Draped: once baked the pieces stand at the site's height, and wherever it is placed each vertex goes to the ground under it,
+			// the walls' feet, the slabs and the blocks alike, Ada3DGroundMarks)
+			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(Join(b, pieces.ToArray()), "Geometry", "Geometry").Label("Draped: All stone"));
 		}
 
 		/// The ruins as a For Each Region body: a Ruin Site on the region, centred on it, laid square to its front (the
@@ -617,7 +619,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef yaw = b.Node("Utility/Separate XYZ").From(frame, "Rotation", "Vector");
 			GraphBuilder.NodeRef size = b.Node("Utility/Math").Setting("Operation", "Minimum").From(frame, "Width", "A").From(frame, "Depth", "B");
 			b.Output(b.Node("Group/Node Group").Set("Graph", _site).From(frame, "Centre", "Site").From(yaw, "Y", "Yaw").From(size, "Value", "Size")
-				.FromInput("Seed", "Seed").FromInput("Ground Layers", "Ground Layers").Label("Ruin site"));
+				.FromInput("Seed", "Seed").FromInput("Ground Layers", "Ground Layers").Label("Draped: Ruin site"));
 		}
 
 		/// A building's foundation, Width x Depth, at Position turned by Yaw: four low broken walls 0.6 m thick (the
@@ -657,7 +659,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef slabs = Join(b, Slabs("Selection", RuinWallNode.Moss), Slabs("Inverted", RuinWallNode.Lichen)).Label("Floor slabs");
 
 			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(b.Node("Point/Realize Instances")
-				.From(Join(b, walls, Maybe(b, cross, 7, 0.5f, "Mesh"), slabs), "Geometry", "Geometry"), "Geometry", "Geometry"));
+				.From(Join(b, walls, Maybe(b, cross, 7, 0.5f, "Mesh"), slabs), "Geometry", "Geometry"), "Geometry", "Geometry").Label("Draped: Walls and floor"));
 			b.Graph.AddOutput("Rubble", ValueKind.Geometry);
 			b.Output(Join(b, Out(b, walls, "Rubble"), Maybe(b, cross, 7, 0.5f, "Rubble")), "Geometry", "Rubble");
 		}
@@ -672,7 +674,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(b.Node("Curve/Curve Circle").Set("Resolution", 12).FromInput("Radius", "Radius"), "Curve", "Geometry");
 			GraphBuilder.NodeRef tower = b.Node("Town/Ruin Wall").FromInput("Ground Layers", "Layer Mask").Setting("Break", "Tower").Set("Thickness", 0.9f).From(Rnd(b, 1, 3.5f, 9), "Value", "Max Height").FromInput("Seed", "Seed")
 				.From(ring, "Geometry", "Curve").Label("Stump, broken to one side");
-			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(tower, "Mesh", "Geometry"));
+			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(tower, "Mesh", "Geometry").Label("Draped: Stump"));
 			b.Graph.AddOutput("Rubble", ValueKind.Geometry);
 			b.Output(tower, "Rubble", "Rubble");
 		}
@@ -692,10 +694,11 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(Rnd(b, 2, 0, 1), "Value", "Factor").Label("Pale stone");
 			GraphBuilder.NodeRef yaw = Vec(b, 0f, "Yaw", 0f);
 			GraphBuilder.NodeRef tilt = b.Node("Utility/Vector Math").Setting("Operation", "Add").From(RndEach(b, 3, new Vector3(-3, 0, -3), new Vector3(3, 0, 3)), "Value", "A").From(yaw, "Vector", "B");
+			// (each plinth's foot 0.35 m in the ground and each drum's under 0.5 m: rooted pieces, moved as one to the ground under their middles)
 			GraphBuilder.NodeRef plinths = b.Node("Point/Instance on Points").From(ground, "Geometry", "Points").From(tilt, "Vector", "Rotation")
-				.From(TopBlock(b, new Vector3(1.7f, 1.5f, 1.7f), new Vector3(0, 0.15f, 0), stone, RuinWallNode.Moss), "Geometry", "Instance").Label("Plinths");
+				.From(TopBlock(b, new Vector3(1.7f, 1.25f, 1.7f), new Vector3(0, 0.275f, 0), stone, RuinWallNode.Moss), "Geometry", "Instance").Label("Plinths");
 
-			// Broken columns on seven in ten: a ten-sided shaft 1 m high, its top cut on a slant and jagged, scaled up 0.5-3.6
+			// Broken columns on seven in ten: a ten-sided shaft 1 m high, its top cut on a slant and jagged, scaled up 1.5-4.6 (0.5-3.6 m clear of its plinth)
 			GraphBuilder.NodeRef shaft = b.Node("Mesh/Cylinder").Set("Vertices", 10).Set("Radius", 0.42f).Set("Depth", 1f);
 			GraphBuilder.NodeRef raised = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, 0.5f, 0)).From(shaft, "Mesh", "Geometry");
 			GraphBuilder.NodeRef position = b.Node("Utility/Separate XYZ").From(b.Node("Input/Position"), "Position", "Vector");
@@ -706,12 +709,15 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(b.Node("Mesh/Set Color").From(stone, "Result", "Color").From(broken, "Geometry", "Geometry"), "Geometry", "Geometry").Label("Broken column");
 			GraphBuilder.NodeRef carrying = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(ground, "Geometry", "Geometry")
 				.From(b.Node("Input/Random Value").Setting("Type", "Bool").Set("Probability", 0.7f).From(SeedPlus(b, 5), "Value", "Seed"), "Value", "Selection");
-			GraphBuilder.NodeRef onTop = b.Node("Geometry/Set Position").Set("Offset", new Vector3(0, 0.9f, 0)).From(carrying, "Selection", "Geometry");
+			// (each column stands from just under the ground up through its plinth, its top where it was on the plinth: a rooted piece of its own, its foot
+			// meets the ground as the plinth's does)
+			GraphBuilder.NodeRef onTop = b.Node("Geometry/Set Position").Set("Offset", new Vector3(0, -0.1f, 0)).From(carrying, "Selection", "Geometry");
 			GraphBuilder.NodeRef columns = b.Node("Point/Instance on Points").From(onTop, "Geometry", "Points").From(column, "Geometry", "Instance")
-				.From(Vec(b, 1f, RndEach(b, 6, 0.5f, 3.6f), 1f), "Vector", "Scale").From(Vec(b, 0f, RndEach(b, 7, 0, 360), 0f), "Vector", "Rotation").Label("Columns");
+				.From(Vec(b, 1f, RndEach(b, 6, 1.5f, 4.6f), 1f), "Vector", "Scale").From(Vec(b, 0f, RndEach(b, 7, 0, 360), 0f), "Vector", "Rotation").Label("Columns");
 
-			// Fallen columns: two or three drums in a line, half sunk, on one side of the line and maybe the other
-			GraphBuilder.NodeRef drum = Prim(b, b.Node("Mesh/Cylinder").Set("Vertices", 10).Set("Radius", 0.42f).Set("Depth", 1.9f), Vector3.zero, Color.white, null, new Vector3(90, 0, 0));
+			// Fallen columns: two or three drums in a line, half sunk, on one side of the line and maybe the other. Each drum 1.6 m long on a 2 m
+			// spacing, so turned its own way it still stands apart from the next and lies on its own ground (a rooted piece is what hangs together)
+			GraphBuilder.NodeRef drum = Prim(b, b.Node("Mesh/Cylinder").Set("Vertices", 10).Set("Radius", 0.42f).Set("Depth", 1.6f), Vector3.zero, Color.white, null, new Vector3(90, 0, 0));
 			GraphBuilder.NodeRef drumColoured = b.Node("Mesh/Set Color").From(stone, "Result", "Color").From(drum, "Geometry", "Geometry");
 			GraphBuilder.NodeRef Fallen(int s, float side)
 			{
@@ -721,14 +727,16 @@ namespace Heliopause.GeometryNodes.Editor
 				GraphBuilder.NodeRef reach = b.Node("Utility/Vector Rotate").From(Vec(b, 0f, 0f, M(b, "Multiply", M(b, "Subtract", drums, 1f), 2f)), "Vector", "Vector").From(angle, "Value", "Angle");
 				GraphBuilder.NodeRef end = b.Node("Utility/Vector Math").Setting("Operation", "Add").From(start, "Vector", "A").From(reach, "Vector", "B");
 				GraphBuilder.NodeRef at = b.Node("Curve/Curve to Points").From(drums, "Value", "Count").From(b.Node("Curve/Curve Line").From(start, "Vector", "Start").From(end, "Vector", "End"), "Curve", "Curve");
-				GraphBuilder.NodeRef lying = Drop(b, ToWorld(b, at, "Points"), "Geometry", 0.13f);
+				GraphBuilder.NodeRef lying = Drop(b, ToWorld(b, at, "Points"), "Geometry", 0.05f);
 				GraphBuilder.NodeRef turn = Vec(b, 0f, M(b, "Add", M(b, "Add", angle, "Yaw"), RndEach(b, s + 4, -8, 8)), 0f);
 				return b.Node("Point/Instance on Points").From(lying, "Geometry", "Points").From(drumColoured, "Geometry", "Instance").From(turn, "Vector", "Rotation")
 					.Label("Fallen column");
 			}
 
 			GraphBuilder.NodeRef fallen = Join(b, Fallen(10, 1), Maybe(b, Fallen(20, -1), 30, 0.5f, "Instances"));
-			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(b.Node("Point/Realize Instances").From(Join(b, plinths, columns, fallen), "Geometry", "Geometry"), "Geometry", "Geometry"));
+			// (each plinth, column and drum stands on the ground by itself: Rooted, each moves as one to the ground under it)
+			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(b.Node("Point/Realize Instances").From(Join(b, plinths, columns, fallen), "Geometry", "Geometry"), "Geometry", "Geometry")
+				.Label("Rooted: Plinths and columns"));
 		}
 
 		/// The inputs every ruin piece has: where it stands, its turn, its seed

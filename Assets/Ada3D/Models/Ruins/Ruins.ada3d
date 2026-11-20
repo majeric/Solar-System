@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-02T15:32:40.4540882Z",
-    "modifiedUtc": "2026-10-02T15:32:40.4540882Z"
+    "createdUtc": "2026-11-20T02:36:34.8416859Z",
+    "modifiedUtc": "2026-11-20T02:36:34.8416859Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "a9f2871895654f5e9960db69b8b7afd5",
+        "id": "42cbe88409654609999dad56b53fc87c",
         "name": "Ruins",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "8f92621cb6204129a857abfdaeb3c26d",
+        "meshId": "2f2ac3d3fb1f4a10bd0e70f220da5216",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "dd05034add6640a0b10c66b91f851dbd",
+            "id": "5e27aae5005a4f7f8d5dd6abf7a0f435",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -52,7 +52,7 @@
                     "x": 0,
                     "y": 72.75,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Ruins\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Ruins\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Region\n    kind: 6\n    defaultValue:\n      port: Region\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Paths\n    kind: 6\n    defaultValue:\n      port: Paths\n      kind: 6\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \n    bodyInterface: {fileID: 0}\n  - name: Ground Layers\n    kind: 1\n    defaultValue:\n      port: Ground Layers\n      kind: 1\n      x: -1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 0\n    live: 0\n    tooltip: \u0027Layer mask of the colliders the ruins stand on (-1: every layer); give the terrain\u0027\u0027s layer to skip trees and buildings\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -136,7 +136,7 @@
                     "kind": "Group/Node Group",
                     "x": 960,
                     "y": 0,
-                    "label": "Ruin site",
+                    "label": "Draped: Ruin site",
                     "values": {
                       "$unity": {
                         "defaults": [
@@ -351,7 +351,7 @@
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 12758,
+                        "y": 12251,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -425,13 +425,13 @@
                         "id": "n2",
                         "kind": "Group/Group Output",
                         "x": 6010,
-                        "y": 78
+                        "y": 88
                       },
                       {
                         "id": "n3",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 12447,
+                        "y": 11940,
                         "label": "Plan scale",
                         "values": {
                           "B": 80,
@@ -442,7 +442,7 @@
                         "id": "n4",
                         "kind": "Input/Random Value",
                         "x": 1720,
-                        "y": 1257.5,
+                        "y": 1240,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -461,7 +461,7 @@
                         "id": "n5",
                         "kind": "Input/Integer",
                         "x": 1340,
-                        "y": 1335.5,
+                        "y": 1318,
                         "values": {
                           "Value": 10
                         }
@@ -470,7 +470,7 @@
                         "id": "n6",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 1290.5,
+                        "y": 1273,
                         "values": {
                           "B": 90,
                           "Operation": "Multiply"
@@ -480,7 +480,7 @@
                         "id": "n7",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 1290.5,
+                        "y": 1273,
                         "values": {
                           "Operation": "Add"
                         }
@@ -489,7 +489,7 @@
                         "id": "n8",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 1257.5,
+                        "y": 1240,
                         "label": "Foundation 1",
                         "values": {
                           "$unity": {
@@ -606,7 +606,7 @@
                         "id": "n9",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 12203,
+                        "y": 11696,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -625,7 +625,7 @@
                         "id": "n10",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 12281,
+                        "y": 11774,
                         "values": {
                           "Value": 102
                         }
@@ -634,7 +634,7 @@
                         "id": "n11",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 12236,
+                        "y": 11729,
                         "values": {
                           "A": -22,
                           "Operation": "Add"
@@ -644,7 +644,7 @@
                         "id": "n12",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 12236,
+                        "y": 11729,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -653,7 +653,7 @@
                         "id": "n13",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 12803,
+                        "y": 12296,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -672,7 +672,7 @@
                         "id": "n14",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 12881,
+                        "y": 12374,
                         "values": {
                           "Value": 103
                         }
@@ -681,7 +681,7 @@
                         "id": "n15",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 12747,
+                        "y": 12240,
                         "values": {
                           "A": 18,
                           "Operation": "Add"
@@ -691,7 +691,7 @@
                         "id": "n16",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 12414,
+                        "y": 11907,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -700,7 +700,7 @@
                         "id": "n17",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 12259,
+                        "y": 11752,
                         "values": {
                           "Y": 0
                         }
@@ -709,13 +709,13 @@
                         "id": "n18",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 12248
+                        "y": 11741
                       },
                       {
                         "id": "n19",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 5049,
+                        "y": 4542,
                         "label": "Slot (-22, 18)",
                         "values": {
                           "Operation": "Add"
@@ -725,7 +725,7 @@
                         "id": "n20",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 7025,
+                        "y": 6518,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -744,7 +744,7 @@
                         "id": "n21",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 13398,
+                        "y": 12891,
                         "values": {
                           "Value": 20
                         }
@@ -753,7 +753,7 @@
                         "id": "n22",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 7269,
+                        "y": 6762,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -772,7 +772,7 @@
                         "id": "n23",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 13486,
+                        "y": 12979,
                         "values": {
                           "Value": 30
                         }
@@ -781,7 +781,7 @@
                         "id": "n24",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 4159,
+                        "y": 3652,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -791,7 +791,7 @@
                         "id": "n25",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 4159,
+                        "y": 3652,
                         "values": {
                           "B": 0,
                           "Operation": "Add"
@@ -801,13 +801,13 @@
                         "id": "n26",
                         "kind": "Geometry/Join Geometry",
                         "x": 3240,
-                        "y": 2516
+                        "y": 2537
                       },
                       {
                         "id": "n27",
                         "kind": "Input/Random Value",
                         "x": 1720,
-                        "y": 12879,
+                        "y": 12372,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -826,7 +826,7 @@
                         "id": "n28",
                         "kind": "Input/Integer",
                         "x": 1340,
-                        "y": 13634,
+                        "y": 13127,
                         "values": {
                           "Value": 11
                         }
@@ -835,7 +835,7 @@
                         "id": "n29",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 12912,
+                        "y": 12405,
                         "values": {
                           "B": 90,
                           "Operation": "Multiply"
@@ -845,7 +845,7 @@
                         "id": "n30",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 6313,
+                        "y": 5806,
                         "values": {
                           "Operation": "Add"
                         }
@@ -854,7 +854,7 @@
                         "id": "n31",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 3994,
+                        "y": 3487,
                         "label": "Foundation 2",
                         "values": {
                           "$unity": {
@@ -971,7 +971,7 @@
                         "id": "n32",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 13070,
+                        "y": 12563,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -990,7 +990,7 @@
                         "id": "n33",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 13525,
+                        "y": 13018,
                         "values": {
                           "Value": 104
                         }
@@ -999,7 +999,7 @@
                         "id": "n34",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 13103,
+                        "y": 12596,
                         "values": {
                           "A": 2,
                           "Operation": "Add"
@@ -1009,7 +1009,7 @@
                         "id": "n35",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 13100,
+                        "y": 12593,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -1018,7 +1018,7 @@
                         "id": "n36",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 14378,
+                        "y": 13871,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1037,7 +1037,7 @@
                         "id": "n37",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16099,
+                        "y": 15592,
                         "values": {
                           "Value": 105
                         }
@@ -1046,7 +1046,7 @@
                         "id": "n38",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 14411,
+                        "y": 13904,
                         "values": {
                           "A": 24,
                           "Operation": "Add"
@@ -1056,7 +1056,7 @@
                         "id": "n39",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 13278,
+                        "y": 12771,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -1065,7 +1065,7 @@
                         "id": "n40",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 13123,
+                        "y": 12616,
                         "values": {
                           "Y": 0
                         }
@@ -1074,13 +1074,13 @@
                         "id": "n41",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 12580
+                        "y": 12073
                       },
                       {
                         "id": "n42",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 5405,
+                        "y": 4898,
                         "label": "Slot (2, 24)",
                         "values": {
                           "Operation": "Add"
@@ -1090,7 +1090,7 @@
                         "id": "n43",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 8403,
+                        "y": 7896,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1109,7 +1109,7 @@
                         "id": "n44",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 14458,
+                        "y": 13951,
                         "values": {
                           "Value": 21
                         }
@@ -1118,7 +1118,7 @@
                         "id": "n45",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 8825,
+                        "y": 8318,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1137,7 +1137,7 @@
                         "id": "n46",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 14724,
+                        "y": 14217,
                         "values": {
                           "Value": 31
                         }
@@ -1146,7 +1146,7 @@
                         "id": "n47",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 4337,
+                        "y": 3830,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -1156,7 +1156,7 @@
                         "id": "n48",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 4337,
+                        "y": 3830,
                         "values": {
                           "B": 1,
                           "Operation": "Add"
@@ -1166,13 +1166,13 @@
                         "id": "n49",
                         "kind": "Geometry/Join Geometry",
                         "x": 3240,
-                        "y": 3000
+                        "y": 2757
                       },
                       {
                         "id": "n50",
                         "kind": "Input/Random Value",
                         "x": 1720,
-                        "y": 14003,
+                        "y": 13496,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1191,7 +1191,7 @@
                         "id": "n51",
                         "kind": "Input/Integer",
                         "x": 1340,
-                        "y": 16400,
+                        "y": 15893,
                         "values": {
                           "Value": 12
                         }
@@ -1200,7 +1200,7 @@
                         "id": "n52",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 14036,
+                        "y": 13529,
                         "values": {
                           "B": 90,
                           "Operation": "Multiply"
@@ -1210,7 +1210,7 @@
                         "id": "n53",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 8225,
+                        "y": 7718,
                         "values": {
                           "Operation": "Add"
                         }
@@ -1219,7 +1219,7 @@
                         "id": "n54",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 4438,
+                        "y": 3931,
                         "label": "Foundation 3",
                         "values": {
                           "$unity": {
@@ -1336,7 +1336,7 @@
                         "id": "n55",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 15400,
+                        "y": 14893,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1355,7 +1355,7 @@
                         "id": "n56",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16363,
+                        "y": 15856,
                         "values": {
                           "Value": 106
                         }
@@ -1364,7 +1364,7 @@
                         "id": "n57",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 15123,
+                        "y": 14616,
                         "values": {
                           "A": -24,
                           "Operation": "Add"
@@ -1374,7 +1374,7 @@
                         "id": "n58",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 13900,
+                        "y": 13393,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -1383,7 +1383,7 @@
                         "id": "n59",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 15644,
+                        "y": 15137,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1402,7 +1402,7 @@
                         "id": "n60",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16451,
+                        "y": 15944,
                         "values": {
                           "Value": 107
                         }
@@ -1411,7 +1411,7 @@
                         "id": "n61",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 15301,
+                        "y": 14794,
                         "values": {
                           "A": -8,
                           "Operation": "Add"
@@ -1421,7 +1421,7 @@
                         "id": "n62",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 14078,
+                        "y": 13571,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -1430,7 +1430,7 @@
                         "id": "n63",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 13541,
+                        "y": 13034,
                         "values": {
                           "Y": 0
                         }
@@ -1439,13 +1439,13 @@
                         "id": "n64",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 13244
+                        "y": 12737
                       },
                       {
                         "id": "n65",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 6847,
+                        "y": 6340,
                         "label": "Slot (-24, -8)",
                         "values": {
                           "Operation": "Add"
@@ -1455,7 +1455,7 @@
                         "id": "n66",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 9645,
+                        "y": 9138,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1474,7 +1474,7 @@
                         "id": "n67",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15388,
+                        "y": 14881,
                         "values": {
                           "Value": 22
                         }
@@ -1483,7 +1483,7 @@
                         "id": "n68",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 9889,
+                        "y": 9382,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1502,7 +1502,7 @@
                         "id": "n69",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15608,
+                        "y": 15101,
                         "values": {
                           "Value": 32
                         }
@@ -1511,7 +1511,7 @@
                         "id": "n70",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 4693,
+                        "y": 4186,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -1521,7 +1521,7 @@
                         "id": "n71",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 4693,
+                        "y": 4186,
                         "values": {
                           "B": 2,
                           "Operation": "Add"
@@ -1531,13 +1531,13 @@
                         "id": "n72",
                         "kind": "Geometry/Join Geometry",
                         "x": 3240,
-                        "y": 3242
+                        "y": 2867
                       },
                       {
                         "id": "n73",
                         "kind": "Input/Random Value",
                         "x": 1720,
-                        "y": 14513,
+                        "y": 14006,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1556,7 +1556,7 @@
                         "id": "n74",
                         "kind": "Input/Integer",
                         "x": 1340,
-                        "y": 16732,
+                        "y": 16225,
                         "values": {
                           "Value": 13
                         }
@@ -1565,7 +1565,7 @@
                         "id": "n75",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 14546,
+                        "y": 14039,
                         "values": {
                           "B": 90,
                           "Operation": "Multiply"
@@ -1575,7 +1575,7 @@
                         "id": "n76",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 8647,
+                        "y": 8140,
                         "values": {
                           "Operation": "Add"
                         }
@@ -1584,7 +1584,7 @@
                         "id": "n77",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 4682,
+                        "y": 4175,
                         "label": "Foundation 4",
                         "values": {
                           "$unity": {
@@ -1701,7 +1701,7 @@
                         "id": "n78",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 16066,
+                        "y": 15559,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1720,7 +1720,7 @@
                         "id": "n79",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16539,
+                        "y": 16032,
                         "values": {
                           "Value": 108
                         }
@@ -1729,7 +1729,7 @@
                         "id": "n80",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 15479,
+                        "y": 14972,
                         "values": {
                           "A": 22,
                           "Operation": "Add"
@@ -1739,7 +1739,7 @@
                         "id": "n81",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 15088,
+                        "y": 14581,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -1748,7 +1748,7 @@
                         "id": "n82",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 16310,
+                        "y": 15803,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1767,7 +1767,7 @@
                         "id": "n83",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16627,
+                        "y": 16120,
                         "values": {
                           "Value": 109
                         }
@@ -1776,7 +1776,7 @@
                         "id": "n84",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 15657,
+                        "y": 15150,
                         "values": {
                           "A": 20,
                           "Operation": "Add"
@@ -1786,7 +1786,7 @@
                         "id": "n85",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 15266,
+                        "y": 14759,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -1795,7 +1795,7 @@
                         "id": "n86",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 15111,
+                        "y": 14604,
                         "values": {
                           "Y": 0
                         }
@@ -1804,13 +1804,13 @@
                         "id": "n87",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 13574
+                        "y": 13067
                       },
                       {
                         "id": "n88",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 7691,
+                        "y": 7184,
                         "label": "Slot (22, 20)",
                         "values": {
                           "Operation": "Add"
@@ -1820,7 +1820,7 @@
                         "id": "n89",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 10133,
+                        "y": 9626,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1839,7 +1839,7 @@
                         "id": "n90",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15696,
+                        "y": 15189,
                         "values": {
                           "Value": 23
                         }
@@ -1848,7 +1848,7 @@
                         "id": "n91",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 10377,
+                        "y": 9870,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1867,7 +1867,7 @@
                         "id": "n92",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15784,
+                        "y": 15277,
                         "values": {
                           "Value": 33
                         }
@@ -1876,7 +1876,7 @@
                         "id": "n93",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 4871,
+                        "y": 4364,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -1886,7 +1886,7 @@
                         "id": "n94",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 4871,
+                        "y": 4364,
                         "values": {
                           "B": 3,
                           "Operation": "Add"
@@ -1896,7 +1896,7 @@
                         "id": "n95",
                         "kind": "Utility/Switch",
                         "x": 4760,
-                        "y": 389,
+                        "y": 399,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -1905,7 +1905,7 @@
                         "id": "n96",
                         "kind": "Input/Random Value",
                         "x": 4380,
-                        "y": 633,
+                        "y": 643,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1923,7 +1923,7 @@
                         "id": "n97",
                         "kind": "Input/Integer",
                         "x": 4000,
-                        "y": 2428,
+                        "y": 2438,
                         "values": {
                           "Value": 43
                         }
@@ -1932,7 +1932,7 @@
                         "id": "n98",
                         "kind": "Utility/Switch",
                         "x": 3240,
-                        "y": 3794,
+                        "y": 3287,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -1941,7 +1941,7 @@
                         "id": "n99",
                         "kind": "Input/Random Value",
                         "x": 2860,
-                        "y": 4926,
+                        "y": 4419,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1959,7 +1959,7 @@
                         "id": "n100",
                         "kind": "Input/Integer",
                         "x": 2480,
-                        "y": 12259,
+                        "y": 11752,
                         "values": {
                           "Value": 43
                         }
@@ -1968,7 +1968,7 @@
                         "id": "n101",
                         "kind": "Input/Random Value",
                         "x": 1720,
-                        "y": 14779,
+                        "y": 14272,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -1987,7 +1987,7 @@
                         "id": "n102",
                         "kind": "Input/Integer",
                         "x": 1340,
-                        "y": 16820,
+                        "y": 16313,
                         "values": {
                           "Value": 14
                         }
@@ -1996,7 +1996,7 @@
                         "id": "n103",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 14812,
+                        "y": 14305,
                         "values": {
                           "B": 90,
                           "Operation": "Multiply"
@@ -2006,7 +2006,7 @@
                         "id": "n104",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 9069,
+                        "y": 8562,
                         "values": {
                           "Operation": "Add"
                         }
@@ -2015,7 +2015,7 @@
                         "id": "n105",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 6102,
+                        "y": 5595,
                         "label": "Foundation 5",
                         "values": {
                           "$unity": {
@@ -2132,7 +2132,7 @@
                         "id": "n106",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 17042,
+                        "y": 16535,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2151,7 +2151,7 @@
                         "id": "n107",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 17120,
+                        "y": 16613,
                         "values": {
                           "Value": 110
                         }
@@ -2160,7 +2160,7 @@
                         "id": "n108",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 16279,
+                        "y": 15772,
                         "values": {
                           "A": 4,
                           "Operation": "Add"
@@ -2170,7 +2170,7 @@
                         "id": "n109",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 16044,
+                        "y": 15537,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -2179,7 +2179,7 @@
                         "id": "n110",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 17286,
+                        "y": 16779,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2198,7 +2198,7 @@
                         "id": "n111",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 17364,
+                        "y": 16857,
                         "values": {
                           "Value": 111
                         }
@@ -2207,7 +2207,7 @@
                         "id": "n112",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 16457,
+                        "y": 15950,
                         "values": {
                           "A": -26,
                           "Operation": "Add"
@@ -2217,7 +2217,7 @@
                         "id": "n113",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 16222,
+                        "y": 15715,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -2226,7 +2226,7 @@
                         "id": "n114",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 15553,
+                        "y": 15046,
                         "values": {
                           "Y": 0
                         }
@@ -2235,13 +2235,13 @@
                         "id": "n115",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 13882
+                        "y": 13375
                       },
                       {
                         "id": "n116",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 8047,
+                        "y": 7540,
                         "label": "Slot (4, -26)",
                         "values": {
                           "Operation": "Add"
@@ -2251,7 +2251,7 @@
                         "id": "n117",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 11129,
+                        "y": 10622,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2270,7 +2270,7 @@
                         "id": "n118",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15960,
+                        "y": 15453,
                         "values": {
                           "Value": 24
                         }
@@ -2279,7 +2279,7 @@
                         "id": "n119",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 11373,
+                        "y": 10866,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2298,7 +2298,7 @@
                         "id": "n120",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 16048,
+                        "y": 15541,
                         "values": {
                           "Value": 34
                         }
@@ -2307,7 +2307,7 @@
                         "id": "n121",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 6135,
+                        "y": 5628,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -2317,7 +2317,7 @@
                         "id": "n122",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 6135,
+                        "y": 5628,
                         "values": {
                           "B": 4,
                           "Operation": "Add"
@@ -2327,7 +2327,7 @@
                         "id": "n123",
                         "kind": "Utility/Switch",
                         "x": 4760,
-                        "y": 789,
+                        "y": 799,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -2336,7 +2336,7 @@
                         "id": "n124",
                         "kind": "Input/Random Value",
                         "x": 4380,
-                        "y": 1121,
+                        "y": 1131,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2354,7 +2354,7 @@
                         "id": "n125",
                         "kind": "Input/Integer",
                         "x": 4000,
-                        "y": 2846,
+                        "y": 2746,
                         "values": {
                           "Value": 44
                         }
@@ -2363,7 +2363,7 @@
                         "id": "n126",
                         "kind": "Utility/Switch",
                         "x": 3240,
-                        "y": 3950,
+                        "y": 3443,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -2372,7 +2372,7 @@
                         "id": "n127",
                         "kind": "Input/Random Value",
                         "x": 2860,
-                        "y": 5702,
+                        "y": 5195,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2390,7 +2390,7 @@
                         "id": "n128",
                         "kind": "Input/Integer",
                         "x": 2480,
-                        "y": 12435,
+                        "y": 11928,
                         "values": {
                           "Value": 44
                         }
@@ -2399,7 +2399,7 @@
                         "id": "n129",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 3794,
+                        "y": 3287,
                         "label": "Tower stump 1",
                         "values": {
                           "$unity": {
@@ -2492,7 +2492,7 @@
                         "id": "n130",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 14734,
+                        "y": 14227,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2511,7 +2511,7 @@
                         "id": "n131",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16187,
+                        "y": 15680,
                         "values": {
                           "Value": 112
                         }
@@ -2520,7 +2520,7 @@
                         "id": "n132",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 14767,
+                        "y": 14260,
                         "values": {
                           "A": 24,
                           "Operation": "Add"
@@ -2530,7 +2530,7 @@
                         "id": "n133",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 13456,
+                        "y": 12949,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -2539,7 +2539,7 @@
                         "id": "n134",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 14978,
+                        "y": 14471,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2558,7 +2558,7 @@
                         "id": "n135",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16275,
+                        "y": 15768,
                         "values": {
                           "Value": 113
                         }
@@ -2567,7 +2567,7 @@
                         "id": "n136",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 14945,
+                        "y": 14438,
                         "values": {
                           "A": -6,
                           "Operation": "Add"
@@ -2577,7 +2577,7 @@
                         "id": "n137",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 13722,
+                        "y": 13215,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -2586,7 +2586,7 @@
                         "id": "n138",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 13409,
+                        "y": 12902,
                         "values": {
                           "Y": 0
                         }
@@ -2595,13 +2595,13 @@
                         "id": "n139",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 13090
+                        "y": 12583
                       },
                       {
                         "id": "n140",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 6669,
+                        "y": 6162,
                         "label": "Slot (24, -6)",
                         "values": {
                           "Operation": "Add"
@@ -2611,7 +2611,7 @@
                         "id": "n141",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 9401,
+                        "y": 8894,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2630,7 +2630,7 @@
                         "id": "n142",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15168,
+                        "y": 14661,
                         "values": {
                           "Value": 50
                         }
@@ -2639,7 +2639,7 @@
                         "id": "n143",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 4515,
+                        "y": 4008,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -2649,7 +2649,7 @@
                         "id": "n144",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 4515,
+                        "y": 4008,
                         "values": {
                           "B": 10,
                           "Operation": "Add"
@@ -2659,13 +2659,13 @@
                         "id": "n145",
                         "kind": "Geometry/Join Geometry",
                         "x": 3240,
-                        "y": 2758
+                        "y": 2647
                       },
                       {
                         "id": "n146",
                         "kind": "Group/Node Group",
                         "x": 2860,
-                        "y": 4238,
+                        "y": 3731,
                         "label": "Tower stump 2",
                         "values": {
                           "$unity": {
@@ -2758,7 +2758,7 @@
                         "id": "n147",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 16554,
+                        "y": 16047,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2777,7 +2777,7 @@
                         "id": "n148",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16715,
+                        "y": 16208,
                         "values": {
                           "Value": 114
                         }
@@ -2786,7 +2786,7 @@
                         "id": "n149",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 15835,
+                        "y": 15328,
                         "values": {
                           "A": -8,
                           "Operation": "Add"
@@ -2796,7 +2796,7 @@
                         "id": "n150",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 15444,
+                        "y": 14937,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -2805,7 +2805,7 @@
                         "id": "n151",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 16798,
+                        "y": 16291,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2824,7 +2824,7 @@
                         "id": "n152",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 16876,
+                        "y": 16369,
                         "values": {
                           "Value": 115
                         }
@@ -2833,7 +2833,7 @@
                         "id": "n153",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 16013,
+                        "y": 15506,
                         "values": {
                           "A": -12,
                           "Operation": "Add"
@@ -2843,7 +2843,7 @@
                         "id": "n154",
                         "kind": "Utility/Math",
                         "x": 1340,
-                        "y": 15622,
+                        "y": 15115,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -2852,7 +2852,7 @@
                         "id": "n155",
                         "kind": "Utility/Combine XYZ",
                         "x": 1720,
-                        "y": 15243,
+                        "y": 14736,
                         "values": {
                           "Y": 0
                         }
@@ -2861,13 +2861,13 @@
                         "id": "n156",
                         "kind": "Utility/Vector Rotate",
                         "x": 2100,
-                        "y": 13728
+                        "y": 13221
                       },
                       {
                         "id": "n157",
                         "kind": "Utility/Vector Math",
                         "x": 2480,
-                        "y": 7869,
+                        "y": 7362,
                         "label": "Slot (-8, -12)",
                         "values": {
                           "Operation": "Add"
@@ -2877,7 +2877,7 @@
                         "id": "n158",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 10775,
+                        "y": 10268,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2896,7 +2896,7 @@
                         "id": "n159",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 15872,
+                        "y": 15365,
                         "values": {
                           "Value": 51
                         }
@@ -2905,7 +2905,7 @@
                         "id": "n160",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 5227,
+                        "y": 4720,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -2915,7 +2915,7 @@
                         "id": "n161",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 5227,
+                        "y": 4720,
                         "values": {
                           "B": 11,
                           "Operation": "Add"
@@ -2925,7 +2925,7 @@
                         "id": "n162",
                         "kind": "Utility/Switch",
                         "x": 4760,
-                        "y": 233,
+                        "y": 243,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -2934,7 +2934,7 @@
                         "id": "n163",
                         "kind": "Input/Random Value",
                         "x": 4380,
-                        "y": 877,
+                        "y": 887,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2952,7 +2952,7 @@
                         "id": "n164",
                         "kind": "Input/Integer",
                         "x": 4000,
-                        "y": 2758,
+                        "y": 2658,
                         "values": {
                           "Value": 56
                         }
@@ -2961,7 +2961,7 @@
                         "id": "n165",
                         "kind": "Utility/Switch",
                         "x": 3240,
-                        "y": 3484,
+                        "y": 2977,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -2970,7 +2970,7 @@
                         "id": "n166",
                         "kind": "Input/Random Value",
                         "x": 2860,
-                        "y": 5170,
+                        "y": 4663,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -2988,7 +2988,7 @@
                         "id": "n167",
                         "kind": "Input/Integer",
                         "x": 2480,
-                        "y": 12347,
+                        "y": 11840,
                         "values": {
                           "Value": 56
                         }
@@ -2997,7 +2997,7 @@
                         "id": "n168",
                         "kind": "Group/Node Group",
                         "x": 4760,
-                        "y": 11,
+                        "y": 21,
                         "label": "Colonnade",
                         "values": {
                           "$unity": {
@@ -3091,7 +3091,7 @@
                         "id": "n169",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 0,
+                        "y": 10,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3110,7 +3110,7 @@
                         "id": "n170",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 78,
+                        "y": 88,
                         "values": {
                           "Value": 116
                         }
@@ -3119,7 +3119,7 @@
                         "id": "n171",
                         "kind": "Utility/Math",
                         "x": 2860,
-                        "y": 33,
+                        "y": 43,
                         "values": {
                           "A": -2,
                           "Operation": "Add"
@@ -3129,7 +3129,7 @@
                         "id": "n172",
                         "kind": "Utility/Math",
                         "x": 3240,
-                        "y": 33,
+                        "y": 43,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -3138,7 +3138,7 @@
                         "id": "n173",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 3915,
+                        "y": 3408,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3157,7 +3157,7 @@
                         "id": "n174",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 3993,
+                        "y": 3486,
                         "values": {
                           "Value": 117
                         }
@@ -3166,7 +3166,7 @@
                         "id": "n175",
                         "kind": "Utility/Math",
                         "x": 2860,
-                        "y": 211,
+                        "y": 221,
                         "values": {
                           "A": 8,
                           "Operation": "Add"
@@ -3176,7 +3176,7 @@
                         "id": "n176",
                         "kind": "Utility/Math",
                         "x": 3240,
-                        "y": 211,
+                        "y": 221,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -3185,7 +3185,7 @@
                         "id": "n177",
                         "kind": "Utility/Combine XYZ",
                         "x": 3620,
-                        "y": 56,
+                        "y": 66,
                         "values": {
                           "Y": 0
                         }
@@ -3194,13 +3194,13 @@
                         "id": "n178",
                         "kind": "Utility/Vector Rotate",
                         "x": 4000,
-                        "y": 45
+                        "y": 55
                       },
                       {
                         "id": "n179",
                         "kind": "Utility/Vector Math",
                         "x": 4380,
-                        "y": 33,
+                        "y": 43,
                         "label": "Slot (-2, 8)",
                         "values": {
                           "Operation": "Add"
@@ -3210,7 +3210,7 @@
                         "id": "n180",
                         "kind": "Input/Random Value",
                         "x": 4380,
-                        "y": 389,
+                        "y": 399,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3229,7 +3229,7 @@
                         "id": "n181",
                         "kind": "Input/Integer",
                         "x": 4000,
-                        "y": 2096,
+                        "y": 2106,
                         "values": {
                           "Value": 60
                         }
@@ -3238,7 +3238,7 @@
                         "id": "n182",
                         "kind": "Utility/Math",
                         "x": 4000,
-                        "y": 211,
+                        "y": 221,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -3248,7 +3248,7 @@
                         "id": "n183",
                         "kind": "Utility/Math",
                         "x": 4380,
-                        "y": 211,
+                        "y": 221,
                         "values": {
                           "B": 20,
                           "Operation": "Add"
@@ -3258,7 +3258,7 @@
                         "id": "n184",
                         "kind": "Input/Random Value",
                         "x": 1340,
-                        "y": 15800,
+                        "y": 15293,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3277,7 +3277,7 @@
                         "id": "n185",
                         "kind": "Input/Integer",
                         "x": 1050,
-                        "y": 16191,
+                        "y": 15684,
                         "values": {
                           "Value": 70
                         }
@@ -3286,7 +3286,7 @@
                         "id": "n186",
                         "kind": "Utility/Vector Math",
                         "x": 1720,
-                        "y": 15375,
+                        "y": 14868,
                         "values": {
                           "A": {
                             "X": 1,
@@ -3300,19 +3300,19 @@
                         "id": "n187",
                         "kind": "Curve/Curve Line",
                         "x": 2100,
-                        "y": 15256
+                        "y": 14749
                       },
                       {
                         "id": "n188",
                         "kind": "Geometry/Transform",
                         "x": 2480,
-                        "y": 10621
+                        "y": 10114
                       },
                       {
                         "id": "n189",
                         "kind": "Input/Random Value",
                         "x": 290,
-                        "y": 12592,
+                        "y": 12085,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3331,7 +3331,7 @@
                         "id": "n190",
                         "kind": "Input/Integer",
                         "x": 0,
-                        "y": 12670,
+                        "y": 12163,
                         "values": {
                           "Value": 118
                         }
@@ -3340,7 +3340,7 @@
                         "id": "n191",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 12625,
+                        "y": 12118,
                         "values": {
                           "A": -34,
                           "Operation": "Add"
@@ -3350,7 +3350,7 @@
                         "id": "n192",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 12569,
+                        "y": 12062,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -3359,7 +3359,7 @@
                         "id": "n193",
                         "kind": "Input/Random Value",
                         "x": 290,
-                        "y": 13281,
+                        "y": 12774,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3378,7 +3378,7 @@
                         "id": "n194",
                         "kind": "Input/Integer",
                         "x": 0,
-                        "y": 13359,
+                        "y": 12852,
                         "values": {
                           "Value": 119
                         }
@@ -3387,7 +3387,7 @@
                         "id": "n195",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 13314,
+                        "y": 12807,
                         "values": {
                           "A": -34,
                           "Operation": "Add"
@@ -3397,7 +3397,7 @@
                         "id": "n196",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 12925,
+                        "y": 12418,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -3406,7 +3406,7 @@
                         "id": "n197",
                         "kind": "Utility/Combine XYZ",
                         "x": 1340,
-                        "y": 12592,
+                        "y": 12085,
                         "values": {
                           "Y": 0
                         }
@@ -3415,13 +3415,13 @@
                         "id": "n198",
                         "kind": "Utility/Vector Rotate",
                         "x": 1720,
-                        "y": 12414
+                        "y": 11907
                       },
                       {
                         "id": "n199",
                         "kind": "Utility/Vector Math",
                         "x": 2100,
-                        "y": 12402,
+                        "y": 11895,
                         "label": "Slot (-34, -34)",
                         "values": {
                           "Operation": "Add"
@@ -3431,7 +3431,7 @@
                         "id": "n200",
                         "kind": "Utility/Combine XYZ",
                         "x": 2100,
-                        "y": 10632,
+                        "y": 10125,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -3441,7 +3441,7 @@
                         "id": "n201",
                         "kind": "Town/Ruin Wall",
                         "x": 2860,
-                        "y": 5414,
+                        "y": 4907,
                         "label": "Long wall 1",
                         "values": {
                           "Gap": 0.2,
@@ -3452,7 +3452,7 @@
                         "id": "n202",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 11617,
+                        "y": 11110,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3471,7 +3471,7 @@
                         "id": "n203",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 16136,
+                        "y": 15629,
                         "values": {
                           "Value": 72
                         }
@@ -3480,7 +3480,7 @@
                         "id": "n204",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 6491,
+                        "y": 5984,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -3490,7 +3490,7 @@
                         "id": "n205",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 6491,
+                        "y": 5984,
                         "values": {
                           "B": 30,
                           "Operation": "Add"
@@ -3500,7 +3500,7 @@
                         "id": "n206",
                         "kind": "Utility/Switch",
                         "x": 4760,
-                        "y": 633,
+                        "y": 643,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -3509,7 +3509,7 @@
                         "id": "n207",
                         "kind": "Input/Random Value",
                         "x": 4380,
-                        "y": 1365,
+                        "y": 1375,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3527,7 +3527,7 @@
                         "id": "n208",
                         "kind": "Input/Integer",
                         "x": 4000,
-                        "y": 2934,
+                        "y": 2834,
                         "values": {
                           "Value": 75
                         }
@@ -3536,7 +3536,7 @@
                         "id": "n209",
                         "kind": "Utility/Switch",
                         "x": 3240,
-                        "y": 4106,
+                        "y": 3599,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -3545,7 +3545,7 @@
                         "id": "n210",
                         "kind": "Input/Random Value",
                         "x": 2860,
-                        "y": 6346,
+                        "y": 5839,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3563,7 +3563,7 @@
                         "id": "n211",
                         "kind": "Input/Integer",
                         "x": 2480,
-                        "y": 12677,
+                        "y": 12192,
                         "values": {
                           "Value": 75
                         }
@@ -3572,7 +3572,7 @@
                         "id": "n212",
                         "kind": "Input/Random Value",
                         "x": 1340,
-                        "y": 16488,
+                        "y": 15981,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3591,7 +3591,7 @@
                         "id": "n213",
                         "kind": "Input/Integer",
                         "x": 1050,
-                        "y": 16635,
+                        "y": 16128,
                         "values": {
                           "Value": 71
                         }
@@ -3600,7 +3600,7 @@
                         "id": "n214",
                         "kind": "Utility/Vector Math",
                         "x": 1720,
-                        "y": 15773,
+                        "y": 15266,
                         "values": {
                           "A": {
                             "X": 0,
@@ -3614,19 +3614,19 @@
                         "id": "n215",
                         "kind": "Curve/Curve Line",
                         "x": 2100,
-                        "y": 15476
+                        "y": 14969
                       },
                       {
                         "id": "n216",
                         "kind": "Geometry/Transform",
                         "x": 2480,
-                        "y": 11861
+                        "y": 11354
                       },
                       {
                         "id": "n217",
                         "kind": "Input/Random Value",
                         "x": 290,
-                        "y": 15189,
+                        "y": 14682,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3645,7 +3645,7 @@
                         "id": "n218",
                         "kind": "Input/Integer",
                         "x": 0,
-                        "y": 15267,
+                        "y": 14760,
                         "values": {
                           "Value": 120
                         }
@@ -3654,7 +3654,7 @@
                         "id": "n219",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 15222,
+                        "y": 14715,
                         "values": {
                           "A": 34,
                           "Operation": "Add"
@@ -3664,7 +3664,7 @@
                         "id": "n220",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 14233,
+                        "y": 13726,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -3673,7 +3673,7 @@
                         "id": "n221",
                         "kind": "Input/Random Value",
                         "x": 290,
-                        "y": 15855,
+                        "y": 15348,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3692,7 +3692,7 @@
                         "id": "n222",
                         "kind": "Input/Integer",
                         "x": 0,
-                        "y": 15933,
+                        "y": 15426,
                         "values": {
                           "Value": 121
                         }
@@ -3701,7 +3701,7 @@
                         "id": "n223",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 15888,
+                        "y": 15381,
                         "values": {
                           "A": -30,
                           "Operation": "Add"
@@ -3711,7 +3711,7 @@
                         "id": "n224",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 14589,
+                        "y": 14082,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -3720,7 +3720,7 @@
                         "id": "n225",
                         "kind": "Utility/Combine XYZ",
                         "x": 1340,
-                        "y": 14256,
+                        "y": 13749,
                         "values": {
                           "Y": 0
                         }
@@ -3729,13 +3729,13 @@
                         "id": "n226",
                         "kind": "Utility/Vector Rotate",
                         "x": 1720,
-                        "y": 13255
+                        "y": 12748
                       },
                       {
                         "id": "n227",
                         "kind": "Utility/Vector Math",
                         "x": 2100,
-                        "y": 12734,
+                        "y": 12227,
                         "label": "Slot (34, -30)",
                         "values": {
                           "Operation": "Add"
@@ -3745,7 +3745,7 @@
                         "id": "n228",
                         "kind": "Utility/Combine XYZ",
                         "x": 2100,
-                        "y": 11872,
+                        "y": 11365,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -3755,7 +3755,7 @@
                         "id": "n229",
                         "kind": "Town/Ruin Wall",
                         "x": 2860,
-                        "y": 7078,
+                        "y": 6571,
                         "label": "Long wall 2",
                         "values": {
                           "Gap": 0.2,
@@ -3766,7 +3766,7 @@
                         "id": "n230",
                         "kind": "Input/Random Value",
                         "x": 2480,
-                        "y": 12015,
+                        "y": 11508,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3785,7 +3785,7 @@
                         "id": "n231",
                         "kind": "Input/Integer",
                         "x": 2100,
-                        "y": 16224,
+                        "y": 15717,
                         "values": {
                           "Value": 73
                         }
@@ -3794,7 +3794,7 @@
                         "id": "n232",
                         "kind": "Utility/Math",
                         "x": 2100,
-                        "y": 10764,
+                        "y": 10257,
                         "values": {
                           "B": 13,
                           "Operation": "Multiply"
@@ -3804,7 +3804,7 @@
                         "id": "n233",
                         "kind": "Utility/Math",
                         "x": 2480,
-                        "y": 7513,
+                        "y": 7006,
                         "values": {
                           "B": 31,
                           "Operation": "Add"
@@ -3814,7 +3814,7 @@
                         "id": "n234",
                         "kind": "Utility/Switch",
                         "x": 4760,
-                        "y": 945,
+                        "y": 955,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -3823,7 +3823,7 @@
                         "id": "n235",
                         "kind": "Input/Random Value",
                         "x": 4380,
-                        "y": 1609,
+                        "y": 1619,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3841,7 +3841,7 @@
                         "id": "n236",
                         "kind": "Input/Integer",
                         "x": 4000,
-                        "y": 3022,
+                        "y": 2922,
                         "values": {
                           "Value": 76
                         }
@@ -3850,7 +3850,7 @@
                         "id": "n237",
                         "kind": "Utility/Switch",
                         "x": 3240,
-                        "y": 4262,
+                        "y": 3755,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -3859,7 +3859,7 @@
                         "id": "n238",
                         "kind": "Input/Random Value",
                         "x": 2860,
-                        "y": 6590,
+                        "y": 6083,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3877,7 +3877,7 @@
                         "id": "n239",
                         "kind": "Input/Integer",
                         "x": 2480,
-                        "y": 12765,
+                        "y": 12280,
                         "values": {
                           "Value": 76
                         }
@@ -3886,13 +3886,13 @@
                         "id": "n240",
                         "kind": "Mesh/Points",
                         "x": 2480,
-                        "y": 11019
+                        "y": 10512
                       },
                       {
                         "id": "n241",
                         "kind": "Input/Random Value",
                         "x": 2100,
-                        "y": 14214,
+                        "y": 13707,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3911,7 +3911,7 @@
                         "id": "n242",
                         "kind": "Input/Integer",
                         "x": 1720,
-                        "y": 15685,
+                        "y": 15178,
                         "values": {
                           "Value": 80
                         }
@@ -3920,7 +3920,7 @@
                         "id": "n243",
                         "kind": "Input/Random Value",
                         "x": 2100,
-                        "y": 12004,
+                        "y": 11497,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -3947,7 +3947,7 @@
                         "id": "n244",
                         "kind": "Utility/Math",
                         "x": 1720,
-                        "y": 12037,
+                        "y": 11530,
                         "values": {
                           "B": 81000,
                           "Operation": "Add"
@@ -3957,13 +3957,13 @@
                         "id": "n245",
                         "kind": "Geometry/Transform",
                         "x": 2860,
-                        "y": 3640
+                        "y": 3133
                       },
                       {
                         "id": "n246",
                         "kind": "Utility/Combine XYZ",
                         "x": 2480,
-                        "y": 3651,
+                        "y": 3144,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -3973,7 +3973,7 @@
                         "id": "n247",
                         "kind": "Utility/Combine XYZ",
                         "x": 2480,
-                        "y": 3783,
+                        "y": 3276,
                         "values": {
                           "Y": 1
                         }
@@ -3982,13 +3982,13 @@
                         "id": "n248",
                         "kind": "Input/Position",
                         "x": 1720,
-                        "y": 15023
+                        "y": 14516
                       },
                       {
                         "id": "n249",
                         "kind": "Utility/Vector Math",
                         "x": 2100,
-                        "y": 14990,
+                        "y": 14483,
                         "values": {
                           "B": {
                             "X": 0,
@@ -4002,7 +4002,7 @@
                         "id": "n250",
                         "kind": "Sample/Physics Raycast",
                         "x": 2480,
-                        "y": 9247,
+                        "y": 8740,
                         "values": {
                           "Ray Length": 120
                         }
@@ -4011,7 +4011,7 @@
                         "id": "n251",
                         "kind": "Utility/Switch",
                         "x": 2860,
-                        "y": 5946,
+                        "y": 5439,
                         "values": {
                           "Type": "Vector"
                         }
@@ -4020,7 +4020,7 @@
                         "id": "n252",
                         "kind": "Geometry/Set Position",
                         "x": 3240,
-                        "y": 3640,
+                        "y": 3133,
                         "label": "Strewn blocks",
                         "values": {
                           "Offset": {
@@ -4034,7 +4034,7 @@
                         "id": "n253",
                         "kind": "Utility/Mix",
                         "x": 3240,
-                        "y": 4418,
+                        "y": 3911,
                         "values": {
                           "A": {
                             "X": 0.67,
@@ -4055,7 +4055,7 @@
                         "id": "n254",
                         "kind": "Input/Random Value",
                         "x": 2860,
-                        "y": 6834,
+                        "y": 6327,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -4074,7 +4074,7 @@
                         "id": "n255",
                         "kind": "Input/Integer",
                         "x": 2480,
-                        "y": 12853,
+                        "y": 12368,
                         "values": {
                           "Value": 90
                         }
@@ -4083,7 +4083,7 @@
                         "id": "n256",
                         "kind": "Mesh/Cylinder",
                         "x": 2480,
-                        "y": 12523,
+                        "y": 12016,
                         "values": {
                           "Depth": 1,
                           "Radius": 0.70710677,
@@ -4094,7 +4094,7 @@
                         "id": "n257",
                         "kind": "Geometry/Transform",
                         "x": 2860,
-                        "y": 7366,
+                        "y": 6859,
                         "values": {
                           "Rotation": {
                             "X": 0,
@@ -4107,7 +4107,7 @@
                         "id": "n258",
                         "kind": "Geometry/Transform",
                         "x": 3240,
-                        "y": 4574,
+                        "y": 4067,
                         "values": {
                           "Scale": {
                             "X": 0.8,
@@ -4125,7 +4125,7 @@
                         "id": "n259",
                         "kind": "Mesh/Set Color",
                         "x": 4000,
-                        "y": 3110,
+                        "y": 3010,
                         "values": {
                           "Color": {
                             "X": 0.36,
@@ -4139,38 +4139,38 @@
                         "id": "n260",
                         "kind": "Mesh/Set Color",
                         "x": 3620,
-                        "y": 3110
+                        "y": 3010
                       },
                       {
                         "id": "n261",
                         "kind": "Point/Instance on Points",
                         "x": 4380,
-                        "y": 1853,
+                        "y": 1863,
                         "label": "Rubble"
                       },
                       {
                         "id": "n262",
                         "kind": "Geometry/Join Geometry",
                         "x": 3620,
-                        "y": 2516
+                        "y": 2460
                       },
                       {
                         "id": "n263",
                         "kind": "Geometry/Join Geometry",
                         "x": 3620,
-                        "y": 2758
+                        "y": 2724
                       },
                       {
                         "id": "n264",
                         "kind": "Geometry/Join Geometry",
                         "x": 4000,
-                        "y": 2516
+                        "y": 2526
                       },
                       {
                         "id": "n265",
                         "kind": "Input/Random Value",
                         "x": 4000,
-                        "y": 1852,
+                        "y": 1862,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -4197,7 +4197,7 @@
                         "id": "n266",
                         "kind": "Utility/Math",
                         "x": 3620,
-                        "y": 1885,
+                        "y": 1895,
                         "values": {
                           "B": 82000,
                           "Operation": "Add"
@@ -4207,7 +4207,7 @@
                         "id": "n267",
                         "kind": "Input/Random Value",
                         "x": 4000,
-                        "y": 2184,
+                        "y": 2194,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -4234,7 +4234,7 @@
                         "id": "n268",
                         "kind": "Utility/Math",
                         "x": 3620,
-                        "y": 2217,
+                        "y": 2227,
                         "values": {
                           "B": 83000,
                           "Operation": "Add"
@@ -4244,14 +4244,14 @@
                         "id": "n269",
                         "kind": "Point/Realize Instances",
                         "x": 4760,
-                        "y": 545
+                        "y": 555
                       },
                       {
                         "id": "n270",
                         "kind": "Mesh/Set Material",
                         "x": 5720,
-                        "y": 56,
-                        "label": "All stone",
+                        "y": 66,
+                        "label": "Draped: All stone",
                         "values": {
                           "Material Index": 2
                         }
@@ -4260,19 +4260,19 @@
                         "id": "n271",
                         "kind": "Geometry/Join Geometry",
                         "x": 5140,
-                        "y": 1
+                        "y": 0
                       },
                       {
                         "id": "n272",
                         "kind": "Geometry/Join Geometry",
                         "x": 5140,
-                        "y": 243
+                        "y": 264
                       },
                       {
                         "id": "n273",
                         "kind": "Geometry/Join Geometry",
                         "x": 5430,
-                        "y": 1
+                        "y": 66
                       }
                     ],
                     "links": [
@@ -8420,7 +8420,7 @@
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 2718.8845,
+                        "y": 2621.577,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -8528,7 +8528,7 @@
                         "id": "n3",
                         "kind": "Utility/Math",
                         "x": 1740,
-                        "y": 3896,
+                        "y": 3797,
                         "values": {
                           "B": 0.5,
                           "Operation": "Multiply"
@@ -8538,7 +8538,7 @@
                         "id": "n4",
                         "kind": "Utility/Math",
                         "x": 1450,
-                        "y": 5020,
+                        "y": 4921,
                         "values": {
                           "B": 0.5,
                           "Operation": "Multiply"
@@ -8548,7 +8548,7 @@
                         "id": "n5",
                         "kind": "Utility/Math",
                         "x": 2120,
-                        "y": 3863,
+                        "y": 3764,
                         "values": {
                           "B": -1,
                           "Operation": "Multiply"
@@ -8558,7 +8558,7 @@
                         "id": "n6",
                         "kind": "Utility/Math",
                         "x": 1740,
-                        "y": 5141,
+                        "y": 5042,
                         "values": {
                           "B": -1,
                           "Operation": "Multiply"
@@ -8568,13 +8568,13 @@
                         "id": "n7",
                         "kind": "Curve/Curve Line",
                         "x": 2880,
-                        "y": 3058
+                        "y": 2959
                       },
                       {
                         "id": "n8",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 4092,
+                        "y": 3993,
                         "values": {
                           "Y": 0
                         }
@@ -8583,7 +8583,7 @@
                         "id": "n9",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3828,
+                        "y": 3729,
                         "values": {
                           "Y": 0
                         }
@@ -8592,13 +8592,13 @@
                         "id": "n10",
                         "kind": "Curve/Curve Line",
                         "x": 2880,
-                        "y": 2530
+                        "y": 2431
                       },
                       {
                         "id": "n11",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3696,
+                        "y": 3597,
                         "values": {
                           "Y": 0
                         }
@@ -8607,7 +8607,7 @@
                         "id": "n12",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 2530,
+                        "y": 2431,
                         "values": {
                           "Y": 0
                         }
@@ -8616,13 +8616,13 @@
                         "id": "n13",
                         "kind": "Curve/Curve Line",
                         "x": 2880,
-                        "y": 2398
+                        "y": 2299
                       },
                       {
                         "id": "n14",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 2398,
+                        "y": 2299,
                         "values": {
                           "Y": 0
                         }
@@ -8631,7 +8631,7 @@
                         "id": "n15",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3014,
+                        "y": 2915,
                         "values": {
                           "X": 0.9,
                           "Y": 0
@@ -8641,13 +8641,13 @@
                         "id": "n16",
                         "kind": "Curve/Curve Line",
                         "x": 2880,
-                        "y": 2662
+                        "y": 2563
                       },
                       {
                         "id": "n17",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3146,
+                        "y": 3047,
                         "values": {
                           "X": -0.9,
                           "Y": 0
@@ -8657,7 +8657,7 @@
                         "id": "n18",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3278,
+                        "y": 3179,
                         "values": {
                           "Y": 0
                         }
@@ -8666,13 +8666,13 @@
                         "id": "n19",
                         "kind": "Curve/Curve Line",
                         "x": 2880,
-                        "y": 2926
+                        "y": 2827
                       },
                       {
                         "id": "n20",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3410,
+                        "y": 3311,
                         "values": {
                           "Y": 0
                         }
@@ -8681,7 +8681,7 @@
                         "id": "n21",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 3960,
+                        "y": 3861,
                         "values": {
                           "Y": 0
                         }
@@ -8690,14 +8690,14 @@
                         "id": "n22",
                         "kind": "Geometry/Join Geometry",
                         "x": 3260,
-                        "y": 2013,
+                        "y": 1914,
                         "label": "Walls, a doorway in front"
                       },
                       {
                         "id": "n23",
                         "kind": "Input/Random Value",
                         "x": 2880,
-                        "y": 2154,
+                        "y": 2055,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -8716,7 +8716,7 @@
                         "id": "n24",
                         "kind": "Input/Integer",
                         "x": 2500,
-                        "y": 2926,
+                        "y": 2827,
                         "values": {
                           "Value": 1
                         }
@@ -8725,7 +8725,7 @@
                         "id": "n25",
                         "kind": "Town/Ruin Wall",
                         "x": 4020,
-                        "y": 574,
+                        "y": 475,
                         "values": {
                           "Gap": 0.2,
                           "Thickness": 0.6
@@ -8735,13 +8735,13 @@
                         "id": "n26",
                         "kind": "Geometry/Transform",
                         "x": 3640,
-                        "y": 906
+                        "y": 807
                       },
                       {
                         "id": "n27",
                         "kind": "Utility/Combine XYZ",
                         "x": 3260,
-                        "y": 917,
+                        "y": 818,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -8751,7 +8751,7 @@
                         "id": "n28",
                         "kind": "Input/Random Value",
                         "x": 1740,
-                        "y": 3652,
+                        "y": 3553,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -8770,7 +8770,7 @@
                         "id": "n29",
                         "kind": "Input/Integer",
                         "x": 1450,
-                        "y": 3730,
+                        "y": 3631,
                         "values": {
                           "Value": 2
                         }
@@ -8779,7 +8779,7 @@
                         "id": "n30",
                         "kind": "Utility/Math",
                         "x": 2120,
-                        "y": 3685,
+                        "y": 3586,
                         "values": {
                           "Operation": "Multiply"
                         }
@@ -8788,7 +8788,7 @@
                         "id": "n31",
                         "kind": "Town/Ruin Wall",
                         "x": 3640,
-                        "y": 618,
+                        "y": 519,
                         "label": "Cross wall",
                         "values": {
                           "Gap": 0.35,
@@ -8799,7 +8799,7 @@
                         "id": "n32",
                         "kind": "Utility/Math",
                         "x": 3260,
-                        "y": 1545,
+                        "y": 1446,
                         "values": {
                           "B": 0.6,
                           "Operation": "Multiply"
@@ -8809,7 +8809,7 @@
                         "id": "n33",
                         "kind": "Utility/Math",
                         "x": 3260,
-                        "y": 673,
+                        "y": 574,
                         "values": {
                           "B": 1,
                           "Operation": "Add"
@@ -8819,7 +8819,7 @@
                         "id": "n34",
                         "kind": "Utility/Math",
                         "x": 2120,
-                        "y": 4998,
+                        "y": 4899,
                         "values": {
                           "B": 0.3,
                           "Operation": "Add"
@@ -8829,7 +8829,7 @@
                         "id": "n35",
                         "kind": "Utility/Math",
                         "x": 2120,
-                        "y": 4041,
+                        "y": 3942,
                         "values": {
                           "B": 0.3,
                           "Operation": "Subtract"
@@ -8839,13 +8839,13 @@
                         "id": "n36",
                         "kind": "Curve/Curve Line",
                         "x": 2880,
-                        "y": 2794
+                        "y": 2695
                       },
                       {
                         "id": "n37",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 4378,
+                        "y": 4279,
                         "values": {
                           "Y": 0
                         }
@@ -8854,7 +8854,7 @@
                         "id": "n38",
                         "kind": "Utility/Combine XYZ",
                         "x": 2500,
-                        "y": 2794,
+                        "y": 2695,
                         "values": {
                           "Y": 0
                         }
@@ -8863,13 +8863,13 @@
                         "id": "n39",
                         "kind": "Geometry/Transform",
                         "x": 3260,
-                        "y": 1391
+                        "y": 1292
                       },
                       {
                         "id": "n40",
                         "kind": "Utility/Combine XYZ",
                         "x": 2880,
-                        "y": 1402,
+                        "y": 1303,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -8879,13 +8879,13 @@
                         "id": "n41",
                         "kind": "Mesh/Grid",
                         "x": 1450,
-                        "y": 5309
+                        "y": 5210
                       },
                       {
                         "id": "n42",
                         "kind": "Utility/Math",
                         "x": 1160,
-                        "y": 5297,
+                        "y": 5198,
                         "values": {
                           "B": 2.4,
                           "Operation": "Subtract"
@@ -8895,7 +8895,7 @@
                         "id": "n43",
                         "kind": "Utility/Math",
                         "x": 1160,
-                        "y": 5475,
+                        "y": 5376,
                         "values": {
                           "B": 2.4,
                           "Operation": "Subtract"
@@ -8905,13 +8905,13 @@
                         "id": "n44",
                         "kind": "Utility/Float to Integer",
                         "x": 1160,
-                        "y": 5653
+                        "y": 5554
                       },
                       {
                         "id": "n45",
                         "kind": "Utility/Math",
                         "x": 290,
-                        "y": 5620,
+                        "y": 5521,
                         "values": {
                           "B": 2.4,
                           "Operation": "Subtract"
@@ -8921,7 +8921,7 @@
                         "id": "n46",
                         "kind": "Utility/Math",
                         "x": 580,
-                        "y": 5620,
+                        "y": 5521,
                         "values": {
                           "B": 1.8,
                           "Operation": "Divide"
@@ -8931,7 +8931,7 @@
                         "id": "n47",
                         "kind": "Utility/Math",
                         "x": 870,
-                        "y": 5620,
+                        "y": 5521,
                         "values": {
                           "B": 1,
                           "Operation": "Add"
@@ -8941,13 +8941,13 @@
                         "id": "n48",
                         "kind": "Utility/Float to Integer",
                         "x": 1160,
-                        "y": 5765
+                        "y": 5666
                       },
                       {
                         "id": "n49",
                         "kind": "Utility/Math",
                         "x": 290,
-                        "y": 5798,
+                        "y": 5699,
                         "values": {
                           "B": 2.4,
                           "Operation": "Subtract"
@@ -8957,7 +8957,7 @@
                         "id": "n50",
                         "kind": "Utility/Math",
                         "x": 580,
-                        "y": 5798,
+                        "y": 5699,
                         "values": {
                           "B": 1.8,
                           "Operation": "Divide"
@@ -8967,7 +8967,7 @@
                         "id": "n51",
                         "kind": "Utility/Math",
                         "x": 870,
-                        "y": 5798,
+                        "y": 5699,
                         "values": {
                           "B": 1,
                           "Operation": "Add"
@@ -8977,7 +8977,7 @@
                         "id": "n52",
                         "kind": "Geometry/Delete Geometry",
                         "x": 2120,
-                        "y": 4864,
+                        "y": 4765,
                         "values": {
                           "Domain": "Point"
                         }
@@ -8986,13 +8986,13 @@
                         "id": "n53",
                         "kind": "Mesh/Mesh to Points",
                         "x": 1740,
-                        "y": 5319
+                        "y": 5220
                       },
                       {
                         "id": "n54",
                         "kind": "Input/Random Value",
                         "x": 1740,
-                        "y": 4809,
+                        "y": 4710,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -9010,7 +9010,7 @@
                         "id": "n55",
                         "kind": "Utility/Math",
                         "x": 1450,
-                        "y": 4842,
+                        "y": 4743,
                         "values": {
                           "B": 3000,
                           "Operation": "Add"
@@ -9020,13 +9020,13 @@
                         "id": "n56",
                         "kind": "Geometry/Transform",
                         "x": 2500,
-                        "y": 3542
+                        "y": 3443
                       },
                       {
                         "id": "n57",
                         "kind": "Utility/Combine XYZ",
                         "x": 2120,
-                        "y": 3553,
+                        "y": 3454,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -9036,13 +9036,13 @@
                         "id": "n58",
                         "kind": "Input/Position",
                         "x": 1450,
-                        "y": 5463
+                        "y": 5364
                       },
                       {
                         "id": "n59",
                         "kind": "Utility/Vector Math",
                         "x": 1740,
-                        "y": 5453,
+                        "y": 5354,
                         "values": {
                           "B": {
                             "X": 0,
@@ -9056,7 +9056,7 @@
                         "id": "n60",
                         "kind": "Sample/Physics Raycast",
                         "x": 2120,
-                        "y": 4710,
+                        "y": 4611,
                         "values": {
                           "Ray Length": 120
                         }
@@ -9065,7 +9065,7 @@
                         "id": "n61",
                         "kind": "Utility/Switch",
                         "x": 2500,
-                        "y": 4666,
+                        "y": 4567,
                         "values": {
                           "Type": "Vector"
                         }
@@ -9074,7 +9074,7 @@
                         "id": "n62",
                         "kind": "Geometry/Set Position",
                         "x": 2880,
-                        "y": 3190,
+                        "y": 3091,
                         "label": "On the ground",
                         "values": {
                           "Offset": {
@@ -9088,7 +9088,7 @@
                         "id": "n63",
                         "kind": "Input/Random Value",
                         "x": 2880,
-                        "y": 1910,
+                        "y": 1811,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -9105,7 +9105,7 @@
                         "id": "n64",
                         "kind": "Utility/Math",
                         "x": 2500,
-                        "y": 1943,
+                        "y": 1844,
                         "values": {
                           "B": 4000,
                           "Operation": "Add"
@@ -9115,7 +9115,7 @@
                         "id": "n65",
                         "kind": "Geometry/Separate Geometry",
                         "x": 3260,
-                        "y": 1879,
+                        "y": 1780,
                         "values": {
                           "Domain": "Point"
                         }
@@ -9124,7 +9124,7 @@
                         "id": "n66",
                         "kind": "Utility/Mix",
                         "x": 2500,
-                        "y": 4510,
+                        "y": 4411,
                         "values": {
                           "A": {
                             "X": 0.5,
@@ -9145,7 +9145,7 @@
                         "id": "n67",
                         "kind": "Input/Random Value",
                         "x": 2120,
-                        "y": 4466,
+                        "y": 4367,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -9164,7 +9164,7 @@
                         "id": "n68",
                         "kind": "Input/Integer",
                         "x": 1740,
-                        "y": 5053,
+                        "y": 4954,
                         "values": {
                           "Value": 5
                         }
@@ -9173,7 +9173,7 @@
                         "id": "n69",
                         "kind": "Utility/Vector Math",
                         "x": 3260,
-                        "y": 1213,
+                        "y": 1114,
                         "values": {
                           "Operation": "Add"
                         }
@@ -9182,7 +9182,7 @@
                         "id": "n70",
                         "kind": "Input/Random Value",
                         "x": 2880,
-                        "y": 1666,
+                        "y": 1567,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -9209,7 +9209,7 @@
                         "id": "n71",
                         "kind": "Utility/Math",
                         "x": 2500,
-                        "y": 1699,
+                        "y": 1600,
                         "values": {
                           "B": 6000,
                           "Operation": "Add"
@@ -9219,7 +9219,7 @@
                         "id": "n72",
                         "kind": "Utility/Combine XYZ",
                         "x": 2880,
-                        "y": 1534,
+                        "y": 1435,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -9229,13 +9229,13 @@
                         "id": "n73",
                         "kind": "Point/Instance on Points",
                         "x": 3640,
-                        "y": 1060
+                        "y": 961
                       },
                       {
                         "id": "n74",
                         "kind": "Mesh/Cylinder",
                         "x": 1740,
-                        "y": 4074,
+                        "y": 3975,
                         "values": {
                           "Depth": 1,
                           "Radius": 0.70710677,
@@ -9246,7 +9246,7 @@
                         "id": "n75",
                         "kind": "Geometry/Transform",
                         "x": 2120,
-                        "y": 4224,
+                        "y": 4125,
                         "values": {
                           "Rotation": {
                             "X": 0,
@@ -9259,7 +9259,7 @@
                         "id": "n76",
                         "kind": "Geometry/Transform",
                         "x": 2500,
-                        "y": 4224,
+                        "y": 4125,
                         "values": {
                           "Scale": {
                             "X": 1.68,
@@ -9277,7 +9277,7 @@
                         "id": "n77",
                         "kind": "Mesh/Set Color",
                         "x": 3260,
-                        "y": 1723,
+                        "y": 1624,
                         "values": {
                           "Color": {
                             "X": 0.36,
@@ -9291,19 +9291,19 @@
                         "id": "n78",
                         "kind": "Mesh/Set Color",
                         "x": 2880,
-                        "y": 3344
+                        "y": 3245
                       },
                       {
                         "id": "n79",
                         "kind": "Point/Instance on Points",
                         "x": 3640,
-                        "y": 1302
+                        "y": 1203
                       },
                       {
                         "id": "n80",
                         "kind": "Mesh/Cylinder",
                         "x": 1740,
-                        "y": 5631,
+                        "y": 5532,
                         "values": {
                           "Depth": 1,
                           "Radius": 0.70710677,
@@ -9314,7 +9314,7 @@
                         "id": "n81",
                         "kind": "Geometry/Transform",
                         "x": 2120,
-                        "y": 5176,
+                        "y": 5077,
                         "values": {
                           "Rotation": {
                             "X": 0,
@@ -9327,7 +9327,7 @@
                         "id": "n82",
                         "kind": "Geometry/Transform",
                         "x": 2500,
-                        "y": 4822,
+                        "y": 4723,
                         "values": {
                           "Scale": {
                             "X": 1.68,
@@ -9345,7 +9345,7 @@
                         "id": "n83",
                         "kind": "Mesh/Set Color",
                         "x": 3260,
-                        "y": 2255,
+                        "y": 2112,
                         "values": {
                           "Color": {
                             "X": 0.56,
@@ -9359,13 +9359,13 @@
                         "id": "n84",
                         "kind": "Mesh/Set Color",
                         "x": 2880,
-                        "y": 3500
+                        "y": 3401
                       },
                       {
                         "id": "n85",
                         "kind": "Geometry/Join Geometry",
                         "x": 4020,
-                        "y": 950,
+                        "y": 851,
                         "label": "Floor slabs"
                       },
                       {
@@ -9373,6 +9373,7 @@
                         "kind": "Mesh/Set Material",
                         "x": 4980,
                         "y": 0,
+                        "label": "Draped: Walls and floor",
                         "values": {
                           "Material Index": 2
                         }
@@ -9381,13 +9382,13 @@
                         "id": "n87",
                         "kind": "Point/Realize Instances",
                         "x": 4690,
-                        "y": 331
+                        "y": 276
                       },
                       {
                         "id": "n88",
                         "kind": "Utility/Switch",
                         "x": 4020,
-                        "y": 418,
+                        "y": 319,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -9396,7 +9397,7 @@
                         "id": "n89",
                         "kind": "Input/Random Value",
                         "x": 3640,
-                        "y": 374,
+                        "y": 275,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -9414,7 +9415,7 @@
                         "id": "n90",
                         "kind": "Input/Integer",
                         "x": 3260,
-                        "y": 452,
+                        "y": 353,
                         "values": {
                           "Value": 7
                         }
@@ -9423,19 +9424,19 @@
                         "id": "n91",
                         "kind": "Geometry/Join Geometry",
                         "x": 4310,
-                        "y": 375
+                        "y": 320
                       },
                       {
                         "id": "n92",
                         "kind": "Geometry/Join Geometry",
                         "x": 4690,
-                        "y": 419
+                        "y": 364
                       },
                       {
                         "id": "n93",
                         "kind": "Utility/Switch",
                         "x": 4690,
-                        "y": 175,
+                        "y": 120,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -9444,7 +9445,7 @@
                         "id": "n94",
                         "kind": "Input/Random Value",
                         "x": 4310,
-                        "y": 131,
+                        "y": 76,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -9462,7 +9463,7 @@
                         "id": "n95",
                         "kind": "Input/Integer",
                         "x": 4020,
-                        "y": 862,
+                        "y": 763,
                         "values": {
                           "Value": 7
                         }
@@ -11128,6 +11129,7 @@
                         "kind": "Mesh/Set Material",
                         "x": 1250,
                         "y": 78,
+                        "label": "Draped: Stump",
                         "values": {
                           "Material Index": 2
                         }
@@ -11268,7 +11270,7 @@
                         "id": "n1",
                         "kind": "Group/Group Input",
                         "x": 0,
-                        "y": 4560,
+                        "y": 4450,
                         "values": {
                           "Interface": {
                             "Parameters": [
@@ -11348,7 +11350,7 @@
                         "id": "n3",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 4839,
+                        "y": 4729,
                         "values": {
                           "B": 1,
                           "Operation": "Subtract"
@@ -11358,7 +11360,7 @@
                         "id": "n4",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 4839,
+                        "y": 4729,
                         "values": {
                           "B": 1.6,
                           "Operation": "Multiply"
@@ -11368,13 +11370,13 @@
                         "id": "n5",
                         "kind": "Curve/Curve Line",
                         "x": 2190,
-                        "y": 3975
+                        "y": 3865
                       },
                       {
                         "id": "n6",
                         "kind": "Utility/Math",
                         "x": 1430,
-                        "y": 4796,
+                        "y": 4686,
                         "values": {
                           "B": -1,
                           "Operation": "Multiply"
@@ -11384,7 +11386,7 @@
                         "id": "n7",
                         "kind": "Utility/Combine XYZ",
                         "x": 1810,
-                        "y": 4773,
+                        "y": 4663,
                         "values": {
                           "Y": 0,
                           "Z": 0
@@ -11394,7 +11396,7 @@
                         "id": "n8",
                         "kind": "Utility/Combine XYZ",
                         "x": 1810,
-                        "y": 4905,
+                        "y": 4795,
                         "values": {
                           "Y": 0,
                           "Z": 0
@@ -11404,7 +11406,7 @@
                         "id": "n9",
                         "kind": "Geometry/Delete Geometry",
                         "x": 2950,
-                        "y": 2697,
+                        "y": 2587,
                         "values": {
                           "Domain": "Point"
                         }
@@ -11413,13 +11415,13 @@
                         "id": "n10",
                         "kind": "Curve/Curve to Points",
                         "x": 2570,
-                        "y": 3952
+                        "y": 3842
                       },
                       {
                         "id": "n11",
                         "kind": "Input/Random Value",
                         "x": 2570,
-                        "y": 2642,
+                        "y": 2532,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -11437,7 +11439,7 @@
                         "id": "n12",
                         "kind": "Utility/Math",
                         "x": 2190,
-                        "y": 2675,
+                        "y": 2565,
                         "values": {
                           "B": 1000,
                           "Operation": "Add"
@@ -11447,13 +11449,13 @@
                         "id": "n13",
                         "kind": "Geometry/Transform",
                         "x": 3330,
-                        "y": 1824
+                        "y": 1714
                       },
                       {
                         "id": "n14",
                         "kind": "Utility/Combine XYZ",
                         "x": 2950,
-                        "y": 1835,
+                        "y": 1725,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -11463,13 +11465,13 @@
                         "id": "n15",
                         "kind": "Input/Position",
                         "x": 2190,
-                        "y": 4107
+                        "y": 3997
                       },
                       {
                         "id": "n16",
                         "kind": "Utility/Vector Math",
                         "x": 2570,
-                        "y": 4130,
+                        "y": 4020,
                         "values": {
                           "B": {
                             "X": 0,
@@ -11483,7 +11485,7 @@
                         "id": "n17",
                         "kind": "Sample/Physics Raycast",
                         "x": 2950,
-                        "y": 3231,
+                        "y": 3121,
                         "values": {
                           "Ray Length": 120
                         }
@@ -11492,7 +11494,7 @@
                         "id": "n18",
                         "kind": "Utility/Switch",
                         "x": 3330,
-                        "y": 2864,
+                        "y": 2754,
                         "values": {
                           "Type": "Vector"
                         }
@@ -11501,7 +11503,7 @@
                         "id": "n19",
                         "kind": "Geometry/Set Position",
                         "x": 3710,
-                        "y": 1824,
+                        "y": 1714,
                         "label": "On the ground",
                         "values": {
                           "Offset": {
@@ -11515,7 +11517,7 @@
                         "id": "n20",
                         "kind": "Utility/Mix",
                         "x": 3330,
-                        "y": 3972,
+                        "y": 3862,
                         "label": "Pale stone",
                         "values": {
                           "A": {
@@ -11537,7 +11539,7 @@
                         "id": "n21",
                         "kind": "Input/Random Value",
                         "x": 2950,
-                        "y": 4073,
+                        "y": 3985,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -11556,7 +11558,7 @@
                         "id": "n22",
                         "kind": "Input/Integer",
                         "x": 2570,
-                        "y": 4796,
+                        "y": 4686,
                         "values": {
                           "Value": 2
                         }
@@ -11565,7 +11567,7 @@
                         "id": "n23",
                         "kind": "Utility/Combine XYZ",
                         "x": 4090,
-                        "y": 540,
+                        "y": 430,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -11575,7 +11577,7 @@
                         "id": "n24",
                         "kind": "Utility/Vector Math",
                         "x": 4470,
-                        "y": 517,
+                        "y": 407,
                         "values": {
                           "Operation": "Add"
                         }
@@ -11584,7 +11586,7 @@
                         "id": "n25",
                         "kind": "Input/Random Value",
                         "x": 4090,
-                        "y": 1050,
+                        "y": 940,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -11611,7 +11613,7 @@
                         "id": "n26",
                         "kind": "Utility/Math",
                         "x": 3710,
-                        "y": 1461,
+                        "y": 1351,
                         "values": {
                           "B": 3000,
                           "Operation": "Add"
@@ -11621,14 +11623,14 @@
                         "id": "n27",
                         "kind": "Point/Instance on Points",
                         "x": 4850,
-                        "y": 485,
+                        "y": 375,
                         "label": "Plinths"
                       },
                       {
                         "id": "n28",
                         "kind": "Mesh/Cylinder",
                         "x": 2950,
-                        "y": 4935,
+                        "y": 4847,
                         "values": {
                           "Depth": 1,
                           "Radius": 0.70710677,
@@ -11639,7 +11641,7 @@
                         "id": "n29",
                         "kind": "Geometry/Transform",
                         "x": 3330,
-                        "y": 4284,
+                        "y": 4174,
                         "values": {
                           "Rotation": {
                             "X": 0,
@@ -11652,16 +11654,16 @@
                         "id": "n30",
                         "kind": "Geometry/Transform",
                         "x": 3710,
-                        "y": 2996,
+                        "y": 2886,
                         "values": {
                           "Scale": {
                             "X": 1.7,
-                            "Y": 1.5,
+                            "Y": 1.25,
                             "Z": 1.7
                           },
                           "Translation": {
                             "X": 0,
-                            "Y": 0.15,
+                            "Y": 0.275,
                             "Z": 0
                           }
                         }
@@ -11670,7 +11672,7 @@
                         "id": "n31",
                         "kind": "Mesh/Set Color",
                         "x": 4470,
-                        "y": 1403,
+                        "y": 1293,
                         "values": {
                           "Color": {
                             "X": 0.36,
@@ -11684,13 +11686,13 @@
                         "id": "n32",
                         "kind": "Mesh/Set Color",
                         "x": 4090,
-                        "y": 2222
+                        "y": 2112
                       },
                       {
                         "id": "n33",
                         "kind": "Mesh/Cylinder",
                         "x": 2950,
-                        "y": 3919,
+                        "y": 3809,
                         "values": {
                           "Depth": 1,
                           "Radius": 0.42,
@@ -11701,7 +11703,7 @@
                         "id": "n34",
                         "kind": "Geometry/Transform",
                         "x": 3330,
-                        "y": 3662,
+                        "y": 3552,
                         "values": {
                           "Translation": {
                             "X": 0,
@@ -11714,19 +11716,19 @@
                         "id": "n35",
                         "kind": "Utility/Separate XYZ",
                         "x": 2190,
-                        "y": 4195
+                        "y": 4085
                       },
                       {
                         "id": "n36",
                         "kind": "Input/Position",
                         "x": 1810,
-                        "y": 5037
+                        "y": 4927
                       },
                       {
                         "id": "n37",
                         "kind": "Utility/Compare",
                         "x": 3330,
-                        "y": 2530,
+                        "y": 2420,
                         "values": {
                           "B": 0.9,
                           "Operation": "GreaterThan"
@@ -11736,7 +11738,7 @@
                         "id": "n38",
                         "kind": "Utility/Math",
                         "x": 2570,
-                        "y": 4308,
+                        "y": 4198,
                         "values": {
                           "B": 0.5,
                           "Operation": "Multiply"
@@ -11746,7 +11748,7 @@
                         "id": "n39",
                         "kind": "Input/Random Value",
                         "x": 2570,
-                        "y": 3530,
+                        "y": 3420,
                         "values": {
                           "Max": 0.08,
                           "Min": -0.08
@@ -11756,7 +11758,7 @@
                         "id": "n40",
                         "kind": "Utility/Math",
                         "x": 2190,
-                        "y": 3563,
+                        "y": 3453,
                         "values": {
                           "B": 4000,
                           "Operation": "Add"
@@ -11766,7 +11768,7 @@
                         "id": "n41",
                         "kind": "Utility/Math",
                         "x": 2950,
-                        "y": 3563,
+                        "y": 3453,
                         "values": {
                           "Operation": "Add"
                         }
@@ -11775,13 +11777,13 @@
                         "id": "n42",
                         "kind": "Geometry/Set Position",
                         "x": 3710,
-                        "y": 2530
+                        "y": 2420
                       },
                       {
                         "id": "n43",
                         "kind": "Utility/Combine XYZ",
                         "x": 3330,
-                        "y": 3376,
+                        "y": 3266,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -11791,7 +11793,7 @@
                         "id": "n44",
                         "kind": "Mesh/Set Color",
                         "x": 4470,
-                        "y": 1247,
+                        "y": 1137,
                         "label": "Broken column",
                         "values": {
                           "Color": {
@@ -11806,13 +11808,13 @@
                         "id": "n45",
                         "kind": "Mesh/Set Color",
                         "x": 4090,
-                        "y": 2066
+                        "y": 1956
                       },
                       {
                         "id": "n46",
                         "kind": "Geometry/Separate Geometry",
                         "x": 4090,
-                        "y": 916,
+                        "y": 806,
                         "values": {
                           "Domain": "Point"
                         }
@@ -11821,7 +11823,7 @@
                         "id": "n47",
                         "kind": "Input/Random Value",
                         "x": 3710,
-                        "y": 861,
+                        "y": 751,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -11839,7 +11841,7 @@
                         "id": "n48",
                         "kind": "Utility/Math",
                         "x": 3330,
-                        "y": 894,
+                        "y": 784,
                         "values": {
                           "B": 5000,
                           "Operation": "Add"
@@ -11849,11 +11851,11 @@
                         "id": "n49",
                         "kind": "Geometry/Set Position",
                         "x": 4470,
-                        "y": 695,
+                        "y": 585,
                         "values": {
                           "Offset": {
                             "X": 0,
-                            "Y": 0.9,
+                            "Y": -0.1,
                             "Z": 0
                           }
                         }
@@ -11871,15 +11873,15 @@
                         "x": 4090,
                         "y": 0,
                         "values": {
-                          "Max": 3.6,
-                          "Min": 0.5
+                          "Max": 4.6,
+                          "Min": 1.5
                         }
                       },
                       {
                         "id": "n52",
                         "kind": "Utility/Math",
                         "x": 3710,
-                        "y": 1105,
+                        "y": 995,
                         "values": {
                           "B": 6000,
                           "Operation": "Add"
@@ -11899,7 +11901,7 @@
                         "id": "n54",
                         "kind": "Input/Random Value",
                         "x": 4090,
-                        "y": 672,
+                        "y": 562,
                         "values": {
                           "Max": 360,
                           "Min": 0
@@ -11909,7 +11911,7 @@
                         "id": "n55",
                         "kind": "Utility/Math",
                         "x": 3710,
-                        "y": 1283,
+                        "y": 1173,
                         "values": {
                           "B": 7000,
                           "Operation": "Add"
@@ -11929,9 +11931,9 @@
                         "id": "n57",
                         "kind": "Mesh/Cylinder",
                         "x": 2570,
-                        "y": 5062,
+                        "y": 4952,
                         "values": {
-                          "Depth": 1.9,
+                          "Depth": 1.6,
                           "Radius": 0.42,
                           "Vertices": 10
                         }
@@ -11940,7 +11942,7 @@
                         "id": "n58",
                         "kind": "Geometry/Transform",
                         "x": 2950,
-                        "y": 4603,
+                        "y": 4515,
                         "values": {
                           "Rotation": {
                             "X": 90,
@@ -11963,7 +11965,7 @@
                         "id": "n59",
                         "kind": "Mesh/Set Color",
                         "x": 3330,
-                        "y": 4128,
+                        "y": 4018,
                         "values": {
                           "Color": {
                             "X": 1,
@@ -11977,13 +11979,13 @@
                         "id": "n60",
                         "kind": "Mesh/Set Color",
                         "x": 3710,
-                        "y": 2840
+                        "y": 2730
                       },
                       {
                         "id": "n61",
                         "kind": "Input/Random Value",
                         "x": 1810,
-                        "y": 5655,
+                        "y": 5545,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12002,7 +12004,7 @@
                         "id": "n62",
                         "kind": "Input/Integer",
                         "x": 1430,
-                        "y": 6465,
+                        "y": 6355,
                         "values": {
                           "Value": 10
                         }
@@ -12011,7 +12013,7 @@
                         "id": "n63",
                         "kind": "Input/Random Value",
                         "x": 670,
-                        "y": 3875,
+                        "y": 3765,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12030,7 +12032,7 @@
                         "id": "n64",
                         "kind": "Input/Integer",
                         "x": 290,
-                        "y": 3953,
+                        "y": 3843,
                         "values": {
                           "Value": 11
                         }
@@ -12039,7 +12041,7 @@
                         "id": "n65",
                         "kind": "Input/Random Value",
                         "x": 1810,
-                        "y": 5279,
+                        "y": 5169,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12058,7 +12060,7 @@
                         "id": "n66",
                         "kind": "Input/Integer",
                         "x": 1430,
-                        "y": 6377,
+                        "y": 6267,
                         "values": {
                           "Value": 12
                         }
@@ -12067,7 +12069,7 @@
                         "id": "n67",
                         "kind": "Input/Random Value",
                         "x": 1430,
-                        "y": 5955,
+                        "y": 5845,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12086,7 +12088,7 @@
                         "id": "n68",
                         "kind": "Input/Integer",
                         "x": 1050,
-                        "y": 6498,
+                        "y": 6388,
                         "values": {
                           "Value": 13
                         }
@@ -12095,7 +12097,7 @@
                         "id": "n69",
                         "kind": "Utility/Math",
                         "x": 1810,
-                        "y": 5899,
+                        "y": 5789,
                         "values": {
                           "B": 1,
                           "Operation": "Multiply"
@@ -12105,7 +12107,7 @@
                         "id": "n70",
                         "kind": "Utility/Combine XYZ",
                         "x": 2190,
-                        "y": 5050,
+                        "y": 4940,
                         "values": {
                           "Y": 0
                         }
@@ -12114,13 +12116,13 @@
                         "id": "n71",
                         "kind": "Utility/Vector Rotate",
                         "x": 2190,
-                        "y": 4630
+                        "y": 4520
                       },
                       {
                         "id": "n72",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 4618,
+                        "y": 4508,
                         "values": {
                           "B": 1,
                           "Operation": "Subtract"
@@ -12130,7 +12132,7 @@
                         "id": "n73",
                         "kind": "Utility/Math",
                         "x": 1430,
-                        "y": 4618,
+                        "y": 4508,
                         "values": {
                           "B": 2,
                           "Operation": "Multiply"
@@ -12140,7 +12142,7 @@
                         "id": "n74",
                         "kind": "Utility/Combine XYZ",
                         "x": 1810,
-                        "y": 4641,
+                        "y": 4531,
                         "values": {
                           "X": 0,
                           "Y": 0
@@ -12150,7 +12152,7 @@
                         "id": "n75",
                         "kind": "Utility/Vector Math",
                         "x": 2570,
-                        "y": 4618,
+                        "y": 4508,
                         "values": {
                           "Operation": "Add"
                         }
@@ -12159,25 +12161,25 @@
                         "id": "n76",
                         "kind": "Curve/Curve to Points",
                         "x": 3330,
-                        "y": 3198
+                        "y": 3088
                       },
                       {
                         "id": "n77",
                         "kind": "Curve/Curve Line",
                         "x": 2950,
-                        "y": 4471
+                        "y": 4383
                       },
                       {
                         "id": "n78",
                         "kind": "Geometry/Transform",
                         "x": 3710,
-                        "y": 1670
+                        "y": 1560
                       },
                       {
                         "id": "n79",
                         "kind": "Utility/Combine XYZ",
                         "x": 3330,
-                        "y": 1681,
+                        "y": 1571,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -12187,13 +12189,13 @@
                         "id": "n80",
                         "kind": "Input/Position",
                         "x": 2570,
-                        "y": 5216
+                        "y": 5128
                       },
                       {
                         "id": "n81",
                         "kind": "Utility/Vector Math",
                         "x": 2950,
-                        "y": 4757,
+                        "y": 4669,
                         "values": {
                           "B": {
                             "X": 0,
@@ -12207,7 +12209,7 @@
                         "id": "n82",
                         "kind": "Sample/Physics Raycast",
                         "x": 3330,
-                        "y": 3508,
+                        "y": 3398,
                         "values": {
                           "Ray Length": 120
                         }
@@ -12216,7 +12218,7 @@
                         "id": "n83",
                         "kind": "Utility/Switch",
                         "x": 3710,
-                        "y": 2684,
+                        "y": 2574,
                         "values": {
                           "Type": "Vector"
                         }
@@ -12225,12 +12227,12 @@
                         "id": "n84",
                         "kind": "Geometry/Set Position",
                         "x": 4090,
-                        "y": 1670,
+                        "y": 1560,
                         "label": "On the ground",
                         "values": {
                           "Offset": {
                             "X": 0,
-                            "Y": 0.13,
+                            "Y": 0.05,
                             "Z": 0
                           }
                         }
@@ -12239,7 +12241,7 @@
                         "id": "n85",
                         "kind": "Utility/Math",
                         "x": 3330,
-                        "y": 2686,
+                        "y": 2576,
                         "values": {
                           "Operation": "Add"
                         }
@@ -12248,7 +12250,7 @@
                         "id": "n86",
                         "kind": "Input/Random Value",
                         "x": 3330,
-                        "y": 1978,
+                        "y": 1868,
                         "values": {
                           "Max": 8,
                           "Min": -8
@@ -12258,7 +12260,7 @@
                         "id": "n87",
                         "kind": "Utility/Math",
                         "x": 2950,
-                        "y": 2519,
+                        "y": 2409,
                         "values": {
                           "B": 14000,
                           "Operation": "Add"
@@ -12268,7 +12270,7 @@
                         "id": "n88",
                         "kind": "Utility/Math",
                         "x": 3710,
-                        "y": 1978,
+                        "y": 1868,
                         "values": {
                           "Operation": "Add"
                         }
@@ -12277,7 +12279,7 @@
                         "id": "n89",
                         "kind": "Utility/Combine XYZ",
                         "x": 4090,
-                        "y": 1538,
+                        "y": 1428,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -12287,14 +12289,14 @@
                         "id": "n90",
                         "kind": "Point/Instance on Points",
                         "x": 4470,
-                        "y": 1005,
+                        "y": 895,
                         "label": "Fallen column"
                       },
                       {
                         "id": "n91",
                         "kind": "Input/Random Value",
                         "x": 1430,
-                        "y": 5711,
+                        "y": 5601,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12313,7 +12315,7 @@
                         "id": "n92",
                         "kind": "Input/Integer",
                         "x": 1050,
-                        "y": 6410,
+                        "y": 6300,
                         "values": {
                           "Value": 20
                         }
@@ -12322,7 +12324,7 @@
                         "id": "n93",
                         "kind": "Input/Random Value",
                         "x": 290,
-                        "y": 4394,
+                        "y": 4284,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12341,7 +12343,7 @@
                         "id": "n94",
                         "kind": "Input/Integer",
                         "x": 0,
-                        "y": 4472,
+                        "y": 4362,
                         "values": {
                           "Value": 21
                         }
@@ -12350,7 +12352,7 @@
                         "id": "n95",
                         "kind": "Input/Random Value",
                         "x": 1430,
-                        "y": 5467,
+                        "y": 5357,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12369,7 +12371,7 @@
                         "id": "n96",
                         "kind": "Input/Integer",
                         "x": 1050,
-                        "y": 5545,
+                        "y": 5435,
                         "values": {
                           "Value": 22
                         }
@@ -12378,7 +12380,7 @@
                         "id": "n97",
                         "kind": "Input/Random Value",
                         "x": 1050,
-                        "y": 6166,
+                        "y": 6056,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12397,7 +12399,7 @@
                         "id": "n98",
                         "kind": "Input/Integer",
                         "x": 670,
-                        "y": 6244,
+                        "y": 6134,
                         "values": {
                           "Value": 23
                         }
@@ -12406,7 +12408,7 @@
                         "id": "n99",
                         "kind": "Utility/Math",
                         "x": 1430,
-                        "y": 6199,
+                        "y": 6089,
                         "values": {
                           "B": -1,
                           "Operation": "Multiply"
@@ -12416,7 +12418,7 @@
                         "id": "n100",
                         "kind": "Utility/Combine XYZ",
                         "x": 1810,
-                        "y": 5523,
+                        "y": 5413,
                         "values": {
                           "Y": 0
                         }
@@ -12425,13 +12427,13 @@
                         "id": "n101",
                         "kind": "Utility/Vector Rotate",
                         "x": 1810,
-                        "y": 5125
+                        "y": 5015
                       },
                       {
                         "id": "n102",
                         "kind": "Utility/Math",
                         "x": 670,
-                        "y": 5113,
+                        "y": 5003,
                         "values": {
                           "B": 1,
                           "Operation": "Subtract"
@@ -12441,7 +12443,7 @@
                         "id": "n103",
                         "kind": "Utility/Math",
                         "x": 1050,
-                        "y": 5113,
+                        "y": 5003,
                         "values": {
                           "B": 2,
                           "Operation": "Multiply"
@@ -12451,7 +12453,7 @@
                         "id": "n104",
                         "kind": "Utility/Combine XYZ",
                         "x": 1430,
-                        "y": 5136,
+                        "y": 5026,
                         "values": {
                           "X": 0,
                           "Y": 0
@@ -12461,7 +12463,7 @@
                         "id": "n105",
                         "kind": "Utility/Vector Math",
                         "x": 2190,
-                        "y": 4784,
+                        "y": 4674,
                         "values": {
                           "Operation": "Add"
                         }
@@ -12470,25 +12472,25 @@
                         "id": "n106",
                         "kind": "Curve/Curve to Points",
                         "x": 2950,
-                        "y": 3741
+                        "y": 3631
                       },
                       {
                         "id": "n107",
                         "kind": "Curve/Curve Line",
                         "x": 2570,
-                        "y": 4486
+                        "y": 4376
                       },
                       {
                         "id": "n108",
                         "kind": "Geometry/Transform",
                         "x": 3330,
-                        "y": 2376
+                        "y": 2266
                       },
                       {
                         "id": "n109",
                         "kind": "Utility/Combine XYZ",
                         "x": 2950,
-                        "y": 2387,
+                        "y": 2277,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -12498,13 +12500,13 @@
                         "id": "n110",
                         "kind": "Input/Position",
                         "x": 2190,
-                        "y": 4962
+                        "y": 4852
                       },
                       {
                         "id": "n111",
                         "kind": "Utility/Vector Math",
                         "x": 2570,
-                        "y": 4884,
+                        "y": 4774,
                         "values": {
                           "B": {
                             "X": 0,
@@ -12518,7 +12520,7 @@
                         "id": "n112",
                         "kind": "Sample/Physics Raycast",
                         "x": 2950,
-                        "y": 4317,
+                        "y": 4229,
                         "values": {
                           "Ray Length": 120
                         }
@@ -12527,7 +12529,7 @@
                         "id": "n113",
                         "kind": "Utility/Switch",
                         "x": 3330,
-                        "y": 3816,
+                        "y": 3706,
                         "values": {
                           "Type": "Vector"
                         }
@@ -12536,12 +12538,12 @@
                         "id": "n114",
                         "kind": "Geometry/Set Position",
                         "x": 3710,
-                        "y": 2376,
+                        "y": 2266,
                         "label": "On the ground",
                         "values": {
                           "Offset": {
                             "X": 0,
-                            "Y": 0.13,
+                            "Y": 0.05,
                             "Z": 0
                           }
                         }
@@ -12550,7 +12552,7 @@
                         "id": "n115",
                         "kind": "Utility/Math",
                         "x": 2950,
-                        "y": 3385,
+                        "y": 3275,
                         "values": {
                           "Operation": "Add"
                         }
@@ -12559,7 +12561,7 @@
                         "id": "n116",
                         "kind": "Input/Random Value",
                         "x": 2950,
-                        "y": 2987,
+                        "y": 2877,
                         "values": {
                           "Max": 8,
                           "Min": -8
@@ -12569,7 +12571,7 @@
                         "id": "n117",
                         "kind": "Utility/Math",
                         "x": 2570,
-                        "y": 3774,
+                        "y": 3664,
                         "values": {
                           "B": 24000,
                           "Operation": "Add"
@@ -12579,7 +12581,7 @@
                         "id": "n118",
                         "kind": "Utility/Math",
                         "x": 3330,
-                        "y": 3020,
+                        "y": 2910,
                         "values": {
                           "Operation": "Add"
                         }
@@ -12588,7 +12590,7 @@
                         "id": "n119",
                         "kind": "Utility/Combine XYZ",
                         "x": 3710,
-                        "y": 2244,
+                        "y": 2134,
                         "values": {
                           "X": 0,
                           "Z": 0
@@ -12598,14 +12600,14 @@
                         "id": "n120",
                         "kind": "Point/Instance on Points",
                         "x": 4090,
-                        "y": 1824,
+                        "y": 1714,
                         "label": "Fallen column"
                       },
                       {
                         "id": "n121",
                         "kind": "Utility/Switch",
                         "x": 4470,
-                        "y": 849,
+                        "y": 739,
                         "values": {
                           "Type": "Geometry"
                         }
@@ -12614,7 +12616,7 @@
                         "id": "n122",
                         "kind": "Input/Random Value",
                         "x": 4090,
-                        "y": 1294,
+                        "y": 1184,
                         "values": {
                           "$unity": {
                             "defaults": [],
@@ -12632,7 +12634,7 @@
                         "id": "n123",
                         "kind": "Input/Integer",
                         "x": 3710,
-                        "y": 2156,
+                        "y": 2046,
                         "values": {
                           "Value": 30
                         }
@@ -12648,6 +12650,7 @@
                         "kind": "Mesh/Set Material",
                         "x": 5810,
                         "y": 56,
+                        "label": "Rooted: Plinths and columns",
                         "values": {
                           "Material Index": 2
                         }
@@ -12662,7 +12665,7 @@
                         "id": "n127",
                         "kind": "Geometry/Join Geometry",
                         "x": 5230,
-                        "y": 1
+                        "y": 45
                       }
                     ],
                     "links": [
@@ -14482,7 +14485,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "a9f2871895654f5e9960db69b8b7afd5",
+    "activeNodeId": "42cbe88409654609999dad56b53fc87c",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -14500,8 +14503,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "8f92621cb6204129a857abfdaeb3c26d": {
-      "id": "8f92621cb6204129a857abfdaeb3c26d",
+    "2f2ac3d3fb1f4a10bd0e70f220da5216": {
+      "id": "2f2ac3d3fb1f4a10bd0e70f220da5216",
       "name": "Ruins Input",
       "topology": {
         "vertexIds": [],

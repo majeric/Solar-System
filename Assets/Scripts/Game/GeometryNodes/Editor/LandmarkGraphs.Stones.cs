@@ -24,8 +24,9 @@ namespace Heliopause.GeometryNodes.Editor
 			CityGraphs.Param(b, "Seed", ValueKind.Int, 0, "Makes a different one");
 			CityGraphs.Param(b, "Radius", ValueKind.Float, 7f, "How far out the ring stands (m)", 4, 12, true);
 			CityGraphs.Param(b, "Count", ValueKind.Int, 11, "How many stones the ring had", 6, 20, true);
-			GraphBuilder.NodeRef ring = CityGraphs.Part(b, "Ring", StoneRing);
-			GraphBuilder.NodeRef lying = CityGraphs.Part(b, "Lying stones", LyingStones);
+			// (each stone stands on the ground by itself: marked Rooted, it moves as one to the ground under it where the ring is placed)
+			GraphBuilder.NodeRef ring = CityGraphs.Part(b, "Ring", StoneRing).Label("Rooted: Ring");
+			GraphBuilder.NodeRef lying = CityGraphs.Part(b, "Lying stones", LyingStones).Label("Rooted: Lying stones");
 			b.Output(b.Node("Mesh/Set Material").Set("Material Index", Stone).From(Join(b, ring, lying), "Geometry", "Geometry").Label("All stone"));
 		}
 

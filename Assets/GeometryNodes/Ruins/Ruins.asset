@@ -19,24 +19,28 @@ MonoBehaviour:
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 1340, y: 67}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Building/Plot Frame
     position: {x: 290, y: 111.5}
     label: The region, facing its path
     settings: []
     defaults: []
+    debugView: 0
   - id: 4
     type: Utility/Separate XYZ
     position: {x: 580, y: 45}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 5
     type: Utility/Math
     position: {x: 580, y: 177}
@@ -45,10 +49,11 @@ MonoBehaviour:
     - name: Operation
       value: Minimum
     defaults: []
+    debugView: 0
   - id: 6
     type: Group/Node Group
     position: {x: 960, y: 0}
-    label: Ruin site
+    label: 'Draped: Ruin site'
     settings: []
     defaults:
     - port: Graph
@@ -59,6 +64,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: f46dc6702279f0748b8dbfa38c616762, type: 2}
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Region
@@ -177,3 +183,4 @@ MonoBehaviour:
   outputs: []
   nextId: 7
   notes: 
+  formatVersion: 1

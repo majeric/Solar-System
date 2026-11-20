@@ -15,19 +15,21 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 12758}
+    position: {x: 0, y: 12251}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 6010, y: 78}
+    position: {x: 6010, y: 88}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Utility/Math
-    position: {x: 670, y: 12447}
+    position: {x: 670, y: 11940}
     label: Plan scale
     settings:
     - name: Operation
@@ -41,9 +43,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 4
     type: Input/Random Value
-    position: {x: 1720, y: 1257.5}
+    position: {x: 1720, y: 1240}
     label: 
     settings:
     - name: Type
@@ -65,9 +68,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Input/Integer
-    position: {x: 1340, y: 1335.5}
+    position: {x: 1340, y: 1318}
     label: 
     settings: []
     defaults:
@@ -79,9 +83,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Utility/Math
-    position: {x: 2100, y: 1290.5}
+    position: {x: 2100, y: 1273}
     label: 
     settings:
     - name: Operation
@@ -95,17 +100,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 7
     type: Utility/Math
-    position: {x: 2480, y: 1290.5}
+    position: {x: 2480, y: 1273}
     label: 
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 8
     type: Group/Node Group
-    position: {x: 2860, y: 1257.5}
+    position: {x: 2860, y: 1240}
     label: Foundation 1
     settings: []
     defaults:
@@ -117,9 +124,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: f38fdcd082558c841b10e4843ba9ffa9, type: 2}
+    debugView: 0
   - id: 9
     type: Input/Random Value
-    position: {x: 670, y: 12203}
+    position: {x: 670, y: 11696}
     label: 
     settings:
     - name: Type
@@ -141,9 +149,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 10
     type: Input/Integer
-    position: {x: 290, y: 12281}
+    position: {x: 290, y: 11774}
     label: 
     settings: []
     defaults:
@@ -155,9 +164,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 11
     type: Utility/Math
-    position: {x: 1050, y: 12236}
+    position: {x: 1050, y: 11729}
     label: 
     settings:
     - name: Operation
@@ -171,17 +181,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 12
     type: Utility/Math
-    position: {x: 1340, y: 12236}
+    position: {x: 1340, y: 11729}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 13
     type: Input/Random Value
-    position: {x: 670, y: 12803}
+    position: {x: 670, y: 12296}
     label: 
     settings:
     - name: Type
@@ -203,9 +215,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 14
     type: Input/Integer
-    position: {x: 290, y: 12881}
+    position: {x: 290, y: 12374}
     label: 
     settings: []
     defaults:
@@ -217,9 +230,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 15
     type: Utility/Math
-    position: {x: 1050, y: 12747}
+    position: {x: 1050, y: 12240}
     label: 
     settings:
     - name: Operation
@@ -233,17 +247,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 16
     type: Utility/Math
-    position: {x: 1340, y: 12414}
+    position: {x: 1340, y: 11907}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 17
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 12259}
+    position: {x: 1720, y: 11752}
     label: 
     settings: []
     defaults:
@@ -255,23 +271,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 18
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 12248}
+    position: {x: 2100, y: 11741}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 19
     type: Utility/Vector Math
-    position: {x: 2480, y: 5049}
+    position: {x: 2480, y: 4542}
     label: Slot (-22, 18)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 20
     type: Input/Random Value
-    position: {x: 2480, y: 7025}
+    position: {x: 2480, y: 6518}
     label: 
     settings:
     - name: Type
@@ -293,9 +312,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 21
     type: Input/Integer
-    position: {x: 2100, y: 13398}
+    position: {x: 2100, y: 12891}
     label: 
     settings: []
     defaults:
@@ -307,9 +327,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 22
     type: Input/Random Value
-    position: {x: 2480, y: 7269}
+    position: {x: 2480, y: 6762}
     label: 
     settings:
     - name: Type
@@ -331,9 +352,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 23
     type: Input/Integer
-    position: {x: 2100, y: 13486}
+    position: {x: 2100, y: 12979}
     label: 
     settings: []
     defaults:
@@ -345,9 +367,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 24
     type: Utility/Math
-    position: {x: 2100, y: 4159}
+    position: {x: 2100, y: 3652}
     label: 
     settings:
     - name: Operation
@@ -361,9 +384,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 25
     type: Utility/Math
-    position: {x: 2480, y: 4159}
+    position: {x: 2480, y: 3652}
     label: 
     settings:
     - name: Operation
@@ -377,15 +401,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 26
     type: Geometry/Join Geometry
-    position: {x: 3240, y: 2516}
+    position: {x: 3240, y: 2537}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 27
     type: Input/Random Value
-    position: {x: 1720, y: 12879}
+    position: {x: 1720, y: 12372}
     label: 
     settings:
     - name: Type
@@ -407,9 +433,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 28
     type: Input/Integer
-    position: {x: 1340, y: 13634}
+    position: {x: 1340, y: 13127}
     label: 
     settings: []
     defaults:
@@ -421,9 +448,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 29
     type: Utility/Math
-    position: {x: 2100, y: 12912}
+    position: {x: 2100, y: 12405}
     label: 
     settings:
     - name: Operation
@@ -437,17 +465,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 30
     type: Utility/Math
-    position: {x: 2480, y: 6313}
+    position: {x: 2480, y: 5806}
     label: 
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 31
     type: Group/Node Group
-    position: {x: 2860, y: 3994}
+    position: {x: 2860, y: 3487}
     label: Foundation 2
     settings: []
     defaults:
@@ -459,9 +489,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: f38fdcd082558c841b10e4843ba9ffa9, type: 2}
+    debugView: 0
   - id: 32
     type: Input/Random Value
-    position: {x: 670, y: 13070}
+    position: {x: 670, y: 12563}
     label: 
     settings:
     - name: Type
@@ -483,9 +514,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 33
     type: Input/Integer
-    position: {x: 290, y: 13525}
+    position: {x: 290, y: 13018}
     label: 
     settings: []
     defaults:
@@ -497,9 +529,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 34
     type: Utility/Math
-    position: {x: 1050, y: 13103}
+    position: {x: 1050, y: 12596}
     label: 
     settings:
     - name: Operation
@@ -513,17 +546,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 35
     type: Utility/Math
-    position: {x: 1340, y: 13100}
+    position: {x: 1340, y: 12593}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 36
     type: Input/Random Value
-    position: {x: 670, y: 14378}
+    position: {x: 670, y: 13871}
     label: 
     settings:
     - name: Type
@@ -545,9 +580,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 37
     type: Input/Integer
-    position: {x: 290, y: 16099}
+    position: {x: 290, y: 15592}
     label: 
     settings: []
     defaults:
@@ -559,9 +595,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 38
     type: Utility/Math
-    position: {x: 1050, y: 14411}
+    position: {x: 1050, y: 13904}
     label: 
     settings:
     - name: Operation
@@ -575,17 +612,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 39
     type: Utility/Math
-    position: {x: 1340, y: 13278}
+    position: {x: 1340, y: 12771}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 40
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 13123}
+    position: {x: 1720, y: 12616}
     label: 
     settings: []
     defaults:
@@ -597,23 +636,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 41
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 12580}
+    position: {x: 2100, y: 12073}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 42
     type: Utility/Vector Math
-    position: {x: 2480, y: 5405}
+    position: {x: 2480, y: 4898}
     label: Slot (2, 24)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 43
     type: Input/Random Value
-    position: {x: 2480, y: 8403}
+    position: {x: 2480, y: 7896}
     label: 
     settings:
     - name: Type
@@ -635,9 +677,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 44
     type: Input/Integer
-    position: {x: 2100, y: 14458}
+    position: {x: 2100, y: 13951}
     label: 
     settings: []
     defaults:
@@ -649,9 +692,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 45
     type: Input/Random Value
-    position: {x: 2480, y: 8825}
+    position: {x: 2480, y: 8318}
     label: 
     settings:
     - name: Type
@@ -673,9 +717,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 46
     type: Input/Integer
-    position: {x: 2100, y: 14724}
+    position: {x: 2100, y: 14217}
     label: 
     settings: []
     defaults:
@@ -687,9 +732,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 47
     type: Utility/Math
-    position: {x: 2100, y: 4337}
+    position: {x: 2100, y: 3830}
     label: 
     settings:
     - name: Operation
@@ -703,9 +749,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 48
     type: Utility/Math
-    position: {x: 2480, y: 4337}
+    position: {x: 2480, y: 3830}
     label: 
     settings:
     - name: Operation
@@ -719,15 +766,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 49
     type: Geometry/Join Geometry
-    position: {x: 3240, y: 3000}
+    position: {x: 3240, y: 2757}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 50
     type: Input/Random Value
-    position: {x: 1720, y: 14003}
+    position: {x: 1720, y: 13496}
     label: 
     settings:
     - name: Type
@@ -749,9 +798,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 51
     type: Input/Integer
-    position: {x: 1340, y: 16400}
+    position: {x: 1340, y: 15893}
     label: 
     settings: []
     defaults:
@@ -763,9 +813,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 52
     type: Utility/Math
-    position: {x: 2100, y: 14036}
+    position: {x: 2100, y: 13529}
     label: 
     settings:
     - name: Operation
@@ -779,17 +830,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 53
     type: Utility/Math
-    position: {x: 2480, y: 8225}
+    position: {x: 2480, y: 7718}
     label: 
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 54
     type: Group/Node Group
-    position: {x: 2860, y: 4438}
+    position: {x: 2860, y: 3931}
     label: Foundation 3
     settings: []
     defaults:
@@ -801,9 +854,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: f38fdcd082558c841b10e4843ba9ffa9, type: 2}
+    debugView: 0
   - id: 55
     type: Input/Random Value
-    position: {x: 670, y: 15400}
+    position: {x: 670, y: 14893}
     label: 
     settings:
     - name: Type
@@ -825,9 +879,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 56
     type: Input/Integer
-    position: {x: 290, y: 16363}
+    position: {x: 290, y: 15856}
     label: 
     settings: []
     defaults:
@@ -839,9 +894,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 57
     type: Utility/Math
-    position: {x: 1050, y: 15123}
+    position: {x: 1050, y: 14616}
     label: 
     settings:
     - name: Operation
@@ -855,17 +911,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 58
     type: Utility/Math
-    position: {x: 1340, y: 13900}
+    position: {x: 1340, y: 13393}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 59
     type: Input/Random Value
-    position: {x: 670, y: 15644}
+    position: {x: 670, y: 15137}
     label: 
     settings:
     - name: Type
@@ -887,9 +945,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 60
     type: Input/Integer
-    position: {x: 290, y: 16451}
+    position: {x: 290, y: 15944}
     label: 
     settings: []
     defaults:
@@ -901,9 +960,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 61
     type: Utility/Math
-    position: {x: 1050, y: 15301}
+    position: {x: 1050, y: 14794}
     label: 
     settings:
     - name: Operation
@@ -917,17 +977,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 62
     type: Utility/Math
-    position: {x: 1340, y: 14078}
+    position: {x: 1340, y: 13571}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 63
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 13541}
+    position: {x: 1720, y: 13034}
     label: 
     settings: []
     defaults:
@@ -939,23 +1001,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 64
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 13244}
+    position: {x: 2100, y: 12737}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 65
     type: Utility/Vector Math
-    position: {x: 2480, y: 6847}
+    position: {x: 2480, y: 6340}
     label: Slot (-24, -8)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 66
     type: Input/Random Value
-    position: {x: 2480, y: 9645}
+    position: {x: 2480, y: 9138}
     label: 
     settings:
     - name: Type
@@ -977,9 +1042,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 67
     type: Input/Integer
-    position: {x: 2100, y: 15388}
+    position: {x: 2100, y: 14881}
     label: 
     settings: []
     defaults:
@@ -991,9 +1057,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 68
     type: Input/Random Value
-    position: {x: 2480, y: 9889}
+    position: {x: 2480, y: 9382}
     label: 
     settings:
     - name: Type
@@ -1015,9 +1082,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 69
     type: Input/Integer
-    position: {x: 2100, y: 15608}
+    position: {x: 2100, y: 15101}
     label: 
     settings: []
     defaults:
@@ -1029,9 +1097,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 70
     type: Utility/Math
-    position: {x: 2100, y: 4693}
+    position: {x: 2100, y: 4186}
     label: 
     settings:
     - name: Operation
@@ -1045,9 +1114,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 71
     type: Utility/Math
-    position: {x: 2480, y: 4693}
+    position: {x: 2480, y: 4186}
     label: 
     settings:
     - name: Operation
@@ -1061,15 +1131,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 72
     type: Geometry/Join Geometry
-    position: {x: 3240, y: 3242}
+    position: {x: 3240, y: 2867}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 73
     type: Input/Random Value
-    position: {x: 1720, y: 14513}
+    position: {x: 1720, y: 14006}
     label: 
     settings:
     - name: Type
@@ -1091,9 +1163,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 74
     type: Input/Integer
-    position: {x: 1340, y: 16732}
+    position: {x: 1340, y: 16225}
     label: 
     settings: []
     defaults:
@@ -1105,9 +1178,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 75
     type: Utility/Math
-    position: {x: 2100, y: 14546}
+    position: {x: 2100, y: 14039}
     label: 
     settings:
     - name: Operation
@@ -1121,17 +1195,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 76
     type: Utility/Math
-    position: {x: 2480, y: 8647}
+    position: {x: 2480, y: 8140}
     label: 
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 77
     type: Group/Node Group
-    position: {x: 2860, y: 4682}
+    position: {x: 2860, y: 4175}
     label: Foundation 4
     settings: []
     defaults:
@@ -1143,9 +1219,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: f38fdcd082558c841b10e4843ba9ffa9, type: 2}
+    debugView: 0
   - id: 78
     type: Input/Random Value
-    position: {x: 670, y: 16066}
+    position: {x: 670, y: 15559}
     label: 
     settings:
     - name: Type
@@ -1167,9 +1244,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 79
     type: Input/Integer
-    position: {x: 290, y: 16539}
+    position: {x: 290, y: 16032}
     label: 
     settings: []
     defaults:
@@ -1181,9 +1259,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 80
     type: Utility/Math
-    position: {x: 1050, y: 15479}
+    position: {x: 1050, y: 14972}
     label: 
     settings:
     - name: Operation
@@ -1197,17 +1276,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 81
     type: Utility/Math
-    position: {x: 1340, y: 15088}
+    position: {x: 1340, y: 14581}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 82
     type: Input/Random Value
-    position: {x: 670, y: 16310}
+    position: {x: 670, y: 15803}
     label: 
     settings:
     - name: Type
@@ -1229,9 +1310,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 83
     type: Input/Integer
-    position: {x: 290, y: 16627}
+    position: {x: 290, y: 16120}
     label: 
     settings: []
     defaults:
@@ -1243,9 +1325,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 84
     type: Utility/Math
-    position: {x: 1050, y: 15657}
+    position: {x: 1050, y: 15150}
     label: 
     settings:
     - name: Operation
@@ -1259,17 +1342,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 85
     type: Utility/Math
-    position: {x: 1340, y: 15266}
+    position: {x: 1340, y: 14759}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 86
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 15111}
+    position: {x: 1720, y: 14604}
     label: 
     settings: []
     defaults:
@@ -1281,23 +1366,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 87
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 13574}
+    position: {x: 2100, y: 13067}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 88
     type: Utility/Vector Math
-    position: {x: 2480, y: 7691}
+    position: {x: 2480, y: 7184}
     label: Slot (22, 20)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 89
     type: Input/Random Value
-    position: {x: 2480, y: 10133}
+    position: {x: 2480, y: 9626}
     label: 
     settings:
     - name: Type
@@ -1319,9 +1407,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 90
     type: Input/Integer
-    position: {x: 2100, y: 15696}
+    position: {x: 2100, y: 15189}
     label: 
     settings: []
     defaults:
@@ -1333,9 +1422,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 91
     type: Input/Random Value
-    position: {x: 2480, y: 10377}
+    position: {x: 2480, y: 9870}
     label: 
     settings:
     - name: Type
@@ -1357,9 +1447,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 92
     type: Input/Integer
-    position: {x: 2100, y: 15784}
+    position: {x: 2100, y: 15277}
     label: 
     settings: []
     defaults:
@@ -1371,9 +1462,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 93
     type: Utility/Math
-    position: {x: 2100, y: 4871}
+    position: {x: 2100, y: 4364}
     label: 
     settings:
     - name: Operation
@@ -1387,9 +1479,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 94
     type: Utility/Math
-    position: {x: 2480, y: 4871}
+    position: {x: 2480, y: 4364}
     label: 
     settings:
     - name: Operation
@@ -1403,17 +1496,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 95
     type: Utility/Switch
-    position: {x: 4760, y: 389}
+    position: {x: 4760, y: 399}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 96
     type: Input/Random Value
-    position: {x: 4380, y: 633}
+    position: {x: 4380, y: 643}
     label: 
     settings:
     - name: Type
@@ -1427,9 +1522,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 97
     type: Input/Integer
-    position: {x: 4000, y: 2428}
+    position: {x: 4000, y: 2438}
     label: 
     settings: []
     defaults:
@@ -1441,17 +1537,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 98
     type: Utility/Switch
-    position: {x: 3240, y: 3794}
+    position: {x: 3240, y: 3287}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 99
     type: Input/Random Value
-    position: {x: 2860, y: 4926}
+    position: {x: 2860, y: 4419}
     label: 
     settings:
     - name: Type
@@ -1465,9 +1563,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 100
     type: Input/Integer
-    position: {x: 2480, y: 12259}
+    position: {x: 2480, y: 11752}
     label: 
     settings: []
     defaults:
@@ -1479,9 +1578,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 101
     type: Input/Random Value
-    position: {x: 1720, y: 14779}
+    position: {x: 1720, y: 14272}
     label: 
     settings:
     - name: Type
@@ -1503,9 +1603,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 102
     type: Input/Integer
-    position: {x: 1340, y: 16820}
+    position: {x: 1340, y: 16313}
     label: 
     settings: []
     defaults:
@@ -1517,9 +1618,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 103
     type: Utility/Math
-    position: {x: 2100, y: 14812}
+    position: {x: 2100, y: 14305}
     label: 
     settings:
     - name: Operation
@@ -1533,17 +1635,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 104
     type: Utility/Math
-    position: {x: 2480, y: 9069}
+    position: {x: 2480, y: 8562}
     label: 
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 105
     type: Group/Node Group
-    position: {x: 2860, y: 6102}
+    position: {x: 2860, y: 5595}
     label: Foundation 5
     settings: []
     defaults:
@@ -1555,9 +1659,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: f38fdcd082558c841b10e4843ba9ffa9, type: 2}
+    debugView: 0
   - id: 106
     type: Input/Random Value
-    position: {x: 670, y: 17042}
+    position: {x: 670, y: 16535}
     label: 
     settings:
     - name: Type
@@ -1579,9 +1684,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 107
     type: Input/Integer
-    position: {x: 290, y: 17120}
+    position: {x: 290, y: 16613}
     label: 
     settings: []
     defaults:
@@ -1593,9 +1699,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 108
     type: Utility/Math
-    position: {x: 1050, y: 16279}
+    position: {x: 1050, y: 15772}
     label: 
     settings:
     - name: Operation
@@ -1609,17 +1716,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 109
     type: Utility/Math
-    position: {x: 1340, y: 16044}
+    position: {x: 1340, y: 15537}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 110
     type: Input/Random Value
-    position: {x: 670, y: 17286}
+    position: {x: 670, y: 16779}
     label: 
     settings:
     - name: Type
@@ -1641,9 +1750,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 111
     type: Input/Integer
-    position: {x: 290, y: 17364}
+    position: {x: 290, y: 16857}
     label: 
     settings: []
     defaults:
@@ -1655,9 +1765,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 112
     type: Utility/Math
-    position: {x: 1050, y: 16457}
+    position: {x: 1050, y: 15950}
     label: 
     settings:
     - name: Operation
@@ -1671,17 +1782,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 113
     type: Utility/Math
-    position: {x: 1340, y: 16222}
+    position: {x: 1340, y: 15715}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 114
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 15553}
+    position: {x: 1720, y: 15046}
     label: 
     settings: []
     defaults:
@@ -1693,23 +1806,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 115
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 13882}
+    position: {x: 2100, y: 13375}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 116
     type: Utility/Vector Math
-    position: {x: 2480, y: 8047}
+    position: {x: 2480, y: 7540}
     label: Slot (4, -26)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 117
     type: Input/Random Value
-    position: {x: 2480, y: 11129}
+    position: {x: 2480, y: 10622}
     label: 
     settings:
     - name: Type
@@ -1731,9 +1847,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 118
     type: Input/Integer
-    position: {x: 2100, y: 15960}
+    position: {x: 2100, y: 15453}
     label: 
     settings: []
     defaults:
@@ -1745,9 +1862,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 119
     type: Input/Random Value
-    position: {x: 2480, y: 11373}
+    position: {x: 2480, y: 10866}
     label: 
     settings:
     - name: Type
@@ -1769,9 +1887,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 120
     type: Input/Integer
-    position: {x: 2100, y: 16048}
+    position: {x: 2100, y: 15541}
     label: 
     settings: []
     defaults:
@@ -1783,9 +1902,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 121
     type: Utility/Math
-    position: {x: 2100, y: 6135}
+    position: {x: 2100, y: 5628}
     label: 
     settings:
     - name: Operation
@@ -1799,9 +1919,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 122
     type: Utility/Math
-    position: {x: 2480, y: 6135}
+    position: {x: 2480, y: 5628}
     label: 
     settings:
     - name: Operation
@@ -1815,17 +1936,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 123
     type: Utility/Switch
-    position: {x: 4760, y: 789}
+    position: {x: 4760, y: 799}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 124
     type: Input/Random Value
-    position: {x: 4380, y: 1121}
+    position: {x: 4380, y: 1131}
     label: 
     settings:
     - name: Type
@@ -1839,9 +1962,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 125
     type: Input/Integer
-    position: {x: 4000, y: 2846}
+    position: {x: 4000, y: 2746}
     label: 
     settings: []
     defaults:
@@ -1853,17 +1977,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 126
     type: Utility/Switch
-    position: {x: 3240, y: 3950}
+    position: {x: 3240, y: 3443}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 127
     type: Input/Random Value
-    position: {x: 2860, y: 5702}
+    position: {x: 2860, y: 5195}
     label: 
     settings:
     - name: Type
@@ -1877,9 +2003,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 128
     type: Input/Integer
-    position: {x: 2480, y: 12435}
+    position: {x: 2480, y: 11928}
     label: 
     settings: []
     defaults:
@@ -1891,9 +2018,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 129
     type: Group/Node Group
-    position: {x: 2860, y: 3794}
+    position: {x: 2860, y: 3287}
     label: Tower stump 1
     settings: []
     defaults:
@@ -1905,9 +2033,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 8700696fe3541bb48b0c39b39cc609c5, type: 2}
+    debugView: 0
   - id: 130
     type: Input/Random Value
-    position: {x: 670, y: 14734}
+    position: {x: 670, y: 14227}
     label: 
     settings:
     - name: Type
@@ -1929,9 +2058,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 131
     type: Input/Integer
-    position: {x: 290, y: 16187}
+    position: {x: 290, y: 15680}
     label: 
     settings: []
     defaults:
@@ -1943,9 +2073,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 132
     type: Utility/Math
-    position: {x: 1050, y: 14767}
+    position: {x: 1050, y: 14260}
     label: 
     settings:
     - name: Operation
@@ -1959,17 +2090,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 133
     type: Utility/Math
-    position: {x: 1340, y: 13456}
+    position: {x: 1340, y: 12949}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 134
     type: Input/Random Value
-    position: {x: 670, y: 14978}
+    position: {x: 670, y: 14471}
     label: 
     settings:
     - name: Type
@@ -1991,9 +2124,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 135
     type: Input/Integer
-    position: {x: 290, y: 16275}
+    position: {x: 290, y: 15768}
     label: 
     settings: []
     defaults:
@@ -2005,9 +2139,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 136
     type: Utility/Math
-    position: {x: 1050, y: 14945}
+    position: {x: 1050, y: 14438}
     label: 
     settings:
     - name: Operation
@@ -2021,17 +2156,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 137
     type: Utility/Math
-    position: {x: 1340, y: 13722}
+    position: {x: 1340, y: 13215}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 138
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 13409}
+    position: {x: 1720, y: 12902}
     label: 
     settings: []
     defaults:
@@ -2043,23 +2180,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 139
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 13090}
+    position: {x: 2100, y: 12583}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 140
     type: Utility/Vector Math
-    position: {x: 2480, y: 6669}
+    position: {x: 2480, y: 6162}
     label: Slot (24, -6)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 141
     type: Input/Random Value
-    position: {x: 2480, y: 9401}
+    position: {x: 2480, y: 8894}
     label: 
     settings:
     - name: Type
@@ -2081,9 +2221,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 142
     type: Input/Integer
-    position: {x: 2100, y: 15168}
+    position: {x: 2100, y: 14661}
     label: 
     settings: []
     defaults:
@@ -2095,9 +2236,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 143
     type: Utility/Math
-    position: {x: 2100, y: 4515}
+    position: {x: 2100, y: 4008}
     label: 
     settings:
     - name: Operation
@@ -2111,9 +2253,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 144
     type: Utility/Math
-    position: {x: 2480, y: 4515}
+    position: {x: 2480, y: 4008}
     label: 
     settings:
     - name: Operation
@@ -2127,15 +2270,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 145
     type: Geometry/Join Geometry
-    position: {x: 3240, y: 2758}
+    position: {x: 3240, y: 2647}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 146
     type: Group/Node Group
-    position: {x: 2860, y: 4238}
+    position: {x: 2860, y: 3731}
     label: Tower stump 2
     settings: []
     defaults:
@@ -2147,9 +2292,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 8700696fe3541bb48b0c39b39cc609c5, type: 2}
+    debugView: 0
   - id: 147
     type: Input/Random Value
-    position: {x: 670, y: 16554}
+    position: {x: 670, y: 16047}
     label: 
     settings:
     - name: Type
@@ -2171,9 +2317,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 148
     type: Input/Integer
-    position: {x: 290, y: 16715}
+    position: {x: 290, y: 16208}
     label: 
     settings: []
     defaults:
@@ -2185,9 +2332,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 149
     type: Utility/Math
-    position: {x: 1050, y: 15835}
+    position: {x: 1050, y: 15328}
     label: 
     settings:
     - name: Operation
@@ -2201,17 +2349,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 150
     type: Utility/Math
-    position: {x: 1340, y: 15444}
+    position: {x: 1340, y: 14937}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 151
     type: Input/Random Value
-    position: {x: 670, y: 16798}
+    position: {x: 670, y: 16291}
     label: 
     settings:
     - name: Type
@@ -2233,9 +2383,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 152
     type: Input/Integer
-    position: {x: 290, y: 16876}
+    position: {x: 290, y: 16369}
     label: 
     settings: []
     defaults:
@@ -2247,9 +2398,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 153
     type: Utility/Math
-    position: {x: 1050, y: 16013}
+    position: {x: 1050, y: 15506}
     label: 
     settings:
     - name: Operation
@@ -2263,17 +2415,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 154
     type: Utility/Math
-    position: {x: 1340, y: 15622}
+    position: {x: 1340, y: 15115}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 155
     type: Utility/Combine XYZ
-    position: {x: 1720, y: 15243}
+    position: {x: 1720, y: 14736}
     label: 
     settings: []
     defaults:
@@ -2285,23 +2439,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 156
     type: Utility/Vector Rotate
-    position: {x: 2100, y: 13728}
+    position: {x: 2100, y: 13221}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 157
     type: Utility/Vector Math
-    position: {x: 2480, y: 7869}
+    position: {x: 2480, y: 7362}
     label: Slot (-8, -12)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 158
     type: Input/Random Value
-    position: {x: 2480, y: 10775}
+    position: {x: 2480, y: 10268}
     label: 
     settings:
     - name: Type
@@ -2323,9 +2480,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 159
     type: Input/Integer
-    position: {x: 2100, y: 15872}
+    position: {x: 2100, y: 15365}
     label: 
     settings: []
     defaults:
@@ -2337,9 +2495,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 160
     type: Utility/Math
-    position: {x: 2100, y: 5227}
+    position: {x: 2100, y: 4720}
     label: 
     settings:
     - name: Operation
@@ -2353,9 +2512,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 161
     type: Utility/Math
-    position: {x: 2480, y: 5227}
+    position: {x: 2480, y: 4720}
     label: 
     settings:
     - name: Operation
@@ -2369,17 +2529,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 162
     type: Utility/Switch
-    position: {x: 4760, y: 233}
+    position: {x: 4760, y: 243}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 163
     type: Input/Random Value
-    position: {x: 4380, y: 877}
+    position: {x: 4380, y: 887}
     label: 
     settings:
     - name: Type
@@ -2393,9 +2555,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 164
     type: Input/Integer
-    position: {x: 4000, y: 2758}
+    position: {x: 4000, y: 2658}
     label: 
     settings: []
     defaults:
@@ -2407,17 +2570,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 165
     type: Utility/Switch
-    position: {x: 3240, y: 3484}
+    position: {x: 3240, y: 2977}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 166
     type: Input/Random Value
-    position: {x: 2860, y: 5170}
+    position: {x: 2860, y: 4663}
     label: 
     settings:
     - name: Type
@@ -2431,9 +2596,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 167
     type: Input/Integer
-    position: {x: 2480, y: 12347}
+    position: {x: 2480, y: 11840}
     label: 
     settings: []
     defaults:
@@ -2445,9 +2611,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 168
     type: Group/Node Group
-    position: {x: 4760, y: 11}
+    position: {x: 4760, y: 21}
     label: Colonnade
     settings: []
     defaults:
@@ -2459,9 +2626,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 9b8b9d2e44a43f442acb01a762846852, type: 2}
+    debugView: 0
   - id: 169
     type: Input/Random Value
-    position: {x: 2480, y: 0}
+    position: {x: 2480, y: 10}
     label: 
     settings:
     - name: Type
@@ -2483,9 +2651,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 170
     type: Input/Integer
-    position: {x: 2100, y: 78}
+    position: {x: 2100, y: 88}
     label: 
     settings: []
     defaults:
@@ -2497,9 +2666,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 171
     type: Utility/Math
-    position: {x: 2860, y: 33}
+    position: {x: 2860, y: 43}
     label: 
     settings:
     - name: Operation
@@ -2513,17 +2683,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 172
     type: Utility/Math
-    position: {x: 3240, y: 33}
+    position: {x: 3240, y: 43}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 173
     type: Input/Random Value
-    position: {x: 2480, y: 3915}
+    position: {x: 2480, y: 3408}
     label: 
     settings:
     - name: Type
@@ -2545,9 +2717,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 174
     type: Input/Integer
-    position: {x: 2100, y: 3993}
+    position: {x: 2100, y: 3486}
     label: 
     settings: []
     defaults:
@@ -2559,9 +2732,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 175
     type: Utility/Math
-    position: {x: 2860, y: 211}
+    position: {x: 2860, y: 221}
     label: 
     settings:
     - name: Operation
@@ -2575,17 +2749,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 176
     type: Utility/Math
-    position: {x: 3240, y: 211}
+    position: {x: 3240, y: 221}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 177
     type: Utility/Combine XYZ
-    position: {x: 3620, y: 56}
+    position: {x: 3620, y: 66}
     label: 
     settings: []
     defaults:
@@ -2597,23 +2773,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 178
     type: Utility/Vector Rotate
-    position: {x: 4000, y: 45}
+    position: {x: 4000, y: 55}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 179
     type: Utility/Vector Math
-    position: {x: 4380, y: 33}
+    position: {x: 4380, y: 43}
     label: Slot (-2, 8)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 180
     type: Input/Random Value
-    position: {x: 4380, y: 389}
+    position: {x: 4380, y: 399}
     label: 
     settings:
     - name: Type
@@ -2635,9 +2814,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 181
     type: Input/Integer
-    position: {x: 4000, y: 2096}
+    position: {x: 4000, y: 2106}
     label: 
     settings: []
     defaults:
@@ -2649,9 +2829,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 182
     type: Utility/Math
-    position: {x: 4000, y: 211}
+    position: {x: 4000, y: 221}
     label: 
     settings:
     - name: Operation
@@ -2665,9 +2846,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 183
     type: Utility/Math
-    position: {x: 4380, y: 211}
+    position: {x: 4380, y: 221}
     label: 
     settings:
     - name: Operation
@@ -2681,9 +2863,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 184
     type: Input/Random Value
-    position: {x: 1340, y: 15800}
+    position: {x: 1340, y: 15293}
     label: 
     settings:
     - name: Type
@@ -2705,9 +2888,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 185
     type: Input/Integer
-    position: {x: 1050, y: 16191}
+    position: {x: 1050, y: 15684}
     label: 
     settings: []
     defaults:
@@ -2719,9 +2903,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 186
     type: Utility/Vector Math
-    position: {x: 1720, y: 15375}
+    position: {x: 1720, y: 14868}
     label: 
     settings:
     - name: Operation
@@ -2735,21 +2920,24 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 187
     type: Curve/Curve Line
-    position: {x: 2100, y: 15256}
+    position: {x: 2100, y: 14749}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 188
     type: Geometry/Transform
-    position: {x: 2480, y: 10621}
+    position: {x: 2480, y: 10114}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 189
     type: Input/Random Value
-    position: {x: 290, y: 12592}
+    position: {x: 290, y: 12085}
     label: 
     settings:
     - name: Type
@@ -2771,9 +2959,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 190
     type: Input/Integer
-    position: {x: 0, y: 12670}
+    position: {x: 0, y: 12163}
     label: 
     settings: []
     defaults:
@@ -2785,9 +2974,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 191
     type: Utility/Math
-    position: {x: 670, y: 12625}
+    position: {x: 670, y: 12118}
     label: 
     settings:
     - name: Operation
@@ -2801,17 +2991,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 192
     type: Utility/Math
-    position: {x: 1050, y: 12569}
+    position: {x: 1050, y: 12062}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 193
     type: Input/Random Value
-    position: {x: 290, y: 13281}
+    position: {x: 290, y: 12774}
     label: 
     settings:
     - name: Type
@@ -2833,9 +3025,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 194
     type: Input/Integer
-    position: {x: 0, y: 13359}
+    position: {x: 0, y: 12852}
     label: 
     settings: []
     defaults:
@@ -2847,9 +3040,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 195
     type: Utility/Math
-    position: {x: 670, y: 13314}
+    position: {x: 670, y: 12807}
     label: 
     settings:
     - name: Operation
@@ -2863,17 +3057,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 196
     type: Utility/Math
-    position: {x: 1050, y: 12925}
+    position: {x: 1050, y: 12418}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 197
     type: Utility/Combine XYZ
-    position: {x: 1340, y: 12592}
+    position: {x: 1340, y: 12085}
     label: 
     settings: []
     defaults:
@@ -2885,23 +3081,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 198
     type: Utility/Vector Rotate
-    position: {x: 1720, y: 12414}
+    position: {x: 1720, y: 11907}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 199
     type: Utility/Vector Math
-    position: {x: 2100, y: 12402}
+    position: {x: 2100, y: 11895}
     label: Slot (-34, -34)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 200
     type: Utility/Combine XYZ
-    position: {x: 2100, y: 10632}
+    position: {x: 2100, y: 10125}
     label: 
     settings: []
     defaults:
@@ -2921,9 +3120,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 201
     type: Town/Ruin Wall
-    position: {x: 2860, y: 5414}
+    position: {x: 2860, y: 4907}
     label: Long wall 1
     settings: []
     defaults:
@@ -2943,9 +3143,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 202
     type: Input/Random Value
-    position: {x: 2480, y: 11617}
+    position: {x: 2480, y: 11110}
     label: 
     settings:
     - name: Type
@@ -2967,9 +3168,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 203
     type: Input/Integer
-    position: {x: 2100, y: 16136}
+    position: {x: 2100, y: 15629}
     label: 
     settings: []
     defaults:
@@ -2981,9 +3183,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 204
     type: Utility/Math
-    position: {x: 2100, y: 6491}
+    position: {x: 2100, y: 5984}
     label: 
     settings:
     - name: Operation
@@ -2997,9 +3200,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 205
     type: Utility/Math
-    position: {x: 2480, y: 6491}
+    position: {x: 2480, y: 5984}
     label: 
     settings:
     - name: Operation
@@ -3013,17 +3217,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 206
     type: Utility/Switch
-    position: {x: 4760, y: 633}
+    position: {x: 4760, y: 643}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 207
     type: Input/Random Value
-    position: {x: 4380, y: 1365}
+    position: {x: 4380, y: 1375}
     label: 
     settings:
     - name: Type
@@ -3037,9 +3243,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 208
     type: Input/Integer
-    position: {x: 4000, y: 2934}
+    position: {x: 4000, y: 2834}
     label: 
     settings: []
     defaults:
@@ -3051,17 +3258,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 209
     type: Utility/Switch
-    position: {x: 3240, y: 4106}
+    position: {x: 3240, y: 3599}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 210
     type: Input/Random Value
-    position: {x: 2860, y: 6346}
+    position: {x: 2860, y: 5839}
     label: 
     settings:
     - name: Type
@@ -3075,9 +3284,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 211
     type: Input/Integer
-    position: {x: 2480, y: 12677}
+    position: {x: 2480, y: 12192}
     label: 
     settings: []
     defaults:
@@ -3089,9 +3299,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 212
     type: Input/Random Value
-    position: {x: 1340, y: 16488}
+    position: {x: 1340, y: 15981}
     label: 
     settings:
     - name: Type
@@ -3113,9 +3324,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 213
     type: Input/Integer
-    position: {x: 1050, y: 16635}
+    position: {x: 1050, y: 16128}
     label: 
     settings: []
     defaults:
@@ -3127,9 +3339,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 214
     type: Utility/Vector Math
-    position: {x: 1720, y: 15773}
+    position: {x: 1720, y: 15266}
     label: 
     settings:
     - name: Operation
@@ -3143,21 +3356,24 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 215
     type: Curve/Curve Line
-    position: {x: 2100, y: 15476}
+    position: {x: 2100, y: 14969}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 216
     type: Geometry/Transform
-    position: {x: 2480, y: 11861}
+    position: {x: 2480, y: 11354}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 217
     type: Input/Random Value
-    position: {x: 290, y: 15189}
+    position: {x: 290, y: 14682}
     label: 
     settings:
     - name: Type
@@ -3179,9 +3395,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 218
     type: Input/Integer
-    position: {x: 0, y: 15267}
+    position: {x: 0, y: 14760}
     label: 
     settings: []
     defaults:
@@ -3193,9 +3410,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 219
     type: Utility/Math
-    position: {x: 670, y: 15222}
+    position: {x: 670, y: 14715}
     label: 
     settings:
     - name: Operation
@@ -3209,17 +3427,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 220
     type: Utility/Math
-    position: {x: 1050, y: 14233}
+    position: {x: 1050, y: 13726}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 221
     type: Input/Random Value
-    position: {x: 290, y: 15855}
+    position: {x: 290, y: 15348}
     label: 
     settings:
     - name: Type
@@ -3241,9 +3461,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 222
     type: Input/Integer
-    position: {x: 0, y: 15933}
+    position: {x: 0, y: 15426}
     label: 
     settings: []
     defaults:
@@ -3255,9 +3476,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 223
     type: Utility/Math
-    position: {x: 670, y: 15888}
+    position: {x: 670, y: 15381}
     label: 
     settings:
     - name: Operation
@@ -3271,17 +3493,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 224
     type: Utility/Math
-    position: {x: 1050, y: 14589}
+    position: {x: 1050, y: 14082}
     label: 
     settings:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 225
     type: Utility/Combine XYZ
-    position: {x: 1340, y: 14256}
+    position: {x: 1340, y: 13749}
     label: 
     settings: []
     defaults:
@@ -3293,23 +3517,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 226
     type: Utility/Vector Rotate
-    position: {x: 1720, y: 13255}
+    position: {x: 1720, y: 12748}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 227
     type: Utility/Vector Math
-    position: {x: 2100, y: 12734}
+    position: {x: 2100, y: 12227}
     label: Slot (34, -30)
     settings:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 228
     type: Utility/Combine XYZ
-    position: {x: 2100, y: 11872}
+    position: {x: 2100, y: 11365}
     label: 
     settings: []
     defaults:
@@ -3329,9 +3556,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 229
     type: Town/Ruin Wall
-    position: {x: 2860, y: 7078}
+    position: {x: 2860, y: 6571}
     label: Long wall 2
     settings: []
     defaults:
@@ -3351,9 +3579,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 230
     type: Input/Random Value
-    position: {x: 2480, y: 12015}
+    position: {x: 2480, y: 11508}
     label: 
     settings:
     - name: Type
@@ -3375,9 +3604,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 231
     type: Input/Integer
-    position: {x: 2100, y: 16224}
+    position: {x: 2100, y: 15717}
     label: 
     settings: []
     defaults:
@@ -3389,9 +3619,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 232
     type: Utility/Math
-    position: {x: 2100, y: 10764}
+    position: {x: 2100, y: 10257}
     label: 
     settings:
     - name: Operation
@@ -3405,9 +3636,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 233
     type: Utility/Math
-    position: {x: 2480, y: 7513}
+    position: {x: 2480, y: 7006}
     label: 
     settings:
     - name: Operation
@@ -3421,17 +3653,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 234
     type: Utility/Switch
-    position: {x: 4760, y: 945}
+    position: {x: 4760, y: 955}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 235
     type: Input/Random Value
-    position: {x: 4380, y: 1609}
+    position: {x: 4380, y: 1619}
     label: 
     settings:
     - name: Type
@@ -3445,9 +3679,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 236
     type: Input/Integer
-    position: {x: 4000, y: 3022}
+    position: {x: 4000, y: 2922}
     label: 
     settings: []
     defaults:
@@ -3459,17 +3694,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 237
     type: Utility/Switch
-    position: {x: 3240, y: 4262}
+    position: {x: 3240, y: 3755}
     label: 
     settings:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 238
     type: Input/Random Value
-    position: {x: 2860, y: 6590}
+    position: {x: 2860, y: 6083}
     label: 
     settings:
     - name: Type
@@ -3483,9 +3720,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 239
     type: Input/Integer
-    position: {x: 2480, y: 12765}
+    position: {x: 2480, y: 12280}
     label: 
     settings: []
     defaults:
@@ -3497,15 +3735,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 240
     type: Mesh/Points
-    position: {x: 2480, y: 11019}
+    position: {x: 2480, y: 10512}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 241
     type: Input/Random Value
-    position: {x: 2100, y: 14214}
+    position: {x: 2100, y: 13707}
     label: 
     settings:
     - name: Type
@@ -3527,9 +3767,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 242
     type: Input/Integer
-    position: {x: 1720, y: 15685}
+    position: {x: 1720, y: 15178}
     label: 
     settings: []
     defaults:
@@ -3541,9 +3782,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 243
     type: Input/Random Value
-    position: {x: 2100, y: 12004}
+    position: {x: 2100, y: 11497}
     label: 
     settings:
     - name: Type
@@ -3565,9 +3807,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 244
     type: Utility/Math
-    position: {x: 1720, y: 12037}
+    position: {x: 1720, y: 11530}
     label: 
     settings:
     - name: Operation
@@ -3581,15 +3824,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 245
     type: Geometry/Transform
-    position: {x: 2860, y: 3640}
+    position: {x: 2860, y: 3133}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 246
     type: Utility/Combine XYZ
-    position: {x: 2480, y: 3651}
+    position: {x: 2480, y: 3144}
     label: 
     settings: []
     defaults:
@@ -3609,9 +3854,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 247
     type: Utility/Combine XYZ
-    position: {x: 2480, y: 3783}
+    position: {x: 2480, y: 3276}
     label: 
     settings: []
     defaults:
@@ -3623,15 +3869,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 248
     type: Input/Position
-    position: {x: 1720, y: 15023}
+    position: {x: 1720, y: 14516}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 249
     type: Utility/Vector Math
-    position: {x: 2100, y: 14990}
+    position: {x: 2100, y: 14483}
     label: 
     settings:
     - name: Operation
@@ -3645,9 +3893,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 250
     type: Sample/Physics Raycast
-    position: {x: 2480, y: 9247}
+    position: {x: 2480, y: 8740}
     label: 
     settings: []
     defaults:
@@ -3659,17 +3908,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 251
     type: Utility/Switch
-    position: {x: 2860, y: 5946}
+    position: {x: 2860, y: 5439}
     label: 
     settings:
     - name: Type
       value: Vector
     defaults: []
+    debugView: 0
   - id: 252
     type: Geometry/Set Position
-    position: {x: 3240, y: 3640}
+    position: {x: 3240, y: 3133}
     label: Strewn blocks
     settings: []
     defaults:
@@ -3681,9 +3932,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 253
     type: Utility/Mix
-    position: {x: 3240, y: 4418}
+    position: {x: 3240, y: 3911}
     label: 
     settings:
     - name: Type
@@ -3705,9 +3957,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 254
     type: Input/Random Value
-    position: {x: 2860, y: 6834}
+    position: {x: 2860, y: 6327}
     label: 
     settings:
     - name: Type
@@ -3729,9 +3982,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 255
     type: Input/Integer
-    position: {x: 2480, y: 12853}
+    position: {x: 2480, y: 12368}
     label: 
     settings: []
     defaults:
@@ -3743,9 +3997,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 256
     type: Mesh/Cylinder
-    position: {x: 2480, y: 12523}
+    position: {x: 2480, y: 12016}
     label: 
     settings: []
     defaults:
@@ -3773,9 +4028,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 257
     type: Geometry/Transform
-    position: {x: 2860, y: 7366}
+    position: {x: 2860, y: 6859}
     label: 
     settings: []
     defaults:
@@ -3787,9 +4043,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 258
     type: Geometry/Transform
-    position: {x: 3240, y: 4574}
+    position: {x: 3240, y: 4067}
     label: 
     settings: []
     defaults:
@@ -3809,9 +4066,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 259
     type: Mesh/Set Color
-    position: {x: 4000, y: 3110}
+    position: {x: 4000, y: 3010}
     label: 
     settings: []
     defaults:
@@ -3823,39 +4081,45 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 260
     type: Mesh/Set Color
-    position: {x: 3620, y: 3110}
+    position: {x: 3620, y: 3010}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 261
     type: Point/Instance on Points
-    position: {x: 4380, y: 1853}
+    position: {x: 4380, y: 1863}
     label: Rubble
     settings: []
     defaults: []
+    debugView: 0
   - id: 262
     type: Geometry/Join Geometry
-    position: {x: 3620, y: 2516}
+    position: {x: 3620, y: 2460}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 263
     type: Geometry/Join Geometry
-    position: {x: 3620, y: 2758}
+    position: {x: 3620, y: 2724}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 264
     type: Geometry/Join Geometry
-    position: {x: 4000, y: 2516}
+    position: {x: 4000, y: 2526}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 265
     type: Input/Random Value
-    position: {x: 4000, y: 1852}
+    position: {x: 4000, y: 1862}
     label: 
     settings:
     - name: Type
@@ -3877,9 +4141,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 266
     type: Utility/Math
-    position: {x: 3620, y: 1885}
+    position: {x: 3620, y: 1895}
     label: 
     settings:
     - name: Operation
@@ -3893,9 +4158,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 267
     type: Input/Random Value
-    position: {x: 4000, y: 2184}
+    position: {x: 4000, y: 2194}
     label: 
     settings:
     - name: Type
@@ -3917,9 +4183,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 268
     type: Utility/Math
-    position: {x: 3620, y: 2217}
+    position: {x: 3620, y: 2227}
     label: 
     settings:
     - name: Operation
@@ -3933,16 +4200,18 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 269
     type: Point/Realize Instances
-    position: {x: 4760, y: 545}
+    position: {x: 4760, y: 555}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 270
     type: Mesh/Set Material
-    position: {x: 5720, y: 56}
-    label: All stone
+    position: {x: 5720, y: 66}
+    label: 'Draped: All stone'
     settings: []
     defaults:
     - port: Material Index
@@ -3953,24 +4222,28 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 271
     type: Geometry/Join Geometry
-    position: {x: 5140, y: 1}
+    position: {x: 5140, y: 0}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 272
     type: Geometry/Join Geometry
-    position: {x: 5140, y: 243}
+    position: {x: 5140, y: 264}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 273
     type: Geometry/Join Geometry
-    position: {x: 5430, y: 1}
+    position: {x: 5430, y: 66}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Size
@@ -5714,3 +5987,4 @@ MonoBehaviour:
   outputs: []
   nextId: 274
   notes: 
+  formatVersion: 1
