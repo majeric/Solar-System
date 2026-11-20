@@ -3065,7 +3065,16 @@ The editor tools, the test suites, the to-do window, tidying.
   coordinating session with Fable agents and a reviewing agent whose findings the authors fixed. Type-checks, compiles
   in the editor, the planning checksum is the same before and after (20,106 cells) and no baked file was written;
   nothing has been played or seen. What differs from the plan and why is in the plan's As built section; the things to
-  try are under test-performance, one per stage. Awaiting Majeric's look
+  try are under test-performance, one per stage. Awaiting Majeric's look First play in the editor, 2026-11-20
+  (Majeric: "Now use the editor to debug it"), five sessions under 5 minutes each in the solar system's scene. Found
+  and fixed (commit after bcf59107): the edges never started (an empty kit name threw in LayoutEdges.Start); every
+  river's water failed on a threading fault in WorldLakes' wet points; tiles drew destroyed meshes after play ended.
+  After the fixes, no errors: at the elevator's pad the ground, town, woods and rivers build (136 fine cells, 134
+  cells' edges, settled); with the test camera at 200 m/s the loader reads 213 m/s, cells ahead build, a viaduct and
+  rivers show. Not checked: riding the train, F7 jumps, walking into colliders, Fair Weather, a flight that ends over
+  land (the test camera's flights from the pad ran out to sea, where it follows the sea bed), the frame rate against
+  the old loader (30 to 38 fps at the pad while building, 88 settled over the sea; no baseline). Seen and not
+  explained: one ground step of about 120 ms on the first fine cell, each run.
 
 ## Open bugs
 
