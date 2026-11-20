@@ -161,3 +161,14 @@ E3, P1, P4, P6.
   tall pier's footprint (R4); the trough's behaviour on a slope (R9); whether the stilt forms (B17) reach the ground by legs;
   whether the solar flowers' base reaches below y = 0 (P6); each non-civic hero graph's own base (B14); whether the `Footing`
   blocks in `LandmarkGraphs` find any ground at runtime (inferred from `LayoutEdges.cs:1874` that they do not).
+
+## Whole pieces set on their own ground (2026-11-19)
+
+Majeric, 2026-11-19: "bushes, stairs, foundations or other visual elements just stop at a plain and don't extend to the ground"; his
+decision: ground parts fitted on placing, whole pieces first (to-do `models-know-ground-and-plot`). `VillageKit.GroundStanding` names the
+kit parts that stand on the ground by themselves (Pergola, Shade Sail, Raised Bed, Water Barrel, Lavender, Small Tree, Fountain, Lamp Post).
+When `LayoutEdges` places a village, town or city building it reads the fine ground under each such piece placed at the building's own
+level (one worker task a building) and moves the piece, and its own `PieceFoot` footing, up or down to it (`townDrops`, at most
+`MostDrop` 4 m; the same sink as the building's). A piece put higher, on a roof or terrace, is not moved. Cost: a build-time wait of a
+frame or more for each building that has such pieces; nothing per frame, and the pieces stay instances of their kit. Compiled, not seen in
+play. Not yet: parts inside one mesh (paving, a hero's forecourt), which wait on the shader route.

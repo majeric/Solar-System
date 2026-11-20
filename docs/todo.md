@@ -1730,6 +1730,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     A culvert (cells 1596, 8457): the province's stone, wing walls as upright stepped courses, a framed opening; its
     headwall is still the bank's full height until the ground changes. Still green: the lane bridge tile's verge ramps
     and bridges' own planted edges. Awaiting Majeric's look
+  - **test-pieces-on-their-ground. Barrels, beds and pergolas by houses stand on their own ground** [look] (Majeric,
+    2026-11-19): In a village or town on sloping ground, look at the water barrels, raised beds, pergolas, shade
+    sails, small trees, lamp posts and fountains beside the houses: each should now sit on the ground under it, not
+    float on the downhill side or sink on the uphill side. Houses themselves are unchanged. Also say if cells with
+    villages load noticeably slower (each house now waits a frame or more for its pieces' ground). Compiled
+    2026-11-19, not seen in play; awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2560,7 +2566,11 @@ The node graph system, the landscape test scene and the decoration it will drive
   plot: fitted, the paving lies 0 to 0.06 m off the ground and the bushes' feet are 0.12 m in it; unfitted, the paving
   runs from 1.73 m under the ground to 0.74 m over it. A third check, Ground parts, says so in the window and in
   tools/model-review.py check. Not built: the world's fitting on placing (per-building numbers read in the vertex
-  shader), marks on any other model. Awaiting Majeric's look in the window
+  shader), marks on any other model. Awaiting Majeric's look in the window 2026-11-19, the world's fitting, whole
+  pieces first (Majeric's choice): LayoutEdges sets each ground-standing kit piece of a village, town or city building
+  (VillageKit.GroundStanding) on the fine ground under it. Compiled, not seen in play (test-pieces-on-their-ground).
+  Still to do: the shader route for parts inside one mesh; marks on other models; Ada3DBaked.Slice dropping the marks'
+  UV channel
 
 ### Ship, crew and flight
 
@@ -3761,6 +3771,9 @@ The editor tools, the test suites, the to-do window, tidying.
   Front and Stolp Farmhouse read clean at distance. In game 53 fail of 709; 15 only at a distant level, none a window
   (Round Roof and Terrace in six colours, Fountain, Trullo Store, Water Barrel). Awaiting Majeric's look in play: walk
   away from a village past 80 m.
+- **tools/layer-scan.py reads cell pack version 18, the pack is 22** [bug] (Claude's suggestion, 2026-11-19):
+  2026-11-19: python tools/layer-scan.py stops with 'cell pack version 22, this reads 18: update read_plan from
+  CellPlan.Read'. Its reader needs bringing up to CellPlan.Read.
 
 ### Performance
 

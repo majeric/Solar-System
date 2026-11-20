@@ -2501,6 +2501,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "Applied 2026-11-11, code only, no bake: cells show it when they next build. F7 to 9581 and 7459: paths and river walks have no green band along them and tiles no green patch, the ground running up to the paving; a street keeps its stone kerb. Bridges at 9581, 7064 and 9682: spandrels, deck sides and parapets in the province's stone, not white. A culvert (cells 1596, 8457): the province's stone, wing walls as upright stepped courses, a framed opening; its headwall is still the bank's full height until the ground changes. Still green: the lane bridge tile's verge ramps and bridges' own planted edges. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-pieces-on-their-ground",
+              "title": "Barrels, beds and pergolas by houses stand on their own ground",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-19",
+              "body": "In a village or town on sloping ground, look at the water barrels, raised beds, pergolas, shade sails, small trees, lamp posts and fountains beside the houses: each should now sit on the ground under it, not float on the downhill side or sink on the uphill side. Houses themselves are unchanged. Also say if cells with villages load noticeably slower (each house now waits a frame or more for its pieces' ground). Compiled 2026-11-19, not seen in play; awaiting Majeric's look"
             }
           ]
         },
@@ -4307,6 +4315,10 @@
             {
               "date": "2026-11-19",
               "text": "2026-11-19, proved on Civic Hall in the Model Review: its forecourt (two bushes labelled Rooted:, a paved slab labelled Draped:, added by the model-fixes session, 080bea58) bakes with 2136 vertices marked, after Ada3D's bridge was changed to keep a face's maker through Heliopause's nodes (Majeric's choice over a mark in colour; committed in Ada3D). On an 8 degree slope on a 44 x 26 m plot: fitted, the paving lies 0 to 0.06 m off the ground and the bushes' feet are 0.12 m in it; unfitted, the paving runs from 1.73 m under the ground to 0.74 m over it. A third check, Ground parts, says so in the window and in tools/model-review.py check. Not built: the world's fitting on placing (per-building numbers read in the vertex shader), marks on any other model. Awaiting Majeric's look in the window"
+            },
+            {
+              "date": "2026-11-19",
+              "text": "2026-11-19, the world's fitting, whole pieces first (Majeric's choice): LayoutEdges sets each ground-standing kit piece of a village, town or city building (VillageKit.GroundStanding) on the fine ground under it. Compiled, not seen in play (test-pieces-on-their-ground). Still to do: the shader route for parts inside one mesh; marks on other models; Ada3DBaked.Slice dropping the marks' UV channel"
             }
           ]
         }
@@ -5897,6 +5909,15 @@
           "requestedBy": "Claude",
           "date": "2026-11-19",
           "body": "Found 2026-11-19 with the Model Review: a bake gives a hero no plot (Region), so its graph's fit clamps to its least, 0.75. Civic Hall bakes 30.5 m wide; given a 44 x 26 m plot it is 40.3 m. Ada3DBaked.Meshes then fits the bake to the plot from its bounds, to 0.75 at the least and 1 at the most, so in the game it can only be that size or smaller (read from the code, not measured in play). The other plot heroes likely the same. A fix: bake each with its own plot from Heroes.Forms, as the Model Review now gives one (ModelReviewBuild.GiveCurve)."
+        },
+        {
+          "id": "bug-layer-scan-reads-old-cell-pack",
+          "title": "tools/layer-scan.py reads cell pack version 18, the pack is 22",
+          "status": "bug",
+          "project": "tools",
+          "requestedBy": "Claude",
+          "date": "2026-11-19",
+          "body": "2026-11-19: python tools/layer-scan.py stops with 'cell pack version 22, this reads 18: update read_plan from CellPlan.Read'. Its reader needs bringing up to CellPlan.Read."
         }
       ]
     },

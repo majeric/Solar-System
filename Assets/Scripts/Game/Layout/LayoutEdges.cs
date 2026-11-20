@@ -45,6 +45,14 @@ namespace Layout
 		/// Walls, hedges, fences and trees stand this far into the fine ground (m), so their feet meet it between points
 		private const float Sink = 0.1f;
 
+		/// The most a ground-standing piece is moved up or down from its building's level to meet its own ground (m): past this the
+		/// ground has been cut or banked by something else, and the piece stays with its building
+		private const float MostDrop = 4;
+
+		/// How far each of the pieces just composed is moved up (or, negative, down) to stand on the ground under itself: 0 for a piece
+		/// that is part of its building. Empty when none moves
+		private readonly List<float> townDrops = new List<float>();
+
 		/// Above this height over the planet's radius (m), nothing is built
 		private const float Highest = 1500;
 
@@ -1861,6 +1869,76 @@ namespace Layout
 						yield return null;
 						part.Restart();
 					}
+					// The pieces that stand on the ground by themselves (a barrel, a raised bed, a pergola: VillageKit.StandsOnGround), each
+					// set on the fine ground under itself, read on a worker as the plan's own points were. The building is one point's
+					// height; without this they float or bury as the ground falls or rises across its plot
+					townDrops.Clear();
+					if (village && ground)
+					{
+						Matrix4x4 standsAt = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one);
+						List<int> standing = new List<int>();
+						List<Vector3> feet = new List<Vector3>();
+						for (int i = 0; i < townPieces.Count; i++)
+						{
+							if (Heliopause.GeometryNodes.VillageKit.StandsOnGround(townPieces[i]))
+							{
+								standing.Add(i);
+								feet.Add(standsAt.MultiplyPoint3x4(new Vector3(townPieces[i].At.x, 0, townPieces[i].At.z)));
+							}
+						}
+
+						if (standing.Count > 0)
+						{
+							LayoutCellGround.GroundSurface under = ground.Surface();
+							Matrix4x4 toBody = ground.UnitToBody, toUnit = toBody.inverse;
+							Vector3 upHere = up;
+							Task<float[]> reading = Task.Run(() =>
+							{
+								float[] drops = new float[feet.Count];
+								for (int k = 0; k < drops.Length; k++)
+								{
+									// (the building's point is already sunk; the piece is sunk as much into its own ground)
+									drops[k] = under.GroundAt(toUnit.MultiplyPoint3x4(feet[k]), out Vector3 found, out Vector3 _)
+										? Vector3.Dot(toBody.MultiplyPoint3x4(found) - feet[k], upHere) - Sink
+										: 0;
+								}
+
+								return drops;
+							});
+							while (!reading.IsCompleted)
+							{
+								yield return FrameBudget.Wait;
+							}
+
+							part.Restart();
+							if (!reading.IsFaulted)
+							{
+								for (int i = 0; i < townPieces.Count; i++)
+								{
+									townDrops.Add(0);
+								}
+
+								int footing = Heliopause.GeometryNodes.VillageKit.Of("Foundation");
+								for (int k = 0; k < standing.Count; k++)
+								{
+									float drop = Mathf.Abs(reading.Result[k]) <= MostDrop ? reading.Result[k] : 0;
+									townDrops[standing[k]] = drop;
+									// A spread piece's own footing (CityComposer.PieceFoot: the foundation part at the piece's own place) goes
+									// with it, or it would stand up through a piece that has gone down
+									Vector3 place = townPieces[standing[k]].At;
+									for (int i = 0; i < townPieces.Count; i++)
+									{
+										Vector3 other = townPieces[i].At;
+										if (townPieces[i].Part == footing && Mathf.Abs(other.y) < 0.01f && Mathf.Abs(other.x - place.x) < 0.01f && Mathf.Abs(other.z - place.z) < 0.01f)
+										{
+											townDrops[i] = drop;
+										}
+									}
+								}
+							}
+						}
+					}
+
 					TownBuilding(cell, holder.transform, label, feature, townHeight, at, forward, up, village);
 					Spent(5);
 					yield return null;
@@ -2621,11 +2699,14 @@ namespace Layout
 			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
 			Matrix4x4 root = Matrix4x4.TRS(at, turned, Vector3.one);
 			bool skyTower = IsSkyTower(feature, village);
-			foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
+			for (int i = 0; i < townPieces.Count; i++)
 			{
+				Heliopause.GeometryNodes.TownPiece piece = townPieces[i];
 				if (featureKits.TryGetValue(PartKit(piece.Part, village, skyTower), out int kit) && kit >= 0)
 				{
-					tiles.Add(cell, kit, root * piece.Local).born = float.NegativeInfinity;
+					// (a piece that stands on the ground by itself is moved to its own ground: townDrops)
+					Matrix4x4 local = i < townDrops.Count && townDrops[i] != 0 ? Matrix4x4.Translate(Vector3.up * townDrops[i]) * piece.Local : piece.Local;
+					tiles.Add(cell, kit, root * local).born = float.NegativeInfinity;
 				}
 			}
 			if (!townSolid)

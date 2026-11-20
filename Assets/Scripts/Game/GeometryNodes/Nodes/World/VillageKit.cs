@@ -102,6 +102,33 @@ namespace Heliopause.GeometryNodes
 		/// it (Majeric, 2026-11-06: "all buildings should have a foundation that can be sunk through the terrain. It ensures continuity")
 		public const float FoundationDepth = 3;
 
+		/// The parts that stand on the ground by themselves beside a building (Majeric, 2026-11-19: "bushes, stairs, foundations or
+		/// other visual elements just stop at a plain and don't extend to the ground"; his decision: ground parts fitted on placing,
+		/// whole pieces first). A composer places them at its building's own level, which is the ground's at one point only; the
+		/// world sets each on the ground under itself when it places the building (LayoutEdges.TownBuilding). This list is the one
+		/// place that says which parts those are
+		public static readonly string[] GroundStanding = { "Pergola", "Shade Sail", "Raised Bed", "Water Barrel", "Lavender", "Small Tree", "Fountain", "Lamp Post" };
+
+		private static HashSet<int> _groundStanding;
+
+		/// Whether a composed piece stands on the ground by itself: one of the ground-standing parts, placed at its building's own
+		/// level. The same part put higher, on a roof or a terrace, stays where its building put it
+		public static bool StandsOnGround(TownPiece piece)
+		{
+			if (_groundStanding == null)
+			{
+				HashSet<int> parts = new HashSet<int>();
+				foreach (string name in GroundStanding)
+				{
+					parts.Add(Of(name));
+				}
+
+				_groundStanding = parts;
+			}
+
+			return Mathf.Abs(piece.At.y) < 0.01f && _groundStanding.Contains(piece.Part);
+		}
+
 		/// An awning's canvas by its part's name
 		public static Color Canvas(string name) => name == "Awning Sage" ? new Color(0.52f, 0.64f, 0.46f) : new Color(0.78f, 0.45f, 0.32f);
 
