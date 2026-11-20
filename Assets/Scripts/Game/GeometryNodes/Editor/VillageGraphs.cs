@@ -282,18 +282,22 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef mullions = b.Node("Point/Realize Instances").From(b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(bar, "Geometry", "Instance")
 				.From(b.Node("Input/Vector"), "Value", "Rotation"), "Instances", "Geometry").Label("Mullions");
 
-			// Cob cheeks 1.6 m deep under the slope (their top in the glass's plane), a header over it, planted
+			// Cob cheeks filling the slope's sides from the wall's face (z = 0) to the glass's foot, their top in the glass's plane, and a header
+			// over it standing out from the wall, planted. Both stop at the wall's face (Majeric's review, "Window intersects wall": they ran
+			// 1.6 and 1.9 m back into the house; his call, "Cut it to the wall"). A cheek is the side's triangle (0, 0), (Run, 0), (0, Height)
+			// in z and y, made as a prism a quarter metre thick and turned so the prism's x runs out along z, its z up y and its thickness along x
 			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { glass, transom, sill, head, mullions };
+			GraphBuilder.NodeRef side = b.Node("Geometry/Transform").From(Text(b, "0,0,0; 1,0,0; 0,0,1", true), "Curve", "Geometry").From(Vec(b, "Run", 1f, "Height"), "Vector", "Scale");
+			GraphBuilder.NodeRef wedge = b.Node("Building/Prism").From(side, "Geometry", "Outline").Set("Bottom", -0.125f).Set("Height", 0.25f);
 			foreach (float s in new[] { -1f, 1f })
 			{
 				GraphBuilder.NodeRef x = M(b, "Multiply", M(b, "Add", halfWidth, 0.125f), s);
-				GraphBuilder.NodeRef y = M(b, "Subtract", M(b, "Multiply", "Height", 0.5f), M(b, "Multiply", M(b, "Divide", "Run", slope), 0.8f));
-				GraphBuilder.NodeRef z = M(b, "Subtract", M(b, "Multiply", "Run", 0.5f), M(b, "Multiply", M(b, "Divide", "Height", slope), 0.8f));
-				parts.Add(Stucco(b, Box(b, Vec(b, 0.25f, 1.6f, M(b, "Add", slope, 0.15f)), Vec(b, x, y, z), Cob, tilt), "Geometry", "Color"));
+				GraphBuilder.NodeRef cheek = b.Node("Geometry/Transform").From(wedge, "Mesh", "Geometry").Set("Rotation", new Vector3(-90, -90, 0)).From(Vec(b, x, 0f, 0f), "Vector", "Translation");
+				parts.Add(Stucco(b, cheek, "Geometry", "Color").Label("Cheek"));
 			}
 
-			parts.Add(Stucco(b, Box(b, Vec(b, M(b, "Add", "Width", 0.7f), 0.25f, 1.9f), Vec(b, 0f, M(b, "Add", "Height", 0.205f), -0.8f), Cob), "Geometry", "Color"));
-			parts.Add(Box(b, Vec(b, M(b, "Add", "Width", 0.5f), 0.06f, 1.7f), Vec(b, 0f, M(b, "Add", "Height", 0.35f), -0.8f), Moss));
+			parts.Add(Stucco(b, Box(b, Vec(b, M(b, "Add", "Width", 0.7f), 0.25f, 0.7f), Vec(b, 0f, M(b, "Add", "Height", 0.205f), 0.35f), Cob), "Geometry", "Color").Label("Header"));
+			parts.Add(Box(b, Vec(b, M(b, "Add", "Width", 0.5f), 0.06f, 0.6f), Vec(b, 0f, M(b, "Add", "Height", 0.35f), 0.35f), Moss).Label("Planting on the header"));
 			b.Output(Join(b, parts.ToArray()));
 		}
 
