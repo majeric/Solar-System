@@ -127,6 +127,9 @@ namespace Layout
 		private int round;
 		private bool rejudge;
 		private bool empty = true;
+
+		/// Whether the camera is too far from the body to be followed (LateUpdate)
+		private bool away;
 		private float nextRound;
 		private Vector3 judgedAt;
 		private Vector3 judgedVelocity;
@@ -589,6 +592,29 @@ namespace Layout
 			Vector3 world = cam.transform.position;
 			Vector3 local = body.transform.InverseTransformPoint(world);
 			lookNow = body.transform.InverseTransformDirection(cam.transform.forward);
+			// Far from the body (on the other world, or in space) the camera is not followed: in a far body's turning frame it
+			// moves kilometres a second, which read as a jump every frame, and a round for nothing after each. It is taken up
+			// again, as from a jump, when it comes back within reach
+			float over = surface.Level(local) - host.BaseLevel;
+			if (Mathf.Abs(over) > Highest + Furthest)
+			{
+				if (!away)
+				{
+					// (as a jump, which keeps nothing, and one round more from where it is now: what was built round the place
+					// it left is let go)
+					away = true;
+					Jump();
+				}
+				lastWorld = world;
+				last = local;
+				height = over;
+				return;
+			}
+			if (away)
+			{
+				away = false;
+				jumped = true;
+			}
 			float seconds = Time.unscaledDeltaTime;
 			// The floating origin's shift moves the body and the camera alike, but as rigidbodies' poses in a physics step:
 			// their transforms may show it a drawn frame apart. So the frame of a shift and the one after are passed over
