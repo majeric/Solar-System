@@ -99,7 +99,7 @@ MonoBehaviour:
       kind: 3
       x: 0
       y: 0
-      z: 10
+      z: 10.002
       w: 1
       s: 
       obj: {fileID: 0}
@@ -130,7 +130,7 @@ MonoBehaviour:
       kind: 3
       x: 0
       y: 0
-      z: -10
+      z: -10.002
       w: 1
       s: 
       obj: {fileID: 0}
@@ -178,7 +178,7 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 2638243049050316096}
+      obj: {fileID: 108390441345561270}
     debugView: 0
   - id: 10
     type: Geometry/Join Geometry
@@ -225,7 +225,7 @@ MonoBehaviour:
   nextId: 11
   notes: 
   formatVersion: 1
---- !u!114 &2638243049050316096
+--- !u!114 &108390441345561270
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

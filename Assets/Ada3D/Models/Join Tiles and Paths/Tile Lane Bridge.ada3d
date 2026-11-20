@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-05T06:40:27.3830005Z",
-    "modifiedUtc": "2026-11-05T06:40:27.3830005Z"
+    "createdUtc": "2026-11-20T04:28:30.0729814Z",
+    "modifiedUtc": "2026-11-20T04:28:30.0729814Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "c97b0f840a1d49fbbd0852932972fc8d",
+        "id": "a67b8858422e40e1b598c9e0f6ba784e",
         "name": "Tile Lane Bridge",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "b0398fab91b24d56b9b5bcebf2a672a7",
+        "meshId": "d0f9d861df8247f88e3fc73b2f90b272",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "76f89c4e9e26435b94521f1f97c6ba6a",
+            "id": "fcb54ce5f7aa463b8612df188b3106b2",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -52,7 +52,7 @@
                     "x": 0,
                     "y": 55,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Lane Bridge\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 13\n  notes: \n  formatVersion: 1\n--- !u!114 \u00261092228254793325354\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Planters\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 960, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Ground Patch\n    position: {x: 0, y: 143}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Channel\n      kind: 1\n      x: 3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Group/Node Group\n    position: {x: 0, y: 275}\n    label: Planter\n    settings: []\n    defaults:\n    - port: Graph\n      kind: 7\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}\n    debugView: 0\n  - id: 5\n    type: Point/Instance on Points\n    position: {x: 290, y: 0}\n    label: Planters\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Point/Realize Instances\n    position: {x: 670, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Spots\n    toNode: 5\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Instance\n  - fromNode: 5\n    fromPort: Instances\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n--- !u!114 \u00266282903292628009253\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Verge Ramps\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1340, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Verge Ramps\n    position: {x: 0, y: 100}\n    label: \n    settings: []\n    defaults:\n    - port: Deck\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 290, y: 1}\n    label: Ramps\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 670, y: 0}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.3\n      y: 0.5\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Mesh/Set Material\n    position: {x: 1050, y: 12}\n    label: Verge ramps\n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Ramps\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n"
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Lane Bridge\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 13\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-2089693205987311989\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Verge Ramps\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 1340, y: 34}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Verge Ramps\n    position: {x: 0, y: 100}\n    label: \n    settings: []\n    defaults:\n    - port: Deck\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Geometry/Transform\n    position: {x: 290, y: 1}\n    label: Ramps\n    settings: []\n    defaults:\n    - port: Scale\n      kind: 3\n      x: 1\n      y: 1\n      z: 1\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 5\n    type: Mesh/Set Color\n    position: {x: 670, y: 0}\n    label: \n    settings: []\n    defaults:\n    - port: Color\n      kind: 4\n      x: 0.3\n      y: 0.5\n      z: 0.22\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 6\n    type: Mesh/Set Material\n    position: {x: 1050, y: 12}\n    label: Verge ramps\n    settings: []\n    defaults:\n    - port: Material Index\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Ramps\n    toNode: 4\n    toPort: Geometry\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Geometry\n  - fromNode: 5\n    fromPort: Geometry\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-1851918237481978671\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Planters\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 960, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Ground Patch\n    position: {x: 0, y: 143}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Channel\n      kind: 1\n      x: 3\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Group/Node Group\n    position: {x: 0, y: 275}\n    label: Planter\n    settings: []\n    defaults:\n    - port: Graph\n      kind: 7\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}\n    debugView: 0\n  - id: 5\n    type: Point/Instance on Points\n    position: {x: 290, y: 0}\n    label: Planters\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Point/Realize Instances\n    position: {x: 670, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Spots\n    toNode: 5\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Instance\n  - fromNode: 5\n    fromPort: Instances\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n"
                     }
                   },
                   {
@@ -232,7 +232,7 @@
                       "Start": {
                         "X": 0,
                         "Y": 0,
-                        "Z": 10
+                        "Z": 10.002
                       }
                     }
                   },
@@ -245,7 +245,7 @@
                       "End": {
                         "X": 0,
                         "Y": 0,
-                        "Z": -10
+                        "Z": -10.002
                       },
                       "Start": {
                         "X": 0,
@@ -344,7 +344,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 6282903292628009253}"
+                            "obj": "{fileID: -2089693205987311989}"
                           }
                         ],
                         "settings": []
@@ -375,7 +375,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: 1092228254793325354}"
+                            "obj": "{fileID: -1851918237481978671}"
                           }
                         ],
                         "settings": []
@@ -5061,7 +5061,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c97b0f840a1d49fbbd0852932972fc8d",
+    "activeNodeId": "a67b8858422e40e1b598c9e0f6ba784e",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -5079,8 +5079,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "b0398fab91b24d56b9b5bcebf2a672a7": {
-      "id": "b0398fab91b24d56b9b5bcebf2a672a7",
+    "d0f9d861df8247f88e3fc73b2f90b272": {
+      "id": "d0f9d861df8247f88e3fc73b2f90b272",
       "name": "Tile Lane Bridge Input",
       "topology": {
         "vertexIds": [],

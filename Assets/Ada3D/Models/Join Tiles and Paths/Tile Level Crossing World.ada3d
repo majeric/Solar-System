@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-31T07:31:45.9206257Z",
-    "modifiedUtc": "2026-10-31T07:31:45.9206257Z"
+    "createdUtc": "2026-11-20T04:28:30.0440438Z",
+    "modifiedUtc": "2026-11-20T04:28:30.0440438Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "13d0a98cf03647ac84d12bf3fbc2cf3a",
+        "id": "d372fe26290b481794bd5dd5ba1c92b0",
         "name": "Tile Level Crossing World",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "fbdc59a187134550a1368909847953ce",
+        "meshId": "cb7537114c074ff693659eaeb21fbbb6",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "1c3f7d75e8c0421c9f090ffbd387dab4",
+            "id": "c8b45c218575460a87bf88e95c74573b",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -161,7 +161,7 @@
                       "Start": {
                         "X": 0,
                         "Y": 0,
-                        "Z": 4
+                        "Z": 4.002
                       }
                     }
                   },
@@ -174,7 +174,7 @@
                       "End": {
                         "X": 0,
                         "Y": 0,
-                        "Z": -4
+                        "Z": -4.002
                       },
                       "Start": {
                         "X": 0,
@@ -413,7 +413,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: -2636987491804418759}"
+                                "obj": "{fileID: -5316789055299278897}"
                               }
                             ],
                             "settings": []
@@ -489,7 +489,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: -7678478424356567644}"
+                                "obj": "{fileID: -2582498322671396297}"
                               }
                             ],
                             "settings": []
@@ -961,12 +961,12 @@
                               "Z": 0
                             },
                             {
-                              "X": 0.12,
+                              "X": 0.118,
                               "Y": 0.02,
                               "Z": 0
                             },
                             {
-                              "X": 0.12,
+                              "X": 0.118,
                               "Y": 0.315,
                               "Z": 0
                             },
@@ -1033,7 +1033,7 @@
                           "Cyclic": true,
                           "Points": [
                             {
-                              "X": -0.12,
+                              "X": -0.118,
                               "Y": 0.02,
                               "Z": 0
                             },
@@ -1048,7 +1048,7 @@
                               "Z": 0
                             },
                             {
-                              "X": -0.12,
+                              "X": -0.118,
                               "Y": 0.315,
                               "Z": 0
                             }
@@ -2979,7 +2979,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "13d0a98cf03647ac84d12bf3fbc2cf3a",
+    "activeNodeId": "d372fe26290b481794bd5dd5ba1c92b0",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -2997,8 +2997,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "fbdc59a187134550a1368909847953ce": {
-      "id": "fbdc59a187134550a1368909847953ce",
+    "cb7537114c074ff693659eaeb21fbbb6": {
+      "id": "cb7537114c074ff693659eaeb21fbbb6",
       "name": "Tile Level Crossing World Input",
       "topology": {
         "vertexIds": [],

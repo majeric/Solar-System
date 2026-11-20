@@ -21,7 +21,7 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			Socket socket = Socket.Of(ctx.Int("Socket"));
-			ctx.Set("Way", Sections(new[] { socket.WaySection() }));
+			ctx.Set("Way", Sections(socket.WaySections()));
 			ctx.Set("Verges", Sections(socket.VergeSections()));
 			ctx.Set("Water", socket.Kind == SocketKind.River ? Sections(new[] { WaterSection(socket) }) : new Geometry());
 		}
@@ -41,6 +41,121 @@ namespace Heliopause.GeometryNodes
 				curves.AddSpline(section.Select(p => new Vector3(p.x, p.y, 0)).ToList(), true);
 			}
 			return new Geometry { Curves = curves };
+		}
+	}
+
+	/// Closed solids from outlines, for the tile nodes: every surface a tile draws is a slab with thickness, never a single sheet
+	public static class TileSlabs
+	{
+		/// A closed prism: the outline (any winding) is the top, each point at its own height, a flat underside at the bottom height
+		/// and a wall down every edge, but those the open test names (an edge shared with the next piece of one solid slab). fan: a
+		/// point to fan the top and underside from, for an outline round it that is not convex; null makes each one face
+		public static void Prism(MeshData mesh, List<Vector3> outline, float bottom, Vector3? fan = null, System.Func<Vector3, Vector3, bool> open = null)
+		{
+			List<Vector3> top = new List<Vector3>();
+			foreach (Vector3 p in outline)
+			{
+				if (top.Count == 0 || (p - top[top.Count - 1]).sqrMagnitude > 1e-10f)
+				{
+					top.Add(p);
+				}
+			}
+			while (top.Count > 1 && (top[0] - top[top.Count - 1]).sqrMagnitude <= 1e-10f)
+			{
+				top.RemoveAt(top.Count - 1);
+			}
+			if (top.Count < 3)
+			{
+				return;
+			}
+			// (clockwise from above faces up)
+			float area = 0;
+			for (int i = 0; i < top.Count; i++)
+			{
+				Vector3 a = top[i], b = top[(i + 1) % top.Count];
+				area += a.x * b.z - b.x * a.z;
+			}
+			if (area > 0)
+			{
+				top.Reverse();
+			}
+			int n = top.Count;
+			int[] upper = new int[n], lower = new int[n];
+			for (int i = 0; i < n; i++)
+			{
+				upper[i] = mesh.AddPoint(top[i]);
+				lower[i] = mesh.AddPoint(new Vector3(top[i].x, bottom, top[i].z));
+			}
+			if (fan.HasValue)
+			{
+				int centre = mesh.AddPoint(fan.Value), under = mesh.AddPoint(new Vector3(fan.Value.x, bottom, fan.Value.z));
+				for (int i = 0; i < n; i++)
+				{
+					mesh.AddFace(centre, upper[i], upper[(i + 1) % n]);
+					mesh.AddFace(under, lower[(i + 1) % n], lower[i]);
+				}
+			}
+			else
+			{
+				mesh.AddFace(upper);
+				List<int> reversed = new List<int>(lower);
+				reversed.Reverse();
+				mesh.AddFace(reversed);
+			}
+			for (int i = 0; i < n; i++)
+			{
+				int j = (i + 1) % n;
+				if (open == null || !open(top[i], top[j]))
+				{
+					mesh.AddFace(upper[i], lower[i], lower[j], upper[j]);
+				}
+			}
+		}
+
+		/// A closed ribbon between two runs of as many points, clockwise from above with the outer run to the left of travel: a top
+		/// between them, a flat underside at the bottom height, a wall down each run and a flat end at each end
+		public static void Ribbon(MeshData mesh, List<Vector3> inner, List<Vector3> outer, float bottom)
+		{
+			int n = Mathf.Min(inner.Count, outer.Count);
+			if (n < 2)
+			{
+				return;
+			}
+			int[] innerTop = new int[n], outerTop = new int[n], innerFoot = new int[n], outerFoot = new int[n];
+			for (int i = 0; i < n; i++)
+			{
+				innerTop[i] = mesh.AddPoint(inner[i]);
+				outerTop[i] = mesh.AddPoint(outer[i]);
+				innerFoot[i] = mesh.AddPoint(new Vector3(inner[i].x, bottom, inner[i].z));
+				outerFoot[i] = mesh.AddPoint(new Vector3(outer[i].x, bottom, outer[i].z));
+			}
+			Vector3 first = Vector3.zero, last = Vector3.zero;
+			for (int i = 0; i + 1 < n; i++)
+			{
+				Vector3 travel = inner[i + 1] - inner[i];
+				if (travel.x * travel.x + travel.z * travel.z < 1e-10f)
+				{
+					travel = outer[i + 1] - outer[i];
+				}
+				travel.y = 0;
+				if (travel.sqrMagnitude < 1e-10f)
+				{
+					continue;
+				}
+				travel.Normalize();
+				Vector3 left = new Vector3(-travel.z, 0, travel.x);
+				EndPieces.Quad(mesh, innerTop[i], outerTop[i], outerTop[i + 1], innerTop[i + 1], Vector3.up);
+				EndPieces.Quad(mesh, innerFoot[i], innerFoot[i + 1], outerFoot[i + 1], outerFoot[i], Vector3.down);
+				EndPieces.Quad(mesh, outerTop[i], outerFoot[i], outerFoot[i + 1], outerTop[i + 1], left);
+				EndPieces.Quad(mesh, innerTop[i], innerTop[i + 1], innerFoot[i + 1], innerFoot[i], -left);
+				if (first == Vector3.zero)
+				{
+					first = travel;
+				}
+				last = travel;
+			}
+			EndPieces.Quad(mesh, innerTop[0], outerTop[0], outerFoot[0], innerFoot[0], -first);
+			EndPieces.Quad(mesh, innerTop[n - 1], outerTop[n - 1], outerFoot[n - 1], innerFoot[n - 1], last);
 		}
 	}
 
@@ -64,6 +179,8 @@ namespace Heliopause.GeometryNodes
 			int channel = ctx.Int("Channel");
 			Socket cut = channel >= 0 ? Socket.Of(channel) : null;
 			MeshData ground = new MeshData();
+			// (a solid slab, its flat underside as deep as a channel's own section reaches)
+			float low = (cut != null ? cut.Surface : 0f) - Socket.SectionDepth;
 			List<Vector3> outline = shape.Corners().ToList();
 			(float z, float y)[] bands = cut == null
 				? new[] { (-shape.Radius, 0f), (shape.Radius, 0f) }
@@ -79,14 +196,17 @@ namespace Heliopause.GeometryNodes
 					continue;
 				}
 				float z0 = bands[i].z, z1 = bands[i + 1].z, y0 = bands[i].y, y1 = bands[i + 1].y;
-				Face(ground, band.Select(p => new Vector3(p.x, Mathf.Lerp(y0, y1, Mathf.InverseLerp(z0, z1, p.z)), p.z)).ToList());
+				// (the lines between bands are not walls: the slab goes on through them)
+				float cutA = i > 0 ? z0 : float.NaN, cutB = i + 2 < bands.Length ? z1 : float.NaN;
+				TileSlabs.Prism(ground, band.Select(p => new Vector3(p.x, Mathf.Lerp(y0, y1, Mathf.InverseLerp(z0, z1, p.z)), p.z)).ToList(), low, null,
+					(p, q) => Mathf.Abs(p.z - q.z) < 1e-4f && (Mathf.Abs(p.z - cutA) < 1e-4f || Mathf.Abs(p.z - cutB) < 1e-4f));
 			}
 			ctx.Set("Ground", new Geometry { Mesh = ground });
 			MeshData water = new MeshData();
 			if (cut != null && cut.Kind == SocketKind.River)
 			{
 				float half = SocketSectionNode.WaterSection(cut)[2].x;
-				Face(water, Clip(Clip(outline, -half, 1), half, -1).Select(p => new Vector3(p.x, cut.Line, p.z)).ToList());
+				TileSlabs.Prism(water, Clip(Clip(outline, -half, 1), half, -1).Select(p => new Vector3(p.x, cut.Line, p.z)).ToList(), cut.Line - 0.2f);
 			}
 			ctx.Set("Water", new Geometry { Mesh = water });
 			PointCloud spots = new PointCloud();
@@ -118,22 +238,6 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 			return kept;
-		}
-
-		/// A polygon, wound as it comes, turned to face up
-		private static void Face(MeshData mesh, List<Vector3> points)
-		{
-			float area = 0;
-			for (int i = 0; i < points.Count; i++)
-			{
-				Vector3 a = points[i], b = points[(i + 1) % points.Count];
-				area += a.x * b.z - b.x * a.z;
-			}
-			if (area > 0)
-			{
-				points.Reverse();
-			}
-			mesh.AddFace(points.Select(mesh.AddPoint).ToList());
 		}
 	}
 
@@ -201,13 +305,9 @@ namespace Heliopause.GeometryNodes
 					spots.Add(new Vector3(middle.x, 0, middle.z) * ((middle.magnitude + 2.2f) / middle.magnitude));
 				}
 			}
+			// (a closed slab, as deep as a strip's section, so a way's end and the plate's are alike)
 			MeshData plate = new MeshData();
-			int centre = plate.AddPoint(new Vector3(0, socket.Surface, 0));
-			List<int> ring = deck.Select(p => plate.AddPoint(p)).ToList();
-			for (int i = 0; i < ring.Count; i++)
-			{
-				plate.AddFace(centre, ring[i], ring[(i + 1) % ring.Count]);
-			}
+			TileSlabs.Prism(plate, deck, socket.Surface - Socket.SectionDepth, new Vector3(0, socket.Surface, 0));
 			ctx.Set("Deck", new Geometry { Mesh = plate });
 			ctx.Set("Verges", new Geometry { Mesh = verges });
 			ctx.Set("Kerbs", new Geometry { Curves = kerbs });
@@ -268,15 +368,18 @@ namespace Heliopause.GeometryNodes
 			return p + dp * t;
 		}
 
-		/// A band between two runs of as many points, and a wall down its outer edge
+		/// A band between two runs of as many points, as a closed ribbon (TileSlabs.Ribbon) with a wall down its outer edge, its inner
+		/// edge a Gap off the deck's so the two don't touch face to face
 		public static void Band(MeshData mesh, List<Vector3> inner, List<Vector3> outer)
 		{
-			for (int i = 0; i + 1 < inner.Count && i + 1 < outer.Count; i++)
+			List<Vector3> apart = new List<Vector3>();
+			for (int i = 0; i < inner.Count && i < outer.Count; i++)
 			{
-				Vector3 down = Vector3.down * 0.3f;
-				mesh.AddFace(mesh.AddPoint(inner[i]), mesh.AddPoint(outer[i]), mesh.AddPoint(outer[i + 1]), mesh.AddPoint(inner[i + 1]));
-				mesh.AddFace(mesh.AddPoint(outer[i]), mesh.AddPoint(outer[i] + down), mesh.AddPoint(outer[i + 1] + down), mesh.AddPoint(outer[i + 1]));
+				Vector3 toward = outer[i] - inner[i];
+				toward.y = 0;
+				apart.Add(toward.sqrMagnitude > 1e-6f ? inner[i] + toward.normalized * Socket.Gap : inner[i]);
 			}
+			TileSlabs.Ribbon(mesh, apart, outer, -Socket.SectionDepth);
 		}
 	}
 
@@ -324,12 +427,7 @@ namespace Heliopause.GeometryNodes
 			float head = Mathf.Min(ctx.Float("Head Radius"), shape.Apothem - socket.VergeWidth - 0.5f);
 			List<Vector3> inner = Round(shape, socket.HalfWay, head, socket.Surface), outer = Round(shape, socket.HalfWidth, head + socket.VergeWidth, 0);
 			MeshData plate = new MeshData();
-			int centre = plate.AddPoint(new Vector3(0, socket.Surface, 0));
-			List<int> ring = inner.Select(p => plate.AddPoint(p)).ToList();
-			for (int i = 0; i < ring.Count; i++)
-			{
-				plate.AddFace(centre, ring[i], ring[(i + 1) % ring.Count]);
-			}
+			TileSlabs.Prism(plate, inner, socket.Surface - Socket.SectionDepth, new Vector3(0, socket.Surface, 0));
 			MeshData verges = new MeshData();
 			CurveData kerbs = new CurveData();
 			// (a planted verge is the ground's own: only a street's kerb is drawn round the head, PathStyle.DrawsEdge)
@@ -390,12 +488,7 @@ namespace Heliopause.GeometryNodes
 			ring.Add(new Vector3(half, y, -paved.Apothem));
 			ring.Add(new Vector3(half, y, -shape.Apothem));
 			MeshData plate = new MeshData();
-			int centre = plate.AddPoint(new Vector3(0, y, 0));
-			List<int> points = ring.Select(plate.AddPoint).ToList();
-			for (int i = 0; i < points.Count; i++)
-			{
-				plate.AddFace(centre, points[i], points[(i + 1) % points.Count]);
-			}
+			TileSlabs.Prism(plate, ring, y - Socket.SectionDepth, new Vector3(0, y, 0));
 			return plate;
 		}
 
@@ -423,7 +516,7 @@ namespace Heliopause.GeometryNodes
 					Wall(timber, middle + 0.05f, middle - 0.05f, railBottom, surface + TileKit.RailTop, first);
 					foreach (Vector3 spot in Posts(middle, first))
 					{
-						Box(timber, new Vector3(spot.x, (top + railBottom) / 2, spot.z), new Vector3(0.1f, railBottom - top, 0.1f), Mathf.Atan2(spot.x, spot.z) * Mathf.Rad2Deg);
+						Box(timber, new Vector3(spot.x, (top + railBottom) / 2, spot.z), new Vector3(0.1f, railBottom - top - 2 * Socket.Gap, 0.1f), Mathf.Atan2(spot.x, spot.z) * Mathf.Rad2Deg);
 					}
 				}
 				if (seat)
@@ -490,14 +583,14 @@ namespace Heliopause.GeometryNodes
 			yield return Vector3.Lerp(corners[corners.Count - 2], corners[corners.Count - 1], 0.94f);
 		}
 
-		/// A timber bench 2 m long facing yaw (degrees clockwise from +z): its seat on two end blocks and a back behind, the three meeting
-		/// face to face
+		/// A timber bench 2 m long facing yaw (degrees clockwise from +z): its seat on two end blocks and a back behind, a Gap apart so no
+		/// two solids share an edge
 		private static void Seat(MeshData mesh, Vector3 at, float yaw)
 		{
 			Box(mesh, at + TileShape.Turned(new Vector3(0, 0.43f, 0), yaw), new Vector3(2, 0.06f, 0.45f), yaw);
-			Box(mesh, at + TileShape.Turned(new Vector3(-0.85f, 0.2f, 0), yaw), new Vector3(0.12f, 0.4f, 0.4f), yaw);
-			Box(mesh, at + TileShape.Turned(new Vector3(0.85f, 0.2f, 0), yaw), new Vector3(0.12f, 0.4f, 0.4f), yaw);
-			Box(mesh, at + TileShape.Turned(new Vector3(0, 0.71f, -0.25f), yaw), new Vector3(2, 0.5f, 0.05f), yaw);
+			Box(mesh, at + TileShape.Turned(new Vector3(-0.85f, 0.199f, 0), yaw), new Vector3(0.12f, 0.398f, 0.4f), yaw);
+			Box(mesh, at + TileShape.Turned(new Vector3(0.85f, 0.199f, 0), yaw), new Vector3(0.12f, 0.398f, 0.4f), yaw);
+			Box(mesh, at + TileShape.Turned(new Vector3(0, 0.712f, -0.25f), yaw), new Vector3(2, 0.5f, 0.05f), yaw);
 		}
 
 		/// A five-bar field gate, shut, across a side, between two posts, its bars between two stiles
@@ -513,7 +606,7 @@ namespace Heliopause.GeometryNodes
 			}
 			for (int bar = 0; bar < 5; bar++)
 			{
-				Box(mesh, middle + Vector3.up * (0.33f + bar * 0.22f), new Vector3(0.05f, 0.08f, TileKit.GateWidth - 0.2f), yaw);
+				Box(mesh, middle + Vector3.up * (0.33f + bar * 0.22f), new Vector3(0.05f, 0.08f, TileKit.GateWidth - 0.204f), yaw);
 			}
 		}
 
@@ -536,7 +629,7 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// A quad wound so it faces outward (Unity's way: the normal is the cross of its first two edges)
-		private static void Quad(MeshData mesh, int a, int b, int c, int d, Vector3 outward)
+		public static void Quad(MeshData mesh, int a, int b, int c, int d, Vector3 outward)
 		{
 			Vector3 pa = mesh.Positions[a], pb = mesh.Positions[b], pc = mesh.Positions[c];
 			if (Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), outward) < 0)
@@ -571,22 +664,16 @@ namespace Heliopause.GeometryNodes
 			{
 				foreach (float z in new[] { -1f, 1f })
 				{
-					Vector3 a = new Vector3(x * lane.HalfWay, top, z * z0), b = new Vector3(x * lane.HalfWidth, top, z * z0);
-					Vector3 c = new Vector3(x * lane.HalfWidth, 0, z * z1), d = new Vector3(x * lane.HalfWay, lane.VergeTop, z * z1);
-					Vector3 foot = new Vector3(x * lane.HalfWidth, 0, z * z0);
-					// (the cross product of a face's first edges points out: up on the top, out on the side)
-					bool flip = Vector3.Cross(b - a, c - b).y < 0;
-					AddFace(mesh, flip, a, b, c, d);
-					AddFace(mesh, !flip, b, foot, c);
+					// (each ramp a closed wedge, its underside as deep as a strip's section, starting a Gap off the deck's end)
+					List<Vector3> ring = new List<Vector3>
+					{
+						new Vector3(x * lane.HalfWay, top, z * (z0 + Socket.Gap)), new Vector3(x * lane.HalfWidth, top, z * (z0 + Socket.Gap)),
+						new Vector3(x * lane.HalfWidth, 0, z * z1), new Vector3(x * lane.HalfWay, lane.VergeTop, z * z1),
+					};
+					TileSlabs.Prism(mesh, ring, -Socket.SectionDepth);
 				}
 			}
 			ctx.Set("Ramps", new Geometry { Mesh = mesh });
-		}
-
-		private static void AddFace(MeshData mesh, bool flip, params Vector3[] points)
-		{
-			IEnumerable<Vector3> order = flip ? points.Reverse() : points;
-			mesh.AddFace(order.Select(mesh.AddPoint).ToList());
 		}
 	}
 
@@ -634,7 +721,9 @@ namespace Heliopause.GeometryNodes
 			List<TileKit.YardRun> list = runs == "Lanes" ? TileKit.YardLanes() : TileKit.YardChannel(runs == "River" ? TileKit.YardTiles[1] : TileKit.YardTiles[2]);
 			foreach (TileKit.YardRun run in list)
 			{
-				curves.AddSpline(new[] { run.From + Vector3.up * height, run.To + Vector3.up * height }, false);
+				// (each end a Gap short of the tile's socket, so the swept ends don't share a face with the tile's)
+				Vector3 along = (run.To - run.From).normalized * Socket.Gap;
+				curves.AddSpline(new[] { run.From + along + Vector3.up * height, run.To - along + Vector3.up * height }, false);
 			}
 			ctx.Set("Curve", new Geometry { Curves = curves });
 		}

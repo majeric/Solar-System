@@ -199,7 +199,7 @@ namespace Heliopause.GeometryNodes
 		public const float LandingPaved = 5, HeadWall = 9.4f;
 
 		/// A landing's wall stands on the ground just outside its paving (its outer face here), so the paving is the same in every variant
-		public const float LandingWall = LandingPaved + EndWallThick;
+		public const float LandingWall = LandingPaved + EndWallThick + Socket.Gap;
 
 		/// The stone walls of the ends (m): thick, a River edge's height (a 1.1 m timber rail over it), a View's parapet
 		public const float EndWallThick = 0.4f, RiverWall = 0.5f, RailTop = 1.1f, Parapet = 0.9f;

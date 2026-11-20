@@ -368,8 +368,8 @@ namespace Heliopause.GeometryNodes.Editor
 			// carries the deck's top out to the parapets, its inner face the ballast's own slope. As one slab up to the deck's
 			// top, the ballast lay sunk half a metre in the stone, and at a run's end the two end faces lay in one another
 			const float shoulder = 2.1f - 0.45f * 0.5f / 0.55f;
-			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.55f), Poly(b, -3f, -0.55f, -2.1f, -0.55f, -shoulder, -0.05f, -3f, -0.05f),
-					Poly(b, 2.1f, -0.55f, 3f, -0.55f, 3f, -0.05f, shoulder, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), "Stone"), Plain)
+			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.55f), Poly(b, -3f, -0.55f + Apart, -2.1f, -0.55f + Apart, -shoulder, -0.05f, -3f, -0.05f),
+					Poly(b, 2.1f, -0.55f + Apart, 3f, -0.55f + Apart, 3f, -0.05f, shoulder, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), "Stone"), Plain)
 				.Label("Deck with parapets");
 			GraphBuilder.NodeRef kerbs = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f + Apart, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f + Apart, 0.12f))), "Stone"), Plain)
 				.Label("Stone deck kerbs");

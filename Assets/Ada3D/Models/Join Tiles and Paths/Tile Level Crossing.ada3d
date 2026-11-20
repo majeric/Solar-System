@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-10-31T07:31:45.9354736Z",
-    "modifiedUtc": "2026-10-31T07:31:45.9354736Z"
+    "createdUtc": "2026-11-20T04:28:30.0596076Z",
+    "modifiedUtc": "2026-11-20T04:28:30.0596076Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "c4e1f0efbdeb47099d3116bc349aff04",
+        "id": "e69ef1fbb41f4943afbe4265c50fa59f",
         "name": "Tile Level Crossing",
         "transform": {
           "position": {
@@ -30,14 +30,14 @@
             "z": 1
           }
         },
-        "meshId": "38a6d91ea2ca4c1788c392e69c1cf08b",
+        "meshId": "1ed7e5246f9b4606826dbfebe652b2b4",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "b9d8d30095994882afbbe03474ed9b19",
+            "id": "9d3afeff002246e580f11ee86576285a",
             "kind": "nodes",
             "enabled": true,
             "settings": {
@@ -52,7 +52,7 @@
                     "x": 0,
                     "y": 67,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Level Crossing\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 14\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-4332715903367884986\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Planters\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 960, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Ground Patch\n    position: {x: 0, y: 143}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Channel\n      kind: 1\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Group/Node Group\n    position: {x: 0, y: 275}\n    label: Planter\n    settings: []\n    defaults:\n    - port: Graph\n      kind: 7\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}\n    debugView: 0\n  - id: 5\n    type: Point/Instance on Points\n    position: {x: 290, y: 0}\n    label: Planters\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Point/Realize Instances\n    position: {x: 670, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Spots\n    toNode: 5\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Instance\n  - fromNode: 5\n    fromPort: Instances\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n"
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Tile Level Crossing\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs: []\n  outputs: []\n  nextId: 14\n  notes: \n  formatVersion: 1\n--- !u!114 \u0026-7136845520656311849\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Planters\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes:\n  - id: 1\n    type: Group/Group Input\n    position: {x: 0, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 2\n    type: Group/Group Output\n    position: {x: 960, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 3\n    type: Tile/Ground Patch\n    position: {x: 0, y: 143}\n    label: \n    settings: []\n    defaults:\n    - port: Size\n      kind: 0\n      x: 40\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    - port: Channel\n      kind: 1\n      x: 2\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    debugView: 0\n  - id: 4\n    type: Group/Node Group\n    position: {x: 0, y: 275}\n    label: Planter\n    settings: []\n    defaults:\n    - port: Graph\n      kind: 7\n      x: 0\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 11400000, guid: 790c61b6465417b48bc6876ce7035a45, type: 2}\n    debugView: 0\n  - id: 5\n    type: Point/Instance on Points\n    position: {x: 290, y: 0}\n    label: Planters\n    settings: []\n    defaults: []\n    debugView: 0\n  - id: 6\n    type: Point/Realize Instances\n    position: {x: 670, y: 77}\n    label: \n    settings: []\n    defaults: []\n    debugView: 0\n  links:\n  - fromNode: 3\n    fromPort: Spots\n    toNode: 5\n    toPort: Points\n  - fromNode: 4\n    fromPort: Geometry\n    toNode: 5\n    toPort: Instance\n  - fromNode: 5\n    fromPort: Instances\n    toNode: 6\n    toPort: Geometry\n  - fromNode: 6\n    fromPort: Geometry\n    toNode: 2\n    toPort: Geometry\n  inputs: []\n  outputs: []\n  nextId: 7\n  notes: \n  formatVersion: 1\n"
                     }
                   },
                   {
@@ -330,7 +330,7 @@
                       "Start": {
                         "X": 0,
                         "Y": 0,
-                        "Z": 4
+                        "Z": 4.002
                       }
                     }
                   },
@@ -343,7 +343,7 @@
                       "End": {
                         "X": 0,
                         "Y": 0,
-                        "Z": -4
+                        "Z": -4.002
                       },
                       "Start": {
                         "X": 0,
@@ -442,7 +442,7 @@
                             "z": 0,
                             "w": 1,
                             "s": "",
-                            "obj": "{fileID: -4332715903367884986}"
+                            "obj": "{fileID: -7136845520656311849}"
                           }
                         ],
                         "settings": []
@@ -3943,7 +3943,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: -2636987491804418759}"
+                                "obj": "{fileID: -5316789055299278897}"
                               }
                             ],
                             "settings": []
@@ -4019,7 +4019,7 @@
                                 "z": 0,
                                 "w": 1,
                                 "s": "",
-                                "obj": "{fileID: -7678478424356567644}"
+                                "obj": "{fileID: -2582498322671396297}"
                               }
                             ],
                             "settings": []
@@ -4491,12 +4491,12 @@
                               "Z": 0
                             },
                             {
-                              "X": 0.12,
+                              "X": 0.118,
                               "Y": 0.02,
                               "Z": 0
                             },
                             {
-                              "X": 0.12,
+                              "X": 0.118,
                               "Y": 0.315,
                               "Z": 0
                             },
@@ -4563,7 +4563,7 @@
                           "Cyclic": true,
                           "Points": [
                             {
-                              "X": -0.12,
+                              "X": -0.118,
                               "Y": 0.02,
                               "Z": 0
                             },
@@ -4578,7 +4578,7 @@
                               "Z": 0
                             },
                             {
-                              "X": -0.12,
+                              "X": -0.118,
                               "Y": 0.315,
                               "Z": 0
                             }
@@ -6863,7 +6863,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "c4e1f0efbdeb47099d3116bc349aff04",
+    "activeNodeId": "e69ef1fbb41f4943afbe4265c50fa59f",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -6881,8 +6881,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "38a6d91ea2ca4c1788c392e69c1cf08b": {
-      "id": "38a6d91ea2ca4c1788c392e69c1cf08b",
+    "1ed7e5246f9b4606826dbfebe652b2b4": {
+      "id": "1ed7e5246f9b4606826dbfebe652b2b4",
       "name": "Tile Level Crossing Input",
       "topology": {
         "vertexIds": [],

@@ -111,12 +111,12 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GraphBuilder.NodeRef StripVerges(GraphBuilder b) => Slot(b, Paint(b, SweepPort(b, Line(b), SocketSection(b), "Verges"), PathStyle.Verge), Dappled).Label("Planted verges");
 
-		/// A channel's ground between two sockets, its banks and floor, for a river or the track's bed. No caps: a channel's
-		/// section is hollow, and a cap fanned across it stands in the channel as a spike at every socket
+		/// A channel's ground between two sockets, its banks and floor, for a river or the track's bed. The section is three convex
+		/// solids (Socket.WaySections), so the sweep's caps are flat and no spike stands in the channel at a socket
 		private static void TileChannelStripGraph(GraphBuilder b)
 		{
 			StripInputs(b);
-			b.Output(Slot(b, Paint(b, SweepPort(b, Line(b), SocketSection(b), "Way", caps: false), Grass), Dappled).Label("Channel"), "Geometry");
+			b.Output(Slot(b, Paint(b, SweepPort(b, Line(b), SocketSection(b), "Way"), Grass), Dappled).Label("Channel"), "Geometry");
 		}
 
 		/// A river's water between two sockets
@@ -156,11 +156,11 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef PlanterCopies(GraphBuilder b, GraphBuilder.NodeRef spots, string port) =>
 			Instance(b, spots, port, Group(b, _made[TileKit.Planter], "Planter"), null).Label("Planters");
 
-		/// The lane's strips from either end of a deck out to its two sockets, along z
+		/// The lane's strips from either end of a deck out to its two sockets, along z, each starting a Gap off the deck's end
 		private static GraphBuilder.NodeRef LaneArms(GraphBuilder b, TileDefinition tile, float reach)
 		{
 			float end = tile.Shape.Apothem;
-			GraphBuilder.NodeRef lines = Join(b, Straight(b, new Vector3(0, 0, reach), new Vector3(0, 0, end)), Straight(b, new Vector3(0, 0, -end), new Vector3(0, 0, -reach)));
+			GraphBuilder.NodeRef lines = Join(b, Straight(b, new Vector3(0, 0, reach + Socket.Gap), new Vector3(0, 0, end)), Straight(b, new Vector3(0, 0, -end), new Vector3(0, 0, -reach - Socket.Gap)));
 			return Group(b, _made[TileKit.Strip], "Lane strips").From(lines, Out(lines), "Curve").Set("Socket", (int)SocketKind.Lane);
 		}
 
@@ -319,8 +319,8 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			float end = TileKit.Ford.Shape.Apothem, top = TileKit.FordRampTop, foot = TileKit.Causeway;
 			GraphBuilder.NodeRef lines = Join(b,
-				Straight(b, new Vector3(0, -1, foot), new Vector3(0, 0, top)), Straight(b, new Vector3(0, 0, top), new Vector3(0, 0, end)),
-				Straight(b, new Vector3(0, 0, -end), new Vector3(0, 0, -top)), Straight(b, new Vector3(0, 0, -top), new Vector3(0, -1, -foot)));
+				Straight(b, new Vector3(0, -1, foot + Socket.Gap), new Vector3(0, 0, top)), Straight(b, new Vector3(0, 0, top + Socket.Gap), new Vector3(0, 0, end)),
+				Straight(b, new Vector3(0, 0, -end), new Vector3(0, 0, -top - Socket.Gap)), Straight(b, new Vector3(0, 0, -top), new Vector3(0, -1, -foot - Socket.Gap)));
 			GraphBuilder.NodeRef deep = b.Node("Utility/Combine XYZ").Set("X", 1f).FromInput("Depth", "Y").Set("Z", 1f).Label("Stretched to the depth");
 			GraphBuilder.NodeRef stretched = b.Node("Geometry/Transform").From(lines, Out(lines), "Geometry").From(deep, "Vector", "Scale").Label("The ramps' lines");
 			return Group(b, _made[TileKit.Strip], "Lane strips").From(stretched, "Geometry", "Curve").Set("Socket", (int)SocketKind.Lane);
@@ -406,7 +406,7 @@ namespace Heliopause.GeometryNodes.Editor
 			float depth = 2 * TileKit.YardHalfZ, middle = (x0 + x1) / 2;
 			return Join(b,
 				Slot(b, BoxAt(b, new Vector3(x1 - x0, YardTurf, depth), new Vector3(middle, -YardUnder - YardTurf / 2, 0), Grass), Dappled),
-				Slot(b, BoxAt(b, new Vector3(x1 - x0, YardDeep, depth), new Vector3(middle, -YardUnder - YardTurf - YardDeep / 2, 0), Concrete), Plain),
+				Slot(b, BoxAt(b, new Vector3(x1 - x0, YardDeep, depth), new Vector3(middle, -YardUnder - YardTurf - Socket.Gap - YardDeep / 2, 0), Concrete), Plain),
 				Walkable(b, Move(b, Box(b, Vector3.one), new Vector3(middle, Socket.Lane.Surface - YardDeep / 2, 0), new Vector3(x1 - x0, YardDeep, depth)), "Yard Ground"));
 		}
 

@@ -46,7 +46,11 @@ namespace Heliopause.GeometryNodes
 		public const float VergeRise = 0;
 
 		/// How far a way's and a channel's solid sections reach below their tops, into what they stand on
-		private const float SectionDepth = 0.3f;
+		public const float SectionDepth = 0.3f;
+
+		/// The hair left between two solids that would otherwise meet face to face (m): the manifold check welds by position, so faces
+		/// that touch share edges four ways. Strips stop this short of a tile, a verge stands this far off its way
+		public const float Gap = 0.002f;
 
 		/// A level crossing's panels stand this far over the top of the ballast (Rail's level crossing graph)
 		public const float PanelTop = 0.31f;
@@ -150,23 +154,27 @@ namespace Heliopause.GeometryNodes
 		/// The top of a verge at the way's edge (m over the ground)
 		public float VergeTop => Surface + VergeRise;
 
-		/// The way's section, a closed loop (x across, y up), turning as Curve to Mesh wants it: for a channel the ground
-		/// itself, falling from the ground's level down its banks to the floor
-		public Vector2[] WaySection()
+		/// The way's section as closed convex loops (x across, y up), turning as Curve to Mesh wants it, so each sweeps to a closed solid
+		/// with flat end caps. A way is one rectangle. A channel is the ground itself, falling from the ground's level down its banks to
+		/// the floor: that outline is concave (a cap fanned across it would stand in the channel), so it is three solids, the two banks
+		/// and the floor slab between them, a Gap apart
+		public Vector2[][] WaySections()
 		{
+			float low = Surface - SectionDepth;
 			if (IsChannel)
 			{
-				float low = Surface - SectionDepth;
 				return new[]
 				{
-					new Vector2(-HalfWidth, low), new Vector2(HalfWidth, low), new Vector2(HalfWidth, 0), new Vector2(HalfWay, Surface), new Vector2(-HalfWay, Surface), new Vector2(-HalfWidth, 0),
+					new[] { new Vector2(-HalfWidth, low), new Vector2(-HalfWay - Gap, low), new Vector2(-HalfWay - Gap, Surface), new Vector2(-HalfWidth, 0) },
+					Rectangle(-HalfWay + Gap, HalfWay - Gap, low, Surface),
+					new[] { new Vector2(HalfWay + Gap, low), new Vector2(HalfWidth, low), new Vector2(HalfWidth, 0), new Vector2(HalfWay + Gap, Surface) },
 				};
 			}
-			return Rectangle(-HalfWay, HalfWay, Surface - SectionDepth, Surface);
+			return new[] { Rectangle(-HalfWay, HalfWay, low, Surface) };
 		}
 
-		/// Each verge's section, closed loops; a channel has none. A verge eases from the way's edge down to the ground, so
-		/// the two meet without a step
+		/// Each verge's section, closed loops; a channel has none. A verge eases from the way's edge (a Gap off it) down to the
+		/// ground, so the two meet without a step
 		public Vector2[][] VergeSections()
 		{
 			if (!VergeDrawn)
@@ -176,8 +184,8 @@ namespace Heliopause.GeometryNodes
 			float low = Surface - SectionDepth;
 			return new[]
 			{
-				new[] { new Vector2(-HalfWidth, low), new Vector2(-HalfWay, low), new Vector2(-HalfWay, VergeTop), new Vector2(-HalfWidth, 0) },
-				new[] { new Vector2(HalfWay, low), new Vector2(HalfWidth, low), new Vector2(HalfWidth, 0), new Vector2(HalfWay, VergeTop) },
+				new[] { new Vector2(-HalfWidth, low), new Vector2(-HalfWay - Gap, low), new Vector2(-HalfWay - Gap, VergeTop), new Vector2(-HalfWidth, 0) },
+				new[] { new Vector2(HalfWay + Gap, low), new Vector2(HalfWidth, low), new Vector2(HalfWidth, 0), new Vector2(HalfWay + Gap, VergeTop) },
 			};
 		}
 

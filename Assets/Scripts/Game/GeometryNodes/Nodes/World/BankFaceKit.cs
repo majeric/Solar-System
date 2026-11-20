@@ -29,6 +29,10 @@ namespace Heliopause.GeometryNodes
 		/// A headwall's thickness, its footing under the bed, the barrel's lining, the apron's reach out from the face (m)
 		public const float Thick = 2, Footing = 0.6f, Lining = 0.3f, Apron = 3;
 
+		/// How far a part standing on a face runs 2 mm into the wall behind it, so the two never share an edge at the face (the manifold check
+		/// welds by position: a ring's arc on the wall's own opening arc was a four-way edge)
+		public const float Seat = 0.002f;
+
 		/// A wing wall's length out from the face and its thickness (m); its top falls 1 in 2, as the bank does
 		public const float WingLength = 3, WingThick = 0.6f;
 
@@ -202,12 +206,12 @@ namespace Heliopause.GeometryNodes
 				foreach (Opening o in openings)
 				{
 					// The ring of dressed stone round the arch on the face, standing a little proud
-					float r0 = side < 0 ? face - RingProud : face, r1 = side < 0 ? face : face + RingProud;
+					float r0 = side < 0 ? face - RingProud : face - Seat, r1 = side < 0 ? face + Seat : face + RingProud;
 					Extrude(w, f, RingOutline(f, o, Ring), r0, r1, dressed, dressed);
 					if (!o.passage)
 					{
 						// The pitching apron under the water, out from the face
-						float a0 = side < 0 ? face - Apron : face, a1 = side < 0 ? face : face + Apron;
+						float a0 = side < 0 ? face - Apron : face - Seat, a1 = side < 0 ? face + Seat : face + Apron;
 						Extrude(w, f, Rect(Left(f, o) - Ring, Right(f, o) + Ring, -0.4f, 0), a0, a1, footing, footing);
 					}
 				}
@@ -219,11 +223,11 @@ namespace Heliopause.GeometryNodes
 				}
 				if (top - arches >= StringCourseOver)
 				{
-					float b0 = side < 0 ? face - RingProud : face, b1 = side < 0 ? face : face + RingProud;
+					float b0 = side < 0 ? face - RingProud : face - Seat, b1 = side < 0 ? face + Seat : face + RingProud;
 					Extrude(w, f, Rect(left, right, arches - Coping, arches), b0, b1, dressed, dressed);
 				}
 				// Short wing walls at the outer ends only, along the water, their tops falling 1 in 2 with the bank beside them
-				float w0 = face, w1 = face + side * WingLength;
+				float w0 = face - side * Seat, w1 = face + side * WingLength;
 				Wing(w, f, left, left + WingThick, w0, w1, coping, wall, dressed);
 				Wing(w, f, right - WingThick, right, w0, w1, coping, wall, dressed);
 			}
@@ -342,7 +346,7 @@ namespace Heliopause.GeometryNodes
 			lining.Add(new Vector2(l - t, o.springing));
 			dark.Add(false);
 			// (the outline runs clockwise here; Extrude winds it and keeps each edge's colour)
-			Extrude(w, f, lining, -s.inner, s.inner, RuinWriter.Shade(s.stone, 0.92f), barrel, dark);
+			Extrude(w, f, lining, -s.inner - Seat, s.inner + Seat, RuinWriter.Shade(s.stone, 0.92f), barrel, dark);
 			float reach = s.inner + Thick;
 			if (o.passage)
 			{
