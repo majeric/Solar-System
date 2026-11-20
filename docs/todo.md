@@ -2921,7 +2921,15 @@ The editor tools, the test suites, the to-do window, tidying.
   new starts there and what stands is kept only to its exit and a grace (longer on foot, so turning round shows it as
   it was), a cell flown over at 200 m/s has a window only for its tall layers. Height and descent come with it, the
   distance being the camera's own. Limits: a turn makes the prediction wrong, so the look-ahead stays short and the
-  velocity smoothed; the flood from the player's cell must reach along the path, not a circle.
+  velocity smoothed; the flood from the player's cell must reach along the path, not a circle. *2026-11-19:* Majeric
+  (2026-11-20): "Velocity could be measured by player camera to the cell." Review (Fable, not built): yes, and simpler
+  than predicting a path: the closing speed is how fast the camera's distance to the cell is shrinking (negative when
+  leaving), a number that needs no frame, so the planet's turn and the floating origin drop out. Time to come in range
+  is (distance minus range) over closing speed. One gap: a cell passed abeam has a closing speed near nought though
+  the ship is at 200 m/s, and would look like standing still and load everything. So two numbers from the same
+  measure: the closing speed decides when and whether (approaching, leaving), the camera's whole speed over the land
+  (the same for every cell of a body) decides how long a layer stays in view (range over speed) and so how far down
+  the heights to build.
 
 ## Open bugs
 
