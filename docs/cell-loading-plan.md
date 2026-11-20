@@ -1,5 +1,75 @@
 # Cell loading plan: tallest first, by the window of view
 
+## As built (2026-11-20)
+
+All seven stages are built in code by a coordinating session and Fable agents (one of them a reviewer with no
+building work, whose findings the authors fixed). **Nothing has been played, tested or seen**: it type-checks,
+compiles in the editor, and Humble Abode's baked files are untouched. Majeric tests it. The sections below this one
+are the plan as it was written; where what was built differs, this section is the truth. The loader's contract is
+in the `///` comments of `Assets/Scripts/Game/Layout/CellLoader.cs` and `ViewWindow.cs`.
+
+| Stage | What was built | Where |
+|---|---|---|
+| 1 The index | A height for every model from the bakes' mesh bounds (`Assets/Generated/Layout/Model Heights.json`, written by Tools > Ada3D > Write the models' heights, or `python tools/model-heights.py`); `Prepare` makes each cell's entries on the worker; the cell builds them in that order | `HeightTable.cs`, `LayoutEdges.Index.cs`, `Layout/Editor/Ada3DVariants.cs` |
+| 2 The window and the cursor | `ViewWindow` (the three measures and the rule); `CellLoader` judging each cell per round (`LeastRange`, `LeastHeight`, `Guaranteed`, `Enters`, `KeepRange`); a cell's opening part (plan, heights, paths, strips, meetings) with its ground, then its entries down to the least range, one entry a piece of work; entries taken back by the keep rule; each wall, hedge and fence run merged by itself | `ViewWindow.cs`, `CellLoader.cs`, `LayoutEdges.Loading.cs` |
+| 3 Rivers with the ground | Water and beds made in the ground's round and swapped in, hidden and dissolved out with it; the dressing in three height bands built to the least height | `LayoutCellGround.cs`, `LayoutRivers.cs` |
+| 4 The scheduler | One queue per body in `CellLoader`: lanes Ground, Edges, Rivers, Woods, Rail, StandIns; classes Ground, Guarantee, View (enters soonest, bigger on screen first). `FrameBudget` lends the frame's 4 ms by class, with a floor of a quarter for the lower classes. The four gathers, their queues and the equal shares are gone. The loading screen (`Frontend.Flow.LandSettled`) waits for the loader's round and what is due on the ground, edges, rivers and railway, and the woods within 300 m; never for stand-ins or far woods | `CellLoader.cs`, `FrameBudget.cs`, `Frontend.Flow.cs`, `LayoutWoods.cs` |
+| 5 The railway loader | Rail out of the cell's opening part, each stretch its own work on the Rail lane; viaducts by the window, whole, and first; riding, the cells along the train's line (and along every line a standing train's cabs offer) guaranteed and their ground asked ahead (`CellLoader.WantGround`) | `LayoutEdges.Rail.cs` |
+| 6 Stand-ins and painted water | Stand-ins for sky towers, heroes, turbines and viaducts past 1 km, each drawn to its own two-pixel range, merged per 2 km area past the hand-over band, each staying until its real build has finished; river channels painted as water on the planet's tiles and on the fine ground's border ring, from the ground edits read at load | `CitySkyline.cs`, `CitySkyline.Catalogue.cs`, `CitySkyline.Meshes.cs`, `FarWater.cs`, `Assets/Rendering/URP/FarWater.hlsl`, `Earth.shader` |
+| 7 Colliders by nearness | A fine cell's ground collider is on, and the planet's tile cut away under it, only near and ahead of a mover (the player, ships, the camera, anything given to `LayoutCellGround.Collides`); the planet's own tile stays whole until then, so nothing can fall through. The edges' colliders follow the same answer (`CollidesNear`, `CollisionChanged`) | `LayoutCellGround.cs`, `LayoutEdges.Rail.cs` |
+
+### What differs from the plan, and why
+
+- **The index is per builder on one least height**, not one list per cell: the edges, the rivers' dressing and the
+  woods each keep their own entries and cursor against the loader's `LeastRange(cell)`. One list would have tied
+  three builders' state together for no gain.
+- **Sorted by range before height.** Crops and wild plants are drawn to `PaintedReach` however tall, so only range
+  keeps "what passes is the top of the list" true. `LayoutTiles.ReachOf` is the one rule for drawing and building.
+- **`variants.json` holds no bounds**: the height table is read from each baked mesh's own bounds. It goes stale
+  after an Ada3D bake until written again (the menu, or the script).
+- **Dwell is 8 s, not 3 s.** At 200 m/s a 3 s dwell let everything over 0.64 m through; 8 s leaves out fences,
+  walls and hedges and keeps buildings and trees ("you're only going to load the tallest things"). Lead is 3 s.
+- **Behind the camera** the plan said nothing new starts. Built: the dwell asked rises to `BehindDwell` (20 s)
+  straight behind, so on foot everything in range still builds whichever way the player faces.
+- **The guarantee** (own cell and neighbours in full) holds while the camera is within 150 m of its cell, not at
+  any height.
+- **Distance** is to the cell's middle lifted to its mean ground height, so a camera on a hill is not far from its
+  own cell.
+- **Plain track stays with the ground**, as paths and lanes do, and only its priority is under the viaducts'. The
+  plan proposed "plain track by its bed, near" (about 220 m): from a hill the line across the valley would have
+  gone. Majeric's words give track a lower priority, not a shorter reach.
+- **The rail unit is a cell's stretch of one kind**, not a few hundred metres of line: the ground under the points,
+  the piers and the meetings are the cell's. A viaduct's height is its whole structure's, so it is built whole.
+- **Rail bridges, river crossings, join tiles and way crossings** stay in the cell's opening part (the cell owns
+  the meetings).
+- **Woods:** three entries per cell at the ranges their drawing already uses (canopy to the woods' reach, the
+  understorey 950 m, woodland paths 600 m). The understorey is planned with the canopy and only its listing follows
+  the cursor; paths are truly made and taken back.
+- **River dressing** under about half a metre (gravel, low grass) is built only within its own range (47 to 250 m);
+  before, all of it stood to 250 m. By the rule, and a visible difference.
+- **Border ring:** no real water (beds and water need fine triangles); it shows the painted water.
+- **Painted water** reaches as far as the planet's tiles carry cell numbers (about 8 km), not the coarse far mesh.
+  Lakes are not painted (to-do `far-water-lakes`). `CropRows` is on the fine ground only, so the data comes from
+  the ground edits at load rather than "as `CropRows` carries the fields". The ring has no rivers.
+- **Stand-ins** are judged with the loader's window but keep their own catalogue of cells (made once from the
+  plan); the hand-over is looked at per frame for those near the 1 km edge only.
+- **Colliders:** trains are not movers (they run by sums on their line). Colliders are still baked for every fine
+  cell; only switching them on and cutting the hole are by nearness. Height above a cell counts only past 300 m,
+  so standing on a tower keeps its colliders.
+- **Checked:** the planning checksum is the same before and after (`head-base` and `cell-loading`, 20,106 cells,
+  2026-11-20), and no baked file was written.
+- **Stage 0** was skipped by Majeric's decision, so the size of the gain is not known.
+
+### Not established, still
+
+- Every number (lead, dwell, behind dwell, grace, the guarantee's distance, the colliders' distances, the
+  stand-ins' least height): defaults from sums, to tune by Majeric's eye; all settable in play.
+- The cost of the ground's round with rivers in it, of the stand-ins at altitude, and of the painted water's
+  per-pixel loop in river cells: none measured.
+- That nothing is built differently from before: it rests on reading the code, not on a run.
+
+## The plan as written
+
 Written 2026-11-20 with Majeric, by a side session that read the code and built nothing. **Nothing here is built,
 measured or run.** The to-do item is `perf-tallest-first` (its notes hold the whole conversation, Majeric's words
 quoted). This document is the hand-over for the session that builds it.
@@ -223,6 +293,10 @@ say so to Majeric before changing the order.
   the work.
 - Agents: "use as many Fable agents as effective"; one coordinating session hands the work out, and "an agent solely
   responsible for reviewing the solutions of the other agents independently and providing them feedback."
+- "No stopping. If the stage proves wrong, rework the plan so it functions... if it's much bigger than expected....
+  work through it." This replaces "stop and ask" below and in "Rules that bind the builder": a stage that proves
+  wrong is reworked so the design functions, one that grows is worked through, and each rework is recorded in this
+  document (what the plan said, what was built instead, why).
 - Testing is Majeric's, once it is all built: nothing is played or tested by agents. Type-checking and compiling are
   not tests.
 

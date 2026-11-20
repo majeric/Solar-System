@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-19",
+  "updated": "2026-11-20",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -3182,11 +3182,11 @@
         {
           "id": "perf-near-colliders",
           "title": "Colliders near the player only: stopped, needs a design",
-          "status": "blocked",
+          "status": "look",
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-01",
-          "updated": "2026-11-11",
+          "updated": "2026-11-20",
           "body": "Majeric, 2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so the only large case left is the fine ground's mesh colliders, to 1,000 m. Those replace the planet's own collider inside their holes, so a ship, shuttle or train reaching a cell whose collider has been dropped would fall through. Flight can cross that distance in seconds, and a teleport or TestSites placement arrives before any collider is rebuilt, so it can't be guaranteed. It would also change LayoutCellGround.cs, where the ships session has work. A safe version needs a lookahead per moving body and a fallback.",
           "notes": [
             {
@@ -3196,6 +3196,10 @@
             {
               "date": "2026-11-11",
               "text": "2026-11-11: Majeric has reopened the idea with a design (\"Do we care about collision for terrain we aren't over or terrain we aren't traveling towards?\"): ground collision only under and ahead of what can collide, the planet's tile under a fine cell left whole until that cell's own collider is in, so nothing can fall through. Written up as stage B4 of docs/performance-plan.md, \"The flying stalls\"; plans in the session notes, perf-colliders-plan.md and perf-swaps-plan.md. Not built; awaiting Majeric's word"
+            },
+            {
+              "date": "2026-11-20",
+              "text": "Built 2026-11-20 as stage 7 of docs/cell-loading-plan.md: a fine cell's ground collider is on, and the planet's tile cut away under it, only near and ahead of a mover (the player, ships, the camera); the planet's own tile stays whole until then. Buildings', walls' and trees' colliders follow the same answer. Colliders are still baked for every fine cell; only switching on is by nearness. Not played. Awaiting Majeric's look"
             }
           ]
         },
@@ -3898,6 +3902,98 @@
               "text": "2026-11-20: the model-fixes session closed the 52 structures (tiles and rail as 0.3 m slabs, village kit parts as solids, the Bridge's arches and way, the seven ruins, Civic Hall's foundations; commits 5a815df4, 6515a475, 58603201, 4775cbb2, d2726c71). The coordinating session's own audit afterwards: 265 models, 229 closed and manifold, 36 not: 35 plants (exempt) and Props/Parts/Unit Height, a helper that makes no mesh (ModelReview/audit-2026-11-20-after.txt). Still to do: the province and farm forms' windows and doors are sheets closed with a back face, manifold to the check but planes to the eye (one shared change in FormKitB, asked of the session). The worlds are not rebaked. Awaiting Majeric's look"
             }
           ]
+        },
+        {
+          "id": "far-water-lakes",
+          "title": "Far ground: lakes are not painted past the fine ground",
+          "status": "idea",
+          "project": "humble-abode",
+          "date": "2026-11-19",
+          "body": "Found building the far ground's painted rivers (cell loading stage 6, Layout.FarWater and Assets/Rendering/URP/FarWater.hlsl). A lake's water is drawn only with its cell's fine ground (LayoutRivers), so past about 1 km a lake is a dry hollow, and a painted river now runs into it and stops. A route that needs no bake: a small mask of the lakes' triangles (WorldLakes, read at load) rasterised onto the cube faces at load, about 10 m a texel, with each cell's lake surface beside its river list; the ground paints water where the mask says lake and the ground stands below the surface. Not built: it is beyond the rivers that were agreed. Majeric's call."
+        },
+        {
+          "id": "test-performance",
+          "title": "To test: performance",
+          "status": "todo",
+          "project": "performance",
+          "date": "2026-11-20",
+          "body": "Things built for performance that Majeric is to try.",
+          "children": [
+            {
+              "id": "test-performance-cell-loading-1",
+              "title": "Cell loading 1: every cell holds what it held before",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 1 (the height index). First look at Humble Abode's ground at all: pink ground means the Earth shader failed. Then stand still on foot in a farm cell, a village and a town, and on Fair Weather. Look for anything missing or changed from before: walls, hedges, crops, buildings, trees, signposts. As a cell fills in, tall things should appear before small ones."
+            },
+            {
+              "id": "test-performance-cell-loading-2",
+              "title": "Cell loading 2: on foot everything, at 200 m/s only the tall things",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 2 (the window of view and the cursor). Walk across several cell edges: crops, walls and hedges should fill in as you near and nothing should flicker in and out at a boundary; turn round while walking and cells should show as they were. Fly a ship low at 200 m/s: far cells should hold buildings and trees only, no walls, hedges or crops; slow down and land on a field and in a town: the rest fills in from your own cell outward. The numbers (ViewWindow.Lead 3 s, Dwell 8 s, BehindDwell 20 s, the grace) are settable in play and are yours to tune."
+            },
+            {
+              "id": "test-performance-cell-loading-3",
+              "title": "Cell loading 3: a river arrives and leaves with its ground",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 3. Walk and fly towards a river: its water and bed should be there the moment its fine ground is, with no later fade; reeds, rocks and gravel follow, nearest first. Walk away for a minute and come back, and turn round near a river: it should not fade in again. Fly out and back: the river returns as its ground does and dissolves out with it."
+            },
+            {
+              "id": "test-performance-cell-loading-4",
+              "title": "Cell loading 4: one loader, the loading screen and the frame rate",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 4 (the scheduler). Load into the game on Humble Abode, then at Fair Weather: the loading screen should lift with ground underfoot and the land round you built. F8's snapshot and the debug overlay have a Loader line per body: about 0 m/s standing, the true speed flying. Watch the frame rate in low fast flight and while walking into new cells. Woods: far woods appear in order ahead of flight, shrubs and woodland paths are there on foot and after landing, Fair Weather's woods stand all round the ring. F7 to a far town cell: set down on the ground, not in a building."
+            },
+            {
+              "id": "test-performance-cell-loading-5",
+              "title": "Cell loading 5: riding the train, and viaducts before track",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 5 (the railway loader). Ride the train over a viaduct, through a bore and past a junction, and stop at a station: no gap in the track or ground ahead, and track laid along each line the cab offers. From a hill, off the line: tall viaducts stand whole end to end before plain track fills in, and the railway across the valley is still there with the lanes."
+            },
+            {
+              "id": "test-performance-cell-loading-6",
+              "title": "Cell loading 6: the horizon from a summit",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 6 (stand-ins and painted water). From a summit in daylight: sky towers, heroes, turbines and viaducts past 1 km, and rivers as water in their channels beyond the fine ground. Walk or fly towards them and watch the hand-over at about 1 km for a pop, a double, a step in the water's width or colour, a dry ring of channel, piers floating or buried. Then the same from high altitude and from orbit: towers should still stand. Lakes are not painted yet (far-water-lakes)."
+            },
+            {
+              "id": "test-performance-cell-loading-7",
+              "title": "Cell loading 7: colliders only near you, and nothing falls through",
+              "status": "look",
+              "requestedBy": "Claude",
+              "date": "2026-11-20",
+              "body": "Stage 7 (colliders by nearness). Walk into a wall, a building and a tree in several cells; stand on a tower roof; land the ship on open ground and in a town, and fly low and fast then set down; park a shuttle, walk 300 m away and back; F7 on foot and in the ship; use the grappling hook and Planet Workshop on ground away from the astronaut. Nothing should fall through, or pass through a building that is drawn. Distances are settable in play (LayoutCellGround.CollideNear 120 m, CollideAhead 4 s)."
+            }
+          ]
+        },
+        {
+          "id": "94",
+          "title": "Stand-ins re-merge a whole 2 km area when a cell crosses the 1 km band",
+          "status": "todo",
+          "project": "performance",
+          "requestedBy": "Claude",
+          "date": "2026-11-20",
+          "body": "Reviewer's finding on the cell loading build (2026-11-20), not measured: CitySkyline (Band, Unmerge, Merge) combines every far stand-in of an area again half a second after one of its cells crosses the 1,150 m band, so walking along a city's edge repeats it. A build hitch of about a millisecond by the author's estimate. Measure in play before changing anything."
+        },
+        {
+          "id": "95",
+          "title": "Write the models' heights after every Ada3D bake",
+          "status": "todo",
+          "project": "tools",
+          "requestedBy": "Claude",
+          "date": "2026-11-20",
+          "body": "The cell loading's height table (Assets/Generated/Layout/Model Heights.json, read by Layout.HeightTable) is made from the baked meshes' bounds and goes stale after a bake. Ada3DBake.cs should call Layout.Ada3DVariants.WriteHeights() when a bake ends; until then run Tools > Ada3D > Write the models' heights, or python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing goes missing. The file is in a git-ignored folder like the other generated layout data."
         }
       ]
     },
@@ -4350,11 +4446,11 @@
         {
           "id": "perf-tallest-first",
           "title": "Cells load tallest first, by distance from the player's cell",
-          "status": "idea",
+          "status": "look",
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-20",
-          "updated": "2026-11-19",
+          "updated": "2026-11-20",
           "body": "Majeric (2026-11-20, on a 740 m summit): \"loading cells from their tallest object to their shortest objects based on relative distance to the cell of the player.\" Explored by a side session, not built. Today: every cell within 1 km (LayoutCellGround.Reach = LayoutTiles.FarReach) is built whole, nearest first, one cell at a time (LayoutEdges.Update/GatherFine); a cell's build runs plan, ground heights, paths, walls, hedges, rail, bridges, strips, then features in plan order (buildings, trees, crops, plants). Small kinds are built at 900 m though drawn only to their own range (crops and wild plants 120 m, PaintedReach; others RangeOf(height)); beyond 1 km only sky towers' stand-ins (CitySkyline) and woods (1700 m) stand. Heights known before building: feature kind, plan size (farm/town blocks, storeys), LaneSides.Heights for lane trees, composer's returned height; a kit's own height only once its mesh is made (Kit.sized on first Add). Options: A) two passes per cell, tall (buildings, heroes, farm buildings, trees, turbines, bridges, walls) then detail (crops, wild plants, signposts, benches, small solar parts), detail queued only within its draw reach; B) distance bands per cell (Majeric's literal reading), each band adding the kinds whose range reaches it, cells upgraded as the player nears; C) one global queue of items ranked by height over distance (screen size), the biggest rewrite. Recommended: A, as the first step of B. Smallest first step: skip CropPatch and WildPlant beyond PaintedReach and add them when the cell comes within it (tiles are per cell instances, so adding later is cheap). Check needs Majeric's OK: a play session at a summit (Planet Workshop, about 60 s load) reading the edges' Report before/after, about 5 minutes.",
           "notes": [
             {
@@ -4400,6 +4496,10 @@
             {
               "date": "2026-11-19",
               "text": "The plan for hand-over is docs/cell-loading-plan.md (written 2026-11-20 at Majeric's request: \"create a detailed plan that we'll hand off to another session\"): the decisions, today's loading, the design, the seams and their owners, stages 0 to 7, what is not established and three questions for Majeric. Listed in the architecture index. Nothing built."
+            },
+            {
+              "date": "2026-11-20",
+              "text": "Built 2026-11-20, all seven stages of docs/cell-loading-plan.md, by a coordinating session with Fable agents and a reviewing agent whose findings the authors fixed. Type-checks, compiles in the editor, the planning checksum is the same before and after (20,106 cells) and no baked file was written; nothing has been played or seen. What differs from the plan and why is in the plan's As built section; the things to try are under test-performance, one per stage. Awaiting Majeric's look"
             }
           ]
         }
@@ -5999,6 +6099,14 @@
           "requestedBy": "Claude",
           "date": "2026-11-19",
           "body": "2026-11-19: python tools/layer-scan.py stops with 'cell pack version 22, this reads 18: update read_plan from CellPlan.Read'. Its reader needs bringing up to CellPlan.Read."
+        },
+        {
+          "id": "bug-testcameraworldsettled-answers-for-the-old",
+          "title": "TestCamera.WorldSettled answers for the old place just after a jump",
+          "status": "bug",
+          "requestedBy": "Claude",
+          "date": "2026-11-20",
+          "body": "Reviewer's finding on the cell loading build (2026-11-20): TestCamera.WorldSettled does not include the loader's CellLoader.Current, so straight after a jump it can say settled for the place left. F7 on a planet is protected by LayoutCellGround.CollisionReady; a path with no collision hold has only the calm wait."
         }
       ]
     },

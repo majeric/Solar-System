@@ -2055,7 +2055,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the ship: within 2 km it drops the last 7 m onto its pad, parks, its door opens and the ladder comes out. Also
     start beside the ship as before: nothing should differ.
 
-- *Performance:* **Colliders near the player only: stopped, needs a design** [blocked] (Majeric, 2026-11-01): Majeric,
+- *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
   the only large case left is the fine ground's mesh colliders, to 1,000 m. Those replace the planet's own collider
   inside their holes, so a ship, shuttle or train reaching a cell whose collider has been dropped would fall through.
@@ -2066,7 +2066,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   aren't over or terrain we aren't traveling towards?"): ground collision only under and ahead of what can collide,
   the planet's tile under a fine cell left whole until that cell's own collider is in, so nothing can fall through.
   Written up as stage B4 of docs/performance-plan.md, "The flying stalls"; plans in the session notes,
-  perf-colliders-plan.md and perf-swaps-plan.md. Not built; awaiting Majeric's word
+  perf-colliders-plan.md and perf-swaps-plan.md. Not built; awaiting Majeric's word Built 2026-11-20 as stage 7 of
+  docs/cell-loading-plan.md: a fine cell's ground collider is on, and the planet's tile cut away under it, only near
+  and ahead of a mover (the player, ships, the camera); the planet's own tile stays whole until then. Buildings',
+  walls' and trees' colliders follow the same answer. Colliders are still baked for every fine cell; only switching on
+  is by nearness. Not played. Awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **To test: tools** (2026-11-01): What the tools session wants Majeric to try.
   - **test-bake-progress. Bake Progress window: does it move during a bake?** [checked] (2026-11-01): Open Heliopause
@@ -2557,6 +2561,70 @@ top. Order is by priority (the user can move anything up). Done items move to th
   closed with a back face, manifold to the check but planes to the eye (one shared change in FormKitB, asked of the
   session). The worlds are not rebaked. Awaiting Majeric's look
 
+- *Humble Abode:* **Far ground: lakes are not painted past the fine ground** (2026-11-19): Found building the far
+  ground's painted rivers (cell loading stage 6, Layout.FarWater and Assets/Rendering/URP/FarWater.hlsl). A lake's
+  water is drawn only with its cell's fine ground (LayoutRivers), so past about 1 km a lake is a dry hollow, and a
+  painted river now runs into it and stops. A route that needs no bake: a small mask of the lakes' triangles
+  (WorldLakes, read at load) rasterised onto the cube faces at load, about 10 m a texel, with each cell's lake surface
+  beside its river list; the ground paints water where the mask says lake and the ground stands below the surface. Not
+  built: it is beyond the rivers that were agreed. Majeric's call.
+
+- *Performance:* **To test: performance** (2026-11-20): Things built for performance that Majeric is to try.
+  - **test-performance-cell-loading-1. Cell loading 1: every cell holds what it held before** [look] (Claude's
+    suggestion, 2026-11-20): Stage 1 (the height index). First look at Humble Abode's ground at all: pink ground means
+    the Earth shader failed. Then stand still on foot in a farm cell, a village and a town, and on Fair Weather. Look
+    for anything missing or changed from before: walls, hedges, crops, buildings, trees, signposts. As a cell fills
+    in, tall things should appear before small ones.
+  - **test-performance-cell-loading-2. Cell loading 2: on foot everything, at 200 m/s only the tall things** [look]
+    (Claude's suggestion, 2026-11-20): Stage 2 (the window of view and the cursor). Walk across several cell edges:
+    crops, walls and hedges should fill in as you near and nothing should flicker in and out at a boundary; turn round
+    while walking and cells should show as they were. Fly a ship low at 200 m/s: far cells should hold buildings and
+    trees only, no walls, hedges or crops; slow down and land on a field and in a town: the rest fills in from your
+    own cell outward. The numbers (ViewWindow.Lead 3 s, Dwell 8 s, BehindDwell 20 s, the grace) are settable in play
+    and are yours to tune.
+  - **test-performance-cell-loading-3. Cell loading 3: a river arrives and leaves with its ground** [look] (Claude's
+    suggestion, 2026-11-20): Stage 3. Walk and fly towards a river: its water and bed should be there the moment its
+    fine ground is, with no later fade; reeds, rocks and gravel follow, nearest first. Walk away for a minute and come
+    back, and turn round near a river: it should not fade in again. Fly out and back: the river returns as its ground
+    does and dissolves out with it.
+  - **test-performance-cell-loading-4. Cell loading 4: one loader, the loading screen and the frame rate** [look]
+    (Claude's suggestion, 2026-11-20): Stage 4 (the scheduler). Load into the game on Humble Abode, then at Fair
+    Weather: the loading screen should lift with ground underfoot and the land round you built. F8's snapshot and the
+    debug overlay have a Loader line per body: about 0 m/s standing, the true speed flying. Watch the frame rate in
+    low fast flight and while walking into new cells. Woods: far woods appear in order ahead of flight, shrubs and
+    woodland paths are there on foot and after landing, Fair Weather's woods stand all round the ring. F7 to a far
+    town cell: set down on the ground, not in a building.
+  - **test-performance-cell-loading-5. Cell loading 5: riding the train, and viaducts before track** [look] (Claude's
+    suggestion, 2026-11-20): Stage 5 (the railway loader). Ride the train over a viaduct, through a bore and past a
+    junction, and stop at a station: no gap in the track or ground ahead, and track laid along each line the cab
+    offers. From a hill, off the line: tall viaducts stand whole end to end before plain track fills in, and the
+    railway across the valley is still there with the lanes.
+  - **test-performance-cell-loading-6. Cell loading 6: the horizon from a summit** [look] (Claude's suggestion,
+    2026-11-20): Stage 6 (stand-ins and painted water). From a summit in daylight: sky towers, heroes, turbines and
+    viaducts past 1 km, and rivers as water in their channels beyond the fine ground. Walk or fly towards them and
+    watch the hand-over at about 1 km for a pop, a double, a step in the water's width or colour, a dry ring of
+    channel, piers floating or buried. Then the same from high altitude and from orbit: towers should still stand.
+    Lakes are not painted yet (far-water-lakes).
+  - **test-performance-cell-loading-7. Cell loading 7: colliders only near you, and nothing falls through** [look]
+    (Claude's suggestion, 2026-11-20): Stage 7 (colliders by nearness). Walk into a wall, a building and a tree in
+    several cells; stand on a tower roof; land the ship on open ground and in a town, and fly low and fast then set
+    down; park a shuttle, walk 300 m away and back; F7 on foot and in the ship; use the grappling hook and Planet
+    Workshop on ground away from the astronaut. Nothing should fall through, or pass through a building that is drawn.
+    Distances are settable in play (LayoutCellGround.CollideNear 120 m, CollideAhead 4 s).
+
+94. *Performance:* **Stand-ins re-merge a whole 2 km area when a cell crosses the 1 km band** (Claude's suggestion,
+    2026-11-20): Reviewer's finding on the cell loading build (2026-11-20), not measured: CitySkyline (Band, Unmerge,
+    Merge) combines every far stand-in of an area again half a second after one of its cells crosses the 1,150 m band,
+    so walking along a city's edge repeats it. A build hitch of about a millisecond by the author's estimate. Measure
+    in play before changing anything.
+
+95. *Tools, tests and housekeeping:* **Write the models' heights after every Ada3D bake** (Claude's suggestion,
+    2026-11-20): The cell loading's height table (Assets/Generated/Layout/Model Heights.json, read by
+    Layout.HeightTable) is made from the baked meshes' bounds and goes stale after a bake. Ada3DBake.cs should call
+    Layout.Ada3DVariants.WriteHeights() when a bake ends; until then run Tools > Ada3D > Write the models' heights, or
+    python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing
+    goes missing. The file is in a git-ignored folder like the other generated layout data.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -2865,49 +2933,49 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ### Performance
 
-- **Cells load tallest first, by distance from the player's cell** (Majeric, 2026-11-20): Majeric (2026-11-20, on a
-  740 m summit): "loading cells from their tallest object to their shortest objects based on relative distance to the
-  cell of the player." Explored by a side session, not built. Today: every cell within 1 km (LayoutCellGround.Reach =
-  LayoutTiles.FarReach) is built whole, nearest first, one cell at a time (LayoutEdges.Update/GatherFine); a cell's
-  build runs plan, ground heights, paths, walls, hedges, rail, bridges, strips, then features in plan order
-  (buildings, trees, crops, plants). Small kinds are built at 900 m though drawn only to their own range (crops and
-  wild plants 120 m, PaintedReach; others RangeOf(height)); beyond 1 km only sky towers' stand-ins (CitySkyline) and
-  woods (1700 m) stand. Heights known before building: feature kind, plan size (farm/town blocks, storeys),
-  LaneSides.Heights for lane trees, composer's returned height; a kit's own height only once its mesh is made
-  (Kit.sized on first Add). Options: A) two passes per cell, tall (buildings, heroes, farm buildings, trees, turbines,
-  bridges, walls) then detail (crops, wild plants, signposts, benches, small solar parts), detail queued only within
-  its draw reach; B) distance bands per cell (Majeric's literal reading), each band adding the kinds whose range
-  reaches it, cells upgraded as the player nears; C) one global queue of items ranked by height over distance (screen
-  size), the biggest rewrite. Recommended: A, as the first step of B. Smallest first step: skip CropPatch and
-  WildPlant beyond PaintedReach and add them when the cell comes within it (tiles are per cell instances, so adding
-  later is cheap). Check needs Majeric's OK: a play session at a summit (Planet Workshop, about 60 s load) reading the
-  edges' Report before/after, about 5 minutes. *2026-11-19:* Majeric (2026-11-20): "Things that fall outside of
-  'cells' would have to build differently. Like rivers and train tracks." In the code both are already cut into cells
-  (LayoutEdges builds each cell's rail stretch, viaduct and piers, and its rail bridges; LayoutRivers builds each
-  stretch in the cell its middle lies in, on the same fine cells), so a pass system can reach them, but as lines they
-  need their own rule: one level along the whole line within reach, never a different level cell to cell (with
-  distance bands a viaduct would stop where a band ends). Proposed: viaduct decks, piers, bridges and the river's
-  water in the tall pass for every cell within 1 km; river grass and rocks in the detail pass; past 1 km a stand-in
-  per line, as CitySkyline does for towers (viaducts and piers as one coarse mesh, a river as a flat ribbon), so lines
-  carry on to the horizon. Not built; Majeric to choose. *2026-11-19:* Majeric (2026-11-20): "It would replace
-  existing cell loading strategies." Review and expansion (Fable, not built). As a replacement: one loader in place of
-  the four streamers' own gathers and queues (LayoutCellGround 1000 m, LayoutEdges and LayoutRivers on its fine cells,
-  LayoutWoods 1700 m, each nearest first with its own FrameBudget share) and of CitySkyline's special case. Unit of
-  work: a layer of a cell, not a cell. Rule: a layer is built where the cell is nearer than the layer's draw range
-  (LayoutTiles.RangeOf of its height, the number the tiles already cull at), so nothing is built that cannot be drawn.
-  Order: by apparent size (height over distance), the player's own cell first whatever its heights. Rings: horizon
-  past 1 km (stand-ins on the planet's coarse heights: towers as now, viaducts, heroes, turbines, river ribbons,
-  woods), skyline to 1 km (buildings, trees, bridges, water), middle to about 500 m (walls, hedges, fences, props by
-  range), near to 120-150 m (crops, plants, river grass, rocks, colliders). Exceptions the words do not cover: the
-  ground is the lowest thing yet goes first wherever things are laid on its triangles; colliders go by nearness, not
-  height; lines keep one level along their length; wide flat things (paths, lakes) read far though low. Risks:
-  LayoutEdges.Build is one 700-line coroutine and walls merge per cell; cells need levels, upgrades and hysteresis;
-  both worlds must run on it. Staged, each a whole piece: 1 one shared queue the streamers ask (no visible change), 2
-  edges in layers with detail by range, 3 rivers and woods as layers, 4 horizon stand-ins for lines and heroes, 5
-  colliders by nearness (perf-near-colliders). First: measure what share of a cell's build is detail (one play
-  session, about 5 minutes, needs Majeric's OK). *2026-11-19:* Majeric (2026-11-20): "Of course the ground would be an
-  exception. I also think that the player's velocity relative to the cell would also play a role in if an object in
-  the cell gets loaded. Walking on the ground and everything in the vicinity gets loaded... Travelling in a ship
+- **Cells load tallest first, by distance from the player's cell** [look] (Majeric, 2026-11-20): Majeric (2026-11-20,
+  on a 740 m summit): "loading cells from their tallest object to their shortest objects based on relative distance to
+  the cell of the player." Explored by a side session, not built. Today: every cell within 1 km
+  (LayoutCellGround.Reach = LayoutTiles.FarReach) is built whole, nearest first, one cell at a time
+  (LayoutEdges.Update/GatherFine); a cell's build runs plan, ground heights, paths, walls, hedges, rail, bridges,
+  strips, then features in plan order (buildings, trees, crops, plants). Small kinds are built at 900 m though drawn
+  only to their own range (crops and wild plants 120 m, PaintedReach; others RangeOf(height)); beyond 1 km only sky
+  towers' stand-ins (CitySkyline) and woods (1700 m) stand. Heights known before building: feature kind, plan size
+  (farm/town blocks, storeys), LaneSides.Heights for lane trees, composer's returned height; a kit's own height only
+  once its mesh is made (Kit.sized on first Add). Options: A) two passes per cell, tall (buildings, heroes, farm
+  buildings, trees, turbines, bridges, walls) then detail (crops, wild plants, signposts, benches, small solar parts),
+  detail queued only within its draw reach; B) distance bands per cell (Majeric's literal reading), each band adding
+  the kinds whose range reaches it, cells upgraded as the player nears; C) one global queue of items ranked by height
+  over distance (screen size), the biggest rewrite. Recommended: A, as the first step of B. Smallest first step: skip
+  CropPatch and WildPlant beyond PaintedReach and add them when the cell comes within it (tiles are per cell
+  instances, so adding later is cheap). Check needs Majeric's OK: a play session at a summit (Planet Workshop, about
+  60 s load) reading the edges' Report before/after, about 5 minutes. *2026-11-19:* Majeric (2026-11-20): "Things that
+  fall outside of 'cells' would have to build differently. Like rivers and train tracks." In the code both are already
+  cut into cells (LayoutEdges builds each cell's rail stretch, viaduct and piers, and its rail bridges; LayoutRivers
+  builds each stretch in the cell its middle lies in, on the same fine cells), so a pass system can reach them, but as
+  lines they need their own rule: one level along the whole line within reach, never a different level cell to cell
+  (with distance bands a viaduct would stop where a band ends). Proposed: viaduct decks, piers, bridges and the
+  river's water in the tall pass for every cell within 1 km; river grass and rocks in the detail pass; past 1 km a
+  stand-in per line, as CitySkyline does for towers (viaducts and piers as one coarse mesh, a river as a flat ribbon),
+  so lines carry on to the horizon. Not built; Majeric to choose. *2026-11-19:* Majeric (2026-11-20): "It would
+  replace existing cell loading strategies." Review and expansion (Fable, not built). As a replacement: one loader in
+  place of the four streamers' own gathers and queues (LayoutCellGround 1000 m, LayoutEdges and LayoutRivers on its
+  fine cells, LayoutWoods 1700 m, each nearest first with its own FrameBudget share) and of CitySkyline's special
+  case. Unit of work: a layer of a cell, not a cell. Rule: a layer is built where the cell is nearer than the layer's
+  draw range (LayoutTiles.RangeOf of its height, the number the tiles already cull at), so nothing is built that
+  cannot be drawn. Order: by apparent size (height over distance), the player's own cell first whatever its heights.
+  Rings: horizon past 1 km (stand-ins on the planet's coarse heights: towers as now, viaducts, heroes, turbines, river
+  ribbons, woods), skyline to 1 km (buildings, trees, bridges, water), middle to about 500 m (walls, hedges, fences,
+  props by range), near to 120-150 m (crops, plants, river grass, rocks, colliders). Exceptions the words do not
+  cover: the ground is the lowest thing yet goes first wherever things are laid on its triangles; colliders go by
+  nearness, not height; lines keep one level along their length; wide flat things (paths, lakes) read far though low.
+  Risks: LayoutEdges.Build is one 700-line coroutine and walls merge per cell; cells need levels, upgrades and
+  hysteresis; both worlds must run on it. Staged, each a whole piece: 1 one shared queue the streamers ask (no visible
+  change), 2 edges in layers with detail by range, 3 rivers and woods as layers, 4 horizon stand-ins for lines and
+  heroes, 5 colliders by nearness (perf-near-colliders). First: measure what share of a cell's build is detail (one
+  play session, about 5 minutes, needs Majeric's OK). *2026-11-19:* Majeric (2026-11-20): "Of course the ground would
+  be an exception. I also think that the player's velocity relative to the cell would also play a role in if an object
+  in the cell gets loaded. Walking on the ground and everything in the vicinity gets loaded... Travelling in a ship
   across a cell at 200m/s you're only going to load the tallest things." Expansion (Fable, not built): one rule covers
   both, time in view. A layer is built only if its draw range divided by the player's speed over the body (in the
   body's own turning frame) is longer than a few seconds: at 200 m/s crops (120 m) are in view 0.6 s and walls (about
@@ -2993,7 +3061,11 @@ The editor tools, the test suites, the to-do window, tidying.
   its bed, near. *2026-11-19:* The plan for hand-over is docs/cell-loading-plan.md (written 2026-11-20 at Majeric's
   request: "create a detailed plan that we'll hand off to another session"): the decisions, today's loading, the
   design, the seams and their owners, stages 0 to 7, what is not established and three questions for Majeric. Listed
-  in the architecture index. Nothing built.
+  in the architecture index. Nothing built. Built 2026-11-20, all seven stages of docs/cell-loading-plan.md, by a
+  coordinating session with Fable agents and a reviewing agent whose findings the authors fixed. Type-checks, compiles
+  in the editor, the planning checksum is the same before and after (20,106 cells) and no baked file was written;
+  nothing has been played or seen. What differs from the plan and why is in the plan's As built section; the things to
+  try are under test-performance, one per stage. Awaiting Majeric's look
 
 ## Open bugs
 
@@ -3012,6 +3084,10 @@ The editor tools, the test suites, the to-do window, tidying.
   each gable (z = +9 and -9), so the thatch's strips meet the gable at T-junctions, which can show as hairline cracks.
   Ada3D's run of the same code puts all five in, 4 triangles more, the same outline and area, and is what the code
   means. Widen Stitch's tolerance (or snap) so Unity does the same. The other 19 variants are right.
+- **TestCamera.WorldSettled answers for the old place just after a jump** [bug] (Claude's suggestion, 2026-11-20):
+  Reviewer's finding on the cell loading build (2026-11-20): TestCamera.WorldSettled does not include the loader's
+  CellLoader.Current, so straight after a jump it can say settled for the place left. F7 on a planet is protected by
+  LayoutCellGround.CollisionReady; a path with no collision hold has only the calm wait.
 
 ### Geometry Nodes
 
