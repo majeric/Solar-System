@@ -283,6 +283,11 @@ namespace Layout
 		/// Each tree's and signpost's kind in the tiles, drawn instanced (-1 if its graph failed)
 		private readonly Dictionary<string, int> featureKits = new Dictionary<string, int>();
 
+		/// What each kind of feature builds, kept for the kinds whose model carries ground marks (GroundFit: what its own
+		/// definition says must meet the ground). Each placing of such a kind is fitted to the ground under it and drawn as
+		/// a kind of its own (featureKits, "... on its ground in cell/number"); the rest are one kind however often placed
+		private readonly Dictionary<string, GeometryOutput> groundOutputs = new Dictionary<string, GeometryOutput>();
+
 		/// The join tiles' world graphs, in TileKit.All's order, and their kinds in each look they've been wanted in (a street's in its
 		/// province's stone, a tile meeting ways of several types): each made once, the first time a tile wants it
 		private GeometryGraph[] tileGraphs;
@@ -1889,21 +1894,8 @@ namespace Layout
 
 						if (standing.Count > 0)
 						{
-							LayoutCellGround.GroundSurface under = ground.Surface();
-							Matrix4x4 toBody = ground.UnitToBody, toUnit = toBody.inverse;
 							Vector3 upHere = up;
-							// The fine ground as GroundFit asks of it: the one routine the Model Review's bench uses too
-							GroundFit.Ground fine = (Vector3 point, Vector3 along, out Vector3 onGround) =>
-							{
-								onGround = point;
-								if (!under.GroundAt(toUnit.MultiplyPoint3x4(point), out Vector3 found, out Vector3 _))
-								{
-									return false;
-								}
-
-								onGround = toBody.MultiplyPoint3x4(found);
-								return true;
-							};
+							GroundFit.Ground fine = FineGround();
 							Task<float[]> reading = Task.Run(() =>
 							{
 								float[] drops = new float[feet.Count];
@@ -1959,6 +1951,11 @@ namespace Layout
 				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
 				// time, its meshes made once into a kind of the tiles; every one after is another of that kind
 				string key = FeatureKey(feature, label, out string graphName, out int variant);
+				bool kitShadows = feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse);
+				Material[] kitMaterials = feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials
+					: feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null;
+				bool kitPart = feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss;
+				float kitMost = feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.WildPlant ? LayoutTiles.PaintedReach : 0;
 				if (!featureKits.ContainsKey(key))
 				{
 					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
@@ -1981,15 +1978,88 @@ namespace Layout
 					// variant where there is one, a hero's fitted to its plot: Ada3DBaked)
 					bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
 					Ada3DBaked.SwapVariant(featureOutput, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
-					featureKits[key] = made ? tiles.AddKit(key, featureOutput, feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse),
-						feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials : feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null,
-						feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss,
-						feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.WildPlant ? LayoutTiles.PaintedReach : 0) : -1;
+					featureKits[key] = made ? tiles.AddKit(key, featureOutput, kitShadows, kitMaterials, kitPart, kitMost) : -1;
+					if (made && HasGroundMarks(featureOutput))
+					{
+						groundOutputs[key] = featureOutput;
+					}
+
 					yield return null;
 					part.Restart();
 				}
 				lastStep = $"cell {cell}, feature {f + 1} ({feature.kind}, species {feature.species})";
-				Feature(cell, holder.transform, feature, at, forward, up, label);
+				// A model that marks ground parts (Majeric, 2026-11-19: "I should be able to place the model on any terrain and have
+				// that portion of it dynamically conform"): this placing's own copy of its meshes, the marked vertices moved to the
+				// fine ground under them by the routine the Model Review's bench uses (GroundFit), the ground read on a worker.
+				// Made once for the placing and found again when its cell is built again
+				string fittedKey = null;
+				if (ground && groundOutputs.TryGetValue(key, out GeometryOutput marked))
+				{
+					fittedKey = $"{key} on its ground in {cell}/{f}";
+					if (!featureKits.ContainsKey(fittedKey))
+					{
+						Matrix4x4 stands = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one * feature.scale);
+						List<(int Index, Vector3[] Vertices, List<Vector4> Marks)> toFit = new List<(int, Vector3[], List<Vector4>)>();
+						for (int m = 0; m < marked.Meshes.Count; m++)
+						{
+							if (GroundFit.HasMarks(marked.Meshes[m].Mesh))
+							{
+								List<Vector4> marks = new List<Vector4>();
+								marked.Meshes[m].Mesh.GetUVs(GroundFit.Channel, marks);
+								toFit.Add((m, marked.Meshes[m].Mesh.vertices, marks));
+							}
+						}
+
+						GroundFit.Ground fine = FineGround();
+						Task<Vector3[][]> fitting = Task.Run(() =>
+						{
+							Vector3[][] fitted = new Vector3[toFit.Count][];
+							for (int m = 0; m < fitted.Length; m++)
+							{
+								GroundFit.Fit(toFit[m].Vertices, toFit[m].Marks, stands, fine, out fitted[m]);
+							}
+
+							return fitted;
+						});
+						while (!fitting.IsCompleted)
+						{
+							yield return FrameBudget.Wait;
+						}
+
+						part.Restart();
+						if (fitting.IsFaulted)
+						{
+							fittedKey = null;
+						}
+						else
+						{
+							GeometryOutput onGround = new GeometryOutput();
+							onGround.Meshes.AddRange(marked.Meshes);
+							onGround.Instances.AddRange(marked.Instances);
+							onGround.Colliders.AddRange(marked.Colliders);
+							onGround.Lights.AddRange(marked.Lights);
+							onGround.Anchors.AddRange(marked.Anchors);
+							onGround.Objects.AddRange(marked.Objects);
+							onGround.Parts.AddRange(marked.Parts);
+							for (int m = 0; m < toFit.Count; m++)
+							{
+								GeometryOutput.MeshPart piece = onGround.Meshes[toFit[m].Index];
+								Mesh copy = Instantiate(piece.Mesh);
+								copy.name = piece.Mesh.name + " (on its ground)";
+								copy.hideFlags = HideFlags.DontSave;
+								copy.vertices = fitting.Result[m];
+								copy.RecalculateNormals();
+								copy.RecalculateBounds();
+								piece.Mesh = copy;
+								onGround.Meshes[toFit[m].Index] = piece;
+							}
+
+							featureKits[fittedKey] = tiles.AddKit(fittedKey, onGround, kitShadows, kitMaterials, kitPart, kitMost);
+						}
+					}
+				}
+
+				Feature(cell, holder.transform, feature, at, forward, up, label, fittedKey);
 				Spent(5);
 				// (a field's patches come many to the cell, and each is only a matrix)
 				if (feature.kind != CellFeatureKind.CropPatch && feature.kind != CellFeatureKind.WildPlant || f % 256 == 0)
@@ -2703,6 +2773,39 @@ namespace Layout
 			templates[key] = template;
 		}
 
+		/// The fine ground as GroundFit asks of it (the one routine the Model Review's bench uses too): read-only, so a worker
+		/// may ask it
+		private GroundFit.Ground FineGround()
+		{
+			LayoutCellGround.GroundSurface under = ground.Surface();
+			Matrix4x4 toBody = ground.UnitToBody, toUnit = toBody.inverse;
+			return (Vector3 point, Vector3 along, out Vector3 onGround) =>
+			{
+				onGround = point;
+				if (!under.GroundAt(toUnit.MultiplyPoint3x4(point), out Vector3 found, out Vector3 _))
+				{
+					return false;
+				}
+
+				onGround = toBody.MultiplyPoint3x4(found);
+				return true;
+			};
+		}
+
+		/// Whether anything a kind builds carries a ground mark
+		private static bool HasGroundMarks(GeometryOutput output)
+		{
+			foreach (GeometryOutput.MeshPart part in output.Meshes)
+			{
+				if (GroundFit.HasMarks(part.Mesh))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
 		/// A town building's parts, each one more of its kind in the tiles, with no dissolve (there are too many), and one box to walk
 		/// into. The pieces are those just composed
 		private void TownBuilding(int cell, Transform holder, string label, CellFeature feature, float height, Vector3 at, Vector3 forward, Vector3 up, bool village)
@@ -2740,9 +2843,11 @@ namespace Layout
 		/// A tree or a signpost standing on the ground, turned to face along the lane: one more of its kind in the tiles,
 		/// drawn instanced, with its colliders, if it has any, as a pooled object. A signpost casts no shadow: its thin
 		/// shadow isn't worth its cost (its kind says so)
-		private void Feature(int cell, Transform holder, CellFeature feature, Vector3 at, Vector3 forward, Vector3 up, string label)
+		private void Feature(int cell, Transform holder, CellFeature feature, Vector3 at, Vector3 forward, Vector3 up, string label, string fittedKey = null)
 		{
 			string key = FeatureKey(feature, label, out string _, out int variant);
+			// (this placing's own kind, its ground parts fitted to its ground, where its model marks any)
+			key = fittedKey ?? key;
 			if (!featureKits.TryGetValue(key, out int kit) || kit < 0)
 			{
 				return;
