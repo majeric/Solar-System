@@ -360,6 +360,10 @@ public class FeedbackSnapshot : MonoBehaviour
 
 		sb.AppendLine($"Performance: this frame {Time.unscaledDeltaTime * 1000:F1} ms, physics step {Time.fixedDeltaTime * 1000:F0} ms, screen {Screen.width}x{Screen.height}");
 		sb.AppendLine($"Performance: builders' budget {Layout.FrameBudget.Milliseconds:F0} ms a frame, the most one took {Layout.FrameBudget.Worst:F1} ms ({Layout.FrameBudget.WorstBy})");
+		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
+		{
+			sb.AppendLine($"Performance: cell loader on {loader.host.Body.bodyName}: {loader.Report}");
+		}
 #if UNITY_EDITOR
 		sb.AppendLine($"Performance: drawing {UnityEditor.UnityStats.batches} batches, {UnityEditor.UnityStats.setPassCalls} set-pass calls, {UnityEditor.UnityStats.triangles} triangles, {UnityEditor.UnityStats.shadowCasters} shadow casters");
 #endif

@@ -310,9 +310,30 @@ public class DebugOverlay : MonoBehaviour
 		_text.Append("   edges ").Append(edgesBuilding).Append(" + ").Append(edgesWaiting);
 		_text.Append("\n  rivers ").Append(riversBuilding).Append(" + ").Append(riversWaiting);
 		_text.Append("   woods ").Append(woodsBuilding).Append(" + ").Append(woodsWaiting);
+		// The railway's and the stand-ins' own lanes, from the loaders (the edges' counts above are their lane alone)
+		int railBuilding = 0, railWaiting = 0, standInsBuilding = 0, standInsWaiting = 0;
+		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
+		{
+			if (loader)
+			{
+				railBuilding += loader.UnderWay(Layout.FrameBudget.Builder.Rail);
+				railWaiting += loader.Waiting(Layout.FrameBudget.Builder.Rail);
+				standInsBuilding += loader.UnderWay(Layout.FrameBudget.Builder.StandIns);
+				standInsWaiting += loader.Waiting(Layout.FrameBudget.Builder.StandIns);
+			}
+		}
+		_text.Append("\n  rail ").Append(railBuilding).Append(" + ").Append(railWaiting);
+		_text.Append("   stand-ins ").Append(standInsBuilding).Append(" + ").Append(standInsWaiting);
 		_text.Append("\nAbandoned since load (last 10 s)");
 		_text.Append("\n  edges ").Append(edgesNow - _edgesAtLoad).Append(" (").Append(edgesRecent).Append(')');
 		_text.Append("   rivers ").Append(riversNow - _riversAtLoad).Append(" (").Append(riversRecent).Append(')');
+		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
+		{
+			if (loader)
+			{
+				_text.Append("\nLoader, ").Append(loader.host.Body.bodyName).Append(": ").Append(loader.Report);
+			}
+		}
 		return _text.ToString();
 	}
 

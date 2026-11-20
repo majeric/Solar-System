@@ -61,6 +61,13 @@ public class CellJump : MonoBehaviour
 	private string _caption;
 	private float _captionUntil;
 
+	/// The ground held colliding at the place jumped to (colliders are by nearness, and no one is near it yet): which
+	/// ground, its hold, and when the hold is let go (0: not yet set down). And how long after setting down that is (s)
+	private Layout.LayoutCellGround _held;
+	private int _hold;
+	private float _releaseAt;
+	private const float HoldAfter = 1;
+
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
@@ -151,6 +158,11 @@ public class CellJump : MonoBehaviour
 			Cursor.visible = true;
 			_list.Open();
 			Show();
+		}
+
+		if (_held && _releaseAt > 0 && Time.unscaledTime >= _releaseAt)
+		{
+			Release();
 		}
 
 		if (_caption != null)
@@ -326,6 +338,7 @@ public class CellJump : MonoBehaviour
 				Caption("The cells are Humble Abode's: choose it in the workshop first");
 				return;
 			}
+			Layout.CellLoader.JumpedEverywhere();
 			workshop.GoTo(planet.transform.TransformDirection(place));
 			if (!workshop.Exploring && workshop.ViewAltitude > WorkshopHeight)
 			{
@@ -340,24 +353,58 @@ public class CellJump : MonoBehaviour
 			Caption(TestCamera.Report);
 			return;
 		}
+		// The camera has gone there in one step: the loaders' speed starts again from standing (docs/cell-loading-plan.md)
+		Layout.CellLoader.JumpedEverywhere();
 		_cell = cell;
 		_place = place;
 		_going = true;
+		// The ground there is to collide as soon as it is built, though no one stands near it: the search for a place
+		// to stand is rays and a capsule against it, and against what stands on it
+		Release();
+		CelestialBody body = TestCamera.Planet();
+		_held = body ? Layout.LayoutCellGround.For(body) : null;
+		if (_held)
+		{
+			_hold = _held.HoldCollision(Place(body));
+		}
 		_begun = _calmSince = Time.unscaledTime;
 		RefreshLog.Write("cell jump", $"going to cell {cell}");
 		Caption($"Going to cell {cell}");
 	}
 
-	/// Waits for the far end to be built, then sets the astronaut down on it
+	/// The place jumped to on the planet's datum, in the world now
+	private Vector3 Place(CelestialBody planet)
+	{
+		IRotatingFrame frame = RotatingFrame.Of(planet);
+		Vector3 local = _place * planet.radius;
+		return frame != null ? frame.ToWorld(local) : planet.transform.TransformPoint(local);
+	}
+
+	private void Release()
+	{
+		if (_held)
+		{
+			_held.ReleaseCollision(_hold);
+		}
+		_held = null;
+		_releaseAt = 0;
+	}
+
+	/// Waits for the far end to be built and to collide, then sets the astronaut down on it
 	private void Go()
 	{
 		if (!TestCamera.Active)
 		{
 			_going = false;
+			Release();
 			Caption("The jump was stopped: the camera was let go");
 			return;
 		}
-		if (!TestCamera.WorldSettled)
+		// Calm is counted from when the ground there collides as drawn, so the buildings' colliders (switched on in the
+		// same call) have had their frames too. Past the longest wait the astronaut is set down anyway: the planet's own
+		// tile is under the place
+		CelestialBody held = _held ? TestCamera.Planet() : null;
+		if (!TestCamera.WorldSettled || (held && !_held.CollisionReady(Place(held))))
 		{
 			_calmSince = Time.unscaledTime;
 		}
@@ -378,6 +425,10 @@ public class CellJump : MonoBehaviour
 		{
 			Caption($"No safe ground near cell {_cell}: you haven't moved");
 		}
+		// (the hold is let go a moment after: the astronaut, standing there, keeps the ground colliding from then on)
+		_releaseAt = Time.unscaledTime + HoldAfter;
+		// (the view goes from the camera over the cell to the astronaut, here or back where they stood)
+		Layout.CellLoader.JumpedEverywhere();
 		TestCamera.Release();
 	}
 

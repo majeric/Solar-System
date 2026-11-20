@@ -366,8 +366,11 @@ public partial class Frontend
 	/// How near the camera the woods must be planted before the game is shown (m): beyond, trees appear later as in play
 	private const float WoodsSettleReach = 300;
 
-	/// How many of the streamers on the body the camera is at have built everything round it, of how many there are, and
-	/// what the first still building is doing, for the loading screen. Streamers are parented to their body
+	/// How much of the land round the camera stands, of how many things asked, and what the first still building is doing,
+	/// for the loading screen. Settled is: the cells' loader has made a round since the last jump or change of ground, each
+	/// builder has answered that round, nothing due is left of the ground, the lanes, walls and buildings, the rivers or the
+	/// railway (due: the camera's own cell, its neighbours, and whatever is in view by the rule), and the woods within
+	/// WoodsSettleReach are planted. The stand-ins and the far woods are not waited for (docs/cell-loading-plan.md)
 	private static int LandSettled(out int of, out string building)
 	{
 		of = 0;
@@ -379,24 +382,30 @@ public partial class Frontend
 			return 0;
 		}
 		int settled = 0;
+		// The loader holds what is due; each builder's own Settled adds only what the loader cannot know: that the builder
+		// has answered the loader's latest round (the ground: that no batch of its round is left for the next)
+		Layout.CellLoader loader = Layout.CellLoader.For(body);
+		bool current = !loader || loader.Current;
+		if (loader)
+		{
+			Tally(current, "Looking over the land", ref of, ref settled, ref building);
+		}
 		Layout.LayoutCellGround ground = Layout.LayoutCellGround.For(body);
 		if (ground)
 		{
-			Tally(ground.Settled, "Shaping the ground", ref of, ref settled, ref building);
+			Tally(current && ground.Settled && Due(loader, Layout.FrameBudget.Builder.Ground) == 0, "Shaping the ground", ref of, ref settled, ref building);
 		}
 		foreach (Layout.LayoutEdges edges in Object.FindObjectsByType<Layout.LayoutEdges>(FindObjectsSortMode.None))
 		{
 			if (edges.GetComponentInParent<CelestialBody>() == body)
 			{
-				Tally(edges.Settled, "Laying the lanes, walls and buildings", ref of, ref settled, ref building);
+				// (the edges' Settled counts their lane and the railway's)
+				Tally(current && edges.Settled, "Laying the lanes, walls and buildings", ref of, ref settled, ref building);
 			}
 		}
-		foreach (Layout.LayoutRivers rivers in Object.FindObjectsByType<Layout.LayoutRivers>(FindObjectsSortMode.None))
+		if (loader)
 		{
-			if (rivers.GetComponentInParent<CelestialBody>() == body)
-			{
-				Tally(rivers.Settled, "Filling the rivers", ref of, ref settled, ref building);
-			}
+			Tally(current && Due(loader, Layout.FrameBudget.Builder.Rivers) == 0, "Filling the rivers", ref of, ref settled, ref building);
 		}
 		Layout.LayoutWoods woods = Layout.LayoutWoods.For(body);
 		if (woods)
@@ -405,6 +414,8 @@ public partial class Frontend
 		}
 		return settled;
 	}
+
+	private static int Due(Layout.CellLoader loader, Layout.FrameBudget.Builder lane) => loader ? loader.DueIn(lane) : 0;
 
 	private static void Tally(bool done, string doing, ref int of, ref int settled, ref string building)
 	{

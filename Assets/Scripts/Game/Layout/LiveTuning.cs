@@ -148,6 +148,8 @@ namespace Layout
 		{
 			LayoutWoods.Replan("Humble Abode", cell);
 			LayoutEdges.Rebuild("Humble Abode", cell);
+			// The loader's round follows, so the cell goes back in at its place (docs/cell-loading-plan.md, the seams)
+			CellLoader.Rebuild("Humble Abode", cell);
 		}
 
 		/// Plans every built Energy garden over again, its panels and its planting; how many
@@ -157,6 +159,7 @@ namespace Layout
 			foreach (int cell in cells)
 			{
 				LayoutEdges.Rebuild("Humble Abode", cell);
+				CellLoader.Rebuild("Humble Abode", cell);
 			}
 			return cells.Count;
 		}

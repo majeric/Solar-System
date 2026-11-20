@@ -903,6 +903,8 @@ public class Ship : GravityObject
 	/// transform), with the given velocity and orientation. Cruise is switched off.
 	public void TeleportTo(Vector3 position, Vector3 velocity, Quaternion rotation)
 	{
+		// A jump for the cells' loaders, whoever is aboard: their speed starts again (docs/cell-loading-plan.md)
+		Layout.CellLoader.JumpedEverywhere();
 		Unpark();
 		_rb.position = position;
 		_rb.rotation = rotation;

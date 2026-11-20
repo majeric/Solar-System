@@ -59,6 +59,9 @@ public static class TestSites
 		// Out of every seat and view first, so the placement isn't undone by something still holding on
 		StandUp();
 
+		// A placement is a jump for the cells' loaders: their speed starts again from standing (docs/cell-loading-plan.md)
+		Layout.CellLoader.JumpedEverywhere();
+
 		// The ship waits on the elevator's pad for every ground site but those about the ship itself (Majeric, 2026-10-26:
 		// "For testing purposes put the ships on the landing pad"): set down anywhere else it landed on whatever was there
 		_parkOnPad = site != null && !site.StartsWith("pad-") && site != "terrain-seam" && site != "ground-edits-plot";
@@ -350,6 +353,10 @@ public static class TestSites
 	/// Whether this placement parks the ship on the elevator's pad and sets only the astronaut at the site
 	private static bool _parkOnPad;
 
+	/// The fine ground held colliding at the last place set down on, and its hold
+	private static Layout.LayoutCellGround _heldGround;
+	private static int _groundHold;
+
 	/// The ship parked on flat, clear ground found by the finder, the astronaut a few paces off its nose
 	private static bool OnGround(Ship ship, PlayerController player, bool placeShip, bool placePlayer, GroundFinder find, string where)
 	{
@@ -361,6 +368,23 @@ public static class TestSites
 				Report = $"couldn't find {where}";
 			}
 			return false;
+		}
+
+		// The fine ground's colliders are by nearness: the place is held colliding from now, whoever is near, until the
+		// next placement. A placement answers at once, so it cannot wait for the fine ground there (CollisionReady): the
+		// rays below meet the planet's own tile until the fine ground collides, and the hold brings that at once
+		// (where the astronaut goes: the ship parked on the pad on the way holds nothing)
+		if (placePlayer)
+		{
+			if (_heldGround)
+			{
+				_heldGround.ReleaseCollision(_groundHold);
+			}
+			_heldGround = Layout.LayoutCellGround.For(body);
+			if (_heldGround)
+			{
+				_groundHold = _heldGround.HoldCollision(ground);
+			}
 		}
 
 		IRotatingFrame frame = RotatingFrame.Of(body);

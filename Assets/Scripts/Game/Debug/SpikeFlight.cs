@@ -487,6 +487,10 @@ public class SpikeFlight : MonoBehaviour
 		{
 			sb.Append(woods.name).Append(": ").Append(woods.Report).Append(" | ");
 		}
+		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
+		{
+			sb.Append("Cell Loader, ").Append(loader.host.Body.bodyName).Append(": ").Append(loader.Report).Append(" | ");
+		}
 		return sb.ToString();
 	}
 
@@ -500,6 +504,13 @@ public class SpikeFlight : MonoBehaviour
 		Layout.LayoutEdges e = FindFirstObjectByType<Layout.LayoutEdges>();
 		Layout.LayoutRivers r = FindFirstObjectByType<Layout.LayoutRivers>();
 		Layout.LayoutCellGround g = FindFirstObjectByType<Layout.LayoutCellGround>();
+		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
+		{
+			if (!loader.SettledForPlay)
+			{
+				return false;
+			}
+		}
 		return (!g || g.Settled) && (!e || e.Settled) && (!r || r.Settled);
 	}
 
