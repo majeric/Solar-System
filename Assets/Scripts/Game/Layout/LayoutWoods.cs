@@ -14,7 +14,21 @@ namespace Layout
 	/// instanced in the planet's frame through FairWeather/Instanced as the wild is: a draw call per model in view, however
 	/// many cells, and no GameObject per tree. The lists hold planet-frame matrices, so a frame only hands them over; they
 	/// are made again when the camera has moved or turned far enough. Trunks near the walker and the ship get pooled
-	/// capsules. Set Enabled false to leave the woods out
+	/// capsules. Set Enabled false to leave the woods out.
+	///
+	/// WHEN a cell's woods are built is the body's CellLoader's to say (docs/cell-loading-plan.md): the woods gather
+	/// nothing and step nothing themselves. After each of its rounds (Judged) they ask it for work on the Woods lane and
+	/// take back what it no longer keeps. A wooded cell has three entries, tallest first, each drawn to a range of the
+	/// woods' own, and that one range is also what it is built by (against CellLoader.LeastRange, as a wood is drawn
+	/// further than LayoutTiles.RangeOf gives anything): the canopy (every tree, to the host's WoodReach less
+	/// TreeEndShort), the understorey (the shrubs and stools, to SmallEnd) and the woodland paths (to PathReach). The
+	/// trunks' capsules are no entry: they are pooled from the canopy's trees round the walker and the ship.
+	///
+	/// The canopy's cost is the cell's plan: a read of the planet's heights and the stands planned on a worker, a few
+	/// short steps on the main thread. The understorey cannot be planned apart from it (the shrubs stand by the trees and
+	/// round the stands' outlines), so the one plan gives both, and the understorey's entry is whether its plants are in
+	/// the lists: a cell not built down to it is not walked plant by plant when the lists are made. The paths are a
+	/// second read of heights and a mesh made on the main thread, built only once the cell is built down to them
 	public class LayoutWoods : MonoBehaviour
 	{
 		public static bool Enabled = true;
@@ -25,13 +39,12 @@ namespace Layout
 		private static readonly List<LayoutWoods> live = new List<LayoutWoods>();
 		private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("LayoutWoods.Draw");
 
-		/// How far round the camera woods are built (m), how far past that they're dropped, how many cells are planned at
-		/// once, and how far the camera moves before the set of cells is worked out again (m)
-		private const float Drop = 300, Recentre = 80;
+		/// How many cells are planned at once
 		private const int AtOnce = 4;
 
-		/// Above this height over the planet's radius (m), nothing is drawn (as the edges)
-		private const float Highest = 1500;
+		/// A cell's pieces of work on the loader's Woods lane: its plan (the canopy, and the understorey's plants with
+		/// it) is keyed by the cell's number, its paths' strip by this much more
+		private const long PathsKey = 1L << 32;
 
 		/// Trees: full meshes this near, cross-fading over the band; stand-ins out to the end. Shrubs and stools the same,
 		/// nearer: they're small, and far fewer of them can be seen
@@ -133,12 +146,22 @@ namespace Layout
 		{
 			public Vector3 centre;
 			public float radius;
-			public Placed[] plants;
+
+			/// The canopy (every plant drawn as a tree) and the understorey (the shrubs and stools, drawn to SmallEnd), each
+			/// in the plan's order
+			public Placed[] trees;
+			public Placed[] small;
+
+			/// Whether the cell is built down to its understorey: its small plants are in the lists
+			public bool low;
 
 			/// The woodland paths down its rides, each a line of points in the planet's frame on the base surface, and the strip
-			/// laid along them once the ground under it is known (null till then)
+			/// laid along them once the cell is built down to its paths and the ground under them is known (null till then)
 			public List<Vector3[]> paths;
 			public Mesh pathStrip;
+
+			/// The strip is being laid
+			public bool laying;
 
 			/// Its distance from the camera, while the lists are made
 			public float distance;
@@ -167,18 +190,26 @@ namespace Layout
 		private readonly HashSet<int> planning = new HashSet<int>();
 		private readonly HashSet<int> replan = new HashSet<int>();
 		private readonly Dictionary<int, WoodField> fields = new Dictionary<int, WoodField>();
-		private readonly HashSet<int> fieldsMaking = new HashSet<int>();
-		private readonly List<int> waiting = new List<int>();
-		private readonly List<IEnumerator> running = new List<IEnumerator>();
+		/// The cells whose points are being made, each with the cell whose plan is making them
+		private readonly Dictionary<int, int> fieldsMaking = new Dictionary<int, int>();
 
-		/// For the debug readout (DebugOverlay): the cells being planned, and those waiting or waiting to be planned again.
-		/// A plan once started always finishes, so the woods abandon nothing
-		public int Building => planning.Count;
-		public int Waiting => waiting.Count + replan.Count;
+		/// The loader that says when: the cells asked of it and not yet planned, those whose plan came to nothing (no wood
+		/// after all: not asked for again until planned afresh), and the tallest tree each kind of cover grows (m)
+		private CellLoader loader;
+		private readonly HashSet<int> wanted = new HashSet<int>();
+		private readonly HashSet<int> none = new HashSet<int>();
+		private readonly List<int> scratch = new List<int>();
+		private float[] tallest;
+		private int askedRound;
+		private bool wantRound;
+
+		/// For the debug readout (DebugOverlay): the pieces of work under way on the loader's Woods lane, and those waiting
+		/// there or to be planned again. A plan once started always finishes, so the woods abandon nothing
+		public int Building => loader ? loader.UnderWay(FrameBudget.Builder.Woods) : 0;
+		public int Waiting => (loader ? loader.Waiting(FrameBudget.Builder.Woods) : 0) + replan.Count;
 		private readonly Dictionary<(Material, string), Material> materials = new Dictionary<(Material, string), Material>();
 		private readonly Dictionary<(Mesh, string), Mesh> recoloured = new Dictionary<(Mesh, string), Mesh>();
 
-		private Vector3 gathered = new Vector3(float.MaxValue, 0, 0);
 		private Vector3 listedAt = new Vector3(float.MaxValue, 0, 0);
 		private Vector3 listedLook;
 		private bool listsStale = true;
@@ -193,6 +224,10 @@ namespace Layout
 
 		/// The cells built, the plants in them, and the slowest single step on the main thread and the worst planning (ms)
 		public int CellsBuilt => built.Count;
+
+		/// Of those, the cells built down to their understorey, and those whose paths are laid
+		public int CellsLow { get; private set; }
+		public int CellsWithPaths { get; private set; }
 		public int Plants { get; private set; }
 		public double SlowestStepMs { get; private set; }
 		public double SlowestWorkerMs { get; private set; }
@@ -202,8 +237,9 @@ namespace Layout
 		public WoodSeeding Seeding => seeding;
 		public IReadOnlyDictionary<int, WoodField> Fields => fields;
 
-		public string Report => $"Woods: {CellsBuilt} cells, {Plants} plants; last frame {DrawCalls} draws, {DrawnInstances} instances, {DrawnTriangles} triangles; " +
-		                        $"slowest step {SlowestStepMs:F1} ms, worker {SlowestWorkerMs:F1} ms, lists {ListMs:F2} ms; waiting {waiting.Count}";
+		public string Report => $"Woods: {CellsBuilt} cells ({CellsLow} down to the understorey, {CellsWithPaths} with paths laid), {Plants} plants; " +
+		                        $"last frame {DrawCalls} draws, {DrawnInstances} instances, {DrawnTriangles} triangles; " +
+		                        $"slowest step {SlowestStepMs:F1} ms, worker {SlowestWorkerMs:F1} ms, lists {ListMs:F2} ms; under way {Building}, waiting {Waiting}";
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
@@ -246,6 +282,13 @@ namespace Layout
 			seedLevel = host.Surface.Level(cells.Seeds[0]);
 			treeEnd = host.WoodReach - TreeEndShort;
 			live.Add(this);
+			loader = CellLoader.For(body);
+			if (loader)
+			{
+				// Several plans at once, each stepped once a frame: their steps are short and they wait on workers
+				loader.SetLane(FrameBudget.Builder.Woods, AtOnce, true);
+				loader.Judged += OnJudged;
+			}
 		}
 
 		/// The instance library, and the models made from it the first time they're wanted, once the scene has it
@@ -355,6 +398,60 @@ namespace Layout
 			{
 				modelIndex[models[m].name] = m;
 			}
+			Heights();
+		}
+
+		/// The tallest tree each kind of cover grows (m), from the recipes, so a cell's canopy has a height before it is
+		/// planned: it gives the cell its place in the loader's order (the bigger on screen first), nothing else. A cell's
+		/// band isn't known until its plan is read, so it is the tallest of the kind in any band; the last is of them all,
+		/// for a planted cell that is no wood itself
+		private void Heights()
+		{
+			Cover[] kinds = (Cover[])System.Enum.GetValues(typeof(Cover));
+			int most = 0;
+			foreach (Cover kind in kinds)
+			{
+				most = Mathf.Max(most, (int)kind);
+			}
+			tallest = new float[most + 2];
+			foreach (Cover kind in kinds)
+			{
+				if (!WoodRecipes.Wooded(kind))
+				{
+					continue;
+				}
+				foreach (ClimateBand band in new[] { ClimateBand.Tropical, ClimateBand.Warm, ClimateBand.Temperate, ClimateBand.Boreal })
+				{
+					WoodRecipe recipe = WoodRecipes.For(kind, band, 99);
+					if (recipe == null)
+					{
+						continue;
+					}
+					float high = Mathf.Max(TallestOf(recipe.trees), TallestOf(recipe.standards));
+					tallest[(int)kind] = Mathf.Max(tallest[(int)kind], high);
+					tallest[most + 1] = Mathf.Max(tallest[most + 1], high);
+				}
+			}
+		}
+
+		private static float TallestOf(WoodSpecies[] species)
+		{
+			float high = 0;
+			if (species != null)
+			{
+				foreach (WoodSpecies one in species)
+				{
+					high = Mathf.Max(high, one.high);
+				}
+			}
+			return high;
+		}
+
+		/// The height of a cell's canopy before it is planned (m)
+		private float CanopyHeight(int cell)
+		{
+			float high = tallest[(int)cover.Covers[cell]];
+			return high > 0 ? high : tallest[tallest.Length - 1];
 		}
 
 		/// Swaps the palm's cone stand-in (shared with Fair Weather and the wild scatter, which keep it) for an umbrella
@@ -489,39 +586,22 @@ namespace Layout
 
 		private void Update()
 		{
-			Camera cam = Camera.main;
-			if (!cam || cells == null || !Ready())
+			if (cells == null || !loader)
 			{
 				return;
 			}
-			Vector3 camera = transform.InverseTransformPoint(cam.transform.position);
-			if ((camera - gathered).sqrMagnitude > Recentre * Recentre)
+			bool ready = models != null;
+			if (!Ready())
 			{
-				gathered = camera;
-				Gather(camera);
+				return;
 			}
-			FrameBudget.Begin(FrameBudget.Builder.Woods);
-			replan.RemoveWhere(StartPlanning);
-			while (running.Count < AtOnce && waiting.Count > 0)
+			// The loader's rounds so far found the woods not ready, or something is to be planned again: a round of
+			// their own (asked here, never from the Judged handler)
+			if (!ready || wantRound)
 			{
-				int cell = waiting[0];
-				waiting.RemoveAt(0);
-				if (!built.ContainsKey(cell) && planning.Add(cell))
-				{
-					running.Add(Planner(cell));
-				}
+				wantRound = false;
+				loader.Rejudge();
 			}
-			for (int r = running.Count - 1; r >= 0 && FrameBudget.Has(FrameBudget.Builder.Woods); r--)
-			{
-				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
-				bool more = running[r].MoveNext();
-				SlowestStepMs = System.Math.Max(SlowestStepMs, step.Elapsed.TotalMilliseconds);
-				if (!more)
-				{
-					running.RemoveAt(r);
-				}
-			}
-			FrameBudget.End(FrameBudget.Builder.Woods);
 			if (Time.time >= nextTrunks)
 			{
 				nextTrunks = Time.time + TrunkEvery;
@@ -529,23 +609,249 @@ namespace Layout
 			}
 		}
 
-		/// Whether every wooded cell within reach (m) of where the woods last looked round the camera is planned and placed:
+		/// Whether a cell has woods to plan at all
+		private bool Wooded(int cell) => WoodRecipes.Holds(landUse.Uses[cell], cover.Covers[cell]) || seeding.Plants(cell);
+
+		/// After each of the loader's rounds: every wooded cell it judged is asked for down to the least range worth
+		/// building there, and what stands is taken back as far as the loader no longer keeps it. A sum or two a cell a
+		/// round, never per plant or per frame
+		private void OnJudged()
+		{
+			if (models == null)
+			{
+				return;
+			}
+			askedRound = loader.Round;
+			foreach (int cell in loader.InRound)
+			{
+				if (!Wooded(cell))
+				{
+					continue;
+				}
+				float least = loader.LeastRange(cell);
+				bool stands = built.TryGetValue(cell, out Built wood);
+				if (stands)
+				{
+					// Down the index: the understorey into the lists, then the paths laid
+					if (!wood.low && least <= SmallEnd)
+					{
+						wood.low = true;
+						listsStale |= wood.small.Length > 0;
+					}
+					if (wood.paths.Count > 0 && !wood.pathStrip && !wood.laying)
+					{
+						if (loader.Failed(FrameBudget.Builder.Woods, PathsKey + cell))
+						{
+							// (its laying threw: the loader refuses it for a while, and it is asked for again after)
+						}
+						else if (least <= PathReach)
+						{
+							AskFor(cell, PathsKey + cell, PathReach, PathHeight, wood);
+						}
+						else
+						{
+							// (asked for when nearer and not yet begun: no longer worth laying)
+							loader.Cancel(FrameBudget.Builder.Woods, PathsKey + cell);
+						}
+					}
+				}
+				// Its plan under way (or the paths laid at that plan's end) is only moved in the order
+				bool under = loader.Running(FrameBudget.Builder.Woods, cell);
+				if (loader.Failed(FrameBudget.Builder.Woods, cell))
+				{
+					// (its plan threw: the loader refuses the cell for a while; it is not waited for, and asked for again after)
+					wanted.Remove(cell);
+				}
+				else if (replan.Contains(cell) && !under || !stands && least <= treeEnd && !none.Contains(cell))
+				{
+					if (!under)
+					{
+						wanted.Add(cell);
+					}
+					AskFor(cell, cell, treeEnd, CanopyHeight(cell), null);
+				}
+			}
+			// What was asked for and is wanted no longer: taken back if its plan hasn't started (one under way finishes)
+			scratch.Clear();
+			foreach (int cell in wanted)
+			{
+				if (!replan.Contains(cell) && !planning.Contains(cell) && !(loader.LeastRange(cell) <= treeEnd))
+				{
+					scratch.Add(cell);
+				}
+			}
+			foreach (int cell in scratch)
+			{
+				loader.Cancel(FrameBudget.Builder.Woods, cell);
+				wanted.Remove(cell);
+			}
+			// What stands: back up the index as far as the loader keeps it no longer (out of view for its grace)
+			scratch.Clear();
+			int low = 0, withPaths = 0;
+			foreach (KeyValuePair<int, Built> pair in built)
+			{
+				Built wood = pair.Value;
+				float keep = loader.KeepRange(pair.Key);
+				if (treeEnd < keep)
+				{
+					scratch.Add(pair.Key);
+					continue;
+				}
+				if (wood.pathStrip && PathReach < keep)
+				{
+					Destroy(wood.pathStrip);
+					wood.pathStrip = null;
+				}
+				if (wood.low && SmallEnd < keep)
+				{
+					wood.low = false;
+					listsStale |= wood.small.Length > 0;
+				}
+				low += wood.low ? 1 : 0;
+				withPaths += wood.pathStrip ? 1 : 0;
+			}
+			foreach (int cell in scratch)
+			{
+				if (planning.Contains(cell))
+				{
+					// (being planned again: it comes down once that plan is in, if still unkept)
+					continue;
+				}
+				loader.Cancel(FrameBudget.Builder.Woods, cell);
+				loader.Cancel(FrameBudget.Builder.Woods, PathsKey + cell);
+				TakeDown(cell);
+			}
+			CellsLow = low;
+			CellsWithPaths = withPaths;
+		}
+
+		/// A path reads by its width, not a height: for the loader's order only (the bigger on screen first)
+		private const float PathHeight = 1;
+
+		/// Asks the loader for a piece of a cell's work, or moves it in the order: the camera's own cell and its
+		/// neighbours first, then what enters view soonest (at the range the entry is drawn to), the bigger on screen first
+		private void AskFor(int cell, long key, float range, float height, Built wood)
+		{
+			LoadClass rank = loader.Guaranteed(cell) ? LoadClass.Guarantee : LoadClass.View;
+			float enters = loader.Enters(cell, range);
+			float size = height / Mathf.Max(1, loader.Distance(cell)) * loader.Weight(cell);
+			if (loader.Reorder(FrameBudget.Builder.Woods, key, rank, enters, size))
+			{
+				return;
+			}
+			if (wood != null)
+			{
+				loader.Ask(FrameBudget.Builder.Woods, key, rank, enters, size, () => Paths(cell, wood), () => wood.laying = false);
+			}
+			else
+			{
+				loader.Ask(FrameBudget.Builder.Woods, key, rank, enters, size, () => Begin(cell), () => Abandoned(cell));
+			}
+		}
+
+		/// A built cell's paths as the loader starts them; null (nothing to do after all) if the cell has been planned
+		/// again or taken down since, or its strip is laid or being laid
+		private IEnumerator Paths(int cell, Built wood)
+		{
+			if (!built.TryGetValue(cell, out Built stands) || stands != wood || wood.pathStrip || wood.laying)
+			{
+				return null;
+			}
+			return Timed(LayPaths(cell, wood));
+		}
+
+		/// A cell's plan as the loader starts it; null (nothing to do after all) if it stands already and isn't to be
+		/// planned again, or is being planned
+		private IEnumerator Begin(int cell)
+		{
+			wanted.Remove(cell);
+			bool again = replan.Remove(cell);
+			if (built.ContainsKey(cell) && !again || !planning.Add(cell))
+			{
+				return null;
+			}
+			return Timed(Planner(cell));
+		}
+
+		/// A step of the loader's on the woods' work, timed for the report
+		private IEnumerator Timed(IEnumerator work)
+		{
+			while (true)
+			{
+				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
+				bool more = work.MoveNext();
+				SlowestStepMs = System.Math.Max(SlowestStepMs, step.Elapsed.TotalMilliseconds);
+				if (!more)
+				{
+					yield break;
+				}
+				yield return work.Current;
+			}
+		}
+
+		/// A plan the loader gave up on (it threw): what it held is let go, so the cell may be asked for again and no
+		/// other cell waits for points it was making
+		private void Abandoned(int cell)
+		{
+			planning.Remove(cell);
+			scratch.Clear();
+			foreach (KeyValuePair<int, int> making in fieldsMaking)
+			{
+				if (making.Value == cell)
+				{
+					scratch.Add(making.Key);
+				}
+			}
+			foreach (int field in scratch)
+			{
+				fieldsMaking.Remove(field);
+			}
+			if (built.TryGetValue(cell, out Built wood))
+			{
+				wood.laying = false;
+			}
+		}
+
+		/// A built cell's woods taken away whole
+		private void TakeDown(int cell)
+		{
+			if (!built.TryGetValue(cell, out Built wood))
+			{
+				return;
+			}
+			Plants -= wood.trees.Length + wood.small.Length;
+			if (wood.pathStrip)
+			{
+				Destroy(wood.pathStrip);
+			}
+			built.Remove(cell);
+			replan.Remove(cell);
+			wanted.Remove(cell);
+			listsStale = true;
+		}
+
+		/// Whether every wooded cell within reach (m) of the camera, as the loader last judged it, is planned and placed:
 		/// what the loading screen waits for (Frontend), as the woods reach much further than can be seen from the ground.
-		/// False until they have looked
+		/// False until the woods have answered the loader's latest round
 		public bool SettledWithin(float reach)
 		{
-			if (cells == null || gathered.x == float.MaxValue)
+			if (cells == null || !loader)
+			{
+				return cells != null;
+			}
+			if (models == null || askedRound == 0 || askedRound != loader.Round || wantRound)
 			{
 				return false;
 			}
-			return !AnyWithin(waiting, reach) && !AnyWithin(planning, reach) && !AnyWithin(replan, reach);
+			return !AnyWithin(wanted, reach) && !AnyWithin(planning, reach) && !AnyWithin(replan, reach);
 		}
 
 		private bool AnyWithin(IEnumerable<int> list, float reach)
 		{
+			Vector3 camera = loader.Window.Camera;
 			foreach (int cell in list)
 			{
-				if ((cells.Seeds[cell] - gathered).sqrMagnitude < reach * reach)
+				if ((cells.Seeds[cell] - camera).sqrMagnitude < reach * reach)
 				{
 					return true;
 				}
@@ -579,27 +885,21 @@ namespace Layout
 						cells.Add(cell);
 					}
 				}
+				woods.wantRound = true;
 			}
 			return cells;
 		}
 
 		private void Replan(int cell)
 		{
+			none.Remove(cell);
 			if (built.ContainsKey(cell) || planning.Contains(cell))
 			{
 				replan.Add(cell);
 			}
-		}
-
-		/// False while the cell is still being planned, to try again next frame
-		private bool StartPlanning(int cell)
-		{
-			if (!planning.Add(cell))
-			{
-				return false;
-			}
-			running.Add(Planner(cell));
-			return true;
+			// (LiveTuning's CellLoader.Rebuild brings a round too; the woods keep their own way in, Replan, and so do
+			// not listen to the loader's Rebuilt as well)
+			wantRound = true;
 		}
 
 		private IEnumerator Planner(int cell) => seeding.Plants(cell) ? BuildSeeded(cell) : Build(cell);
@@ -612,6 +912,7 @@ namespace Layout
 			{
 				woods.seeding.Backwards = backwards;
 				woods.fields.Clear();
+				woods.none.Clear();
 				foreach (int cell in woods.built.Keys)
 				{
 					if (woods.seeding.Plants(cell))
@@ -619,69 +920,7 @@ namespace Layout
 						woods.replan.Add(cell);
 					}
 				}
-			}
-		}
-
-		/// The wooded cells within reach, nearest first, in line; those well out of reach are dropped
-		private void Gather(Vector3 camera)
-		{
-			if (Mathf.Abs(host.Surface.Level(camera) - seedLevel) > Highest + host.WoodReach)
-			{
-				return;
-			}
-			Vector3 at = host.Surface.At(host.Surface.Foot(camera), seedLevel);
-			int start = cells.CellAt(at);
-			if (start < 0)
-			{
-				return;
-			}
-			HashSet<int> near = new HashSet<int> { start };
-			Queue<int> open = new Queue<int>();
-			open.Enqueue(start);
-			List<(float, int)> found = new List<(float, int)>();
-			while (open.Count > 0)
-			{
-				int c = open.Dequeue();
-				float distance = Vector3.Distance(cells.Seeds[c], at);
-				if ((WoodRecipes.Holds(landUse.Uses[c], cover.Covers[c]) || seeding.Plants(c)) && !built.ContainsKey(c) && !planning.Contains(c))
-				{
-					found.Add((distance, c));
-				}
-				for (int k = 0; k < cells.CornerCount(c); k++)
-				{
-					int n = cells.Neighbour(c, k);
-					if (near.Add(n) && Vector3.Distance(cells.Seeds[n], at) < host.WoodReach)
-					{
-						open.Enqueue(n);
-					}
-				}
-			}
-			found.Sort();
-			waiting.Clear();
-			foreach ((float _, int c) in found)
-			{
-				waiting.Add(c);
-			}
-			List<int> far = null;
-			foreach (KeyValuePair<int, Built> pair in built)
-			{
-				if (Vector3.Distance(cells.Seeds[pair.Key], at) > host.WoodReach + Drop)
-				{
-					(far ??= new List<int>()).Add(pair.Key);
-				}
-			}
-			if (far != null)
-			{
-				foreach (int c in far)
-				{
-					Plants -= built[c].plants.Length;
-					if (built[c].pathStrip)
-					{
-						Destroy(built[c].pathStrip);
-					}
-					built.Remove(c);
-				}
-				listsStale = true;
+				woods.wantRound = true;
 			}
 		}
 
@@ -719,6 +958,7 @@ namespace Layout
 			if (read.directions.Length == 0)
 			{
 				planning.Remove(cell);
+				none.Add(cell);
 				yield break;
 			}
 			float[] heights = null;
@@ -758,7 +998,6 @@ namespace Layout
 				List<List<Vector2>> paths = new List<List<Vector2>>();
 				List<WoodPlant> plants = WoodStands.Plan(read.plan, read.ground, recipe, rules, sea, wooded, neighbours, half, paths);
 				Built result = Place(read.plan, read.ground, plants);
-				result.paths = new List<Vector3[]>();
 				foreach (List<Vector2> path in paths)
 				{
 					result.paths.Add(path.ConvertAll(p => read.plan.surface.Foot(read.plan.ToWorld(p))).ToArray());
@@ -772,20 +1011,24 @@ namespace Layout
 			}
 			Finish(cell, planningTask);
 			Built made = planningTask.IsCompletedSuccessfully ? planningTask.Result : null;
-			if (made != null && made.paths.Count > 0)
+			// Its paths at once if the cell is built down to them already; otherwise when the loader's judgement comes to them
+			if (made != null && made.paths.Count > 0 && loader.LeastRange(cell) <= PathReach)
 			{
-				IEnumerator laying = LayPaths(made);
+				IEnumerator laying = LayPaths(cell, made);
 				while (laying.MoveNext())
 				{
 					yield return laying.Current;
 				}
+				// (asked to be planned again while its paths were laid: a round, to ask for it)
+				wantRound |= replan.Contains(cell);
 			}
 		}
 
 		/// A cell's woodland paths as one strip in the paths' material and look (PathStyle), on the ground's own heights, with
 		/// the layout's edits made on them, as the lanes are laid
-		private IEnumerator LayPaths(Built made)
+		private IEnumerator LayPaths(int cell, Built made)
 		{
+			made.laying = true;
 			ISurface surface = host.Surface;
 			float half = Heliopause.GeometryNodes.Socket.WoodlandPath.WayWidth / 2;
 			List<Vector3> directions = new List<Vector3>();
@@ -814,6 +1057,7 @@ namespace Layout
 			}
 			if (heights == null)
 			{
+				made.laying = false;
 				yield break;
 			}
 			float scale = host.Scale;
@@ -846,31 +1090,54 @@ namespace Layout
 			strip.SetTriangles(triangles, 0);
 			strip.RecalculateNormals();
 			strip.RecalculateBounds();
+			made.laying = false;
+			// (planned again or taken down while the strip was being laid: it is no one's)
+			if (!built.TryGetValue(cell, out Built stands) || stands != made)
+			{
+				Destroy(strip);
+				yield break;
+			}
 			made.pathStrip = strip;
+			CellsWithPaths++;
 		}
 
 		private void Finish(int cell, Task<Built> planningTask)
 		{
 			planning.Remove(cell);
+			// (asked to be planned again while this plan was being made: a round, to ask for it)
+			wantRound |= replan.Contains(cell);
 			if (planningTask.IsFaulted)
 			{
-				Debug.LogWarning($"Layout woods: cell {cell} couldn't be planned: {planningTask.Exception?.GetBaseException()}");
+				// Failed work, not a cell with no wood: thrown to the loader, which logs it, calls Abandoned and refuses the
+				// cell for its back-off (CellLoader.FailBackOff); OnJudged asks for it again after
+				throw new System.InvalidOperationException($"Layout woods: cell {cell} couldn't be planned", planningTask.Exception?.GetBaseException());
+			}
+			if (planningTask.Result == null)
+			{
+				none.Add(cell);
 				return;
 			}
-			if (planningTask.Result != null)
+			Built made = planningTask.Result;
+			// Built down to the understorey if the loader's last judgement of the cell says so, or the wood it replaces was
+			made.low = loader.LeastRange(cell) <= SmallEnd;
+			if (built.TryGetValue(cell, out Built old))
 			{
-				if (built.TryGetValue(cell, out Built old))
+				made.low |= old.low;
+				bool again = replan.Contains(cell);
+				// (its paths asked for and not yet laid are the old wood's: the new one's are asked for afresh)
+				loader.Cancel(FrameBudget.Builder.Woods, PathsKey + cell);
+				TakeDown(cell);
+				if (again)
 				{
-					Plants -= old.plants.Length;
-					if (old.pathStrip)
-					{
-						Destroy(old.pathStrip);
-					}
+					replan.Add(cell);
 				}
-				built[cell] = planningTask.Result;
-				Plants += planningTask.Result.plants.Length;
-				listsStale = true;
 			}
+			built[cell] = made;
+			Plants += made.trees.Length + made.small.Length;
+			CellsLow += made.low ? 1 : 0;
+			listsStale = true;
+			// (the camera has gone since the plan began, a jump say, and the loader keeps nothing here: a round, to take it down)
+			wantRound |= treeEnd < loader.KeepRange(cell);
 		}
 
 		/// A cell of a wood across cells: the ground of every planted cell that can reach it, then the seeding on a worker
@@ -879,7 +1146,7 @@ namespace Layout
 			Dictionary<int, WoodField> near = new Dictionary<int, WoodField>();
 			foreach (int other in seeding.Near(cell))
 			{
-				IEnumerator making = MakeField(other);
+				IEnumerator making = MakeField(other, cell);
 				while (making.MoveNext())
 				{
 					yield return making.Current;
@@ -906,10 +1173,11 @@ namespace Layout
 			Finish(cell, planningTask);
 		}
 
-		/// One planted cell's points, once, however many cells want them
-		private IEnumerator MakeField(int cell)
+		/// One planted cell's points, once, however many cells want them. wanting: the cell whose plan asks, which holds the
+		/// making until it is done (Abandoned lets go of it)
+		private IEnumerator MakeField(int cell, int wanting)
 		{
-			while (!fields.ContainsKey(cell) && !fieldsMaking.Add(cell))
+			while (!fields.ContainsKey(cell) && !fieldsMaking.TryAdd(cell, wanting))
 			{
 				yield return FrameBudget.Wait;
 			}
@@ -971,10 +1239,12 @@ namespace Layout
 			fields[cell] = field;
 		}
 
-		/// Each plant's matrix in the planet's frame: standing straight up from the planet's centre, sunk a little, more on a slope
+		/// Each plant's matrix in the planet's frame: standing straight up from the planet's centre, sunk a little, more on a
+		/// slope. The plan's plants in two lists, each in the plan's order: the canopy, and the understorey (the models drawn
+		/// as small ones), so a cell not built down to its understorey is never walked through it
 		private Built Place(CellPlan plan, WoodGround ground, List<WoodPlant> plants)
 		{
-			List<Placed> placed = new List<Placed>(plants.Count);
+			List<Placed> trees = new List<Placed>(plants.Count), small = new List<Placed>();
 			ISurface surface = plan.surface;
 			float radius = 0;
 			foreach (WoodPlant plant in plants)
@@ -995,13 +1265,17 @@ namespace Layout
 				float trunk = plant.solid ? model.trunkRadius * scale : 0;
 				Vector3 position = surface.At(surface.Foot(point), height - Sink - ground.Slope(plant.at) * 0.4f);
 				Quaternion rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, up).normalized, up) * Quaternion.Euler(0, plant.yaw, 0);
-				placed.Add(new Placed
+				(model.small ? small : trees).Add(new Placed
 				{
 					model = m, matrix = Matrix4x4.TRS(position, rotation, Vector3.one * scale) * model.local, position = position, trunk = trunk,
 				});
 				radius = Mathf.Max(radius, plant.at.magnitude);
 			}
-			return new Built { centre = surface.At(surface.Foot(plan.seed), surface.Level(plan.seed)), radius = radius, plants = placed.ToArray() };
+			return new Built
+			{
+				centre = surface.At(surface.Foot(plan.seed), surface.Level(plan.seed)), radius = radius, trees = trees.ToArray(), small = small.ToArray(),
+				paths = new List<Vector3[]>(),
+			};
 		}
 
 		/// The lists of what stands in view, by model and level: only when the camera has moved or turned enough
@@ -1049,34 +1323,45 @@ namespace Layout
 				Built cell = listing[c];
 				float distance = cell.distance;
 				bool wholeFar = distance - cell.radius > TreeNear + TreeBand + MoveAgain;
-				foreach (Placed plant in cell.plants)
+				ListPlants(cell.trees, c, camera, distance, wholeFar);
+				// (the understorey only of a cell built down to it: the loader's judgement, made once a round)
+				if (cell.low)
 				{
-					Model model = models[plant.model];
-					float near = model.small ? SmallNear : TreeNear;
-					float band = (model.small ? SmallBand : TreeBand) + MoveAgain;
-					float d = wholeFar && !model.small ? distance : (plant.position - camera).magnitude;
-					if (model.small && d > SmallEnd)
-					{
-						continue;
-					}
-					if (d < near + band)
-					{
-						Listed(model.nearList, model.nearRuns, c, plant);
-					}
-					if (d > near - band)
-					{
-						if (d < FarShadows)
-						{
-							Listed(model.farShadowList, model.farShadowRuns, c, plant);
-						}
-						else
-						{
-							Listed(model.farList, model.farRuns, c, plant);
-						}
-					}
+					ListPlants(cell.small, c, camera, distance, wholeFar);
 				}
 			}
 			ListMs = clock.Elapsed.TotalMilliseconds;
+		}
+
+		/// One of a cell's lists of plants (its canopy, its understorey) into the models' lists by distance
+		private void ListPlants(Placed[] plants, int c, Vector3 camera, float distance, bool wholeFar)
+		{
+			foreach (Placed plant in plants)
+			{
+				Model model = models[plant.model];
+				float near = model.small ? SmallNear : TreeNear;
+				float band = (model.small ? SmallBand : TreeBand) + MoveAgain;
+				float d = wholeFar && !model.small ? distance : (plant.position - camera).magnitude;
+				if (model.small && d > SmallEnd)
+				{
+					continue;
+				}
+				if (d < near + band)
+				{
+					Listed(model.nearList, model.nearRuns, c, plant);
+				}
+				if (d > near - band)
+				{
+					if (d < FarShadows)
+					{
+						Listed(model.farShadowList, model.farShadowRuns, c, plant);
+					}
+					else
+					{
+						Listed(model.farList, model.farRuns, c, plant);
+					}
+				}
+			}
 		}
 
 		/// A plant added to a list, in its cell's run, whose box is round the plants' roots
@@ -1115,7 +1400,8 @@ namespace Layout
 				return;
 			}
 			Vector3 camera = transform.InverseTransformPoint(cam.transform.position);
-			if (Mathf.Abs(host.Surface.Level(camera) - seedLevel) > Highest)
+			// (as high as the loader judges anything: above it nothing is built or drawn)
+			if (Mathf.Abs(host.Surface.Level(camera) - seedLevel) > CellLoader.Highest)
 			{
 				return;
 			}
@@ -1248,23 +1534,30 @@ namespace Layout
 				{
 					continue;
 				}
-				foreach (Placed plant in cell.plants)
+				used = TrunksOf(cell.trees, at, used);
+				used = TrunksOf(cell.small, at, used);
+			}
+			return used;
+		}
+
+		private int TrunksOf(Placed[] plants, Vector3 at, int used)
+		{
+			foreach (Placed plant in plants)
+			{
+				if (plant.trunk <= 0 || used >= capsules.Length || (plant.position - at).sqrMagnitude > TrunkReach * TrunkReach)
 				{
-					if (plant.trunk <= 0 || used >= capsules.Length || (plant.position - at).sqrMagnitude > TrunkReach * TrunkReach)
-					{
-						continue;
-					}
-					CapsuleCollider capsule = capsules[used++];
-					Transform trunk = capsule.transform;
-					trunk.localPosition = plant.position;
-					trunk.localRotation = Quaternion.FromToRotation(Vector3.up, host.Surface.Up(plant.position));
-					capsule.radius = plant.trunk;
-					capsule.height = Mathf.Max(plant.trunk * 2, 6);
-					capsule.center = Vector3.up * 3;
-					if (!capsule.gameObject.activeSelf)
-					{
-						capsule.gameObject.SetActive(true);
-					}
+					continue;
+				}
+				CapsuleCollider capsule = capsules[used++];
+				Transform trunk = capsule.transform;
+				trunk.localPosition = plant.position;
+				trunk.localRotation = Quaternion.FromToRotation(Vector3.up, host.Surface.Up(plant.position));
+				capsule.radius = plant.trunk;
+				capsule.height = Mathf.Max(plant.trunk * 2, 6);
+				capsule.center = Vector3.up * 3;
+				if (!capsule.gameObject.activeSelf)
+				{
+					capsule.gameObject.SetActive(true);
 				}
 			}
 			return used;
@@ -1313,17 +1606,27 @@ namespace Layout
 		public bool StandIn(int cell, out Vector3 spot)
 		{
 			spot = Vector3.zero;
-			if (!built.TryGetValue(cell, out Built wood) || wood.plants.Length < 2)
+			if (!built.TryGetValue(cell, out Built wood))
 			{
 				return false;
 			}
-			int middle = wood.plants.Length / 2;
-			spot = (wood.plants[middle].position + wood.plants[middle - 1].position) / 2;
+			Placed[] plants = wood.trees.Length >= 2 ? wood.trees : wood.small;
+			if (plants.Length < 2)
+			{
+				return false;
+			}
+			int middle = plants.Length / 2;
+			spot = (plants[middle].position + plants[middle - 1].position) / 2;
 			return true;
 		}
 
 		private void OnDestroy()
 		{
+			if (loader)
+			{
+				loader.Judged -= OnJudged;
+				loader.CancelAll(FrameBudget.Builder.Woods);
+			}
 			reader?.Dispose();
 			foreach (Material material in materials.Values)
 			{
