@@ -274,8 +274,10 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
+		/// A piece of the way's surface: a plate 3 cm thick under its face, which stands SurfaceLift over the deck, so it is a solid clear of
+		/// the slab (Majeric, 2026-11-20: "not have any planes"); neighbours keep RuinWriter's hair apart
 		private static void Strip(RuinWriter w, float x0, float x1, float z0, float z1, float y0, float y1, Color colour, int slot) =>
-			w.Polygon(new[] { new Vector3(x0, y0, z0), new Vector3(x0, y1, z1), new Vector3(x1, y1, z1), new Vector3(x1, y0, z0) }, Vector3.up, colour, slot);
+			w.Slab(new[] { new Vector3(x0, y0, z0), new Vector3(x0, y1, z1), new Vector3(x1, y1, z1), new Vector3(x1, y0, z0) }, Vector3.up, 0.03f, colour, slot);
 
 		/// A stone abutment at an end of the bridge, facing dir along the way: a block from the bed to under the deck, and wing walls
 		/// splayed back along the bank, the stone's coping a shade lighter
@@ -339,19 +341,26 @@ namespace Heliopause.GeometryNodes
 			int n = 14;
 			for (int i = 0; i < n; i++)
 			{
-				float a0 = -theta + 2 * theta * i / n, a1 = -theta + 2 * theta * (i + 1) / n;
+				// (each stone a joint's 2 mm short of the next, as RuinWriter's pull-in alone left neighbours sharing an edge where the arch turns)
+				float joint = 0.001f / r;
+				float a0 = -theta + 2 * theta * i / n + (i > 0 ? joint : 0), a1 = -theta + 2 * theta * (i + 1) / n - (i < n - 1 ? joint : 0);
 				Vector2 in0 = new Vector2(centre + r * Mathf.Sin(a0), yc + r * Mathf.Cos(a0)), in1 = new Vector2(centre + r * Mathf.Sin(a1), yc + r * Mathf.Cos(a1));
 				Vector2 out0 = new Vector2(centre + (r + ring) * Mathf.Sin(a0), yc + (r + ring) * Mathf.Cos(a0)), out1 = new Vector2(centre + (r + ring) * Mathf.Sin(a1), yc + (r + ring) * Mathf.Cos(a1));
 				w.Material = Plain;
 				Color shade = RuinWriter.Shade(s.stone, 0.82f);
-				w.Polygon(new[] { new Vector3(-outer, in0.y, in0.x), new Vector3(outer, in0.y, in0.x), new Vector3(outer, in1.y, in1.x), new Vector3(-outer, in1.y, in1.x) }, Vector3.down, shade);
-				foreach (float side in new[] { 1f, -1f })
+				// Each voussoir a closed stone across the way, its underside in the arch's shade, and the spandrel over it a closed block up to the
+				// slab's underside (not into its side face: Majeric's review found them fighting there). They were faces only, open at the back
+				// (Majeric, 2026-11-20: "None of them should have open models")
+				Vector3 At(float x, Vector2 p) => new Vector3(x, p.y, p.x);
+				w.Prism(new[] { At(-outer, in0), At(-outer, in1), At(-outer, out1), At(-outer, out0) }, new[] { At(outer, in0), At(outer, in1), At(outer, out1), At(outer, out0) },
+					s.stone, s.stone, -1, s.stone, new[] { shade, s.stone, s.stone, s.stone });
+				float top0 = Mathf.Max(out0.y, DeckY(s, out0.x) - ArchSlab), top1 = Mathf.Max(out1.y, DeckY(s, out1.x) - ArchSlab);
+				if (top0 > out0.y + 0.02f || top1 > out1.y + 0.02f)
 				{
-					Vector3 facing = Vector3.right * side;
-					w.Polygon(new[] { new Vector3(side * outer, in0.y, in0.x), new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, out1.y, out1.x), new Vector3(side * outer, in1.y, in1.x) }, facing, s.stone);
-					// (up to the slab's underside, not into its side face: Majeric's review found them fighting there)
-					float top0 = Mathf.Max(out0.y, DeckY(s, out0.x) - ArchSlab), top1 = Mathf.Max(out1.y, DeckY(s, out1.x) - ArchSlab);
-					w.Polygon(new[] { new Vector3(side * outer, out0.y, out0.x), new Vector3(side * outer, top0, out0.x), new Vector3(side * outer, top1, out1.x), new Vector3(side * outer, out1.y, out1.x) }, facing, RuinWriter.Shade(s.stone, 0.95f));
+					Vector2 t0 = new Vector2(out0.x, Mathf.Max(top0, out0.y + 0.02f)), t1 = new Vector2(out1.x, Mathf.Max(top1, out1.y + 0.02f));
+					Color wall = RuinWriter.Shade(s.stone, 0.95f);
+					Vector2 b0 = out0 + Vector2.up * 0.002f, b1 = out1 + Vector2.up * 0.002f;
+					w.Prism(new[] { At(-outer, b0), At(-outer, b1), At(-outer, t1), At(-outer, t0) }, new[] { At(outer, b0), At(outer, b1), At(outer, t1), At(outer, t0) }, wall, wall);
 				}
 			}
 		}
@@ -360,11 +369,9 @@ namespace Heliopause.GeometryNodes
 		private static void Spandrel(RuinWriter w, Spec s, float z0, float z1, float bottom, float outer)
 		{
 			w.Material = Plain;
-			foreach (float side in new[] { 1f, -1f })
-			{
-				w.Polygon(new[] { new Vector3(side * outer, bottom, z0), new Vector3(side * outer, DeckY(s, z0) - ArchSlab, z0), new Vector3(side * outer, DeckY(s, z1) - ArchSlab, z1), new Vector3(side * outer, bottom, z1) },
-					Vector3.right * side, RuinWriter.Shade(s.stone, 0.95f));
-			}
+			Color wall = RuinWriter.Shade(s.stone, 0.95f);
+			Vector3[] Face(float x) => new[] { new Vector3(x, bottom, z0), new Vector3(x, bottom, z1), new Vector3(x, DeckY(s, z1) - ArchSlab, z1), new Vector3(x, DeckY(s, z0) - ArchSlab, z0) };
+			w.Prism(Face(-outer), Face(outer), wall, wall);
 		}
 
 		/// The deck's slab, thick under the surface, the width of the way and its edges and a little more, following the deck: a closed
@@ -486,12 +493,16 @@ namespace Heliopause.GeometryNodes
 			foreach (float side in new[] { 1f, -1f })
 			{
 				Vector3 foot = new Vector3(side * apart, bottom, z);
+				// (a closed drum, its top a hair under the cap: it was its sides only)
+				Vector3[] low = new Vector3[Sides], high = new Vector3[Sides];
 				for (int i = 0; i < Sides; i++)
 				{
-					float a0 = i * Mathf.PI * 2 / Sides, a1 = (i + 1) * Mathf.PI * 2 / Sides;
-					Vector3 p0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * Radius, p1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * Radius;
-					w.Polygon(new[] { foot + p0, foot + p1, foot + p1 + Vector3.up * (top - bottom - 0.4f), foot + p0 + Vector3.up * (top - bottom - 0.4f) }, (p0 + p1).normalized, stone);
+					float a = i * Mathf.PI * 2 / Sides;
+					low[i] = foot + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * Radius;
+					high[i] = low[i] + Vector3.up * (top - bottom - 0.402f);
 				}
+
+				w.Prism(low, high, stone, stone);
 				w.Collide("Pier", foot + Vector3.up * ((top - bottom) / 2), Vector3.right, Vector3.up, new Vector3(Radius, (top - bottom) / 2, Radius));
 			}
 			w.Block(new Vector3(-apart - 0.6f, top - 0.4f, z - 0.5f), new Vector3(apart + 0.6f, top, z + 0.5f), stone, stone);
