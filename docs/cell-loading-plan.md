@@ -210,7 +210,25 @@ say so to Majeric before changing the order.
 - The cost of stand-ins for every tall thing in view past 1 km.
 - The numbers: lead, dwell, grace, the smoothing of speed. All to tune by Majeric's eye.
 
-## Questions for Majeric
+## How it is to be built (Majeric, 2026-11-20)
+
+- "I want you to build all 7 stages all in one go and then when it's complete I'll test it." Asked how, with the
+  cost named (a fault at the end has no quick way to be traced): **all in one go, no switches**; the old loading is
+  replaced outright. A commit per stage all the same.
+- Stage 0, the measurement: **skipped**. No play session; Majeric judges the result by eye.
+- Paths and lanes: **with the ground**. They stay built wherever the fine ground is; they are not index entries with
+  a range of their own.
+- Fair Weather: **both worlds together**, one loader.
+- "I want the plan completed in it's entirety." Stage 7 (colliders by nearness) included, its design made as part of
+  the work.
+- Agents: "use as many Fable agents as effective"; one coordinating session hands the work out, and "an agent solely
+  responsible for reviewing the solutions of the other agents independently and providing them feedback."
+- Testing is Majeric's, once it is all built: nothing is played or tested by agents. Type-checking and compiling are
+  not tests.
+
+## Questions answered
+
+All three are answered above (measurement skipped, paths with the ground, both worlds together). As asked:
 
 1. May stage 0's measurement run (one play session, about 5 minutes)?
 2. Paths and lanes: built by their width as proposed, or always with the ground?
