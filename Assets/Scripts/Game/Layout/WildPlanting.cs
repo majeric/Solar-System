@@ -96,6 +96,9 @@ namespace Layout
 
 		public static string NameOf(int species) => Plants[species].name;
 
+		/// The largest a kind of plant is planted (m): the one size a kind is built and drawn by (LayoutEdges' height index)
+		public static float TallestScale(int species) => Plants[species].high;
+
 		/// Whether a cover is planted here
 		public static bool Holds(Cover cover) => Recipes.ContainsKey(cover);
 

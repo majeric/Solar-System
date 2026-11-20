@@ -13,9 +13,10 @@ namespace Layout
 	/// along a curve, Hedge Run in pieces), the whole way, at the corners or not at all, with gaps into the cells; field
 	/// borders where no lane runs; and a tree or a signpost now and then where lanes meet. People walk on the lanes, not
 	/// on the hedges (Majeric, 2026-10-26). The ground under everything is asked of the planet's own height pass, the
-	/// same heights the fine ground is made from (the layout's edits included: LayoutGround), so it stands on it. Cells
-	/// within Reach of the camera are built, one each frame, nearest first, each thing dissolving in as it is made
-	/// (HumbleAbode.Appear) rather than popping; cells left behind are taken down.
+	/// same heights the fine ground is made from (the layout's edits included: LayoutGround), so it stands on it. What is
+	/// built and when is the body's loader's to say (CellLoader; LayoutEdges.Loading): a cell's ways with its ground, then
+	/// what it holds from the tallest down as far as can be seen from where the camera is, each thing dissolving in as it
+	/// is made (HumbleAbode.Appear) rather than popping.
 		///
 	/// With the fine ground fixed to the world (LayoutCellGround), the cells built are its fine cells, and every path,
 	/// way and verge is laid on the fine ground's own triangles: cut at each of the ground's edges, each piece in its
@@ -27,12 +28,10 @@ namespace Layout
 		/// Set false to leave the edges unbuilt
 		public static bool Enabled = true;
 
-		/// How far round the camera cells are built (m), how far it moves before the set is worked out again (m), how far
-		/// apart a wall's points follow the ground (m), and how many cells are built a frame
-		private const float Recentre = 60, Step = 4;
-		/// Each frame builds a step at a time (a path, a wall, a hedge, a tree) within the builders' shared budget
-		/// (FrameBudget); a step, and a merge, named for the profiler
-		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutEdges.Step");
+		/// How far apart a wall's points follow the ground (m)
+		private const float Step = 4;
+
+		/// A merge, named for the profiler
 		private static readonly ProfilerMarker MergeMarker = new ProfilerMarker("LayoutEdges.Merge");
 
 		/// A border's runs are built in stretches no longer than this (m)
@@ -53,13 +52,14 @@ namespace Layout
 		/// that is part of its building. Empty when none moves
 		private readonly List<float> townDrops = new List<float>();
 
-		/// Above this height over the planet's radius (m), nothing is built
-		private const float Highest = 1500;
-
 		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 		private const string GraphFolder = "Assets/GeometryNodes/Boundaries";
 
-		public string Report { get; private set; } = "";
+		/// What the edges are doing, for DebugOverlay: made when asked for, not each round
+		public string Report => note ?? (loader == null ? "No loader" : $"{built.Count} cells' edges built, {loader.Waiting(FrameBudget.Builder.Edges)} waiting, {cellsMade} opened; rail "
+			+ $"{loader.Waiting(FrameBudget.Builder.Rail)} stretches waiting, {riding.Count} cells under or ahead of a train" + (skyline != null ? $"; skyline: {skyline.Report}" : ""));
+
+		private string note;
 
 		/// The body this streams on
 		public ILayoutHost host;
@@ -248,35 +248,9 @@ namespace Layout
 
 		/// The viaduct's deck under the top of its ballast (RailGraphs.DeckDepth), and how far a pier stands into the ground
 		private const float DeckDepth = 1.3f, PierSink = 1.5f;
-		private readonly Dictionary<int, GameObject> built = new Dictionary<int, GameObject>();
-		private readonly List<int> waiting = new List<int>();
-		private Vector3 centre;
-		private float nextCheck;
-		private int cellsMade;
-		private IEnumerator building;
 
-		/// The most cells kept built but hidden (no longer fine); the furthest go first
-		private const int KeptHidden = 48;
-
-		/// Whether every cell wanted is built, nothing waiting or under way
-		public bool Settled => building == null && waiting.Count == 0 && !fineChanged;
-
-		/// For the debug readout (DebugOverlay): the cell being built (0 or 1) and those waiting, and the builds taken down
-		/// before they finished, on every body since the game loaded (the worker's result is thrown away)
-		public int Building => building != null ? 1 : 0;
-		public int Waiting => waiting.Count;
-		public static int Abandoned { get; private set; }
-
-		private int buildingCell = -1;
-		private double cellMs;
-		private double slowestStepMs;
-		private double slowestSettledMs;
-
-		/// What the last step built, and what the slowest settled step was, for the report
+		/// What the last step built, for the report
 		private string lastStep = "";
-		/// A step longer than this (ms) is a hitch the player feels: written to the refresh log with what it was doing
-		private const double SlowStepMs = 20;
-		private string slowestStep = "";
 
 		/// Each tree's and signpost's built objects, made once and copied (inactive, under Templates)
 		private readonly Dictionary<string, GameObject> templates = new Dictionary<string, GameObject>();
@@ -298,17 +272,11 @@ namespace Layout
 		/// The copies of the templates, taken back when a cell goes and handed out again (by template)
 		private TemplatePool pool;
 
-		/// A built cell's paths and borders merged into a mesh per material once they have dissolved in (MergeAfter
-		/// seconds after the cell is done), the merged meshes reshaped for the next cell when it goes
+		/// A built cell's ways, and each of its walls, hedges and fences by itself, merged into a mesh per material once
+		/// they have dissolved in (MergeAfter seconds after they are done), the merged meshes reshaped for the next when one goes
 		private const float MergeAfter = 2;
 		private readonly MergedMeshes merger = new MergedMeshes();
-		private readonly Dictionary<int, List<Mesh>> mergedOf = new Dictionary<int, List<Mesh>>();
 
-		/// Each cell's bores' meshes, merged a run at a time (a run is drawn or not by the camera, so not with its cell)
-		private readonly Dictionary<int, List<Mesh>> boreMeshes = new Dictionary<int, List<Mesh>>();
-		private readonly List<(int cell, float at)> toMerge = new List<(int cell, float at)>();
-		private double slowestMs;
-		private double totalMs;
 
 		/// Where the build time goes, in total (ms): reading the plan, the ground, paths, walls and fences, hedges, features
 		private readonly double[] spent = new double[6];
@@ -321,7 +289,7 @@ namespace Layout
 		}
 		private Transform group;
 
-		/// The fine ground, when there is one: its cells are the ones built, and the strips are laid on it
+		/// The fine ground: the edges are laid on it and built only where it is
 		private LayoutCellGround ground;
 		private bool fineChanged;
 
@@ -352,7 +320,7 @@ namespace Layout
 			string packPath = $"{Folder}/{body.bodyName} Cells Plan.pack";
 			if (!System.IO.File.Exists(cellsPath) || !System.IO.File.Exists(packPath))
 			{
-				Report = "The world layout isn't built (the World Layout window makes it)";
+				note = "The world layout isn't built (the World Layout window makes it)";
 				enabled = false;
 				return;
 			}
@@ -360,6 +328,18 @@ namespace Layout
 			cells.Surface = host.Surface;
 			reader = new CellPack.Reader(packPath, host.Surface);
 			workerReader = new CellPack.Reader(packPath, host.Surface);
+			HeightTable.Load();
+			// The height index composes buildings on a worker for their heights (Index): what the composers fill on first use
+			// is filled here, on the main thread, before any worker can meet it half filled (the kits' part names and numbers,
+			// the composers' own part numbers)
+			_ = Heliopause.GeometryNodes.VillageKit.Names.Count;
+			Heliopause.GeometryNodes.VillageKit.StandsOnGround(default);
+			Heliopause.GeometryNodes.TownKit.Of("");
+			foreach (System.Type composer in new[] { typeof(Heliopause.GeometryNodes.VillageKit), typeof(Heliopause.GeometryNodes.TownKit), typeof(Heliopause.GeometryNodes.VillageComposer),
+				         typeof(Heliopause.GeometryNodes.CityComposer), typeof(Heliopause.GeometryNodes.TownComposer), typeof(Heliopause.GeometryNodes.TownForms), typeof(Heliopause.GeometryNodes.Provinces) })
+			{
+				System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(composer.TypeHandle);
+			}
 			wall = Graph("Field Wall");
 			garden = Graph("Garden Wall");
 			hedge = Graph("Hedge Line");
@@ -448,9 +428,16 @@ namespace Layout
 			}
 			if (!wall || !garden || !hedge)
 			{
-				Report = $"The boundary graphs aren't saved in {GraphFolder} (BoundaryGraphs.CreateAll)";
-				Debug.LogWarning("Layout edges: " + Report);
+				note = $"The boundary graphs aren't saved in {GraphFolder} (BoundaryGraphs.CreateAll)";
+				Debug.LogWarning("Layout edges: " + note);
 				enabled = false;
+				return;
+			}
+			// What is built and when is the loader's to say: it is asked after each of its rounds (Sort)
+			loader = CellLoader.For(body);
+			if (loader != null)
+			{
+				loader.Judged += OnJudged;
 			}
 		}
 
@@ -512,116 +499,28 @@ namespace Layout
 				return;
 			}
 			boreLamps.Tick(Camera.main, body.transform.position);
-			skyline ??= new CitySkyline(reader, host, transform, gameObject.layer, BuildingMaterials);
-			skyline.Tick(built, building != null ? buildingCell : -1, Camera.main);
-			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
-			// GPU ends the turn (asked again and again, the wait spent the whole budget)
-			FrameBudget.Begin(FrameBudget.Builder.Edges);
-			if (FrameBudget.Has(FrameBudget.Builder.Edges))
+			// (a tower's stand-in stays until the tower itself stands, not merely its cell's ways: towersStand)
+			if (skyline == null)
 			{
-				using (MergeMarker.Auto())
-				{
-					MergeDue();
-				}
+				skyline = new CitySkyline(reader, host, transform, gameObject.layer, BuildingMaterials);
+				// (a viaduct's stand-in stays until the cell's real decks and piers stand: the stretches are the cell's own)
+				skyline.RailBuilt = (cell, _, _, _) => ViaductBuilt(cell);
 			}
-			while (FrameBudget.Has(FrameBudget.Builder.Edges))
-			{
-				if (building == null)
-				{
-					if (waiting.Count == 0)
-					{
-						break;
-					}
-					buildingCell = waiting[0];
-					waiting.RemoveAt(0);
-					if (built.ContainsKey(buildingCell))
-					{
-						continue;
-					}
-					GameObject holder = new GameObject($"Cell {buildingCell}") { layer = gameObject.layer };
-					holder.transform.SetParent(group, false);
-					built[buildingCell] = holder;
-					building = Build(buildingCell, holder);
-					cellMs = 0;
-				}
-				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
-				int collections = System.GC.CollectionCount(0);
-				bool more;
-				using (StepMarker.Auto())
-				{
-					more = building.MoveNext();
-				}
-				bool collected = System.GC.CollectionCount(0) != collections;
-				double ms = step.Elapsed.TotalMilliseconds;
-				cellMs += ms;
-				slowestStepMs = System.Math.Max(slowestStepMs, ms);
-				if (ms > SlowStepMs)
-				{
-					RefreshLog.Write("edges", $"slow step {ms:F0} ms: {lastStep}" + (collected ? ", with a garbage collection" : ""));
-				}
-				if (cellsMade >= 5 && ms > slowestSettledMs)
-				{
-					slowestSettledMs = ms;
-					slowestStep = lastStep + (collected ? ", with a garbage collection" : "");
-				}
-				if (!more)
-				{
-					building = null;
-					cellsMade++;
-					toMerge.Add((buildingCell, Time.time + MergeAfter));
-					RefreshLog.Write("edges", $"cell {buildingCell} built, {cellMs:F1} ms over frames");
-					totalMs += cellMs;
-					slowestMs = System.Math.Max(slowestMs, cellMs);
-					Report = $"{built.Count} cells' edges built, {waiting.Count} waiting; {cellsMade} made, {totalMs / cellsMade:F1} ms a cell on average over frames, the slowest {slowestMs:F1} ms, " +
-					         $"the slowest single step {slowestStepMs:F1} ms ({slowestSettledMs:F1} ms after the first five cells, the graphs warmed up: {slowestStep}); a cell: plan {spent[0] / cellsMade:F1}, ground {spent[1] / cellsMade:F1}, paths {spent[2] / cellsMade:F1}, " +
-					         $"walls {spent[3] / cellsMade:F1}, hedges {spent[4] / cellsMade:F1}, features {spent[5] / cellsMade:F1} ms" +
-					         (pool != null ? $"; trees and signposts {pool.Made} made, {pool.Reused} reused, {pool.Spare} spare" : "") +
-					         $"; {mergedOf.Count} cells merged, merged meshes {merger.Made} made, {merger.Reused} reshaped";
-				}
-				else if (building.Current == FrameBudget.Wait)
-				{
-					break;
-				}
-			}
-			FrameBudget.End(FrameBudget.Builder.Edges);
-			// With the fine ground, its cells are the ones built: gathered again whenever they change
-			if (!ground && LayoutCellGround.For(body))
-			{
-				ground = LayoutCellGround.For(body);
-				ground.FineChanged += () => fineChanged = true;
-				fineChanged = true;
-			}
-			if (ground)
-			{
-				if (fineChanged)
-				{
-					fineChanged = false;
-					GatherFine();
-				}
-				return;
-			}
-			if (Time.unscaledTime < nextCheck)
+			skyline.Tick(towersStand, -1, Camera.main);
+			if (loader == null)
 			{
 				return;
 			}
-			nextCheck = Time.unscaledTime + 0.5f;
-			Camera cam = Camera.main;
-			if (!cam)
+			// A round not yet sorted out (the host or the ground was not ready in its handler), or the ground's cells changed
+			// (or a train has moved on along its line: the cells ahead of it are guaranteed)
+			if (fineChanged || sortedRound != loader.Round || RidingMoved())
 			{
-				return;
+				Sort();
 			}
-			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
-			if (Mathf.Abs(host.Surface.Level(local) - host.BaseLevel) > Highest)
+			if (toMerge.Count > 0 && toMerge[0].at <= Time.time)
 			{
-				return;
+				AskMerge();
 			}
-			Vector3 direction = host.Surface.Foot(local);
-			if (centre != Vector3.zero && host.Apart(direction, centre) < Recentre)
-			{
-				return;
-			}
-			centre = direction;
-			Gather(direction);
 		}
 
 		/// The tiles drawn where the body stands this frame, whatever moved it
@@ -638,57 +537,9 @@ namespace Layout
 		/// Last frame's tiles and their instanced draws, for reports
 		public string TileReport => tiles == null ? "" : $"{tiles.Drawn} tiles, {tiles.DrawCalls} draws, walk {LayoutTiles.WalkMs:F2} ms (the main camera, every body's tiles)";
 
-		/// The cells within reach of a direction, nearest first: those not built go in line, those built and out of reach
-		/// come down
-		private void Gather(Vector3 direction)
-		{
-			Vector3 at = host.Surface.At(direction, host.Surface.Level(cells.Seeds[0]));
-			int start = cells.CellAt(at);
-			if (start < 0)
-			{
-				return;
-			}
-			HashSet<int> near = new HashSet<int> { start };
-			Queue<int> open = new Queue<int>();
-			open.Enqueue(start);
-			while (open.Count > 0)
-			{
-				int c = open.Dequeue();
-				for (int k = 0; k < cells.CornerCount(c); k++)
-				{
-					int n = cells.Neighbour(c, k);
-					if (!near.Contains(n) && Vector3.Distance(cells.Seeds[n], at) < host.EdgeReach)
-					{
-						near.Add(n);
-						open.Enqueue(n);
-					}
-				}
-			}
-			List<int> gone = new List<int>();
-			foreach (KeyValuePair<int, GameObject> entry in built)
-			{
-				if (!near.Contains(entry.Key))
-				{
-					gone.Add(entry.Key);
-				}
-			}
-			foreach (int c in gone)
-			{
-				TakeDown(c);
-			}
-			waiting.Clear();
-			foreach (int c in near)
-			{
-				if (!built.ContainsKey(c))
-				{
-					waiting.Add(c);
-				}
-			}
-			waiting.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
-			Report = $"{built.Count} cells' edges built, {waiting.Count} waiting";
-		}
-
-		/// Builds a cell of a body again, as its panels have changed (LiveTuning)
+		/// Builds a cell of a body again, as its panels have changed (LiveTuning): taken down here, it is asked of the
+		/// loader again at its place in the order when the edges next sort their cells out (LiveTuning's CellLoader.Rebuild
+		/// forces that round; the edges do not also listen to the loader's Rebuilt, or it would come down twice)
 		public static void Rebuild(string bodyName, int cell)
 		{
 			foreach (LayoutEdges edges in FindObjectsByType<LayoutEdges>(FindObjectsSortMode.None))
@@ -696,49 +547,8 @@ namespace Layout
 				if (edges.body.bodyName == bodyName && edges.built.ContainsKey(cell))
 				{
 					edges.TakeDown(cell);
-					edges.waiting.Insert(0, cell);
+					edges.fineChanged = true;
 				}
-			}
-		}
-
-		/// A cell's edges taken down (its ways free to be built again by whichever cell reaches them next)
-		private void TakeDown(int c)
-		{
-			if (c == buildingCell && building != null)
-			{
-				building = null;
-				Abandoned++;
-			}
-			if (built.TryGetValue(c, out GameObject holder) && holder)
-			{
-				pool?.TakeBack(holder.transform);
-				if (mergedOf.TryGetValue(c, out List<Mesh> meshes))
-				{
-					merger.TakeBack(meshes);
-					if (boreMeshes.TryGetValue(c, out List<Mesh> bores))
-					{
-						merger.TakeBack(bores);
-					}
-				}
-				else
-				{
-					MergedMeshes.DestroyMeshes(holder.transform, null);
-				}
-				Destroy(holder);
-			}
-			tiles?.Remove(c);
-			flowers.Remove(c);
-			built.Remove(c);
-			mergedOf.Remove(c);
-			boreMeshes.Remove(c);
-			toMerge.RemoveAll(m => m.cell == c);
-			if (waysOf.TryGetValue(c, out List<string> keys))
-			{
-				foreach (string key in keys)
-				{
-					builtWays.Remove(key);
-				}
-				waysOf.Remove(c);
 			}
 		}
 
@@ -753,68 +563,10 @@ namespace Layout
 			return around;
 		}
 
-		/// The fine cells are the ones built: those no longer fine come down, the new ones go in line, nearest the camera
-		/// first
-		private void GatherFine()
-		{
-			HashSet<int> near = new HashSet<int>(ground.FineCells);
-			// A cell no longer fine is hidden, not taken down: back in a moment (the player turning round, or going back),
-			// it shows again as it was rather than being built and faded in again (Majeric, 2026-10-27: "I'm watching
-			// rivers fade in near me. I turn around and they have to re-fade in"). One half built is taken down, as what
-			// it lays it lays on the fine ground shown
-			List<int> hidden = new List<int>();
-			List<int> shown = new List<int>();
-			List<int> spare = new List<int>();
-			foreach (KeyValuePair<int, GameObject> entry in built)
-			{
-				bool wanted = near.Contains(entry.Key);
-				if (!wanted)
-				{
-					spare.Add(entry.Key);
-				}
-				if (entry.Value && entry.Value.activeSelf != wanted)
-				{
-					entry.Value.SetActive(wanted);
-					tiles?.Shown(entry.Key, wanted);
-					(wanted ? shown : hidden).Add(entry.Key);
-				}
-			}
-			if (building != null && !near.Contains(buildingCell))
-			{
-				TakeDown(buildingCell);
-				spare.Remove(buildingCell);
-			}
-			// The furthest hidden go, beyond the most kept
-			Camera cam = Camera.main;
-			Vector3 at = cam ? host.Surface.At(host.Surface.Foot(body.transform.InverseTransformPoint(cam.transform.position)), host.Surface.Level(cells.Seeds[0])) : Vector3.zero;
-			spare.Sort((a, b) => Vector3.Distance(cells.Seeds[b], at).CompareTo(Vector3.Distance(cells.Seeds[a], at)));
-			int gone = 0;
-			for (int i = 0; i < spare.Count - KeptHidden; i++)
-			{
-				TakeDown(spare[i]);
-				gone++;
-			}
-			waiting.Clear();
-			foreach (int c in near)
-			{
-				if (!built.ContainsKey(c))
-				{
-					waiting.Add(c);
-				}
-			}
-			waiting.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
-			RefreshLog.Write("edges", $"gathered: hidden [{string.Join(",", hidden)}], shown again [{string.Join(",", shown)}], {gone} taken down, {waiting.Count} to build ({string.Join(",", waiting)})");
-			Report = $"{built.Count} cells' edges built, {waiting.Count} waiting";
-		}
-
 		/// The colour of a lane's path: rolled earth and gravel; a town's paving: pale stone; its verges: low planting
 
 		/// A town way's planted verge either side (m)
 		private const float Verge = 1;
-
-		/// The town's ways and verges built, by key, and each cell's (so they can be built again once it comes down)
-		private readonly HashSet<string> builtWays = new HashSet<string>();
-		private readonly Dictionary<int, List<string>> waysOf = new Dictionary<int, List<string>>();
 
 		/// One cell's share of the lanes and their sides, under "Cell N": the paths of the lanes it owns (each lane by
 		/// the lower-numbered of its two cells), its own borders along its sides, and the trees and signposts it owns
@@ -843,9 +595,15 @@ namespace Layout
 
 			/// Where a way met something it couldn't cross cleanly, and stops short each side
 			public List<Vector3> deadEnds;
+
+			/// The cell's height index: what it holds beyond its ground and ways, tallest first (Index), and the plan's
+			/// features' numbers each entry of features stands for, entry after entry
+			public List<Entry> entries;
+			public int[] entryFeatures;
 		}
 
-		public static Prepared Prepare(CellPack.Reader source, int cell)
+		/// (index: with the cell's height index, which only the cell being built wants: Index)
+		public static Prepared Prepare(CellPack.Reader source, int cell, bool index = false)
 		{
 			CellPlan plan = source.Read(cell);
 			EnergyGardens.Gather(plan);
@@ -1351,14 +1109,29 @@ namespace Layout
 					crossingWays.RemoveAt(i);
 				}
 			}
-			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
+			Prepared prepared = new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
+			if (index)
+			{
+				Index(prepared);
+			}
+			return prepared;
 		}
 
-		private IEnumerator Build(int cell, GameObject holder)
+		/// A cell's opening part, which stays with its ground: its plan read and laid out, the ground under every point, its
+		/// ways laid on the fine ground (its neighbours' where they reach over it), its railway, its join tiles and the
+		/// meetings it owns. What it holds beyond those, its height index, is left ready for Load to build entry by entry
+		private IEnumerator Open(int cell, CellState state)
 		{
+			GameObject holder = state.holder;
+			// (a cell that can't be opened is failed work: thrown, so the loader backs off from it and it is never taken
+			// for opened with nothing in it)
+			if (!ground)
+			{
+				throw new System.InvalidOperationException($"Layout edges: cell {cell} has no fine ground to be laid on");
+			}
 			// Read and laid out on a worker (its own reader), waited for a frame at a time
-			// (with the fine ground, its neighbours' too: their paths reach over its ground)
-			int[] around = ground ? Neighbours(cell) : new int[0];
+			// (its neighbours' too: their paths reach over its ground)
+			int[] around = Neighbours(cell);
 			List<(int cell, Prepared prepared)> others = new List<(int, Prepared)>();
 			System.Threading.Tasks.Task<Prepared> task = System.Threading.Tasks.Task.Run(() =>
 			{
@@ -1368,7 +1141,7 @@ namespace Layout
 					{
 						others.Add((n, Prepare(workerReader, n)));
 					}
-					return Prepare(workerReader, cell);
+					return Prepare(workerReader, cell, true);
 				}
 			});
 			while (!task.IsCompleted)
@@ -1377,15 +1150,13 @@ namespace Layout
 			}
 			if (task.IsFaulted)
 			{
-				Debug.LogWarning($"Layout edges: cell {cell} couldn't be read: {task.Exception?.GetBaseException().Message}");
-				yield break;
+				throw new System.InvalidOperationException($"Layout edges: cell {cell} couldn't be read: {task.Exception?.GetBaseException().Message}", task.Exception?.GetBaseException());
 			}
 			part.Restart();
 			Prepared prepared = task.Result;
 			CellPlan plan = prepared.plan;
 			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
 			List<Vector3> directions = prepared.directions;
-			int featureStart = prepared.featureStart;
 			if (directions.Count == 0)
 			{
 				yield break;
@@ -1412,8 +1183,7 @@ namespace Layout
 			part.Restart();
 			if (heights == null)
 			{
-				Debug.LogWarning($"Layout edges: cell {cell}'s ground couldn't be read");
-				yield break;
+				throw new System.InvalidOperationException($"Layout edges: cell {cell}'s ground couldn't be read");
 			}
 			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => host.Edit(directionArray, heights));
 			while (!edit.IsCompleted)
@@ -1467,8 +1237,7 @@ namespace Layout
 			Spent(1);
 			yield return null;
 			part.Restart();
-			// With the fine ground the strips are laid on it once all are known (on a worker); without it each is a strip
-			// at its own points
+			// The strips are laid on the fine ground once all are known (on a worker)
 			List<(string label, Color colour, int[] lines, int n, Vector3[] directions)> strips = new List<(string, Color, int[], int, Vector3[])>();
 			HashSet<string> laidWays = new HashSet<string>();
 			for (int p = 0; p < pieces.Count; p++)
@@ -1486,62 +1255,18 @@ namespace Layout
 					int bar = what.IndexOf('|');
 					if (bar >= 0)
 					{
-						// A town's way or verge: built once, by the first cell to reach it
+						// A town's way or verge: laid by every cell it lies over, each its own part, once each
 						(string key, string other) = Keys(what, bar);
 						label = what.Substring(0, bar);
-						if (ground)
+						if (!Fresh(laidWays, key, other))
 						{
-							// (laid by every cell it lies over, each its own part, once each)
-							if (!Fresh(laidWays, key, other))
-							{
-								continue;
-							}
-						}
-						else
-						{
-							if (!Fresh(builtWays, key, other))
-							{
-								continue;
-							}
-							if (!waysOf.TryGetValue(cell, out List<string> keys))
-							{
-								waysOf[cell] = keys = new List<string>();
-							}
-							keys.Add(key);
-							keys.Add(other);
+							continue;
 						}
 					}
 					lastStep = $"cell {cell}, the path {label}";
-					Color colour = StripColour(label, ProvinceOf(plan));
-					if (lines.Count == 1 && !ground)
-					{
-						continue;
-					}
-					if (ground)
-					{
-						strips.Add((label, colour, lines.ToArray(), n, directionArray));
-						continue;
-					}
-					Path(holder.transform, points, lines.ToArray(), n, label, colour);
-					Spent(2);
-					yield return null;
-					part.Restart();
+					strips.Add((label, StripColour(label, ProvinceOf(plan)), lines.ToArray(), n, directionArray));
 				}
-				else
-				{
-					lastStep = $"cell {cell}, {what}, {n} points";
-					IEnumerator run = Run(holder.transform, kind == EdgeKind.Wall ? wall : kind == EdgeKind.Hedge ? hedge : garden, kind, points, from, n, what,
-						materials: kind == EdgeKind.Fence ? FenceMaterials : kind == EdgeKind.Wall ? WallMaterials : HedgeMaterials);
-					while (run.MoveNext())
-					{
-						Spent(kind == EdgeKind.Hedge ? 4 : 3);
-						yield return run.Current;
-						part.Restart();
-					}
-					Spent(kind == EdgeKind.Hedge ? 4 : 3);
-					yield return null;
-					part.Restart();
-				}
+				// (a wall, a hedge or a fence is an entry of the cell's index, built in its turn: BuildRun)
 			}
 			// The railway at the plan's height: the track on its bed (cut or banked to it); where the plan leaves the ground
 			// alone, a viaduct with piers down to the ground, even where the ground stands above the line (a river's bridge in
@@ -1553,119 +1278,14 @@ namespace Layout
 			// (the river bridges' points, kept off the viaduct's deck and built from the bridge kit: LayoutEdges.RailBridges)
 			Dictionary<CellSpot, RailBridgeParts> railBridges = new Dictionary<CellSpot, RailBridgeParts>();
 			Dictionary<(CellPiece, int), (Vector3 rail, Vector3 ground)> railSeen = new Dictionary<(CellPiece, int), (Vector3, Vector3)>();
-			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<(int at, int point)> piers) in prepared.rails)
-			{
-				Vector3[] railPoints = new Vector3[count];
-				for (int i = 0; i < count; i++)
-				{
-					railPoints[i] = directionArray[from + i] * ((1 + railHeights[i] / bodyRadius) * bodyScale);
-				}
-				bool[] onBridge = OnRailBridges(prepared.plan, railPoints, points, directionArray, from, count, railBridges, railSeen);
-				bool bridged = structure && System.Array.IndexOf(onBridge, true) >= 0;
-				GeometryGraph graph = bored ? bore : structure ? viaductDeck : track;
-				if (!graph)
-				{
-					continue;
-				}
-				lastStep = $"cell {cell}, {what}";
-				// A deck is drawn only where the ground has dropped clear of its depth: where the line is still on the ground the
-				// ordinary track carries on (a deck's parapets would stand up out of the grass and its open end show as a bar)
-				Vector3[] deckPoints = railPoints;
-				int deckFirst = 0, deckLast = count - 1;
-				List<Vector3[]> approaches = new List<Vector3[]>();
-				if (structure && track && !bridged)
-				{
-					DeckEnds(railPoints, points, from, out deckPoints, out deckFirst, out deckLast, approaches);
-				}
-				// On a river bridge the deck is drawn only where the run carries on past it, the bridge's own girder and track over the rest
-				List<Vector3[]> decks = bridged ? OffBridge(railPoints, onBridge) : new List<Vector3[]> { deckPoints };
-				foreach (Vector3[] approach in approaches)
-				{
-					IEnumerator laying = Run(holder.transform, track, EdgeKind.None, approach, 0, approach.Length, $"{what} Approach");
-					while (laying.MoveNext())
-					{
-						Spent(3);
-						yield return laying.Current;
-						part.Restart();
-					}
-				}
-				foreach (Vector3[] laid in decks)
-				{
-					IEnumerator run = Run(holder.transform, graph, EdgeKind.None, laid, 0, laid.Length, what, materials: bored ? boreMaterials : null, appear: !bored,
-						extra: structure && !bored ? ViaductInputs(prepared.plan) : null);
-					while (run.MoveNext())
-					{
-						Spent(3);
-						yield return run.Current;
-						part.Restart();
-					}
-				}
-				if (bored && lastRun)
-				{
-					if (!boreMeshes.TryGetValue(cell, out List<Mesh> meshes))
-					{
-						boreMeshes[cell] = meshes = new List<Mesh>();
-					}
-					meshes.AddRange(merger.Merge(lastRun.transform, null, lastRun.layer));
-					boreLamps.Add(lastRun, true);
-				}
-				if (structure && pier)
-				{
-					IEnumerator making = PierTemplate(holder);
-					while (making.MoveNext())
-					{
-						yield return making.Current;
-					}
-					part.Restart();
-					// (moved off the ways, rivers and other railways: LayoutEdges.Piers)
-					Piers(holder.transform, prepared.plan, railPoints, directionArray, points, from, piers, deckFirst, deckLast, what, onBridge);
-				}
-				Spent(3);
-				yield return null;
-				part.Restart();
-			}
+			// (laid out here, stretch by stretch, and built each by itself as the window or a train asks: LayoutEdges.Rail)
+			state.rail = SurveyRail(prepared, directionArray, points, railBridges, railSeen, bodyRadius, bodyScale);
 			// The river bridges whose middle this cell holds, from the bridge kit
 			IEnumerator bridging = RailBridges(holder, prepared.plan, railBridges, railSeen, bodyScale);
 			while (bridging.MoveNext())
 			{
 				Spent(3);
 				yield return bridging.Current;
-				part.Restart();
-			}
-			// The tunnels' portals this cell stands them in, level on the line at their faces
-			foreach (CellPortal portal in prepared.plan.portals)
-			{
-				if (!portal.own || !portalGraph)
-				{
-					continue;
-				}
-				lastStep = $"cell {cell}, portal";
-				(string portalName, Dictionary<string, object> portalInputs) = PortalInputs(prepared.plan, portal);
-				IEnumerator making = PortalTemplate(holder, portalName, portalInputs);
-				while (making.MoveNext())
-				{
-					yield return making.Current;
-				}
-				part.Restart();
-				Portal(holder.transform, prepared.plan, portal, portalName, bodyRadius, bodyScale);
-				Spent(3);
-				yield return null;
-				part.Restart();
-			}
-			// The turnouts: the switch rails, frog and timbers where a line leaves another, the two tracks already drawn
-			foreach (CellTurnout turnout in prepared.plan.turnouts)
-			{
-				string turnoutName = TurnoutName(turnout.radius, turnout.side);
-				lastStep = $"cell {cell}, turnout";
-				IEnumerator making = TurnoutTemplate(holder, turnoutName);
-				while (making.MoveNext())
-				{
-					yield return making.Current;
-				}
-				part.Restart();
-				Turnout(holder.transform, prepared.plan, turnout, turnoutName, bodyRadius, bodyScale);
-				Spent(3);
-				yield return null;
 				part.Restart();
 			}
 			// Where the railway crosses a river on a bank or in a cutting: the culvert or the trough (a bridge is the viaduct above)
@@ -1828,246 +1448,263 @@ namespace Layout
 				yield return null;
 				part.Restart();
 			}
-			for (int f = 0; f < plan.features.Count; f++)
+			KeepForEntries(state, prepared, points);
+		}
+
+		/// A wall, a hedge or a fence along one of the plan's pieces, standing on the ground's points
+		private IEnumerator BuildRun(int cell, GameObject holder, string what, EdgeKind kind, Vector3[] points)
+		{
+			lastStep = $"cell {cell}, {what}, {points.Length} points";
+			IEnumerator run = Run(holder.transform, kind == EdgeKind.Wall ? wall : kind == EdgeKind.Hedge ? hedge : garden, kind, points, 0, points.Length, what,
+				materials: kind == EdgeKind.Fence ? FenceMaterials : kind == EdgeKind.Wall ? WallMaterials : HedgeMaterials);
+			while (run.MoveNext())
 			{
-				CellFeature feature = plan.features[f];
-				Vector3 at = points[featureStart + f];
-				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
-				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
-				Vector3 up = host.Surface.Up(at);
-				string label = $"{FeatureName(feature)} {f + 1}";
-				// A town building is a few dozen parts of the kit, each part's graph made once, like a tree's
-				bool village = feature.kind == CellFeatureKind.VillageBuilding;
-				if (village || feature.kind == CellFeatureKind.TownBuilding && Heliopause.GeometryNodes.TownForms.All[feature.species].Composed)
+				Spent(kind == EdgeKind.Hedge ? 4 : 3);
+				yield return run.Current;
+				part.Restart();
+			}
+			Spent(kind == EdgeKind.Hedge ? 4 : 3);
+			yield return null;
+			part.Restart();
+		}
+
+		/// One of the plan's features, by its number there (its name, its variant and its seeds hang on that number, not on
+		/// when it is built), standing at its point on the ground: a building composed of a kit's parts, or one more of a
+		/// kind in the tiles (in the group its entry's tiles go under: its cell's, or the entry's own)
+		private IEnumerator BuildFeature(int cell, int group, GameObject holder, CellPlan plan, int f, Vector3 at)
+		{
+			CellFeature feature = plan.features[f];
+			Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
+			Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
+			Vector3 up = host.Surface.Up(at);
+			string label = FeatureLabel(feature, f);
+			// A town building is a few dozen parts of the kit, each part's graph made once, like a tree's
+			if (IsComposed(feature, out bool village))
+			{
+				townPieces.Clear();
+				float townHeight = Compose(feature, village, townPieces);
+				bool skyTower = IsSkyTower(feature, village);
+				foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 				{
-					townPieces.Clear();
-					float townHeight = village
-						// (a town's or a city's building beyond the house, from the same kit: TownPlanner.Grown, CityComposer)
-						? feature.size.y >= 2
-							? Heliopause.GeometryNodes.CityComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], (Heliopause.GeometryNodes.CityComposer.Form)((int)feature.size.y - 2), feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces, feature.scale)
-							: Heliopause.GeometryNodes.VillageComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[feature.species], feature.size.x, feature.size.z, feature.seed, feature.warmth, feature.wetness, townPieces)
-						: Heliopause.GeometryNodes.TownComposer.Compose(Heliopause.GeometryNodes.TownForms.All[feature.species].Name, feature.size.x, feature.size.z, (int)feature.size.y, feature.seed, townPieces);
-					bool skyTower = IsSkyTower(feature, village);
-					foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
+					string kitGraph = PartKit(piece.Part, village, skyTower);
+					if (featureKits.ContainsKey(kitGraph))
 					{
-						string kitGraph = PartKit(piece.Part, village, skyTower);
-						if (featureKits.ContainsKey(kitGraph))
+						continue;
+					}
+					lastStep = $"cell {cell}, starting {kitGraph}'s job";
+					if (!featureGraphs.TryGetValue(kitGraph, out GeometryGraph partGraph))
+					{
+						// (a sky tower's stretched part without its levels: the near model, drawn to the tiles' reach)
+						featureGraphs[kitGraph] = partGraph = kitGraph != PartGraph(piece.Part, village) ? FeatureGraph(PartGraph(piece.Part, village)) : PartGraphWithLevels(piece.Part, village);
+					}
+					GraphJob partJob = partGraph ? GraphJob.Start(partGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+					while (partJob != null && !partJob.IsDone)
+					{
+						yield return FrameBudget.Wait;
+					}
+					part.Restart();
+					GeometryOutput partOutput = partJob != null && partJob.Result != null && partJob.Failure == null ? GeometryOutput.From(partJob.Result) : null;
+					// (a part modelled in Ada3D and baked is drawn in place of the graph's near model: Ada3DBaked)
+					Ada3DBaked.Swap(partOutput, PartGraph(piece.Part, village));
+					featureKits[kitGraph] = partOutput != null ? tiles.AddKit(kitGraph, partOutput, true, BuildingMaterials, true) : -1;
+					yield return null;
+					part.Restart();
+				}
+				// The pieces that stand on the ground by themselves (a barrel, a raised bed, a pergola: VillageKit.StandsOnGround), each
+				// set on the fine ground under itself, read on a worker as the plan's own points were. The building is one point's
+				// height; without this they float or bury as the ground falls or rises across its plot
+				townDrops.Clear();
+				if (village && ground)
+				{
+					Matrix4x4 standsAt = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one);
+					List<int> standing = new List<int>();
+					List<Vector3> feet = new List<Vector3>();
+					for (int i = 0; i < townPieces.Count; i++)
+					{
+						if (Heliopause.GeometryNodes.VillageKit.StandsOnGround(townPieces[i]))
 						{
-							continue;
+							standing.Add(i);
+							feet.Add(standsAt.MultiplyPoint3x4(new Vector3(townPieces[i].At.x, 0, townPieces[i].At.z)));
 						}
-						lastStep = $"cell {cell}, starting {kitGraph}'s job";
-						if (!featureGraphs.TryGetValue(kitGraph, out GeometryGraph partGraph))
+					}
+
+					if (standing.Count > 0)
+					{
+						Vector3 upHere = up;
+						GroundFit.Ground fine = FineGround();
+						Task<float[]> reading = Task.Run(() =>
 						{
-							// (a sky tower's stretched part without its levels: the near model, drawn to the tiles' reach)
-							featureGraphs[kitGraph] = partGraph = kitGraph != PartGraph(piece.Part, village) ? FeatureGraph(PartGraph(piece.Part, village)) : PartGraphWithLevels(piece.Part, village);
-						}
-						GraphJob partJob = partGraph ? GraphJob.Start(partGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
-						while (partJob != null && !partJob.IsDone)
+							float[] drops = new float[feet.Count];
+							for (int k = 0; k < drops.Length; k++)
+							{
+								// (the building's point is already sunk; the piece is sunk as much into its own ground)
+								float rise = GroundFit.Drop(feet[k], upHere, fine, MostDrop);
+								drops[k] = rise == 0 ? 0 : rise - Sink;
+							}
+
+							return drops;
+						});
+						while (!reading.IsCompleted)
 						{
 							yield return FrameBudget.Wait;
 						}
-						part.Restart();
-						GeometryOutput partOutput = partJob != null && partJob.Result != null && partJob.Failure == null ? GeometryOutput.From(partJob.Result) : null;
-						// (a part modelled in Ada3D and baked is drawn in place of the graph's near model: Ada3DBaked)
-						Ada3DBaked.Swap(partOutput, PartGraph(piece.Part, village));
-						featureKits[kitGraph] = partOutput != null ? tiles.AddKit(kitGraph, partOutput, true, BuildingMaterials, true) : -1;
-						yield return null;
-						part.Restart();
-					}
-					// The pieces that stand on the ground by themselves (a barrel, a raised bed, a pergola: VillageKit.StandsOnGround), each
-					// set on the fine ground under itself, read on a worker as the plan's own points were. The building is one point's
-					// height; without this they float or bury as the ground falls or rises across its plot
-					townDrops.Clear();
-					if (village && ground)
-					{
-						Matrix4x4 standsAt = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one);
-						List<int> standing = new List<int>();
-						List<Vector3> feet = new List<Vector3>();
-						for (int i = 0; i < townPieces.Count; i++)
-						{
-							if (Heliopause.GeometryNodes.VillageKit.StandsOnGround(townPieces[i]))
-							{
-								standing.Add(i);
-								feet.Add(standsAt.MultiplyPoint3x4(new Vector3(townPieces[i].At.x, 0, townPieces[i].At.z)));
-							}
-						}
 
-						if (standing.Count > 0)
+						part.Restart();
+						if (!reading.IsFaulted)
 						{
-							Vector3 upHere = up;
-							GroundFit.Ground fine = FineGround();
-							Task<float[]> reading = Task.Run(() =>
+							for (int i = 0; i < townPieces.Count; i++)
 							{
-								float[] drops = new float[feet.Count];
-								for (int k = 0; k < drops.Length; k++)
-								{
-									// (the building's point is already sunk; the piece is sunk as much into its own ground)
-									float rise = GroundFit.Drop(feet[k], upHere, fine, MostDrop);
-									drops[k] = rise == 0 ? 0 : rise - Sink;
-								}
-
-								return drops;
-							});
-							while (!reading.IsCompleted)
-							{
-								yield return FrameBudget.Wait;
+								townDrops.Add(0);
 							}
 
-							part.Restart();
-							if (!reading.IsFaulted)
+							int footing = Heliopause.GeometryNodes.VillageKit.Of("Foundation");
+							for (int k = 0; k < standing.Count; k++)
 							{
+								float drop = Mathf.Abs(reading.Result[k]) <= MostDrop ? reading.Result[k] : 0;
+								townDrops[standing[k]] = drop;
+								// A spread piece's own footing (CityComposer.PieceFoot: the foundation part at the piece's own place) goes
+								// with it, or it would stand up through a piece that has gone down
+								Vector3 place = townPieces[standing[k]].At;
 								for (int i = 0; i < townPieces.Count; i++)
 								{
-									townDrops.Add(0);
-								}
-
-								int footing = Heliopause.GeometryNodes.VillageKit.Of("Foundation");
-								for (int k = 0; k < standing.Count; k++)
-								{
-									float drop = Mathf.Abs(reading.Result[k]) <= MostDrop ? reading.Result[k] : 0;
-									townDrops[standing[k]] = drop;
-									// A spread piece's own footing (CityComposer.PieceFoot: the foundation part at the piece's own place) goes
-									// with it, or it would stand up through a piece that has gone down
-									Vector3 place = townPieces[standing[k]].At;
-									for (int i = 0; i < townPieces.Count; i++)
+									Vector3 other = townPieces[i].At;
+									if (townPieces[i].Part == footing && Mathf.Abs(other.y) < 0.01f && Mathf.Abs(other.x - place.x) < 0.01f && Mathf.Abs(other.z - place.z) < 0.01f)
 									{
-										Vector3 other = townPieces[i].At;
-										if (townPieces[i].Part == footing && Mathf.Abs(other.y) < 0.01f && Mathf.Abs(other.x - place.x) < 0.01f && Mathf.Abs(other.z - place.z) < 0.01f)
-										{
-											townDrops[i] = drop;
-										}
+										townDrops[i] = drop;
 									}
 								}
 							}
 						}
 					}
-
-					TownBuilding(cell, holder.transform, label, feature, townHeight, at, forward, up, village);
-					Spent(5);
-					yield return null;
-					part.Restart();
-					continue;
 				}
-				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
-				// time, its meshes made once into a kind of the tiles; every one after is another of that kind
-				string key = FeatureKey(feature, label, out string graphName, out int variant);
-				bool kitShadows = feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse);
-				Material[] kitMaterials = feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials
-					: feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null;
-				bool kitPart = feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarHead or CellFeatureKind.SolarPetal or CellFeatureKind.SolarTruss;
-				float kitMost = feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.WildPlant ? LayoutTiles.PaintedReach : 0;
-				if (!featureKits.ContainsKey(key))
+
+				TownBuilding(group, holder.transform, label, feature, townHeight, at, forward, up, village);
+				Spent(5);
+				yield return null;
+				part.Restart();
+				yield break;
+			}
+			// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
+			// time, its meshes made once into a kind of the tiles; every one after is another of that kind
+			string key = FeatureKey(feature, label, out string graphName, out int variant);
+			bool kitShadows = feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse);
+			Material[] kitMaterials = feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials
+				: feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null;
+			bool kitPart = KitPart(feature);
+			float kitMost = KitMost(feature);
+			// (the kind is drawn by the height its entry was built by: one number for both)
+			float kitHeight = KindHeight(feature, graphName, key, variant);
+			if (!featureKits.ContainsKey(key))
+			{
+				if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
 				{
-					if (!featureGraphs.TryGetValue(graphName, out GeometryGraph graph))
+					featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species)
+						: feature.kind is CellFeatureKind.AncientSite or CellFeatureKind.Hero ? GameAssets.Load<GeometryGraph>(graphName) : graphName.StartsWith("Trees/") ? TreeGraph(graphName) : FeatureGraph(graphName);
+				}
+				lastStep = $"cell {cell}, starting {key}'s job";
+				// (a hero's civic building stands on a flat ground of its own, its pad levelled under it in the world)
+				GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null) : null;
+				while (job != null && !job.IsDone)
+				{
+					yield return FrameBudget.Wait;
+				}
+				part.Restart();
+				lastStep = $"cell {cell}, {key}'s kit";
+				bool made = job != null && job.Result != null && job.Failure == null;
+				GeometryOutput featureOutput = made ? GeometryOutput.From(job.Result) : null;
+				// (a model converted to Ada3D and baked is drawn in place of its graph's near model: the bake of this very
+				// variant where there is one, a hero's fitted to its plot: Ada3DBaked)
+				bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
+				Ada3DBaked.SwapVariant(featureOutput, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
+				featureKits[key] = made ? tiles.AddKit(key, featureOutput, kitShadows, kitMaterials, kitPart, kitMost, kitHeight) : -1;
+				if (made && HasGroundMarks(featureOutput))
+				{
+					groundOutputs[key] = featureOutput;
+				}
+
+				yield return null;
+				part.Restart();
+			}
+			lastStep = $"cell {cell}, feature {f + 1} ({feature.kind}, species {feature.species})";
+			// A model that marks ground parts (Majeric, 2026-11-19: "I should be able to place the model on any terrain and have
+			// that portion of it dynamically conform"): this placing's own copy of its meshes, the marked vertices moved to the
+			// fine ground under them by the routine the Model Review's bench uses (GroundFit), the ground read on a worker.
+			// Made once for the placing and found again when its cell is built again
+			string fittedKey = null;
+			if (ground && groundOutputs.TryGetValue(key, out GeometryOutput marked))
+			{
+				fittedKey = $"{key} on its ground in {cell}/{f}";
+				if (!featureKits.ContainsKey(fittedKey))
+				{
+					Matrix4x4 stands = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one * feature.scale);
+					List<(int Index, Vector3[] Vertices, List<Vector4> Marks)> toFit = new List<(int, Vector3[], List<Vector4>)>();
+					for (int m = 0; m < marked.Meshes.Count; m++)
 					{
-						featureGraphs[graphName] = graph = feature.kind == CellFeatureKind.FarmBuilding ? FarmBuildingGraph(feature.species)
-							: feature.kind is CellFeatureKind.AncientSite or CellFeatureKind.Hero ? GameAssets.Load<GeometryGraph>(graphName) : graphName.StartsWith("Trees/") ? TreeGraph(graphName) : FeatureGraph(graphName);
+						if (GroundFit.HasMarks(marked.Meshes[m].Mesh))
+						{
+							List<Vector4> marks = new List<Vector4>();
+							marked.Meshes[m].Mesh.GetUVs(GroundFit.Channel, marks);
+							toFit.Add((m, marked.Meshes[m].Mesh.vertices, marks));
+						}
 					}
-					lastStep = $"cell {cell}, starting {key}'s job";
-					// (a hero's civic building stands on a flat ground of its own, its pad levelled under it in the world)
-					GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null) : null;
-					while (job != null && !job.IsDone)
+
+					GroundFit.Ground fine = FineGround();
+					Task<Vector3[][]> fitting = Task.Run(() =>
+					{
+						Vector3[][] fitted = new Vector3[toFit.Count][];
+						for (int m = 0; m < fitted.Length; m++)
+						{
+							GroundFit.Fit(toFit[m].Vertices, toFit[m].Marks, stands, fine, out fitted[m]);
+						}
+
+						return fitted;
+					});
+					while (!fitting.IsCompleted)
 					{
 						yield return FrameBudget.Wait;
 					}
+
 					part.Restart();
-					lastStep = $"cell {cell}, {key}'s kit";
-					bool made = job != null && job.Result != null && job.Failure == null;
-					GeometryOutput featureOutput = made ? GeometryOutput.From(job.Result) : null;
-					// (a model converted to Ada3D and baked is drawn in place of its graph's near model: the bake of this very
-					// variant where there is one, a hero's fitted to its plot: Ada3DBaked)
-					bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
-					Ada3DBaked.SwapVariant(featureOutput, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
-					featureKits[key] = made ? tiles.AddKit(key, featureOutput, kitShadows, kitMaterials, kitPart, kitMost) : -1;
-					if (made && HasGroundMarks(featureOutput))
+					if (fitting.IsFaulted)
 					{
-						groundOutputs[key] = featureOutput;
+						fittedKey = null;
 					}
-
-					yield return null;
-					part.Restart();
-				}
-				lastStep = $"cell {cell}, feature {f + 1} ({feature.kind}, species {feature.species})";
-				// A model that marks ground parts (Majeric, 2026-11-19: "I should be able to place the model on any terrain and have
-				// that portion of it dynamically conform"): this placing's own copy of its meshes, the marked vertices moved to the
-				// fine ground under them by the routine the Model Review's bench uses (GroundFit), the ground read on a worker.
-				// Made once for the placing and found again when its cell is built again
-				string fittedKey = null;
-				if (ground && groundOutputs.TryGetValue(key, out GeometryOutput marked))
-				{
-					fittedKey = $"{key} on its ground in {cell}/{f}";
-					if (!featureKits.ContainsKey(fittedKey))
+					else
 					{
-						Matrix4x4 stands = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one * feature.scale);
-						List<(int Index, Vector3[] Vertices, List<Vector4> Marks)> toFit = new List<(int, Vector3[], List<Vector4>)>();
-						for (int m = 0; m < marked.Meshes.Count; m++)
+						GeometryOutput onGround = new GeometryOutput();
+						onGround.Meshes.AddRange(marked.Meshes);
+						onGround.Instances.AddRange(marked.Instances);
+						onGround.Colliders.AddRange(marked.Colliders);
+						onGround.Lights.AddRange(marked.Lights);
+						onGround.Anchors.AddRange(marked.Anchors);
+						onGround.Objects.AddRange(marked.Objects);
+						onGround.Parts.AddRange(marked.Parts);
+						for (int m = 0; m < toFit.Count; m++)
 						{
-							if (GroundFit.HasMarks(marked.Meshes[m].Mesh))
-							{
-								List<Vector4> marks = new List<Vector4>();
-								marked.Meshes[m].Mesh.GetUVs(GroundFit.Channel, marks);
-								toFit.Add((m, marked.Meshes[m].Mesh.vertices, marks));
-							}
+							GeometryOutput.MeshPart piece = onGround.Meshes[toFit[m].Index];
+							Mesh copy = Instantiate(piece.Mesh);
+							copy.name = piece.Mesh.name + " (on its ground)";
+							copy.hideFlags = HideFlags.DontSave;
+							copy.vertices = fitting.Result[m];
+							copy.RecalculateNormals();
+							copy.RecalculateBounds();
+							piece.Mesh = copy;
+							onGround.Meshes[toFit[m].Index] = piece;
 						}
 
-						GroundFit.Ground fine = FineGround();
-						Task<Vector3[][]> fitting = Task.Run(() =>
-						{
-							Vector3[][] fitted = new Vector3[toFit.Count][];
-							for (int m = 0; m < fitted.Length; m++)
-							{
-								GroundFit.Fit(toFit[m].Vertices, toFit[m].Marks, stands, fine, out fitted[m]);
-							}
-
-							return fitted;
-						});
-						while (!fitting.IsCompleted)
-						{
-							yield return FrameBudget.Wait;
-						}
-
-						part.Restart();
-						if (fitting.IsFaulted)
-						{
-							fittedKey = null;
-						}
-						else
-						{
-							GeometryOutput onGround = new GeometryOutput();
-							onGround.Meshes.AddRange(marked.Meshes);
-							onGround.Instances.AddRange(marked.Instances);
-							onGround.Colliders.AddRange(marked.Colliders);
-							onGround.Lights.AddRange(marked.Lights);
-							onGround.Anchors.AddRange(marked.Anchors);
-							onGround.Objects.AddRange(marked.Objects);
-							onGround.Parts.AddRange(marked.Parts);
-							for (int m = 0; m < toFit.Count; m++)
-							{
-								GeometryOutput.MeshPart piece = onGround.Meshes[toFit[m].Index];
-								Mesh copy = Instantiate(piece.Mesh);
-								copy.name = piece.Mesh.name + " (on its ground)";
-								copy.hideFlags = HideFlags.DontSave;
-								copy.vertices = fitting.Result[m];
-								copy.RecalculateNormals();
-								copy.RecalculateBounds();
-								piece.Mesh = copy;
-								onGround.Meshes[toFit[m].Index] = piece;
-							}
-
-							featureKits[fittedKey] = tiles.AddKit(fittedKey, onGround, kitShadows, kitMaterials, kitPart, kitMost);
-						}
+						featureKits[fittedKey] = tiles.AddKit(fittedKey, onGround, kitShadows, kitMaterials, kitPart, kitMost, kitHeight);
 					}
 				}
-
-				Feature(cell, holder.transform, feature, at, forward, up, label, fittedKey);
-				Spent(5);
-				// (a field's patches come many to the cell, and each is only a matrix)
-				if (feature.kind != CellFeatureKind.CropPatch && feature.kind != CellFeatureKind.WildPlant || f % 256 == 0)
-				{
-					yield return null;
-				}
-				part.Restart();
 			}
+
+			Feature(group, holder.transform, feature, at, forward, up, label, fittedKey);
+			Spent(5);
+			// (a field's patches come many to the cell, and each is only a matrix)
+			if (feature.kind != CellFeatureKind.CropPatch && feature.kind != CellFeatureKind.WildPlant || f % 256 == 0)
+			{
+				yield return null;
+			}
+			part.Restart();
 		}
 
 		/// The gap a refused crossing leaves in a way paved from start to end: a little past what it couldn't cross, and with
@@ -2561,59 +2198,6 @@ namespace Layout
 			HumbleAbode.Appear.On(go);
 		}
 
-		/// A lane's path: a strip over its lines of points (a side, its middle, the other side), lifted a little off the
-		/// ground so the ground under it doesn't show through
-		private void Path(Transform holder, Vector3[] points, int[] lines, int n, string label, Color colour)
-		{
-			int across = lines.Length;
-			Vector3[] vertices = new Vector3[n * across];
-			Color[] colours = new Color[n * across];
-			for (int i = 0; i < n; i++)
-			{
-				for (int j = 0; j < across; j++)
-				{
-					Vector3 at = points[lines[j] + i];
-					vertices[i * across + j] = at + host.Surface.Up(at) * PathLift;
-					colours[i * across + j] = colour;
-				}
-			}
-			int[] triangles = new int[(n - 1) * (across - 1) * 6];
-			int next = 0;
-			for (int i = 0; i < n - 1; i++)
-			{
-				for (int j = 0; j < across - 1; j++)
-				{
-					int v = i * across + j;
-					triangles[next++] = v;
-					triangles[next++] = v + across;
-					triangles[next++] = v + 1;
-					triangles[next++] = v + 1;
-					triangles[next++] = v + across;
-					triangles[next++] = v + across + 1;
-				}
-			}
-			// Facing up from the planet whichever way round the sides came
-			Vector3 up = host.Surface.Up(vertices[0] + vertices[1]);
-			if (n > 1 && Vector3.Dot(Vector3.Cross(vertices[across] - vertices[0], vertices[1] - vertices[0]), up) < 0)
-			{
-				for (int i = 0; i < triangles.Length; i += 3)
-				{
-					(triangles[i + 1], triangles[i + 2]) = (triangles[i + 2], triangles[i + 1]);
-				}
-			}
-			Mesh mesh = new Mesh { name = label, vertices = vertices, colors = colours, triangles = triangles };
-			mesh.RecalculateNormals();
-			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
-			go.transform.SetParent(holder, false);
-			go.AddComponent<MeshFilter>().sharedMesh = mesh;
-			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-			renderer.sharedMaterial = PathMaterial;
-			// A strip lying on the ground casts no shadow worth drawing again for each of the sun's cascades
-			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			HumbleAbode.Appear.On(go);
-		}
-
 		/// A feature's template's name, with its graph and the variant (one of three, by its label)
 		public static string FeatureKey(CellFeature feature, string label, out string graphName, out int variant)
 		{
@@ -2820,7 +2404,7 @@ namespace Layout
 				{
 					// (a piece that stands on the ground by itself is moved to its own ground: townDrops)
 					Matrix4x4 local = i < townDrops.Count && townDrops[i] != 0 ? Matrix4x4.Translate(Vector3.up * townDrops[i]) * piece.Local : piece.Local;
-					tiles.Add(cell, kit, root * local).born = float.NegativeInfinity;
+					Place(cell, kit, root * local).born = float.NegativeInfinity;
 				}
 			}
 			if (!townSolid)
@@ -2863,10 +2447,10 @@ namespace Layout
 			if (feature.kind is CellFeatureKind.CropPatch or CellFeatureKind.WildPlant && !tiles.Colliders(kit))
 			{
 				// (there are too many to dissolve in one by one; a greenhouse, with its collider, is placed as a building is)
-				tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * feature.scale)).born = float.NegativeInfinity;
+				Place(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * feature.scale)).born = float.NegativeInfinity;
 				return;
 			}
-			tiles.Add(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
+			Place(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
 			GameObject solid = tiles.Colliders(kit);
 			if (solid)
 			{
@@ -2968,6 +2552,21 @@ namespace Layout
 		/// viaduct (or a long one's few points in a cell) with a 30 m deck on nothing; a pier too near the ground isn't stood anyway (Pier)
 		public const int ShortSpan = 1;
 
+		/// The templates' jobs under way, by template: the edges' lane and the railway's may both want one for the first time
+		/// in the same frames, and the second waits on the first's job rather than starting its own (two were made, and one
+		/// left with nothing pointing at it). A job, not a flag: work the loader abandons is never stepped again, and a flag
+		/// would stay set
+		private readonly Dictionary<string, GraphJob> templateJobs = new Dictionary<string, GraphJob>();
+
+		private GraphJob TemplateJob(string name, GeometryGraph graph, Dictionary<string, object> inputs)
+		{
+			if (!templateJobs.TryGetValue(name, out GraphJob job))
+			{
+				templateJobs[name] = job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
+			}
+			return job;
+		}
+
 		/// The pier's template, made the first time a pier is wanted
 		private IEnumerator PierTemplate(GameObject holder)
 		{
@@ -2977,10 +2576,16 @@ namespace Layout
 				{
 					continue;
 				}
-				GraphJob job = GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+				GraphJob job = TemplateJob(name, graph, new Dictionary<string, object>());
 				while (!job.IsDone)
 				{
 					yield return FrameBudget.Wait;
+				}
+				templateJobs.Remove(name);
+				// (made meanwhile by the other lane, from this same job)
+				if (templates.ContainsKey(name))
+				{
+					continue;
 				}
 				GeometryOutput output = job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
 				// (drawn from its Ada3D bake where there is one: Ada3DBaked)
@@ -2997,10 +2602,15 @@ namespace Layout
 			{
 				yield break;
 			}
-			GraphJob job = GraphJob.Start(portalGraph, inputs, Matrix4x4.identity, realise: true);
+			GraphJob job = TemplateJob(name, portalGraph, inputs);
 			while (!job.IsDone)
 			{
 				yield return FrameBudget.Wait;
+			}
+			templateJobs.Remove(name);
+			if (templates.ContainsKey(name))
+			{
+				yield break;
 			}
 			if (!templateHolder)
 			{
@@ -3040,10 +2650,15 @@ namespace Layout
 			{
 				yield break;
 			}
-			GraphJob job = GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+			GraphJob job = TemplateJob(turnoutName, graph, new Dictionary<string, object>());
 			while (!job.IsDone)
 			{
 				yield return FrameBudget.Wait;
+			}
+			templateJobs.Remove(turnoutName);
+			if (templates.ContainsKey(turnoutName))
+			{
+				yield break;
 			}
 			if (!templateHolder)
 			{
@@ -3209,23 +2824,15 @@ namespace Layout
 			lastRun = go;
 		}
 
-		/// The first built cell whose pieces have dissolved in, merged (one a frame)
-		private void MergeDue()
-		{
-			if (toMerge.Count == 0 || toMerge[0].at > Time.time)
-			{
-				return;
-			}
-			int cell = toMerge[0].cell;
-			toMerge.RemoveAt(0);
-			if (built.TryGetValue(cell, out GameObject holder) && holder && !mergedOf.ContainsKey(cell))
-			{
-				mergedOf[cell] = merger.Merge(holder.transform, t => pool != null && pool.Holds(t) || boreLamps.Holds(t), ReachLayers.Landscape);
-			}
-		}
-
 		private void OnDestroy()
 		{
+			if (loader != null)
+			{
+				loader.Judged -= OnJudged;
+				closing = true;
+				loader.CancelAll(FrameBudget.Builder.Edges);
+				loader.CancelAll(FrameBudget.Builder.Rail);
+			}
 			merger.Clear();
 			reader?.Dispose();
 			if (workerReader != null)

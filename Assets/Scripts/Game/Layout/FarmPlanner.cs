@@ -296,6 +296,10 @@ namespace Layout
 		/// Dapple); the props' plants (Wild) pick their materials part by part
 		public static bool Dappled(FieldCrop crop) => Plants.TryGetValue(crop, out (string graph, float, float, float) plant) && !plant.graph.StartsWith("Wild/");
 
+		/// The largest a crop's plant is planted (its scale; 1 for what isn't a planted crop): the one size a kind is built
+		/// and drawn by, as its patches differ (LayoutEdges' height index)
+		public static float TallestScale(FieldCrop crop) => Plants.TryGetValue(crop, out (string, float low, float high, float) plant) ? plant.high : 1;
+
 		/// The fruit an orchard grows, the Landscape scene's four: apples and plums where it's cool, oranges and lemons where it's warm
 		public static Color FruitColour(int fruit) => fruit == 1 ? new Color(0.42f, 0.18f, 0.44f) : fruit == 2 ? new Color(0.95f, 0.55f, 0.10f) : fruit == 3 ? new Color(0.95f, 0.86f, 0.22f) : global::GeometryNodes.TreeNode.AppleRed;
 

@@ -98,7 +98,12 @@ namespace Layout
 		/// One of a kit part's tiles in a cell, turned and scaled, with its box colliders (the only object it makes), named
 		private void Tile(Transform holder, int cell, int kind, string label, Vector3 at, Quaternion turned, Vector3 scale)
 		{
-			tiles.Add(cell, kind, Matrix4x4.TRS(at, turned, scale));
+			LayoutTiles.Placed tile = tiles.Add(cell, kind, Matrix4x4.TRS(at, turned, scale));
+			if (tile != null)
+			{
+				// (a railway stretch's piers go with their stretch: LayoutEdges.Rail)
+				railPlacing?.Add(tile);
+			}
 			GameObject solid = tiles.Colliders(kind);
 			if (!solid)
 			{

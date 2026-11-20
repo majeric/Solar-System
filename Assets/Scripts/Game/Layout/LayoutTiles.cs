@@ -239,10 +239,19 @@ namespace Layout
 		/// A new kind from a graph's output, for things first wanted while the game runs; returns its number. Slots gives a material to
 		/// each of the output's material indices (the Landscape's earth for a village's walls, say); without it, all draw in the default.
 		/// partOfLarger: a piece of something else (a building's part, a solar flower's head), drawn through the middle range as that is.
-		/// most: the furthest a smaller kind is drawn, whatever its size (PaintedReach: the crops); 0 for its own range
-		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null, bool partOfLarger = false, float most = 0)
+		/// most: the furthest a smaller kind is drawn, whatever its size (PaintedReach: the crops); 0 for its own range.
+		/// height: how tall the kind stands as placed (m), where its builder knows it before building (the height index's number,
+		/// LayoutEdges.KindHeight): the kind is then drawn to exactly the range it is built at, whichever of its tiles comes first.
+		/// 0: sized by its mesh and its first tile's scale, as before
+		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null, bool partOfLarger = false, float most = 0, float height = 0)
 		{
 			Kit kit = new Kit { shadows = shadows, large = partOfLarger, whole = partOfLarger, reach = partOfLarger ? FarReach : PaintedReach, most = most };
+			if (height > 0 && !float.IsInfinity(height))
+			{
+				kit.sized = true;
+				kit.large = partOfLarger || height >= LargeHeight;
+				kit.reach = ReachOf(height, partOfLarger, most);
+			}
 			Fill(kit, name, output, slots);
 			kits.Add(kit);
 			return kits.Count - 1;
@@ -388,6 +397,12 @@ namespace Layout
 		/// How far a kind standing this high (m) is drawn: where it stands two pixels tall, and no further than a large one
 		public static float RangeOf(float height) => Mathf.Min(height * RangePerMetre, FarReach);
 
+		/// How far a kind standing this high (m) is drawn: a large one, or a part of something larger, to FarReach; a smaller one
+		/// to its own range, at most most where that is set (the crops and wild plants). The one rule for drawing and for
+		/// building: the kits here and LayoutEdges' height index both ask it
+		public static float ReachOf(float height, bool partOfLarger, float most) =>
+			partOfLarger || height >= LargeHeight ? FarReach : most > 0 ? Mathf.Min(RangeOf(height), most) : RangeOf(height);
+
 		/// A copy of a material drawn only to reach (m), each pixel dissolving out by its own distance, for the smaller things merged
 		/// into a cell's meshes, which have no instance of their own to fade (walls, hedges and fences: LayoutEdges)
 		public static Material NearOnly(Material source, float reach)
@@ -419,7 +434,7 @@ namespace Layout
 				kit.sized = true;
 				float height = kit.height * local.GetColumn(1).magnitude;
 				kit.large = kit.whole || height >= LargeHeight;
-				kit.reach = kit.large ? FarReach : kit.most > 0 ? Mathf.Min(RangeOf(height), kit.most) : RangeOf(height);
+				kit.reach = ReachOf(height, kit.whole, kit.most);
 				Ready(kit);
 			}
 			if (!kit.byCell.TryGetValue(cell, out Group group))
@@ -439,6 +454,45 @@ namespace Layout
 			group.tiles.Add(tile);
 			group.changed = true;
 			return tile;
+		}
+
+		/// One tile taken away by itself (an entry of a cell's height index coming down while the rest of the cell stands:
+		/// LayoutEdges): the last of its group takes its place, so the walk still reads straight through
+		public void Remove(Placed tile)
+		{
+			Group group = tile?.group;
+			if (group == null)
+			{
+				return;
+			}
+			int last = group.count - 1;
+			if (tile.index != last)
+			{
+				Placed moved = group.tiles[last];
+				group.tiles[tile.index] = moved;
+				group.locals[tile.index] = group.locals[last];
+				group.born[tile.index] = group.born[last];
+				moved.index = tile.index;
+			}
+			group.tiles.RemoveAt(last);
+			group.count = last;
+			group.changed = true;
+			group.bornChanged = true;
+			tile.group = null;
+			if (last > 0)
+			{
+				return;
+			}
+			// (a group left empty goes, as a cell's do when it is taken down)
+			foreach (Kit kit in kits)
+			{
+				if (kit.byCell.TryGetValue(group.cell, out Group held) && held == group)
+				{
+					kit.byCell.Remove(group.cell);
+					kit.groups.Remove(group);
+					break;
+				}
+			}
 		}
 
 		public void Remove(int cell)
