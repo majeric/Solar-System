@@ -25,7 +25,23 @@ namespace Layout
 	/// edges that touch a fine cell split at the fine points (each such triangle a fan from its middle): exact against
 	/// the fine cells on one side and the planet's untouched triangles on the other. Fine cells never change; only the
 	/// border is rebuilt as the player moves. Everything is built before it is shown, then swapped in together: the new
-	/// ground dissolves in as the old dissolves out, pixel for pixel (GroundFade), the colliders changing at once
+	/// ground dissolves in as the old dissolves out, pixel for pixel (GroundFade), the colliders changing at once.
+	///
+	/// A cell's rivers are managed with its ground (Majeric, 2026-11-20: "Rivers should be managed at the same time that the
+	/// terrain detail is managed"): the round has each fine cell's water and beds made as a step of making its ground
+	/// (LayoutRivers knows how; MakeFine says when), and a cell's drawing brings them in and takes them out with it: in the
+	/// same swap, dissolving out as it does, put away when the cell is, taken down when it is forgotten. Only fine cells have real water. A border
+	/// cell is the planet's own near triangles, not fine ground: the beds are laid on fine triangles and the water's
+	/// edge is fitted under them, so on a border cell's chords both would cut through the ground; it shows the carved
+	/// channel as the far ground draws it (its painted water, once the far ground has it), and real water starts where
+	/// the fine ground does.
+	///
+	/// Colliders are by nearness (Majeric, 2026-11-11: "Do we care about collision for terrain we aren't over or terrain we
+	/// aren't traveling towards?"): a shown cell is drawn whatever, but its collider is on and its hole cut in the planet's
+	/// collider only while something that can collide is near it or heading for it (Look). Everywhere else the planet's own
+	/// tile is left whole and does the colliding. For every cell at every moment the planet's tile under it is whole or
+	/// the cell's own collider is on: a collider goes on before its hole is asked for, and off only once the planet says
+	/// the hole is closed again, so nothing can fall through, a mover that arrives without warning included
 	public class LayoutCellGround : MonoBehaviour
 	{
 		/// Set false to leave the planet's coarse ground alone
@@ -34,11 +50,13 @@ namespace Layout
 		/// Each near triangle (about 19 m across on Humble Abode) is cut this many times a side: about 2 m
 		public int Cuts { get; private set; } = 9;
 
-		/// Cells whose seeds are within Reach of the camera are fine (m): settable in play, a new round following (the
-		/// search for the best distance, Majeric 2026-10-27). The set is worked out again when the camera has moved
-		/// Recentre (m); above Highest over the radius (m) nothing is built
+		/// Cells whose seeds are within Reach of the point under the camera are fine (m): settable in play, a new round
+		/// following (the search for the best distance, Majeric 2026-10-27). The distances are the loader's
+		/// (CellLoader.GroundDistance, GroundWanted: the ground is the exception to its window of view, so speed and
+		/// direction play no part). The set is worked out again when that point has moved Recentre (m) since the last round:
+		/// the loader judges more often than that, and every round of the ground ends in a swap
 		public static float Reach = 1000;
-		private const float Recentre = 80, Highest = 1500;
+		private const float Recentre = 80;
 
 		/// The most fine cells a round makes before it shows them
 		private const int Batch = 12;
@@ -53,12 +71,12 @@ namespace Layout
 		private float plannedReach;
 
 		/// Whether everything wanted is built and shown, nothing waiting
-		public bool Settled => building == null && !replan && plannedReach == ReachHere;
+		public bool Settled => !underWay && !replan && plannedReach == ReachHere;
 
 		/// For the debug readout (DebugOverlay): the fine cells this round is making, and those left for the next. A round
 		/// always finishes, so the fine ground abandons nothing
-		public int Building => building != null ? roundCells : 0;
-		public int Waiting => building != null ? roundDeferred : 0;
+		public int Building => underWay ? roundCells : 0;
+		public int Waiting => underWay ? roundDeferred : 0;
 		private int roundCells, roundDeferred;
 
 		/// How far the fine ground reaches on this body
@@ -117,6 +135,8 @@ namespace Layout
 					fineMaterial = new Material(source) { name = source.name + " (Fine Ground)", hideFlags = HideFlags.DontSave };
 					fineMaterial.EnableKeyword(CropsKeyword);
 					fineMaterial.SetFloat(CellHidingId, 0);
+					// (the border ring has no real water: its pieces, drawn with this copy, paint their rivers as the far ground does)
+					FarWater.Also(body, fineMaterial);
 				}
 				return fineMaterial;
 			}
@@ -149,6 +169,15 @@ namespace Layout
 
 			/// A fine cell's ground, for laying things on it exactly
 			public FineData data;
+
+			/// A fine cell's rivers (LayoutRivers' holder: water, beds, and the dressing it builds later), made in the round
+			/// with the ground and shown, put away and taken down with its drawing; null where the cell has none
+			public GameObject water;
+			public LayoutRivers rivers;
+
+			/// Taken down while its collider still stood in for a hole in the planet's: the collider goes when the hole has
+			/// closed, or when the cell's new piece takes over (Reconcile)
+			public bool retired;
 		}
 
 		/// What a fine cell's ground is made of, read-only once made (safe on workers): each of its lattice points by
@@ -190,8 +219,23 @@ namespace Layout
 		private MaterialPropertyBlock fadeBlock;
 
 		private Vector3 centre;
-		private float nextCheck;
-		private IEnumerator building;
+
+		/// The body's loader: it judges the cells (the flood and each one's distance) and steps the rounds, each one piece
+		/// of work in its Ground lane and class, before everything else
+		private CellLoader loader;
+
+		/// Whether the near triangles are indexed and the planet's tiles labelled, so rounds may start; whether one is asked
+		/// for or under way; how many have been asked for (each one's key)
+		private bool ready;
+		private bool underWay;
+
+		/// After a round that threw, the next is not asked for until this long has passed (s)
+		private const float RetryAfter = 2;
+		private float retryAt;
+
+		/// The loader's count of changes to the cells asked for by name (CellLoader.GroundWants) when last looked at
+		private int seenWants;
+		private int rounds;
 		private bool replan;
 		private double slowestStepMs;
 		private string slowestStep = "";
@@ -238,6 +282,16 @@ namespace Layout
 			reader = System.IO.File.Exists(packPath) ? new CellPack.Reader(packPath, surface) : null;
 			// The seed index is made on first use: now, before the workers ask
 			cells.CellAt(cells.Seeds[0]);
+			loader = CellLoader.For(body);
+			if (loader)
+			{
+				loader.Judged += TryRound;
+			}
+			else
+			{
+				Report = "No cell loader on this body: no fine ground";
+				enabled = false;
+			}
 		}
 
 		/// The cell a near triangle belongs to, from its centre as the generator's cut has it (the sum of its corners)
@@ -259,6 +313,7 @@ namespace Layout
 		{
 			GroundFade.Tick();
 			StepFades();
+			StepCollision();
 			if (cells == null || !host.Ready)
 			{
 				return;
@@ -307,68 +362,56 @@ namespace Layout
 				return;
 			}
 
-			// The round a step at a time within the builders' shared budget; a step waiting on a worker, the GPU or the
-			// planet's cut ends the turn (asked again and again, the wait spent the whole budget)
-			if (building != null)
+			// The first round, and one that waited for the last or for the planet's cut
+			if (!ready)
 			{
-				FrameBudget.Begin(FrameBudget.Builder.Ground);
-				while (building != null && FrameBudget.Has(FrameBudget.Builder.Ground))
-				{
-					System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
-					bool more;
-					using (StepMarker.Auto())
-					{
-						more = building.MoveNext();
-					}
-					if (step.Elapsed.TotalMilliseconds > slowestStepMs)
-					{
-						slowestStepMs = step.Elapsed.TotalMilliseconds;
-						slowestStep = lastStep;
-					}
-					if (!more)
-					{
-						building = null;
-					}
-					else if (building.Current == FrameBudget.Wait)
-					{
-						break;
-					}
-				}
-				FrameBudget.End(FrameBudget.Builder.Ground);
+				ready = true;
+				replan = true;
 			}
+			if (replan && !underWay)
+			{
+				TryRound();
+			}
+		}
 
-			if (Time.unscaledTime < nextCheck)
+		/// Asks the loader for a round if one is due: after each of its rounds (Judged), and from Update when one waited.
+		/// Due when the point under the camera has moved Recentre since the last round's, the reach was changed, or a round
+		/// left cells for the next
+		private void TryRound()
+		{
+			if (!ready || loader.Round == 0 || !loader.GroundInReach)
 			{
 				return;
 			}
-			nextCheck = Time.unscaledTime + 0.5f;
+			// (after a round that threw, a short wait of the ground's own; the next has a new key, so the loader's longer
+			// hold on the old one does not keep the ground back)
+			if (Time.unscaledTime < retryAt)
+			{
+				return;
+			}
 			RefreshLog.Body = body.transform;
-			Camera cam = Camera.main;
-			if (!cam)
-			{
-				return;
-			}
-			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
-			if (Mathf.Abs(surface.Level(local) - host.BaseLevel) > Highest)
-			{
-				return;
-			}
-			Vector3 direction = surface.Foot(local);
+			Vector3 direction = surface.Foot(loader.Centre);
 			float moved = centre == Vector3.zero ? 0 : host.Apart(direction, centre);
 			if (plannedReach != ReachHere && centre != Vector3.zero)
 			{
+				replan = true;
+			}
+			// (the cells asked for along a train's line have changed: CellLoader.WantGround)
+			if (loader.GroundWants != seenWants)
+			{
+				seenWants = loader.GroundWants;
 				replan = true;
 			}
 			if (centre != Vector3.zero && moved < Recentre && !replan)
 			{
 				return;
 			}
-			if (building != null || near.HolesBusy)
+			if (underWay || near.HolesBusy)
 			{
 				// Finish what is being built, and the planet its cut, first; plan again after
 				if (!replan)
 				{
-					RefreshLog.Write("fine ground", $"moved {moved:F0} m from the round's centre; {(building != null ? "the round under way" : "the planet's cut")} finishes first");
+					RefreshLog.Write("fine ground", $"moved {moved:F0} m from the round's centre; {(underWay ? "the round under way" : "the planet's cut")} finishes first");
 				}
 				replan = true;
 				return;
@@ -377,7 +420,40 @@ namespace Layout
 			replan = false;
 			plannedReach = ReachHere;
 			centre = direction;
-			building = Build(direction);
+			underWay = true;
+			loader.Ask(FrameBudget.Builder.Ground, ++rounds, LoadClass.Ground, 0, 0, Round, () =>
+			{
+				// (a step threw: the round is over, and the next is planned afresh)
+				underWay = false;
+				replan = true;
+				retryAt = Time.unscaledTime + RetryAfter;
+			});
+		}
+
+		/// A round as the loader steps it: each step timed for the report, and the round marked over at its end
+		private IEnumerator Round()
+		{
+			IEnumerator building = Build();
+			while (true)
+			{
+				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
+				bool more;
+				using (StepMarker.Auto())
+				{
+					more = building.MoveNext();
+				}
+				if (step.Elapsed.TotalMilliseconds > slowestStepMs)
+				{
+					slowestStepMs = step.Elapsed.TotalMilliseconds;
+					slowestStep = lastStep;
+				}
+				if (!more)
+				{
+					break;
+				}
+				yield return building.Current;
+			}
+			underWay = false;
 		}
 
 		/// Each near triangle's cell, and each cell's triangles
@@ -419,44 +495,49 @@ namespace Layout
 
 		// ------------------------------------------------------------------ planning
 
-		/// One round: the fine cells round a direction and the border round them; whatever is missing built (fine cells
-		/// first, nearest first, then the border), then all swapped in at once
-		private IEnumerator Build(Vector3 direction)
+		/// One round: the fine cells round the point under the camera and the border round them; whatever is missing built
+		/// (fine cells first, nearest first, then their water and beds together, then the border), then all swapped in at
+		/// once. The cells and their distances are the loader's, as it last judged them (its flood reaches past the
+		/// ground's reach and margin)
+		private IEnumerator Build()
 		{
+			if (loader.CameraCell < 0)
+			{
+				yield break;
+			}
 			PlanMarker.Begin();
 			lastStep = "planning the round";
-			Vector3 at = surface.At(direction, seedRadius);
-			int start = cells.CellAt(at);
-			HashSet<int> wantFine = new HashSet<int> { start };
-			Queue<int> open = new Queue<int>();
-			open.Enqueue(start);
-			while (open.Count > 0)
+			Vector3 at = loader.Centre;
+			HashSet<int> wantFine = new HashSet<int> { loader.CameraCell };
+			foreach (int c in loader.InRound)
 			{
-				int c = open.Dequeue();
-				for (int k = 0; k < cells.CornerCount(c); k++)
+				// Within reach, or shown already and not yet Margin beyond it: once made, a cell stays until well past
+				// the reach (Majeric, 2026-10-27: "once something is instantiated, there should be a margin before it's
+				// destroyed"), so cells on the edge don't come and go
+				if (loader.GroundWanted(c) || shownFine.Contains(c) && loader.GroundDistance(c) < ReachHere + Margin)
 				{
-					int n = cells.Neighbour(c, k);
-					// Within reach, or shown already and not yet Margin beyond it: once made, a cell stays until well past
-					// the reach (Majeric, 2026-10-27: "once something is instantiated, there should be a margin before it's
-					// destroyed"), so cells on the edge don't come and go
-					float distance = Vector3.Distance(cells.Seeds[n], at);
-					if (!wantFine.Contains(n) && (distance < ReachHere || shownFine.Contains(n) && distance < ReachHere + Margin))
-					{
-						wantFine.Add(n);
-						open.Enqueue(n);
-					}
+					wantFine.Add(c);
 				}
 			}
-			// The fine cells missing, nearest first
+			// The fine cells missing: the camera's own cell and its neighbours first, then the loader's other guaranteed
+			// cells (those asked for along a train's line: nearest first is the order the train reaches them), then the
+			// rest, each nearest first
+			HashSet<int> own = new HashSet<int> { loader.CameraCell };
+			for (int k = 0; k < cells.CornerCount(loader.CameraCell); k++)
+			{
+				own.Add(cells.Neighbour(loader.CameraCell, k));
+			}
+			Dictionary<int, int> order = new Dictionary<int, int>();
 			List<int> missing = new List<int>();
 			foreach (int c in wantFine)
 			{
 				if (!fine.ContainsKey(c))
 				{
 					missing.Add(c);
+					order[c] = own.Contains(c) ? 0 : loader.Guaranteed(c) ? 1 : 2;
 				}
 			}
-			missing.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
+			missing.Sort((a, b) => order[a] != order[b] ? order[a].CompareTo(order[b]) : Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
 			// A batch at a time, nearest first, each shown as soon as it is made: a round of hundreds (a long reach, or a
 			// jump) showed nothing new for a minute. The rest wait for the next round, which follows straight away
 			roundCells = Mathf.Min(missing.Count, Batch);
@@ -486,6 +567,17 @@ namespace Layout
 			RefreshLog.Write("fine ground", $"round: {wantFine.Count} fine wanted, {missing.Count} to make ({string.Join(",", missing)}), {wantBorder.Count} border");
 			PlanMarker.End();
 			yield return null;
+			// The cells' rivers laid out on workers meanwhile (their plans need none of the ground)
+			LayoutRivers rivers = LayoutRivers.For(body);
+			List<(int cell, Task laid)> watering = new List<(int, Task)>();
+			foreach (int c in missing)
+			{
+				Task laid = rivers ? rivers.StartWater(c, this) : null;
+				if (laid != null)
+				{
+					watering.Add((c, laid));
+				}
+			}
 			foreach (int c in missing)
 			{
 				lastStep = $"fine cell {c}";
@@ -493,6 +585,57 @@ namespace Layout
 				while (making.MoveNext())
 				{
 					yield return making.Current;
+				}
+			}
+
+			// Their water and beds, each laid on its cell's ground just made and left off with it until the swap: a river
+			// arrives with its ground. All the round's together, nearest first, so their waits on workers and heights
+			// overlap rather than follow one another. A fault in one is its own: the round goes on (the fine ground
+			// abandons nothing), and whatever that cell's rivers had made is still its piece's to show and take down
+			List<(Piece piece, IEnumerator water)> waters = new List<(Piece, IEnumerator)>();
+			foreach ((int c, Task laid) in watering)
+			{
+				if (fine.TryGetValue(c, out Piece piece))
+				{
+					waters.Add((piece, rivers.BuildWater(c, laid, this, new GroundSurface(this, new Dictionary<int, FineData> { [c] = piece.data }))));
+				}
+			}
+			while (waters.Count > 0)
+			{
+				lastStep = $"{waters.Count} cells' water and beds";
+				bool waiting = true;
+				for (int i = 0; i < waters.Count; i++)
+				{
+					(Piece piece, IEnumerator water) = waters[i];
+					bool more = false;
+					try
+					{
+						more = water.MoveNext();
+					}
+					catch (System.Exception problem)
+					{
+						Debug.LogWarning($"Layout cell ground: cell {piece.cell}'s water and beds couldn't be made: {problem.Message}");
+					}
+					if (!more)
+					{
+						piece.water = rivers.WaterOf(piece.cell);
+						piece.rivers = rivers;
+						waters.RemoveAt(i--);
+						waiting = false;
+					}
+					else if (!ReferenceEquals(water.Current, FrameBudget.Wait))
+					{
+						waiting = false;
+					}
+					if (!FrameBudget.Has(FrameBudget.Builder.Ground))
+					{
+						waiting = false;
+						break;
+					}
+				}
+				if (waters.Count > 0)
+				{
+					yield return waiting ? FrameBudget.Wait : null;
 				}
 			}
 
@@ -697,9 +840,11 @@ namespace Layout
 					FadeOut(piece, now, false);
 				}
 			}
+			// By nearness the holes and the colliders are not the swap's: the look that ends it has them (Look, Reconcile)
+			bool byNearness = ByNearness;
 			foreach (int c in wantCut)
 			{
-				if (near.CutsHoles && !holes.ContainsKey(c))
+				if (!byNearness && near.CutsHoles && !holes.ContainsKey(c))
 				{
 					TerrainHoles.Hole hole = Hole(c);
 					holes[c] = hole;
@@ -709,7 +854,7 @@ namespace Layout
 			List<int> uncut = new List<int>();
 			foreach (KeyValuePair<int, TerrainHoles.Hole> entry in holes)
 			{
-				if (!wantCut.Contains(entry.Key))
+				if (!byNearness && !wantCut.Contains(entry.Key))
 				{
 					uncut.Add(entry.Key);
 					remove.Add(entry.Value);
@@ -719,11 +864,22 @@ namespace Layout
 			{
 				holes.Remove(c);
 			}
-			if (near.CutsHoles)
+			if (near.CutsHoles && !byNearness)
 			{
 				TerrainHoles.Replace(body, add, remove);
 			}
-			if (afterCut.Count > 0 || showAfterCut.Count > 0)
+			if (byNearness)
+			{
+				// (a border piece that went: its drawing as it dissolves out, its collider when its hole has closed)
+				foreach (Piece piece in afterCut)
+				{
+					if (!piece.fine)
+					{
+						Destroy(piece, now);
+					}
+				}
+			}
+			else if (afterCut.Count > 0 || showAfterCut.Count > 0)
 			{
 				near.WhenHolesCut(() =>
 				{
@@ -766,10 +922,431 @@ namespace Layout
 			shownFine.UnionWith(wantFine);
 			shownBorder.Clear();
 			shownBorder.UnionWith(wantBorder);
-			Physics.SyncTransforms();
-			LiftOntoNewGround(changed, wantFine, wantBorder);
+			if (byNearness)
+			{
+				// The colliders of the new set, where anything is near: in with the swap, and whoever stands there lifted
+				Look();
+			}
+			else
+			{
+				Physics.SyncTransforms();
+				LiftOntoNewGround(changed, wantFine, wantBorder);
+			}
 			RefreshLog.Write("fine ground", change + $", holes +{add.Count} -{remove.Count}");
 			FineChanged?.Invoke();
+		}
+
+		// ------------------------------------------------------------------ colliders by nearness
+
+		/// A shown cell collides while it is within CollideNear (m), and its own extent, of the line from a mover to where
+		/// it will be in CollideAhead (s), measured along the ground; once colliding, until it is CollideMargin (m) further
+		/// off. Looked at every CollideEvery (s), after each swap, and at once when a mover jumps. The planet's holes follow
+		/// at most every HoleEvery (s): each change re-cuts whole collider tiles of the planet (a millisecond or two a frame
+		/// for several frames, performance plan finding 4), and the colliders never wait for it. Settable in play
+		public static float CollideNear = 120, CollideAhead = 4, CollideMargin = 60, CollideEvery = 0.1f, HoleEvery = 1;
+
+		/// A mover's height over a cell's ground counts only past this (m): under it the mover may be standing on something
+		/// built there, whose colliders go with the cell's. The tallest model the plan builds stands 94 m (Model
+		/// Heights.json, a sky tower); three times that, for scaled models and the ground's own rise inside a cell
+		public static float CollideUnder = 300;
+
+		/// Whether colliders are by nearness here: where the planet hides the fine cells' drawing on the GPU (so a hole cuts
+		/// only its collider) and the fine ground has colliders of its own. Otherwise every shown cell collides, as before
+		private bool ByNearness => near.FineColliders && near.CutsHoles && Hiding;
+
+		/// Something the ground must collide for: a rigidbody, or a place with none (the camera: Majeric's tools and the
+		/// game's own raycasts look for the ground where the camera is). Where it was last frame and at the last look (the
+		/// body's frame), and its velocity over the land then. Fresh: just met or just jumped, so its velocity is not known
+		private class Mover
+		{
+			public Rigidbody body;
+			public Transform place;
+			public Vector3 frame, looked, velocity;
+			public float lookedAt;
+			public bool fresh = true;
+
+			public bool Here => body || place;
+			public bool Active => body ? body.gameObject.activeInHierarchy : place && place.gameObject.activeInHierarchy;
+			public Vector3 Position => body ? body.position : place.position;
+		}
+
+		private readonly List<Mover> movers = new List<Mover>();
+		private static readonly List<Rigidbody> Others = new List<Rigidbody>();
+		private float moversRead, nextLook, holesDue;
+		private bool holesPending;
+
+		/// Places held colliding whoever is near (HoldCollision), in the body's frame, by the number handed out
+		private readonly Dictionary<int, Vector3> holds = new Dictionary<int, Vector3>();
+		private int holdsMade;
+
+		/// Each colliding cell's piece: its collider is on, and a hole for it is cut or asked for. And the pieces whose
+		/// cells have stopped colliding, whose colliders stay on until the planet says their holes are closed (closing: still
+		/// to be un-cut; awaiting: un-cut asked, the planet not yet done)
+		private readonly Dictionary<int, Piece> colliding = new Dictionary<int, Piece>();
+		private readonly List<(int cell, Piece piece)> closing = new List<(int, Piece)>();
+		private readonly List<(int cell, Piece piece)> awaiting = new List<(int, Piece)>();
+		private readonly HashSet<int> wanted = new HashSet<int>();
+
+		/// Raised after a look that changed which cells collide: whoever keeps colliders on the ground (LayoutEdges' walls
+		/// and buildings) asks CollidesNear for its cells and follows
+		public event System.Action CollisionChanged;
+
+		/// Whether a cell's ground collides now, so what stands on it should too. Every shown cell where colliders are not
+		/// by nearness
+		public bool CollidesNear(int cell) => ByNearness ? colliding.ContainsKey(cell) : shownFine.Contains(cell) || shownBorder.Contains(cell);
+
+		/// Something else with a rigidbody that can meet the ground (the player and every Ship are found without asking):
+		/// the ground under and ahead of it collides from the next look. Any body's ground; gone ones are forgotten
+		public static void Collides(Rigidbody mover)
+		{
+			if (mover && !Others.Contains(mover))
+			{
+				Others.Add(mover);
+			}
+		}
+
+		/// Whether a piece's collider still stands in for a hole in the planet's
+		private bool StandsIn(Piece piece)
+		{
+			if (colliding.TryGetValue(piece.cell, out Piece standing) && standing == piece)
+			{
+				return true;
+			}
+			foreach ((int _, Piece closed) in closing)
+			{
+				if (closed == piece)
+				{
+					return true;
+				}
+			}
+			foreach ((int _, Piece closed) in awaiting)
+			{
+				if (closed == piece)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// Holds the ground colliding round a place (world space) until released, whoever is near: for setting someone
+		/// down where nothing stands yet (F7, a test site). Looked at at once; CollisionReady says when it is in
+		public int HoldCollision(Vector3 place)
+		{
+			holds[++holdsMade] = body.transform.InverseTransformPoint(place);
+			if (ready && ByNearness)
+			{
+				holesDue = 0;
+				Look();
+			}
+			return holdsMade;
+		}
+
+		public void ReleaseCollision(int hold)
+		{
+			holds.Remove(hold);
+		}
+
+		/// Whether the ground under a place (world space) is the fine ground and collides as drawn: its cell's fine ground
+		/// shown, its collider on, and the planet's own tile cut away under it (so a ray down meets the drawn ground and
+		/// nothing else). What stands on the cell follows in the same call (CollisionChanged)
+		public bool CollisionReady(Vector3 place)
+		{
+			if (cells == null)
+			{
+				return false;
+			}
+			int cell = cells.CellAt(surface.At(surface.Foot(body.transform.InverseTransformPoint(place)), seedRadius));
+			if (!IsFine(cell))
+			{
+				return false;
+			}
+			return !ByNearness || colliding.ContainsKey(cell) && holes.ContainsKey(cell) && !near.HolesBusy;
+		}
+
+		/// Every rigidbody that can meet the ground: the player, every ship and shuttle (parked ones too), and those given
+		/// to Collides
+		private static List<Rigidbody> Bodies()
+		{
+			List<Rigidbody> found = new List<Rigidbody>();
+			PlayerController player = GameWorld.Current?.Player;
+			if (player && player.GetComponent<Rigidbody>())
+			{
+				found.Add(player.GetComponent<Rigidbody>());
+			}
+			foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.None))
+			{
+				if (ship.Rigidbody)
+				{
+					found.Add(ship.Rigidbody);
+				}
+			}
+			Others.RemoveAll(other => !other);
+			found.AddRange(Others);
+			return found;
+		}
+
+		/// The movers found again: every such rigidbody, and the main camera
+		private void ReadMovers()
+		{
+			List<Rigidbody> found = Bodies();
+			Camera cam = Camera.main;
+			Transform view = cam ? cam.transform : null;
+			movers.RemoveAll(mover => mover.body ? !found.Contains(mover.body) : !view || mover.place != view);
+			foreach (Rigidbody one in found)
+			{
+				if (!movers.Exists(mover => mover.body == one))
+				{
+					movers.Add(new Mover { body = one, frame = body.transform.InverseTransformPoint(one.position) });
+					// (a new mover: looked at now, not at the next turn)
+					nextLook = 0;
+				}
+			}
+			if (view && !movers.Exists(mover => !mover.body && mover.place == view))
+			{
+				movers.Add(new Mover { place = view, frame = body.transform.InverseTransformPoint(view.position) });
+				nextLook = 0;
+			}
+		}
+
+		/// Each frame: the movers' places read, to find a jump (a step no flight could make: the loader's measure); a look
+		/// when one is due. The sums are in Look, a few times a second, never per frame
+		private void StepCollision()
+		{
+			if (!ready || !ByNearness)
+			{
+				return;
+			}
+			float now = Time.unscaledTime;
+			if (now >= moversRead)
+			{
+				moversRead = now + 1;
+				ReadMovers();
+			}
+			float seconds = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+			bool jumped = false;
+			foreach (Mover mover in movers)
+			{
+				if (!mover.Here)
+				{
+					continue;
+				}
+				Vector3 at = body.transform.InverseTransformPoint(mover.Position);
+				float step = (at - mover.frame).magnitude;
+				if (step > CellLoader.JumpStep && step / seconds > CellLoader.JumpSpeed)
+				{
+					// (a jump: its holes are not kept waiting either)
+					mover.fresh = true;
+					jumped = true;
+					holesDue = 0;
+				}
+				mover.frame = at;
+			}
+			if (jumped || now >= nextLook)
+			{
+				Look();
+			}
+			else if (holesPending)
+			{
+				SyncHoles();
+			}
+		}
+
+		/// One look: the shown cells near each mover and along its course wanted, then the colliders and holes brought to
+		/// that (Reconcile). A cost per look of movers times shown cells, some thousands of sums
+		private void Look()
+		{
+			float now = Time.unscaledTime;
+			nextLook = now + CollideEvery;
+			wanted.Clear();
+			float longest = ReachHere + Margin;
+			foreach (Mover mover in movers)
+			{
+				if (!mover.Here || !mover.Active)
+				{
+					continue;
+				}
+				Vector3 at = body.transform.InverseTransformPoint(mover.Position);
+				if (mover.fresh)
+				{
+					mover.velocity = Vector3.zero;
+				}
+				else if (now > mover.lookedAt)
+				{
+					mover.velocity = (at - mover.looked) / (now - mover.lookedAt);
+				}
+				mover.fresh = false;
+				mover.looked = at;
+				mover.lookedAt = now;
+				Vector3 ahead = Vector3.ClampMagnitude(mover.velocity * CollideAhead, longest);
+				Want(shownFine, at, ahead);
+				Want(shownBorder, at, ahead);
+			}
+			foreach (Vector3 held in holds.Values)
+			{
+				Want(shownFine, held, Vector3.zero);
+				Want(shownBorder, held, Vector3.zero);
+			}
+			Reconcile();
+		}
+
+		/// The shown cells near a place and the line ahead of it wanted. Along the ground (both at the seeds' level): a mover
+		/// on a tower's roof is in the tower's cell, however high the roof. Its height over a cell's ground counts only
+		/// past CollideUnder, where nothing built can be under it
+		private void Want(HashSet<int> shown, Vector3 at, Vector3 ahead)
+		{
+			Vector3 from = surface.At(surface.Foot(at), seedRadius);
+			Vector3 over = surface.At(surface.Foot(at + ahead), seedRadius) - from;
+			float levelFrom = surface.Level(at), levelTo = surface.Level(at + ahead);
+			float length = over.sqrMagnitude;
+			foreach (int cell in shown)
+			{
+				Vector3 to = cells.Seeds[cell] - from;
+				float along = length > 0 ? Mathf.Clamp01(Vector3.Dot(to, over) / length) : 0;
+				float flat = (to - over * along).magnitude;
+				float above = Mathf.Lerp(levelFrom, levelTo, along) - surface.Level(loader.Middle(cell)) - CollideUnder;
+				float apart = (above > 0 ? Mathf.Sqrt(flat * flat + above * above) : flat) - loader.Extent(cell);
+				if (apart < CollideNear || apart < CollideNear + CollideMargin && colliding.ContainsKey(cell))
+				{
+					wanted.Add(cell);
+				}
+			}
+		}
+
+		/// The colliders and holes brought to the wanted cells, in the order that keeps the planet's tile whole or the
+		/// cell's own collider on at every moment: a cell's collider on first and its hole asked for after; a cell let go
+		/// has its hole closed first and its collider off only when the planet says it is (SyncHoles). A cell whose piece
+		/// a swap replaced hands over at once, new collider on and then the old off
+		private void Reconcile()
+		{
+			HashSet<int> changed = null;
+			foreach (int cell in wanted)
+			{
+				Piece now = shownFine.Contains(cell) && fine.TryGetValue(cell, out Piece f) ? f : shownBorder.Contains(cell) && border.TryGetValue(cell, out Piece b) ? b : null;
+				if (now == null || !now.collider)
+				{
+					continue;
+				}
+				colliding.TryGetValue(cell, out Piece old);
+				if (old == now)
+				{
+					continue;
+				}
+				now.collider.SetActive(true);
+				colliding[cell] = now;
+				if (old != null)
+				{
+					Release(old);
+				}
+				(changed ??= new HashSet<int>()).Add(cell);
+			}
+			List<int> gone = null;
+			foreach (KeyValuePair<int, Piece> entry in colliding)
+			{
+				if (!wanted.Contains(entry.Key))
+				{
+					(gone ??= new List<int>()).Add(entry.Key);
+				}
+			}
+			if (gone != null)
+			{
+				foreach (int cell in gone)
+				{
+					closing.Add((cell, colliding[cell]));
+					colliding.Remove(cell);
+				}
+			}
+			SyncHoles();
+			if (changed == null && gone == null)
+			{
+				return;
+			}
+			if (changed != null)
+			{
+				// Whoever stands in a cell whose collider has just come in, or changed, onto the new ground if under it
+				Physics.SyncTransforms();
+				LiftOntoNewGround(changed, shownFine, shownBorder);
+			}
+			RefreshLog.Write("fine ground", $"collision: {colliding.Count} cells collide, +{changed?.Count ?? 0} -{gone?.Count ?? 0}");
+			CollisionChanged?.Invoke();
+		}
+
+		/// A collider that no longer stands in for anything: off, or gone with its piece
+		private static void Release(Piece piece)
+		{
+			if (piece.retired)
+			{
+				DestroyCollider(piece);
+			}
+			else if (piece.collider)
+			{
+				piece.collider.SetActive(false);
+			}
+		}
+
+		/// The planet's holes brought to the colliding cells, when it is not mid-cut (a cut changed under way is made all
+		/// over again). The colliders of cells let go are released when the planet says its tiles are whole there again,
+		/// unless they are colliding once more by then
+		private void SyncHoles()
+		{
+			if (near.HolesBusy || Time.unscaledTime < holesDue)
+			{
+				holesPending = true;
+				return;
+			}
+			holesPending = false;
+			List<TerrainHoles.Hole> add = null, remove = null;
+			foreach (int cell in colliding.Keys)
+			{
+				if (!holes.ContainsKey(cell))
+				{
+					TerrainHoles.Hole hole = Hole(cell);
+					holes[cell] = hole;
+					(add ??= new List<TerrainHoles.Hole>()).Add(hole);
+				}
+			}
+			List<int> uncut = null;
+			foreach (KeyValuePair<int, TerrainHoles.Hole> entry in holes)
+			{
+				if (!colliding.ContainsKey(entry.Key))
+				{
+					(uncut ??= new List<int>()).Add(entry.Key);
+					(remove ??= new List<TerrainHoles.Hole>()).Add(entry.Value);
+				}
+			}
+			if (uncut != null)
+			{
+				foreach (int cell in uncut)
+				{
+					holes.Remove(cell);
+				}
+			}
+			if (add != null || remove != null)
+			{
+				TerrainHoles.Replace(body, add ?? new List<TerrainHoles.Hole>(), remove ?? new List<TerrainHoles.Hole>());
+				holesDue = Time.unscaledTime + HoleEvery;
+			}
+			if (closing.Count == 0)
+			{
+				return;
+			}
+			List<(int cell, Piece piece)> closed = new List<(int, Piece)>(closing);
+			closing.Clear();
+			awaiting.AddRange(closed);
+			near.WhenHolesCut(() =>
+			{
+				foreach ((int cell, Piece piece) in closed)
+				{
+					awaiting.Remove((cell, piece));
+					// (colliding again meanwhile: its collider never went off, and its hole is asked for again)
+					if (colliding.TryGetValue(cell, out Piece standing) && standing == piece)
+					{
+						continue;
+					}
+					// (a hole asked for again for the cell's new piece is that piece's: this one is done either way)
+					Release(piece);
+				}
+			});
 		}
 
 		/// The cells in one set and not the other, for the log
@@ -1412,19 +1989,7 @@ namespace Layout
 		/// the flaw")
 		private void LiftOntoNewGround(HashSet<int> changed, HashSet<int> wantFine, HashSet<int> wantBorder)
 		{
-			List<Rigidbody> bodies = new List<Rigidbody>();
-			PlayerController player = GameWorld.Current?.Player;
-			if (player && player.GetComponent<Rigidbody>())
-			{
-				bodies.Add(player.GetComponent<Rigidbody>());
-			}
-			foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.None))
-			{
-				if (ship.Rigidbody)
-				{
-					bodies.Add(ship.Rigidbody);
-				}
-			}
+			List<Rigidbody> bodies = Bodies();
 			foreach (Rigidbody rigidbody in bodies)
 			{
 				if (!rigidbody.gameObject.activeInHierarchy || rigidbody.isKinematic)
@@ -1514,7 +2079,8 @@ namespace Layout
 			{
 				FadeOut(piece, now, false);
 			}
-			if (piece.collider)
+			// (by nearness the colliders are Reconcile's, not the drawing's)
+			if (piece.collider && !ByNearness)
 			{
 				piece.collider.SetActive(on);
 			}
@@ -1524,6 +2090,19 @@ namespace Layout
 		/// clock (0: at once, or as soon as it has finished going if it is on its way out)
 		private void Destroy(Piece piece, float now = 0)
 		{
+			if (StandsIn(piece))
+			{
+				piece.retired = true;
+			}
+			else
+			{
+				DestroyCollider(piece);
+			}
+			FadeOut(piece, now, true);
+		}
+
+		private static void DestroyCollider(Piece piece)
+		{
 			if (piece.collider)
 			{
 				Object.Destroy(piece.collider);
@@ -1532,7 +2111,6 @@ namespace Layout
 			{
 				Object.Destroy(piece.colliderMesh);
 			}
-			FadeOut(piece, now, true);
 		}
 
 		/// A piece's drawing on, dissolving in from a time (0: at once), unless it is drawn already. One on its way out
@@ -1547,6 +2125,7 @@ namespace Layout
 			{
 				Settle(piece);
 				piece.render.SetActive(true);
+				ShowWater(piece, true, false);
 				return;
 			}
 			piece.born = now;
@@ -1556,7 +2135,18 @@ namespace Layout
 			}
 			piece.leaving = false;
 			piece.render.SetActive(true);
+			// (its rivers dissolve in with it; one on its way out still has them, and they stay as they are)
+			ShowWater(piece, true, true);
 			GiveTimes(piece);
+		}
+
+		/// A fine piece's rivers on or off with its drawing
+		private static void ShowWater(Piece piece, bool on, bool dissolve)
+		{
+			if (piece.rivers)
+			{
+				piece.rivers.ShowWater(piece.water, on, dissolve);
+			}
 		}
 
 		/// A piece's drawing off, dissolving out from a time (0: at once), then put away, or destroyed. One already on its
@@ -1576,6 +2166,11 @@ namespace Layout
 			}
 			piece.died = now;
 			piece.leaving = true;
+			// (its rivers dissolve out with it, from the same moment)
+			if (piece.rivers)
+			{
+				piece.rivers.LeaveWater(piece.water, now);
+			}
 			GiveTimes(piece);
 		}
 
@@ -1613,14 +2208,25 @@ namespace Layout
 		{
 			bool destroy = piece.destroyWhenGone;
 			Settle(piece);
+			// Its rivers go when its drawing has gone: put away with it, or taken down with it
 			if (!destroy)
 			{
 				if (piece.render)
 				{
 					piece.render.SetActive(false);
 				}
+				ShowWater(piece, false, false);
 				return;
 			}
+			if (piece.rivers)
+			{
+				piece.rivers.TakeDownWater(piece.cell, piece.water);
+			}
+			else if (piece.water)
+			{
+				Object.Destroy(piece.water);
+			}
+			piece.water = null;
 			if (piece.render)
 			{
 				Object.Destroy(piece.render);
@@ -2021,6 +2627,7 @@ namespace Layout
 			cellsMade++;
 			cellMs += main.Elapsed.TotalMilliseconds;
 			RefreshLog.Write("fine ground", $"fine cell {cell} made, {main.Elapsed.TotalMilliseconds:F1} ms on the main thread");
+
 		}
 
 		/// Each cell's Bank Faces (LayoutEdges.BankFaceSites), read from its plan once
@@ -2319,7 +2926,8 @@ namespace Layout
 				}
 				Vector3 tangent = Vector3.Cross(normal, Vector3.up);
 				tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector3.right;
-				vertices.Add(new RenderVertex { position = position, normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = near.ShadingBeside(shading, vertices.Count > 0 ? vertices[0].shading : shading) });
+				vertices.Add(new RenderVertex { position = position, normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = near.ShadingBeside(shading, vertices.Count > 0 ? vertices[0].shading : shading),
+					crop = new Vector4(0, 0, FarWater.BorderMark(cell), 0) });
 				return at;
 			}
 			int Corner(int v)
@@ -2589,6 +3197,11 @@ namespace Layout
 		private void OnDestroy()
 		{
 			live.Remove(this);
+			if (loader)
+			{
+				loader.Judged -= TryRound;
+				loader.CancelAll(FrameBudget.Builder.Ground);
+			}
 			reader?.Dispose();
 			Destroy(fineMaterial);
 			if (body && holes.Count > 0)

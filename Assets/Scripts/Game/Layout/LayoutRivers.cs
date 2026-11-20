@@ -14,28 +14,29 @@ namespace Layout
 	/// them (Majeric, 2026-10-26): gravel on the inside of bends, bigger rocks at the foot of the cut bank on the outside,
 	/// boulders in the stream on steep stretches, a gravel bar below a confluence. Each stretch of a river is built by
 	/// the cell its middle lies in, so neighbouring cells meet without overlapping. The grass and rocks of a cell are
-	/// combined into a mesh per material from templates made once from the Wild graphs. Cells within Reach of the
-	/// camera are built nearest first, a step a frame, each part dissolving in as it is made (HumbleAbode.Appear) rather
-	/// than popping; cells left behind are taken down.
+	/// combined into meshes per material from templates made once from the Wild graphs.
 	///
-	/// With the fine ground fixed to the world (LayoutCellGround), the cells built are its fine cells, the river and lake
-	/// beds are laid on its own triangles (cut at each of its edges, each piece in its triangle's plane a few centimetres
-	/// above: never through the ground), and the grass and stones stand on the ground as drawn. Each cell lays the beds
-	/// and stands the things that lie over its own ground, its neighbours' included (the water stays with the cell
-	/// that owns its stretch), so it is built once however the fine cells round it change
+	/// A river is managed with its ground (Majeric, 2026-11-20: "Rivers should be managed at the same time that the
+	/// terrain detail is managed"): the fine ground's round (LayoutCellGround.MakeFine) has each fine cell's water and
+	/// beds made here as a step of its own (StartWater, BuildWater), shows them in the same swap as the cell's ground and
+	/// puts them away or takes them down with it (ShowWater, TakeDownWater). The river and lake beds are laid on that
+	/// cell's own triangles (cut at each of its edges, each piece in its triangle's plane a few centimetres above: never
+	/// through the ground), and the grass and stones stand on the ground as drawn. Each cell lays the beds and stands the
+	/// things that lie over its own ground, its neighbours' included (the water stays with the cell that owns its
+	/// stretch), so it is built once however the fine cells round it change. Real water starts where the fine ground
+	/// starts: the border ring and the ground beyond show the carved channel as the far ground draws it.
+	///
+	/// The grass, reeds and stones are not ground: each cell's are kept as entries by height, tallest first, built down
+	/// to a least height (DressDownTo) and taken back above one (DressBackAbove), each dissolving in as it is made
+	/// (HumbleAbode.Appear). The body's loader says how far down and when (CellLoader: OnJudged asks it for each fine
+	/// cell's dressing down to the least height worth building there, and takes back what its keep rule lets go)
 	public class LayoutRivers : MonoBehaviour
 	{
 		/// Set false to leave the rivers unbuilt
 		public static bool Enabled = true;
 
-		/// How far round the camera cells are built (m), and how far it moves before the set is worked out again (m)
-		private const float Reach = 300, Recentre = 60;
-
-		/// Each frame builds a step at a time within the builders' shared budget (FrameBudget); a step named for the profiler
+		/// The dressing is built a step at a time by the loader, in its Rivers lane; a step named for the profiler
 		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutRivers.Step");
-
-		/// Above this height over the planet's radius (m), nothing is built
-		private const float Highest = 1500;
 
 		/// The water stands this far above the channel's bed (m; the channel is cut 2 m below the banks), at points this
 		/// far apart along it (m)
@@ -84,9 +85,8 @@ namespace Layout
 		private CelestialBody body;
 		private WorldCells cells;
 
-		/// The fine ground, when there is one: its cells are the ones built, and the beds are laid on it
+		/// The fine ground: its round has the water and beds made, and says which cells are shown
 		private LayoutCellGround ground;
-		private bool fineChanged;
 
 		/// A bed laid on the fine ground needs only enough lift not to flicker against it (m)
 		private const float LaidLift = 0.04f;
@@ -114,36 +114,50 @@ namespace Layout
 		private ClaimRules rules;
 		private Material water;
 		private Material bedMaterial;
+		/// Each cell's holder ("Cell 12") with its water, beds and dressing under it: made in the fine ground's round, then
+		/// shown, put away and taken down by the ground with the cell's own
 		private readonly Dictionary<int, GameObject> built = new Dictionary<int, GameObject>();
-		private readonly List<int> waiting = new List<int>();
-		private Vector3 centre;
-		private float nextCheck;
-		private IEnumerator building;
 
-		/// The most cells kept built but hidden (no longer fine); the furthest go first
-		private const int KeptHidden = 48;
+		/// What stands by each cell's rivers and lakes, by height
+		private readonly Dictionary<int, Dressing> dressings = new Dictionary<int, Dressing>();
 
-		/// Whether every cell wanted is built, nothing waiting or under way
-		public bool Settled => building == null && waiting.Count == 0 && !fineChanged;
+		/// The body's loader: it judges each cell's least height and steps the dressing's building in its Rivers lane
+		private CellLoader loader;
 
-		/// For the debug readout (DebugOverlay): the cell being built (0 or 1) and those waiting, and the builds taken down
-		/// before they finished, on every body since the game loaded (the worker's result is thrown away)
-		public int Building => building != null ? 1 : 0;
-		public int Waiting => waiting.Count;
+		/// Whether the dressing due now is built: the camera's own cell's and its neighbours', and what is in view by the
+		/// loader's rule, nothing of it waiting or under way. The water and beds are the ground's to answer for
+		/// (LayoutCellGround.Settled: they are made in its round)
+		public bool Settled => !loader || loader.DueIn(FrameBudget.Builder.Rivers) == 0;
+
+		/// For the debug readout (DebugOverlay): the cells whose dressing is being built and those asked for and waiting, and
+		/// the dressings taken down with their ground while they were being built, on every body since the game loaded
+		public int Building => loader ? loader.UnderWay(FrameBudget.Builder.Rivers) : 0;
+		public int Waiting => loader ? loader.Waiting(FrameBudget.Builder.Rivers) : 0;
 		public static int Abandoned { get; private set; }
 
-		private int buildingCell = -1;
 		private int cellsMade;
 		private double totalMs;
 		private double slowestStepMs;
 		private double cellMs;
 
-		/// What the step under way is doing, and what the slowest one was, for the report
+		/// The water and beds made in the ground's rounds: how many cells', and the main thread's time they took (ms)
+		private int watersMade;
+		private double waterMs;
+
+		/// What the dressing's step under way is doing, and what the slowest one was, for the report
 		private string lastStep = "";
 		private string slowestStep = "";
 
+		private static readonly List<LayoutRivers> live = new List<LayoutRivers>();
+
+		/// The rivers on a body, or null where there are none
+		public static LayoutRivers For(CelestialBody body) => live.Find(rivers => rivers.body == body);
+
 		/// Each kind's variants' meshes and materials, made once (null until made, empty if its graph failed)
 		private List<(Mesh mesh, Material material, Matrix4x4 local)>[,] templates;
+
+		/// How high each stands from its root (m), known once it is made: a thing's height is this by its scale
+		private float[,] templateHeights;
 
 		/// The Wild graphs, loaded while the game loads (the first load of each takes tens of milliseconds)
 		private GeometryGraph[] graphs;
@@ -168,6 +182,7 @@ namespace Layout
 
 		private void Start()
 		{
+			live.Add(this);
 			transform.SetParent(body.transform, false);
 			gameObject.layer = body.gameObject.layer;
 			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
@@ -209,6 +224,7 @@ namespace Layout
 				Debug.LogWarning("Layout rivers: no Ruin Stone material for the beds");
 			}
 			templates = new List<(Mesh, Material, Matrix4x4)>[Kinds.Length, Variants];
+			templateHeights = new float[Kinds.Length, Variants];
 			graphs = new GeometryGraph[Kinds.Length];
 			for (int k = 0; k < Kinds.Length; k++)
 			{
@@ -222,39 +238,113 @@ namespace Layout
 			{
 				return;
 			}
-			if (!lakesLoaded)
+			StepLeaving();
+			if (!ground)
 			{
-				// The lakes need the planet's near mesh (their points are its vertices): nothing is built before
-				if (host.NearGround.NearVertices == null)
+				LayoutCellGround found = LayoutCellGround.For(body);
+				loader = CellLoader.For(body);
+				if (!found || !loader)
 				{
 					return;
 				}
-				LoadLakes();
-				lakesLoaded = true;
+				// (the loader makes a round of its own at every swap of the ground, so cells whose water was made since
+				// its last round are asked for then)
+				ground = found;
+				loader.Judged += OnJudged;
+				OnJudged();
 			}
-			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
-			// GPU ends the turn (asked again and again, the wait spent the whole budget)
-			FrameBudget.Begin(FrameBudget.Builder.Rivers);
-			while (FrameBudget.Has(FrameBudget.Builder.Rivers))
+		}
+
+		private void WriteReport()
+		{
+			Report = $"{built.Count} cells' rivers built; water and beds in the ground's round: {watersMade} cells', " +
+				$"{waterMs / Mathf.Max(1, watersMade):F1} ms a cell on the main thread; dressing: {Waiting} cells waiting, {cellsMade} built to, {totalMs / Mathf.Max(1, cellsMade):F1} ms a time over frames, " +
+				$"the slowest step {slowestStepMs:F1} ms ({slowestStep})";
+		}
+
+		/// After each of the loader's rounds: every cell's dressing set against the loader's answers. A cell's whose ground
+		/// is fine or wanted (asked ahead: the loader starts it once the ground is fine) is asked for down to the least
+		/// height worth building there (class Guarantee in the camera's own cell and its neighbours, where that is all of
+		/// it; the rest by when its tallest entry left enters view, the bigger on screen first). Work that threw is left
+		/// until the loader takes its key again (Failed). What already stands is taken back only by the loader's keep rule (out of
+		/// view for a grace), which never asks for less than is wanted: nothing comes and goes at a boundary. Whatever a
+		/// dressing lacks is asked for again here, so one whose building ended early is never left
+		private void OnJudged()
+		{
+			if (!loader || !ground || loader.Round == 0)
 			{
-				if (building == null)
+				return;
+			}
+			foreach (KeyValuePair<int, Dressing> pair in dressings)
+			{
+				int cell = pair.Key;
+				Dressing dressed = pair.Value;
+				float least = ground.IsFine(cell) || loader.GroundWanted(cell) ? loader.LeastHeight(cell) : float.PositiveInfinity;
+				dressed.target = least;
+				bool sorted = dressed.entries != null;
+				bool wanted = !float.IsPositiveInfinity(least) && (!sorted || dressed.built < dressed.entries.Count && dressed.entries[dressed.built].height >= least);
+				if (wanted && loader.Failed(FrameBudget.Builder.Rivers, cell))
 				{
-					if (waiting.Count == 0)
-					{
-						break;
-					}
-					buildingCell = waiting[0];
-					waiting.RemoveAt(0);
-					if (built.ContainsKey(buildingCell))
-					{
-						continue;
-					}
-					GameObject holder = new GameObject($"Cell {buildingCell}") { layer = gameObject.layer };
-					holder.transform.SetParent(transform, false);
-					built[buildingCell] = holder;
-					building = Build(buildingCell, holder);
-					cellMs = 0;
+					continue;
 				}
+				if (wanted)
+				{
+					float tallest = sorted ? dressed.entries[dressed.built].height : TallFrom;
+					LoadClass rank = loader.Guaranteed(cell) ? LoadClass.Guarantee : LoadClass.View;
+					float enters = loader.Enters(cell, DressingRange(tallest));
+					float size = tallest / Mathf.Max(1, loader.Distance(cell)) * loader.Weight(cell);
+					if (!loader.Reorder(FrameBudget.Builder.Rivers, cell, rank, enters, size))
+					{
+						loader.Ask(FrameBudget.Builder.Rivers, cell, rank, enters, size, () => Dress(cell), () => Tidy(cell), cell);
+					}
+				}
+				else if (loader.Asked(FrameBudget.Builder.Rivers, cell) && !loader.Running(FrameBudget.Builder.Rivers, cell))
+				{
+					loader.Cancel(FrameBudget.Builder.Rivers, cell);
+				}
+				// (a range the keep rule lets go, as a height: the dressing's ranges are all from heights)
+				float keep = loader.KeepRange(cell) / LayoutTiles.RangePerMetre;
+				// (a cell put away with its ground keeps its dressing as it was, to come back whole: only a shown cell's is taken back)
+				if (ground.IsFine(cell) && sorted && dressed.built > 0 && dressed.entries[dressed.built - 1].height < keep)
+				{
+					DressBackAbove(cell, keep);
+				}
+			}
+		}
+
+		/// A cell's dressing whose building was cancelled or threw: the entry part built is taken down, to be built again
+		private void Tidy(int cell)
+		{
+			if (!dressings.TryGetValue(cell, out Dressing dressed) || dressed.entries == null)
+			{
+				return;
+			}
+			dressed.version++;
+			for (int e = dressed.built; e < dressed.entries.Count; e++)
+			{
+				foreach (GameObject go in dressed.entries[e].objects)
+				{
+					if (go)
+					{
+						Destroy(go.GetComponent<MeshFilter>().sharedMesh);
+						Destroy(go);
+					}
+				}
+				dressed.entries[e].objects.Clear();
+			}
+		}
+
+		/// A cell's dressing as the loader steps it: built down to its target, each step timed for the report
+		private IEnumerator Dress(int cell)
+		{
+			if (!dressings.TryGetValue(cell, out Dressing dressed))
+			{
+				yield break;
+			}
+			IEnumerator building = DressDownTo(cell, dressed.target);
+			double spent = 0;
+			while (true)
+			{
 				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
 				bool more;
 				using (StepMarker.Auto())
@@ -262,7 +352,7 @@ namespace Layout
 					more = building.MoveNext();
 				}
 				double ms = step.Elapsed.TotalMilliseconds;
-				cellMs += ms;
+				spent += ms;
 				if (ms > slowestStepMs)
 				{
 					slowestStepMs = ms;
@@ -270,100 +360,20 @@ namespace Layout
 				}
 				if (!more)
 				{
-					building = null;
-					cellsMade++;
-					RefreshLog.Write("rivers", $"cell {buildingCell} built, {cellMs:F1} ms over frames");
-					totalMs += cellMs;
-					Report = $"{built.Count} cells' rivers built, {waiting.Count} waiting; {cellsMade} made, {totalMs / cellsMade:F1} ms a cell over frames, the slowest step {slowestStepMs:F1} ms ({slowestStep})";
-				}
-				else if (building.Current == FrameBudget.Wait)
-				{
 					break;
 				}
+				yield return building.Current;
 			}
-			FrameBudget.End(FrameBudget.Builder.Rivers);
-			if (!ground && LayoutCellGround.For(body))
+			if (dressings.TryGetValue(cell, out Dressing now) && now == dressed)
 			{
-				ground = LayoutCellGround.For(body);
-				ground.FineChanged += () => fineChanged = true;
-				fineChanged = true;
+				cellsMade++;
+				totalMs += spent;
 			}
-			if (ground)
+			else
 			{
-				if (fineChanged)
-				{
-					fineChanged = false;
-					GatherFine();
-				}
-				return;
+				Abandoned++;
 			}
-			if (Time.unscaledTime < nextCheck)
-			{
-				return;
-			}
-			nextCheck = Time.unscaledTime + 0.5f;
-			Camera cam = Camera.main;
-			if (!cam)
-			{
-				return;
-			}
-			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
-			if (local.magnitude > body.radius + Highest)
-			{
-				return;
-			}
-			Vector3 direction = local.normalized;
-			if (centre != Vector3.zero && Vector3.Angle(direction, centre) * Mathf.Deg2Rad * body.radius < Recentre)
-			{
-				return;
-			}
-			centre = direction;
-			Gather(direction);
-		}
-
-		/// The cells within reach of a direction, nearest first: those not built go in line, those built and out of reach
-		/// come down
-		private void Gather(Vector3 direction)
-		{
-			Vector3 at = direction * cells.Seeds[0].magnitude;
-			int start = cells.CellAt(at);
-			HashSet<int> near = new HashSet<int> { start };
-			Queue<int> open = new Queue<int>();
-			open.Enqueue(start);
-			while (open.Count > 0)
-			{
-				int c = open.Dequeue();
-				for (int k = 0; k < cells.CornerCount(c); k++)
-				{
-					int n = cells.Neighbour(c, k);
-					if (!near.Contains(n) && Vector3.Distance(cells.Seeds[n], at) < Reach)
-					{
-						near.Add(n);
-						open.Enqueue(n);
-					}
-				}
-			}
-			List<int> gone = new List<int>();
-			foreach (KeyValuePair<int, GameObject> entry in built)
-			{
-				if (!near.Contains(entry.Key))
-				{
-					gone.Add(entry.Key);
-				}
-			}
-			foreach (int c in gone)
-			{
-				TakeDown(c);
-			}
-			waiting.Clear();
-			foreach (int c in near)
-			{
-				if (!built.ContainsKey(c))
-				{
-					waiting.Add(c);
-				}
-			}
-			waiting.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
+			WriteReport();
 		}
 
 		/// The lakes and ponds, their points moved to the planet's near mesh vertices they stand for (the height grid's
@@ -409,24 +419,170 @@ namespace Layout
 			}
 		}
 
-		/// A cell's rivers taken down, their meshes with them
-		private void TakeDown(int c)
+		/// A cell's holder once the ground's round has had its water made: null where the cell has no river, lake or
+		/// dressing
+		public GameObject WaterOf(int cell) => built.TryGetValue(cell, out GameObject holder) ? holder : null;
+
+		/// The holders dissolving out with their ground: since when on the ground's clock, and their renderers
+		private readonly List<(GameObject holder, float began, Renderer[] parts)> leaving = new List<(GameObject, float, Renderer[])>();
+		private MaterialPropertyBlock leavingBlock;
+		private static readonly int AppearId = Shader.PropertyToID("_Appear");
+
+		/// A cell's rivers begin to go with its ground's drawing, dissolving out over the same time from the same moment
+		/// on the ground's clock (GroundFade): the ground puts them away when its own drawing has gone (ShowWater)
+		public void LeaveWater(GameObject holder, float began)
 		{
-			if (c == buildingCell && building != null)
+			if (!holder || !holder.activeSelf)
 			{
-				building = null;
-				Abandoned++;
+				return;
 			}
-			if (built.TryGetValue(c, out GameObject holder) && holder)
+			Stay(holder);
+			// (anything still dissolving in stops there: one dissolve drives a renderer at a time)
+			foreach (HumbleAbode.Appear appearing in holder.GetComponentsInChildren<HumbleAbode.Appear>())
 			{
-				foreach (MeshFilter filter in holder.GetComponentsInChildren<MeshFilter>())
+				Destroy(appearing);
+			}
+			leaving.Add((holder, began, holder.GetComponentsInChildren<Renderer>()));
+		}
+
+		/// A holder no longer going: whole again
+		private void Stay(GameObject holder)
+		{
+			for (int i = leaving.Count - 1; i >= 0; i--)
+			{
+				if (leaving[i].holder != holder)
+				{
+					continue;
+				}
+				foreach (Renderer part in leaving[i].parts)
+				{
+					if (part)
+					{
+						part.SetPropertyBlock(null);
+					}
+				}
+				leaving.RemoveAt(i);
+			}
+		}
+
+		/// The dissolves out, moved on: a cost each frame only while a swap's ground is going (a second and a half), a
+		/// property block on each renderer of the cells that left
+		private void StepLeaving()
+		{
+			if (leaving.Count == 0)
+			{
+				return;
+			}
+			leavingBlock ??= new MaterialPropertyBlock();
+			for (int i = leaving.Count - 1; i >= 0; i--)
+			{
+				(GameObject holder, float began, Renderer[] parts) = leaving[i];
+				if (!holder)
+				{
+					leaving.RemoveAt(i);
+					continue;
+				}
+				float gone = Mathf.Clamp01((GroundFade.Now - began) / Mathf.Max(0.01f, GroundFade.Seconds));
+				leavingBlock.SetFloat(AppearId, 1 - Mathf.SmoothStep(0, 1, gone));
+				foreach (Renderer part in parts)
+				{
+					if (part)
+					{
+						part.SetPropertyBlock(leavingBlock);
+					}
+				}
+			}
+		}
+
+		/// A cell's rivers shown or put away with its ground (LayoutCellGround's swap). Shown as the ground dissolves in,
+		/// everything under the holder dissolves in over the same time; one that was on its way out is whole again
+		public void ShowWater(GameObject holder, bool on, bool dissolve)
+		{
+			if (!holder)
+			{
+				return;
+			}
+			Stay(holder);
+			if (holder.activeSelf == on)
+			{
+				return;
+			}
+			holder.SetActive(on);
+			if (on && dissolve)
+			{
+				foreach (Transform part in holder.transform)
+				{
+					HumbleAbode.Appear.On(part.gameObject, GroundFade.Seconds);
+				}
+			}
+		}
+
+		/// A cell's rivers taken down with its ground: the water, the beds and the dressing, their meshes with them
+		public void TakeDownWater(int cell, GameObject holder)
+		{
+			if (built.TryGetValue(cell, out GameObject standing) && standing == holder)
+			{
+				built.Remove(cell);
+			}
+			if (dressings.TryGetValue(cell, out Dressing dressed) && dressed.holder == holder)
+			{
+				dressings.Remove(cell);
+				if (loader)
+				{
+					loader.Cancel(FrameBudget.Builder.Rivers, cell);
+				}
+			}
+			if (holder)
+			{
+				Stay(holder);
+				foreach (MeshFilter filter in holder.GetComponentsInChildren<MeshFilter>(true))
 				{
 					Destroy(filter.sharedMesh);
 				}
 				Destroy(holder);
 			}
-			built.Remove(c);
 		}
+
+		/// What stands by a cell's rivers and lakes: each thing with its footing on the cell's fine ground (the body's
+		/// frame), and its entries by height, tallest first, of which the first few stand (built). The entries are made
+		/// when the things' templates are (a thing's height is its template's)
+		private class Dressing
+		{
+			public GameObject holder;
+			public List<(Thing thing, Vector3 at)> things;
+			public List<Entry> entries;
+			public int built;
+
+			/// The least height it is being built down to (m): the loader's answer at its last round, read as the building
+			/// goes, so it may move meanwhile
+			public float target;
+
+			/// Raised when entries are taken back, so a build under way knows to stop
+			public int version;
+		}
+
+		/// One entry of a cell's dressing: the things of a band of heights, built and taken back together, as the meshes
+		/// they are combined into
+		private class Entry
+		{
+			public string name;
+
+			/// Its tallest thing's height (m), at most TallFrom: what stands taller is drawn no further
+			public float height;
+			public readonly List<int> things = new List<int>();
+			public readonly List<GameObject> objects = new List<GameObject>();
+		}
+
+		/// How far a thing of the dressing this tall is drawn, and so from how far it is worth building (m): its own range
+		/// (LayoutTiles.RangeOf), and no further than the camera draws the layer it is on (ReachLayers.DetailReach). The
+		/// one number for both
+		public static float DressingRange(float height) => Mathf.Min(LayoutTiles.RangeOf(height), ReachLayers.DetailReach);
+
+		/// The bands of height a cell's dressing is built in (m): what stands TallFrom or more is drawn to the layer's
+		/// whole reach (the reeds, the tussocks, the bigger rocks), then the low things, then the gravel
+		private static readonly float TallFrom = ReachLayers.DetailReach / LayoutTiles.RangePerMetre;
+		private const float LowFrom = 0.15f;
+		private static readonly string[] Bands = { "tall", "low", "smallest" };
 
 		/// A cell's neighbours, whose plans reach over its ground
 		private int[] Neighbours(int c)
@@ -437,58 +593,6 @@ namespace Layout
 				around[k] = cells.Neighbour(c, k);
 			}
 			return around;
-		}
-
-		/// The fine cells are the ones built: those no longer fine come down, the new ones go in line, nearest the camera
-		/// first
-		private void GatherFine()
-		{
-			HashSet<int> near = new HashSet<int>(ground.FineCells);
-			// A cell no longer fine is hidden, not taken down: back in a moment (the player turning round, or going back),
-			// it shows again as it was rather than being built and faded in again (Majeric, 2026-10-27: "I'm watching
-			// rivers fade in near me. I turn around and they have to re-fade in"). One half built is taken down, as what
-			// it lays it lays on the fine ground shown
-			List<int> hidden = new List<int>();
-			List<int> shown = new List<int>();
-			List<int> spare = new List<int>();
-			foreach (KeyValuePair<int, GameObject> entry in built)
-			{
-				bool wanted = near.Contains(entry.Key);
-				if (!wanted)
-				{
-					spare.Add(entry.Key);
-				}
-				if (entry.Value && entry.Value.activeSelf != wanted)
-				{
-					entry.Value.SetActive(wanted);
-					(wanted ? shown : hidden).Add(entry.Key);
-				}
-			}
-			if (building != null && !near.Contains(buildingCell))
-			{
-				TakeDown(buildingCell);
-				spare.Remove(buildingCell);
-			}
-			// The furthest hidden go, beyond the most kept
-			Camera cam = Camera.main;
-			Vector3 at = cam ? body.transform.InverseTransformPoint(cam.transform.position).normalized * cells.Seeds[0].magnitude : Vector3.zero;
-			spare.Sort((a, b) => Vector3.Distance(cells.Seeds[b], at).CompareTo(Vector3.Distance(cells.Seeds[a], at)));
-			int gone = 0;
-			for (int i = 0; i < spare.Count - KeptHidden; i++)
-			{
-				TakeDown(spare[i]);
-				gone++;
-			}
-			waiting.Clear();
-			foreach (int c in near)
-			{
-				if (!built.ContainsKey(c))
-				{
-					waiting.Add(c);
-				}
-			}
-			waiting.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
-			RefreshLog.Write("rivers", $"gathered: hidden [{string.Join(",", hidden)}], shown again [{string.Join(",", shown)}], {gone} taken down, {waiting.Count} to build ({string.Join(",", waiting)})");
 		}
 
 		/// A point along a river's water: where on the base surface, its direction of flow and across (to its left), the
@@ -686,7 +790,7 @@ namespace Layout
 						run[i] = s;
 					}
 					prepared.runs.Add(run);
-					// (the water itself is shaped once the ground under it is known: Build, ShapeWater)
+					// (the water itself is shaped once the ground under it is known: BuildWater, ShapeWater)
 					prepared.confluences.Add(ShapeConfluences && !ReferenceEquals(ground, null) ? ConfluenceAt(plan, piece, run) : null);
 					prepared.probeFrom.Add(prepared.probes.Count);
 					AddProbes(run, prepared.probes);
@@ -1594,21 +1698,39 @@ namespace Layout
 			return from + (float)random.NextDouble() * (to - from);
 		}
 
-		private IEnumerator Build(int cell, GameObject holder)
+		/// A cell's rivers begun, by the fine ground's round as it starts on the cell's ground (LayoutCellGround.MakeFine):
+		/// the plans read and the rivers laid out on a worker while the ground's own workers run, to hand to BuildWater.
+		/// Null where there is nothing for this body's rivers to build
+		public Task StartWater(int cell, LayoutCellGround on)
 		{
-			// (whether the fine ground can answer for its near triangles, asked here: Unity's objects are the main thread's)
-			LayoutCellGround meet = ground && ground.Indexed ? ground : null;
-			// (with the fine ground, its neighbours' beds and things too: they reach over its ground)
+			if (!Enabled || cells == null || !on.Indexed)
+			{
+				return null;
+			}
+			if (!lakesLoaded)
+			{
+				// The lakes need the planet's near mesh (their points are its vertices), which a round of the ground has
+				LoadLakes();
+				lakesLoaded = true;
+			}
 			int[] neighbours = Neighbours(cell);
-			int[] around = ground ? neighbours : new int[0];
-			System.Threading.Tasks.Task<Prepared> task = System.Threading.Tasks.Task.Run(() =>
+			return Task.Run(() =>
 			{
 				lock (workerReader)
 				{
 					lakeParts.TryGetValue(cell, out List<(int, int)> parts);
-					return PrepareWithNeighbours(workerReader, cell, around, neighbours, lakes, parts, meet, lakeTriangles, rules);
+					return PrepareWithNeighbours(workerReader, cell, neighbours, neighbours, lakes, parts, on, lakeTriangles, rules);
 				}
 			});
+		}
+
+		/// A cell's water and beds made, as a step of the fine ground's round once the cell's own fine ground is (surface:
+		/// that ground alone), under a holder left off until the ground's swap shows it (WaterOf, ShowWater). The lakes'
+		/// water, the rivers' water fitted to the ground, the beds laid on the fine triangles; and every thing of the
+		/// dressing given its footing and kept for DressDownTo. Stepped by the ground, on the ground's share of the budget
+		public IEnumerator BuildWater(int cell, Task started, LayoutCellGround on, LayoutCellGround.GroundSurface surface)
+		{
+			Task<Prepared> task = (Task<Prepared>)started;
 			while (!task.IsCompleted)
 			{
 				yield return FrameBudget.Wait;
@@ -1623,15 +1745,21 @@ namespace Layout
 			{
 				yield break;
 			}
-			lastStep = $"cell {cell}, the lakes";
+			System.Diagnostics.Stopwatch main = System.Diagnostics.Stopwatch.StartNew();
+			GameObject holder = new GameObject($"Cell {cell}") { layer = gameObject.layer };
+			holder.SetActive(false);
+			holder.transform.SetParent(transform, false);
+			built[cell] = holder;
 			float scale = host.Scale;
 			float radius = body.radius;
 			LakeWater(holder.transform, prepared, radius, scale);
+			main.Stop();
 			yield return null;
 
 			// The ground under the grass, the stones and the beds, asked of the planet's height pass with the layout's edits
 			// made, as the lanes do (LayoutEdges): the things' points first, then the beds', the lakes' beds', and the probes the
 			// water is fitted to
+			main.Start();
 			int thingCount = prepared.things.Count;
 			int lakeFrom = thingCount + prepared.bed.Count;
 			int probesFrom = lakeFrom + prepared.lakeBed.Count;
@@ -1659,6 +1787,7 @@ namespace Layout
 				heights = got;
 				answered = true;
 			});
+			main.Stop();
 			while (!answered)
 			{
 				yield return FrameBudget.Wait;
@@ -1667,14 +1796,13 @@ namespace Layout
 			{
 				yield break;
 			}
-			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => host.Edit(directions, heights));
+			Task edit = Task.Run(() => host.Edit(directions, heights));
 			while (!edit.IsCompleted)
 			{
 				yield return FrameBudget.Wait;
 			}
 
 			// The water, fitted to that ground and shaped where it meets other water, on a worker
-			lastStep = $"cell {cell}, the water";
 			float[] edited = new float[prepared.probes.Count];
 			for (int i = 0; i < edited.Length; i++)
 			{
@@ -1685,16 +1813,7 @@ namespace Layout
 				prepared.waters.Clear();
 				for (int r = 0; r < prepared.runs.Count; r++)
 				{
-					int from = prepared.probeFrom[r];
-					if (!ReferenceEquals(meet, null))
-					{
-						prepared.waters.Add(ShapeWater(prepared.runs[r], meet, lakes, lakeTriangles, prepared.confluences[r], edited, from));
-					}
-					else
-					{
-						Fit(prepared.runs[r], edited, from, lakes);
-						prepared.waters.Add(null);
-					}
+					prepared.waters.Add(ShapeWater(prepared.runs[r], on, lakes, lakeTriangles, prepared.confluences[r], edited, prepared.probeFrom[r]));
 				}
 			});
 			while (!shaping.IsCompleted)
@@ -1708,6 +1827,7 @@ namespace Layout
 			}
 			for (int r = 0; r < prepared.runs.Count; r++)
 			{
+				main.Start();
 				if (prepared.waters[r] != null)
 				{
 					CutWater(holder.transform, prepared.waters[r], radius, scale, $"River Water {r + 1}");
@@ -1716,7 +1836,8 @@ namespace Layout
 				{
 					Water(holder.transform, prepared.runs[r], radius, scale, $"River Water {r + 1}");
 				}
-				if (!FrameBudget.Has(FrameBudget.Builder.Rivers))
+				main.Stop();
+				if (!FrameBudget.Has(FrameBudget.Builder.Ground))
 				{
 					yield return null;
 					if (!holder)
@@ -1725,11 +1846,9 @@ namespace Layout
 					}
 				}
 			}
-			lastStep = $"cell {cell}, the beds";
-			// The grass and stones round the lakes' shores (their ground known now, so placed here)
+			// The grass and stones round the lakes' shores (their ground known now, so placed here), and the beds'
+			// triangles: pure arithmetic, on a worker
 			List<(Thing thing, Vector3 at)> shore = new List<(Thing, Vector3)>();
-			// (with the fine ground, the beds' triangles too: pure arithmetic, on a worker)
-			bool onFineGround = ground;
 			List<(string label, List<Vector3> triangles, List<Vector4> attributes)> beds = null;
 			Task working = Task.Run(() =>
 			{
@@ -1737,10 +1856,7 @@ namespace Layout
 				{
 					Shores(prepared, directions, heights, lakeFrom, radius, scale, cell, shore);
 				}
-				if (onFineGround)
-				{
-					beds = BedInputs(prepared, directions, heights, thingCount, lakeFrom, radius, cell);
-				}
+				beds = BedInputs(prepared, directions, heights, thingCount, lakeFrom, radius, cell);
 			});
 			while (!working.IsCompleted)
 			{
@@ -1751,124 +1867,49 @@ namespace Layout
 				Debug.LogWarning($"Layout rivers: cell {cell}'s shores and beds couldn't be worked out: {working.Exception?.GetBaseException().Message}");
 				yield break;
 			}
-			Vector3[] footing = null;
-			if (ground)
+			// The beds laid on this cell's fine ground, and every thing's footing found on it, on a worker (what lies over
+			// other cells is theirs)
+			main.Start();
+			Matrix4x4 toBody = on.UnitToBody;
+			Matrix4x4 toUnit = toBody.inverse;
+			Vector3[] standing = new Vector3[prepared.things.Count + shore.Count];
+			for (int i = 0; i < standing.Length; i++)
 			{
-				// The beds laid on this cell's fine ground, and every thing's footing found on it, on a worker (what lies over
-				// other cells is theirs)
-				LayoutCellGround.GroundSurface surface = ground.Surface(cell);
-				Matrix4x4 toBody = ground.UnitToBody;
-				Matrix4x4 toUnit = toBody.inverse;
-				Vector3[] standing = new Vector3[prepared.things.Count + shore.Count];
+				standing[i] = i < prepared.things.Count ? directions[i] : toUnit.MultiplyPoint3x4(shore[i - prepared.things.Count].at).normalized;
+			}
+			main.Stop();
+			Task<(List<(string, LayoutCellGround.GroundSurface.Laid)> laid, Vector3[] feet)> laying = Task.Run(() =>
+			{
+				List<(string, LayoutCellGround.GroundSurface.Laid)> laid = new List<(string, LayoutCellGround.GroundSurface.Laid)>();
+				foreach ((string label, List<Vector3> triangles, List<Vector4> attributes) in beds)
+				{
+					LayoutCellGround.GroundSurface.Laid one = surface.ConformTriangles(triangles, attributes, LaidLift);
+					if (one.triangles.Count > 0)
+					{
+						laid.Add((label, one));
+					}
+				}
+				Vector3[] feet = new Vector3[standing.Length];
 				for (int i = 0; i < standing.Length; i++)
 				{
-					standing[i] = i < prepared.things.Count ? directions[i] : toUnit.MultiplyPoint3x4(shore[i - prepared.things.Count].at).normalized;
+					feet[i] = surface.GroundAt(standing[i], out Vector3 position, out Vector3 _) ? position : Vector3.zero;
 				}
-				Task<(List<(string, LayoutCellGround.GroundSurface.Laid)> laid, Vector3[] feet)> laying = Task.Run(() =>
-				{
-					List<(string, LayoutCellGround.GroundSurface.Laid)> laid = new List<(string, LayoutCellGround.GroundSurface.Laid)>();
-					foreach ((string label, List<Vector3> triangles, List<Vector4> attributes) in beds)
-					{
-						LayoutCellGround.GroundSurface.Laid one = surface.ConformTriangles(triangles, attributes, LaidLift);
-						if (one.triangles.Count > 0)
-						{
-							laid.Add((label, one));
-						}
-					}
-					Vector3[] feet = new Vector3[standing.Length];
-					for (int i = 0; i < standing.Length; i++)
-					{
-						feet[i] = surface.GroundAt(standing[i], out Vector3 position, out Vector3 _) ? position : Vector3.zero;
-					}
-					return (laid, feet);
-				});
-				while (!laying.IsCompleted)
-				{
-					yield return FrameBudget.Wait;
-				}
-				if (laying.IsFaulted || !holder)
-				{
-					yield break;
-				}
-				foreach ((string label, LayoutCellGround.GroundSurface.Laid laid) in laying.Result.laid)
-				{
-					LaidBed(holder.transform, laid, toBody, label);
-					if (!FrameBudget.Has(FrameBudget.Builder.Rivers))
-					{
-						yield return null;
-						if (!holder)
-						{
-							yield break;
-						}
-					}
-				}
-				// Things off the fine ground are left out; the rest stand on it
-				footing = new Vector3[standing.Length];
-				for (int i = 0; i < footing.Length; i++)
-				{
-					footing[i] = laying.Result.feet[i] == Vector3.zero ? Vector3.zero : toBody.MultiplyPoint3x4(laying.Result.feet[i]);
-				}
-			}
-			else
+				return (laid, feet);
+			});
+			while (!laying.IsCompleted)
 			{
-				for (int b = 0; b < prepared.beds.Count; b++)
-				{
-					Bed(holder.transform, directions, heights, thingCount + prepared.beds[b].from, prepared.beds[b].stations, scale, cell * 31 + b, $"River Bed {b + 1}", prepared.bedLeft, prepared.beds[b].from);
-				}
-				if (prepared.lakeParts.Count > 0)
-				{
-					LakeBeds(holder.transform, prepared, directions, heights, lakeFrom, radius, scale, cell);
-				}
+				yield return FrameBudget.Wait;
 			}
-			if (thingCount == 0 && shore.Count == 0)
+			if (laying.IsFaulted || !holder)
 			{
 				yield break;
 			}
-			yield return null;
-
-			// The templates this cell needs, made once each
-			HashSet<(int, int)> needed = new HashSet<(int, int)>();
-			foreach (Thing thing in prepared.things)
+			foreach ((string label, LayoutCellGround.GroundSurface.Laid laid) in laying.Result.laid)
 			{
-				needed.Add((thing.kind, thing.variant));
-			}
-			foreach ((Thing thing, Vector3 _) in shore)
-			{
-				needed.Add((thing.kind, thing.variant));
-			}
-			foreach ((int kind, int variant) in needed)
-			{
-				if (templates[kind, variant] != null)
-				{
-					continue;
-				}
-				lastStep = $"cell {cell}, starting {Kinds[kind]} {variant}'s job";
-				GeometryGraph graph = graphs[kind];
-				GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = variant + 1 }, Matrix4x4.identity, realise: true) : null;
-				while (job != null && !job.IsDone)
-				{
-					yield return FrameBudget.Wait;
-				}
-				lastStep = $"cell {cell}, {Kinds[kind]} {variant}'s template";
-				GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
-				// (drawn from this seed's Ada3D bake where there is one: Ada3DBaked)
-				Ada3DBaked.SwapVariant(output, $"Wild/{Kinds[kind]}", BakeKey(kind, variant));
-				templates[kind, variant] = Template(output);
-				yield return null;
-			}
-			if (!holder)
-			{
-				yield break;
-			}
-
-			// The things combined into one mesh per material, standing on the ground: the big rocks apart, as only they cast
-			// shadows (a shadow is drawn again for each of the sun's cascades it touches; the grass's, reeds' and gravel's
-			// are too small to see for what they cost)
-			lastStep = $"cell {cell}, placing {prepared.things.Count + shore.Count} things";
-			Dictionary<(Material, bool), List<CombineInstance>> byMaterial = new Dictionary<(Material, bool), List<CombineInstance>>();
-			for (int i = 0; i < prepared.things.Count + shore.Count; i++)
-			{
-				if (i % 64 == 63 && !FrameBudget.Has(FrameBudget.Builder.Rivers))
+				main.Start();
+				LaidBed(holder.transform, laid, toBody, label);
+				main.Stop();
+				if (!FrameBudget.Has(FrameBudget.Builder.Ground))
 				{
 					yield return null;
 					if (!holder)
@@ -1876,45 +1917,221 @@ namespace Layout
 						yield break;
 					}
 				}
-				bool byRiver = i < prepared.things.Count;
-				Thing thing = byRiver ? prepared.things[i] : shore[i - prepared.things.Count].thing;
-				Vector3 at = byRiver ? directions[i] * (heights[i] * scale) : shore[i - prepared.things.Count].at;
-				if (footing != null)
+			}
+			// The dressing kept for its own building (DressDownTo): things off this cell's fine ground are left out, the
+			// rest stand on it
+			main.Start();
+			List<(Thing thing, Vector3 at)> stood = new List<(Thing, Vector3)>();
+			for (int i = 0; i < standing.Length; i++)
+			{
+				if (laying.Result.feet[i] != Vector3.zero)
 				{
-					if (footing[i] == Vector3.zero)
+					stood.Add((i < prepared.things.Count ? prepared.things[i] : shore[i - prepared.things.Count].thing, toBody.MultiplyPoint3x4(laying.Result.feet[i])));
+				}
+			}
+			if (stood.Count > 0)
+			{
+				dressings[cell] = new Dressing { holder = holder, things = stood };
+			}
+			main.Stop();
+			watersMade++;
+			waterMs += main.Elapsed.TotalMilliseconds;
+			RefreshLog.Write("rivers", $"cell {cell}'s water and beds made in the ground's round, {main.Elapsed.TotalMilliseconds:F1} ms on the main thread; {stood.Count} things to dress it");
+			WriteReport();
+		}
+
+		/// Whether a cell's dressing still stands as it did: not taken down with its ground, nor taken back since
+		private bool Stands(int cell, Dressing dressed, int version)
+		{
+			return dressed.holder && dressed.version == version && dressings.TryGetValue(cell, out Dressing now) && now == dressed;
+		}
+
+		/// A cell's dressing built down to a least height (m), tallest first: every entry that tall or taller not standing
+		/// yet. 0 builds it all. One call; in the loader's Rivers lane. The height may be moved while it builds (OnJudged)
+		public IEnumerator DressDownTo(int cell, float least)
+		{
+			if (!dressings.TryGetValue(cell, out Dressing dressed) || !dressed.holder)
+			{
+				yield break;
+			}
+			dressed.target = least;
+			int version = dressed.version;
+			if (dressed.entries == null)
+			{
+				// The templates this cell needs, made once each: a thing's height is its template's, so the entries follow
+				HashSet<(int, int)> needed = new HashSet<(int, int)>();
+				foreach ((Thing thing, Vector3 _) in dressed.things)
+				{
+					needed.Add((thing.kind, thing.variant));
+				}
+				foreach ((int kind, int variant) in needed)
+				{
+					if (templates[kind, variant] != null)
 					{
 						continue;
 					}
-					at = footing[i];
-				}
-				Vector3 up = at.normalized;
-				Vector3 forward = Vector3.ProjectOnPlane(Quaternion.AngleAxis(thing.turn * Mathf.Rad2Deg, up) * Vector3.Cross(up, Vector3.right), up);
-				Matrix4x4 place = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.forward), up), Vector3.one * thing.scale);
-				bool shadows = (thing.kind == Rock || thing.kind == MossyRock) && thing.scale >= ShadowFrom;
-				foreach ((Mesh mesh, Material material, Matrix4x4 local) in templates[thing.kind, thing.variant])
-				{
-					if (!byMaterial.TryGetValue((material, shadows), out List<CombineInstance> list))
+					lastStep = $"cell {cell}, starting {Kinds[kind]} {variant}'s job";
+					GeometryGraph graph = graphs[kind];
+					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = variant + 1 }, Matrix4x4.identity, realise: true) : null;
+					while (job != null && !job.IsDone)
 					{
-						byMaterial[(material, shadows)] = list = new List<CombineInstance>();
+						yield return FrameBudget.Wait;
 					}
-					list.Add(new CombineInstance { mesh = mesh, transform = place * local });
+					// (another cell's build may have made it meanwhile)
+					if (templates[kind, variant] != null)
+					{
+						continue;
+					}
+					lastStep = $"cell {cell}, {Kinds[kind]} {variant}'s template";
+					GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+					// (drawn from this seed's Ada3D bake where there is one: Ada3DBaked)
+					Ada3DBaked.SwapVariant(output, $"Wild/{Kinds[kind]}", BakeKey(kind, variant));
+					templates[kind, variant] = Template(output);
+					templateHeights[kind, variant] = Top(templates[kind, variant]);
+					yield return null;
+				}
+				if (!Stands(cell, dressed, version))
+				{
+					yield break;
+				}
+				dressed.entries ??= Entries(dressed.things);
+			}
+
+			// Each entry's things combined into one mesh per material, standing on the ground: the big rocks apart, as only
+			// they cast shadows (a shadow is drawn again for each of the sun's cascades it touches; the grass's, reeds' and
+			// gravel's are too small to see for what they cost)
+			while (dressed.built < dressed.entries.Count && dressed.entries[dressed.built].height >= dressed.target)
+			{
+				Entry entry = dressed.entries[dressed.built];
+				lastStep = $"cell {cell}, placing {entry.things.Count} {entry.name} things";
+				Dictionary<(Material, bool), List<CombineInstance>> byMaterial = new Dictionary<(Material, bool), List<CombineInstance>>();
+				for (int n = 0; n < entry.things.Count; n++)
+				{
+					if (n % 64 == 63 && !FrameBudget.Has(FrameBudget.Builder.Rivers))
+					{
+						yield return null;
+						if (!Stands(cell, dressed, version))
+						{
+							yield break;
+						}
+					}
+					(Thing thing, Vector3 at) = dressed.things[entry.things[n]];
+					Vector3 up = at.normalized;
+					Vector3 forward = Vector3.ProjectOnPlane(Quaternion.AngleAxis(thing.turn * Mathf.Rad2Deg, up) * Vector3.Cross(up, Vector3.right), up);
+					Matrix4x4 place = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.forward), up), Vector3.one * thing.scale);
+					bool shadows = (thing.kind == Rock || thing.kind == MossyRock) && thing.scale >= ShadowFrom;
+					foreach ((Mesh mesh, Material material, Matrix4x4 local) in templates[thing.kind, thing.variant])
+					{
+						if (!byMaterial.TryGetValue((material, shadows), out List<CombineInstance> list))
+						{
+							byMaterial[(material, shadows)] = list = new List<CombineInstance>();
+						}
+						list.Add(new CombineInstance { mesh = mesh, transform = place * local });
+					}
+				}
+				foreach (KeyValuePair<(Material material, bool shadows), List<CombineInstance>> made in byMaterial)
+				{
+					string label = made.Key.shadows ? "River Rocks" : "River Grass and Gravel";
+					lastStep = $"cell {cell}, combining {made.Value.Count} for {label}, {entry.name}";
+					Mesh combined = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+					combined.CombineMeshes(made.Value.ToArray(), true, true);
+					GameObject go = new GameObject($"{label}, {entry.name} ({made.Key.material.name})") { layer = ReachLayers.Detail };
+					go.transform.SetParent(dressed.holder.transform, false);
+					go.AddComponent<MeshFilter>().sharedMesh = combined;
+					MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+					renderer.sharedMaterial = made.Key.material;
+					renderer.shadowCastingMode = made.Key.shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+					entry.objects.Add(go);
+					HumbleAbode.Appear.On(go);
+					yield return null;
+					if (!Stands(cell, dressed, version))
+					{
+						yield break;
+					}
+				}
+				dressed.built++;
+			}
+		}
+
+		/// A cell's dressing taken back above a least height (m): every entry shorter than it taken down, its meshes with
+		/// it, shortest first, and any entry part built. One call for the loader; DressDownTo builds them again
+		public void DressBackAbove(int cell, float least)
+		{
+			if (!dressings.TryGetValue(cell, out Dressing dressed) || dressed.entries == null)
+			{
+				return;
+			}
+			int keep = dressed.built;
+			while (keep > 0 && dressed.entries[keep - 1].height < least)
+			{
+				keep--;
+			}
+			// Nothing to take back leaves a build under way alone: only a change stops it (its version)
+			bool partBuilt = dressed.built < dressed.entries.Count && dressed.entries[dressed.built].objects.Count > 0 && dressed.entries[dressed.built].height < least;
+			if (keep == dressed.built && !partBuilt)
+			{
+				return;
+			}
+			dressed.version++;
+			dressed.built = keep;
+			for (int e = dressed.built; e < dressed.entries.Count; e++)
+			{
+				foreach (GameObject go in dressed.entries[e].objects)
+				{
+					if (go)
+					{
+						Destroy(go.GetComponent<MeshFilter>().sharedMesh);
+						Destroy(go);
+					}
+				}
+				dressed.entries[e].objects.Clear();
+			}
+		}
+
+		/// The least height a cell's dressing is built down to now (m): its last standing entry's; infinity with none
+		public float DressedTo(int cell)
+		{
+			return dressings.TryGetValue(cell, out Dressing dressed) && dressed.entries != null && dressed.built > 0 ? dressed.entries[dressed.built - 1].height : float.PositiveInfinity;
+		}
+
+		/// A cell's things as entries by height, tallest first: a band of heights each (Bands), at its tallest thing's height
+		private List<Entry> Entries(List<(Thing thing, Vector3 at)> things)
+		{
+			Entry[] bands = new Entry[Bands.Length];
+			for (int i = 0; i < things.Count; i++)
+			{
+				Thing thing = things[i].thing;
+				float height = templateHeights[thing.kind, thing.variant] * thing.scale;
+				int band = height >= TallFrom ? 0 : height >= LowFrom ? 1 : 2;
+				bands[band] ??= new Entry { name = Bands[band] };
+				bands[band].things.Add(i);
+				bands[band].height = Mathf.Max(bands[band].height, Mathf.Min(height, TallFrom));
+			}
+			List<Entry> entries = new List<Entry>();
+			foreach (Entry entry in bands)
+			{
+				if (entry != null)
+				{
+					entries.Add(entry);
 				}
 			}
-			foreach (KeyValuePair<(Material material, bool shadows), List<CombineInstance>> entry in byMaterial)
+			return entries;
+		}
+
+		/// How high a template stands from its root (m)
+		private static float Top(List<(Mesh mesh, Material material, Matrix4x4 local)> parts)
+		{
+			float top = 0;
+			foreach ((Mesh mesh, Material _, Matrix4x4 local) in parts)
 			{
-				string label = entry.Key.shadows ? "River Rocks" : "River Grass and Gravel";
-				lastStep = $"cell {cell}, combining {entry.Value.Count} for {label}";
-				Mesh combined = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-				combined.CombineMeshes(entry.Value.ToArray(), true, true);
-				GameObject go = new GameObject($"{label} ({entry.Key.material.name})") { layer = ReachLayers.Detail };
-				go.transform.SetParent(holder.transform, false);
-				go.AddComponent<MeshFilter>().sharedMesh = combined;
-				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-				renderer.sharedMaterial = entry.Key.material;
-				renderer.shadowCastingMode = entry.Key.shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-				HumbleAbode.Appear.On(go);
-				yield return null;
+				Bounds bounds = mesh.bounds;
+				for (int corner = 0; corner < 8; corner++)
+				{
+					Vector3 at = bounds.center + Vector3.Scale(bounds.extents, new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+					top = Mathf.Max(top, local.MultiplyPoint3x4(at).y);
+				}
 			}
+			return top;
 		}
 
 		/// A Wild graph by name
@@ -2020,7 +2237,6 @@ namespace Layout
 				renderer.sharedMaterial = water;
 				renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 				go.AddComponent<LocalWater>();
-				HumbleAbode.Appear.On(go);
 			}
 		}
 
@@ -2035,71 +2251,6 @@ namespace Layout
 					(triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
 				}
 			}
-		}
-
-		/// This cell's lakes' beds: each triangle cut LakeCuts times a side, on the ground (lifted a little), in the
-		/// riverbeds' browns and greys, thinning out into the grass as the shore rises ShoreBed over the water; the
-		/// triangles wholly above that left out
-		private void LakeBeds(Transform holder, Prepared prepared, Vector3[] directions, float[] heights, int lakeFrom, float radius, float scale, int cell)
-		{
-			if (!bedMaterial)
-			{
-				return;
-			}
-			System.Random random = new System.Random(cell * 37 + 5);
-			List<Vector3> vertices = new List<Vector3>();
-			List<Color> colours = new List<Color>();
-			List<Vector2> cover = new List<Vector2>();
-			List<int> triangles = new List<int>();
-			int[,] grid = new int[LakeCuts + 1, LakeCuts + 1];
-			foreach ((int l, int _, int from) in prepared.lakeParts)
-			{
-				Lake lake = lakes.Lakes[l];
-				int n = 0;
-				for (int i = 0; i <= LakeCuts; i++)
-				{
-					for (int j = 0; j <= LakeCuts - i; j++)
-					{
-						int d = lakeFrom + from + n++;
-						Vector3 up = directions[d];
-						float ground = (heights[d] - 1) * radius;
-						grid[i, j] = vertices.Count;
-						vertices.Add(up * (heights[d] * scale) + up * BedLift);
-						colours.Add(BedColours[random.Next(BedColours.Length)]);
-						cover.Add(new Vector2(Mathf.Clamp01((lake.surface + ShoreBed - ground) / ShoreBed), 0));
-					}
-				}
-				for (int i = 0; i < LakeCuts; i++)
-				{
-					for (int j = 0; j < LakeCuts - i; j++)
-					{
-						AddIfCovered(triangles, cover, grid[i, j], grid[i + 1, j], grid[i, j + 1]);
-						if (j < LakeCuts - i - 1)
-						{
-							AddIfCovered(triangles, cover, grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]);
-						}
-					}
-				}
-			}
-			if (triangles.Count == 0)
-			{
-				return;
-			}
-			FaceUp(vertices, triangles);
-			Mesh mesh = new Mesh { name = "Lake Bed", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-			mesh.SetVertices(vertices);
-			mesh.SetColors(colours);
-			mesh.SetUVs(1, cover);
-			mesh.SetTriangles(triangles, 0);
-			mesh.RecalculateNormals();
-			mesh.RecalculateBounds();
-			GameObject go = new GameObject("Lake Bed") { layer = holder.gameObject.layer };
-			go.transform.SetParent(holder, false);
-			go.AddComponent<MeshFilter>().sharedMesh = mesh;
-			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-			renderer.sharedMaterial = bedMaterial;
-			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			HumbleAbode.Appear.On(go);
 		}
 
 		/// The beds as triangles to lay on the fine ground: each river run's strip (stations by BedAcross) and each lake
@@ -2233,18 +2384,6 @@ namespace Layout
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterial = bedMaterial;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			HumbleAbode.Appear.On(go);
-		}
-
-		/// A triangle of the bed, kept if any of its corners is covered
-		private static void AddIfCovered(List<int> triangles, List<Vector2> cover, int a, int b, int c)
-		{
-			if (cover[a].x > 0 || cover[b].x > 0 || cover[c].x > 0)
-			{
-				triangles.Add(a);
-				triangles.Add(b);
-				triangles.Add(c);
-			}
 		}
 
 		/// Grass round this cell's lakes' shores, grown by Kerr's seeding over the bed's points from a little under the
@@ -2313,65 +2452,6 @@ namespace Layout
 			}
 		}
 
-		/// A riverbed: a strip over the channel's bed and up the banks a little past the water, on the ground (lifted a
-		/// little, as the paths are), in browns and greys mixed point by point and dappled by its shader
-		private void Bed(Transform holder, Vector3[] directions, float[] heights, int from, int stations, float scale, int seed, string label, List<float> left, int leftFrom)
-		{
-			if (!bedMaterial)
-			{
-				return;
-			}
-			System.Random random = new System.Random(seed);
-			int n = stations * BedAcross;
-			Vector3[] vertices = new Vector3[n];
-			Color[] colours = new Color[n];
-			Vector2[] cover = new Vector2[n];
-			for (int i = 0; i < n; i++)
-			{
-				Vector3 up = directions[from + i];
-				vertices[i] = up * (heights[from + i] * scale) + up * BedLift;
-				colours[i] = BedColours[random.Next(BedColours.Length)];
-				int across = i % BedAcross;
-				cover[i] = new Vector2((across == 0 || across == BedAcross - 1 ? 0 : 1) * left[leftFrom + i], 0);
-			}
-			int[] triangles = new int[(stations - 1) * (BedAcross - 1) * 6];
-			int next = 0;
-			for (int i = 0; i < stations - 1; i++)
-			{
-				for (int j = 0; j < BedAcross - 1; j++)
-				{
-					int v = i * BedAcross + j;
-					triangles[next++] = v;
-					triangles[next++] = v + 1;
-					triangles[next++] = v + BedAcross;
-					triangles[next++] = v + 1;
-					triangles[next++] = v + BedAcross + 1;
-					triangles[next++] = v + BedAcross;
-				}
-			}
-			// Facing up from the planet
-			if (Vector3.Dot(Vector3.Cross(vertices[1] - vertices[0], vertices[BedAcross] - vertices[0]), vertices[0]) < 0)
-			{
-				for (int t = 0; t < triangles.Length; t += 3)
-				{
-					(triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
-				}
-			}
-			Mesh mesh = new Mesh { name = label, vertices = vertices, colors = colours, uv2 = cover, triangles = triangles };
-			mesh.RecalculateNormals();
-			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
-			go.transform.SetParent(holder, false);
-			go.AddComponent<MeshFilter>().sharedMesh = mesh;
-			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-			renderer.sharedMaterial = bedMaterial;
-			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			HumbleAbode.Appear.On(go);
-		}
-
-		/// How far the bed is lifted off the ground (m), so the ground between its points doesn't show through
-		private const float BedLift = 0.2f;
-
 		/// A run's water cut where it meets a lake (MeetLakes): each piece at its own level, deeper and less clear in the
 		/// middle as the ribbon is
 		private void CutWater(Transform holder, LayoutCellGround.GroundSurface.Laid cut, float radius, float scale, string label)
@@ -2409,7 +2489,6 @@ namespace Layout
 			renderer.sharedMaterial = water;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			go.AddComponent<LocalWater>();
-			HumbleAbode.Appear.On(go);
 		}
 
 		/// A run of the river's water: a ribbon three points across (its banks and its middle), deeper and less clear in
@@ -2469,11 +2548,16 @@ namespace Layout
 			renderer.sharedMaterial = water;
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			go.AddComponent<LocalWater>();
-			HumbleAbode.Appear.On(go);
 		}
 
 		private void OnDestroy()
 		{
+			live.Remove(this);
+			if (loader)
+			{
+				loader.Judged -= OnJudged;
+				loader.CancelAll(FrameBudget.Builder.Rivers);
+			}
 			if (workerReader != null)
 			{
 				lock (workerReader)
