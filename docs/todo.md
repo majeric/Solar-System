@@ -2629,6 +2629,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     down; park a shuttle, walk 300 m away and back; F7 on foot and in the ship; use the grappling hook and Planet
     Workshop on ground away from the astronaut. Nothing should fall through, or pass through a building that is drawn.
     Distances are settable in play (LayoutCellGround.CollideNear 120 m, CollideAhead 4 s).
+  - **test-gc-ground-scratch. The ground after its builders' scratch is reused** (2026-11-21): Ride the flatbed (F10)
+    from cell 3712 (F7) for a minute or two. Look for: ground, river beds, lake beds and paths as before, with no
+    holes, spikes, torn or missing triangles, and no cell's ground wearing another cell's shape; cells that come in
+    later in the ride matter most, since those are built in reused scratch. And whether the brief glitch every second
+    or two is rarer (garbage is 778 KB a frame where it was 1,638).
 
 94. *Performance:* **Stand-ins re-merge a whole 2 km area when a cell crosses the 1 km band** (Claude's suggestion,
     2026-11-20): Reviewer's finding on the cell loading build (2026-11-20), not measured: CitySkyline (Band, Unmerge,
@@ -2643,19 +2648,27 @@ top. Order is by priority (the user can move anything up). Done items move to th
     python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing
     goes missing. The file is in a git-ignored folder like the other generated layout data.
 
-- *Performance:* **Cut garbage collection in world building by recycling** (Majeric, 2026-11-21): Majeric, 2026-11-20,
-  on the recycling the builders already have: "I think we can continue that work and improve on it". Study written
-  2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's
-  allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine ground's mesh
-  building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry
-  Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch
-  kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting
-  on Majeric's choice of options. Serves bug-glitch-every-second-moving. 2026-11-21 option A built (Majeric: "build A
-  then B"): WorldGroundEdits' Edited, BedLimit, ChannelAt and BedNearest take lists, so walking them makes no boxed
-  enumerator. Plan checksum the same as after-outbuildings on all 20,106 cells. Measured the same way from cell 3712
-  (720 frames): the two rows are gone from the table (234 KB and 5,800 objects a frame before, none now); 1,638 KB a
-  frame in all against 1,957, though the first ride ran from the start place, so the totals are not like for like. B
-  next.
+- *Performance:* **Cut garbage collection in world building by recycling** [look] (Majeric, 2026-11-21): Majeric,
+  2026-11-20, on the recycling the builders already have: "I think we can continue that work and improve on it". Study
+  written 2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the
+  Profiler's allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine
+  ground's mesh building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits
+  12%, Geometry Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour),
+  B (a scratch kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after
+  each. Waiting on Majeric's choice of options. Serves bug-glitch-every-second-moving. 2026-11-21 option A built
+  (Majeric: "build A then B"): WorldGroundEdits' Edited, BedLimit, ChannelAt and BedNearest take lists, so walking
+  them makes no boxed enumerator. Plan checksum the same as after-outbuildings on all 20,106 cells. Measured the same
+  way from cell 3712 (720 frames): the two rows are gone from the table (234 KB and 5,800 objects a frame before, none
+  now); 1,638 KB a frame in all against 1,957, though the first ride ran from the start place, so the totals are not
+  like for like. B next. 2026-11-21 option B built: GroundScratch in LayoutCellGround.cs, the lists, arrays and
+  dictionaries of a fine cell, a border cell and a laying on the ground lent from a stack and given back (MakeLattice,
+  Ring, FineMesh, BorderArrays, ConformTriangles, Weld). Measured the same way from cell 3712 (865 frames): 778 KB a
+  frame against 1,638 after A, 27 MB a second against 47; MakeLattice 245 to 0, FineMesh 211 to 31, ConformTriangles
+  and Weld 243 to 20, BorderArrays 107 to 6. Checked by hashing every mesh round cell 3712 before and after: all 156
+  fine cells and 141 laid meshes keep their counts and triangles, 131 fine cells and 48 of 49 border cells the same to
+  the byte; the 25 that differ change from session to session on the same code (edge points depend on which neighbour
+  was built first), so the hash cannot prove the last 13. Baked files unchanged. FineData's reuse left out by
+  Majeric's choice (workers can still hold it). C to G wait for his word. Awaiting Majeric's look
 
 - *Menus, HUD and audio:* **To test: UI** (2026-11-21): Things in the UI area (menus, settings, the helmet display)
   waiting for Majeric to test in the game.

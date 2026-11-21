@@ -98,3 +98,40 @@ to 31 ms).
 **A, then B, then D**, measuring after each the same way; then C if rivers still stand out, and E as a short
 experiment once the workers are quieter. That is about four days for roughly three quarters of the garbage
 (A 12% + B 30 to 40% + D 12% + C 8 to 10%). F is worth doing for the hitches but is not a garbage fix; G waits.
+
+## As built
+
+Majeric, 2026-11-21: "build A then B". Each measured the same way from cell 3712 (the flatbed at 30 m/s, 25 s
+recorded); the study's own ride ran from the start place, so compare A with B, not either with the study's total.
+
+| | KB a frame | MB a second | On workers | The rows it was after |
+|---|---|---|---|---|
+| The study's ride | 1,957 | 49 | 89% | |
+| After A (`33fc28c8`) | 1,638 | 47 | 84% | `Edited` and `BedLimit`: 234 KB and 5,800 objects a frame before, gone from the table |
+| After B | 778 | 27 | 70% | `MakeLattice` 245 to 0, `FineMesh` 211 to 31, `ConformTriangles` and `Weld` 243 to 20, `BorderArrays` 107 to 6 |
+
+**A** is a change of parameter types in `WorldGroundEdits.cs`. Plan checksum the same on all 20,106 cells.
+
+**B** is `GroundScratch` in `LayoutCellGround.cs`: one object holding every list, array and dictionary a fine cell, a
+border cell or a laying on the ground is worked out in, taken from a locked stack of up to 12 and given back. Its
+rules are in its comment: clear what you use, read a lent array only as far as you wrote, hand nothing lent to anyone
+who keeps it, give it back only where no worker can still be at it. `MakeFine` holds one for the whole making and
+gives it back at its end (a making dropped part-way drops its scratch, which is safe); `BorderArrays` and
+`ConformTriangles` take and give within themselves. The weld's buckets and the border's edge lists became chains in
+lent lists. The fine cell's render vertices and triangles are lent until its meshes are made; what a cell keeps
+(`FineData`, the collider's points) is still made new.
+
+Left out by Majeric's choice (2026-11-21): handing a forgotten cell's `FineData` back. The rivers' and edges' workers
+can still hold it after the cell is forgotten, so reuse could corrupt their work; it is most of the 31 KB left in
+`FineMesh`.
+
+How B was checked: every mesh round cell 3712 hashed before and after (positions, normals, triangles). All 156 fine
+cells and all 141 laid meshes (river beds, lake beds, merged paths) keep the same counts and triangles; 48 of 49
+border cells are the same to the byte. Of the fine cells, 131 are the same to the byte and 25 differ in some points,
+but which ones differ changes from session to session on the same code (30 in one run, 25 in the next, 13 in both),
+and things B never touches (rail lamps, bore linings) differ every session too: a cell's edge points depend on which
+neighbour was built first. So the hash cannot prove the last 13 cells, and Majeric's look at the ground is the
+remaining check. The baked files are unchanged (22 of 22).
+
+What is on top now, per frame: `FarmPlanner.Crops` 44, the rivers' `BedInputs` 39, `GeometryOutput.ToMeshes` 39, `LayoutEdges.Prepare` 34,
+`MeshData.Append` 34, Kerr seeding 30: options C and D.

@@ -1624,10 +1624,35 @@ namespace Layout
 			/// thing's own attribute where it lies
 			public class Laid
 			{
-				public readonly List<Vector3> vertices = new List<Vector3>();
-				public readonly List<Vector3> normals = new List<Vector3>();
-				public readonly List<Vector4> attributes = new List<Vector4>();
-				public readonly List<int> triangles = new List<int>();
+				public readonly List<Vector3> vertices;
+				public readonly List<Vector3> normals;
+				public readonly List<Vector4> attributes;
+				public readonly List<int> triangles;
+
+				public Laid()
+				{
+					vertices = new List<Vector3>();
+					normals = new List<Vector3>();
+					attributes = new List<Vector4>();
+					triangles = new List<int>();
+				}
+
+				/// A copy just the size of what it holds: what was worked out in lent scratch, handed on
+				public Laid(Laid from)
+				{
+					vertices = new List<Vector3>(from.vertices);
+					normals = new List<Vector3>(from.normals);
+					attributes = new List<Vector4>(from.attributes);
+					triangles = new List<int>(from.triangles);
+				}
+
+				public void Clear()
+				{
+					vertices.Clear();
+					normals.Clear();
+					attributes.Clear();
+					triangles.Clear();
+				}
 			}
 
 			/// A lattice point of a near triangle, if its cell's fine ground is here
@@ -1676,15 +1701,19 @@ namespace Layout
 			public Laid ConformTriangles(IReadOnlyList<Vector3> directions, IReadOnlyList<Vector4> attributes, float lift)
 			{
 				ISurface surface = owner.surface;
-				Laid laid = new Laid();
-				List<int> candidates = new List<int>();
+				// Worked out in lent scratch (GroundScratch), given back at the end; only the welded result is made new
+				GroundScratch scratch = GroundScratch.Take();
+				Laid laid = scratch.laid;
+				laid.Clear();
+				List<int> candidates = scratch.candidates;
 				double liftUnit = lift / (double)owner.radius;
-				Vector2d[] lattice = new Vector2d[(Cuts + 1) * (Cuts + 2) / 2];
-				Vector3[] latticePositions = new Vector3[lattice.Length];
-				Vector3[] latticeNormals = new Vector3[lattice.Length];
-				bool[] latticeHere = new bool[lattice.Length];
-				List<Vector2d> polygon = new List<Vector2d>(8);
-				List<Vector2d> clipped = new List<Vector2d>(8);
+				int latticePoints = (Cuts + 1) * (Cuts + 2) / 2;
+				Vector2d[] lattice = GroundScratch.Sized(ref scratch.flat, latticePoints);
+				Vector3[] latticePositions = GroundScratch.Sized(ref scratch.flatPositions, latticePoints);
+				Vector3[] latticeNormals = GroundScratch.Sized(ref scratch.flatNormals, latticePoints);
+				bool[] latticeHere = GroundScratch.Sized(ref scratch.flatHere, latticePoints);
+				List<Vector2d> polygon = scratch.polygon;
+				List<Vector2d> clipped = scratch.clipped;
 				for (int tri = 0; tri + 2 < directions.Count; tri += 3)
 				{
 					Vector3 da = surface.Foot(directions[tri]), db = surface.Foot(directions[tri + 1]), dc = surface.Foot(directions[tri + 2]);
@@ -1810,20 +1839,27 @@ namespace Layout
 						}
 					}
 				}
-				return Weld(laid);
+				Laid welded = Weld(laid, scratch);
+				GroundScratch.Give(scratch);
+				return welded;
 			}
 
 			/// Pieces meeting along an edge each work out the points on it from their own side, a fraction of a millimetre
 			/// apart in floats: hairlines the ground shows through. Points within a millionth of the radius (6 mm) of each other become one (and
 			/// any triangle that collapses goes)
-			private Laid Weld(Laid laid)
+			private Laid Weld(Laid laid, GroundScratch scratch)
 			{
 				// Buckets twice the weld distance across; a point is looked for in its own and the 26 round it, so no pair
-				// within the distance is missed for falling either side of a bucket's edge
+				// within the distance is missed for falling either side of a bucket's edge. A bucket's points are a chain in the
+				// order they came (its first and last here, each point's next in a list), walked as a list of them was
 				double distance = 6e-3 / owner.radius, bucket = 2 * distance;
-				Laid welded = new Laid();
-				Dictionary<(long, long, long), List<int>> buckets = new Dictionary<(long, long, long), List<int>>();
-				int[] remap = new int[laid.vertices.Count];
+				Laid welded = scratch.welded;
+				welded.Clear();
+				Dictionary<(long, long, long), (int first, int last)> buckets = scratch.buckets;
+				buckets.Clear();
+				List<int> next = scratch.next;
+				next.Clear();
+				int[] remap = GroundScratch.Sized(ref scratch.remap, laid.vertices.Count);
 				for (int i = 0; i < laid.vertices.Count; i++)
 				{
 					Vector3 v = laid.vertices[i];
@@ -1835,11 +1871,11 @@ namespace Layout
 						{
 							for (long z = bz - 1; z <= bz + 1 && at < 0; z++)
 							{
-								if (!buckets.TryGetValue((x, y, z), out List<int> near))
+								if (!buckets.TryGetValue((x, y, z), out (int first, int last) near))
 								{
 									continue;
 								}
-								foreach (int w in near)
+								for (int w = near.first; w >= 0; w = next[w])
 								{
 									if ((welded.vertices[w] - v).sqrMagnitude <= distance * distance)
 									{
@@ -1856,11 +1892,16 @@ namespace Layout
 						welded.vertices.Add(v);
 						welded.normals.Add(laid.normals[i]);
 						welded.attributes.Add(laid.attributes[i]);
-						if (!buckets.TryGetValue((bx, by, bz), out List<int> list))
+						next.Add(-1);
+						if (buckets.TryGetValue((bx, by, bz), out (int first, int last) chain))
 						{
-							buckets[(bx, by, bz)] = list = new List<int>();
+							next[chain.last] = at;
+							buckets[(bx, by, bz)] = (chain.first, at);
 						}
-						list.Add(at);
+						else
+						{
+							buckets[(bx, by, bz)] = (at, at);
+						}
 					}
 					remap[i] = at;
 				}
@@ -1874,7 +1915,7 @@ namespace Layout
 						welded.triangles.Add(c);
 					}
 				}
-				return welded;
+				return new Laid(welded);
 			}
 
 			/// A lattice point's number in the triangle's rows (i towards q, j towards r)
@@ -2434,12 +2475,121 @@ namespace Layout
 			public readonly List<Vector4> shading = new List<Vector4>();
 			public readonly List<int> small = new List<int>();
 			public readonly List<int> smallOf = new List<int>();
+
+			public void Clear()
+			{
+				keys.Clear();
+				index.Clear();
+				directions.Clear();
+				shading.Clear();
+				small.Clear();
+				smallOf.Clear();
+			}
 		}
 
-		private Lattice MakeLattice(IEnumerable<int> triangles)
+		/// Scratch lent to a worker building ground (docs/gc-recycling-study.md, option B): the lists, arrays and dictionaries a
+		/// fine cell, a border cell or a laying on the ground is worked out in, cleared and lent again rather than made afresh
+		/// each time, which was most of the garbage made while moving. The rules: whoever takes one clears what it uses before
+		/// using it, reads a lent array only as far as it wrote (never its length), hands nothing lent to anyone who keeps it,
+		/// and gives it back only where no worker can still be at it. One that is never given back (a making dropped part-way,
+		/// an exception) is simply lost to the collector, which is safe
+		private class GroundScratch
 		{
-			Lattice lattice = new Lattice();
-			int[,] grid = new int[Cuts + 1, Cuts + 1];
+			private static readonly Stack<GroundScratch> Spare = new Stack<GroundScratch>();
+
+			/// How many are kept between uses: the workers at once are a few fine cells, the borders, and the rivers' and edges' layings
+			private const int Kept = 12;
+
+			// A fine cell (MakeFine, Ring, MakeLattice, FineMesh)
+			public readonly Lattice lattice = new Lattice();
+			public int[,] grid;
+			public readonly HashSet<int> own = new HashSet<int>();
+			public readonly HashSet<int> ringCorners = new HashSet<int>();
+			public readonly List<int> all = new List<int>();
+			public readonly List<int> ring = new List<int>();
+			public readonly Dictionary<long, Shared> known = new Dictionary<long, Shared>();
+			public Vector3[] positions;
+			public double[] nx, ny, nz;
+			public readonly Dictionary<int, int> meshIndex = new Dictionary<int, int>();
+			public readonly List<int> order = new List<int>();
+			public readonly List<int> triangles = new List<int>();
+			public readonly List<int> mine = new List<int>();
+			public readonly int[] corners = new int[3];
+			public readonly int[] at = new int[3];
+			public RenderVertex[] render;
+			public readonly List<(long key, Shared point)> boundary = new List<(long key, Shared point)>();
+
+			// A border cell (BorderArrays): the triangles across each edge as chains (an edge's last entry; each entry's triangle and the one before it)
+			public readonly Dictionary<long, int> byEdge = new Dictionary<long, int>();
+			public readonly List<int> edgeTriangle = new List<int>();
+			public readonly List<int> edgeBefore = new List<int>();
+			public readonly HashSet<int> fineTriangles = new HashSet<int>();
+			public readonly HashSet<int> fineCorners = new HashSet<int>();
+			public readonly List<RenderVertex> vertices = new List<RenderVertex>();
+			public readonly Dictionary<long, int> index = new Dictionary<long, int>();
+			public readonly List<int> loop = new List<int>();
+
+			// A laying on the fine ground (GroundSurface.ConformTriangles, Weld)
+			public readonly GroundSurface.Laid laid = new GroundSurface.Laid();
+			public readonly GroundSurface.Laid welded = new GroundSurface.Laid();
+			public readonly List<int> candidates = new List<int>();
+			public Vector2d[] flat;
+			public Vector3[] flatPositions, flatNormals;
+			public bool[] flatHere;
+			public readonly List<Vector2d> polygon = new List<Vector2d>(8);
+			public readonly List<Vector2d> clipped = new List<Vector2d>(8);
+			public readonly Dictionary<(long, long, long), (int first, int last)> buckets = new Dictionary<(long, long, long), (int first, int last)>();
+			public readonly List<int> next = new List<int>();
+			public int[] remap;
+
+			public static GroundScratch Take()
+			{
+				lock (Spare)
+				{
+					if (Spare.Count > 0)
+					{
+						return Spare.Pop();
+					}
+				}
+				return new GroundScratch();
+			}
+
+			public static void Give(GroundScratch scratch)
+			{
+				lock (Spare)
+				{
+					if (Spare.Count < Kept)
+					{
+						Spare.Push(scratch);
+					}
+				}
+			}
+
+			/// A lent array at least this long (grown by doubling, never shrunk). What it holds is whatever the last user left
+			public static T[] Sized<T>(ref T[] array, int count)
+			{
+				if (array == null || array.Length < count)
+				{
+					int size = 64;
+					while (size < count)
+					{
+						size *= 2;
+					}
+					array = new T[size];
+				}
+				return array;
+			}
+		}
+
+		private Lattice MakeLattice(List<int> triangles, GroundScratch scratch)
+		{
+			Lattice lattice = scratch.lattice;
+			lattice.Clear();
+			if (scratch.grid == null || scratch.grid.GetLength(0) != Cuts + 1)
+			{
+				scratch.grid = new int[Cuts + 1, Cuts + 1];
+			}
+			int[,] grid = scratch.grid;
 			foreach (int t in triangles)
 			{
 				Sorted(t, out int p, out int q, out int r);
@@ -2482,16 +2632,18 @@ namespace Layout
 		}
 
 		/// A cell's triangles and those next to them (sharing a corner), from its own and its neighbours' lists
-		private List<int> Ring(int cell, HashSet<int> own)
+		private List<int> Ring(int cell, HashSet<int> own, GroundScratch scratch)
 		{
-			HashSet<int> corners = new HashSet<int>();
+			HashSet<int> corners = scratch.ringCorners;
+			corners.Clear();
 			foreach (int t in own)
 			{
 				corners.Add(nearTriangles[t * 3]);
 				corners.Add(nearTriangles[t * 3 + 1]);
 				corners.Add(nearTriangles[t * 3 + 2]);
 			}
-			List<int> ring = new List<int>();
+			List<int> ring = scratch.ring;
+			ring.Clear();
 			for (int k = 0; k < cells.CornerCount(cell); k++)
 			{
 				foreach (int t in cellTriangles[cells.Neighbour(cell, k)])
@@ -2528,9 +2680,11 @@ namespace Layout
 		/// What a fine cell's worker makes: the mesh's arrays, and the points it shares with its neighbours
 		private class FineArrays
 		{
+			/// Lent (GroundScratch), with the triangles and the boundary: good until the cell's meshes are made. The first count are the cell's
 			public RenderVertex[] render;
+			public int count;
 			public Vector3[] collider;
-			public int[] triangles;
+			public List<int> triangles;
 			public Bounds bounds;
 			public List<(long key, Shared point)> boundary;
 			public FineData data;
@@ -2542,12 +2696,25 @@ namespace Layout
 		private IEnumerator MakeFine(int cell)
 		{
 			System.Diagnostics.Stopwatch main = new System.Diagnostics.Stopwatch();
-			HashSet<int> own = new HashSet<int>(cellTriangles[cell]);
+			// The cell is worked out in lent scratch (GroundScratch): given back below only where this making ends with no worker
+			// still at it. If the making is dropped part-way, so is the scratch
+			GroundScratch scratch = GroundScratch.Take();
+			HashSet<int> own = scratch.own;
+			own.Clear();
+			foreach (int t in cellTriangles[cell])
+			{
+				own.Add(t);
+			}
 			Task<(Lattice lattice, HashSet<int> mine)> laying = Task.Run(() =>
 			{
-				List<int> all = new List<int>(own);
-				all.AddRange(Ring(cell, own));
-				return (MakeLattice(all), own);
+				List<int> all = scratch.all;
+				all.Clear();
+				foreach (int t in own)
+				{
+					all.Add(t);
+				}
+				all.AddRange(Ring(cell, own, scratch));
+				return (MakeLattice(all, scratch), own);
 			});
 			while (!laying.IsCompleted)
 			{
@@ -2556,6 +2723,7 @@ namespace Layout
 			if (laying.IsFaulted)
 			{
 				Debug.LogWarning($"Layout cell ground: cell {cell} couldn't be laid out: {laying.Exception?.GetBaseException().Message}");
+				GroundScratch.Give(scratch);
 				yield break;
 			}
 			Lattice lattice = laying.Result.lattice;
@@ -2579,6 +2747,7 @@ namespace Layout
 			if (heights == null)
 			{
 				Debug.LogWarning($"Layout cell ground: cell {cell}'s heights couldn't be read");
+				GroundScratch.Give(scratch);
 				yield break;
 			}
 
@@ -2586,7 +2755,8 @@ namespace Layout
 			// touch the store, one after another, so nothing writes it meanwhile)
 			Task<FineArrays> meshing = Task.Run(() =>
 			{
-				Dictionary<long, Shared> known = new Dictionary<long, Shared>();
+				Dictionary<long, Shared> known = scratch.known;
+				known.Clear();
 				for (int n = 0; n < lattice.keys.Count; n++)
 				{
 					if (lattice.keys[n] < InsideKeys && shared.TryGetValue(lattice.keys[n], out Shared point))
@@ -2604,7 +2774,7 @@ namespace Layout
 						farmPlan = reader.Read(cell);
 					}
 				}
-				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals, farm, farmPlan, BankFacesNear(cell));
+				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals, farm, farmPlan, scratch, BankFacesNear(cell));
 			});
 			while (!meshing.IsCompleted)
 			{
@@ -2613,6 +2783,7 @@ namespace Layout
 			if (meshing.IsFaulted)
 			{
 				Debug.LogWarning($"Layout cell ground: cell {cell} couldn't be meshed: {meshing.Exception?.GetBaseException().Message}");
+				GroundScratch.Give(scratch);
 				yield break;
 			}
 			FineArrays arrays = meshing.Result;
@@ -2640,7 +2811,7 @@ namespace Layout
 				main.Start();
 				using (MeshesMarker.Auto())
 				{
-					colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, ColliderLayout, arrays.triangles, arrays.bounds);
+					colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, arrays.count, ColliderLayout, arrays.triangles, arrays.bounds);
 				}
 				JobHandle bake = new BakeJob(colliderMesh.GetInstanceID()).Schedule();
 				JobHandle.ScheduleBatchedJobs();
@@ -2657,8 +2828,10 @@ namespace Layout
 			Piece piece = new Piece { cell = cell, fine = true, colliderMesh = colliderMesh, data = arrays.data };
 			using (MeshesMarker.Auto())
 			{
-				piece.renderMesh = MakeMesh($"Cell {cell} Ground", arrays.render, RenderLayout, arrays.triangles, arrays.bounds);
+				piece.renderMesh = MakeMesh($"Cell {cell} Ground", arrays.render, arrays.count, RenderLayout, arrays.triangles, arrays.bounds);
 			}
+			// The meshes hold their own copies now, and the workers are done
+			GroundScratch.Give(scratch);
 			MakeObjects(piece, $"Cell {cell} Ground");
 			PortalFloors(piece, portals);
 			fine[cell] = piece;
@@ -2761,10 +2934,10 @@ namespace Layout
 		/// every small triangle round each point (the neighbours' first ring included), unless a neighbour already made
 		/// them; only the cell's own small triangles go in the mesh
 		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known, List<PadEdit> portals, FarmPlan farm, CellPlan farmPlan,
-			List<LayoutEdges.BankFaceSite> bankFaceSites = null)
+			GroundScratch scratch, List<LayoutEdges.BankFaceSite> bankFaceSites = null)
 		{
 			int count = lattice.keys.Count;
-			Vector3[] positions = new Vector3[count];
+			Vector3[] positions = GroundScratch.Sized(ref scratch.positions, count);
 			for (int n = 0; n < count; n++)
 			{
 				long key = lattice.keys[n];
@@ -2772,7 +2945,10 @@ namespace Layout
 			}
 			// Normals in metres (double), about the first point: unit space is too fine to difference in floats
 			Vector3 origin = positions[0];
-			double[] nx = new double[count], ny = new double[count], nz = new double[count];
+			double[] nx = GroundScratch.Sized(ref scratch.nx, count), ny = GroundScratch.Sized(ref scratch.ny, count), nz = GroundScratch.Sized(ref scratch.nz, count);
+			System.Array.Clear(nx, 0, count);
+			System.Array.Clear(ny, 0, count);
+			System.Array.Clear(nz, 0, count);
 			for (int s = 0; s < lattice.smallOf.Count; s++)
 			{
 				int a = lattice.small[s * 3], b = lattice.small[s * 3 + 1], c = lattice.small[s * 3 + 2];
@@ -2803,11 +2979,14 @@ namespace Layout
 			float baseRadius = cells.Seeds[0].magnitude;
 
 			// The cell's own points, in the mesh's order
-			Dictionary<int, int> meshIndex = new Dictionary<int, int>();
-			List<int> order = new List<int>();
-			List<int> triangles = new List<int>();
-			int[] corners = new int[3];
-			int[] at = new int[3];
+			Dictionary<int, int> meshIndex = scratch.meshIndex;
+			meshIndex.Clear();
+			List<int> order = scratch.order;
+			order.Clear();
+			List<int> triangles = scratch.triangles;
+			triangles.Clear();
+			int[] corners = scratch.corners;
+			int[] at = scratch.at;
 			for (int s = 0; s < lattice.smallOf.Count; s++)
 			{
 				if (!own.Contains(lattice.smallOf[s]))
@@ -2841,10 +3020,11 @@ namespace Layout
 				triangles.Add(outward ? at[2] : at[1]);
 			}
 
+			scratch.boundary.Clear();
 			FineArrays arrays = new FineArrays
 			{
-				render = new RenderVertex[order.Count], collider = new Vector3[order.Count], triangles = triangles.ToArray(),
-				boundary = new List<(long, Shared)>(),
+				render = GroundScratch.Sized(ref scratch.render, order.Count), count = order.Count, collider = new Vector3[order.Count], triangles = triangles,
+				boundary = scratch.boundary,
 			};
 			Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
 			for (int m = 0; m < order.Count; m++)
@@ -2887,7 +3067,12 @@ namespace Layout
 				data.point[lattice.keys[order[m]]] = m;
 				data.normals[m] = arrays.render[m].normal;
 			}
-			List<int> mine = new List<int>(own);
+			List<int> mine = scratch.mine;
+			mine.Clear();
+			foreach (int t in own)
+			{
+				mine.Add(t);
+			}
 			data.triangles = mine.ToArray();
 			data.middles = new Vector3[mine.Count];
 			data.cosReach = new float[mine.Count];
@@ -2911,20 +3096,27 @@ namespace Layout
 		private BorderData BorderArrays(int cell, HashSet<int> wantFine)
 		{
 			// The triangles across each edge, from this cell's and its neighbours' lists, and the corners of fine triangles
-			Dictionary<long, List<int>> byEdge = new Dictionary<long, List<int>>();
-			HashSet<int> fineTriangles = new HashSet<int>();
-			HashSet<int> fineCorners = new HashSet<int>();
+			// (in lent scratch, given back at the end: an edge's triangles are a chain, its last entry here and each entry's
+			// triangle and the entry before it in two lists; only whether any is fine is asked of them, so their order is nothing)
+			GroundScratch scratch = GroundScratch.Take();
+			Dictionary<long, int> byEdge = scratch.byEdge;
+			byEdge.Clear();
+			List<int> edgeTriangle = scratch.edgeTriangle, edgeBefore = scratch.edgeBefore;
+			edgeTriangle.Clear();
+			edgeBefore.Clear();
+			HashSet<int> fineTriangles = scratch.fineTriangles;
+			fineTriangles.Clear();
+			HashSet<int> fineCorners = scratch.fineCorners;
+			fineCorners.Clear();
 			void AddEdges(int t)
 			{
 				for (int k = 0; k < 3; k++)
 				{
 					int u = nearTriangles[t * 3 + k], v = nearTriangles[t * 3 + (k + 1) % 3];
 					long edge = u < v ? ((long)u << 21) | (long)v : ((long)v << 21) | (long)u;
-					if (!byEdge.TryGetValue(edge, out List<int> list))
-					{
-						byEdge[edge] = list = new List<int>();
-					}
-					list.Add(t);
+					edgeBefore.Add(byEdge.TryGetValue(edge, out int before) ? before : -1);
+					byEdge[edge] = edgeTriangle.Count;
+					edgeTriangle.Add(t);
 				}
 			}
 			foreach (int t in cellTriangles[cell])
@@ -2948,9 +3140,12 @@ namespace Layout
 				}
 			}
 
-			List<RenderVertex> vertices = new List<RenderVertex>();
-			List<int> triangles = new List<int>();
-			Dictionary<long, int> index = new Dictionary<long, int>();
+			List<RenderVertex> vertices = scratch.vertices;
+			vertices.Clear();
+			List<int> triangles = scratch.triangles;
+			triangles.Clear();
+			Dictionary<long, int> index = scratch.index;
+			index.Clear();
 			int missingPoints = 0;
 			int Vertex(long key, Vector3 position, Vector3 normal, Vector4 shading)
 			{
@@ -2987,8 +3182,8 @@ namespace Layout
 				triangles.Add(outward ? c : b);
 			}
 
-			int[] corner = new int[3];
-			List<int> loop = new List<int>();
+			int[] corner = scratch.corners;
+			List<int> loop = scratch.loop;
 			foreach (int t in cellTriangles[cell])
 			{
 				corner[0] = nearTriangles[t * 3];
@@ -3003,8 +3198,9 @@ namespace Layout
 					loop.Add(Corner(u));
 					long edge = u < v ? ((long)u << 21) | (long)v : ((long)v << 21) | (long)u;
 					bool onFine = false;
-					foreach (int other in byEdge[edge])
+					for (int entry = byEdge[edge]; entry >= 0; entry = edgeBefore[entry])
 					{
+						int other = edgeTriangle[entry];
 						onFine |= other != t && fineTriangles.Contains(other);
 					}
 					if (!onFine)
@@ -3059,6 +3255,7 @@ namespace Layout
 			Bounds bounds = new Bounds();
 			bounds.SetMinMax(min, max);
 			int[] indices = triangles.ToArray();
+			GroundScratch.Give(scratch);
 			return new BorderData { render = render, collider = collider, indices = indices, bounds = bounds };
 		}
 
@@ -3104,6 +3301,21 @@ namespace Layout
 			piece.collider.SetActive(false);
 			piece.collider.transform.SetParent(holder, false);
 			piece.collider.AddComponent<MeshCollider>().sharedMesh = piece.colliderMesh;
+		}
+
+		/// A mesh from lent arrays (GroundScratch): the first so many vertices, and a list's triangles. One copy each, as below
+		private static Mesh MakeMesh<T>(string meshName, T[] vertices, int vertexCount, VertexAttributeDescriptor[] layout, List<int> triangles, Bounds bounds) where T : struct
+		{
+			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
+			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			mesh.SetVertexBufferParams(vertexCount, layout);
+			mesh.SetVertexBufferData(vertices, 0, 0, vertexCount, 0, quiet);
+			mesh.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
+			mesh.SetIndexBufferData(triangles, 0, 0, triangles.Count, quiet);
+			mesh.subMeshCount = 1;
+			mesh.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Count) { bounds = bounds, vertexCount = vertexCount }, quiet);
+			mesh.bounds = bounds;
+			return mesh;
 		}
 
 		/// A mesh straight from packed arrays: one copy each, no validation or recalculation on the main thread
