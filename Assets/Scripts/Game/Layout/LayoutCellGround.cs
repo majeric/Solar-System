@@ -382,19 +382,27 @@ namespace Layout
 			if (ready && loader.Away)
 			{
 				// The camera has left for another world (Majeric, 2026-11-20: "Take it down"): what is shown goes, by the swap
-				// that any round ends with, once the round under way and the planet's cut are done (asked again from Update)
-				if (shownFine.Count > 0 || shownBorder.Count > 0)
+				// that any round ends with, once the round under way and the planet's cut are done (asked again from Update).
+				// A round under way is waited for even with nothing shown yet: what it shows at its end goes too
+				if (underWay)
 				{
-					if (underWay || near.HolesBusy)
+					replan = true;
+					return;
+				}
+				if (shownFine.Count > 0 || shownBorder.Count > 0 || fine.Count > 0)
+				{
+					if (near.HolesBusy)
 					{
 						replan = true;
 						return;
 					}
 					RefreshLog.Body = body.transform;
-					RefreshLog.Write("fine ground", $"the camera has left: {shownFine.Count} fine and {shownBorder.Count} border cells taken down");
+					RefreshLog.Write("fine ground", $"the camera has left: {shownFine.Count} fine and {shownBorder.Count} border cells taken down, {fine.Count} fine cells built forgotten");
 					Vector3 left = surface.At(centre, seedRadius);
 					Swap(new HashSet<int>(), new HashSet<int>(), new Dictionary<int, Piece>());
-					Forget(left);
+					// (none kept for turning round: coming back from another world is a round from nothing either way, and
+					// each kept cell holds its rivers with it)
+					Forget(left, 0);
 					Report = $"{shownFine.Count} fine cells and {shownBorder.Count} border cells shown, {fine.Count} fine built; taken down, the camera away";
 				}
 				// (and a round from wherever it comes back to, however near the place it left)
@@ -742,7 +750,7 @@ namespace Layout
 				Swap(wantFine, wantBorder, newBorder);
 			}
 			RefreshLog.Write("fine ground", $"the swap took {swapTimer.Elapsed.TotalMilliseconds:F1} ms");
-			Forget(at);
+			Forget(at, KeptFine);
 			Report = $"{shownFine.Count} fine cells and {shownBorder.Count} border cells shown, {fine.Count} fine built; {cellsMade} made, {cellMs / Mathf.Max(1, cellsMade):F1} ms a fine cell on the main thread, " +
 			         $"the slowest step {slowestStepMs:F1} ms ({slowestStep})";
 		}
@@ -2066,9 +2074,9 @@ namespace Layout
 		}
 
 		/// Fine cells beyond the most kept, furthest first, go (those not shown)
-		private void Forget(Vector3 at)
+		private void Forget(Vector3 at, int most)
 		{
-			if (fine.Count <= KeptFine)
+			if (fine.Count <= most)
 			{
 				return;
 			}
@@ -2081,7 +2089,7 @@ namespace Layout
 				}
 			}
 			spare.Sort((a, b) => Vector3.Distance(cells.Seeds[b], at).CompareTo(Vector3.Distance(cells.Seeds[a], at)));
-			for (int i = 0; i < spare.Count && fine.Count > KeptFine; i++)
+			for (int i = 0; i < spare.Count && fine.Count > most; i++)
 			{
 				RefreshLog.Write("fine ground", $"fine cell {spare[i]} forgotten");
 				Destroy(fine[spare[i]]);

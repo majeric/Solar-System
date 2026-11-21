@@ -541,6 +541,7 @@ namespace Layout
 				}
 				Destroy(holder);
 			}
+			WriteReport();
 		}
 
 		/// What stands by a cell's rivers and lakes: each thing with its footing on the cell's fine ground (the body's
