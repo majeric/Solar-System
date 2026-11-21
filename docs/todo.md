@@ -2625,6 +2625,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
     python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing
     goes missing. The file is in a git-ignored folder like the other generated layout data.
 
+- *Performance:* **Cut garbage collection in world building by recycling** (Majeric, 2026-11-21): Majeric, 2026-11-20,
+  on the recycling the builders already have: "I think we can continue that work and improve on it". Study written
+  2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's
+  allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine ground's mesh
+  building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry
+  Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch
+  kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting
+  on Majeric's choice of options. Serves bug-glitch-every-second-moving.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
