@@ -2008,6 +2008,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the turnout the two tracks share one deck with a parapet down each outside only; nothing raised crosses a rail;
     the inner parapets start again where the decks part (about 50 m past the toe). Also any other turnout on a
     viaduct. Fix d9307a0b, bug-turnout-guards-cross-tracks.
+  - **test-tunnel-portal-roof-gap. No gap above a tunnel portal** (Majeric, 2026-11-21): Ride the flatbed through any
+    tunnel (F7 to cell 3712, a tunnel lies a few hundred metres along Line 1) and look at the top of the portal from
+    in front and from above: behind the stone roof slab the hill should come up out of the slab with no dark slot into
+    the hill (bug-gap-above-tunnel-portals, 915b7211). Also look at the ends of the roof, where the level strip under
+    the slab dies into the slope: a small bank there is expected, a hole is not. PortalViews.Shots(n, folder, label)
+    renders four fixed views of portal n, the new 'roof' one close over the slab.
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -3814,8 +3820,6 @@ The home planet: the wild, the towns, the space elevator.
   line on the level beside its own Passage, and a station's forecourt has arrived in the foreground. Majeric,
   2026-11-12: the face stands "At the track's shoulder" where the bank is under about 6 m, with a stone parapet and no
   turf strip. With the arch's builder.
-- **A gap in the terrain above every train tunnel entrance** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20, playing
-  with the new cell loader: "Above every train tunne entrance, there's a gap in the terrain." Not yet looked into.
 - **At a turnout a catenary mast of one track may stand in the other** [bug] (Claude's suggestion, 2026-11-21): Found
   by reading the graphs while fixing bug-turnout-guards-cross-tracks, not seen in play. A track's masts stand 3.1 m to
   the right of travel every 40 m from each run's start (RailGraphs.TrackMasts), with no knowledge of a second track:
@@ -8035,6 +8039,16 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-21: [awaiting your look] **A gap in the terrain above every train tunnel entrance** (Majeric, 2026-11-20):
+  Majeric, 2026-11-20, playing with the new cell loader: "Above every train tunne entrance, there's a gap in the
+  terrain." Not yet looked into. *2026-11-21:* Fixed in 915b7211, compiled, not seen after the fix. Cause: the ground
+  leaves out the triangles across the step behind a portal's wall so the bore opens, and the hill rose at 1 in 1 from
+  that step, so the hole's cut edge stood up to 2.8 m over the roof's flat slab with nothing between: a slot about 12
+  m wide into the hill. Older than the cell loader: the roof's shrubs hid it until they came off on 2026-11-12. Fix:
+  the ground stays level with the wall's top for 3.2 m under the slab before it rises (WorldTunnels.Ground, Shelf),
+  and the wall's and roof's measurements have one owner, PortalMeasures, read by the model's graph and the ground.
+  Seen before the fix at portal 0 (one play session, 134 s); Majeric chose to look himself rather than have after
+  pictures and the plan checksum run, so neither was done. Nothing rebaked. Awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **Where two tracks meet, the side guards cut across the rails** (Majeric,
   2026-11-20): Majeric, 2026-11-20, snapshot KWM4 (Snapshots/2026-11-20_21-17-22_KWM4, flatbed on Line 3, camera cell
   3584, on a viaduct): "Where two tracks meet the side guard sides intersect the tracks. IRL, that would detrail a
