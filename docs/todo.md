@@ -2657,6 +2657,21 @@ top. Order is by priority (the user can move anything up). Done items move to th
   frame in all against 1,957, though the first ride ran from the start place, so the totals are not like for like. B
   next.
 
+- *Menus, HUD and audio:* **To test: UI** (2026-11-21): Things in the UI area (menus, settings, the helmet display)
+  waiting for Majeric to test in the game.
+  - **test-key-bindings. Settings in tabs, and keys that can be changed** [look] (Majeric, 2026-11-21): Built
+    2026-11-21 on Unity's Input System (package 1.20.1, handler set to Both): every key the game reads is an action in
+    GameInput.cs, and Settings has four tabs (Audio, Graphics, Controls, Keys). To test, any scene with the menus: 1)
+    open Settings from the home screen and from pause, step through the tabs with mouse and with the arrow keys; 2)
+    Keys: click a key, press a new one (try a letter, Space, an arrow, a mouse button), check the row changes and that
+    a key already in use swaps; Esc while waiting calls it off without closing Settings; Reset all keys puts them
+    back; 3) close and reopen the game: the changes are kept; 4) in the game, the changed key works and the helmet
+    display's key caps and the 'Press F' prompts name it; 5) feel of the mouse on foot and in the ship (the look speed
+    should be as before; if not, say faster or slower), the wheel on the telescope and target list, and that the menus
+    still answer keyboard and mouse. Not moved: CapsuleWalker (the Landscape test walker, in the Geometry Nodes
+    assembly) and Assets/Vid/CameraController still read the old Input class, which stays on. Compiled and
+    type-checked only; awaiting Majeric's look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -10270,7 +10285,8 @@ The development journal.
   the track seemed to jump. Fixed: dead entries are dropped before the shift. Confirmed in one ride, a flatbed put
   out, taken away and put out again: 21 shifts stopped and at 30 m/s, none showing, the astronaut within 1 mm of their
   spot on the deck, no new exceptions. Not done: a car's teleport still zeroes its carried velocity
-  (MonorailCar.Move), harmless unless something else leaves a car behind. Awaiting Majeric's look
+  (MonorailCar.Move), harmless unless something else leaves a car behind. Awaiting Majeric's look Majeric tested it on
+  2026-11-21: "It's fixed".
 - 2026-11-20: [awaiting your look] **Cell loader counts jumps all the time on Fair Weather, so its speed never
   builds** (Claude's suggestion, 2026-11-20): Seen in play 2026-11-20 while debugging the cell loader
   (perf-tallest-first). Standing on Fair Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and
