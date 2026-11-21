@@ -5,7 +5,12 @@ Usage: python tools/workshop-photos.py <out folder> <step> [<step> ...]
        (wrap it in the editor lock: python tools/unity.py --who <name> locked "photographs" -- python tools/workshop-photos.py ...)
 About 60 s to enter play (the solar system's scene takes about 150 s), then 10 to 40 s a picture.
 Steps: crossing:<cell>:<along>:<up>   beside a cell's railway crossing of water: metres along the stream, metres up
-       cell:<cell>:<back>:<up>        looking at a cell's middle from this far south of it and this far up"""
+       cell:<cell>:<back>:<up>        looking at a cell's middle from this far south of it and this far up
+       turnout:<cell>:<back>:<up>[:<ahead>]  looking at a cell's first turnout, this far ahead of its toe (nothing if left
+                                      out; the tracks part ahead, 1.5 to 5 m apart at 25 to 55 m), from this far back
+                                      along its line (less than nothing: from ahead of the toe) and this far over its
+                                      track; says whether the railways had been read, since a deck laid before that
+                                      keeps both its sides"""
 import json
 import os
 import subprocess
@@ -64,6 +69,11 @@ CELL = (PLAN +
         "Vector3 north = (plan.ToWorld(new Vector2(0, 10)) - onBase).normalized; Transform body = GameObject.Find(\"Humble Abode\").transform; "
         "Vector3 high = body.TransformPoint(up * (radius + 3000) / body.lossyScale.x); float ground = Physics.Raycast(high, -body.TransformDirection(up), out RaycastHit hit, 6000) ? 3000 - hit.distance : 250; "
         "Vector3 p = up * (radius + ground); Vector3 eye = p + up * %sf - north * %sf; ")
+TURNOUT = (PLAN +
+           "if (plan.turnouts.Count == 0) { return \"no turnout in that cell\"; } Layout.CellTurnout turnout = plan.turnouts[0]; "
+           "Vector3 onBase = plan.ToWorld(turnout.centre); float radius = onBase.magnitude; Vector3 up = onBase.normalized; "
+           "Vector3 along = Vector3.ProjectOnPlane(plan.ToWorld(turnout.centre + turnout.along * 10) - onBase, up).normalized; "
+           "Vector3 toe = up * (radius + turnout.level); Vector3 p = toe + along * %sf; Vector3 eye = toe + up * %sf - along * %sf; ")
 GO = PLACE + "workshop.GoTo(planet.TransformDirection(p.normalized)); workshop.ViewAltitude = 140; return \"view moved\";"
 SHOT = (PLACE + "Vector3 eyeWorld = planet.TransformPoint(eye / planet.lossyScale.x), target = planet.TransformPoint(p / planet.lossyScale.x); "
         "return SceneCapture.CaptureFrom(eyeWorld, Quaternion.LookRotation(target - eyeWorld, planet.TransformDirection(p.normalized)), \"%s\", 60);")
@@ -101,7 +111,10 @@ try:
             continue
         parts = step.split(":")
         path = os.path.join(OUT, "workshop-" + step.replace(":", "-") + ".png").replace("\\", "/")
-        find = CROSSING % (parts[1], parts[3], parts[2]) if parts[0] == "crossing" else CELL % (parts[1], parts[3], parts[2])
+        find = (CROSSING if parts[0] == "crossing" else CELL) % (parts[1], parts[3], parts[2])
+        if parts[0] == "turnout":
+            find = TURNOUT % (parts[1], parts[4] if len(parts) > 4 else "0", parts[3], parts[2])
+            note(step + " railways", ev("return World.RailNetwork.Instance && World.RailNetwork.Instance.Ready ? \"read\" : \"not read yet\";"))
         note(step + " view", ev(find + GO)[-100:])
         note(step + " builders", settle(30))
         note(step, ev(find + SHOT % path)[-140:])

@@ -8078,7 +8078,12 @@ The home planet: the wild, the towns, the space elevator.
   right: the outer parapets went and the inner ones stayed across the rails. Swapped in 0a64ee7e and measured in edit
   mode on a straight line (Left Side 0 now leaves only the right parapet). The rule is now SharedDecks, counted from
   the baked plans by Heliopause > World > Count Shared Decks: all 14 turnouts on a deck lose a side between their
-  tracks (cell 3584 from 1.5 to 5.2 m apart). Still not played. Awaiting Majeric's look
+  tracks (cell 3584 from 1.5 to 5.2 m apart). Still not played. Awaiting Majeric's look Looked at in the Planet
+  Workshop (2026-11-21, Majeric: 'It should be testable on the planet workshop'): two sessions of 160 s and 208 s,
+  pictures of the turnouts in cells 3584, 7064, 10136 and 4241. From above at 3584 and 7064 the two tracks leave on
+  one deck with a parapet down each outside only, and the inner parapets begin where the decks stand clear. The
+  railways were read before every deck there was laid. tools/workshop-photos.py has a turnout step for it
+  (turnout:<cell>:<back>:<up>:<ahead>). Not ridden on the flatbed; awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **The air is unbreathable in a city on high ground** (Majeric, 2026-11-20):
   Majeric, 2026-11-20, snapshot JX3K (Snapshots/2026-11-20_21-29-05_JX3K): "The atmosphere is unbreathable at this
   location." Standing among the towers of the city at cell 11961, 405 m above Humble Abode's radius: the HUD reads Air

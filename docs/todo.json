@@ -7338,6 +7338,10 @@
             {
               "date": "2026-11-21",
               "text": "2026-11-21, after Majeric's look (\"You didn't. I still saw some\"): d9307a0b took the wrong sides off. A swept section lies with its +x to the left of travel, so the graph's Left Side was physically the right: the outer parapets went and the inner ones stayed across the rails. Swapped in 0a64ee7e and measured in edit mode on a straight line (Left Side 0 now leaves only the right parapet). The rule is now SharedDecks, counted from the baked plans by Heliopause > World > Count Shared Decks: all 14 turnouts on a deck lose a side between their tracks (cell 3584 from 1.5 to 5.2 m apart). Still not played. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-21",
+              "text": "Looked at in the Planet Workshop (2026-11-21, Majeric: 'It should be testable on the planet workshop'): two sessions of 160 s and 208 s, pictures of the turnouts in cells 3584, 7064, 10136 and 4241. From above at 3584 and 7064 the two tracks leave on one deck with a parapet down each outside only, and the inner parapets begin where the decks stand clear. The railways were read before every deck there was laid. tools/workshop-photos.py has a turnout step for it (turnout:<cell>:<back>:<up>:<ahead>). Not ridden on the flatbed; awaiting Majeric's look"
             }
           ]
         },
