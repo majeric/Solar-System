@@ -23,14 +23,18 @@ namespace Heliopause.GeometryNodes
 		public float Rnd(int salt) => FormKitB.Hash(Seed, salt);
 	}
 
-	/// The three drawings a form makes: the walls (and ground, decks, plinths), the roof, and the details (windows,
-	/// doors, planting, solar). A graph runs the node once per part, each in a named group, so the editor shows
-	/// Walls, Roof and Details and the parts can be told apart by name in the scene.
+	/// The drawings a form makes: the walls (and ground, decks, plinths), the roof, and the details (windows, doors, planting,
+	/// solar), and what stands or lies on the ground apart from the building (Ground: a bed, a water butt; Paving: slabs on the
+	/// ground), which a graph marks Rooted and Draped so they meet the ground wherever the model is placed (Ada3DGroundMarks). A graph
+	/// runs the node once per part, each in a named group, so the editor shows them and the parts can be told apart by name in the
+	/// scene. Most forms draw nothing on the ground apart from themselves, and leave the last two empty
 	public sealed class FormParts
 	{
 		public readonly PrismWriter Walls = new();
 		public readonly PrismWriter Roof = new();
 		public readonly PrismWriter Details = new();
+		public readonly PrismWriter Ground = new();
+		public readonly PrismWriter Paving = new();
 	}
 
 	/// The base of the province forms (Saltmere, Carrowmoor, Appleforth): a building that fills a block of Width x
@@ -50,7 +54,7 @@ namespace Heliopause.GeometryNodes
 			InInt("Storeys", DefaultStoreys);
 			InInt("Seed", 1);
 			DefineMore();
-			Setting("Part", "Walls", "Walls", "Roof", "Details");
+			Setting("Part", "Walls", "Walls", "Roof", "Details", "Ground", "Paving");
 			OutGeometry("Mesh");
 			Out("Height", ValueKind.Float);
 		}
@@ -80,6 +84,8 @@ namespace Heliopause.GeometryNodes
 			{
 				"Roof" => parts.Roof,
 				"Details" => parts.Details,
+				"Ground" => parts.Ground,
+				"Paving" => parts.Paving,
 				_ => parts.Walls,
 			};
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(pick) });
@@ -111,6 +117,7 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new HillHouseNode());
 			m.Add(() => new EngawaHouseNode());
 			m.Add(() => new CottagePairNode());
+			m.Add(() => new OutbuildingNode());
 		}
 	}
 }
