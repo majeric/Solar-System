@@ -400,7 +400,9 @@ namespace Heliopause.GeometryNodes.Editor
 					.Label($"{input}: parapet and kerb");
 				return When(b, input, side, $"{input} wanted?");
 			}
-			return Join(b, tray, Side(-3f, -2.8f, -2.75f, -2.15f, "Left Side"), Side(2.8f, 3f, 2.15f, 2.75f, "Right Side"));
+			// (a section swept along the line lies with its +x to the left of the way the line's points run: measured, a deck on a
+			// line running +z with only the +x parapet has it at -x in the world. The inputs are named for the side of travel)
+			return Join(b, tray, Side(2.8f, 3f, 2.15f, 2.75f, "Left Side"), Side(-3f, -2.8f, -2.75f, -2.15f, "Right Side"));
 		}
 
 		/// The floor you can walk on: a box collider under each piece of deck, not drawn

@@ -269,6 +269,7 @@ Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`
 
 ## Pitfalls
 
+- **A swept section lies mirrored** (2026-11-21): Curve to Mesh / the builders' `Sweep` puts the section's +x to the LEFT of the way the curve's points run (a deck on a line running +z with only its +x parapet has it at -x in the world). A side-of-travel input wired by the section's sign took the viaduct's outer parapets off and left the inner ones. Before naming anything left or right, evaluate the graph on a straight line and read where the part's vertices are.
 - **Extrude Faces moves the face** (as Blender's does): a solid made by filling an outline and extruding it has no
   base. Join the fill, flipped (Mesh/Flip Faces), as its other side, or the far side is see-through.
 - **Join Geometry has eight inputs** (Geometry 1-8). A link to "Geometry 9" connects nothing, silently, and that part
