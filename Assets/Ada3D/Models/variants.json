@@ -411,19 +411,9 @@
         }
       }
     ],
-    "Buildings/Farm/Farm Block": [
+    "Buildings/Farm/Gantry Shed": [
       {
-        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 1",
-        "file": "hero 7.0 5.0 1",
-        "inputs": {
-          "Depth": 5.0,
-          "Height": 3.2,
-          "Seed": 2,
-          "Width": 7.0
-        }
-      },
-      {
-        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 2",
+        "key": "Assets/GeometryNodes/World/Crops/Gantry Shed.asset hero 7.0 5.0 2",
         "file": "hero 7.0 5.0 2",
         "inputs": {
           "Depth": 5.0,
@@ -433,22 +423,34 @@
         }
       },
       {
-        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 3",
-        "file": "hero 7.0 5.0 3",
-        "inputs": {
-          "Depth": 5.0,
-          "Height": 3.2,
-          "Seed": 4,
-          "Width": 7.0
-        }
-      },
-      {
-        "key": "Assets/GeometryNodes/World/Crops/Farm Block.asset hero 7.0 5.0 4",
+        "key": "Assets/GeometryNodes/World/Crops/Gantry Shed.asset hero 7.0 5.0 4",
         "file": "hero 7.0 5.0 4",
         "inputs": {
           "Depth": 5.0,
           "Height": 3.2,
           "Seed": 5,
+          "Width": 7.0
+        }
+      }
+    ],
+    "Buildings/Farm/Keeper Hut": [
+      {
+        "key": "Assets/GeometryNodes/World/Crops/Keeper Hut.asset hero 7.0 5.0 1",
+        "file": "hero 7.0 5.0 1",
+        "inputs": {
+          "Depth": 5.0,
+          "Height": 3.2,
+          "Seed": 2,
+          "Width": 7.0
+        }
+      },
+      {
+        "key": "Assets/GeometryNodes/World/Crops/Keeper Hut.asset hero 7.0 5.0 3",
+        "file": "hero 7.0 5.0 3",
+        "inputs": {
+          "Depth": 5.0,
+          "Height": 3.2,
+          "Seed": 4,
           "Width": 7.0
         }
       }

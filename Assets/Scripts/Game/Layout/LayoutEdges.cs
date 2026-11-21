@@ -476,7 +476,7 @@ namespace Layout
 		}
 
 		/// A farm building's graph with its far levels (FarmForm.LevelsPath), for the tiles to draw the level its distance wants; its
-		/// plain graph, or the plain block, where it has none
+		/// plain graph, or the house style's farm building (species 0), where it has none
 		private static GeometryGraph FarmBuildingGraph(int species)
 		{
 			GeometryGraph levels = species > 0 ? GameAssets.Load<GeometryGraph>(Heliopause.GeometryNodes.FarmForms.All[species - 1].LevelsPath) : null;
@@ -2217,7 +2217,7 @@ namespace Layout
 				CellFeatureKind.FarmBuilding => FarmPlanner.BuildingGraph(feature.species),
 				CellFeatureKind.CropPatch => FarmPlanner.CropGraph((FieldCrop)feature.species),
 				CellFeatureKind.WildPlant => WildPlanting.GraphOf(feature.species),
-				CellFeatureKind.Hero => Heroes.GraphPath((HeroForm)feature.species),
+				CellFeatureKind.Hero => Heroes.GraphPath(feature),
 				CellFeatureKind.TownBuilding => Heliopause.GeometryNodes.TownForms.All[feature.species].Graph,
 				CellFeatureKind.AncientSite => AncientSites.GraphPath((AncientForm)feature.species),
 				_ => "Props/Fingerpost",

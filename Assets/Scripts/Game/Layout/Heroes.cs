@@ -47,7 +47,7 @@ namespace Layout
 			("Trees/Oak", new Vector2(14, 14), 1),
 			("Buildings/Civic/Observatory", new Vector2(14, 16), 1),
 			("Buildings/Civic/Shelter", new Vector2(10, 8), 1),
-			("World/Crops/Farm Block", new Vector2(7, 5), 1),
+			("World/Crops/Keeper Hut", new Vector2(7, 5), 1),
 		};
 
 		/// The great tree's height and the ancient tree's (m): an oak by a lane is 13
@@ -79,6 +79,12 @@ namespace Layout
 		private const float MarketShare = 0.8f;
 
 		public static string GraphPath(HeroForm form) => $"Assets/GeometryNodes/{Forms[(int)form].graph}.asset";
+
+		/// A placed hero's graph: its form's, but a hut by a launch gantry is the shed (OutbuildingGraphs), the lighthouse's the keeper's hut
+		public static string GraphPath(CellFeature feature) =>
+			(HeroForm)feature.species == HeroForm.Hut && (SpecialKind)(int)feature.warmth != SpecialKind.Lighthouse
+				? "Assets/GeometryNodes/World/Crops/Gantry Shed.asset"
+				: GraphPath((HeroForm)feature.species);
 
 		/// What a hero is called in the hierarchy, by the place it is
 		public static string Name(CellFeature feature) => (HeroForm)feature.species == HeroForm.Hut

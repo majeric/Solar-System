@@ -42,6 +42,8 @@ namespace GeometryNodes
 		private static readonly Dictionary<string, string> Graphs = new Dictionary<string, string>
 		{
 			{ "Buildings/Civic/Parts/Bush", "Bushes/Parts" },
+			// (retired, Majeric's call on 2026-11-21: "Replace, then retire"; the Outbuilding graphs stand in its places)
+			{ "World/Crops/Farm Block", "Deprecated" },
 			{ "Buildings/Civic/Parts/Park Tree", "Trees/Parts" },
 			{ "Buildings/Homes/Barn", "Buildings/Farm" },
 			{ "Buildings/Homes/Crown Disc", "Towers" },

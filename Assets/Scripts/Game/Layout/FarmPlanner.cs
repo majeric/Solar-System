@@ -216,7 +216,7 @@ namespace Layout
 	/// settlement, hedges and walls are wanted, and it stays clean with nothing lying about. Planned as the game reads the cell, as
 	/// Energy gardens are, so nothing is cut again. Parcels are split in two over and over, the usual way with land
 	/// (Vanegas et al. 2012), with no two cells alike and every parcel inside its cell, so stream order means nothing. The buildings are
-	/// each province's own, the ring's its short list (FarmForms), plain blocks where a place has neither. Both worlds, through the plans alone
+	/// each province's own, the ring's its short list (FarmForms), the house style's farm building where a place has neither. Both worlds, through the plans alone
 	public static class FarmPlanner
 	{
 		/// The share of cells holding a farmstead (Majeric, 2026-11-02: about 60%), and of those holding a second
@@ -310,8 +310,9 @@ namespace Layout
 		/// The colour a Landscape kit's plant takes (Bush and Tuft have a Colour input), as LandscapeGraphs.Farmland gives it
 		public static Color PlantColour(FieldCrop crop) => crop == FieldCrop.Wheat ? new Color(0.86f, 0.72f, 0.32f) : crop == FieldCrop.Lavender ? new Color(0.56f, 0.44f, 0.74f) : new Color(0.32f, 0.56f, 0.30f);
 
-		/// A building's graph, under Assets/GeometryNodes: its form's, or a plain block
-		public static string BuildingGraph(int species) => species > 0 ? $"World/{FarmForms.All[species - 1].Province}/Farm/{FarmForms.All[species - 1].Name}" : "World/Crops/Farm Block";
+		/// A building's graph, under Assets/GeometryNodes: its form's, or where none is chosen the house style's farm building (OutbuildingGraphs:
+		/// a house given 10 m of Farm Block's height or more, a working building under; Farm Block itself retired)
+		public static string BuildingGraph(int species) => species > 0 ? $"World/{FarmForms.All[species - 1].Province}/Farm/{FarmForms.All[species - 1].Name}" : "World/Crops/Farm Building";
 
 		/// A farmed cell's plan, or null for any other. reader: for the neighbours; the caller locks it if it's shared
 		public static FarmPlan Of(CellPack.Reader reader, ISurface surface, int cell)
@@ -852,7 +853,7 @@ namespace Layout
 		private static float Bucket(float value) => value < 0.34f ? 0.2f : value < 0.67f ? 0.5f : 0.8f;
 
 		/// A cell's farmhouse, its province's own working buildings and the barn every province shares (the first of the shared
-		/// forms: the greenhouse stands in the fields instead); or plain blocks of about their size
+		/// forms: the greenhouse stands in the fields instead); or the house style's farm building at about their size
 		private static void Forms(CellPlan plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn)
 		{
 			working = new List<(int, Vector3)>();

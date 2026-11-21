@@ -1736,6 +1736,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     float on the downhill side or sink on the uphill side. Houses themselves are unchanged. Also say if cells with
     villages load noticeably slower (each house now waits a frame or more for its pieces' ground). Compiled
     2026-11-19, not seen in play; awaiting Majeric's look
+  - **test-outbuildings. Look at the three buildings that replaced Farm Block** [look] (2026-11-21): In the Model
+    Review open Buildings/Farm/Keeper Hut (the lighthouse keeper's hut), Buildings/Farm/Gantry Shed (the launch
+    gantry's shed) and Buildings/Farm/Farm Building (a farm with no form: the house at Height 12, the working building
+    at Width 9 Depth 6 Height 8). Look for: every face designed (door and steps in front, windows on both sides and
+    the back, a back door on the house), the bed, water butt and slabs at the foot standing on the ground on a bumpy
+    slope, the planted roof, nothing floating or cutting through. Farm Block is in Assets/GeometryNodes/Deprecated.
+    Awaiting Majeric's look.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
