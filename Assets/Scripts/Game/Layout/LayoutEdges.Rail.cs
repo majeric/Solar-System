@@ -271,6 +271,16 @@ namespace Layout
 		/// kept, ridden or not: there is one, and it moves only when the player has started it
 		private void Riding()
 		{
+			// On a world the camera has left a train asks for nothing: its cells' ground never comes there, and they waited
+			// for ever (worked out afresh when the camera is back: RidingMoved)
+			if (loader != null && loader.Away)
+			{
+				riding.Clear();
+				ridingAt = float.NaN;
+				ridingLine = null;
+				someoneRides = false;
+				return;
+			}
 			// (the train where it was: its cells stand as worked out, a trip to each choice not laid out again every round;
 			// only whether someone rides is looked at afresh)
 			if (ridingLine != null && !RidingMoved())
@@ -352,6 +362,10 @@ namespace Layout
 		/// Whether the train has moved on enough, or onto another line, for its cells to be worked out again
 		private bool RidingMoved()
 		{
+			if (loader != null && loader.Away)
+			{
+				return false;
+			}
 			World.RailNetwork network = World.RailNetwork.Instance;
 			World.RailTrain train = network && network.Ready && network.Body == body ? network.Train : null;
 			if (!train || train.Line == null)
