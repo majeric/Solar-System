@@ -4095,6 +4095,14 @@ The editor tools, the test suites, the to-do window, tidying.
   dates from phase 1 and acb770e; fa6e9261 didn't move it. Options: switch a whole building's parts by the building's
   distance rather than each part's; make the far level keep the near silhouette and normals (a coarser grid bulges and
   darkens); or draw tall towers' near level further. Rendering's.
+- **"Ran out of Graphics Ring Buffer space" once at the start of each play** [bug] (Majeric, 2026-11-20): Majeric,
+  2026-11-20: "I saw something about ran out of graphic ring buffer space". Unity's warning, raised in URP's Submit:
+  one frame sent more drawing commands to the render thread than its buffer holds, so the main thread waited for it (a
+  hitch, nothing lost). In the editor's logs: once a play session, in the first frames after the railway is built; 22
+  times in the present log and 12 in the one before, from 2026-11-16, so older than the new cell loader (first
+  committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two
+  ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its
+  command line), which hides it.
 
 ## Backlog: retired, won't do
 

@@ -6115,6 +6115,15 @@
           "requestedBy": "Claude",
           "date": "2026-11-20",
           "body": "Reviewer's finding on the cell loading build (2026-11-20): TestCamera.WorldSettled does not include the loader's CellLoader.Current, so straight after a jump it can say settled for the place left. F7 on a planet is protected by LayoutCellGround.CollisionReady; a path with no collision hold has only the calm wait."
+        },
+        {
+          "id": "bug-gfx-ring-buffer",
+          "title": "\"Ran out of Graphics Ring Buffer space\" once at the start of each play",
+          "status": "bug",
+          "project": "performance",
+          "requestedBy": "Majeric",
+          "date": "2026-11-20",
+          "body": "Majeric, 2026-11-20: \"I saw something about ran out of graphic ring buffer space\". Unity's warning, raised in URP's Submit: one frame sent more drawing commands to the render thread than its buffer holds, so the main thread waited for it (a hitch, nothing lost). In the editor's logs: once a play session, in the first frames after the railway is built; 22 times in the present log and 12 in the one before, from 2026-11-16, so older than the new cell loader (first committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its command line), which hides it."
         }
       ]
     },
