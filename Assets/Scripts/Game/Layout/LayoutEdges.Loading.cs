@@ -256,12 +256,14 @@ namespace Layout
 					break;
 				}
 			}
-			// The furthest hidden go, beyond the most kept
-			if (spare.Count > KeptHidden)
+			// The furthest hidden go, beyond the most kept: none kept on a world the camera has left (Majeric, 2026-11-20:
+			// "Yes, edges too"), as the ground keeps none there
+			int most = loader.Away ? 0 : KeptHidden;
+			if (spare.Count > most)
 			{
 				Vector3 at = loader.Centre;
 				spare.Sort((a, b) => Vector3.Distance(cells.Seeds[b], at).CompareTo(Vector3.Distance(cells.Seeds[a], at)));
-				for (int i = 0; i < spare.Count - KeptHidden; i++)
+				for (int i = 0; i < spare.Count - most; i++)
 				{
 					TakeDown(spare[i]);
 				}
