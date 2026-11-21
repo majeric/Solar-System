@@ -3793,6 +3793,8 @@ The home planet: the wild, the towns, the space elevator.
   line on the level beside its own Passage, and a station's forecourt has arrived in the foreground. Majeric,
   2026-11-12: the face stands "At the track's shoulder" where the bank is under about 6 m, with a stone parapet and no
   turf strip. With the arch's builder.
+- **A gap in the terrain above every train tunnel entrance** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20, playing
+  with the new cell loader: "Above every train tunne entrance, there's a gap in the terrain." Not yet looked into.
 
 ### Fair Weather
 
@@ -4103,6 +4105,13 @@ The editor tools, the test suites, the to-do window, tidying.
   committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two
   ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its
   command line), which hides it.
+- **A brief glitch every second or two while moving along the track** [bug] (Majeric, 2026-11-20): Majeric,
+  2026-11-20: "When running on the track, there's a brief glutch every second or two.. the camera jumps or something."
+  From that session's perf captures (Temp/perf-capture/2026-11-20 21-07-15, 114 dips): garbage collection. About 1.5
+  MB is allocated every frame while moving (3.6 MB in the worst frames; 17 KB a frame on 2026-11-17, 50 to 100 KB
+  standing at the pad today), and 40 of the 114 dips have a collection of 10 to 31 ms in their worst frame; the rest
+  are builders' steps of 55 to 90 ms. The allocation goes on with no builder writing to the refresh log, so it is
+  something every frame, not the rounds. What allocates is not yet found: needs a measurement in play.
 
 ## Backlog: retired, won't do
 
