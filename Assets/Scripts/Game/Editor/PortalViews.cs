@@ -2,16 +2,19 @@
 using UnityEngine;
 
 /// Renders of a railway portal from the same spots every time, for before and after: at eye level on the track, from
-/// 30 m up, and from inside the bore looking out. Portals by number, as the tunnel-portal-N test sites
+/// 30 m up, close over the roof, and from inside the bore looking out. Portals by number, as the tunnel-portal-N test sites
 public static class PortalViews
 {
 	/// Eye level on the track this far out from the face, up and back for the view from above, and how far inside (m)
 	private const float Out = 28, Eye = 1.8f, AboveUp = 30, AboveOut = 36, Inside = 26;
 
+	/// The close view of the roof: this far out from the face and up over the ballast (m)
+	private const float RoofOut = 9, RoofUp = 20;
+
 	/// A bore's lamps over the ballast (m)
 	private const float LampHeight = 4.5f;
 
-	/// The three renders into a folder, named with the label; what was done
+	/// The four renders into a folder, named with the label; what was done
 	public static string Shots(int number, string folder, string label)
 	{
 		CelestialBody body = System.Array.Find(Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None), b => b.bodyName == "Humble Abode");
@@ -36,6 +39,8 @@ public static class PortalViews
 		}
 		Shot(eyeLevel, opening, "eye");
 		Shot(face - forward * AboveOut + up * AboveUp, opening, "above");
+		// Down onto the roof behind the wall, where the hill's cut edge meets the slab (the gap of 2026-11-20 showed here)
+		Shot(face - forward * RoofOut + up * RoofUp, face + forward * 5 + up * Layout.WorldTunnels.WallTop, "roof");
 		// Inside, by the lamp nearest the spot: the line climbs or falls in there, and a lamp knows how high it is
 		Vector3 spot = face + forward * Inside;
 		Light nearest = null;

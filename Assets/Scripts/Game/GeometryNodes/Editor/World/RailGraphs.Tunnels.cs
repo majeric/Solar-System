@@ -26,10 +26,14 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Dressing", p => PortalDressing(p, MountainWallTop, BoreHalfWidth + 0.9f))), "Geometry");
 		}
 
-		// The hill portal's measurements (Layout.WorldTunnels shapes the ground to them): the flat top's half width and
-		// height over the ballast, where the wall's falling ends meet the cutting's rising slopes, and how far they turn
-		// out towards the cutting, a shallow bay in plan
-		private const float HillTop = 8f, HillFlat = 7.5f, HillWing = 8.2f, HillThickness = 3.6f, HillFoot = -6f, HillTurn = 14f;
+		// The hill portal's measurements: the flat top's half width and height over the ballast (PortalMeasures', which
+		// Layout.WorldTunnels shapes the ground to as well), where the wall's falling ends meet the cutting's rising slopes,
+		// and how far they turn out towards the cutting, a shallow bay in plan
+		private const float HillTop = Heliopause.GeometryNodes.PortalMeasures.WallTop, HillFlat = Heliopause.GeometryNodes.PortalMeasures.WallHalf, HillWing = 8.2f, HillThickness = 3.6f, HillFoot = -6f, HillTurn = 14f;
+
+		// The roof's slab behind the wall (PortalMeasures): its size, and where its middle stands
+		private static Vector3 HillRoofSize => new(2 * HillFlat + 2 * Heliopause.GeometryNodes.PortalMeasures.RoofPast, Heliopause.GeometryNodes.PortalMeasures.RoofThickness, Heliopause.GeometryNodes.PortalMeasures.RoofDepth);
+		private static Vector3 HillRoofAt => new(0, HillTop + Heliopause.GeometryNodes.PortalMeasures.RoofMiddle, Heliopause.GeometryNodes.PortalMeasures.RoofFront + Heliopause.GeometryNodes.PortalMeasures.RoofDepth / 2);
 
 		/// Half the least pier between a twin portal's two openings (m): the pier is drawn at this width and spread wider
 		private const float TwinPierHalf = 1.3f;
@@ -145,15 +149,14 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Paint(b, Sweep(b, Path(b, top), Poly(b, -0.35f, -0.2f, 0.35f, -0.2f, 0.4f, 0.05f, 0.25f, 0.22f, -0.25f, 0.22f, -0.4f, 0.05f)), "Stone"), Plain).Label("Coping");
 		}
 
-		/// The roof over the box behind the wall, reaching past the step in the ground, as wide as the wall: bare stone, the
-		/// wall's own. It was turf with two rows of shrubs until Majeric had both off (2026-11-12: "Get rid of the bushes off
+		/// The roof over the box behind the wall, reaching past the step in the ground and the level shelf the ground keeps
+		/// under it (WorldTunnels.Shelf), as wide as the wall: bare stone, the wall's own. It was turf with two rows of shrubs until Majeric had both off (2026-11-12: "Get rid of the bushes off
 		/// the top of the tunnel entrance. Just leave it bare", and of the turf left behind, "That's not a bare tunnel top. That
 		/// has grass on it")
 		private static GraphBuilder.NodeRef HillRoof(GraphBuilder b)
 		{
-			const float depth = 7f, middle = 0.8f + depth / 2;
 			return Join(b,
-				Part(b, "Slab", p => Spread(p, Slot(p, Paint(p, Move(p, Box(p, Vector3.one), new Vector3(0, HillTop + 0.15f, middle), new Vector3(2 * HillFlat + 1, 0.5f, depth)), "Stone").Label("Stone roof"), Plain))));
+				Part(b, "Slab", p => Spread(p, Slot(p, Paint(p, Move(p, Box(p, Vector3.one), HillRoofAt, HillRoofSize), "Stone").Label("Stone roof"), Plain))));
 		}
 
 		/// A cyan strip round the opening, the line's own light, and a real lamp over it with its fitting, so the strip's
@@ -190,7 +193,7 @@ namespace Heliopause.GeometryNodes.Editor
 			float inner = BoreHalfWidth + 0.1f;
 			return Join(b,
 				Part(b, "Lintel", p => HillSolid(p, new Vector3(2 * inner, HillTop - 5.3f, HillThickness), new Vector3(0, (HillTop + 5.3f) / 2, HillThickness / 2), "Portal Lintel")),
-				Part(b, "Roof", p => HillSolid(p, new Vector3(2 * HillFlat + 1, 0.5f, 7f), new Vector3(0, HillTop + 0.15f, 4.3f), "Portal Roof")));
+				Part(b, "Roof", p => HillSolid(p, HillRoofSize, HillRoofAt, "Portal Roof")));
 		}
 
 		/// The shore end of the undersea tunnel: a white headwall with a round opening, standing where the beach drops

@@ -63,14 +63,15 @@ namespace Layout
 		/// Another line's end this near (m) meets this one, and may carry the bore on
 		private const float Meets = 20;
 
-		/// The wall's depth along the line, from its face to its back, where the ground steps up (m)
-		public const float WallDepth = 3;
+		/// The wall's depth along the line, from its face to its back, where the ground steps up (m). The wall's and its
+		/// roof's measurements are PortalMeasures', which the portal's model is drawn to as well
+		public const float WallDepth = Heliopause.GeometryNodes.PortalMeasures.WallDepth;
 
-		/// The top of the wall over the ballast (m): the bore's crown (5.2) and the box's roof, under the turf
-		public const float WallTop = 8;
+		/// The top of the wall over the ballast (m): the bore's crown (5.2) and the box's roof
+		public const float WallTop = Heliopause.GeometryNodes.PortalMeasures.WallTop;
 
 		/// The half width the wall's flat top spans (m): a main line's bed and margin; a branch's fits inside
-		public const float WallHalf = 7.5f;
+		public const float WallHalf = Heliopause.GeometryNodes.PortalMeasures.WallHalf;
 
 		/// How far the slopes round the portal rise for a metre back from the wall, and how far they go (m)
 		private const float BackSlope = 1, BackReach = 30;
@@ -81,6 +82,17 @@ namespace Layout
 		/// The hole behind the wall: its half width (the lining's half width and a small triangle's reach) and how far it
 		/// runs either side of the step (a small triangle's reach and a little), so every triangle across the opening goes
 		public const float HoleHalf = 4.8f, HoleEitherSide = 1.4f;
+
+		/// How far behind the step the ground stays at the wall's top before the hill rises from it (m), under the roof's
+		/// slab: past the far corners of the triangles the hole takes (a triangle whose middle is HoleEitherSide behind
+		/// the step has corners up to as far again behind it), and well short of the slab's back edge, so the hole's cut
+		/// edge lies inside the slab and the hill comes up through the slab's top. Rising from the step itself, the cut
+		/// edge stood up to 2.8 m over the roof with nothing between the two: a slot into the hill above every portal,
+		/// which the roof's shrubs hid until they came off (2026-11-12)
+		private const float Shelf = 2 * HoleEitherSide + 0.4f;
+
+		/// The shelf ends where the slab's top still covers it with room for a triangle's rise (m; PortalMeasures)
+		private const float ShelfMost = Heliopause.GeometryNodes.PortalMeasures.RoofFront + Heliopause.GeometryNodes.PortalMeasures.RoofDepth - Heliopause.GeometryNodes.PortalMeasures.WallDepth - 1;
 
 		/// The ground a portal holds as a claim, from its face (m): the wall and its wings. Until 2026-11-11 its whole claim;
 		/// now the claim is the ground it really takes (PortalReach, Edit), which the hill cut back behind the wall reaches
@@ -451,9 +463,10 @@ namespace Layout
 		public static float HoleHalfOf(PadEdit portal) => HoleHalf + Apart(portal) / 2;
 
 		/// The ground round a portal, over what the other edits made of it: the cutting's own in front of the wall's back;
-		/// behind, the hill cut back to the wall's top and rising from it, and ground lower than the wall's top brought up
-		/// over the box. The wall's top falls towards its ends as the cutting's slope rises, so the wall dies into the
-		/// slope and the step behind it never stands past the wall
+		/// behind, the hill cut back to the wall's top, level with it under the roof's slab (Shelf, dying away past the
+		/// flat top's ends) and rising from there, and ground lower than the wall's top brought up over the box. The
+		/// wall's top falls towards its ends as the cutting's slope rises, so the wall dies into the slope and the step
+		/// behind it never stands past the wall
 		public static float Ground(Vector3 point, float ground, float edited, PadEdit portal)
 		{
 			Vector3 up = portal.centre.normalized;
@@ -470,7 +483,7 @@ namespace Layout
 				return edited;
 			}
 			float wall = portal.height + Mathf.Max(WallTop - past / WorldGroundEdits.RailFace, past / WorldGroundEdits.RailFace);
-			float cut = wall + s * BackSlope;
+			float cut = wall + Mathf.Max(0, s - Mathf.Max(0, Mathf.Min(Shelf, ShelfMost) - past)) * BackSlope;
 			float cover = portal.height + WallTop - past - Mathf.Max(0, s - CoverLength);
 			return Mathf.Clamp(ground, cover, cut);
 		}
