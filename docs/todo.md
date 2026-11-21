@@ -4143,48 +4143,6 @@ The editor tools, the test suites, the to-do window, tidying.
   committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two
   ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its
   command line), which hides it.
-- **A brief glitch every second or two while moving along the track** [bug] (Majeric, 2026-11-20): Majeric,
-  2026-11-20: "When running on the track, there's a brief glutch every second or two.. the camera jumps or something."
-  From that session's perf captures (Temp/perf-capture/2026-11-20 21-07-15, 114 dips): garbage collection. About 1.5
-  MB is allocated every frame while moving (3.6 MB in the worst frames; 17 KB a frame on 2026-11-17, 50 to 100 KB
-  standing at the pad today), and 40 of the 114 dips have a collection of 10 to 31 ms in their worst frame; the rest
-  are builders' steps of 55 to 90 ms. The allocation goes on with no builder writing to the refresh log, so it is
-  something every frame, not the rounds. What allocates is not yet found: needs a measurement in play. 2026-11-20
-  measured on the flatbed (Majeric: "The test should be travelling along the track on the test rail car"), 30 m/s
-  along Line 1 from cell 3712, 1800 frames logged: no real jump. The camera moves 29.67 to 30.29 m/s in the planet's
-  frame every frame, and never moves against the flatbed. It is long frames: 116 of 1800 over 30 ms (median 18 ms, the
-  longest 126 ms), often two together, so the view steps 1 to 4 m at once. 50 of them fall on builders' steps: a fine
-  cell made (16, about 51 ms, up to 126), the colliders' holes cut as a cell near starts or stops colliding (17), a
-  cell's edges opened (9), rivers' water (8). 66 fall where no builder logged anything: garbage collection by the perf
-  captures (collections of 10 to 31 ms). By the profiler over 343 frames of the ride: 208 KB allocated a frame, 135 KB
-  of it inside CellLoader.Update (the builders' work it steps), 23 KB text, 18 KB the ground's step. Incremental
-  collection is on. Not fixed: the ground's long steps want splitting and the builders' arrays reusing. The first two
-  fly-overs with the free camera tested the wrong thing (Majeric said so). 2026-11-20 which steps run long: the loader
-  now writes every builder step over 8 ms to the refresh log ("slow step", with the builder, the cell and what it was
-  doing). On the flatbed at 30 m/s for 42 s: 48 slow steps, 1.2 s in all. Rail: a track stretch 13 times at about 19
-  ms (up to 35); asking the ground for points twice at about 71 ms; laying strips on the fine ground twice at about 45
-  ms; a viaduct twice at 20 ms. Edges: a kit made for the first time (farm 46 ms, orchard 58, acacia up to 57, civic
-  hall 25), crop patches 3 times at 33 ms, strips 3 times at 14 ms. Ground: the first fine cell 124 ms, once. By the
-  profiler the long frames also carry physics (contacts and simulate, about 8 ms in nearly every one), incremental
-  collection (3 ms in 30, one full collection of 40 ms), the editor's own windows (up to 78 ms, editor only) and the
-  perf capture's own picture (59 ms). No one cause: about ten kinds of step, each to be split or moved to a worker.
-  Not fixed. 2026-11-21 why only the track: one watched flatbed ride in daylight on Line 1 through Central Station, 30
-  m/s then 15 m/s. The track does not change near the rider: after the arrival's own loading no stretch was made,
-  merged or removed within 400 m of the camera in 60 s (220 events, median 692 m away). The camera does not shift
-  against it: 29.84 to 30.35 m/s against the planet at render time every frame, never more than 5.6 mm against the
-  flatbed. It is the sleepers' pattern showing up the long frames: sleepers are 0.7 m apart and at 30 m/s the view
-  steps 0.58 m in the median 19 ms frame, so they seem to creep and every uneven frame reads as the whole track
-  jumping (30% of frames put them over 0.12 m off; 4% at 15 m/s, where the step is 0.21 m). Frames over 50 ms came
-  once every 0.9 s at 30 m/s, every 9 s at 15 m/s. Of 67 frames over 33 ms in 25 s about 20 carry a logged slow step,
-  about 11 of them the railway's (bores, a track stretch, strips, points); the rest log none. No fix made: the cure is
-  the long frames (the garbage, the builders' steps), not the track. Not checked: the track's shadows by day. Tools
-  and logs: the sessions' notes folder, track-hitch. Awaiting Majeric's look 2026-11-21 Majeric corrects the
-  diagnosis: "The bug isn't with the track. Th bug is with the debug track car. I used F to get off it and I look att
-  it and it glitches and jumps." So the flatbed itself is seen to jump when looked at from standing on its deck;
-  seated, the camera rides the flatbed, which made the track seem to jump. The sleepers' pattern and the long frames
-  were not the cause he means (the earlier measurements were all taken seated, camera and flatbed from one transform).
-  Passed to the track-hitch session to measure the flatbed's drawn pose against its line, its rigidbody and the
-  astronaut, and fix. The long frames and the garbage stay as their own work (perf-gc-recycling).
 
 ## Backlog: retired, won't do
 
@@ -10261,6 +10219,58 @@ The development journal.
 
 ### Performance
 
+- 2026-11-21: [awaiting your look] **A brief glitch every second or two while moving along the track** (Majeric,
+  2026-11-20): Majeric, 2026-11-20: "When running on the track, there's a brief glutch every second or two.. the
+  camera jumps or something." From that session's perf captures (Temp/perf-capture/2026-11-20 21-07-15, 114 dips):
+  garbage collection. About 1.5 MB is allocated every frame while moving (3.6 MB in the worst frames; 17 KB a frame on
+  2026-11-17, 50 to 100 KB standing at the pad today), and 40 of the 114 dips have a collection of 10 to 31 ms in
+  their worst frame; the rest are builders' steps of 55 to 90 ms. The allocation goes on with no builder writing to
+  the refresh log, so it is something every frame, not the rounds. What allocates is not yet found: needs a
+  measurement in play. 2026-11-20 measured on the flatbed (Majeric: "The test should be travelling along the track on
+  the test rail car"), 30 m/s along Line 1 from cell 3712, 1800 frames logged: no real jump. The camera moves 29.67 to
+  30.29 m/s in the planet's frame every frame, and never moves against the flatbed. It is long frames: 116 of 1800
+  over 30 ms (median 18 ms, the longest 126 ms), often two together, so the view steps 1 to 4 m at once. 50 of them
+  fall on builders' steps: a fine cell made (16, about 51 ms, up to 126), the colliders' holes cut as a cell near
+  starts or stops colliding (17), a cell's edges opened (9), rivers' water (8). 66 fall where no builder logged
+  anything: garbage collection by the perf captures (collections of 10 to 31 ms). By the profiler over 343 frames of
+  the ride: 208 KB allocated a frame, 135 KB of it inside CellLoader.Update (the builders' work it steps), 23 KB text,
+  18 KB the ground's step. Incremental collection is on. Not fixed: the ground's long steps want splitting and the
+  builders' arrays reusing. The first two fly-overs with the free camera tested the wrong thing (Majeric said so).
+  2026-11-20 which steps run long: the loader now writes every builder step over 8 ms to the refresh log ("slow step",
+  with the builder, the cell and what it was doing). On the flatbed at 30 m/s for 42 s: 48 slow steps, 1.2 s in all.
+  Rail: a track stretch 13 times at about 19 ms (up to 35); asking the ground for points twice at about 71 ms; laying
+  strips on the fine ground twice at about 45 ms; a viaduct twice at 20 ms. Edges: a kit made for the first time (farm
+  46 ms, orchard 58, acacia up to 57, civic hall 25), crop patches 3 times at 33 ms, strips 3 times at 14 ms. Ground:
+  the first fine cell 124 ms, once. By the profiler the long frames also carry physics (contacts and simulate, about 8
+  ms in nearly every one), incremental collection (3 ms in 30, one full collection of 40 ms), the editor's own windows
+  (up to 78 ms, editor only) and the perf capture's own picture (59 ms). No one cause: about ten kinds of step, each
+  to be split or moved to a worker. Not fixed. 2026-11-21 why only the track: one watched flatbed ride in daylight on
+  Line 1 through Central Station, 30 m/s then 15 m/s. The track does not change near the rider: after the arrival's
+  own loading no stretch was made, merged or removed within 400 m of the camera in 60 s (220 events, median 692 m
+  away). The camera does not shift against it: 29.84 to 30.35 m/s against the planet at render time every frame, never
+  more than 5.6 mm against the flatbed. It is the sleepers' pattern showing up the long frames: sleepers are 0.7 m
+  apart and at 30 m/s the view steps 0.58 m in the median 19 ms frame, so they seem to creep and every uneven frame
+  reads as the whole track jumping (30% of frames put them over 0.12 m off; 4% at 15 m/s, where the step is 0.21 m).
+  Frames over 50 ms came once every 0.9 s at 30 m/s, every 9 s at 15 m/s. Of 67 frames over 33 ms in 25 s about 20
+  carry a logged slow step, about 11 of them the railway's (bores, a track stretch, strips, points); the rest log
+  none. No fix made: the cure is the long frames (the garbage, the builders' steps), not the track. Not checked: the
+  track's shadows by day. Tools and logs: the sessions' notes folder, track-hitch. Awaiting Majeric's look 2026-11-21
+  Majeric corrects the diagnosis: "The bug isn't with the track. Th bug is with the debug track car. I used F to get
+  off it and I look att it and it glitches and jumps." So the flatbed itself is seen to jump when looked at from
+  standing on its deck; seated, the camera rides the flatbed, which made the track seem to jump. The sleepers' pattern
+  and the long frames were not the cause he means (the earlier measurements were all taken seated, camera and flatbed
+  from one transform). Passed to the track-hitch session to measure the flatbed's drawn pose against its line, its
+  rigidbody and the astronaut, and fix. The long frames and the garbage stay as their own work (perf-gc-recycling).
+  2026-11-21 correction: the sleepers' pattern was not the cause. Majeric: 'The bug isn't with the track. The bug is
+  with the debug track car', and that it seemed timed with the universe re-centring. Found in his running game: taking
+  a flatbed away (F10) left its destroyed transform in the floating origin's list (EndlessManager); every shift threw
+  on it and left what was listed after it 1000 m behind, so the next flatbed put itself back by its teleport path:
+  drawn unsmoothed for one frame 0.4 to 2.1 m out of place (9 of 13 shifts; hidden when the shift fell in the first of
+  a frame's two steps), and the velocity it gives a rider zeroed for a step. Seated, the camera rides the flatbed, so
+  the track seemed to jump. Fixed: dead entries are dropped before the shift. Confirmed in one ride, a flatbed put
+  out, taken away and put out again: 21 shifts stopped and at 30 m/s, none showing, the astronaut within 1 mm of their
+  spot on the deck, no new exceptions. Not done: a car's teleport still zeroes its carried velocity
+  (MonorailCar.Move), harmless unless something else leaves a car behind. Awaiting Majeric's look
 - 2026-11-20: [awaiting your look] **Cell loader counts jumps all the time on Fair Weather, so its speed never
   builds** (Claude's suggestion, 2026-11-20): Seen in play 2026-11-20 while debugging the cell loader
   (perf-tallest-first). Standing on Fair Weather's pad, the ring's CellLoader report counted 154 jumps after 40 s and
