@@ -2650,7 +2650,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry
   Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch
   kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting
-  on Majeric's choice of options. Serves bug-glitch-every-second-moving.
+  on Majeric's choice of options. Serves bug-glitch-every-second-moving. 2026-11-21 option A built (Majeric: "build A
+  then B"): WorldGroundEdits' Edited, BedLimit, ChannelAt and BedNearest take lists, so walking them makes no boxed
+  enumerator. Plan checksum the same as after-outbuildings on all 20,106 cells. Measured the same way from cell 3712
+  (720 frames): the two rows are gone from the table (234 KB and 5,800 objects a frame before, none now); 1,638 KB a
+  frame in all against 1,957, though the first ride ran from the start place, so the totals are not like for like. B
+  next.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

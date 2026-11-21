@@ -373,7 +373,7 @@ namespace Layout
 		}
 
 		/// The bed of the river nearest a point (within 60 m; otherwise the given one)
-		private static float BedNearest(Vector3 point, IEnumerable<LineEdit> lines, float otherwise)
+		private static float BedNearest(Vector3 point, List<LineEdit> lines, float otherwise)
 		{
 			float bed = otherwise, nearest = 60;
 			foreach (LineEdit line in lines)
@@ -389,7 +389,7 @@ namespace Layout
 
 		/// Whether a point lies in a river's channel or on its banks, or this much further out, and that river's bed and width
 		/// there, and how far past its banks the point is (0 on them)
-		private static bool ChannelAt(Vector3 point, IEnumerable<LineEdit> lines, float band, out float bed, out float width, out float past)
+		private static bool ChannelAt(Vector3 point, List<LineEdit> lines, float band, out float bed, out float width, out float past)
 		{
 			bed = 0;
 			width = 0;
@@ -660,7 +660,7 @@ namespace Layout
 		/// level of the bench it is on, NaN off every bench, held as far as the weight says), then a junction's pad, a
 		/// river's channel (the lowest) and a railway's bed over them (the nearest decides). The lines are given as
 		/// candidates near the point (all of them will do, slowly)
-		public static float Edited(Vector3 point, float ground, float benchLevel, float terraceWeight, IEnumerable<LineEdit> lines, IEnumerable<PadEdit> pads, float padFlat,
+		public static float Edited(Vector3 point, float ground, float benchLevel, float terraceWeight, List<LineEdit> lines, List<PadEdit> pads, float padFlat,
 			float sideSlope)
 		{
 			float height = ground;
@@ -766,7 +766,7 @@ namespace Layout
 		/// The highest the ground may stand at a point for the railways reaching it, whatever else raised it (a portal's hill
 		/// behind a close neighbour, a junction's pad, a way's seat): a line's bed or the ceiling under its deck, and the
 		/// cutting's face beyond; bores excepted. Infinite where no railway reaches
-		public static float BedLimit(Vector3 point, IEnumerable<LineEdit> lines, bool faces = true)
+		public static float BedLimit(Vector3 point, List<LineEdit> lines, bool faces = true)
 		{
 			float limit = float.PositiveInfinity;
 			foreach (LineEdit line in lines)

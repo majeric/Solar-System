@@ -4025,7 +4025,14 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-21",
-          "body": "Majeric, 2026-11-20, on the recycling the builders already have: \"I think we can continue that work and improve on it\". Study written 2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine ground's mesh building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting on Majeric's choice of options. Serves bug-glitch-every-second-moving."
+          "updated": "2026-11-21",
+          "body": "Majeric, 2026-11-20, on the recycling the builders already have: \"I think we can continue that work and improve on it\". Study written 2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine ground's mesh building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting on Majeric's choice of options. Serves bug-glitch-every-second-moving.",
+          "notes": [
+            {
+              "date": "2026-11-21",
+              "text": "2026-11-21 option A built (Majeric: \"build A then B\"): WorldGroundEdits' Edited, BedLimit, ChannelAt and BedNearest take lists, so walking them makes no boxed enumerator. Plan checksum the same as after-outbuildings on all 20,106 cells. Measured the same way from cell 3712 (720 frames): the two rows are gone from the table (234 KB and 5,800 objects a frame before, none now); 1,638 KB a frame in all against 1,957, though the first ride ran from the start place, so the totals are not like for like. B next."
+            }
+          ]
         }
       ]
     },
