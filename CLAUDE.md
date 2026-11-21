@@ -184,6 +184,14 @@ what a window shows. Don't build for hours blind and then say the rule stopped y
 annoyed Majeric as much as the long test runs did. Where a check is wanted, size it to the change and say what it is and
 how long.
 
+**Test in the lightest place that shows it** (Majeric, 2026-11-21: "when testing, use lighter weight environments over heavier
+weight environments. model workshop, planet workshop then the Large Solar System only when absolutely necessary"). In order:
+a model workshop (the model bench `ModelBench.unity`, the Building, Geometry Nodes and Solar Array workshops: one model or
+graph, in edit mode where it can be); then the Planet Workshop (`PlanetWorkshop.unity`, `python tools/workshop-photos.py`: the
+planet's surface, railways and cells, about 40 to 60 s to play); and `LargeSolarSystem.unity` only when the check truly needs
+what only it has (the astronaut, the ship, a ride, orbits, the whole game). Say in the request which place and why; asking
+for the solar system means saying why the lighter ones can't show it. The testing rule above still holds in every one of them.
+
 **Part of the work is making the next check faster** (Majeric, 2026-11-12: "part of development, should be dedicated to reducing
 test time"). Whenever a piece of work needed a check, spend some of it on the check itself: a count that reads the baked plan
 instead of a bake, a dry run in memory, a picture rendered in edit mode, a faster place to play. What exists: the Planet Workshop
