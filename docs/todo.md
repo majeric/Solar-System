@@ -2003,6 +2003,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the foot of the street's stairs, and a street arriving there; no turnout beside the platform (the nearest is 70 m
     from the station's middle); every handrail post reaching its rail on the stairs; and walking up either deck stair
     onto the pad's deck with no rail across the top. Awaiting Majeric's look
+  - **test-turnout-guards. Turnouts on a viaduct: no parapet or kerb across the other track** [won't do] (Claude's
+    suggestion, 2026-11-21): F7, 3584, then F10 for the flatbed on Line 3 (snapshot KWM4's place). Look for: through
+    the turnout the two tracks share one deck with a parapet down each outside only; nothing raised crosses a rail;
+    the inner parapets start again where the decks part (about 50 m past the toe). Also any other turnout on a
+    viaduct. Fix d9307a0b, bug-turnout-guards-cross-tracks.
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -3811,11 +3816,12 @@ The home planet: the wild, the towns, the space elevator.
   turf strip. With the arch's builder.
 - **A gap in the terrain above every train tunnel entrance** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20, playing
   with the new cell loader: "Above every train tunne entrance, there's a gap in the terrain." Not yet looked into.
-- **Where two tracks meet, the side guards cut across the rails** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20,
-  snapshot KWM4 (Snapshots/2026-11-20_21-17-22_KWM4, flatbed on Line 3, camera cell 3584, on a viaduct): "Where two
-  tracks meet the side guard sides intersect the tracks. IRL, that would detrail a train. They need to be removed." In
-  the picture each track's side guards run on through the turnout, across the other track's rails. Not yet looked
-  into.
+- **At a turnout a catenary mast of one track may stand in the other** [bug] (Claude's suggestion, 2026-11-21): Found
+  by reading the graphs while fixing bug-turnout-guards-cross-tracks, not seen in play. A track's masts stand 3.1 m to
+  the right of travel every 40 m from each run's start (RailGraphs.TrackMasts), with no knowledge of a second track:
+  where a line parts to that side, a mast that falls 25 to 42 m past the toe stands within the other track's width, on
+  the ground and on a viaduct. LayoutEdges.DeckSides already knows where a side is shared; the track and deck graphs
+  would need masts left off there (or moved to the outside).
 
 ### Fair Weather
 
@@ -4512,6 +4518,11 @@ The home planet: the wild, the towns, the space elevator.
 - **Wild plants past 120 m have no paint** [won't do] (2026-11-06): Wild plants (WildPlanting) are drawn to 120 m
   (LayoutTiles.PaintedReach), as the crops are, but unlike the crops' rows nothing in the ground's colour carries them
   on past that. Majeric's rule wants small plentiful things painted beyond their range. Rendering review section 8.
+- **Ada3D's Rail Viaduct Deck lacks the graph's Left Side and Right Side** [won't do] (Claude's suggestion,
+  2026-11-21): The Geometry Nodes graph Rail Viaduct Deck gained two inputs on 2026-11-21 (d9307a0b: a side's parapet
+  and kerb left off where another track shares the deck). Its Ada3D conversion (Rail/Rail Viaduct Deck.ada3d,
+  Assets/Ada3D/Baked/Rail) was made before and has neither. The game sweeps the graph, not the bake, so nothing shows
+  today.
 
 ### Fair Weather
 
@@ -8024,6 +8035,18 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-21: [awaiting your look] **Where two tracks meet, the side guards cut across the rails** (Majeric,
+  2026-11-20): Majeric, 2026-11-20, snapshot KWM4 (Snapshots/2026-11-20_21-17-22_KWM4, flatbed on Line 3, camera cell
+  3584, on a viaduct): "Where two tracks meet the side guard sides intersect the tracks. IRL, that would detrail a
+  train. They need to be removed." In the picture each track's side guards run on through the turnout, across the
+  other track's rails. Not yet looked into. 2026-11-21 (d9307a0b): the guards were the viaduct deck's own parapet and
+  kerb, swept down both sides of every run; at a turnout the two decks lie in one another, so each one's inner side
+  crossed the other's rails. Now a deck leaves off its parapet and kerb on a side wherever another line runs 1 to 6 m
+  to that side at its height (LayoutEdges.DeckSides, asked of the railway's lines; the deck graphs' Left Side and
+  Right Side), so the two are one deck with a parapet down each outside. Every turnout on a viaduct, from one place;
+  track on the ground has no raised sides. Type-check, compile, manifold report and the graph with a side off checked;
+  not played (Majeric: "No, I'll look myself"), so no picture. To see it: F7, 3584, then F10 for the flatbed on Line
+  3. Awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **The air is unbreathable in a city on high ground** (Majeric, 2026-11-20):
   Majeric, 2026-11-20, snapshot JX3K (Snapshots/2026-11-20_21-29-05_JX3K): "The atmosphere is unbreathable at this
   location." Standing among the towers of the city at cell 11961, 405 m above Humble Abode's radius: the HUD reads Air
