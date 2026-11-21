@@ -3795,6 +3795,16 @@ The home planet: the wild, the towns, the space elevator.
   turf strip. With the arch's builder.
 - **A gap in the terrain above every train tunnel entrance** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20, playing
   with the new cell loader: "Above every train tunne entrance, there's a gap in the terrain." Not yet looked into.
+- **Where two tracks meet, the side guards cut across the rails** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20,
+  snapshot KWM4 (Snapshots/2026-11-20_21-17-22_KWM4, flatbed on Line 3, camera cell 3584, on a viaduct): "Where two
+  tracks meet the side guard sides intersect the tracks. IRL, that would detrail a train. They need to be removed." In
+  the picture each track's side guards run on through the turnout, across the other track's rails. Not yet looked
+  into.
+- **The air is unbreathable in a city on high ground** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20, snapshot JX3K
+  (Snapshots/2026-11-20_21-29-05_JX3K): "The atmosphere is unbreathable at this location." Standing among the towers
+  of the city at cell 11961, 405 m above Humble Abode's radius: the HUD reads Air 0.32 atm, unbreathable (1.00 atm at
+  the track near sea level). Either the air thins too fast with height for where the layout puts settlements, or
+  settlements want keeping below the breathable height. Not yet looked into.
 
 ### Fair Weather
 
