@@ -438,6 +438,8 @@ namespace Layout
 			if (loader != null)
 			{
 				loader.Judged += OnJudged;
+				loader.Label(FrameBudget.Builder.Edges, () => lastStep);
+				loader.Label(FrameBudget.Builder.Rail, () => lastStep);
 			}
 		}
 

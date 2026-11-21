@@ -251,6 +251,7 @@ namespace Layout
 				// its last round are asked for then)
 				ground = found;
 				loader.Judged += OnJudged;
+				loader.Label(FrameBudget.Builder.Rivers, () => lastStep);
 				OnJudged();
 			}
 		}

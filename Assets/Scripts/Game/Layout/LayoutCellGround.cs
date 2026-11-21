@@ -286,6 +286,7 @@ namespace Layout
 			if (loader)
 			{
 				loader.Judged += TryRound;
+				loader.Label(FrameBudget.Builder.Ground, () => lastStep);
 			}
 			else
 			{

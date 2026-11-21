@@ -942,6 +942,20 @@ namespace Layout
 			/// The next waiting piece, found once and kept until the lane's work or the fine ground changes
 			public Work next;
 			public bool stale = true;
+
+			/// What the lane's builder says it is doing, for the slow steps' log (null: nothing said)
+			public Func<string> label;
+		}
+
+		/// A step of a builder's work longer than this (ms) is written to the refresh log, with what the builder was doing
+		private const double SlowStep = 8;
+
+		private readonly System.Diagnostics.Stopwatch slowClock = new System.Diagnostics.Stopwatch();
+
+		/// A builder's own word for what its work is doing now, read only when a step of it ran long
+		public void Label(FrameBudget.Builder lane, Func<string> label)
+		{
+			lanes[(int)lane].label = label;
 		}
 
 		private readonly LaneState[] lanes = new LaneState[FrameBudget.Count];
@@ -1366,6 +1380,7 @@ namespace Layout
 			bool more = false, failed = false;
 			work.stepping = true;
 			FrameBudget.Lend(work.lane, allowance);
+			slowClock.Restart();
 			try
 			{
 				more = work.running.MoveNext();
@@ -1376,6 +1391,11 @@ namespace Layout
 				Debug.LogException(problem, this);
 			}
 			FrameBudget.End(work.lane);
+			double took = slowClock.Elapsed.TotalMilliseconds;
+			if (took > SlowStep)
+			{
+				RefreshLog.Write("loader", $"slow step: {work.lane} {work.key}, {took:F1} ms ({lane.label?.Invoke() ?? "no word"})");
+			}
 			work.stepping = false;
 			if (work.dead)
 			{
