@@ -4171,7 +4171,13 @@ The editor tools, the test suites, the to-do window, tidying.
   once every 0.9 s at 30 m/s, every 9 s at 15 m/s. Of 67 frames over 33 ms in 25 s about 20 carry a logged slow step,
   about 11 of them the railway's (bores, a track stretch, strips, points); the rest log none. No fix made: the cure is
   the long frames (the garbage, the builders' steps), not the track. Not checked: the track's shadows by day. Tools
-  and logs: the sessions' notes folder, track-hitch. Awaiting Majeric's look
+  and logs: the sessions' notes folder, track-hitch. Awaiting Majeric's look 2026-11-21 Majeric corrects the
+  diagnosis: "The bug isn't with the track. Th bug is with the debug track car. I used F to get off it and I look att
+  it and it glitches and jumps." So the flatbed itself is seen to jump when looked at from standing on its deck;
+  seated, the camera rides the flatbed, which made the track seem to jump. The sleepers' pattern and the long frames
+  were not the cause he means (the earlier measurements were all taken seated, camera and flatbed from one transform).
+  Passed to the track-hitch session to measure the flatbed's drawn pose against its line, its rigidbody and the
+  astronaut, and fix. The long frames and the garbage stay as their own work (perf-gc-recycling).
 
 ## Backlog: retired, won't do
 
