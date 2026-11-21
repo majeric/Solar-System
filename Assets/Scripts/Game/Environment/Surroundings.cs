@@ -223,7 +223,7 @@ public static class Surroundings
 	}
 
 	/// The air's pressure at a point (atm), cheaply, for the ship's air drag (Ship): a spinning habitat's air, or a
-	/// planet's, thinning with height as its look does (AirConditions); 0 in space. ground: the velocity of the ground
+	/// planet's, thinning with height as its look does (faster than the air breathed: BreathedShare); 0 in space. ground: the velocity of the ground
 	/// the air turns with (still air, no wind), which the drag is measured against
 	public static float AirPressure(Vector3 point, out Vector3 ground)
 	{
@@ -463,11 +463,10 @@ public static class Surroundings
 			return false;
 		}
 
-		// The same thinning with height the HUD and the atmosphere's look use
+		// What is breathed and read on the HUD thins more gently than the sky's haze and the ship's drag (AirPressure)
 		float h01 = Mathf.Clamp01((r - bottom) / (top - bottom));
-		float density = Mathf.Exp(-h01 * atmosphere.densityFalloff) * (1 - h01);
 		BodyAir entry = Entry(body);
-		float pressure = entry.surfacePressure * density;
+		float pressure = entry.surfacePressure * BreathedShare(h01);
 		if (pressure < VacuumPressure)
 		{
 			return false;
@@ -671,10 +670,19 @@ public static class Surroundings
 	}
 
 	// =================================================================== breathing
-	/// Breathable: enough oxygen, not too much, little carbon dioxide, at a pressure a body can stand. The game's
-	/// atmospheres are a few kilometres deep, so their pressure falls far faster with height than Earth's; the lower
-	/// limits are those of a high mountain (0.4 atm, a tenth of an atmosphere of oxygen), so a hill doesn't take your
-	/// breath away
+	/// The share of the surface's pressure left at a height, 0 (the bottom of the air) to 1 (its top), for breathing
+	/// and the HUD's readout. Gentler than the curve the sky is drawn with and the ship is slowed by, which on Humble
+	/// Abode left a third of an atmosphere 400 m up, in a city (Majeric, 2026-11-20: "The atmosphere is unbreathable at
+	/// this location"; his choice, a gentler curve for breathing alone). This one keeps 0.78 there and 0.58 on the
+	/// planet's highest ground (748 m), stays breathable to about 900 m, and still reaches nothing at the top
+	public static float BreathedShare(float height01)
+	{
+		return Mathf.Exp(-height01) * (1 - height01 * height01);
+	}
+
+	/// Breathable: enough oxygen, not too much, little carbon dioxide, at a pressure a body can stand. The lower
+	/// limits are those of a high mountain (0.4 atm, a tenth of an atmosphere of oxygen, which in Earth's mix is
+	/// 0.48 atm), so a hill doesn't take your breath away
 	public static bool Breathable(Gas[] gases, float pressure)
 	{
 		if (gases == null || pressure < 0.4f || pressure > 3)

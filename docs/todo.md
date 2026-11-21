@@ -3800,11 +3800,6 @@ The home planet: the wild, the towns, the space elevator.
   tracks meet the side guard sides intersect the tracks. IRL, that would detrail a train. They need to be removed." In
   the picture each track's side guards run on through the turnout, across the other track's rails. Not yet looked
   into.
-- **The air is unbreathable in a city on high ground** [bug] (Majeric, 2026-11-20): Majeric, 2026-11-20, snapshot JX3K
-  (Snapshots/2026-11-20_21-29-05_JX3K): "The atmosphere is unbreathable at this location." Standing among the towers
-  of the city at cell 11961, 405 m above Humble Abode's radius: the HUD reads Air 0.32 atm, unbreathable (1.00 atm at
-  the track near sea level). Either the air thins too fast with height for where the layout puts settlements, or
-  settlements want keeping below the breathable height. Not yet looked into.
 
 ### Fair Weather
 
@@ -8003,6 +7998,34 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-21: [awaiting your look] **The air is unbreathable in a city on high ground** (Majeric, 2026-11-20):
+  Majeric, 2026-11-20, snapshot JX3K (Snapshots/2026-11-20_21-29-05_JX3K): "The atmosphere is unbreathable at this
+  location." Standing among the towers of the city at cell 11961, 405 m above Humble Abode's radius: the HUD reads Air
+  0.32 atm, unbreathable (1.00 atm at the track near sea level). Either the air thins too fast with height for where
+  the layout puts settlements, or settlements want keeping below the breathable height. Not yet looked into. Looked
+  into 2026-11-20 (baked layout read in edit mode, nothing played). THE RULE (Surroundings.AirConditions,
+  Surroundings.Breathable): pressure = surface pressure x exp(-4.3 x) x (1 - x), x = height above the radius / 1,932 m
+  (the sky's own density curve: Humble Abode's Atmosphere asset, densityFalloff 4.3, atmosphereScale 0.322 of 6,000
+  m). Breathable needs 0.4 to 3 atm AND 0.1 to 0.5 atm of oxygen; at 21% oxygen the oxygen rule bites first, at 0.476
+  atm, which is 267 m up (the 0.4 atm line is 328 m). Pressure: 0.48 atm at 267 m, 0.32 at 405 m (the snapshot), 0.23
+  at 525 m, 0.12 on the highest ground (748 m). Unbreathable only changes the HUD (the Air line and its warning
+  light); drag, lift, the trajectory and time warp read Surroundings.AirPressure, the same curve. THE COUNTS (cells'
+  mean ground height, WorldCells.MeasureGround): 13 of 87 settlements have cells above 267 m: 1 of 11 cities (centre
+  12105, 22 of its 24 cells, to 426 m; cell 11961 is in it), 5 of 30 towns (11369 at 477 m, 7046 at 430 m, 12735 at
+  405 m, 5195 at 348 m, one partly), 7 of 42 villages (11994 at 525 m, the highest; 7659, 6271, 12803, 6151, 11686,
+  8321); the capital and the 3 research stations are below. 61 of 571 settlement cells. Of all land, 2,214 of 9,254
+  cells (24%) stand above 267 m, so lanes, farms and the railway cross unbreathable ground too; the elevator's base
+  (220 to 302 m) straddles the line. *2026-11-21:* Majeric's choice, 2026-11-20, of four cures put to him (a gentler
+  pressure for breathing; a lower limit; settlements kept low; keep it as gameplay): "Gentler pressure (Recommended)".
+  Made: Surroundings.BreathedShare, exp(-x) x (1 - x squared) of the surface's pressure, x the height through the
+  air's depth; AirConditions (the HUD's Air line, breathable, sound, the air's hold on a surface's temperature) reads
+  it. Humble Abode now: 0.85 atm at 267 m, 0.78 in the city at cell 11961, 0.71 at the highest village, 0.58 on the
+  highest ground, breathable to about 927 m, nothing at the top (1,932 m). The sky's look, the ship's drag, wing lift,
+  the trajectory and time warp keep the old curve (Surroundings.AirPressure), so flight is as it was; the HUD's
+  pressure and the drag no longer share one curve, and flying up the Air line stays Air nearly to the top of the sky
+  where it used to turn to Vacuum about 1.7 km up. Every body with air gets the same gentler curve. Type-checked and
+  compiled, not seen in play: stand in the city at cell 11961 (F7) and read the HUD's Air line, about 0.78 atm
+  breathable. Awaiting Majeric's look
 - 2026-11-15: [awaiting your look] **Space elevator stations: z-fighting from overlapping geometry** (Majeric,
   2026-11-15): Majeric, 2026-11-15: the space elevator's buildings z-fight; 'I think the space elevator buildings are
   just overlapping geometry.' Read of SpaceElevator.BuildStation (not run, not seen in play) found: (1) each of the 24
