@@ -4135,7 +4135,17 @@ The editor tools, the test suites, the to-do window, tidying.
   profiler the long frames also carry physics (contacts and simulate, about 8 ms in nearly every one), incremental
   collection (3 ms in 30, one full collection of 40 ms), the editor's own windows (up to 78 ms, editor only) and the
   perf capture's own picture (59 ms). No one cause: about ten kinds of step, each to be split or moved to a worker.
-  Not fixed.
+  Not fixed. 2026-11-21 why only the track: one watched flatbed ride in daylight on Line 1 through Central Station, 30
+  m/s then 15 m/s. The track does not change near the rider: after the arrival's own loading no stretch was made,
+  merged or removed within 400 m of the camera in 60 s (220 events, median 692 m away). The camera does not shift
+  against it: 29.84 to 30.35 m/s against the planet at render time every frame, never more than 5.6 mm against the
+  flatbed. It is the sleepers' pattern showing up the long frames: sleepers are 0.7 m apart and at 30 m/s the view
+  steps 0.58 m in the median 19 ms frame, so they seem to creep and every uneven frame reads as the whole track
+  jumping (30% of frames put them over 0.12 m off; 4% at 15 m/s, where the step is 0.21 m). Frames over 50 ms came
+  once every 0.9 s at 30 m/s, every 9 s at 15 m/s. Of 67 frames over 33 ms in 25 s about 20 carry a logged slow step,
+  about 11 of them the railway's (bores, a track stretch, strips, points); the rest log none. No fix made: the cure is
+  the long frames (the garbage, the builders' steps), not the track. Not checked: the track's shadows by day. Tools
+  and logs: the sessions' notes folder, track-hitch. Awaiting Majeric's look
 
 ## Backlog: retired, won't do
 
