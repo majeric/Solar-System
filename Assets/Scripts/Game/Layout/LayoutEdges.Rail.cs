@@ -545,10 +545,31 @@ namespace Layout
 						yield return laying.Current;
 					}
 				}
-				foreach (Vector3[] laid in decks)
+				// A deck is laid in pieces, each without its parapet and kerb on a side where another line shares it (a turnout's
+				// two tracks: DeckSides)
+				bool deck = run.structure && !run.bored;
+				List<(Vector3[] points, bool left, bool right)> pieces = new List<(Vector3[], bool, bool)>();
+				foreach (Vector3[] whole in decks)
 				{
-					IEnumerator laying = Run(holder.transform, graph, EdgeKind.None, laid, 0, laid.Length, run.what, materials: run.bored ? boreMaterials : null, appear: !run.bored,
-						extra: run.structure && !run.bored ? ViaductInputs(state.plan) : null);
+					if (deck)
+					{
+						pieces.AddRange(DeckSides(whole));
+					}
+					else
+					{
+						pieces.Add((whole, true, true));
+					}
+				}
+				foreach ((Vector3[] laid, bool left, bool right) in pieces)
+				{
+					Dictionary<string, object> extra = null;
+					if (deck)
+					{
+						extra = ViaductInputs(state.plan);
+						extra["Left Side"] = left ? 1f : 0f;
+						extra["Right Side"] = right ? 1f : 0f;
+					}
+					IEnumerator laying = Run(holder.transform, graph, EdgeKind.None, laid, 0, laid.Length, run.what, materials: run.bored ? boreMaterials : null, appear: !run.bored, extra: extra);
 					while (laying.MoveNext())
 					{
 						yield return laying.Current;

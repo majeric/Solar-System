@@ -90,6 +90,18 @@ namespace Heliopause.GeometryNodes.Editor
 			return _made;
 		}
 
+		/// The two graphs with a viaduct's deck in them, without making every rail graph again (the track they carry as it is saved)
+		public static void CreateViaductDecks()
+		{
+			_save = true;
+			_made ??= new Dictionary<string, GeometryGraph>();
+			EnsureFolder(Folder);
+			_made["Rail Track"] = Load("Rail Track");
+			Add("Rail Viaduct", ViaductGraph);
+			Add("Rail Viaduct Deck", ViaductDeckGraph);
+			AssetDatabase.SaveAssets();
+		}
+
 		private static void Add(string name, System.Action<GraphBuilder> build) => _made[name] = Make(Folder, name, build, _save);
 
 		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));
@@ -283,6 +295,14 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void StoneParam(GraphBuilder b) =>
 			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone (PathStyle.Stone): piers, arches, deck and parapets");
 
+		/// A deck's two sides, each its parapet and kerb: the builder leaves one off where another track shares the deck on that side
+		/// (a turnout's two lines, Layout.LayoutEdges.DeckSides), since it would stand across the other's rails
+		private static void SidesParam(GraphBuilder b)
+		{
+			Param(b, "Left Side", ValueKind.Float, 1f, "The parapet and kerb to the left of travel (0: none, where another track shares the deck)", 0, 1, true);
+			Param(b, "Right Side", ValueKind.Float, 1f, "The parapet and kerb to the right of travel (0: none, where another track shares the deck)", 0, 1, true);
+		}
+
 		/// A box of a size centred at a place, in the Stone input's colour
 		private static GraphBuilder.NodeRef StoneBox(GraphBuilder b, Vector3 size, Vector3 at) => Paint(b, Move(b, Box(b, size), at), "Stone");
 
@@ -303,6 +323,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Span", ValueKind.Float, 24f, "Between piers (m)", 12, 40, true);
 			Param(b, "Reach", ValueKind.Float, 120f, "How far below the deck to look for ground (m)", 10, 300, true);
 			StoneParam(b);
+			SidesParam(b);
 			b.Output(Join(b, TrackGroup(b, 40f, 5.2f), Part(b, "Deck", ViaductDeck), Part(b, "Walkway", ViaductWalkway), Part(b, "Piers", ViaductPiers), Part(b, "Caps", ViaductCaps), Part(b, "Arches", ViaductArches)), "Geometry");
 		}
 
@@ -313,6 +334,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Curve", ValueKind.Geometry, null, "The line the viaduct carries: the top of the ballast");
 			Param(b, "Segment Length", ValueKind.Float, 4f, "The longest piece swept at a time (m)", 1, 10, true);
 			StoneParam(b);
+			SidesParam(b);
 			b.Output(Join(b, TrackGroup(b, 40f, 5.2f), Part(b, "Deck", ViaductDeck), Part(b, "Walkway", ViaductWalkway)), "Geometry");
 		}
 
@@ -359,8 +381,9 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// The deck: a slab and two parapets, and a stone kerb each side of the ballast, all the province's stone (no green strip: the
-		/// deck's edge is stone like the deck). Three closed sections rather than one tray: a sweep's end cap is a fan, which across a
-		/// tray's concave section stood a wall over the track at every run's end
+		/// deck's edge is stone like the deck). Closed sections of their own rather than one tray: a sweep's end cap is a fan, which
+		/// across a tray's concave section stood a wall over the track at every run's end. A side's parapet and kerb are left off
+		/// by its input (SidesParam); the slab and shoulders stay, lying under the other track's ballast
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
@@ -369,11 +392,15 @@ namespace Heliopause.GeometryNodes.Editor
 			// top, the ballast lay sunk half a metre in the stone, and at a run's end the two end faces lay in one another
 			const float shoulder = 2.1f - 0.45f * 0.5f / 0.55f;
 			GraphBuilder.NodeRef tray = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3f, 3f, -DeckDepth, -0.55f), Poly(b, -3f, -0.55f + Apart, -2.1f, -0.55f + Apart, -shoulder, -0.05f, -3f, -0.05f),
-					Poly(b, 2.1f, -0.55f + Apart, 3f, -0.55f + Apart, 3f, -0.05f, shoulder, -0.05f), Rect(b, -3f, -2.8f, -0.05f + Apart, 0.55f), Rect(b, 2.8f, 3f, -0.05f + Apart, 0.55f))), "Stone"), Plain)
-				.Label("Deck with parapets");
-			GraphBuilder.NodeRef kerbs = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -2.75f, -2.15f, -0.05f + Apart, 0.12f), Rect(b, 2.15f, 2.75f, -0.05f + Apart, 0.12f))), "Stone"), Plain)
-				.Label("Stone deck kerbs");
-			return Join(b, tray, kerbs);
+					Poly(b, 2.1f, -0.55f + Apart, 3f, -0.55f + Apart, 3f, -0.05f, shoulder, -0.05f))), "Stone"), Plain)
+				.Label("Deck slab and shoulders");
+			GraphBuilder.NodeRef Side(float parapetFrom, float parapetTo, float kerbFrom, float kerbTo, string input)
+			{
+				GraphBuilder.NodeRef side = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, parapetFrom, parapetTo, -0.05f + Apart, 0.55f), Rect(b, kerbFrom, kerbTo, -0.05f + Apart, 0.12f))), "Stone"), Plain)
+					.Label($"{input}: parapet and kerb");
+				return When(b, input, side, $"{input} wanted?");
+			}
+			return Join(b, tray, Side(-3f, -2.8f, -2.75f, -2.15f, "Left Side"), Side(2.8f, 3f, 2.15f, 2.75f, "Right Side"));
 		}
 
 		/// The floor you can walk on: a box collider under each piece of deck, not drawn
