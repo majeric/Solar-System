@@ -76,6 +76,10 @@ public class EndlessManager : MonoBehaviour
 			// the ship) to the rigidbodies first; otherwise the shift below would land on their old positions
 			Physics.SyncTransforms();
 			NBodySimulation.ShiftOrigin(originOffset);
+			// What has been destroyed since it was added (a debug flatbed taken away, a rock's proxy) goes from the list: one
+			// dead entry threw here at every shift, and everything listed after it was left behind (the next flatbed stayed
+			// 1000 m back each time and put itself right by a teleport: it flickered, and threw whoever stood on it)
+			physicsObjects.RemoveAll(t => !t);
 			foreach (Transform t in physicsObjects)
 			{
 				// Inactive objects (e.g. the player while piloting) aren't simulated, so move their transform instead
