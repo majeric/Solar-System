@@ -10126,7 +10126,12 @@ The development journal.
   follow. Seen in play (planet, ring, planet): 132 fine and 42 border cells down on leaving Humble Abode, 43 and 14 on
   leaving Fair Weather, the pad's cell built again on return, woods 0 on the world left, no errors. Still held hidden
   on the world left: the usual 48 cells of ground and of edges kept for turning round, and the rivers' holders for 104
-  cells, which were not looked into. Awaiting Majeric's look
+  cells, which were not looked into. Awaiting Majeric's look 2026-11-20 rivers too (Majeric: "Yes, rivers too"): a
+  world left now keeps no fine ground at all, so the rivers held by the kept cells go with it (the '104 cells' rivers'
+  was a stale report line; the report is now written at each taking down). Also fixed: leaving while a round was still
+  building left that round's cells standing. Seen in play, leaving mid-round and leaving settled: 0 fine built, 0
+  rivers on the world left, pad rebuilt on return, no errors. Still kept on the world left: up to 48 cells of edges
+  (LayoutEdges' own cache). Awaiting Majeric's look
 - 2026-11-04: [checked] **Try dropping the built-in pipeline's second depth pass** (2026-10-30): Idea from the URP
   spike, 2026-10-30 (docs/urp-spike.md on branch urp-spike): URP's draw calls fell about 3.5x, likely because it
   copies depth instead of redrawing the scene (unmeasured). Cheap to try on the built-in pipeline, and it may hold
