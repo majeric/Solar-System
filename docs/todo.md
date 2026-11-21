@@ -10131,7 +10131,10 @@ The development journal.
   was a stale report line; the report is now written at each taking down). Also fixed: leaving while a round was still
   building left that round's cells standing. Seen in play, leaving mid-round and leaving settled: 0 fine built, 0
   rivers on the world left, pad rebuilt on return, no errors. Still kept on the world left: up to 48 cells of edges
-  (LayoutEdges' own cache). Awaiting Majeric's look
+  (LayoutEdges' own cache). Awaiting Majeric's look 2026-11-20 edges too (Majeric: "Yes, edges too"): on a world the
+  camera has left the edges keep no hidden cells (were up to 48). Seen in play: 0 cells' edges, 0 rivers, 0 fine
+  ground on the planet after leaving, no errors. Noticed, not changed: 3 cells ahead of a train on the world left stay
+  asked for and waiting. Awaiting Majeric's look
 - 2026-11-04: [checked] **Try dropping the built-in pipeline's second depth pass** (2026-10-30): Idea from the URP
   spike, 2026-10-30 (docs/urp-spike.md on branch urp-spike): URP's draw calls fell about 3.5x, likely because it
   copies depth instead of redrawing the scene (unmeasured). Cheap to try on the built-in pipeline, and it may hold

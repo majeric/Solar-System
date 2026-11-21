@@ -7224,6 +7224,10 @@
             {
               "date": "2026-11-20",
               "text": "2026-11-20 rivers too (Majeric: \"Yes, rivers too\"): a world left now keeps no fine ground at all, so the rivers held by the kept cells go with it (the '104 cells' rivers' was a stale report line; the report is now written at each taking down). Also fixed: leaving while a round was still building left that round's cells standing. Seen in play, leaving mid-round and leaving settled: 0 fine built, 0 rivers on the world left, pad rebuilt on return, no errors. Still kept on the world left: up to 48 cells of edges (LayoutEdges' own cache). Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-20",
+              "text": "2026-11-20 edges too (Majeric: \"Yes, edges too\"): on a world the camera has left the edges keep no hidden cells (were up to 48). Seen in play: 0 cells' edges, 0 rivers, 0 fine ground on the planet after leaving, no errors. Noticed, not changed: 3 cells ahead of a train on the world left stay asked for and waiting. Awaiting Majeric's look"
             }
           ]
         },
