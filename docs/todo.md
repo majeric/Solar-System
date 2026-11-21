@@ -3830,7 +3830,9 @@ The home planet: the wild, the towns, the space elevator.
   the right of travel every 40 m from each run's start (RailGraphs.TrackMasts), with no knowledge of a second track:
   where a line parts to that side, a mast that falls 25 to 42 m past the toe stands within the other track's width, on
   the ground and on a viaduct. LayoutEdges.DeckSides already knows where a side is shared; the track and deck graphs
-  would need masts left off there (or moved to the outside).
+  would need masts left off there (or moved to the outside). 2026-11-21: the masts stand to the LEFT of travel, not
+  the right (a swept or instanced section's +x lies to the left: measured for the deck in 0a64ee7e). SharedDecks.Sides
+  already says which side another railway is on.
 
 ### Fair Weather
 
@@ -8071,7 +8073,12 @@ The home planet: the wild, the towns, the space elevator.
   Right Side), so the two are one deck with a parapet down each outside. Every turnout on a viaduct, from one place;
   track on the ground has no raised sides. Type-check, compile, manifold report and the graph with a side off checked;
   not played (Majeric: "No, I'll look myself"), so no picture. To see it: F7, 3584, then F10 for the flatbed on Line
-  3. Awaiting Majeric's look
+  3. Awaiting Majeric's look 2026-11-21, after Majeric's look ("You didn't. I still saw some"): d9307a0b took the
+  wrong sides off. A swept section lies with its +x to the left of travel, so the graph's Left Side was physically the
+  right: the outer parapets went and the inner ones stayed across the rails. Swapped in 0a64ee7e and measured in edit
+  mode on a straight line (Left Side 0 now leaves only the right parapet). The rule is now SharedDecks, counted from
+  the baked plans by Heliopause > World > Count Shared Decks: all 14 turnouts on a deck lose a side between their
+  tracks (cell 3584 from 1.5 to 5.2 m apart). Still not played. Awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **The air is unbreathable in a city on high ground** (Majeric, 2026-11-20):
   Majeric, 2026-11-20, snapshot JX3K (Snapshots/2026-11-20_21-29-05_JX3K): "The atmosphere is unbreathable at this
   location." Standing among the towers of the city at cell 11961, 405 m above Humble Abode's radius: the HUD reads Air

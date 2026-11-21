@@ -6199,7 +6199,14 @@
           "project": "humble-abode",
           "requestedBy": "Claude",
           "date": "2026-11-21",
-          "body": "Found by reading the graphs while fixing bug-turnout-guards-cross-tracks, not seen in play. A track's masts stand 3.1 m to the right of travel every 40 m from each run's start (RailGraphs.TrackMasts), with no knowledge of a second track: where a line parts to that side, a mast that falls 25 to 42 m past the toe stands within the other track's width, on the ground and on a viaduct. LayoutEdges.DeckSides already knows where a side is shared; the track and deck graphs would need masts left off there (or moved to the outside)."
+          "updated": "2026-11-21",
+          "body": "Found by reading the graphs while fixing bug-turnout-guards-cross-tracks, not seen in play. A track's masts stand 3.1 m to the right of travel every 40 m from each run's start (RailGraphs.TrackMasts), with no knowledge of a second track: where a line parts to that side, a mast that falls 25 to 42 m past the toe stands within the other track's width, on the ground and on a viaduct. LayoutEdges.DeckSides already knows where a side is shared; the track and deck graphs would need masts left off there (or moved to the outside).",
+          "notes": [
+            {
+              "date": "2026-11-21",
+              "text": "2026-11-21: the masts stand to the LEFT of travel, not the right (a swept or instanced section's +x lies to the left: measured for the deck in 0a64ee7e). SharedDecks.Sides already says which side another railway is on."
+            }
+          ]
         }
       ]
     },
@@ -7327,6 +7334,10 @@
             {
               "date": "2026-11-21",
               "text": "2026-11-21 (d9307a0b): the guards were the viaduct deck's own parapet and kerb, swept down both sides of every run; at a turnout the two decks lie in one another, so each one's inner side crossed the other's rails. Now a deck leaves off its parapet and kerb on a side wherever another line runs 1 to 6 m to that side at its height (LayoutEdges.DeckSides, asked of the railway's lines; the deck graphs' Left Side and Right Side), so the two are one deck with a parapet down each outside. Every turnout on a viaduct, from one place; track on the ground has no raised sides. Type-check, compile, manifold report and the graph with a side off checked; not played (Majeric: \"No, I'll look myself\"), so no picture. To see it: F7, 3584, then F10 for the flatbed on Line 3. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-21",
+              "text": "2026-11-21, after Majeric's look (\"You didn't. I still saw some\"): d9307a0b took the wrong sides off. A swept section lies with its +x to the left of travel, so the graph's Left Side was physically the right: the outer parapets went and the inner ones stayed across the rails. Swapped in 0a64ee7e and measured in edit mode on a straight line (Left Side 0 now leaves only the right parapet). The rule is now SharedDecks, counted from the baked plans by Heliopause > World > Count Shared Decks: all 14 turnouts on a deck lose a side between their tracks (cell 3584 from 1.5 to 5.2 m apart). Still not played. Awaiting Majeric's look"
             }
           ]
         },
