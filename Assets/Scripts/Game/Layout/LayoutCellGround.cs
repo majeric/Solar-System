@@ -41,7 +41,9 @@ namespace Layout
 	/// collider only while something that can collide is near it or heading for it (Look). Everywhere else the planet's own
 	/// tile is left whole and does the colliding. For every cell at every moment the planet's tile under it is whole or
 	/// the cell's own collider is on: a collider goes on before its hole is asked for, and off only once the planet says
-	/// the hole is closed again, so nothing can fall through, a mover that arrives without warning included
+	/// the hole is closed again, so nothing can fall through, a mover that arrives without warning included. A cell's
+	/// collider is not even baked until something that collides is coming (a wider corridor than the switching on: Look,
+	/// StartBake); a bake that is late only leaves the cell colliding on the planet's tile a little longer
 	public class LayoutCellGround : MonoBehaviour
 	{
 		/// Set false to leave the planet's coarse ground alone
@@ -178,6 +180,11 @@ namespace Layout
 			/// Taken down while its collider still stood in for a hole in the planet's: the collider goes when the hole has
 			/// closed, or when the cell's new piece takes over (Reconcile)
 			public bool retired;
+
+			/// Its collider's bake on a job, while it runs (by nearness a collider is baked only when something that collides
+			/// is coming: StartBake). Gone: taken down, so a bake still running ends in nothing
+			public JobHandle bake;
+			public bool baking, gone;
 		}
 
 		/// What a fine cell's ground is made of, read-only once made (safe on workers): each of its lattice points by
@@ -982,6 +989,20 @@ namespace Layout
 		/// Heights.json, a sky tower); three times that, for scaled models and the ground's own rise inside a cell
 		public static float CollideUnder = 300;
 
+		/// A shown cell's collider is baked (on a job) when the cell comes within BakeNear (m) of the line from a mover to
+		/// where it will be in BakeAhead (s): wider than the switching on by 80 m and 2 s, which is the time a bake has
+		/// before its cell must collide at any speed (on foot, 80 m is 6 s and more). A bake is some milliseconds of a
+		/// worker (about 4 ms for a border cell when it was measured on the main thread, performance plan finding 5; a
+		/// fine cell has more triangles), finished in the frame after, so 2 s allows for a whole round's cells at once.
+		/// Past about 200 m/s both lines are as long as the fine ground reaches and the margin is gone: the cell then
+		/// collides on the planet's tile until its bake is in. Settable in play
+		public static float BakeNear = 200, BakeAhead = 6;
+
+		/// The most bakes started in one look, nearest a mover first: each start is a mesh made on the main thread, and a
+		/// jump or a fast flight can bring a dozen cells into the corridor at once. The cell under a place arrived at is
+		/// over and above these. Settable in play
+		public static int BakesALook = 3;
+
 		/// Whether colliders are by nearness here: where the planet hides the fine cells' drawing on the GPU (so a hole cuts
 		/// only its collider) and the fine ground has colliders of its own. Otherwise every shown cell collides, as before
 		private bool ByNearness => near.FineColliders && near.CutsHoles && Hiding;
@@ -1018,6 +1039,20 @@ namespace Layout
 		private readonly List<(int cell, Piece piece)> closing = new List<(int, Piece)>();
 		private readonly List<(int cell, Piece piece)> awaiting = new List<(int, Piece)>();
 		private readonly HashSet<int> wanted = new HashSet<int>();
+
+		/// The cells whose colliders are to be baked (the wider corridor), the pieces whose bakes are running, the places
+		/// arrived at without warning in this look (a jump, a held place: their own cell's bake is not waited for), and the
+		/// lent list a render mesh's triangles are read into
+		private readonly HashSet<int> toBake = new HashSet<int>();
+		private readonly List<Piece> bakes = new List<Piece>();
+		private readonly List<Vector3> arrived = new List<Vector3>();
+		private readonly List<int> bakeTriangles = new List<int>();
+		private readonly List<Vector3> bakePoints = new List<Vector3>();
+
+		/// Where the movers and held places were at this look (the body's frame), and the cells still to bake with how far
+		/// each is from the nearest of them: for the order of the starts
+		private readonly List<Vector3> lookedFrom = new List<Vector3>();
+		private readonly List<(float apart, int cell)> bakeOrder = new List<(float, int)>();
 
 		/// Raised after a look that changed which cells collide: whoever keeps colliders on the ground (LayoutEdges' walls
 		/// and buildings) asks CollidesNear for its cells and follows
@@ -1093,7 +1128,8 @@ namespace Layout
 			{
 				return false;
 			}
-			return !ByNearness || colliding.ContainsKey(cell) && holes.ContainsKey(cell) && !near.HolesBusy;
+			// (the piece shown must be the one colliding: a piece it replaced stands in until its own collider is baked)
+			return !ByNearness || colliding.TryGetValue(cell, out Piece standing) && standing == Shown(cell) && holes.ContainsKey(cell) && !near.HolesBusy;
 		}
 
 		/// Every rigidbody that can meet the ground: the player, every ship and shuttle (parked ones too), and those given
@@ -1155,6 +1191,11 @@ namespace Layout
 				moversRead = now + 1;
 				ReadMovers();
 			}
+			if (StepBakes())
+			{
+				// (a collider is baked: it goes on in this frame's look, if its cell is wanted)
+				nextLook = 0;
+			}
 			float seconds = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
 			bool jumped = false;
 			foreach (Mover mover in movers)
@@ -1191,6 +1232,9 @@ namespace Layout
 			float now = Time.unscaledTime;
 			nextLook = now + CollideEvery;
 			wanted.Clear();
+			toBake.Clear();
+			arrived.Clear();
+			lookedFrom.Clear();
 			float longest = ReachHere + Margin;
 			Rigidbody ground = body.GetComponent<Rigidbody>();
 			foreach (Mover mover in movers)
@@ -1200,9 +1244,11 @@ namespace Layout
 					continue;
 				}
 				Vector3 at = body.transform.InverseTransformPoint(mover.Position);
+				lookedFrom.Add(at);
 				if (mover.fresh)
 				{
 					mover.velocity = Vector3.zero;
+					arrived.Add(at);
 				}
 				else if (mover.body && ground)
 				{
@@ -1218,21 +1264,150 @@ namespace Layout
 				mover.looked = at;
 				mover.lookedAt = now;
 				Vector3 ahead = Vector3.ClampMagnitude(mover.velocity * CollideAhead, longest);
-				Want(shownFine, at, ahead);
-				Want(shownBorder, at, ahead);
+				Want(shownFine, at, ahead, wanted, CollideNear, CollideMargin);
+				Want(shownBorder, at, ahead, wanted, CollideNear, CollideMargin);
+				Vector3 further = Vector3.ClampMagnitude(mover.velocity * BakeAhead, longest);
+				Want(shownFine, at, further, toBake, BakeNear, 0);
+				Want(shownBorder, at, further, toBake, BakeNear, 0);
 			}
 			foreach (Vector3 held in holds.Values)
 			{
-				Want(shownFine, held, Vector3.zero);
-				Want(shownBorder, held, Vector3.zero);
+				Want(shownFine, held, Vector3.zero, wanted, CollideNear, CollideMargin);
+				Want(shownBorder, held, Vector3.zero, wanted, CollideNear, CollideMargin);
+				arrived.Add(held);
+				lookedFrom.Add(held);
 			}
+			Bake();
 			Reconcile();
+		}
+
+		/// The piece that is a shown cell's ground now: its fine one, or its border one
+		private Piece Shown(int cell)
+		{
+			return shownFine.Contains(cell) && fine.TryGetValue(cell, out Piece f) ? f : shownBorder.Contains(cell) && border.TryGetValue(cell, out Piece b) ? b : null;
+		}
+
+		/// The colliders of the cells in the wider corridor, and of every cell wanted now, started baking where they are
+		/// not made yet: at most BakesALook a look, the cells wanted now before the rest and the nearest a mover first, so
+		/// the main thread's part (a mesh made for each) is spread over the looks. The cell under a place arrived at without
+		/// warning is apart from that: started if need be and finished here and now (one cell's bake on the main thread, at
+		/// a jump or a hold), so that cell's own collider is on in this same look
+		private void Bake()
+		{
+			bool started = false;
+			foreach (Vector3 place in arrived)
+			{
+				Piece piece = Shown(cells.CellAt(surface.At(surface.Foot(place), seedRadius)));
+				if (piece == null || piece.collider)
+				{
+					continue;
+				}
+				if (!piece.baking)
+				{
+					StartBake(piece);
+				}
+				if (piece.baking)
+				{
+					FinishBake(piece);
+				}
+			}
+			toBake.UnionWith(wanted);
+			bakeOrder.Clear();
+			foreach (int cell in toBake)
+			{
+				Piece piece = Shown(cell);
+				if (piece == null || piece.collider || piece.baking)
+				{
+					continue;
+				}
+				float apart = float.MaxValue;
+				Vector3 middle = loader.Middle(cell);
+				foreach (Vector3 from in lookedFrom)
+				{
+					apart = Mathf.Min(apart, (middle - from).sqrMagnitude);
+				}
+				// (a cell wanted now sorts before any that is only in the wider corridor)
+				bakeOrder.Add((wanted.Contains(cell) ? apart - 1e12f : apart, cell));
+			}
+			if (bakeOrder.Count > BakesALook)
+			{
+				bakeOrder.Sort((x, y) => x.apart.CompareTo(y.apart));
+			}
+			for (int i = 0; i < bakeOrder.Count && i < BakesALook; i++)
+			{
+				StartBake(Shown(bakeOrder[i].cell));
+				started = true;
+			}
+			if (started)
+			{
+				JobHandle.ScheduleBatchedJobs();
+			}
+		}
+
+		/// A piece's collider mesh made from its drawn mesh (the same points and triangles: a fine cell's points are kept
+		/// with it, a border cell's are read back) and its bake started on a job. The mesh is made here, on the main
+		/// thread, as it was when the cell was made: the work is moved, not added
+		private void StartBake(Piece piece)
+		{
+			if (piece.gone || !piece.renderMesh)
+			{
+				return;
+			}
+			piece.renderMesh.GetTriangles(bakeTriangles, 0);
+			if (piece.fine && piece.data != null)
+			{
+				piece.colliderMesh = MakeMesh(ColliderName(piece.cell, true), piece.data.positions, piece.data.positions.Length, ColliderLayout, bakeTriangles, piece.renderMesh.bounds);
+			}
+			else
+			{
+				// (a border cell's points read back into a lent list: nothing made anew)
+				piece.renderMesh.GetVertices(bakePoints);
+				piece.colliderMesh = MakeMesh(ColliderName(piece.cell, piece.fine), bakePoints, bakeTriangles, piece.renderMesh.bounds);
+			}
+			piece.bake = new BakeJob(piece.colliderMesh.GetInstanceID()).Schedule();
+			piece.baking = true;
+			bakes.Add(piece);
+		}
+
+		/// A bake done (or waited for here): the piece's collider object made, off until Reconcile puts it on. A piece taken
+		/// down meanwhile leaves nothing
+		private void FinishBake(Piece piece)
+		{
+			piece.bake.Complete();
+			piece.baking = false;
+			bakes.Remove(piece);
+			if (piece.gone)
+			{
+				Object.Destroy(piece.colliderMesh);
+				piece.colliderMesh = null;
+				return;
+			}
+			MakeCollider(piece);
+			if (piece.fine)
+			{
+				PortalFloors(piece, LayoutGround.For(body)?.PortalsReaching(piece.cell));
+			}
+		}
+
+		/// The bakes that have finished on their jobs taken in. Each frame, a look at a few handles; true if any came in
+		private bool StepBakes()
+		{
+			bool any = false;
+			for (int i = bakes.Count - 1; i >= 0; i--)
+			{
+				if (bakes[i].bake.IsCompleted)
+				{
+					FinishBake(bakes[i]);
+					any = true;
+				}
+			}
+			return any;
 		}
 
 		/// The shown cells near a place and the line ahead of it wanted. Along the ground (both at the seeds' level): a mover
 		/// on a tower's roof is in the tower's cell, however high the roof. Its height over a cell's ground counts only
 		/// past CollideUnder, where nothing built can be under it
-		private void Want(HashSet<int> shown, Vector3 at, Vector3 ahead)
+		private void Want(HashSet<int> shown, Vector3 at, Vector3 ahead, HashSet<int> into, float within, float margin)
 		{
 			Vector3 from = surface.At(surface.Foot(at), seedRadius);
 			Vector3 over = surface.At(surface.Foot(at + ahead), seedRadius) - from;
@@ -1245,9 +1420,9 @@ namespace Layout
 				float flat = (to - over * along).magnitude;
 				float above = Mathf.Lerp(levelFrom, levelTo, along) - surface.Level(loader.Middle(cell)) - CollideUnder;
 				float apart = (above > 0 ? Mathf.Sqrt(flat * flat + above * above) : flat) - loader.Extent(cell);
-				if (apart < CollideNear || apart < CollideNear + CollideMargin && colliding.ContainsKey(cell))
+				if (apart < within || apart < within + margin && colliding.ContainsKey(cell))
 				{
-					wanted.Add(cell);
+					into.Add(cell);
 				}
 			}
 		}
@@ -1261,7 +1436,9 @@ namespace Layout
 			HashSet<int> changed = null;
 			foreach (int cell in wanted)
 			{
-				Piece now = shownFine.Contains(cell) && fine.TryGetValue(cell, out Piece f) ? f : shownBorder.Contains(cell) && border.TryGetValue(cell, out Piece b) ? b : null;
+				// (a piece whose collider is not baked yet does not collide: its cell keeps the planet's tile, or the piece it
+				// replaced, whose collider stays on, until the bake is in)
+				Piece now = Shown(cell);
 				if (now == null || !now.collider)
 				{
 					continue;
@@ -2140,11 +2317,31 @@ namespace Layout
 		}
 
 		/// A piece's collider on, ahead of its drawing
-		private static void ShowCollider(Piece piece)
+		private void ShowCollider(Piece piece)
 		{
+			EnsureCollider(piece);
 			if (piece.collider)
 			{
 				piece.collider.SetActive(true);
+			}
+		}
+
+		/// Where every shown cell collides (not by nearness), a piece made without its collider has it baked here and now:
+		/// only a piece made while colliders were by nearness and shown after they stopped being so (HideOnGpu switched in
+		/// play), so that the old way's hole is never cut over a cell with no collider
+		private void EnsureCollider(Piece piece)
+		{
+			if (piece.collider || !near.FineColliders || piece.gone)
+			{
+				return;
+			}
+			if (!piece.baking)
+			{
+				StartBake(piece);
+			}
+			if (piece.baking)
+			{
+				FinishBake(piece);
 			}
 		}
 
@@ -2160,7 +2357,15 @@ namespace Layout
 				FadeOut(piece, now, false);
 			}
 			// (by nearness the colliders are Reconcile's, not the drawing's)
-			if (piece.collider && !ByNearness)
+			if (ByNearness)
+			{
+				return;
+			}
+			if (on)
+			{
+				EnsureCollider(piece);
+			}
+			if (piece.collider)
 			{
 				piece.collider.SetActive(on);
 			}
@@ -2170,6 +2375,7 @@ namespace Layout
 		/// clock (0: at once, or as soon as it has finished going if it is on its way out)
 		private void Destroy(Piece piece, float now = 0)
 		{
+			piece.gone = true;
 			if (StandsIn(piece))
 			{
 				piece.retired = true;
@@ -2183,6 +2389,12 @@ namespace Layout
 
 		private static void DestroyCollider(Piece piece)
 		{
+			// (a mesh still being baked on its job is destroyed when the job is done: StepBakes)
+			if (piece.baking)
+			{
+				piece.gone = true;
+				return;
+			}
 			if (piece.collider)
 			{
 				Object.Destroy(piece.collider);
@@ -2805,13 +3017,14 @@ namespace Layout
 				Debug.LogWarning($"Layout cell ground: cell {cell}'s shared points couldn't be stored: {storing.Exception?.GetBaseException().Message}");
 			}
 
+			// (by nearness the collider is baked when something that collides is coming, not here: StartBake)
 			Mesh colliderMesh = null;
-			if (near.FineColliders)
+			if (near.FineColliders && !ByNearness)
 			{
 				main.Start();
 				using (MeshesMarker.Auto())
 				{
-					colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, arrays.count, ColliderLayout, arrays.triangles, arrays.bounds);
+					colliderMesh = MakeMesh(ColliderName(cell, true), arrays.collider, arrays.count, ColliderLayout, arrays.triangles, arrays.bounds);
 				}
 				JobHandle bake = new BakeJob(colliderMesh.GetInstanceID()).Schedule();
 				JobHandle.ScheduleBatchedJobs();
@@ -2908,7 +3121,7 @@ namespace Layout
 		/// the cell's bore is built (in the planet's unit space, as the ground)
 		private void PortalFloors(Piece piece, List<PadEdit> portals)
 		{
-			if (portals == null)
+			if (portals == null || !piece.collider)
 			{
 				return;
 			}
@@ -3275,9 +3488,9 @@ namespace Layout
 			Piece piece = new Piece { cell = cell, fine = false, around = around };
 			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", arrays.render, RenderLayout, arrays.indices, arrays.bounds);
 			JobHandle bake = default;
-			if (near.FineColliders)
+			if (near.FineColliders && !ByNearness)
 			{
-				piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", arrays.collider, ColliderLayout, arrays.indices, arrays.bounds);
+				piece.colliderMesh = MakeMesh(ColliderName(cell, false), arrays.collider, ColliderLayout, arrays.indices, arrays.bounds);
 				bake = new BakeJob(piece.colliderMesh.GetInstanceID()).Schedule();
 			}
 			return (piece, bake);
@@ -3293,11 +3506,18 @@ namespace Layout
 			piece.render.AddComponent<MeshFilter>().sharedMesh = piece.renderMesh;
 			piece.renderer = piece.render.AddComponent<MeshRenderer>();
 			piece.renderer.sharedMaterial = FineMaterial;
-			if (!piece.colliderMesh)
+			if (piece.colliderMesh)
 			{
-				return;
+				MakeCollider(piece);
 			}
-			piece.collider = new GameObject(label + " Collider") { layer = layer };
+		}
+
+		private static string ColliderName(int cell, bool isFine) => isFine ? $"Cell {cell} Ground Collider" : $"Cell {cell} Border Ground Collider";
+
+		/// A piece's collider object from its baked mesh, off until it is wanted
+		private void MakeCollider(Piece piece)
+		{
+			piece.collider = new GameObject(ColliderName(piece.cell, piece.fine)) { layer = near.Layer };
 			piece.collider.SetActive(false);
 			piece.collider.transform.SetParent(holder, false);
 			piece.collider.AddComponent<MeshCollider>().sharedMesh = piece.colliderMesh;
@@ -3314,6 +3534,21 @@ namespace Layout
 			mesh.SetIndexBufferData(triangles, 0, 0, triangles.Count, quiet);
 			mesh.subMeshCount = 1;
 			mesh.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Count) { bounds = bounds, vertexCount = vertexCount }, quiet);
+			mesh.bounds = bounds;
+			return mesh;
+		}
+
+		/// A collider's mesh from lent lists of points and triangles
+		private static Mesh MakeMesh(string meshName, List<Vector3> vertices, List<int> triangles, Bounds bounds)
+		{
+			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
+			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			mesh.SetVertexBufferParams(vertices.Count, ColliderLayout);
+			mesh.SetVertexBufferData(vertices, 0, 0, vertices.Count, 0, quiet);
+			mesh.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
+			mesh.SetIndexBufferData(triangles, 0, 0, triangles.Count, quiet);
+			mesh.subMeshCount = 1;
+			mesh.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Count) { bounds = bounds, vertexCount = vertices.Count }, quiet);
 			mesh.bounds = bounds;
 			return mesh;
 		}
@@ -3448,6 +3683,10 @@ namespace Layout
 		private void OnDestroy()
 		{
 			live.Remove(this);
+			foreach (Piece piece in bakes)
+			{
+				piece.bake.Complete();
+			}
 			if (loader)
 			{
 				loader.Judged -= TryRound;
