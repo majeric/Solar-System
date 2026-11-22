@@ -2715,10 +2715,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     between the front doors, windows on every face and a garden door at the back of each home; hedge and paths kept.
     Manifold, in the ground flat and on a bumpy 10 degree slope; 2360 triangles (1188 before today's window plates).
     Pictures docs/solarpunk-review/cottage-pair-revised-*.jpg. Awaiting Majeric's look
-  - **solarpunk-farm-building-keeper-hut-gantry-shed. Revise: Farm Building, Keeper Hut, Gantry Shed** [high priority]
-    (2026-11-21): The three outbuildings of 2026-11-21 stand under a plain green gable, against 'no pitched roofs'.
-    Give them a planted barrel vault or a planted flat roof with a curved parapet. See
-    docs/solarpunk-building-review.md
+  - **solarpunk-farm-building-keeper-hut-gantry-shed. Revise: Farm Building, Keeper Hut, Gantry Shed** [look] [high
+    priority] (2026-11-21): The three outbuildings of 2026-11-21 stand under a plain green gable, against 'no pitched
+    roofs'. Give them a planted barrel vault or a planted flat roof with a curved parapet. See
+    docs/solarpunk-building-review.md Revised 2026-11-21: the gable is gone; each has a planted flat roof with rounded
+    corners and a timber edge (FormKitB.PlantedRoof, shared with the Cottage Pair), shrubs along its front, a flue on
+    the keeper's hut and solar on timber legs on the farm building and the shed (FormKitB.SolarOnLegs). All three
+    manifold, in the ground and their ground parts fitted on a bumpy 10 degree slope; 1410, 676 and 732 triangles.
+    Picture docs/solarpunk-review/outbuildings-revised.jpg. Awaiting Majeric's look
   - **solarpunk-barn-field-barn. Revise: Barn and Field Barn** [high priority] (2026-11-21): Dark timber or brown
     barrel vaults with a black slot for a door, no planting. A planted or glazed vault, a real door, glass ends. See
     docs/solarpunk-building-review.md

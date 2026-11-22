@@ -286,6 +286,41 @@ namespace Heliopause.GeometryNodes
 			FormMesh.End(w);
 		}
 
+		/// A rounded rectangle at height y, its corners turned in three steps of radius r: the outline of a planted roof or eave in the
+		/// house style, which has no pitched roofs (Majeric, 2026-11-21: "no pitched roofs at all"; docs/solarpunk-building-review.md)
+		public static List<Vector3> Rounded(float x0, float x1, float z0, float z1, float y, float r)
+		{
+			List<Vector3> points = new List<Vector3>();
+			(float cx, float cz, float a0)[] corners = { (x1 - r, z0 + r, -90), (x1 - r, z1 - r, 0), (x0 + r, z1 - r, 90), (x0 + r, z0 + r, 180) };
+			foreach ((float cx, float cz, float a0) in corners)
+			{
+				for (int i = 0; i <= 3; i++)
+				{
+					float a = (a0 + i * 30) * Mathf.Deg2Rad;
+					points.Add(V(cx + Mathf.Cos(a) * r, y, cz + Mathf.Sin(a) * r));
+				}
+			}
+
+			return points;
+		}
+
+		/// A planted roof or eave: a slab thick under its top at y, the rounded outline, a planted top over a timber edge and underside
+		public static void PlantedRoof(PrismWriter w, float x0, float x1, float z0, float z1, float y, float thick, float r) =>
+			FormMesh.Slab(w, Rounded(x0, x1, z0, z1, y, r), Vector3.up, thick, Green, LightWood);
+
+		/// A solar panel on a flat roof at y, from x0 to x1, tilted up from zFront to zBack, on four timber legs; a plate, not a sheet
+		public static void SolarOnLegs(PrismWriter w, float x0, float x1, float zFront, float zBack, float y)
+		{
+			float lo = Mathf.Min(x0, x1), hi = Mathf.Max(x0, x1);
+			FormMesh.Slab(w, new[] { V(lo, y + 0.38f, zFront), V(hi, y + 0.38f, zFront), V(hi, y + 0.98f, zBack), V(lo, y + 0.98f, zBack) },
+				new Vector3(0, zFront - zBack, 0.6f), 0.06f, Panel, Tone(Panel, 0.7f));
+			foreach (float x in new[] { lo + 0.15f, hi - 0.15f })
+			{
+				Box(w, x - 0.05f, x + 0.05f, y + 0.002f, y + 0.9f, zBack + 0.05f, zBack + 0.15f, LightWood, BoxSides.All);
+				Box(w, x - 0.05f, x + 0.05f, y + 0.002f, y + 0.33f, zFront - 0.15f, zFront - 0.05f, LightWood, BoxSides.All);
+			}
+		}
+
 		/// A solar panel laid on a roof slope given by four of its corners, lifted 4 cm along its normal
 		public static void PanelOn(PrismWriter w, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color c)
 		{

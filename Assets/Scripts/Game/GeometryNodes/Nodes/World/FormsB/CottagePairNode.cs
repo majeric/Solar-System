@@ -46,8 +46,7 @@ namespace Heliopause.GeometryNodes
 				Box(wall, 0f, hx, y0, y1, zb, front, right, BoxSides.Standing);
 				bool last = k == storeys - 1;
 				// The eave: a planted slab with a timber edge and underside, out past the walls; the last one is the roof
-				FormMesh.Slab(last ? roof : wall, Rounded(-hx - EaveOut, hx + EaveOut, zb - EaveOut * 0.6f, front + EaveOut + (k == 0 ? 0.2f : 0), y1 + EaveThick, 0.7f),
-					Vector3.up, EaveThick, Green, Timber);
+				PlantedRoof(last ? roof : wall, -hx - EaveOut, hx + EaveOut, zb - EaveOut * 0.6f, front + EaveOut + (k == 0 ? 0.2f : 0), y1 + EaveThick, EaveThick, 0.7f);
 				Windows(d, k, y0, hx, zb, front, wx);
 				top = y1 + EaveThick;
 			}
@@ -58,38 +57,13 @@ namespace Heliopause.GeometryNodes
 			return top + 1.2f;
 		}
 
-		/// A rounded rectangle at height y, its corners cut in three steps of radius r, counter-clockwise seen from above
-		private static List<Vector3> Rounded(float x0, float x1, float z0, float z1, float y, float r)
-		{
-			List<Vector3> points = new List<Vector3>();
-			(float cx, float cz, float a0)[] corners = { (x1 - r, z0 + r, -90), (x1 - r, z1 - r, 0), (x0 + r, z1 - r, 90), (x0 + r, z0 + r, 180) };
-			foreach ((float cx, float cz, float a0) in corners)
-			{
-				for (int i = 0; i <= 3; i++)
-				{
-					float a = (a0 + i * 30) * Mathf.Deg2Rad;
-					points.Add(V(cx + Mathf.Cos(a) * r, y, cz + Mathf.Sin(a) * r));
-				}
-			}
-
-			return points;
-		}
-
 		/// On the roof: shrubs along its front, and on each home a solar panel tilted to the front on two timber legs
 		private static void RoofTop(PrismWriter w, float hx, float zb, float front, float y)
 		{
 			foreach (int side in new[] { -1, 1 })
 			{
 				float x0 = side * 0.6f, x1 = side * Mathf.Max(1.6f, hx - 0.8f);
-				float lo = Mathf.Min(x0, x1), hi = Mathf.Max(x0, x1);
-				float za = Mathf.Lerp(zb, front, 0.55f), zz = Mathf.Lerp(zb, front, 0.25f);
-				FormMesh.Slab(w, new[] { V(lo, y + 0.38f, za), V(hi, y + 0.38f, za), V(hi, y + 0.98f, zz), V(lo, y + 0.98f, zz) }, new Vector3(0, za - zz, 0.6f), 0.06f,
-					Panel, Tone(Panel, 0.7f));
-				foreach (float x in new[] { lo + 0.15f, hi - 0.15f })
-				{
-					Box(w, x - 0.05f, x + 0.05f, y + 0.002f, y + 0.9f, zz + 0.05f, zz + 0.15f, Timber, BoxSides.All);
-					Box(w, x - 0.05f, x + 0.05f, y + 0.002f, y + 0.33f, za - 0.15f, za - 0.05f, Timber, BoxSides.All);
-				}
+				SolarOnLegs(w, x0, x1, Mathf.Lerp(zb, front, 0.55f), Mathf.Lerp(zb, front, 0.25f), y);
 
 				for (int i = 0; i < 3; i++)
 				{

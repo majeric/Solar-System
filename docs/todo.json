@@ -4112,10 +4112,17 @@
             {
               "id": "solarpunk-farm-building-keeper-hut-gantry-shed",
               "title": "Revise: Farm Building, Keeper Hut, Gantry Shed",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "The three outbuildings of 2026-11-21 stand under a plain green gable, against 'no pitched roofs'. Give them a planted barrel vault or a planted flat roof with a curved parapet. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-21",
+              "body": "The three outbuildings of 2026-11-21 stand under a plain green gable, against 'no pitched roofs'. Give them a planted barrel vault or a planted flat roof with a curved parapet. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Revised 2026-11-21: the gable is gone; each has a planted flat roof with rounded corners and a timber edge (FormKitB.PlantedRoof, shared with the Cottage Pair), shrubs along its front, a flue on the keeper's hut and solar on timber legs on the farm building and the shed (FormKitB.SolarOnLegs). All three manifold, in the ground and their ground parts fitted on a bumpy 10 degree slope; 1410, 676 and 732 triangles. Picture docs/solarpunk-review/outbuildings-revised.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-barn-field-barn",
