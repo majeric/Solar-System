@@ -1009,20 +1009,23 @@ namespace Layout
 		/// Where a square stands and how wide: on its main street within 30 m of its cell's middle, on the flattest ground there, as wide
 		/// as keeps its ground within SquareRise, never cut into steps (bug-city-squares-cut-deep-steps; docs/settlement-plan.html, "the
 		/// joins"); the narrowest and flattest when nothing is level enough
-		private static (Vector2 at, float width) SquareSpot(List<Vector2> block, WorldHeights heights, ISurface surface, Vector3 seed, Vector2 middle, Vector2 along)
+		/// A town's square also keeps to ground a way may be laid on (free, asked of each spot and width: a station's ground reaches the
+		/// middle of the cell beside it in some towns, and the square was cut away with the streets through it), looking farther for it
+		private static (Vector2 at, float width) SquareSpot(List<Vector2> block, WorldHeights heights, ISurface surface, Vector3 seed, Vector2 middle, Vector2 along,
+			System.Func<Vector2, float, bool> free = null, float reach = 30)
 		{
 			Vector2 across = new Vector2(-along.y, along.x);
 			(Vector2 at, float width, float rise) best = (middle, SquareLeast, float.PositiveInfinity);
 			for (float width = SquareWidth; width >= SquareLeast - 0.01f; width -= 4)
 			{
 				(Vector2 at, float rise) flattest = (middle, float.PositiveInfinity);
-				for (float t = 0; t <= 30; t += 5)
+				for (float t = 0; t <= reach; t += 5)
 				{
 					foreach (float sign in t == 0 ? new[] { 1f } : new[] { 1f, -1f })
 					{
 						Vector2 at = middle + along * t * sign;
 						float low = float.PositiveInfinity, high = float.NegativeInfinity;
-						bool inside = true;
+						bool inside = free == null || free(at, width);
 						for (int i = 0; i < 9 && inside; i++)
 						{
 							Vector2 p = at + along * (3 + width / 2) * (i % 3 - 1) + across * width / 2 * (i / 3 - 1);
@@ -1166,7 +1169,35 @@ namespace Layout
 				// A town's two ways meet at its square: its second street crosses the first there, and the cell's ground is in four
 				if (own == CellRole.Market)
 				{
-					(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along);
+					bool Free(Vector2 at, float width)
+					{
+						Vector3 a = surface.ToWorld(seed, at - along * 3), b = surface.ToWorld(seed, at + along * 3);
+						int stretches = 0;
+						bool whole = false;
+						foreach ((float from, float to) in grounds.OffStations(a, b, width / 2 + ClaimRules.TownVerge + StubHead))
+						{
+							stretches++;
+							whole = from <= 0.001f && to >= 0.999f;
+						}
+						// (nor on a river or a railway: the square's way would be cut at the crossing)
+						foreach (int i in lines)
+						{
+							LineClaim line = claims.SegmentOf(i, out int segment);
+							if (line.kind != ClaimKind.River && !WorldCorridors.IsRailway(line.kind))
+							{
+								continue;
+							}
+							float away = ClaimRules.Distance(at, surface.ToLocal(seed, line.points[segment]), surface.ToLocal(seed, line.points[segment + 1]), out float on);
+							whole &= away > line.HalfWidth(segment, on) + width / 2 + 3 + ClaimRules.TownVerge;
+						}
+						return stretches == 1 && whole;
+					}
+					// (near the cell's middle first, farther along the main street only when nothing there is free)
+					(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along, Free);
+					if (!Free(squareAt, squareWidth))
+					{
+						(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along, Free, 70);
+					}
 					if (Chord(block, squareAt, across, out float left, out float right))
 					{
 						Way(surface.ToWorld(seed, squareAt + across * left), surface.ToWorld(seed, squareAt + across * right), settings.StreetWidth, PathKind.Street, lines);
@@ -1189,7 +1220,10 @@ namespace Layout
 						Way(surface.ToWorld(seed, middle + along * ahead), cells.Seeds[towers], settings.StreetWidth + 2, PathKind.Street, both);
 					}
 				}
-				(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along);
+				if (own != CellRole.Market)
+				{
+					(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along);
+				}
 				Way(surface.ToWorld(seed, squareAt - along * 3), surface.ToWorld(seed, squareAt + along * 3), squareWidth, PathKind.Street, lines);
 			}
 

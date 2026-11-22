@@ -6720,14 +6720,6 @@
           "project": "tools",
           "date": "2026-11-21",
           "body": "After Cottage Pair was rebaked (2360 triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision"
-        },
-        {
-          "id": "bug-four-towns-have-no-square",
-          "title": "Four towns have no square (24, 31, 37, 40)",
-          "status": "bug",
-          "project": "humble-abode",
-          "date": "2026-11-22",
-          "body": "Towns laid out by role, 2026-11-22: in cells 4562, 6857, 7450 and 12809 the two streets cross but the square's paving isn't laid, most likely a river or railway through the cell's middle refusing the square's way (WorldStreets.Planned asks the claims; SquareSpot looks for flat ground, not for free ground). Town 24 also has no old core (no free cell beside its square). Shared with the cities' squares. Fix: SquareSpot takes the nearest free, flat spot on either street"
         }
       ]
     },
@@ -7832,6 +7824,22 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-four-towns-have-no-square",
+          "title": "Four towns have no square (24, 31, 37, 40)",
+          "status": "fixed",
+          "project": "humble-abode",
+          "date": "2026-11-22",
+          "updated": "2026-11-22",
+          "completed": "2026-11-22",
+          "body": "Towns laid out by role, 2026-11-22: in cells 4562, 6857, 7450 and 12809 the two streets cross but the square's paving isn't laid, most likely a river or railway through the cell's middle refusing the square's way (WorldStreets.Planned asks the claims; SquareSpot looks for flat ground, not for free ground). Town 24 also has no old core (no free cell beside its square). Shared with the cities' squares. Fix: SquareSpot takes the nearest free, flat spot on either street",
+          "notes": [
+            {
+              "date": "2026-11-22",
+              "text": "2026-11-22: cause found by laying the streets in memory. Not a river or railway: in these towns the station stands 85 to 125 m from the square's cell middle (185 m in town 14), and a station's ground keeps ways off, so the square and the streets through it were cut away. Fixed in WorldStreets (SquareSpot takes only ground a way may be laid on: clear of the station's ground, rivers and railways; near the middle first, then up to 70 m along the main street). All 30 towns read back with a square and a hero; rebaked, baseline after-town-squares-2026-11-22. Town 24 still has no old core (no free cell beside its square). Unseen in play; awaiting Majeric's look (F7 cells 4562, 6857, 7450, 12809)"
+            }
+          ]
+        },
         {
           "id": "bug-path-z-fighting-10488",
           "title": "Lane z-fights into town 29 (snapshot HJY9, cell 10488)",

@@ -4051,11 +4051,6 @@ The home planet: the wild, the towns, the space elevator.
   (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of
   village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea,
   so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call
-- **Four towns have no square (24, 31, 37, 40)** [bug] (2026-11-22): Towns laid out by role, 2026-11-22: in cells
-  4562, 6857, 7450 and 12809 the two streets cross but the square's paving isn't laid, most likely a river or railway
-  through the cell's middle refusing the square's way (WorldStreets.Planned asks the claims; SquareSpot looks for flat
-  ground, not for free ground). Town 24 also has no old core (no free cell beside its square). Shared with the cities'
-  squares. Fix: SquareSpot takes the nearest free, flat spot on either street
 
 ### Fair Weather
 
@@ -8247,6 +8242,18 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-22: [awaiting your look] **Four towns have no square (24, 31, 37, 40)** (2026-11-22): Towns laid out by
+  role, 2026-11-22: in cells 4562, 6857, 7450 and 12809 the two streets cross but the square's paving isn't laid, most
+  likely a river or railway through the cell's middle refusing the square's way (WorldStreets.Planned asks the claims;
+  SquareSpot looks for flat ground, not for free ground). Town 24 also has no old core (no free cell beside its
+  square). Shared with the cities' squares. Fix: SquareSpot takes the nearest free, flat spot on either street
+  2026-11-22: cause found by laying the streets in memory. Not a river or railway: in these towns the station stands
+  85 to 125 m from the square's cell middle (185 m in town 14), and a station's ground keeps ways off, so the square
+  and the streets through it were cut away. Fixed in WorldStreets (SquareSpot takes only ground a way may be laid on:
+  clear of the station's ground, rivers and railways; near the middle first, then up to 70 m along the main street).
+  All 30 towns read back with a square and a hero; rebaked, baseline after-town-squares-2026-11-22. Town 24 still has
+  no old core (no free cell beside its square). Unseen in play; awaiting Majeric's look (F7 cells 4562, 6857, 7450,
+  12809)
 - 2026-11-22: [awaiting your look] **Lane z-fights into town 29 (snapshot HJY9, cell 10488)** (Majeric, 2026-11-21):
   Majeric, 2026-11-21: 'This path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows
   white and sand paving flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge,
