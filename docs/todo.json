@@ -1043,12 +1043,16 @@
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-10-22",
-          "updated": "2026-10-22",
+          "updated": "2026-11-21",
           "body": "Majeric (2026-10-22): \"at the moment the cities are just random buildings on streets with a hero building... which is cool... But it's not really representative of a city or a town or a village. Those are just visual targets. We need something that genuinely looks like it's a place that's lived in.\" Research and plan: docs/city-generation.html (22 October 2026). Diagnosis: Humble Abode's settlements have ways, plots, frontages, the grammar and streaming, but nothing above them - SettlementLayout.FillAlong (line 692) calls TownBuilding(rng, band, main) (line 593), so every building's type is a dice roll made before its position is known, and every town uses the same 56 m template grid (Centre, line 201). Fair Weather already has what is missing: a demand model (city populations and a census of residents and jobs, BuildingNode.Assign) and a mix graded by position (PickCityPlot's _core, Suburbs' fromTown). Recommendation: do NOT port Fair Weather's generator onto the sphere (editor-only, ring-bound, byte-identical rule); keep two planners and share one thin layer of plan data, a quarter - a named part of a settlement with a job, a centre and reach, a weighted mix and a density/age - which the Geometry Nodes landscape's District graph already is. Children are the plan, one visible step at a time.",
           "notes": [
             {
               "date": "2026-10-22",
               "text": "2026-10-22, two steers from Majeric that settled the design. (1) \"I want one solution by the end of it\": the decision is that Humble Abode keeps its own planner and Fair Weather keeps its, and they share TWO things - the quarter above the lot, and a BRIEF below it. Porting Fair Weather's generator to the sphere, leaving the two separate, block extraction, tensor fields and L-system roads were all considered and are written up under 'Considered and left out' in the document, not in the plan. (2) \"I want procedurally generated content. I want to remove more static models\": so the building grammar must GENERATE, not choose. The picker goes. The quarter hands each lot a brief (use, frontage, depth, floors, age, attachment, ground floor, site) and the building is derived from it; 35 named forms collapse to about 6 envelopes - block, row unit, tower, hall, vault, shelter - chosen by arithmetic. A crescent is a row with a curve; a farmhouse is a block with a steep roof and a yard gate. Built as Geometry Nodes graphs with Part(b, name, build) groups (Plinth, Shell, Floors, Frontage, Roof), each under 25 nodes, from the Building node family that already exists in Assets/Scripts/Game/GeometryNodes/Nodes/Building/."
+            },
+            {
+              "date": "2026-11-21",
+              "text": "2026-11-21, snapshot 3HJH (town 14, cell 3584) after every settlement was built: Majeric: 'At the moment, the settlements are just a grid of buildings. They need a coherent structure.' Cities have roles (CityRoles); towns and villages still get one building a plot (TownPlanner.Grown, Village). The decided design is settlement-plan.html 'The town' and 'The village'. Snapshot WQ39 from above: the station's cell 3584 is bare round the station. Snapshot 9HXR (capital, cell 10047): 54 fps, 128 edge jobs waiting, loader steps of 15 to 29 ms on a Shop and a Terrace Home"
             }
           ],
           "children": [
@@ -6659,6 +6663,15 @@
           "project": "tools",
           "date": "2026-11-21",
           "body": "After Cottage Pair was rebaked (2360 triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision"
+        },
+        {
+          "id": "bug-path-z-fighting-10488",
+          "title": "Lane z-fights into town 29 (snapshot HJY9, cell 10488)",
+          "status": "bug",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-21",
+          "body": "Majeric, 2026-11-21: 'This path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows white and sand paving flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge, yet holds 17 paved junction patches, 13 of kind Street (town 29's), so street junction paving most likely lies on the lane's paving at the same height. Not confirmed in the meshes. First step: draw cell 10488's paving in edit mode and list overlapping patches; fix at the owner (Junctions), one look for all path pieces"
         }
       ]
     },

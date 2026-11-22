@@ -624,7 +624,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   tower, hall, vault, shelter - chosen by arithmetic. A crescent is a row with a curve; a farmhouse is a block with a
   steep roof and a yard gate. Built as Geometry Nodes graphs with Part(b, name, build) groups (Plinth, Shell, Floors,
   Frontage, Roof), each under 25 nodes, from the Building node family that already exists in
-  Assets/Scripts/Game/GeometryNodes/Nodes/Building/.
+  Assets/Scripts/Game/GeometryNodes/Nodes/Building/. 2026-11-21, snapshot 3HJH (town 14, cell 3584) after every
+  settlement was built: Majeric: 'At the moment, the settlements are just a grid of buildings. They need a coherent
+  structure.' Cities have roles (CityRoles); towns and villages still get one building a plot (TownPlanner.Grown,
+  Village). The decided design is settlement-plan.html 'The town' and 'The village'. Snapshot WQ39 from above: the
+  station's cell 3584 is bare round the station. Snapshot 9HXR (capital, cell 10047): 54 fps, 128 edge jobs waiting,
+  loader steps of 15 to 29 ms on a Shop and a Terrace Home
   - **ha-high-street. First slice: a high street in Tansyport (the mix from where the lot is)** (Claude's suggestion,
     2026-10-22): The smallest change that makes a town read as a place, and the first thing to do. Give every lot two
     numbers - which way it stands on and how far it is from the square - and pick its building and its setback from
@@ -4009,6 +4014,12 @@ The home planet: the wild, the towns, the space elevator.
   (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of
   village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea,
   so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call
+- **Lane z-fights into town 29 (snapshot HJY9, cell 10488)** [bug] (Majeric, 2026-11-21): Majeric, 2026-11-21: 'This
+  path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows white and sand paving
+  flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge, yet holds 17 paved
+  junction patches, 13 of kind Street (town 29's), so street junction paving most likely lies on the lane's paving at
+  the same height. Not confirmed in the meshes. First step: draw cell 10488's paving in edit mode and list overlapping
+  patches; fix at the owner (Junctions), one look for all path pieces
 
 ### Fair Weather
 
