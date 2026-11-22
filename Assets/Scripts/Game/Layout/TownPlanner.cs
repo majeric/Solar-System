@@ -14,14 +14,41 @@ namespace Layout
 		/// buildings please"), so nothing is placed until they say so
 		private static readonly HashSet<int> PlanetTrial = new HashSet<int>();
 
-		/// The villages built so far, until Majeric has looked: village 64 (Dryfield), gentle ground three kilometres from the first farms
-		/// (Majeric, 2026-11-03: "Use this style of building in villages")
-		private static readonly HashSet<int> PlanetVillages = new HashSet<int> { 64 };
+		/// Every settlement of the planet is built (Majeric, 2026-11-21, on finding town 34 streets and plots with nothing on them:
+		/// "Build every settlement"), each by its kind: a village its earth houses, a town and a city their province's own buildings
+		/// (CityComposer). Before that only the pilots were: village 64, city 8 and towns 27 and 28. The kinds are read from the
+		/// settlements saved beside the cells, once, and again when they are saved again
+		private static (System.DateTime written, SettlementKind[] kinds) kindsRead;
+		private static readonly object KindsLock = new object();
 
-		/// The towns and city built in their province's own buildings so far (CityComposer), until Majeric has looked: Saltmere's city 8
-		/// and its towns 27 and 28 (Majeric, 2026-11-04: "Build the settlements"; one province first, as the farms went)
-		private static readonly HashSet<int> PilotCities = new HashSet<int> { 8 };
-		private static readonly HashSet<int> PilotTowns = new HashSet<int> { 27, 28 };
+		/// What a settlement of the planet is, or null where it isn't known (no settlements saved, or no such settlement)
+		private static SettlementKind? KindOf(int settlement)
+		{
+			if (settlement < 0)
+			{
+				return null;
+			}
+			string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Settlements.bytes");
+			lock (KindsLock)
+			{
+				System.DateTime written = System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path) : default;
+				if (kindsRead.kinds == null || kindsRead.written != written)
+				{
+					SettlementKind[] kinds = new SettlementKind[0];
+					if (written != default)
+					{
+						WorldSettlements saved = WorldSettlements.FromBytes(System.IO.File.ReadAllBytes(path));
+						kinds = new SettlementKind[saved.Places.Length];
+						for (int s = 0; s < kinds.Length; s++)
+						{
+							kinds[s] = saved.Places[s].kind;
+						}
+					}
+					kindsRead = (written, kinds);
+				}
+				return settlement < kindsRead.kinds.Length ? kindsRead.kinds[settlement] : (SettlementKind?)null;
+			}
+		}
 
 		/// How far a building keeps from its plot's edges (m), and the ring from which a province's second form may stand
 		private const float Margin = 0.75f;
@@ -35,7 +62,8 @@ namespace Layout
 		/// The cell's buildings, among its features
 		public static void Gather(CellPlan plan)
 		{
-			if (plan.surface == SphereSurface.Instance && PlanetVillages.Contains(plan.settlement))
+			SettlementKind? kind = plan.surface == SphereSurface.Instance ? KindOf(plan.settlement) : null;
+			if (kind == SettlementKind.Village)
 			{
 				Village(plan, Vector2.zero, float.PositiveInfinity);
 				return;
@@ -46,9 +74,9 @@ namespace Layout
 			{
 				return;
 			}
-			if (plan.surface == SphereSurface.Instance && (PilotCities.Contains(plan.settlement) || PilotTowns.Contains(plan.settlement)))
+			if (kind is SettlementKind.Town or SettlementKind.City or SettlementKind.Capital)
 			{
-				Grown(plan, PilotCities.Contains(plan.settlement));
+				Grown(plan, kind != SettlementKind.Town);
 				return;
 			}
 			// (a settlement's hero among a few of its houses, where nothing else is built yet: Heroes)

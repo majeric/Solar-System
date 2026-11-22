@@ -102,6 +102,16 @@ namespace Heliopause.GeometryNodes.Editor
 			AssetDatabase.SaveAssets();
 		}
 
+		/// The station's graph alone, without making every rail graph again (it holds no other rail graph)
+		public static void CreateStation()
+		{
+			_save = true;
+			_made ??= new Dictionary<string, GeometryGraph>();
+			EnsureFolder(Folder);
+			Add("Rail Station", StationGraph);
+			AssetDatabase.SaveAssets();
+		}
+
 		private static void Add(string name, System.Action<GraphBuilder> build) => _made[name] = Make(Folder, name, build, _save);
 
 		public static GeometryGraph Load(string name) => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{Folder}/{name}.asset"));

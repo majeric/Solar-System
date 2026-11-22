@@ -1743,6 +1743,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the back, a back door on the house), the bed, water butt and slabs at the foot standing on the ground on a bumpy
     slope, the planted roof, nothing floating or cutting through. Farm Block is in Assets/GeometryNodes/Deprecated.
     Awaiting Majeric's look.
+  - **test-every-settlement-built. Every settlement built (town 34 first, cells 14642, 14930, 15019)** [look] [high
+    priority] (Majeric, 2026-11-21): Snapshot WFKH: town 34's cells had streets and plots but no buildings, as only
+    the pilots were built. Majeric, 2026-11-21: 'Build every settlement'. TownPlanner now builds every village (earth
+    houses) and every town and city (its province's buildings) by its kind. Plans read: 36, 39 and 58 buildings in
+    cells 14642, 14930, 15019. Look at town 34 from its station, then a village and a town of another province; watch
+    the frame rate near towns (60 fps). Compiled, unseen in play; awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2014,6 +2020,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the hill (bug-gap-above-tunnel-portals, 915b7211). Also look at the ends of the roof, where the level strip under
     the slab dies into the slope: a small bank there is expected, a hole is not. PortalViews.Shots(n, folder, label)
     renders four fixed views of portal n, the new 'roof' one close over the slab.
+  - **test-station-rotunda. Station rotunda: walk through it, planters inside** [look] (Majeric, 2026-11-21): Snapshot
+    WF7Q (cell 14786, F7): the glass drum hall under each station's deck is now an open rotunda (roof on eight posts,
+    paved round), with six stone planters and shrubs at its sides. Walk along the plinth straight through it; the
+    planters should block, the posts don't. Every station changed. Built and compiled, graph remade, unseen in play;
+    awaiting Majeric's look
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -3861,6 +3872,11 @@ The home planet: the wild, the towns, the space elevator.
   would need masts left off there (or moved to the outside). 2026-11-21: the masts stand to the LEFT of travel, not
   the right (a swept or instanced section's +x lies to the left: measured for the deck in 0a64ee7e). SharedDecks.Sides
   already says which side another railway is on.
+- **Town 34's clock tower isn't built: its cell is the station's** [bug] (2026-11-21): Cell 14786 holds town 34's hero
+  (ClockTower) and is also its railway station, usable 0 %, no plots: Heroes.Place finds no room, so no hero stands.
+  Found from snapshot WFKH. Other towns whose hero shares the station's cell likely the same. Also:
+  Assets/Ada3D/Baked/Rail/Rail Station.asset is a bake of the old station with the glass hall (not drawn by the
+  railway today); rebake before it is used
 
 ### Fair Weather
 

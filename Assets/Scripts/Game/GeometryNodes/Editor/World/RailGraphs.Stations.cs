@@ -15,7 +15,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private const float CarLength = 20f, CarPitch = 21f;
 
 		// The Pad Bridge (Majeric, 2026-11-11, Concept 2 of docs/station-concepts.md): a plinth at platform level on the
-		// station's levelled ground, a round deck over the track carrying the landing pad, a glass hall under it, and the
+		// station's levelled ground, a round deck over the track carrying the landing pad, an open rotunda under it, and the
 		// deck's stairs down to the platform and the far side, so it is also the footbridge. Every outer edge steps down
 		// in stone courses; a flight of stairs at each socket runs down the graded slope to the land, as long as the
 		// ground's fall (the Ground inputs) asks.
@@ -63,7 +63,7 @@ namespace Heliopause.GeometryNodes.Editor
 		// Station
 
 		/// The Pad Bridge: a 92 x 16 m plinth at platform level with a 76 m platform, a 36 m round deck over the track at
-		/// mid-platform carrying a 15 m landing pad, a glass drum hall under the deck, stairs from the deck to the
+		/// mid-platform carrying a 15 m landing pad, an open rotunda with planters under the deck, stairs from the deck to the
 		/// platform and down the far side, two canopies, stepped stone edges, and a flight of stairs at each socket sized
 		/// by the ground's fall (no forecourt: Majeric, 2026-11-15, "remove it from the design entirely"). Real lamps: four on the platform, four at the
 		/// apron's edge, one in the hall and one at the far stair's foot (ten).
@@ -421,24 +421,43 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Join(b, near, Place(b, far, outward).Label("Far columns")), Plain);
 		}
 
-		/// The glass drum hall under the deck: a white base and roof, blue glass between, white mullions
+		/// The rotunda under the deck: a white roof on eight slim posts over a paved round, open all round and walked straight
+		/// through (Majeric, 2026-11-21, of the glass drum hall that stood here with no door: "I can't walk through this. It blocks
+		/// my way"; then "Add plants into that rotunda"). Three round stone planters with shrubs stand at each side, off the way
+		/// through along the platform, and only they collide
 		private static GraphBuilder.NodeRef StationHall(GraphBuilder b)
 		{
-			float glassFoot = PlatformTop + 0.2f, glassTop = HallTop - 0.2f;
-			GraphBuilder.NodeRef baseRing = Paint(b, Move(b, Cyl(b, 16, HallRadius, 0.2f - Apart), new Vector3(HallX, PlatformTop + 0.1f + Apart, 0)), White).Label("Base");
+			float foot = PlatformTop + 0.04f, top = HallTop - 0.2f;
+			GraphBuilder.NodeRef paving = Paint(b, Move(b, Cyl(b, 16, HallRadius, 0.04f - Apart), new Vector3(HallX, PlatformTop + 0.02f + Apart, 0)), White).Label("Paving");
 			GraphBuilder.NodeRef roof = Paint(b, Move(b, Cyl(b, 16, HallRadius + 0.3f, 0.2f - Apart), new Vector3(HallX, HallTop - 0.1f, 0)), White).Label("Roof");
-			GraphBuilder.NodeRef glass = Slot(b, Paint(b, Move(b, Cyl(b, 16, HallRadius - 0.15f, glassTop - glassFoot - 2 * Apart), new Vector3(HallX, (glassFoot + glassTop) / 2, 0)), Glass), GlassSlot).Label("Glass");
-			List<GraphBuilder.NodeRef> mullions = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> posts = new List<GraphBuilder.NodeRef>();
 			for (int k = 0; k < 8; k++)
 			{
 				float a = (k + 0.5f) * 45f;
-				Vector3 at = new Vector3(HallX, (glassFoot + glassTop) / 2, 0) + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, HallRadius - 0.05f);
-				mullions.Add(Paint(b, Move(b, Box(b, new Vector3(0.12f, glassTop - glassFoot - 2 * Apart, 0.12f)), at, null, new Vector3(0, a, 0)), White));
+				Vector3 at = new Vector3(HallX, (foot + top) / 2, 0) + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, HallRadius - 0.05f);
+				posts.Add(Paint(b, Move(b, Box(b, new Vector3(0.12f, top - foot - 2 * Apart, 0.12f)), at, null, new Vector3(0, a, 0)), White));
 			}
-			GraphBuilder.NodeRef solid = b.Node("Geometry/Delete Geometry").Setting("Domain", "Point").Set("Selection", true)
-				.From(b.Node("Geometry/Cylinder Collider").Set("Name", "Hall").Set("Sides", 16).Set("Fit Bounds", true)
-					.From(Move(b, Box(b, new Vector3(2 * HallRadius, HallTop - PlatformTop, 2 * HallRadius)), new Vector3(HallX, (HallTop + PlatformTop) / 2, 0)), "Geometry", "Geometry"), "Geometry", "Geometry");
-			return Join(b, Slot(b, Join(b, baseRing, roof, Join(b, mullions.ToArray()).Label("Mullions"), solid), Plain), glass);
+			return Join(b, Slot(b, Join(b, paving, roof, Join(b, posts.ToArray()).Label("Posts")), Plain), Part(b, "Rotunda Planters", RotundaPlanters));
+		}
+
+		/// The rotunda's planters: a stone tub 1.6 m across and a shrub in it, three each side of the way through, each a round collider
+		private static GraphBuilder.NodeRef RotundaPlanters(GraphBuilder b)
+		{
+			const float TubRadius = 0.8f, TubHeight = 0.5f, Ring = 3.7f;
+			List<GraphBuilder.NodeRef> tubs = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> shrubs = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> solids = new List<GraphBuilder.NodeRef>();
+			foreach (float a in new[] { 45f, 90f, 135f, 225f, 270f, 315f })
+			{
+				Vector3 at = new Vector3(HallX, PlatformTop, 0) + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, Ring);
+				tubs.Add(Move(b, Cyl(b, 12, TubRadius, TubHeight - Apart), at + new Vector3(0, TubHeight / 2 + Apart, 0)));
+				shrubs.Add(Move(b, Ico(b, 1f, 1), at + new Vector3(0, TubHeight + 0.4f, 0), new Vector3(0.72f, 0.62f, 0.72f)));
+				solids.Add(b.Node("Geometry/Delete Geometry").Setting("Domain", "Point").Set("Selection", true)
+					.From(b.Node("Geometry/Cylinder Collider").Set("Name", "Rotunda Planter").Set("Sides", 8).Set("Fit Bounds", true)
+						.From(Move(b, Box(b, new Vector3(2 * TubRadius, TubHeight, 2 * TubRadius)), at + new Vector3(0, TubHeight / 2, 0)), "Geometry", "Geometry"), "Geometry", "Geometry"));
+			}
+			return Join(b, Slot(b, Join(b, Paint(b, Join(b, tubs.ToArray()), "Stone").Label("Tubs"), Join(b, solids.ToArray()).Label("Colliders")), Plain),
+				Slot(b, Paint(b, Join(b, shrubs.ToArray()), Hedge), Dappled).Label("Shrubs"));
 		}
 
 		/// The landing pad on the deck, as the Landing Pad kit draws one (LandmarkGraphs.LandingPad, LandingPads.Radius and
