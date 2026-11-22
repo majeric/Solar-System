@@ -18,12 +18,14 @@ Shader "Celestial/Earth"
 		// The ground's dissolve (GroundFade): when this began to appear (x) and to go (y); 0 for never. The fine ground's
 		// pieces are given theirs by their renderers; a tile's cells have theirs in _HiddenCells
 		[HideInInspector] _GroundFade ("Ground fade times", Vector) = (0, 0, 0, 0)
-		// Rivers painted on the far ground (FarWater.hlsl), set from code (Layout.FarWater): off unless a body's rivers are
+		// Rivers and lakes painted on the far ground (FarWater.hlsl), set from code (Layout.FarWater): off unless a body's are
 		// given. The colours are World Water's, which the real water draws with, and its bed's
 		[HideInInspector] _RiverPaint ("River paint", Float) = 0
 		[HideInInspector] _RiverRadius ("River radius (m)", Float) = 1
 		[HideInInspector] _RiverCells ("River cells", 2D) = "black" {}
 		[HideInInspector] _RiverCourse ("River courses", 2D) = "black" {}
+		[HideInInspector] _RiverMask ("Water mask", 2D) = "black" {}
+		[HideInInspector] _RiverTint ("Water tint", 2D) = "black" {}
 		[HideInInspector] _RiverDeep ("River deep", Color) = (0.10, 0.33, 0.45, 1)
 		[HideInInspector] _RiverShallow ("River shallow", Color) = (0.32, 0.62, 0.64, 1)
 		[HideInInspector] _RiverSiltDeep ("River silt, deep", Color) = (0.40, 0.31, 0.20, 1)
@@ -140,11 +142,11 @@ Shader "Celestial/Earth"
 			float _FresnelStrengthNear, _FresnelStrengthFar, _FresnelPow, _Glossiness, _Metallic;
 			float4 _TestParams;
 			float _RiverPaint, _RiverRadius;
-			float4 _RiverCells_TexelSize, _RiverCourse_TexelSize;
+			float4 _RiverCells_TexelSize, _RiverCourse_TexelSize, _RiverMask_TexelSize, _RiverTint_TexelSize;
 			float4 _RiverDeep, _RiverShallow, _RiverSiltDeep, _RiverSiltShallow, _RiverPeatDeep, _RiverPeatShallow, _RiverMilkDeep, _RiverMilkShallow, _RiverBed;
 		CBUFFER_END
 
-		sampler2D _HiddenCells, _CoastMap, _NoiseTex, _RiverCells, _RiverCourse;
+		sampler2D _HiddenCells, _CoastMap, _NoiseTex, _RiverCells, _RiverCourse, _RiverMask, _RiverTint;
 
 		#define POLAR_ICE_PROPERTIES_DECLARED
 		#include "../Includes/Math.cginc"
@@ -218,7 +220,7 @@ Shader "Celestial/Earth"
 				// (the same at a triangle's three corners: not interpolated, so every pixel gets the very numbers)
 				nointerpolation float2 fade : TEXCOORD7;
 				// The cell's rivers, for the water painted on the far ground (FarWater): the same at a triangle's three corners
-				nointerpolation float2 river : TEXCOORD8;
+				nointerpolation float4 river : TEXCOORD8;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
@@ -242,7 +244,8 @@ Shader "Celestial/Earth"
 				o.river = FarWaterList(v.uv2.z - 1);
 				#else
 				o.crop = 0;
-				o.river = _CellHiding > 0.5 ? FarWaterList(v.uv3.x) : 0;
+				// (a mesh with no cells, the coarse tiles and the far mesh, reads the water's mask by direction instead)
+				o.river = _CellHiding > 0.5 && v.uv3.x > 0.5 ? FarWaterList(v.uv3.x) : FarWaterAfar();
 				#endif
 				o.positionWS = TransformObjectToWorld(p.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
