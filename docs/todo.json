@@ -4093,10 +4093,17 @@
             {
               "id": "solarpunk-cottage-pair",
               "title": "Revise: Cottage Pair",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "Appleforth's semi-detached (bare and Town): grey suburban walls under a grey pitched roof with chimneys reads modern. Redraw in the house style: white, planted roof, softer form. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-21",
+              "body": "Appleforth's semi-detached (bare and Town): grey suburban walls under a grey pitched roof with chimneys reads modern. Redraw in the house style: white, planted roof, softer form. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Redrawn 2026-11-21 in Appleforth's layered-eaves language with no pitched roof: two white homes, the upper storey set back under a planted eave with a timber underside, a planted roof with rounded corners and tilted solar on timber legs, a half-round glass porch between the front doors, windows on every face and a garden door at the back of each home; hedge and paths kept. Manifold, in the ground flat and on a bumpy 10 degree slope; 2360 triangles (1188 before today's window plates). Pictures docs/solarpunk-review/cottage-pair-revised-*.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-farm-building-keeper-hut-gantry-shed",
@@ -6644,6 +6651,14 @@
           "project": "humble-abode",
           "date": "2026-11-21",
           "body": "Read from the plans, 2026-11-21 (Heroes.Place false; none is a station's cell): bridge houses of towns 14 (cell 3639) and 39 (10000); mills of villages 44 (1625), 48 (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea, so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call"
+        },
+        {
+          "id": "bug-graph-library-picture-stale",
+          "title": "GraphLibrary.Picture draws a stale mesh after a rebake",
+          "status": "bug",
+          "project": "tools",
+          "date": "2026-11-21",
+          "body": "After Cottage Pair was rebaked (2360 triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision"
         }
       ]
     },

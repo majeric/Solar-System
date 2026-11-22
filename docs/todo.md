@@ -2702,9 +2702,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (pictures in docs/solarpunk-review/). Each building below is marked Revise (redraw the form) or Upgrade (keep the
   form, add planting, solar, lighter walls). Open: Majeric's call on whether the provinces' traditional pitched and
   thatched forms are exempt from 'no pitched roofs' when they carry the solarpunk layer
-  - **solarpunk-cottage-pair. Revise: Cottage Pair** [high priority] (2026-11-21): Appleforth's semi-detached (bare
-    and Town): grey suburban walls under a grey pitched roof with chimneys reads modern. Redraw in the house style:
-    white, planted roof, softer form. See docs/solarpunk-building-review.md
+  - **solarpunk-cottage-pair. Revise: Cottage Pair** [look] [high priority] (2026-11-21): Appleforth's semi-detached
+    (bare and Town): grey suburban walls under a grey pitched roof with chimneys reads modern. Redraw in the house
+    style: white, planted roof, softer form. See docs/solarpunk-building-review.md Redrawn 2026-11-21 in Appleforth's
+    layered-eaves language with no pitched roof: two white homes, the upper storey set back under a planted eave with
+    a timber underside, a planted roof with rounded corners and tilted solar on timber legs, a half-round glass porch
+    between the front doors, windows on every face and a garden door at the back of each home; hedge and paths kept.
+    Manifold, in the ground flat and on a bumpy 10 degree slope; 2360 triangles (1188 before today's window plates).
+    Pictures docs/solarpunk-review/cottage-pair-revised-*.jpg. Awaiting Majeric's look
   - **solarpunk-farm-building-keeper-hut-gantry-shed. Revise: Farm Building, Keeper Hut, Gantry Shed** [high priority]
     (2026-11-21): The three outbuildings of 2026-11-21 stand under a plain green gable, against 'no pitched roofs'.
     Give them a planted barrel vault or a planted flat roof with a curved parapet. See
@@ -4239,6 +4244,10 @@ The editor tools, the test suites, the to-do window, tidying.
 - **tools/layer-scan.py reads cell pack version 18, the pack is 22** [bug] (Claude's suggestion, 2026-11-19):
   2026-11-19: python tools/layer-scan.py stops with 'cell pack version 22, this reads 18: update read_plan from
   CellPlan.Read'. Its reader needs bringing up to CellPlan.Read.
+- **GraphLibrary.Picture draws a stale mesh after a rebake** [bug] (2026-11-21): After Cottage Pair was rebaked (2360
+  triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new
+  file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the
+  new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision
 
 ### Performance
 
