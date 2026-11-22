@@ -178,6 +178,9 @@ namespace Layout
 			float[,] room = Room(plan, rules, special.at);
 			WorldHeights heights = plan.shore != CellKind.Land ? FarmPlanner.HeightsFor(plan.surface) : null;
 			float reach = WorldSpecialPlaces.IsHero(special.kind) || special.kind == SpecialKind.Lighthouse ? Reach : LandmarkReach;
+			// (a town laid out by role has its hero on its square, the town built round it: CityRoles.Town; docs/settlement-plan.html)
+			CellPath square = plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Market ? CityPlanner.SquareOf(plan) : null;
+			Vector2 heart = square != null ? (square.a + square.b) / 2 : special.at;
 			foreach (HeroForm form in Choices(special.kind, river != null, plan.surface != SphereSurface.Instance))
 			{
 				(string _, Vector2 design, float least) = Forms[(int)form];
@@ -196,7 +199,7 @@ namespace Layout
 							Vector2 at = special.at + new Vector2(x, y);
 							if (room[Mathf.RoundToInt((x + Span) / Grid), Mathf.RoundToInt((y + Span) / Grid)] >= radius)
 							{
-								spots.Add((form is HeroForm.Boathouse or HeroForm.Shelter ? RiverDistance(river, at) : (at - special.at).magnitude, at));
+								spots.Add((form is HeroForm.Boathouse or HeroForm.Shelter ? RiverDistance(river, at) : (at - heart).magnitude, at));
 							}
 						}
 					}
@@ -208,7 +211,7 @@ namespace Layout
 							placed = new Placed { kind = special.kind, form = form, at = at, size = size };
 							placed.facing = Facing(plan, river, placed);
 							// (a settlement's hero only where a few of its houses can stand round it)
-							return !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
+							return square != null || !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
 						}
 					}
 				}

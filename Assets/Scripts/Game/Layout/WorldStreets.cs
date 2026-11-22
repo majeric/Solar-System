@@ -1079,6 +1079,9 @@ namespace Layout
 		/// The plot size aimed at in a quarter's square cell and the civic square's, in the rest of a quarter, and in the gardens (mÂ²)
 		private const float SquarePlot = 500, QuarterPlot = 750, GardenPlot = 1600;
 
+		/// A town's plots (m²) round its square and in its old core: short blocks, a building each, smaller than a city's
+		private const float MarketPlot = 320, OldCorePlot = 380;
+
 		/// A planned city's plot rings: how dense its building is, by how far the plot lies from its quarter's square (0 at the square
 		/// to 3 at the quarter's edge); a garden house's plot; an allotment
 		public const int GardenHouse = 4, Allotment = 5;
@@ -1105,10 +1108,13 @@ namespace Layout
 			Vector3 seed = cells.Seeds[c];
 			int s = settlements.SettlementOf[c];
 			// (the towers' cell: the centre, or in the capital the cell beside the elevator's base that holds them)
+			// (a town's heart is its square's cell, and its square's main street heads for its station: CityRoles.Town)
 			int towers = settlements.Places[s].centre;
+			int station = -1;
 			foreach (int t in settlements.Places[s].cells)
 			{
-				towers = roles[t] == CellRole.Towers ? t : towers;
+				towers = roles[t] is CellRole.Towers or CellRole.Market ? t : towers;
+				station = roles[t] == CellRole.Station ? t : station;
 			}
 			List<int> none = new List<int>();
 			List<int> lines = new List<int>(lineCandidates[c] ?? none);
@@ -1148,15 +1154,31 @@ namespace Layout
 				}
 			}
 			List<List<Vector2>> halves = new List<List<Vector2>> { block };
-			bool paved = own is CellRole.Square or CellRole.Civic;
+			bool paved = own is CellRole.Square or CellRole.Civic or CellRole.Market;
 			Vector2 squareAt = middle;
 			float squareWidth = SquareWidth;
-			Vector2 along = surface.ToLocal(seed, cells.Seeds[towers]) - middle;
+			Vector2 along = surface.ToLocal(seed, cells.Seeds[own == CellRole.Market && station >= 0 ? station : towers]) - middle;
 			along = along.sqrMagnitude > 1 ? along.normalized : Vector2.right;
 			if (paved)
 			{
 				Vector2 across = new Vector2(-along.y, along.x);
 				halves = new List<List<Vector2>> { Clip(block, middle, across, settings.StreetWidth / 2), Clip(block, middle, -across, settings.StreetWidth / 2) };
+				// A town's two ways meet at its square: its second street crosses the first there, and the cell's ground is in four
+				if (own == CellRole.Market)
+				{
+					(squareAt, squareWidth) = SquareSpot(block, heights, surface, seed, middle, along);
+					if (Chord(block, squareAt, across, out float left, out float right))
+					{
+						Way(surface.ToWorld(seed, squareAt + across * left), surface.ToWorld(seed, squareAt + across * right), settings.StreetWidth, PathKind.Street, lines);
+						List<List<Vector2>> quarters = new List<List<Vector2>>();
+						foreach (List<Vector2> half in halves)
+						{
+							quarters.Add(Clip(half, squareAt, along, settings.StreetWidth / 2));
+							quarters.Add(Clip(half, squareAt, -along, settings.StreetWidth / 2));
+						}
+						halves = quarters;
+					}
+				}
 				if (Chord(block, middle, along, out float back, out float ahead))
 				{
 					Way(surface.ToWorld(seed, middle + along * back), surface.ToWorld(seed, middle + along * ahead), settings.StreetWidth, PathKind.Street, lines);
@@ -1172,7 +1194,7 @@ namespace Layout
 			}
 
 			// The plots, small by the square, larger beyond, and none past the quarter's reach
-			float target = paved ? SquarePlot : own == CellRole.Gardens ? GardenPlot : QuarterPlot;
+			float target = own == CellRole.Market ? MarketPlot : own == CellRole.OldCore ? OldCorePlot : paved ? SquarePlot : own == CellRole.Gardens ? GardenPlot : QuarterPlot;
 			System.Random random = new System.Random(c * 7919 + settings.Seed);
 			List<List<Vector2>> pieces = new List<List<Vector2>>();
 			foreach (List<Vector2> half in halves)

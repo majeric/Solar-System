@@ -36,6 +36,12 @@ namespace Layout
 
 		/// The capital's centre, the space elevator's base: kept as its own place, no towers, plots or paths through it
 		Landmark,
+
+		/// A town's square, where its two ways meet, its hero on it (docs/settlement-plan.html, "The town")
+		Market,
+
+		/// A town's old core round its square: short, irregular blocks built to the street
+		OldCore,
 	}
 
 	/// Each cell of a city given a role at bake time, before the streets (Majeric, 2026-11-04: "A city, particularly a post-scarcity
@@ -54,7 +60,11 @@ namespace Layout
 		public static string PathFor(string body) => $"Assets/Generated/Layout/{body} City Roles.bytes";
 
 		/// Built roles: streets between them, plots in them
-		public static bool Built(CellRole role) => role is CellRole.Station or CellRole.Civic or CellRole.Square or CellRole.Quarter;
+		public static bool Built(CellRole role) => role is CellRole.Station or CellRole.Civic or CellRole.Square or CellRole.Quarter or CellRole.Market or CellRole.OldCore;
+
+		/// The towns laid out by role so far: town 14 first, for Majeric's look, then every town (Majeric, 2026-11-21, snapshot 3HJH: "the
+		/// settlements are just a grid of buildings. They need a coherent structure")
+		private static readonly HashSet<int> PilotTowns = new HashSet<int> { 14 };
 
 		/// Green roles with no plots: paths through them instead of along their edges (the capital's landmark none: a way meets it at its
 		/// edge)
@@ -76,6 +86,10 @@ namespace Layout
 				if (settlements.Places[s].kind is SettlementKind.City or SettlementKind.Capital)
 				{
 					City(cells, settlements, s, rivers, routes, roles, squareOf);
+				}
+				else if (settlements.Places[s].kind == SettlementKind.Town && PilotTowns.Contains(s))
+				{
+					Town(cells, settlements, s, rivers, routes, roles, squareOf);
 				}
 			}
 			return roles;
@@ -304,6 +318,98 @@ namespace Layout
 					edge |= !Inside(cells.Neighbour(c, k));
 				}
 				roles[c] = edge && settlements.Ring[c] >= 3 ? CellRole.Gardens : CellRole.Park;
+			}
+		}
+
+		/// A town's cells (docs/settlement-plan.html, "The town"): the station on the line's cell; the square, with the hero, at its
+		/// centre (the nearest other cell where the centre is the station, as the hero's cell is chosen: WorldSpecialPlaces); the old core
+		/// beside the square, on the station's side first; one green, on the river where there is one, else farthest from the square; and
+		/// the rest later rows in gardens, with allotments at the edge
+		private static void Town(WorldCells cells, WorldSettlements settlements, int s, WorldRivers rivers, WorldRoutes routes, CellRole[] roles, int[] squareOf)
+		{
+			Settlement place = settlements.Places[s];
+			bool Free(int c) => roles[c] == CellRole.None;
+			bool Beside(int a, int b)
+			{
+				for (int k = 0; k < cells.CornerCount(a); k++)
+				{
+					if (cells.Neighbour(a, k) == b)
+					{
+						return true;
+					}
+				}
+				return false;
+			}
+			float Apart(int a, int b) => Vector3.Distance(cells.Seeds[a], cells.Seeds[b]);
+
+			int station = -1;
+			foreach (int c in place.cells)
+			{
+				if (routes != null && routes.IsStation(c))
+				{
+					roles[c] = CellRole.Station;
+					station = c;
+				}
+			}
+			int market = -1;
+			foreach (int c in place.cells)
+			{
+				if (Free(c) && (market < 0 || Apart(c, place.centre) < Apart(market, place.centre)))
+				{
+					market = c;
+				}
+			}
+			if (market < 0)
+			{
+				return;
+			}
+			roles[market] = CellRole.Market;
+			squareOf[market] = market;
+
+			int cores = Mathf.Max(1, (place.cells.Length - 3) / 2);
+			for (int i = 0; i < cores; i++)
+			{
+				int core = -1;
+				(int away, float d) coreKey = (int.MaxValue, float.PositiveInfinity);
+				foreach (int c in place.cells)
+				{
+					(int, float) key = (station >= 0 && Beside(c, station) ? 0 : 1, Apart(c, market));
+					if (Free(c) && Beside(c, market) && key.CompareTo(coreKey) < 0)
+					{
+						coreKey = key;
+						core = c;
+					}
+				}
+				if (core < 0)
+				{
+					break;
+				}
+				roles[core] = CellRole.OldCore;
+				squareOf[core] = market;
+			}
+
+			int green = -1;
+			(int dry, float d) greenKey = (int.MaxValue, float.PositiveInfinity);
+			foreach (int c in place.cells)
+			{
+				bool river = rivers != null && (rivers.IsRiver(c) || rivers.Lake[c] >= 0);
+				(int, float) key = (river ? 0 : 1, -Apart(c, market));
+				if (Free(c) && key.CompareTo(greenKey) < 0)
+				{
+					greenKey = key;
+					green = c;
+				}
+			}
+			if (green >= 0)
+			{
+				roles[green] = CellRole.Park;
+			}
+			foreach (int c in place.cells)
+			{
+				if (Free(c))
+				{
+					roles[c] = CellRole.Gardens;
+				}
 			}
 		}
 

@@ -629,7 +629,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   structure.' Cities have roles (CityRoles); towns and villages still get one building a plot (TownPlanner.Grown,
   Village). The decided design is settlement-plan.html 'The town' and 'The village'. Snapshot WQ39 from above: the
   station's cell 3584 is bare round the station. Snapshot 9HXR (capital, cell 10047): 54 fps, 128 edge jobs waiting,
-  loader steps of 15 to 29 ms on a Shop and a Terrace Home
+  loader steps of 15 to 29 ms on a Shop and a Terrace Home 2026-11-22: town 14 laid out by role (CityRoles.Town,
+  WorldStreets.Planned, TownPlanner.Structured, the hero on the square). The other towns wait for Majeric's look at it
+  (test-landscaping-town-14-laid); then villages. Awaiting Majeric's look
   - **ha-high-street. First slice: a high street in Tansyport (the mix from where the lot is)** (Claude's suggestion,
     2026-10-22): The smallest change that makes a town read as a place, and the first thing to do. Give every lot two
     numbers - which way it stands on and how far it is from the square - and pick its building and its setback from
@@ -1779,6 +1781,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Stand on the lane on cell 10488's edge toward town 29 (snapshot HJY9's place). The town's white path should run
     the first 65 m from the corner with no sand showing through, then meet the earth lane at the street's junction
     with no gap or overlap. Same fix at cells 2256, 7226, 9945, 12754, 16546, 17441. Awaiting Majeric's look
+  - **test-landscaping-town-14-laid. Town 14 laid out by role (F7 cell 3639)** [look] [high priority] (2026-11-22):
+    Town 14 (Wintermarch) is the first town with a structure (settlement-plan, 'The town'). Cell 3639: a 26 m square
+    where two streets cross, the bridge house on it, market rows, courts and terraces round it. Cell 3495: the old
+    core, town houses and terraces built to the street. Cell 3550: the green, on the river. Cells 3406 and 3783:
+    houses in gardens, allotments and orchards. Cell 3584: the station. Look for: does it read as a town with a
+    middle; is the square's cell too gappy (22 of 38 plots built); are the garden cells too thin (4 buildings each);
+    the green has no path through it. Read back from the plan, not seen in play. Awaiting Majeric's look, then the
+    other towns
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2840,6 +2850,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **solarpunk-hill-house. Upgrade: Hill House** (2026-11-21): Bare and Town: stepped planted terraces that fit,
     topped by a low pitched roof with solar. A planted flat roof with the solar in its place, whiter walls. Majeric's
     call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md
+
+96. *Humble Abode:* **Recipe planners don't know the town roles** (2026-11-22): RecipeTowns and RecipeCities repeat
+    the first planners; TownPlanner.Structured (towns laid out by role, 2026-11-22) has no recipe twin, so Compare
+    Recipe Planners will differ in town 14's cells. Add it once Majeric has settled the town's layout
+
+97. *Humble Abode:* **A town's green has no path through it** (2026-11-22): A city's park cells have paths cell middle
+    to cell middle between green cells; a town has one green cell, so none is laid (WorldStreets.Planned). Give it a
+    path from the square's side
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

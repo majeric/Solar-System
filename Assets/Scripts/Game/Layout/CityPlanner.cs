@@ -649,7 +649,7 @@ namespace Layout
 		}
 
 		/// A square's trees at its corners and benches facing in, the square found as its widest path
-		private static void Square(CellPlan plan, ClaimRules rules, int province)
+		internal static void Square(CellPlan plan, ClaimRules rules, int province)
 		{
 			CellPath square = null;
 			foreach (CellPath path in plan.paths)
@@ -815,7 +815,7 @@ namespace Layout
 
 		/// Avenues along a built cell's streets: a tree every eleven metres either side, one kind a street (the street's ends choose it,
 		/// so every cell along it plants the same), clear of the buildings, the paths and the square
-		private static void Avenues(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken)
+		internal static void Avenues(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken)
 		{
 			foreach (CellPath path in plan.paths)
 			{
@@ -843,7 +843,7 @@ namespace Layout
 		}
 
 		/// Fruit trees in the frayed edge: two beside each allotment, one behind each garden house
-		private static void Orchards(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken)
+		internal static void Orchards(CellPlan plan, ClaimRules rules, List<(Vector2 at, float radius)> taken)
 		{
 			int count = plan.features.Count;
 			for (int f = 0; f < count; f++)

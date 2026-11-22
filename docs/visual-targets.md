@@ -224,6 +224,10 @@ Tower graphs.
 - **The city-generation plan.** Quarters, a reason to exist for each place, a brief per lot, a high street, frayed
   edges (`docs/city-generation.html`; items `ha-high-street`, `ha-frayed-edge`, `ha-armatures`, `ha-town-age`,
   `ha-quarters`, `ha-roll-call`). Confirmed 2026-11-03. Live; it belongs in `world-plan.md`, which doesn't carry it yet.
+- **Settlements have a coherent structure.** "At the moment, the settlements are just a grid of buildings. They need a
+  coherent structure" (2026-11-21, snapshot 3HJH). Towns take `settlement-plan.html`'s "The town" (a square where two
+  ways meet with the hero on it, an old core, later rows in gardens, one green, a station, allotments at the edge),
+  town 14 first (2026-11-22, `test-landscaping-town-14-laid`); villages take "The village" next. Live.
 - **Cycle lanes and canals inside settlements** (`docs/world-builder.html`). Confirmed 2026-11-03. Live.
 - **Tall buildings as one building, not stacked houses.** On the stacked village shells: "It still looks like houses
   stacked on top of each other", the fault being the stacked shape and "The flat bottoms" (2026-11-04). Reference:

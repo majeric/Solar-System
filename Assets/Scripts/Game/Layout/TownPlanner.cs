@@ -74,6 +74,11 @@ namespace Layout
 				Village(plan, Vector2.zero, float.PositiveInfinity);
 				return;
 			}
+			// (a town laid out by role: CityRoles.Town)
+			if (kind == SettlementKind.Town && plan.surface == SphereSurface.Instance && Structured(plan))
+			{
+				return;
+			}
 			// (a city laid out by role, every city and the capital since Majeric's "roll out to all cities", 2026-11-06: CityRoles,
 			// CityPlanner; a cell without a role goes on below)
 			if (plan.surface == SphereSurface.Instance && CityPlanner.Gather(plan))
@@ -143,6 +148,86 @@ namespace Layout
 					});
 				}
 			}
+		}
+
+		/// A cell of a town laid out by role (CityRoles.Town; docs/settlement-plan.html, "The town"); false for a cell with no role. The
+		/// town's own buildings, placed by what the cell is for. The square's cell and the old core: a plot each built out to the street,
+		/// market rows and courts by the square, terraces and town houses beyond (the plot's ring is its distance from the square). The
+		/// later rows: a town house or an earth house on the half of the plots nearer the square, no bigger than its form needs, the rest
+		/// of its plot garden; allotments on the others, and orchards. The green is the city's park planting (CityPlanner). The square is
+		/// furnished and the streets planted as a city's are
+		private static bool Structured(CellPlan plan)
+		{
+			CellRole role = CityRoles.Of(plan.surface, plan.cell);
+			if (role == CellRole.None)
+			{
+				return false;
+			}
+			if (role is CellRole.Park or CellRole.Water)
+			{
+				return CityPlanner.Gather(plan);
+			}
+			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			int index = System.Array.IndexOf(Provinces.Names, province);
+			if (index < 0)
+			{
+				return true;
+			}
+			float warmth = plan.band switch
+			{
+				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 0.2f,
+				HumbleAbode.ClimateBand.Temperate => 0.5f,
+				_ => 0.8f,
+			};
+			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			CityComposer.Form? house = null;
+			for (int p = 0; p < plan.plots.Count; p++)
+			{
+				CellPlot plot = plan.plots[p];
+				float chance = WoodStands.Hash(plan.cell, Salt + 11, p);
+				bool garden = plot.ring is WorldStreets.GardenHouse or WorldStreets.Allotment;
+				CityComposer.Form?[] forms = plot.ring == WorldStreets.Allotment ? new CityComposer.Form?[] { CityComposer.Form.Allotment }
+					: plot.ring == WorldStreets.GardenHouse ? chance < 0.5f ? new[] { CityComposer.Form.TownHouse, house } : new[] { house }
+					: Choices(Mathf.Min(plot.ring, 1), false, chance);
+				// (a long shallow plot, or a slanted one, holds no share of its own bounds: a house at its least size then, so the
+				// blocks by the square aren't half lawn)
+				bool smallest = false;
+				for (int f = 0; f < forms.Length + (garden ? 0 : 2); f++)
+				{
+					smallest = f >= forms.Length;
+					CityComposer.Form? form = !smallest ? forms[f] : f == forms.Length ? CityComposer.Form.TownHouse : house;
+					Vector2 least = form.HasValue ? CityComposer.Least(form.Value) : new Vector2(11, 9.5f);
+					Vector2 centre, front, size = least;
+					if (smallest ? !FitsLeast(plan, plot, least, out centre, out front) : !Fits(plan, plot, least, out centre, out front, out size))
+					{
+						continue;
+					}
+					if (garden)
+					{
+						size = Vector2.Min(size, least * (form == CityComposer.Form.Allotment ? 2.2f : 1.7f));
+					}
+					taken.Add((centre, size.magnitude / 2));
+					plan.features.Add(new CellFeature
+					{
+						kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(front.y, front.x), species = (byte)index,
+						size = new Vector3(size.x, form.HasValue ? (int)form.Value + 2 : 1, size.y), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth,
+						wetness = wetness,
+					});
+					break;
+				}
+			}
+			if (role == CellRole.Market)
+			{
+				CityPlanner.Square(plan, rules, index);
+			}
+			CityPlanner.Avenues(plan, rules, taken);
+			if (role == CellRole.Gardens)
+			{
+				CityPlanner.Orchards(plan, rules, taken);
+			}
+			return true;
 		}
 
 		/// A town's or a city's buildings, a plot each, by how far out from its middle the plot lies (its ring): a city's middle its
@@ -286,6 +371,21 @@ namespace Layout
 				1 => chance < 0.4f ? new CityComposer.Form?[] { CityComposer.Form.TerraceSteps, CityComposer.Form.TownHouse, house } : new CityComposer.Form?[] { CityComposer.Form.TownHouse, house },
 				_ => chance < 0.4f ? new CityComposer.Form?[] { CityComposer.Form.TownHouse, house } : new CityComposer.Form?[] { house },
 			};
+		}
+
+		/// Whether a form's least footprint stands inside a plot about its middle, facing its nearer way
+		private static bool FitsLeast(CellPlan plan, CellPlot plot, Vector2 least, out Vector2 centre, out Vector2 front)
+		{
+			WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out centre, out float _, out float _);
+			front = Front(plan, centre, new Vector2(-axis.y, axis.x));
+			foreach ((float x, float z) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
+			{
+				if (!WorldStreets.Inside(plot.corners, centre + axis * (x * least.x / 2) + front * (z * least.y / 2)))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/// The largest rectangle a plot holds facing its nearer way, as House finds it, if it's at least a form's least footprint

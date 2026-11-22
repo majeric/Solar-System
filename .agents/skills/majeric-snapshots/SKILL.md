@@ -37,8 +37,8 @@ python tools/unity.py eval "$(cat tools/snapshot-evals/cells-planned.cs)"   # fe
 ```
 
 Change the cell numbers at the top of a query first. `cells-planned.cs` shows which planner leaves a cell empty
-(0 features after `town` in a cell with plots: `TownPlanner.Gather` builds only the pilot settlements, see its
-`PlanetVillages`, `PilotCities`, `PilotTowns`).
+(0 features after `town` in a cell with plots). A cell's role, where its settlement is laid out by role:
+`Layout.CityRoles.Of(surface, cell)`.
 
 ## 3. What the running game holds
 
