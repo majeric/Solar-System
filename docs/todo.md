@@ -2886,11 +2886,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
     to cell middle between green cells; a town has one green cell, so none is laid (WorldStreets.Planned). Give it a
     path from the square's side
 
-98. *Humble Abode:* **Villages short of a part (14 of 42)** (2026-11-22): Villages by role, 2026-11-22, read from the
-    plan: villages 81 and 67 have 6 houses (a river or railway through a cell); 67 has no green; 63, 80 and 81 no
-    paddock; 44, 45, 47, 58, 67, 73, 76, 80 and 81 no allotments (no room at the cell's outer end, or the plot on a
-    claim). A 2-cell village's lane joins its cells' middles, not the contour, as the plan's 'along the contour' would
-    have it. Next: put the missing part on the lane's other side or the other cell
+98. *Humble Abode:* **Villages short of a part (5 of 42: 44, 47, 67, 80 no allotments; 67 five houses)** (2026-11-22):
+    Villages by role, 2026-11-22, read from the plan: villages 81 and 67 have 6 houses (a river or railway through a
+    cell); 67 has no green; 63, 80 and 81 no paddock; 44, 45, 47, 58, 67, 73, 76, 80 and 81 no allotments (no room at
+    the cell's outer end, or the plot on a claim). A 2-cell village's lane joins its cells' middles, not the contour,
+    as the plan's 'along the contour' would have it. Next: put the missing part on the lane's other side or the other
+    cell 2026-11-22 (Majeric: 'Yes, fill in'): filled in. The green goes to the lane's other side where the first has
+    no room; allotments and the paddock to the cell's other end; where neither end has room for allotments the
+    farthest house's plot is theirs; a plot's front on the lane is found again at run time (a join tile's splay
+    changes its corners), which brought back houses and beds that were being skipped. Read back: every village has its
+    green, paddock and hero; 37 of 42 have every part and 8 to 12 houses. Left: villages 44, 47, 67 and 80 have no
+    allotments and 67 has 5 houses and 47 has 8 with 2 in its hero's cell (a river or railway through the hero's cell
+    leaves no room). Baseline after-villages-filled-2026-11-22. Unseen in play
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

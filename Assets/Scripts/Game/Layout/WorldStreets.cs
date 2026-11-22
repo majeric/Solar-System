@@ -1182,7 +1182,7 @@ namespace Layout
 				Vector2 side = new Vector2(-run.y, run.x);
 				float half = settings.EdgePathWidth / 2;
 				bool heros = c == place.centre || roles[place.centre] != CellRole.Village;
-				bool Slot(float sign, float t0, float t1, int ring, float least)
+				bool Slot(float sign, float t0, float t1, int ring, float least, float frontLeast = 8)
 				{
 					List<Vector2> piece = Clip(block, mid, side * sign, half);
 					piece = Clip(piece, mid, -side * sign, -(half + VillageDepth));
@@ -1196,7 +1196,7 @@ namespace Layout
 					for (int i = 0; i < piece.Count; i++)
 					{
 						Vector2 a = piece[i], b = piece[(i + 1) % piece.Count];
-						if (Mathf.Abs(Vector2.Dot(a - mid, side * sign) - half) < 0.1f && Mathf.Abs(Vector2.Dot(b - mid, side * sign) - half) < 0.1f && (b - a).magnitude > 8)
+						if (Mathf.Abs(Vector2.Dot(a - mid, side * sign) - half) < 0.1f && Mathf.Abs(Vector2.Dot(b - mid, side * sign) - half) < 0.1f && (b - a).magnitude > frontLeast)
 						{
 							front = i;
 						}
@@ -1217,46 +1217,82 @@ namespace Layout
 					plots.Add(new Plot { settlement = s, cell = c, ring = ring, corners = world });
 					return true;
 				}
-				foreach (float sign in new[] { 1f, -1f })
+				// The houses: the green takes the middle of the hero's cell on one side (the other where the first has no room), its houses
+				// either side of it; the fronts taken from the middle outward, passing over any a river or a railway holds, so a cell with
+				// one through it still has its houses
+				float[] signs = { 1f, -1f };
+				float[] low = { -VillageFront / 2, -VillageFront / 2 }, high = { VillageFront / 2, VillageFront / 2 };
+				bool greenLaid = false;
+				int houses = 0, lastHouse = -1;
+				float lastAway = -1;
+				for (int i = 0; i < 2; i++)
 				{
-					// (the green takes the middle of the hero's cell on one side, its houses either side of it; the fronts taken from the
-					// middle outward, passing over any a river or a railway holds, so a cell with one through it still has its houses)
-					bool green = heros && sign > 0;
+					bool green = heros && !greenLaid;
 					int want = VillageHouses + (green ? 1 : 0), laid = 0;
-					float low = -VillageFront / 2, high = VillageFront / 2;
-					for (int n = 0; n < 9 && laid < want; n++)
+					for (int n = 0; n < 13 && laid < want; n++)
 					{
 						float t0 = ((n % 2 == 0 ? n / 2 : -(n + 1) / 2) - 0.5f) * VillageFront;
-						if (Slot(sign, t0, t0 + VillageFront, green && laid == 0 ? Green : GardenHouse, 0.7f))
+						if (Slot(signs[i], t0, t0 + VillageFront, green && laid == 0 ? Green : GardenHouse, 0.7f))
 						{
+							if (green && laid == 0)
+							{
+								greenLaid = true;
+							}
+							else
+							{
+								// (the farthest from the cell's middle, and so from the hero)
+								houses++;
+								if (Mathf.Abs(t0 + VillageFront / 2) > lastAway)
+								{
+									lastAway = Mathf.Abs(t0 + VillageFront / 2);
+									lastHouse = plots.Count - 1;
+								}
+							}
 							laid++;
-							low = Mathf.Min(low, t0);
-							high = Mathf.Max(high, t0 + VillageFront);
+							low[i] = Mathf.Min(low[i], t0);
+							high[i] = Mathf.Max(high[i], t0 + VillageFront);
 						}
 					}
-					// (beyond the houses at each outer end: the end away from the village's other cell, or both ends of a village of one cell,
-					// allotments at one and the paddock at the other)
-					foreach (float end in partner >= 0 ? new[] { -1f } : new[] { -1f, 1f })
+				}
+				// Beyond the houses: allotments (the hero's cell) or the paddock (the other) at the end away from the village's other cell;
+				// in a village of one cell allotments at one end and the paddock at the other. Where that end has no room on either side
+				// of the lane, at the cell's other end, so no village goes without
+				bool End(float end, bool allotments)
+				{
+					bool any = false;
+					for (int i = 0; i < 2; i++)
 					{
-						bool allotments = partner >= 0 ? heros : end < 0;
-						float from = (end > 0 ? high : -low) + 4;
+						float from = (end > 0 ? high[i] : -low[i]) + 4;
 						if (allotments)
 						{
-							for (int i = 0; i < 2; i++)
+							for (int k = 0; k < 2; k++)
 							{
-								float t0 = from + i * VillageFront;
-								Slot(sign, end > 0 ? t0 : -t0 - VillageFront, end > 0 ? t0 + VillageFront : -t0, Allotment, 0.35f);
+								float t0 = from + k * VillageFront;
+								// (a front wide enough for its beds)
+								any |= Slot(signs[i], end > 0 ? t0 : -t0 - VillageFront, end > 0 ? t0 + VillageFront : -t0, Allotment, 0.5f, 15);
 							}
 						}
 						else
 						{
 							// (as long as the cell's end has room for, a front's width at the least)
-							if (!Slot(sign, end > 0 ? from : -from - 2 * VillageFront, end > 0 ? from + 2 * VillageFront : -from, Paddock, 0.5f))
-							{
-								Slot(sign, end > 0 ? from : -from - VillageFront, end > 0 ? from + VillageFront : -from, Paddock, 0.35f);
-							}
+							any |= Slot(signs[i], end > 0 ? from : -from - 2 * VillageFront, end > 0 ? from + 2 * VillageFront : -from, Paddock, 0.5f) ||
+							       Slot(signs[i], end > 0 ? from : -from - VillageFront, end > 0 ? from + VillageFront : -from, Paddock, 0.35f);
 						}
 					}
+					return any;
+				}
+				if (partner >= 0)
+				{
+					// (and where neither end has room for allotments, the outermost house's plot is theirs, in a cell with houses to spare)
+					if (!End(-1, heros) && !End(1, heros) && heros && houses >= 5 && lastHouse >= 0)
+					{
+						plots[lastHouse].ring = Allotment;
+					}
+				}
+				else
+				{
+					End(-1, true);
+					End(1, false);
 				}
 				return;
 			}

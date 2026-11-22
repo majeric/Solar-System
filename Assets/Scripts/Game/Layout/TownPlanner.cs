@@ -158,6 +158,53 @@ namespace Layout
 			}
 		}
 
+		/// A village plot's front on its lane: the stretch of its outline lying along one of the cell's ways, the longest there is. The
+		/// plan cuts each plot with its front first, but a join tile's splay or a clip against a way can change its corners after, so the
+		/// front is found again here; the first two corners where no edge lies along a way
+		private static void LaneFront(CellPlan plan, CellPlot plot, out Vector2 a, out Vector2 b)
+		{
+			a = plot.corners[0];
+			b = plot.corners[1];
+			float longest = 0;
+			foreach (CellPath path in plan.paths)
+			{
+				Vector2 along = path.b - path.a;
+				if (along.magnitude < 1)
+				{
+					continue;
+				}
+				along.Normalize();
+				float reach = path.width / 2 + 1.5f, low = float.PositiveInfinity, high = float.NegativeInfinity;
+				for (int i = 0; i < plot.corners.Length; i++)
+				{
+					Vector2 p = plot.corners[i], q = plot.corners[(i + 1) % plot.corners.Length];
+					if (ClaimRules.Distance(p, path.a, path.b, out float _) > reach || ClaimRules.Distance(q, path.a, path.b, out float _) > reach)
+					{
+						continue;
+					}
+					foreach (Vector2 corner in new[] { p, q })
+					{
+						float t = Vector2.Dot(corner - path.a, along);
+						low = Mathf.Min(low, t);
+						high = Mathf.Max(high, t);
+					}
+				}
+				if (high - low > longest)
+				{
+					longest = high - low;
+					Vector2 side = Vector2.zero;
+					foreach (Vector2 corner in plot.corners)
+					{
+						side += (corner - path.a - along * Vector2.Dot(corner - path.a, along)) / plot.corners.Length;
+					}
+					// (on the plot's side of the way, where its corners stand)
+					Vector2 off = side.normalized * Mathf.Min(side.magnitude, path.width / 2);
+					a = path.a + along * low + off;
+					b = path.a + along * high + off;
+				}
+			}
+		}
+
 		/// A cell of a village laid out by role (WorldStreets.Planned; docs/settlement-plan.html, "The village"). Each house plot an earth
 		/// house at its front on the lane, facing it, its garden behind with a fruit tree; each allotment plot its beds; the paddock
 		/// fenced round, a gate's gap in its front; the green left open for the hero (Heroes)
@@ -185,11 +232,12 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector2 a = plot.corners[0], b = plot.corners[1], middle = Vector2.zero;
+				Vector2 middle = Vector2.zero;
 				foreach (Vector2 corner in plot.corners)
 				{
 					middle += corner / plot.corners.Length;
 				}
+				LaneFront(plan, plot, out Vector2 a, out Vector2 b);
 				float front = (b - a).magnitude;
 				Vector2 along = (b - a) / Mathf.Max(front, 0.01f), inward = new Vector2(-along.y, along.x);
 				inward *= Vector2.Dot(inward, middle - a) < 0 ? -1 : 1;
