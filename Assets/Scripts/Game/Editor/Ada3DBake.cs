@@ -98,6 +98,7 @@ public static class Ada3DBake
 		File.Copy(file, path, true);
 		AssetDatabase.ImportAsset(path);
 		Debug.Log(BakeDocument(path));
+		Layout.Ada3DVariants.WriteHeights();
 	}
 
 	/// Every document in the models folder, baked; the report for all of them
@@ -114,6 +115,8 @@ public static class Ada3DBake
 			report.AppendLine(BakeDocument(file.Replace('\\', '/')));
 		}
 
+		// The cell loading sorts by the models' heights (HeightTable), which a bake may have changed
+		Layout.Ada3DVariants.WriteHeights();
 		return report.Length == 0 ? $"Ada3D bake: no .ada3d documents in {ModelsFolder}." : report.ToString().TrimEnd();
 	}
 
@@ -155,6 +158,10 @@ public static class Ada3DBake
 		{
 			EditorApplication.update -= Step;
 			bool finished = waiting != null && waiting.Count == 0;
+			if (finished && !EditorApplication.isPlayingOrWillChangePlaymode)
+			{
+				Layout.Ada3DVariants.WriteHeights();
+			}
 			File.WriteAllText($"{JobFolder}/report.txt", jobReport?.ToString() ?? "");
 			File.WriteAllText($"{JobFolder}/reference.json", References.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
 			File.WriteAllText($"{JobFolder}/progress.txt", finished ? $"done {jobTotal}" : $"stopped for play at {jobTotal - (waiting?.Count ?? 0)}/{jobTotal}");
