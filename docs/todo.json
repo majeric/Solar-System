@@ -4066,6 +4066,415 @@
               "body": "Built 2026-11-21 on Unity's Input System (package 1.20.1, handler set to Both): every key the game reads is an action in GameInput.cs, and Settings has four tabs (Audio, Graphics, Controls, Keys). To test, any scene with the menus: 1) open Settings from the home screen and from pause, step through the tabs with mouse and with the arrow keys; 2) Keys: click a key, press a new one (try a letter, Space, an arrow, a mouse button), check the row changes and that a key already in use swaps; Esc while waiting calls it off without closing Settings; Reset all keys puts them back; 3) close and reopen the game: the changes are kept; 4) in the game, the changed key works and the helmet display's key caps and the 'Press F' prompts name it; 5) feel of the mouse on foot and in the ship (the look speed should be as before; if not, say faster or slower), the wheel on the telescope and target list, and that the menus still answer keyboard and mouse. Not moved: CapsuleWalker (the Landscape test walker, in the Geometry Nodes assembly) and Assets/Vid/CameraController still read the old Input class, which stays on. Compiled and type-checked only; awaiting Majeric's look"
             }
           ]
+        },
+        {
+          "id": "solarpunk-revision",
+          "title": "Solarpunk revision: buildings that do not fit the style",
+          "status": "todo",
+          "project": "humble-abode",
+          "date": "2026-11-21",
+          "body": "Majeric (2026-11-21): 'review the solar punk building reference images and then create a plan to identify which buildings do not fit the solar punk asthetic and mark them for upgrading and revision.' Plan and verdicts: docs/solarpunk-building-review.md (pictures in docs/solarpunk-review/). Each building below is marked Revise (redraw the form) or Upgrade (keep the form, add planting, solar, lighter walls). Open: Majeric's call on whether the provinces' traditional pitched and thatched forms are exempt from 'no pitched roofs' when they carry the solarpunk layer",
+          "children": [
+            {
+              "id": "solarpunk-cottage-pair",
+              "title": "Revise: Cottage Pair",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Appleforth's semi-detached (bare and Town): grey suburban walls under a grey pitched roof with chimneys reads modern. Redraw in the house style: white, planted roof, softer form. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-farm-building-keeper-hut-gantry-shed",
+              "title": "Revise: Farm Building, Keeper Hut, Gantry Shed",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "The three outbuildings of 2026-11-21 stand under a plain green gable, against 'no pitched roofs'. Give them a planted barrel vault or a planted flat roof with a curved parapet. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-barn-field-barn",
+              "title": "Revise: Barn and Field Barn",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Dark timber or brown barrel vaults with a black slot for a door, no planting. A planted or glazed vault, a real door, glass ends. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-kura",
+              "title": "Revise: Kura",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "A tall grey and black storehouse, plain; reads grim. Lighter walls, planting, solar. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-stadel",
+              "title": "Revise: Stadel",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "A grey timber granary on staddles, bare and dark. Lighter, planted, solar. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-oast-barn",
+              "title": "Revise: Oast Barn",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Terracotta kiln and brick barn, the most old-country piece. Recolour light, plant, solar on the kiln. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-lumbung",
+              "title": "Revise: Lumbung",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "A brown granary pod on stilts with a ladder, dark and rough. Whiten, plant, a stair for the ladder. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-njalla",
+              "title": "Revise: Njalla",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "A log cabin on one post with a ladder reads as a hide, not a home. Redraw in the house style. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-pavilion",
+              "title": "Upgrade: Pavilion",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "White dome on classical columns, bare. Planting on the dome's rim or in urns. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-shelter",
+              "title": "Upgrade: Shelter",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "White canopy over a picnic table on a bare plinth. Planting round it, a solar canopy. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-boathouse",
+              "title": "Upgrade: Boathouse",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "White vault on timber walls. A planted vault crown, glass. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-fountain",
+              "title": "Upgrade: Fountain",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "A grey stone basin. White curved basin with planting in it (city reference 09). See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-engawa-house",
+              "title": "Upgrade: Engawa House",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "White hipped roof with solar and a timber veranda (bare and Town). Plant the roof's edges or make it a planted deck. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-engawa-house: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-stilt-house",
+              "title": "Upgrade: Stilt House",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "White and grey on a deck under a green pitched roof. Plant the roof, more glass. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-stilt-house: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-stilted-saddle-house",
+              "title": "Upgrade: Stilted Saddle House",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Thatch saddle roof with solar and planters (bare and Town). Roof planting; the saddle stays if vernacular is exempt. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-stilted-saddle-house: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-long-hall",
+              "title": "Upgrade: Long Hall",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Turf pitched roof with solar, grey walls (bare and Town). Whiter walls, a planted porch. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-long-hall: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-courtyard-house",
+              "title": "Upgrade: Courtyard House",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "Flat-roofed Mediterranean cube, few plants. Roof garden on the vaults, planted court, curved parapets. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-canal-row",
+              "title": "Upgrade: Canal Row",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Dutch stepped gables, grey and dark facades. Lighter facades, window boxes on every floor, roof gardens behind the gables. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-canal-row: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-vault-byre",
+              "title": "Upgrade: Vault Byre",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "Cream vaults with dark arches, close to the pod houses (reference 16). Planted crowns, glazed arches. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-masseria",
+              "title": "Upgrade: Masseria",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "Walled courtyard farm with a tower. Planting along the walls, solar on the tower. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-trullo-store",
+              "title": "Upgrade: Trullo Store",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Grey cone roofs. Whitewashed trulli with planted bases and solar. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-trullo-store: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-gassho-farmhouse",
+              "title": "Upgrade: Gassho Farmhouse",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Steep thatch A-frame (the A-frames of reference 25 fit). A solar band and planting at the foot. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-gassho-farmhouse: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-einhof",
+              "title": "Upgrade: Einhof",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Alpine farmhouse and barn under a brown pitched roof. Solar roof, planted balconies (reference 07). See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-einhof: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-hay-barrack",
+              "title": "Upgrade: Hay Barrack",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Thatched roof on poles over a timber box. Planting, solar on the roof. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-hay-barrack: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-stolp-farmhouse",
+              "title": "Upgrade: Stolp Farmhouse",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Pyramid thatch over a house. Solar band, planting round the foot. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-stolp-farmhouse: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-bale-tani",
+              "title": "Upgrade: Bale Tani",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "Thatched hipped roof on a deck. Solar, planting on the deck. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-bale-tani: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-burstabaer",
+              "title": "Upgrade: Burstabaer",
+              "status": "wontdo",
+              "date": "2026-11-21",
+              "updated": "2026-11-21",
+              "body": "A row of coloured turf-roofed gables. Lighter walls, solar. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "Superseded by solarpunk-revise-burstabaer: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included"
+                }
+              ]
+            },
+            {
+              "id": "solarpunk-harbour-light",
+              "title": "Upgrade: Harbour Light",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "A plain grey lighthouse. A planted gallery, a white curved lantern, solar. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-engawa-house",
+              "title": "Revise: Engawa House",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "White hipped roof with solar and a timber veranda (bare and Town). Replace the hipped roof with a planted flat roof or a vault; keep the veranda. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-stilt-house",
+              "title": "Revise: Stilt House",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "White and grey on a deck under a green pitched roof. A planted vault or flat roof, more glass. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-stilted-saddle-house",
+              "title": "Revise: Stilted Saddle House",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Thatch saddle roof on stilts (bare and Town). Redraw the roof as a planted vault or shell, keep the stilts and planters. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-long-hall",
+              "title": "Revise: Long Hall",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Turf pitched roof with solar, grey walls (bare and Town). A turf barrel vault, whiter walls, a planted porch. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-canal-row",
+              "title": "Revise: Canal Row",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Dutch stepped gables. Curved or stepped planted parapets in place of the gables, lighter facades, window boxes, roof gardens. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-gassho-farmhouse",
+              "title": "Revise: Gassho Farmhouse",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Steep thatch A-frame. Redraw as a steep planted shell or vault in the house style. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-einhof",
+              "title": "Revise: Einhof",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Alpine farmhouse and barn under a pitched roof. A planted vault or terraced flat roofs, solar, planted balconies. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-hay-barrack",
+              "title": "Revise: Hay Barrack",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Thatched pyramid roof on poles. A solar canopy or planted dome on the poles. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-stolp-farmhouse",
+              "title": "Revise: Stolp Farmhouse",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Pyramid thatch over a house. Redraw the roof as a planted dome or shell. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-bale-tani",
+              "title": "Revise: Bale Tani",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Thatched hipped roof on a deck. A planted vault or flat roof, solar. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-burstabaer",
+              "title": "Revise: Burstabaer",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "A row of coloured turf-roofed gables. Turf vaults in a row, lighter walls, solar. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-trullo-store",
+              "title": "Revise: Trullo Store",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Grey cone roofs. Whitewashed domes in place of the cones, planted bases, solar. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-revise-turf-house",
+              "title": "Revise: Turf House",
+              "status": "todo",
+              "priority": "high",
+              "date": "2026-11-21",
+              "body": "Bare and Town: a turf pitched roof with solar, which otherwise fits (reference 07). A turf barrel vault in its place. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            },
+            {
+              "id": "solarpunk-hill-house",
+              "title": "Upgrade: Hill House",
+              "status": "todo",
+              "date": "2026-11-21",
+              "body": "Bare and Town: stepped planted terraces that fit, topped by a low pitched roof with solar. A planted flat roof with the solar in its place, whiter walls. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md"
+            }
+          ]
         }
       ]
     },

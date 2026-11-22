@@ -303,6 +303,10 @@ and the Landscape scene's building graphs.
   "Majeric's review").
 - **Whiter buildings** (2026-09-29, `1c`). Live.
 - **What a building is made of** is an open question (CLAUDE.md). Its "see the roof below" points at nothing.
+- **Solarpunk revision** (2026-11-21, Majeric: "identify which buildings do not fit the solar punk asthetic and mark them for
+  upgrading and revision"). Every placed building judged against the references: `docs/solarpunk-building-review.md`, to-do
+  `solarpunk-revision`. Live. Majeric's call the same day: **no pitched roofs at all**, the provinces' traditional forms
+  included; their character carries in the rest of the form.
 
 ## Trains and stations
 
