@@ -4501,20 +4501,6 @@ The editor tools, the test suites, the to-do window, tidying.
   committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two
   ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its
   command line), which hides it.
-- **A 235 ms ground step for the view's own cell at a jump** [bug] (Claude's suggestion, 2026-11-22): Measured
-  2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's report gave 'the
-  slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every other fine cell
-  took 0.4 to 0.7 ms on the main thread. Likely the arrival cell's collider bake finished on the main thread (it is
-  done at once for a mover just jumped) or first-use warm-up; not traced. A hitch at a jump or at loading, not a
-  per-frame cost. Traced 2026-11-22. The step is the round's first after planning (LayoutCellGround.Build): it calls
-  LayoutRivers.StartWater for each cell of the batch and then begins the first fine cell, which is why it carries that
-  cell's name; the cell itself took 4.7 ms. The time is LayoutRivers.LoadLakes, run once per body per play inside the
-  first StartWater, on the main thread: it reads Humble Abode Lakes.bytes (595 lakes, 43,867 points, 72,777 triangles)
-  and for every triangle asks WorldCells.CellAt and fills two dictionaries. Timed in edit mode: read 0.8 ms, parse 6.7
-  ms, the walk over the triangles 99 ms, about 107 ms in all; the second session's step was 113.8 ms, the first
-  session's 235 ms (the same work, the code cold). So it is one hitch at the first ground round after loading, not at
-  every jump and not per frame. The fix, not made: do LoadLakes on a worker (the near vertices taken on the main
-  thread first) and have each cell's water task wait for it.
 
 ## Backlog: retired, won't do
 
@@ -10642,6 +10628,24 @@ The development journal.
 
 ### Performance
 
+- 2026-11-22: [awaiting your look] **A 235 ms ground step for the view's own cell at a jump** (Claude's suggestion,
+  2026-11-22): Measured 2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's
+  report gave 'the slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every
+  other fine cell took 0.4 to 0.7 ms on the main thread. Likely the arrival cell's collider bake finished on the main
+  thread (it is done at once for a mover just jumped) or first-use warm-up; not traced. A hitch at a jump or at
+  loading, not a per-frame cost. Traced 2026-11-22. The step is the round's first after planning
+  (LayoutCellGround.Build): it calls LayoutRivers.StartWater for each cell of the batch and then begins the first fine
+  cell, which is why it carries that cell's name; the cell itself took 4.7 ms. The time is LayoutRivers.LoadLakes, run
+  once per body per play inside the first StartWater, on the main thread: it reads Humble Abode Lakes.bytes (595
+  lakes, 43,867 points, 72,777 triangles) and for every triangle asks WorldCells.CellAt and fills two dictionaries.
+  Timed in edit mode: read 0.8 ms, parse 6.7 ms, the walk over the triangles 99 ms, about 107 ms in all; the second
+  session's step was 113.8 ms, the first session's 235 ms (the same work, the code cold). So it is one hitch at the
+  first ground round after loading, not at every jump and not per frame. The fix, not made: do LoadLakes on a worker
+  (the near vertices taken on the main thread first) and have each cell's water task wait for it. Fixed 2026-11-22,
+  awaiting Majeric's look: LayoutRivers.LoadLakes runs on a worker (the near mesh's vertices and the cells' index
+  taken on the main thread first), and each cell's water task waits for it. Type-checks and compiles; not played, so
+  the step's new length is not measured: tools/workshop-measure.py's ground line ('the slowest step') would show it.
+  To look for: lakes' water and shores as before on the first land loaded.
 - 2026-11-21: **Cut garbage collection in world building by recycling** (Majeric, 2026-11-21): Majeric, 2026-11-20, on
   the recycling the builders already have: "I think we can continue that work and improve on it". Study written
   2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's

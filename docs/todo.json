@@ -6974,22 +6974,6 @@
           "body": "After Cottage Pair was rebaked (2360 triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision"
         },
         {
-          "id": "bug-a-235-ms-ground-step",
-          "title": "A 235 ms ground step for the view's own cell at a jump",
-          "status": "bug",
-          "project": "performance",
-          "requestedBy": "Claude",
-          "date": "2026-11-22",
-          "updated": "2026-11-22",
-          "body": "Measured 2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's report gave 'the slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every other fine cell took 0.4 to 0.7 ms on the main thread. Likely the arrival cell's collider bake finished on the main thread (it is done at once for a mover just jumped) or first-use warm-up; not traced. A hitch at a jump or at loading, not a per-frame cost.",
-          "notes": [
-            {
-              "date": "2026-11-22",
-              "text": "Traced 2026-11-22. The step is the round's first after planning (LayoutCellGround.Build): it calls LayoutRivers.StartWater for each cell of the batch and then begins the first fine cell, which is why it carries that cell's name; the cell itself took 4.7 ms. The time is LayoutRivers.LoadLakes, run once per body per play inside the first StartWater, on the main thread: it reads Humble Abode Lakes.bytes (595 lakes, 43,867 points, 72,777 triangles) and for every triangle asks WorldCells.CellAt and fills two dictionaries. Timed in edit mode: read 0.8 ms, parse 6.7 ms, the walk over the triangles 99 ms, about 107 ms in all; the second session's step was 113.8 ms, the first session's 235 ms (the same work, the code cold). So it is one hitch at the first ground round after loading, not at every jump and not per frame. The fix, not made: do LoadLakes on a worker (the near vertices taken on the main thread first) and have each cell's water task wait for it."
-            }
-          ]
-        },
-        {
           "id": "bug-perfprobe-throws-in-the-planet",
           "title": "PerfProbe throws in the Planet Workshop",
           "status": "bug",
@@ -8101,6 +8085,27 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-a-235-ms-ground-step",
+          "title": "A 235 ms ground step for the view's own cell at a jump",
+          "status": "fixed",
+          "project": "performance",
+          "requestedBy": "Claude",
+          "date": "2026-11-22",
+          "updated": "2026-11-22",
+          "completed": "2026-11-22",
+          "body": "Measured 2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's report gave 'the slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every other fine cell took 0.4 to 0.7 ms on the main thread. Likely the arrival cell's collider bake finished on the main thread (it is done at once for a mover just jumped) or first-use warm-up; not traced. A hitch at a jump or at loading, not a per-frame cost.",
+          "notes": [
+            {
+              "date": "2026-11-22",
+              "text": "Traced 2026-11-22. The step is the round's first after planning (LayoutCellGround.Build): it calls LayoutRivers.StartWater for each cell of the batch and then begins the first fine cell, which is why it carries that cell's name; the cell itself took 4.7 ms. The time is LayoutRivers.LoadLakes, run once per body per play inside the first StartWater, on the main thread: it reads Humble Abode Lakes.bytes (595 lakes, 43,867 points, 72,777 triangles) and for every triangle asks WorldCells.CellAt and fills two dictionaries. Timed in edit mode: read 0.8 ms, parse 6.7 ms, the walk over the triangles 99 ms, about 107 ms in all; the second session's step was 113.8 ms, the first session's 235 ms (the same work, the code cold). So it is one hitch at the first ground round after loading, not at every jump and not per frame. The fix, not made: do LoadLakes on a worker (the near vertices taken on the main thread first) and have each cell's water task wait for it."
+            },
+            {
+              "date": "2026-11-22",
+              "text": "Fixed 2026-11-22, awaiting Majeric's look: LayoutRivers.LoadLakes runs on a worker (the near mesh's vertices and the cells' index taken on the main thread first), and each cell's water task waits for it. Type-checks and compiles; not played, so the step's new length is not measured: tools/workshop-measure.py's ground line ('the slowest step') would show it. To look for: lakes' water and shores as before on the first land loaded."
+            }
+          ]
+        },
         {
           "id": "95",
           "title": "Write the models' heights after every Ada3D bake",
