@@ -181,6 +181,14 @@ namespace Layout
 			// (a town laid out by role has its hero on its square, the town built round it: CityRoles.Town; docs/settlement-plan.html)
 			CellPath square = plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Market ? CityPlanner.SquareOf(plan) : null;
 			Vector2 heart = square != null ? (square.a + square.b) / 2 : special.at;
+			// (and a village's stands on its green, by the lane: the green's plot, its front first)
+			bool village = plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Village;
+			CellPlot green = village ? plan.plots.Find(plot => plot.ring == WorldStreets.Green) : null;
+			if (green != null)
+			{
+				Vector2 front = (green.corners[0] + green.corners[1]) / 2;
+				heart = front + (Centre(green.corners) - front).normalized * 12;
+			}
 			foreach (HeroForm form in Choices(special.kind, river != null, plan.surface != SphereSurface.Instance))
 			{
 				(string _, Vector2 design, float least) = Forms[(int)form];
@@ -211,7 +219,7 @@ namespace Layout
 							placed = new Placed { kind = special.kind, form = form, at = at, size = size };
 							placed.facing = Facing(plan, river, placed);
 							// (a settlement's hero only where a few of its houses can stand round it)
-							return square != null || !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
+							return square != null || village || !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
 						}
 					}
 				}

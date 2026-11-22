@@ -71,7 +71,15 @@ namespace Layout
 			SettlementKind? kind = plan.surface == SphereSurface.Instance ? KindOf(plan.settlement) : null;
 			if (kind == SettlementKind.Village)
 			{
-				Village(plan, Vector2.zero, float.PositiveInfinity);
+				// (a village laid out by role, its lane through it: CityRoles; its station's cell, and the ring's, as before)
+				if (plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Village)
+				{
+					Lane(plan);
+				}
+				else
+				{
+					Village(plan, Vector2.zero, float.PositiveInfinity);
+				}
 				return;
 			}
 			// (a town laid out by role: CityRoles.Town)
@@ -148,6 +156,79 @@ namespace Layout
 					});
 				}
 			}
+		}
+
+		/// A cell of a village laid out by role (WorldStreets.Planned; docs/settlement-plan.html, "The village"). Each house plot an earth
+		/// house at its front on the lane, facing it, its garden behind with a fruit tree; each allotment plot its beds; the paddock
+		/// fenced round, a gate's gap in its front; the green left open for the hero (Heroes)
+		private static void Lane(CellPlan plan)
+		{
+			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			int index = System.Array.IndexOf(Provinces.Names, province);
+			if (index < 0)
+			{
+				return;
+			}
+			float warmth = plan.band switch
+			{
+				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => 0.2f,
+				HumbleAbode.ClimateBand.Temperate => 0.5f,
+				_ => 0.8f,
+			};
+			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			for (int p = 0; p < plan.plots.Count; p++)
+			{
+				CellPlot plot = plan.plots[p];
+				if (plot.corners.Length < 3 || plot.ring == WorldStreets.Green)
+				{
+					continue;
+				}
+				Vector2 a = plot.corners[0], b = plot.corners[1], middle = Vector2.zero;
+				foreach (Vector2 corner in plot.corners)
+				{
+					middle += corner / plot.corners.Length;
+				}
+				float front = (b - a).magnitude;
+				Vector2 along = (b - a) / Mathf.Max(front, 0.01f), inward = new Vector2(-along.y, along.x);
+				inward *= Vector2.Dot(inward, middle - a) < 0 ? -1 : 1;
+				if (plot.ring == WorldStreets.Paddock)
+				{
+					plan.farm ??= new FarmPlan();
+					const float Gate = 3;
+					plan.farm.borders.Add((a, (a + b) / 2 - along * Gate / 2, EdgeKind.Fence));
+					plan.farm.borders.Add(((a + b) / 2 + along * Gate / 2, b, EdgeKind.Fence));
+					for (int k = 1; k < plot.corners.Length; k++)
+					{
+						plan.farm.borders.Add((plot.corners[k], plot.corners[(k + 1) % plot.corners.Length], EdgeKind.Fence));
+					}
+					continue;
+				}
+				bool allotment = plot.ring == WorldStreets.Allotment;
+				Vector2 least = allotment ? CityComposer.Least(CityComposer.Form.Allotment) : new Vector2(11, 9.5f);
+				Vector2 size = allotment ? Vector2.Min(new Vector2(front - 4, 22), least * 2.2f) : new Vector2(Mathf.Min(front - 6, 14), 10);
+				Vector2 centre = (a + b) / 2 + inward * ((allotment ? 5 : 3) + size.y / 2);
+				// (an allotment plot at the cell's slanting end has a short front: its beds then where the plot has room for them)
+				if (allotment && (size.x < least.x || size.y < least.y) && Fits(plan, plot, least, out Vector2 fitted, out Vector2 toward, out Vector2 room))
+				{
+					centre = fitted;
+					inward = -toward;
+					size = Vector2.Min(room, least * 2.2f);
+				}
+				if (size.x < least.x || size.y < least.y)
+				{
+					continue;
+				}
+				taken.Add((centre, size.magnitude / 2));
+				plan.features.Add(new CellFeature
+				{
+					kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(-inward.y, -inward.x), species = (byte)index,
+					size = new Vector3(size.x, allotment ? (int)CityComposer.Form.Allotment + 2 : 1, size.y), seed = (byte)((plan.cell * 31 + p) % 251), warmth = warmth,
+					wetness = wetness,
+				});
+			}
+			CityPlanner.Orchards(plan, rules, taken);
 		}
 
 		/// A cell of a town laid out by role (CityRoles.Town; docs/settlement-plan.html, "The town"); false for a cell with no role. The

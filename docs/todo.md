@@ -631,7 +631,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   station's cell 3584 is bare round the station. Snapshot 9HXR (capital, cell 10047): 54 fps, 128 edge jobs waiting,
   loader steps of 15 to 29 ms on a Shop and a Terrace Home 2026-11-22: town 14 laid out by role (CityRoles.Town,
   WorldStreets.Planned, TownPlanner.Structured, the hero on the square). The other towns wait for Majeric's look at it
-  (test-landscaping-town-14-laid); then villages. Awaiting Majeric's look
+  (test-landscaping-town-14-laid); then villages. Awaiting Majeric's look 2026-11-22: every town (30) and every
+  village (42) is laid out by role. Awaiting Majeric's look (test-landscaping-town-14-laid,
+  test-landscaping-villages-by-role)
   - **ha-high-street. First slice: a high street in Tansyport (the mix from where the lot is)** (Claude's suggestion,
     2026-10-22): The smallest change that makes a town read as a place, and the first thing to do. Give every lot two
     numbers - which way it stands on and how far it is from the square - and pick its building and its setback from
@@ -1793,6 +1795,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
     boathouse or pavilion). Squares' cells to F7 to: 1457, 1507, 2641, 3327, 3582, 3639, 3917, 3976, 4376, 5195, 5984,
     7046, 7447, 8727, 10000, 10004, 10865, 11369, 11468, 12591, 14607, 14642, 14849, 15535, 16258, 16339. Unseen in
     play; awaiting Majeric's look
+  - **test-landscaping-villages-by-role. Villages by role** [look] [high priority] (2026-11-22): Every village (42,
+    two cells each) is laid out to settlement-plan's 'The village': one lane through both cells' middles, three houses
+    a side in each cell with their gardens behind and a fruit tree, a green on the lane in the hero's cell with the
+    hero on it (great tree, pavilion, wind turbine or fountain), allotments at that cell's outer end and a fenced
+    paddock with a gate at the other cell's. F7 to cells 1459 and 1370 (village 59), 2877 and 2733 (43), 4225 and 4314
+    (42), 1981 and 2036 (46). Look for: does it read as a village on a lane; are the houses the right distance apart
+    (22 m fronts, 38 m deep plots); the paddock is bare grass inside its fence; the lane is drawn as an edge path, not
+    an earth lane. The path round each cell's outline is still there. Read back from the plan, not seen in play.
+    Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2869,6 +2880,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
 97. *Humble Abode:* **A town's green has no path through it** (2026-11-22): A city's park cells have paths cell middle
     to cell middle between green cells; a town has one green cell, so none is laid (WorldStreets.Planned). Give it a
     path from the square's side
+
+98. *Humble Abode:* **Villages short of a part (14 of 42)** (2026-11-22): Villages by role, 2026-11-22, read from the
+    plan: villages 81 and 67 have 6 houses (a river or railway through a cell); 67 has no green; 63, 80 and 81 no
+    paddock; 44, 45, 47, 58, 67, 73, 76, 80 and 81 no allotments (no room at the cell's outer end, or the plot on a
+    claim). A 2-cell village's lane joins its cells' middles, not the contour, as the plan's 'along the contour' would
+    have it. Next: put the missing part on the lane's other side or the other cell
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

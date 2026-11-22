@@ -42,6 +42,10 @@ namespace Layout
 
 		/// A town's old core round its square: short, irregular blocks built to the street
 		OldCore,
+
+		/// A village's cell: one lane through it, houses either side with gardens behind, a green with the hero at its head, allotments
+		/// at one end and a paddock at the other (docs/settlement-plan.html, "The village")
+		Village,
 	}
 
 	/// Each cell of a city given a role at bake time, before the streets (Majeric, 2026-11-04: "A city, particularly a post-scarcity
@@ -88,6 +92,14 @@ namespace Layout
 				else if (settlements.Places[s].kind == SettlementKind.Town)
 				{
 					Town(cells, settlements, s, rivers, routes, roles, squareOf);
+				}
+				else if (settlements.Places[s].kind == SettlementKind.Village)
+				{
+					// (every village: Majeric, 2026-11-22, "Yes, villages"; a station's cell stays the station's)
+					foreach (int c in settlements.Places[s].cells)
+					{
+						roles[c] = routes != null && routes.IsStation(c) ? CellRole.Station : CellRole.Village;
+					}
 				}
 			}
 			return roles;

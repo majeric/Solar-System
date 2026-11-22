@@ -1089,6 +1089,14 @@ namespace Layout
 		/// to 3 at the quarter's edge); a garden house's plot; an allotment
 		public const int GardenHouse = 4, Allotment = 5;
 
+		/// A village's plots beyond its houses' (which are garden houses', GardenHouse) and its allotments': its paddock, fenced, and its
+		/// green, left open, where its hero stands. A village plot's first two corners are its front on the lane
+		public const int Paddock = 6, Green = 7;
+
+		/// A village plot's front on its lane and its depth back from it, house and garden (m); and the houses a side in each cell
+		private const float VillageFront = 22, VillageDepth = 38;
+		private const int VillageHouses = 3;
+
 		/// The way on an edge between two cells of a city laid out by role (m wide; 0 for none)
 		private static float WayBetween(CellRole own, CellRole other, StreetSettings settings)
 		{
@@ -1128,6 +1136,129 @@ namespace Layout
 				{
 					paths.Add(new StreetPath { kind = kind, a = pieceA, b = pieceB, width = width });
 				}
+			}
+
+			// A village's cell (docs/settlement-plan.html, "The village"): one lane through its middle, on to the middle of the village's
+			// other cell, or along the contour where it has none; three houses a side at the cell's middle, each plot a front on the lane
+			// with its garden behind; the green in their midst on one side, in the cell the hero stands in; and at the cell's outer end
+			// allotments (the hero's cell) or the paddock (the other). No square, no grid
+			if (own == CellRole.Village)
+			{
+				Settlement place = settlements.Places[s];
+				Vector2 MiddleOf(int cell)
+				{
+					Vector2 sum = Vector2.zero;
+					int corners = cells.CornerCount(cell);
+					for (int k = 0; k < corners; k++)
+					{
+						sum += surface.ToLocal(seed, cells.Corner(cell, k)) / corners;
+					}
+					return sum;
+				}
+				Vector2 mid = MiddleOf(c);
+				int partner = -1;
+				foreach (int t in place.cells)
+				{
+					partner = t != c && roles[t] == CellRole.Village ? t : partner;
+				}
+				Vector2 run;
+				if (partner >= 0)
+				{
+					run = (MiddleOf(partner) - mid).normalized;
+				}
+				else
+				{
+					const float probe = 20;
+					float hx = heights.HeightAt(surface.ToWorld(seed, mid + new Vector2(probe, 0))) - heights.HeightAt(surface.ToWorld(seed, mid - new Vector2(probe, 0)));
+					float hy = heights.HeightAt(surface.ToWorld(seed, mid + new Vector2(0, probe))) - heights.HeightAt(surface.ToWorld(seed, mid - new Vector2(0, probe)));
+					Vector2 uphill = new Vector2(hx, hy);
+					run = uphill.magnitude > 0.01f ? new Vector2(-uphill.y, uphill.x).normalized : Vector2.right;
+				}
+				if (!Chord(block, mid, run, out float back, out float ahead))
+				{
+					return;
+				}
+				Way(surface.ToWorld(seed, mid + run * back), surface.ToWorld(seed, mid + run * ahead), settings.EdgePathWidth, PathKind.Edge, lines);
+				Vector2 side = new Vector2(-run.y, run.x);
+				float half = settings.EdgePathWidth / 2;
+				bool heros = c == place.centre || roles[place.centre] != CellRole.Village;
+				bool Slot(float sign, float t0, float t1, int ring, float least)
+				{
+					List<Vector2> piece = Clip(block, mid, side * sign, half);
+					piece = Clip(piece, mid, -side * sign, -(half + VillageDepth));
+					piece = Clip(Clip(piece, mid + run * t0, run, 0), mid + run * t1, -run, 0);
+					if (piece.Count < 3 || Area(piece) < least * (t1 - t0) * VillageDepth)
+					{
+						return false;
+					}
+					// (its front first: the edge along the lane)
+					int front = -1;
+					for (int i = 0; i < piece.Count; i++)
+					{
+						Vector2 a = piece[i], b = piece[(i + 1) % piece.Count];
+						if (Mathf.Abs(Vector2.Dot(a - mid, side * sign) - half) < 0.1f && Mathf.Abs(Vector2.Dot(b - mid, side * sign) - half) < 0.1f && (b - a).magnitude > 8)
+						{
+							front = i;
+						}
+					}
+					if (front < 0)
+					{
+						return false;
+					}
+					Vector3[] world = new Vector3[piece.Count];
+					for (int i = 0; i < piece.Count; i++)
+					{
+						world[i] = surface.ToWorld(seed, piece[(front + i) % piece.Count]);
+					}
+					if (OnClaim(world, claims, rules, lineCandidates[c] ?? none, spotCandidates[c] ?? none))
+					{
+						return false;
+					}
+					plots.Add(new Plot { settlement = s, cell = c, ring = ring, corners = world });
+					return true;
+				}
+				foreach (float sign in new[] { 1f, -1f })
+				{
+					// (the green takes the middle of the hero's cell on one side, its houses either side of it; the fronts taken from the
+					// middle outward, passing over any a river or a railway holds, so a cell with one through it still has its houses)
+					bool green = heros && sign > 0;
+					int want = VillageHouses + (green ? 1 : 0), laid = 0;
+					float low = -VillageFront / 2, high = VillageFront / 2;
+					for (int n = 0; n < 9 && laid < want; n++)
+					{
+						float t0 = ((n % 2 == 0 ? n / 2 : -(n + 1) / 2) - 0.5f) * VillageFront;
+						if (Slot(sign, t0, t0 + VillageFront, green && laid == 0 ? Green : GardenHouse, 0.7f))
+						{
+							laid++;
+							low = Mathf.Min(low, t0);
+							high = Mathf.Max(high, t0 + VillageFront);
+						}
+					}
+					// (beyond the houses at each outer end: the end away from the village's other cell, or both ends of a village of one cell,
+					// allotments at one and the paddock at the other)
+					foreach (float end in partner >= 0 ? new[] { -1f } : new[] { -1f, 1f })
+					{
+						bool allotments = partner >= 0 ? heros : end < 0;
+						float from = (end > 0 ? high : -low) + 4;
+						if (allotments)
+						{
+							for (int i = 0; i < 2; i++)
+							{
+								float t0 = from + i * VillageFront;
+								Slot(sign, end > 0 ? t0 : -t0 - VillageFront, end > 0 ? t0 + VillageFront : -t0, Allotment, 0.35f);
+							}
+						}
+						else
+						{
+							// (as long as the cell's end has room for, a front's width at the least)
+							if (!Slot(sign, end > 0 ? from : -from - 2 * VillageFront, end > 0 ? from + 2 * VillageFront : -from, Paddock, 0.5f))
+							{
+								Slot(sign, end > 0 ? from : -from - VillageFront, end > 0 ? from + VillageFront : -from, Paddock, 0.35f);
+							}
+						}
+					}
+				}
+				return;
 			}
 
 			if (CityRoles.Open(own))
