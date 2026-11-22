@@ -308,6 +308,36 @@ namespace Heliopause.GeometryNodes
 		public static void PlantedRoof(PrismWriter w, float x0, float x1, float z0, float z1, float y, float thick, float r) =>
 			FormMesh.Slab(w, Rounded(x0, x1, z0, z1, y, r), Vector3.up, thick, Green, LightWood);
 
+		/// A planted barrel vault running along z from z0 to z1, over x from cx - half to cx + half, springing at y and rising rise: one closed
+		/// solid, its curve turf, its two ends glass (Carrowmoor's round glass ends), its underside timber. A roof with no pitch for the
+		/// forms that had one (Majeric, 2026-11-21: "no pitched roofs at all")
+		public static void PlantedVaultZ(PrismWriter w, float cx, float half, float z0, float z1, float y, float rise, int segments = 8)
+		{
+			Vector3 At(int k, float z)
+			{
+				float a = Mathf.PI * k / segments;
+				return V(cx + Mathf.Cos(a) * half, y + Mathf.Sin(a) * rise, z);
+			}
+
+			List<Vector3> front = new List<Vector3>(), back = new List<Vector3>();
+			FormMesh.Begin(w);
+			for (int k = 0; k <= segments; k++)
+			{
+				front.Add(At(k, z1));
+				back.Add(At(k, z0));
+				if (k < segments)
+				{
+					float a = Mathf.PI * (k + 0.5f) / segments;
+					FormMesh.Poly(w, new[] { At(k, z1), At(k, z0), At(k + 1, z0), At(k + 1, z1) }, new Vector3(Mathf.Cos(a) * rise, Mathf.Sin(a) * half, 0), Tone(Green, 0.95f + 0.1f * Hash(k, 7)));
+				}
+			}
+
+			FormMesh.Poly(w, front, Vector3.forward, Glass);
+			FormMesh.Poly(w, back, Vector3.back, Glass);
+			FormMesh.Poly(w, new[] { V(cx - half, y, z0), V(cx + half, y, z0), V(cx + half, y, z1), V(cx - half, y, z1) }, Vector3.down, LightWood);
+			FormMesh.End(w);
+		}
+
 		/// A solar panel on a flat roof at y, from x0 to x1, tilted up from zFront to zBack, on four timber legs; a plate, not a sheet
 		public static void SolarOnLegs(PrismWriter w, float x0, float x1, float zFront, float zBack, float y)
 		{

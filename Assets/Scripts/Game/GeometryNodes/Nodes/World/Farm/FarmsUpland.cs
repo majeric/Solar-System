@@ -157,28 +157,31 @@ namespace Heliopause.GeometryNodes
 				Staddle(parts.Walls, x, -wz + 0.4f, Legs, 0.5f, Stone);
 			}
 
+			// (the solarpunk revision, docs/solarpunk-building-review.md, in Carrowmoor's city language: a white box between timber corner
+			// posts under a planted turf vault with glass ends, where it was a dark log box under a pitch of stone slabs; Majeric's call, no
+			// pitched roofs at all; windows on every side)
 			float top = Legs + f.Storeys * Floor;
-			Color logs = new Color(0.33f, 0.22f, 0.15f);
-			Box(parts.Walls, -wx, wx, Legs, top, -wz, wz, Tone(logs, 0.8f), BoxSides.Bottom);
-			LogsX(parts.Walls, -wx, wx, Legs, top, wz, 1, f.Seed, logs);
-			LogsX(parts.Walls, -wx, wx, Legs, top, -wz, -1, f.Seed + 1, logs);
-			LogsZ(parts.Walls, -wz, wz, Legs, top, wx, 1, f.Seed + 2, logs);
-			LogsZ(parts.Walls, -wz, wz, Legs, top, -wx, -1, f.Seed + 3, logs);
-			float rise = (wz + over) * climate.Pitch(0.5f);
-			FormMesh.Poly(parts.Walls, new[] { V(wx, top, -wz), V(wx, top, wz), V(wx, top + wz * rise / (wz + over), 0) }, Vector3.right, logs);
-			FormMesh.Poly(parts.Walls, new[] { V(-wx, top, wz), V(-wx, top, -wz), V(-wx, top + wz * rise / (wz + over), 0) }, Vector3.left, logs);
-			RoofX(parts.Roof, 0, 0, hx, hz, top, top + rise, hx, new Color(0.40f, 0.39f, 0.37f), DarkWood);
-			for (int k = 1; k < 4; k++)
+			Box(parts.Walls, -wx, wx, Legs, top, -wz, wz, White, BoxSides.All);
+			foreach (float cx in new[] { -wx, wx })
 			{
-				float t = k / 4f;
-				float x = hx;
-				foreach (int side in new[] { -1, 1 })
+				foreach (float cz in new[] { -wz, wz })
 				{
-					FormMesh.Poly(parts.Roof, new[] { V(-x, top + rise * t + 0.05f, side * hz * (1 - t)), V(x, top + rise * t + 0.05f, side * hz * (1 - t)), V(x, top + rise * t + 0.05f, side * hz * (1 - t) - side * 0.12f), V(-x, top + rise * t + 0.05f, side * hz * (1 - t) - side * 0.12f) }, Vector3.up, DarkStone);
+					Box(parts.Walls, cx - 0.12f, cx + 0.12f, Legs, top, cz - 0.12f, cz + 0.12f, LightWood, BoxSides.All);
 				}
 			}
 
-			QuadZ(parts.Details, -0.5f, 0.5f, Legs + 0.1f, Legs + 0.1f + HumanScale.Door, wz + 0.12f, 1, Tar);
+			float rise = (wx + over) * 0.55f;
+			PlantedVaultZ(parts.Roof, 0, wx + over, -wz - over, wz + over, top, rise);
+			for (int s = 0; s < f.Storeys; s++)
+			{
+				float cy = Legs + s * Floor + 1.4f;
+				WindowX(parts.Details, 0, cy, wx, 1, 0.8f, 0.8f, LightWood, Glass);
+				WindowX(parts.Details, 0, cy, -wx, -1, 0.8f, 0.8f, LightWood, Glass);
+				WindowZ(parts.Details, 0, cy, -wz, -1, 0.8f, 0.8f, LightWood, Glass);
+			}
+
+			QuadZ(parts.Details, -0.6f, 0.6f, Legs + 0.05f, Legs + 0.15f + HumanScale.Door, wz + 0.08f, 1, LightWood);
+			QuadZ(parts.Details, -0.5f, 0.5f, Legs + 0.1f, Legs + 0.1f + HumanScale.Door, wz + 0.12f, 1, Wood);
 			// A landing at the door, and steps down from it along the wall, so the stair stays inside the block
 			int steps = HumanScale.Steps(Legs) - 1;
 			// (landing and steps stand on stone below the floor line, and the flight runs on down past it, so on falling ground the stair
@@ -329,18 +332,18 @@ namespace Heliopause.GeometryNodes
 			float over = climate.Eaves(0.28f);
 			FormKit.Cylinder(parts.Walls, V(0, 0, 0), 0.32f, Leg, 8, DarkWood, 0.24f, false);
 			Box(parts.Walls, -hx - 0.1f, hx + 0.1f, Leg, Leg + 0.16f, -hz - 0.1f, hz + 0.1f, LightWood, BoxSides.All);
+			// (the solarpunk revision, docs/solarpunk-building-review.md: a white cabin with a window on each side under a planted turf vault,
+			// where it was a dark log hut under a turf pitch; Majeric's call, no pitched roofs at all; it keeps its trunk and ladder)
 			float y = Leg + 0.16f;
-			Color logs = new Color(0.42f, 0.31f, 0.21f);
-			LogsX(parts.Walls, -hx, hx, y, y + Room, hz, 1, f.Seed, logs);
-			LogsX(parts.Walls, -hx, hx, y, y + Room, -hz, -1, f.Seed + 1, logs);
-			LogsZ(parts.Walls, -hz, hz, y, y + Room, hx, 1, f.Seed + 2, logs);
-			LogsZ(parts.Walls, -hz, hz, y, y + Room, -hx, -1, f.Seed + 3, logs);
-			float rise = hx * climate.Pitch(0.72f);
 			float eave = y + Room;
-			FormMesh.Poly(parts.Walls, new[] { V(-hx, eave, hz), V(hx, eave, hz), V(0, eave + rise, hz) }, Vector3.forward, logs);
-			FormMesh.Poly(parts.Walls, new[] { V(hx, eave, -hz), V(-hx, eave, -hz), V(0, eave + rise, -hz) }, Vector3.back, logs);
-			RoofZ(parts.Roof, 0, 0, hx + over, hz + over, eave - over * 0.3f, eave + rise + 0.1f, Turf, DarkWood);
-			QuadZ(parts.Details, -0.42f, 0.42f, y + 0.1f, y + 1.3f, hz + 0.12f, 1, Tar);
+			Box(parts.Walls, -hx, hx, y, eave, -hz, hz, White, BoxSides.All);
+			float rise = (hx + over) * 0.6f;
+			PlantedVaultZ(parts.Roof, 0, hx + over, -hz - over, hz + over, eave, rise);
+			QuadZ(parts.Details, -0.5f, 0.5f, y + 0.05f, y + 1.4f, hz + 0.08f, 1, LightWood);
+			QuadZ(parts.Details, -0.42f, 0.42f, y + 0.1f, y + 1.3f, hz + 0.12f, 1, Wood);
+			WindowX(parts.Details, 0, y + 1.0f, hx, 1, 0.5f, 0.5f, LightWood, Glass);
+			WindowX(parts.Details, 0, y + 1.0f, -hx, -1, 0.5f, 0.5f, LightWood, Glass);
+			WindowZ(parts.Details, 0, y + 1.0f, -hz, -1, 0.5f, 0.5f, LightWood, Glass);
 			Ladder(parts.Details, 0.1f, hz + 0.2f, y, Mathf.Max(0.1f, f.Depth / 2 - hz - 0.25f), DarkWood);
 			return eave + rise + 0.1f;
 		}

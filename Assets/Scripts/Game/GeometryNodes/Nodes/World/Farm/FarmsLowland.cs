@@ -201,7 +201,7 @@ namespace Heliopause.GeometryNodes
 			const float Legs = 2.3f;
 			foreach ((float x, float z) in new[] { (-px, -pz), (px, -pz), (px, pz), (-px, pz) })
 			{
-				FormKit.Cylinder(parts.Walls, V(x, 0, z), 0.17f, Legs, 8, new Color(0.3f, 0.24f, 0.2f));
+				FormKit.Cylinder(parts.Walls, V(x, 0, z), 0.17f, Legs, 8, LightWood);
 				FormKit.Cylinder(parts.Walls, V(x, Legs, z), 0.46f, 0.07f, 10, DarkWood);
 			}
 
@@ -215,8 +215,11 @@ namespace Heliopause.GeometryNodes
 			RingRoof(parts.Roof, V(0, brim, 0), hx, hz, 1.5f, 16, new[]
 			{
 				(0f, 1f), (0.42f, 0.58f), (rise * 0.28f, 0.8f), (rise * 0.52f, 0.82f), (rise * 0.76f, 0.62f), (rise * 0.92f, 0.3f), (rise, 0.06f),
-			}, Thatch, f.Seed, hx * 0.3f);
-			Box(parts.Details, -0.5f, 0.5f, brim + rise * 0.5f, brim + rise * 0.5f + 0.9f, hz * 0.8f, hz * 0.84f, DarkWood);
+			}, Turf, f.Seed, hx * 0.3f);
+			// (the solarpunk revision, docs/solarpunk-building-review.md: the bonnet planted turf where it was thatch, light timber posts, a
+			// planter on the platform in its shade)
+			Box(parts.Details, -0.5f, 0.5f, brim + rise * 0.5f, brim + rise * 0.5f + 0.9f, hz * 0.8f, hz * 0.84f, Wood);
+			Planter(parts.Details, 0, 0.68f, -pz - 0.2f, Mathf.Min(1.6f, px * 2 - 0.4f), 0.35f, Wood, Green);
 			Ladder(parts.Details, 0, hz * 0.84f, brim + rise * 0.5f, f.Depth / 2 - hz * 0.84f - 0.05f, new Color(0.62f, 0.56f, 0.36f));
 			return brim + rise;
 		}
@@ -335,30 +338,34 @@ namespace Heliopause.GeometryNodes
 			float barnFrom = -hx + radius * 2 * kilns - radius * 0.3f;
 			float wz = hz - Mathf.Max(over, ArbourRoom(2, climate.Shade));
 			float wall = 3.3f;
-			Box(parts.Walls, barnFrom, hx - over, 0, 1.1f, -wz, wz, Brick, BoxSides.Walls | BoxSides.Top);
+			// (the solarpunk revision, docs/solarpunk-building-review.md: white kilns under planted domes where they were brick under tiled
+			// cones, the barn under a planted roof with solar where it had a hipped pantile roof; Majeric's call, no pitched roofs at all)
+			Box(parts.Walls, barnFrom, hx - over, 0, 1.1f, -wz, wz, Stone, BoxSides.Walls | BoxSides.Top);
 			for (int k = 0; k < 6; k++)
 			{
 				float y = 1.1f + (wall - 1.1f) * k / 6;
 				Box(parts.Walls, barnFrom, hx - over, y, y + (wall - 1.1f) / 6, -wz, wz, Tone(Lime, 0.97f + 0.03f * (k % 2)), BoxSides.Walls);
 			}
 
-			float rise = (wz + over) * climate.Pitch(1);
 			float cx = (barnFrom + hx) / 2, half = (hx - barnFrom) / 2;
-			RoofX(parts.Roof, cx, 0, half, hz, wall, wall + rise, half - (wz + over) * 0.7f, Pantile, DarkWood);
-			float top = wall + rise;
+			PlantedRoof(parts.Roof, barnFrom - 0.1f, hx, -hz, hz, wall + 0.3f, 0.3f, 0.6f);
+			SolarOnLegs(parts.Roof, cx - half * 0.45f, cx + half * 0.45f, hz * 0.35f, -hz * 0.45f, wall + 0.3f);
+			float top = wall + 1.4f;
 			for (int k = 0; k < kilns; k++)
 			{
 				float x = -hx + radius * (2 * k + 1);
-				FormKit.Cylinder(parts.Walls, V(x, 0, 0), radius, Kiln, 14, Brick, radius * 0.96f, false);
-				float height = radius * climate.Pitch(1.9f);
+				FormKit.Cylinder(parts.Walls, V(x, 0, 0), radius, Kiln, 14, Lime, radius * 0.96f, false);
+				float height = radius * 0.7f;
 				List<Vector3[]> rings = new List<Vector3[]>();
 				for (int r = 0; r <= 4; r++)
 				{
-					float t = r / 4f;
-					rings.Add(Ring(V(x, Kiln + height * t, 0), radius * (1 - t * 0.86f), radius * (1 - t * 0.86f), 1, 14));
+					float a = r / 4f * Mathf.PI / 2;
+					float ringRadius = radius * Mathf.Max(0.14f, Mathf.Cos(a));
+					// (square 2: a true circle; at 1 the ring is a diamond, whose straight runs left a sliver where the dome's foot is closed)
+					rings.Add(Ring(V(x, Kiln + height * Mathf.Sin(a), 0), ringRadius, ringRadius, 2, 14));
 				}
 
-				Loft(parts.Roof, rings, Pantile, f.Seed + k, 0.05f, false);
+				Loft(parts.Roof, rings, Turf, f.Seed + k, 0.05f, false);
 				Cowl(parts.Roof, x, Kiln + height, radius * 0.16f);
 				top = Mathf.Max(top, Kiln + height + 1.5f);
 			}
@@ -372,7 +379,12 @@ namespace Heliopause.GeometryNodes
 				WindowZ(d, x, 2.2f, wz, 1, 1.1f, 1, White, Glass);
 			}
 
-			PanelOn(parts.Roof, V(cx - half * 0.45f, wall + rise * 0.25f, -hz * 0.75f), V(cx + half * 0.45f, wall + rise * 0.25f, -hz * 0.75f), V(cx + half * 0.45f, wall + rise * 0.8f, -hz * 0.2f), V(cx - half * 0.45f, wall + rise * 0.8f, -hz * 0.2f), Panel);
+			// Windows down the barn's end and across its back
+			WindowX(d, 0, 2.2f, hx - over, 1, 1.1f, 1, White, Glass);
+			foreach (float x in new[] { cx - half * 0.55f, cx, cx + half * 0.55f })
+			{
+				WindowZ(d, x, 2.2f, -wz, -1, 1.1f, 1, White, Glass);
+			}
 			Planter(d, cx + half * 0.55f, 0, wz + 0.02f, 2.2f, 0.4f, DarkWood, Green);
 			Arbour(d, cx - half, cx + half - 0.5f, wz, 2.5f, 2, climate.Shade, f.Seed);
 			return top;
@@ -404,27 +416,37 @@ namespace Heliopause.GeometryNodes
 			float over = Mathf.Min(climate.Eaves(0.55f), Mathf.Min(hx, hz) * 0.3f);
 			float wx = hx - over, wz = hz - over;
 			float wall = f.Storeys * Storey;
+			// (the solarpunk revision, docs/solarpunk-building-review.md: a light stone skirt where it was tarred black, a planted roof with
+			// solar on legs where it had a tiled pitch, a timber door and windows on every side; Majeric's call, no pitched roofs at all)
 			Box(parts.Walls, -wx, wx, 0, wall, -wz, wz, White, BoxSides.Walls);
-			Box(parts.Walls, -wx - 0.06f, wx + 0.06f, 0, 1.1f, -wz - 0.06f, wz + 0.06f, Tar, BoxSides.Walls | BoxSides.Top);
-			for (int k = 1; k < 5; k++)
+			Box(parts.Walls, -wx - 0.06f, wx + 0.06f, 0, 1.1f, -wz - 0.06f, wz + 0.06f, Stone, BoxSides.Walls | BoxSides.Top);
+			PlantedRoof(parts.Roof, -hx, hx, -hz, hz, wall + 0.3f, 0.3f, 0.5f);
+			SolarOnLegs(parts.Roof, -wx * 0.6f, wx * 0.6f, wz * 0.35f, -wz * 0.45f, wall + 0.3f);
+			for (int k = 0; k < 3; k++)
 			{
-				QuadZ(parts.Details, -wx - 0.06f, wx + 0.06f, k * 0.22f, k * 0.22f + 0.04f, wz + 0.08f, 1, Stone);
+				Shrub(parts.Roof, V(Mathf.Lerp(-wx + 0.3f, wx - 0.3f, k / 2f), wall + 0.3f, hz - 0.35f), 0.3f, 0.5f, Hedge, k + 2);
 			}
-
-			float rise = wz * climate.Pitch(0.75f);
-			Box(parts.Roof, -wx - 0.1f, wx + 0.1f, wall, wall + 0.45f, -wz - 0.1f, wz + 0.1f, White, BoxSides.Walls);
-			RoofX(parts.Roof, 0, 0, hx, hz, wall + 0.45f, wall + 0.45f + rise, hx, Tar, White);
-			Box(parts.Roof, -hx, hx, wall + 0.45f + rise - 0.05f, wall + 0.45f + rise + 0.2f, -0.2f, 0.2f, White, BoxSides.Standing);
 
 			Box(parts.Details, -0.85f, 0.85f, 0, HumanScale.Door + 0.2f, wz, wz + 0.22f, White);
-			QuadZ(parts.Details, -0.65f, 0.65f, 0, HumanScale.Door, wz + 0.24f, 1, Tar);
+			QuadZ(parts.Details, -0.65f, 0.65f, 0, HumanScale.Door, wz + 0.24f, 1, Wood);
 			FrontStoop(parts.Details, f, 0, 1.7f);
-			if (f.Storeys > 1)
+			if (wx > 1.9f)
 			{
-				WindowZ(parts.Details, 0, Storey + 1.3f, wz, 1, 0.8f, 0.8f, White, Tar);
+				Planter(parts.Details, wx - 0.6f, 0, wz + 0.02f, 0.8f, 0.35f, Wood, Green);
+			}
+			for (int s = 0; s < f.Storeys; s++)
+			{
+				float cy = s * Storey + 1.9f;
+				if (s > 0)
+				{
+					WindowZ(parts.Details, 0, cy, wz, 1, 0.9f, 0.9f, LightWood, Glass);
+				}
+				WindowX(parts.Details, 0, cy, wx, 1, 0.9f, 0.9f, LightWood, Glass);
+				WindowX(parts.Details, 0, cy, -wx, -1, 0.9f, 0.9f, LightWood, Glass);
+				WindowZ(parts.Details, 0, cy, -wz, -1, 0.9f, 0.9f, LightWood, Glass);
 			}
 
-			return wall + 0.65f + rise;
+			return wall + 1.4f;
 		}
 	}
 }

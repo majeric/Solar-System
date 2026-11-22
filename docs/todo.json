@@ -4188,42 +4188,77 @@
             {
               "id": "solarpunk-kura",
               "title": "Revise: Kura",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "A tall grey and black storehouse, plain; reads grim. Lighter walls, planting, solar. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "A tall grey and black storehouse, plain; reads grim. Lighter walls, planting, solar. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Revised 2026-11-22: white walls on a light stone skirt (it was tarred black), a planted roof with solar on legs and shrubs (it had a tiled pitch), a timber door and a planter, windows on every side and storey. 770 triangles. Manifold and in the ground flat and on a bumpy 10 degree slope; picture docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-stadel",
               "title": "Revise: Stadel",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "A grey timber granary on staddles, bare and dark. Lighter, planted, solar. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "A grey timber granary on staddles, bare and dark. Lighter, planted, solar. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Revised 2026-11-22 in Carrowmoor's city language: a white box between timber corner posts on its stone staddles, under a planted turf vault with glass ends (a dark log box under stone slabs), windows on every side; its stair kept. 1224 triangles. Manifold and in the ground flat and on a bumpy 10 degree slope; picture docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-oast-barn",
               "title": "Revise: Oast Barn",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "Terracotta kiln and brick barn, the most old-country piece. Recolour light, plant, solar on the kiln. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "Terracotta kiln and brick barn, the most old-country piece. Recolour light, plant, solar on the kiln. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Revised 2026-11-22: white round kilns under planted domes with their white cowls (brick under tiled cones), the barn under a planted roof with solar on legs (a hipped pantile roof), windows down its end and across its back. 1144 triangles. Manifold and in the ground flat and on a bumpy 10 degree slope; picture docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-lumbung",
               "title": "Revise: Lumbung",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "A brown granary pod on stilts with a ladder, dark and rough. Whiten, plant, a stair for the ladder. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "A brown granary pod on stilts with a ladder, dark and rough. Whiten, plant, a stair for the ladder. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Revised 2026-11-22: the horseshoe bonnet in planted turf (it was thatch), light timber posts, a planter on the platform. Not done: a stair in place of the ladder (the hatch is 4 m up). The turf bonnet may read as a large bush. 916 triangles. Manifold and in the ground flat and on a bumpy 10 degree slope; picture docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-njalla",
               "title": "Revise: Njalla",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "A log cabin on one post with a ladder reads as a hide, not a home. Redraw in the house style. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "A log cabin on one post with a ladder reads as a hide, not a home. Redraw in the house style. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Revised 2026-11-22: a white cabin with a window on each side under a planted turf vault with glass ends (a dark log hut under a turf pitch); it keeps its trunk and ladder. 368 triangles. Manifold and in the ground flat and on a bumpy 10 degree slope; picture docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-pavilion",
