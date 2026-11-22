@@ -31,6 +31,11 @@ namespace Layout
 		/// The cell's buildings and planting among its features, if it's a cell of a city laid out by role; false otherwise
 		public static bool Gather(CellPlan plan)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				return RecipeCities.Gather(plan);
+			}
 			CellRole role = CityRoles.Of(plan.surface, plan.cell);
 			if (role == CellRole.None)
 			{
@@ -312,7 +317,7 @@ namespace Layout
 		}
 
 		/// The widest square of a cell's ways, or null
-		private static CellPath SquareOf(CellPlan plan)
+		internal static CellPath SquareOf(CellPlan plan)
 		{
 			CellPath square = null;
 			foreach (CellPath path in plan.paths)
@@ -325,7 +330,7 @@ namespace Layout
 			return square;
 		}
 
-		private static Vector2 Middle(Vector2[] corners)
+		internal static Vector2 Middle(Vector2[] corners)
 		{
 			Vector2 middle = Vector2.zero;
 			foreach (Vector2 corner in corners)
@@ -336,7 +341,7 @@ namespace Layout
 		}
 
 		/// Which of the terraces' ends stand free (no neighbour's end within a metre): those are rounded off, the rest meet flat
-		private static void FreeEnds(CellPlan plan, int first)
+		internal static void FreeEnds(CellPlan plan, int first)
 		{
 			List<(int index, Vector2 left, Vector2 right)> bays = new List<(int, Vector2, Vector2)>();
 			for (int i = first; i < plan.features.Count; i++)
@@ -526,7 +531,7 @@ namespace Layout
 
 		/// A plot's edges lying along a street (or a square, a park's or an edge path) within reach and square to it, longest first, each
 		/// with the way out to the street
-		private static List<(Vector2 a, Vector2 b, Vector2 outward)> Frontages(CellPlan plan, CellPlot plot)
+		internal static List<(Vector2 a, Vector2 b, Vector2 outward)> Frontages(CellPlan plan, CellPlot plot)
 		{
 			List<(Vector2 a, Vector2 b, Vector2 outward)> found = new List<(Vector2, Vector2, Vector2)>();
 			Vector2 middle = Vector2.zero;
@@ -575,16 +580,16 @@ namespace Layout
 		}
 
 		/// Whether a way is a square: short and wide, paved at its quarter's heart (WorldStreets.SquareSpot)
-		private static bool IsSquare(CellPath path) => path.width >= WorldStreets.SquareLeast - 0.5f && (path.b - path.a).magnitude < path.width;
+		internal static bool IsSquare(CellPath path) => path.width >= WorldStreets.SquareLeast - 0.5f && (path.b - path.a).magnitude < path.width;
 
 		/// A rectangle's four corners: centred, its width along, its depth inward
-		private static Vector2[] Box(Vector2 centre, Vector2 along, Vector2 inward, float width, float depth) => new[]
+		internal static Vector2[] Box(Vector2 centre, Vector2 along, Vector2 inward, float width, float depth) => new[]
 		{
 			centre - along * width / 2 - inward * depth / 2, centre + along * width / 2 - inward * depth / 2,
 			centre + along * width / 2 + inward * depth / 2, centre - along * width / 2 + inward * depth / 2,
 		};
 
-		private static bool InsideAll(Vector2[] polygon, Vector2[] points)
+		internal static bool InsideAll(Vector2[] polygon, Vector2[] points)
 		{
 			foreach (Vector2 point in points)
 			{
@@ -597,7 +602,7 @@ namespace Layout
 		}
 
 		/// Whether two rectangles overlap, by the separating axes of their sides (a sliver under 0.2 m is let pass: rows meet)
-		private static bool Overlap(Vector2[] x, Vector2[] y)
+		internal static bool Overlap(Vector2[] x, Vector2[] y)
 		{
 			foreach (Vector2[] shape in new[] { x, y })
 			{
@@ -864,7 +869,7 @@ namespace Layout
 		}
 
 		/// How far a point lies from the edge of a river or lake through the cell (m; very far when there's none)
-		private static float FromWater(CellPlan plan, Vector2 at)
+		internal static float FromWater(CellPlan plan, Vector2 at)
 		{
 			float nearest = float.PositiveInfinity;
 			foreach (CellPiece piece in plan.pieces)
@@ -883,7 +888,7 @@ namespace Layout
 		}
 
 		/// One of WildPlanting's plants at a point, its size its own, if the ground may hold it
-		private static void Plant(CellPlan plan, ClaimRules rules, byte species, Vector2 at, int number, Occupant who = Occupant.Plant)
+		internal static void Plant(CellPlan plan, ClaimRules rules, byte species, Vector2 at, int number, Occupant who = Occupant.Plant)
 		{
 			if (!WorldStreets.Inside(plan.corners, at) || !rules.Allows(plan, at, who))
 			{
@@ -898,7 +903,7 @@ namespace Layout
 		}
 
 		/// Whether a point keeps clear of every path's edge by so much
-		private static bool OffPaths(CellPlan plan, Vector2 at, float clear)
+		internal static bool OffPaths(CellPlan plan, Vector2 at, float clear)
 		{
 			foreach (CellPath path in plan.paths)
 			{
@@ -911,7 +916,7 @@ namespace Layout
 		}
 
 		/// Whether a disc of a cell is free for a building: inside the cell and clear of every claim that keeps buildings off
-		private static bool Room(CellPlan plan, ClaimRules rules, Vector2 at, float radius)
+		internal static bool Room(CellPlan plan, ClaimRules rules, Vector2 at, float radius)
 		{
 			for (int k = 0; k <= 8; k++)
 			{
@@ -925,7 +930,7 @@ namespace Layout
 		}
 
 		/// The way to the nearest path from a point
-		private static Vector2 Toward(CellPlan plan, Vector2 at)
+		internal static Vector2 Toward(CellPlan plan, Vector2 at)
 		{
 			float nearest = float.PositiveInfinity;
 			Vector2 toward = Vector2.up;
@@ -943,7 +948,7 @@ namespace Layout
 
 		/// A tree in a building's plot (its garden, or the strip along the street): the plots are kept for buildings, so they are set
 		/// aside for the check, the buildings themselves kept clear by the caller
-		private static void InGarden(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 facing, byte species)
+		internal static void InGarden(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 facing, byte species)
 		{
 			List<CellPlot> plots = plan.plots;
 			plan.plots = new List<CellPlot>();
@@ -958,7 +963,7 @@ namespace Layout
 		}
 
 		/// One small thing at a point facing a way, if it's in the cell and the ground may hold it
-		private static void Add(CellPlan plan, ClaimRules rules, CellFeatureKind kind, Occupant who, Vector2 at, Vector2 facing, byte species)
+		internal static void Add(CellPlan plan, ClaimRules rules, CellFeatureKind kind, Occupant who, Vector2 at, Vector2 facing, byte species)
 		{
 			if (WorldStreets.Inside(plan.corners, at) && rules.Allows(plan, at, who))
 			{

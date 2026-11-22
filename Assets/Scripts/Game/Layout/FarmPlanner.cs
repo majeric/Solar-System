@@ -265,7 +265,7 @@ namespace Layout
 
 		private const int Salt = 300;
 
-		private static float Hash(int cell, int salt, int index = 0) => WoodStands.Hash(cell, Salt + salt, index);
+		internal static float Hash(int cell, int salt, int index = 0) => WoodStands.Hash(cell, Salt + salt, index);
 
 		/// Whether a cell is farmed: all the farmed land on both worlds (Majeric, 2026-11-04: "All farmed land (fields, orchards,
 		/// terraces, pasture and rough pasture)"), each reading as its use. The terraces wait for their stepped strips; the gardens
@@ -292,6 +292,17 @@ namespace Layout
 			[FieldCrop.Tomatoes] = ("Wild/Tomato", 0.9f, 1.2f, 0.9f), [FieldCrop.Orchard] = ("Trees/Fruit Tree", 3.6f, 4.6f, 6),
 		};
 
+		/// A crop's plant, for the recipe planner (RecipeFarms): its size at the least and the most and how far apart it stands along a
+		/// row; false for ground that grows none
+		internal static bool PlantOf(FieldCrop crop, out float low, out float high, out float apart)
+		{
+			bool planted = Plants.TryGetValue(crop, out (string graph, float low, float high, float apart) plant);
+			low = plant.low;
+			high = plant.high;
+			apart = plant.apart;
+			return planted;
+		}
+
 		/// Whether a crop's plant is one of the Landscape scene's plant kits, which it draws wholly in its dappled plants material (its
 		/// Dapple); the props' plants (Wild) pick their materials part by part
 		public static bool Dappled(FieldCrop crop) => Plants.TryGetValue(crop, out (string graph, float, float, float) plant) && !plant.graph.StartsWith("Wild/");
@@ -317,6 +328,11 @@ namespace Layout
 		/// A farmed cell's plan, or null for any other. reader: for the neighbours; the caller locks it if it's shared
 		public static FarmPlan Of(CellPack.Reader reader, ISurface surface, int cell)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				return RecipeFarms.Of(reader, surface, cell);
+			}
 			lock (reader)
 			{
 				CellPlan plan = reader.Read(cell);
@@ -327,6 +343,12 @@ namespace Layout
 		/// Lays out a cell as the game reads it, however many readers read it: always the same for the same plan
 		public static void Gather(CellPlan plan, CellPack.Reader reader)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				RecipeFarms.Gather(plan, reader);
+				return;
+			}
 			if (Farmed(plan))
 			{
 				plan.farm = Lay(plan, reader, true);
@@ -337,6 +359,12 @@ namespace Layout
 		/// rough pasture keeps out of the farmyard; nothing for any other cell
 		public static void Yards(CellPlan plan)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				RecipeFarms.Yards(plan);
+				return;
+			}
 			if (!Farmed(plan))
 			{
 				return;
@@ -354,6 +382,11 @@ namespace Layout
 		/// greenhouse in the worked fields the same, on a level bed of its own (Majeric, 2026-11-06: "it might be the greenhouses")
 		public static List<PadEdit> YardPads(CellPack.Reader reader, ISurface surface, float padFlat)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				return RecipeFarms.YardPads(reader, surface, padFlat);
+			}
 			List<PadEdit> pads = new List<PadEdit>();
 			for (int cell = 0; cell < reader.Count; cell++)
 			{
@@ -389,7 +422,7 @@ namespace Layout
 
 		/// A greenhouse's bed as a ground edit: level at the mean of the ground under its middle and corners, flat out to its corners
 		/// and blended back past them, so neither end stands in the air or in the hill
-		private static PadEdit GlassPad(CellPlan plan, WorldHeights heights, (Vector2 centre, Vector2 along, float halfLength, float halfWidth) glass, float padFlat)
+		internal static PadEdit GlassPad(CellPlan plan, WorldHeights heights, (Vector2 centre, Vector2 along, float halfLength, float halfWidth) glass, float padFlat)
 		{
 			Vector2 across = new Vector2(-glass.along.y, glass.along.x);
 			float sum = heights.HeightAt(plan.ToWorld(glass.centre));
@@ -472,7 +505,7 @@ namespace Layout
 		}
 
 		/// The edges a cell's farm can open on: its lanes, or its longest edge if it has none
-		private static List<int> Gates(CellPlan plan)
+		internal static List<int> Gates(CellPlan plan)
 		{
 			List<int> gates = new List<int>();
 			int count = plan.corners.Length, longest = 0;
@@ -554,7 +587,7 @@ namespace Layout
 		/// channel and banks and a railway's earthworks above all: those edit the ground after the yard or bed is levelled
 		/// (WorldGroundEdits.Edited), so one crossing it cut a gully under its buildings (Majeric, 2026-11-06: barns "floating in the
 		/// air"). Nine points let a river slip between them; this looks every few metres, closer than the narrowest claim is wide
-		private static bool Clear(CellPlan plan, ClaimRules rules, Vector2 centre, Vector2 along, float halfAlong, float halfAcross)
+		internal static bool Clear(CellPlan plan, ClaimRules rules, Vector2 centre, Vector2 along, float halfAlong, float halfAcross)
 		{
 			Vector2 across = new Vector2(-along.y, along.x);
 			int n = Mathf.CeilToInt(2 * halfAlong / YardLook), m = Mathf.CeilToInt(2 * halfAcross / YardLook);
@@ -583,7 +616,7 @@ namespace Layout
 		/// A greenhouse in the field nearest each farm's first yard, as in the Landscape scene: as near the yard as it fits wholly
 		/// inside a cropped parcel, running with the rows. The rows are then cut round it (Runs). A cell with no yard (the ring's
 		/// small garden cells) has its greenhouse by its lane instead
-		private static void Greenhouse(CellPlan plan, FarmPlan farm, ClaimRules rules, bool features)
+		internal static void Greenhouse(CellPlan plan, FarmPlan farm, ClaimRules rules, bool features)
 		{
 			FarmYard yard = farm.yards.Count > 0 ? farm.yards[0] : null;
 			int gate = Gates(plan)[0];
@@ -680,7 +713,7 @@ namespace Layout
 		private static bool GlassFits(CellPlan plan, ClaimRules rules, Vector2 at, Vector2 along) => Clear(plan, rules, at, along, GlassHalfLength, GlassHalfWidth);
 
 		/// A hedge round each yard, a little out from it, with the gate its track leaves by: the fields meet the farmyard along it
-		private static void YardHedges(CellPlan plan, FarmPlan farm, ClaimRules rules)
+		internal static void YardHedges(CellPlan plan, FarmPlan farm, ClaimRules rules)
 		{
 			EdgeKind kind = BorderKind(plan);
 			foreach (FarmYard yard in farm.yards)
@@ -718,7 +751,7 @@ namespace Layout
 		}
 
 		/// A gate in the cell's own border where a yard's track reaches the lane
-		private static void Gateway(CellPlan plan, FarmYard yard)
+		internal static void Gateway(CellPlan plan, FarmYard yard)
 		{
 			EdgeSide side = plan.sides?[yard.edge];
 			if (side == null)
@@ -743,7 +776,7 @@ namespace Layout
 
 		/// How badly a spot sits: how far the ground falls across it, half as much again if the hill is in front of the house and
 		/// not behind it. level: the height to cut and fill the yard to, the ground's middle there
-		private static float Seat(CellPlan plan, WorldHeights heights, Vector2 centre, float room, Vector2 inward, out float level)
+		internal static float Seat(CellPlan plan, WorldHeights heights, Vector2 centre, float room, Vector2 inward, out float level)
 		{
 			const int Round = 8;
 			float here = heights.HeightAt(plan.ToWorld(centre));
@@ -779,7 +812,7 @@ namespace Layout
 
 		/// The buildings of one farmstead round its yard: the house at the back, the province's own working buildings down each
 		/// side, and the barn every province shares (Majeric, 2026-11-03) on a free side or in front of the shorter of the two
-		private static void Steading(CellPlan plan, Vector2 centre, float half, Vector2 inward, Vector2 along, (int species, Vector3 size) house, List<(int species, Vector3 size)> working, (int species, Vector3 size)? barn, int number)
+		internal static void Steading(CellPlan plan, Vector2 centre, float half, Vector2 inward, Vector2 along, (int species, Vector3 size) house, List<(int species, Vector3 size)> working, (int species, Vector3 size)? barn, int number)
 		{
 			float back = half - house.size.z / 2 - 1;
 			Building(plan, house, centre + inward * back, -inward, number);
@@ -808,7 +841,7 @@ namespace Layout
 
 		/// Half the side of the yard its buildings need: the house, then each side's buildings end to end with a metre between and
 		/// a metre to the yard's edge (m)
-		private static float YardNeeds((int species, Vector3 size) house, List<(int species, Vector3 size)> working, (int species, Vector3 size)? barn)
+		internal static float YardNeeds((int species, Vector3 size) house, List<(int species, Vector3 size)> working, (int species, Vector3 size)? barn)
 		{
 			float[] sides = new float[2];
 			for (int k = 0; k < working.Count && k < 2; k++)
@@ -854,7 +887,7 @@ namespace Layout
 
 		/// A cell's farmhouse, its province's own working buildings and the barn every province shares (the first of the shared
 		/// forms: the greenhouse stands in the fields instead); or the house style's farm building at about their size
-		private static void Forms(CellPlan plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn)
+		internal static void Forms(CellPlan plan, out (int species, Vector3 size) house, out List<(int species, Vector3 size)> working, out (int species, Vector3 size)? barn)
 		{
 			working = new List<(int, Vector3)>();
 			barn = null;
@@ -943,7 +976,7 @@ namespace Layout
 
 		/// The way the contour runs at a point, as plough rows follow it so that rain stays on the field; instead where the ground is
 		/// nearly flat
-		private static Vector2 Contour(CellPlan plan, WorldHeights heights, Vector2 at, Vector2 instead)
+		internal static Vector2 Contour(CellPlan plan, WorldHeights heights, Vector2 at, Vector2 instead)
 		{
 			const float Reach = 30;
 			float east = heights.HeightAt(plan.ToWorld(at + Vector2.right * Reach)) - heights.HeightAt(plan.ToWorld(at - Vector2.right * Reach));
@@ -953,7 +986,7 @@ namespace Layout
 		}
 
 		/// Whether a cell lies right beside a place's edge: gardens or the place itself next door
-		private static bool NearPlace(CellPlan plan, CellPack.Reader reader)
+		internal static bool NearPlace(CellPlan plan, CellPack.Reader reader)
 		{
 			foreach (int neighbour in plan.neighbours)
 			{
@@ -967,7 +1000,7 @@ namespace Layout
 		}
 
 		/// The boundary a cell's own edges use most: a hedge if they say nothing
-		private static EdgeKind BorderKind(CellPlan plan)
+		internal static EdgeKind BorderKind(CellPlan plan)
 		{
 			int hedges = 0, walls = 0, fences = 0;
 			foreach (EdgeKind edge in plan.edges)
@@ -980,7 +1013,7 @@ namespace Layout
 		}
 
 		/// A cut along a piece's edge: the stretches clear of claims and yards, with a gate left in the longest
-		private static void Border(CellPlan plan, FarmPlan farm, ClaimRules rules, List<Vector2> piece, Vector2 middle, Vector2 cut, EdgeKind kind, int number)
+		internal static void Border(CellPlan plan, FarmPlan farm, ClaimRules rules, List<Vector2> piece, Vector2 middle, Vector2 cut, EdgeKind kind, int number)
 		{
 			Vector2 start = Vector2.zero, end = Vector2.zero;
 			int found = 0;
@@ -1099,7 +1132,7 @@ namespace Layout
 
 		/// The runs of a row across its parcel at x across it (m along it): its span in the parcel short of the edge, less each yard
 		/// and track it crosses and the room round them
-		private static List<(float start, float end)> Runs(FarmPlan farm, FieldParcel parcel, Vector2 across, float x)
+		internal static List<(float start, float end)> Runs(FarmPlan farm, FieldParcel parcel, Vector2 across, float x)
 		{
 			List<(float, float)> runs = new List<(float, float)>();
 			Vector2 line = across * x;
@@ -1188,7 +1221,7 @@ namespace Layout
 		}
 
 		/// The part of a convex outline on the side of a line that normal points to
-		private static List<Vector2> Clip(List<Vector2> polygon, Vector2 point, Vector2 normal)
+		internal static List<Vector2> Clip(List<Vector2> polygon, Vector2 point, Vector2 normal)
 		{
 			List<Vector2> kept = new List<Vector2>();
 			for (int k = 0; k < polygon.Count; k++)
@@ -1207,7 +1240,7 @@ namespace Layout
 			return kept;
 		}
 
-		private static float Area(List<Vector2> polygon)
+		internal static float Area(List<Vector2> polygon)
 		{
 			float sum = 0;
 			for (int k = 0; k < polygon.Count; k++)
@@ -1218,7 +1251,7 @@ namespace Layout
 			return Mathf.Abs(sum) / 2;
 		}
 
-		private static Vector2 Centre(List<Vector2> polygon)
+		internal static Vector2 Centre(List<Vector2> polygon)
 		{
 			Vector2 sum = Vector2.zero;
 			foreach (Vector2 point in polygon)
@@ -1229,7 +1262,7 @@ namespace Layout
 		}
 
 		/// How wide an outline is in a direction
-		private static float Extent(List<Vector2> polygon, Vector2 direction)
+		internal static float Extent(List<Vector2> polygon, Vector2 direction)
 		{
 			float low = float.PositiveInfinity, high = float.NegativeInfinity;
 			foreach (Vector2 point in polygon)

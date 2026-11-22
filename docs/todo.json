@@ -2533,6 +2533,13 @@
               "requestedBy": "Majeric",
               "date": "2026-11-21",
               "body": "F7 to cell 14642: town 34's clock tower should stand among its houses, beside the station's cell 14786. Then any of the thirty places that had a harbour light inland (towns 17 at cell 11468, 20 at 14607, 26 at 4376; villages 42 at 4225, 80 at 9500): a market hall, clock tower, great tree or well stands there instead. No settlement of Humble Abode has a cell beside the sea, so no harbour light is built now; the ten cape lighthouses are unchanged. Rebaked, unseen in play; awaiting Majeric's look"
+            },
+            {
+              "id": "test-recipe-planners",
+              "title": "Recipe planners: settlements and farms laid out from the recipe book",
+              "status": "look",
+              "date": "2026-11-21",
+              "body": "Built 2026-11-21 beside the first planners (Majeric: \"create a parallel implementation\"): RecipeBook holds what a settlement of each kind, a city's cell of each role and a farmed cell of each use is made of, as data; RecipeTowns, RecipeCities and RecipeFarms read it and reuse the first planners' fitting to the ground. Switch: Heliopause > World > Recipe Planners (off by default, kept per machine, not while playing). The default book says what TownPlanner, CityPlanner and FarmPlanner do number for number, so with the switch on nothing should look different: same buildings on the same plots, same farmyards, fields and crops. To test: turn it on, play, and look at a village, a town, a city by role (city 8) and farmed cells; then off again and compare. Type-checked and compiled; no cell compared yet (a count comparing both planners' features cell by cell would take seconds per cell in edit mode, if Majeric allows it). Still code, not data: the dead PlanetTrial branch of TownPlanner (left out), the steading's arrangement, frontage and border tolerances, the planting's offsets. Compiles, awaiting Majeric's look"
             }
           ]
         },

@@ -22,7 +22,7 @@ namespace Layout
 		private static readonly object KindsLock = new object();
 
 		/// What a settlement of the planet is, or null where it isn't known (no settlements saved, or no such settlement)
-		private static SettlementKind? KindOf(int settlement)
+		internal static SettlementKind? KindOf(int settlement)
 		{
 			if (settlement < 0)
 			{
@@ -62,6 +62,12 @@ namespace Layout
 		/// The cell's buildings, among its features
 		public static void Gather(CellPlan plan)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				RecipeTowns.Gather(plan);
+				return;
+			}
 			SettlementKind? kind = plan.surface == SphereSurface.Instance ? KindOf(plan.settlement) : null;
 			if (kind == SettlementKind.Village)
 			{
@@ -224,7 +230,7 @@ namespace Layout
 		}
 
 		/// Whether a disc of a cell is free for a building: inside the cell and clear of every claim that keeps buildings off
-		private static bool Room(CellPlan plan, ClaimRules rules, Vector2 at, float radius)
+		internal static bool Room(CellPlan plan, ClaimRules rules, Vector2 at, float radius)
 		{
 			for (int k = 0; k <= 8; k++)
 			{
@@ -238,7 +244,7 @@ namespace Layout
 		}
 
 		/// The way to the nearest street from a point
-		private static Vector2 Toward(CellPlan plan, Vector2 at)
+		internal static Vector2 Toward(CellPlan plan, Vector2 at)
 		{
 			float nearest = float.PositiveInfinity;
 			Vector2 toward = Vector2.up;
@@ -332,6 +338,11 @@ namespace Layout
 		/// How many houses would stand on the plots within reach of a point, clear of a disc round it (a hero's footprint), for Heroes
 		public static int HousesNear(CellPlan plan, Vector2 at, float reach, float clear)
 		{
+			// (the same rules, read from the recipe book: RecipePlanners)
+			if (RecipePlanners.On)
+			{
+				return RecipeTowns.HousesNear(plan, at, reach, clear);
+			}
 			int houses = 0;
 			foreach (CellPlot plot in plan.plots)
 			{
