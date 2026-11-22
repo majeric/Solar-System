@@ -92,16 +92,87 @@ namespace Heliopause.GeometryNodes.Editor
 					.FromInput("Width", "Width").FromInput("Depth", "Depth").Label("Footprint");
 				GraphBuilder.NodeRef low = b.Node("Building/Prism").From(footprint, "Curve", "Outline").Set("Bottom", -VillageKit.FoundationDepth)
 					.Set("Height", Wall + VillageKit.FoundationDepth - 0.002f)
-					.Set("Wall Color", HomesGraphs.Stone).Set("Top Color", HomesGraphs.Stone).Set("Bottom Color", HomesGraphs.Stone).Label("Low wall");
+					.Set("Wall Color", HomesGraphs.White).Set("Top Color", HomesGraphs.White).Set("Bottom Color", HomesGraphs.Stone).Label("Low wall");
+				// (a planted turf vault with glass ends on a white wall, a real door in the front end: the solarpunk revision,
+				// docs/solarpunk-building-review.md; it was a timber vault with a dark slot for a door)
 				GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").FromInput("Width", "Width").FromInput("Depth", "Length").Set("Rise", Rise).Set("Bottom", Wall)
-					.Set("Shell Color", HomesGraphs.Wood).Set("End Color", HomesGraphs.Wood).Label("Barrel vault");
-				GraphBuilder.NodeRef slotSize = b.Node("Utility/Combine XYZ").From(b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Width", "A").Set("B", 0.35f), "Value", "X")
-					.Set("Y", Slot).Set("Z", 0.2f);
-				GraphBuilder.NodeRef slotAt = b.Node("Utility/Combine XYZ").Set("Y", Slot / 2)
-					.From(b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Depth", "A").Set("B", 0.5f), "Value", "Z");
-				GraphBuilder.NodeRef slot = b.Node("Geometry/Transform").From(b.Node("Mesh/Set Color").From(b.Node("Mesh/Cube").From(slotSize, "Vector", "Size"), "Mesh", "Geometry")
-					.Set("Color", HomesGraphs.Dark), "Geometry", "Geometry").From(slotAt, "Vector", "Translation").Label("Door slot");
+					.Set("Shell Color", HomesGraphs.Garden).Set("End Color", HomesGraphs.LightGlass).Label("Barrel vault");
+				// The door: a white frame out of the front end, two timber leaves in it, the line where they meet
+				GraphBuilder.NodeRef halfDepth = b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Depth", "A").Set("B", 0.5f);
+				GraphBuilder.NodeRef doorWidth = b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Width", "A").Set("B", 0.35f);
+				GraphBuilder.NodeRef Piece(GraphBuilder.NodeRef? width, float widthMore, float height, float deep, float out1, Color colour)
+				{
+					GraphBuilder.NodeRef size = b.Node("Utility/Combine XYZ").Set("Y", height).Set("Z", deep);
+					if (width.HasValue)
+					{
+						size.From(b.Node("Utility/Math").Setting("Operation", "Add").From(width.Value, "Value", "A").Set("B", widthMore), "Value", "X");
+					}
+					else
+					{
+						size.Set("X", widthMore);
+					}
+
+					GraphBuilder.NodeRef at = b.Node("Utility/Combine XYZ").Set("Y", height / 2)
+						.From(b.Node("Utility/Math").Setting("Operation", "Add").From(halfDepth, "Value", "A").Set("B", out1), "Value", "Z");
+					return b.Node("Geometry/Transform").From(b.Node("Mesh/Set Color").From(b.Node("Mesh/Cube").From(size, "Vector", "Size"), "Mesh", "Geometry")
+						.Set("Color", colour), "Geometry", "Geometry").From(at, "Vector", "Translation");
+				}
+
+				GraphBuilder.NodeRef slot = b.Node("Geometry/Join Geometry").From(Piece(doorWidth, 0.3f, Slot + 0.15f, 0.16f, 0.03f, HomesGraphs.White), "Geometry", "Geometry 1")
+					.From(Piece(doorWidth, 0f, Slot, 0.1f, 0.1f, HomesGraphs.Wood), "Geometry", "Geometry 2")
+					.From(Piece(null, 0.05f, Slot - 0.1f, 0.11f, 0.105f, HomesGraphs.Dark), "Geometry", "Geometry 3").Label("Door");
+				// Every face designed (Majeric, 2026-11-19): three windows down each side in white frames, a door at the back
+				GraphBuilder.NodeRef Math(string op, object a, object c)
+				{
+					GraphBuilder.NodeRef m = b.Node("Utility/Math").Setting("Operation", op);
+					if (a is string input)
+					{
+						m.FromInput(input, "A");
+					}
+					else if (a is GraphBuilder.NodeRef node)
+					{
+						m.From(node, "Value", "A");
+					}
+					else
+					{
+						m.Set("A", (float)a);
+					}
+
+					return m.Set("B", (float)c);
+				}
+
+				GraphBuilder.NodeRef Block(Vector3 size, object x, float y, object z, Color colour)
+				{
+					GraphBuilder.NodeRef at = b.Node("Utility/Combine XYZ").Set("Y", y);
+					if (x is GraphBuilder.NodeRef xn)
+					{
+						at.From(xn, "Value", "X");
+					}
+					if (z is GraphBuilder.NodeRef zn)
+					{
+						at.From(zn, "Value", "Z");
+					}
+
+					return b.Node("Geometry/Transform").From(b.Node("Mesh/Set Color").From(b.Node("Mesh/Cube").Set("Size", size), "Mesh", "Geometry")
+						.Set("Color", colour), "Geometry", "Geometry").From(at, "Vector", "Translation");
+				}
+
+				GraphBuilder.NodeRef faces = b.Node("Geometry/Join Geometry").Label("Windows and back door");
+				int port = 1;
+				foreach (float side in new[] { -1f, 1f })
+				{
+					foreach (float t in new[] { -0.3f, 0f, 0.3f })
+					{
+						GraphBuilder.NodeRef z = Math("Multiply", "Depth", t);
+						faces.From(Block(new Vector3(0.06f, 1.16f, 1.36f), Math("Add", Math("Multiply", "Width", 0.5f * side), 0.015f * side), 1.4f, z, HomesGraphs.White), "Geometry", "Geometry " + port++);
+						faces.From(Block(new Vector3(0.08f, 1.0f, 1.2f), Math("Add", Math("Multiply", "Width", 0.5f * side), 0.03f * side), 1.4f, z, HomesGraphs.Glass), "Geometry", "Geometry " + port++);
+					}
+				}
+
+				faces.From(Block(new Vector3(1.5f, 2.45f, 0.12f), 0f, 1.225f, Math("Add", Math("Multiply", "Depth", -0.5f), -0.03f), HomesGraphs.White), "Geometry", "Geometry " + port++);
+				faces.From(Block(new Vector3(1.2f, 2.3f, 0.08f), 0f, 1.15f, Math("Add", Math("Multiply", "Depth", -0.5f), -0.08f), HomesGraphs.Wood), "Geometry", "Geometry " + port);
 				GraphBuilder.NodeRef barn = b.Node("Geometry/Join Geometry").From(low, "Mesh", "Geometry 1").From(vault, "Mesh", "Geometry 2").From(slot, "Geometry", "Geometry 3")
+					.From(faces, "Geometry", "Geometry 4")
 					.Label(form.Name);
 				b.Output(b.Node("Geometry/Box Collider").From(barn, "Geometry", "Geometry").Set("Name", form.Name).Label("Collider"));
 			}

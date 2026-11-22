@@ -83,7 +83,7 @@ namespace Heliopause.GeometryNodes.Editor
 			all["Disc Tower"] = Save("Disc Tower", DiscTower);
 			all["Glass Tower"] = Save("Glass Tower", GlassTower);
 			all["Farmhouse"] = Save("Farmhouse", Farmhouse);
-			all["Barn"] = Save("Barn", b => VaultedShed(b, 20, 12, 2.5f, 4.0f, Wood, Wood));
+			all["Barn"] = Save("Barn", b => VaultedShed(b, 20, 12, 2.5f, 4.0f, White, LightGlass, Garden));
 			all["Shed"] = Save("Shed", b => VaultedShed(b, 6, 4, 1.2f, 1.6f, Wood, Wood));
 			all["Summit Hut"] = Save("Summit Hut", b => VaultedShed(b, 6, 5, 1.4f, 1.8f, Stone, LightGlass));
 			all["Silo"] = Save("Silo", Silo);
@@ -444,8 +444,9 @@ namespace Heliopause.GeometryNodes.Editor
 		// ---- farm buildings
 
 		/// TownGrammar.VaultedShed (barns, sheds, summit huts): a barrel vault on a low wall, its ends to the front and
-		/// back, a dark door slot in the front end, a bed of shrubs round its foot leaving the doorway clear
-		private static void VaultedShed(GraphBuilder b, float maxWidth, float maxDepth, float wall, float rise, Color walls, Color ends)
+		/// back, a timber double door in a white frame in the front end, a bed of shrubs round its foot leaving the doorway clear. Shell:
+		/// the vault's colour, a planted turf for the barn (the solarpunk revision, docs/solarpunk-building-review.md), else a white by seed
+		private static void VaultedShed(GraphBuilder b, float maxWidth, float maxDepth, float wall, float rise, Color walls, Color ends, Color? shell = null)
 		{
 			GraphBuilder.NodeRef frame = Frame(b);
 			// (never under 60% of its largest: given no plot, or a small one, it is still a shed rather than a sliver; Majeric's review of the
@@ -457,10 +458,44 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef tint = Tint(b, Rnd(b, 1, 0, 1));
 			GraphBuilder.NodeRef low = Prism(b, footprint, "Curve", lift, 0f, wall - 0.002f, walls).Label("Low wall");
 			GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").From(w, "Value", "Width").From(d, "Value", "Length").Set("Rise", rise)
-				.From(M(b, "Add", lift, wall), "Value", "Bottom").From(tint, "Result", "Shell Color").Set("End Color", ends).Label("Barrel vault");
+				.From(M(b, "Add", lift, wall), "Value", "Bottom").Set("End Color", ends).Label("Barrel vault");
+			if (shell.HasValue)
+			{
+				vault.Set("Shell Color", shell.Value);
+			}
+			else
+			{
+				vault.From(tint, "Result", "Shell Color");
+			}
+
 			float slotHeight = wall + rise * 0.55f;
-			GraphBuilder.NodeRef slot = Box(b, Vec(b, M(b, "Multiply", w, 0.35f), slotHeight, 0.2f), Vec(b, 0f, M(b, "Add", lift, slotHeight / 2), M(b, "Multiply", d, 0.5f)), Dark)
-				.Label("Door slot");
+			// (a real door where a dark slot was, Majeric's review of the Barn: a white frame standing out of the front end, two timber leaves
+			// in it and the meeting line between them)
+			GraphBuilder.NodeRef doorZ = M(b, "Multiply", d, 0.5f);
+			GraphBuilder.NodeRef slot = Join(b,
+				Box(b, Vec(b, M(b, "Add", M(b, "Multiply", w, 0.35f), 0.3f), slotHeight + 0.15f, 0.16f), Vec(b, 0f, M(b, "Add", lift, (slotHeight + 0.15f) / 2), M(b, "Add", doorZ, 0.03f)), White),
+				Box(b, Vec(b, M(b, "Multiply", w, 0.35f), slotHeight, 0.1f), Vec(b, 0f, M(b, "Add", lift, slotHeight / 2), M(b, "Add", doorZ, 0.1f)), Wood),
+				Box(b, Vec(b, 0.05f, slotHeight - 0.1f, 0.11f), Vec(b, 0f, M(b, "Add", lift, slotHeight / 2), M(b, "Add", doorZ, 0.105f)), Dark)).Label("Door");
+			// Every face designed (Majeric, 2026-11-19): where the wall is tall enough, three windows down each side in white frames, and a
+			// door at the back
+			if (wall >= 2.2f)
+			{
+				List<GraphBuilder.NodeRef> faces = new List<GraphBuilder.NodeRef> { slot };
+				foreach (float side in new[] { -1f, 1f })
+				{
+					foreach (float t in new[] { -0.3f, 0f, 0.3f })
+					{
+						GraphBuilder.NodeRef z = M(b, "Multiply", d, t);
+						faces.Add(Box(b, Vec(b, 0.06f, 1.16f, 1.36f), Vec(b, M(b, "Add", M(b, "Multiply", w, 0.5f * side), 0.015f * side), M(b, "Add", lift, 1.4f), z), White));
+						faces.Add(Box(b, Vec(b, 0.08f, 1.0f, 1.2f), Vec(b, M(b, "Add", M(b, "Multiply", w, 0.5f * side), 0.03f * side), M(b, "Add", lift, 1.4f), z), Glass));
+					}
+				}
+
+				GraphBuilder.NodeRef backZ = M(b, "Multiply", d, -0.5f);
+				faces.Add(Box(b, Vec(b, 1.5f, 2.45f, 0.12f), Vec(b, 0f, M(b, "Add", lift, 1.225f), M(b, "Add", backZ, -0.03f)), White));
+				faces.Add(Box(b, Vec(b, 1.2f, 2.3f, 0.08f), Vec(b, 0f, M(b, "Add", lift, 1.15f), M(b, "Add", backZ, -0.08f)), Wood));
+				slot = Join(b, faces.ToArray()).Label("Doors and windows");
+			}
 			GraphBuilder.NodeRef bed = b.Node("Building/Plant Rim").From(footprint, "Curve", "Outline").Set("Inset", -1.2f).Set("Spacing", 4f).Set("Big Share", 0f)
 				.From(M(b, "Multiply Add", w, 0.2f, 1.5f), "Value", "Door Clear").FromInput("Seed", "Seed").Label("Bed round the foot");
 			b.Output(Join(b, Grounded(b, Join(b, foundation, OnPlot(b, frame, Join(b, low, vault, slot)))), Bed(b, frame, Shrubs(b, bed, "Plants"))));

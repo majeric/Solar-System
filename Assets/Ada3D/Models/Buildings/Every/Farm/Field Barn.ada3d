@@ -5,13 +5,13 @@
     "description": "",
     "units": "meters",
     "upAxisY": true,
-    "createdUtc": "2026-11-06T05:42:01.8453729Z",
-    "modifiedUtc": "2026-11-06T05:42:01.8453729Z"
+    "createdUtc": "2026-11-22T17:31:23.682882Z",
+    "modifiedUtc": "2026-11-22T17:31:23.682882Z"
   },
   "scene": {
     "rootNodes": [
       {
-        "id": "4cc00221bc934625b23cef297e267d90",
+        "id": "cd8349e0d1414dd980362ebbc279c945",
         "name": "Field Barn",
         "transform": {
           "position": {
@@ -30,29 +30,29 @@
             "z": 1
           }
         },
-        "meshId": "9cbf059a664d406bafe3ead1b031d355",
+        "meshId": "794c061ab9b74fa38ca797d2db3cc176",
         "materialId": null,
         "children": [],
         "visible": true,
         "locked": false,
         "modifiers": [
           {
-            "id": "38827837df7c42e795cb962804fa50f2",
+            "id": "c2a36d143db74c3dab446fbaf8d2b343",
             "kind": "nodes",
             "enabled": true,
             "settings": {
               "graph": {
                 "format": "rodinia.graph",
                 "version": 1,
-                "nextId": 16,
+                "nextId": 123,
                 "nodes": [
                   {
                     "id": "n1",
                     "kind": "Group/Group Input",
                     "x": 0,
-                    "y": 363,
+                    "y": 3313.6345,
                     "values": {
-                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Field Barn\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 15\n  notes: \n  formatVersion: 1\n",
+                      "$unity-graph": "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 \u002611400000\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n  m_GameObject: {fileID: 0}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}\n  m_Name: Field Barn\n  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph\n  nodes: []\n  links: []\n  inputs:\n  - name: Width\n    kind: 0\n    defaultValue:\n      port: Width\n      kind: 0\n      x: 20\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block across, along x (m)\n    bodyInterface: {fileID: 0}\n  - name: Depth\n    kind: 0\n    defaultValue:\n      port: Depth\n      kind: 0\n      x: 12\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: The block from back to front, along z; the front is \u002Bz (m)\n    bodyInterface: {fileID: 0}\n  - name: Storeys\n    kind: 1\n    defaultValue:\n      port: Storeys\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 1\n    max: 60\n    hasRange: 1\n    live: 0\n    tooltip: Storeys, where the form has them\n    bodyInterface: {fileID: 0}\n  - name: Seed\n    kind: 1\n    defaultValue:\n      port: Seed\n      kind: 1\n      x: 1\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 99\n    hasRange: 1\n    live: 0\n    tooltip: Grain within one building, never what it is\n    bodyInterface: {fileID: 0}\n  - name: Warmth\n    kind: 0\n    defaultValue:\n      port: Warmth\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s warmth, 0 to 1: deeper eaves and shade when warm\u0027\n    bodyInterface: {fileID: 0}\n  - name: Wetness\n    kind: 0\n    defaultValue:\n      port: Wetness\n      kind: 0\n      x: 0.5\n      y: 0\n      z: 0\n      w: 1\n      s: \n      obj: {fileID: 0}\n    min: 0\n    max: 1\n    hasRange: 1\n    live: 0\n    tooltip: \u0027The place\u0027\u0027s wetness, 0 to 1: steeper roofs and deeper eaves when wet\u0027\n    bodyInterface: {fileID: 0}\n  outputs: []\n  nextId: 122\n  notes: \n  formatVersion: 1\n",
                       "Interface": {
                         "Parameters": [
                           {
@@ -134,13 +134,13 @@
                   {
                     "id": "n2",
                     "kind": "Group/Group Output",
-                    "x": 2680,
+                    "x": 3350,
                     "y": 111
                   },
                   {
                     "id": "n3",
                     "kind": "Building/Footprint",
-                    "x": 1250,
+                    "x": 1920,
                     "y": 11,
                     "label": "Footprint",
                     "values": {
@@ -152,7 +152,7 @@
                   {
                     "id": "n4",
                     "kind": "Building/Prism",
-                    "x": 1630,
+                    "x": 2300,
                     "y": 0,
                     "label": "Low wall",
                     "values": {
@@ -165,15 +165,15 @@
                       },
                       "Height": 5.498,
                       "Top Color": {
-                        "X": 0.64,
-                        "Y": 0.62,
-                        "Z": 0.58,
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
                         "W": 1
                       },
                       "Wall Color": {
-                        "X": 0.64,
-                        "Y": 0.62,
-                        "Z": 0.58,
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
                         "W": 1
                       }
                     }
@@ -181,19 +181,170 @@
                   {
                     "id": "n5",
                     "kind": "Building/Barrel Vault",
-                    "x": 1630,
+                    "x": 2300,
                     "y": 310,
                     "label": "Barrel vault",
                     "values": {
                       "Bottom": 2.5,
                       "End Color": {
-                        "X": 0.56,
-                        "Y": 0.41,
-                        "Z": 0.28,
-                        "W": 1
+                        "X": 0.38,
+                        "Y": 0.62,
+                        "Z": 0.86,
+                        "W": 0
                       },
                       "Rise": 4,
                       "Shell Color": {
+                        "X": 0.4,
+                        "Y": 0.63,
+                        "Z": 0.29,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 3162,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "kind": "Utility/Math",
+                    "x": 290,
+                    "y": 3472.5,
+                    "values": {
+                      "B": 0.35,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 2300,
+                    "y": 618,
+                    "label": "Door"
+                  },
+                  {
+                    "id": "n9",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 870,
+                    "y": 629,
+                    "values": {
+                      "Y": 4.85,
+                      "Z": 0.16
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "kind": "Utility/Math",
+                    "x": 580,
+                    "y": 606,
+                    "values": {
+                      "B": 0.3,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n11",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1190,
+                    "values": {
+                      "Y": 2.425
+                    }
+                  },
+                  {
+                    "id": "n12",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 2984,
+                    "values": {
+                      "B": 0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 618
+                  },
+                  {
+                    "id": "n14",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 617,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n15",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 651
+                  },
+                  {
+                    "id": "n16",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 870,
+                    "y": 6362,
+                    "values": {
+                      "Y": 4.7,
+                      "Z": 0.1
+                    }
+                  },
+                  {
+                    "id": "n17",
+                    "kind": "Utility/Math",
+                    "x": 580,
+                    "y": 6339,
+                    "values": {
+                      "B": 0,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n18",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1586,
+                    "values": {
+                      "Y": 2.35
+                    }
+                  },
+                  {
+                    "id": "n19",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 3162,
+                    "values": {
+                      "B": 0.1,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n20",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1509
+                  },
+                  {
+                    "id": "n21",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 3926,
+                    "values": {
+                      "Color": {
                         "X": 0.56,
                         "Y": 0.41,
                         "Z": 0.28,
@@ -202,56 +353,52 @@
                     }
                   },
                   {
-                    "id": "n6",
+                    "id": "n22",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6362
+                  },
+                  {
+                    "id": "n23",
                     "kind": "Utility/Combine XYZ",
-                    "x": 580,
-                    "y": 773,
-                    "values": {
-                      "Y": 4.7,
-                      "Z": 0.2
-                    }
-                  },
-                  {
-                    "id": "n7",
-                    "kind": "Utility/Math",
-                    "x": 290,
-                    "y": 750,
-                    "values": {
-                      "B": 0.35,
-                      "Operation": "Multiply"
-                    }
-                  },
-                  {
-                    "id": "n8",
-                    "kind": "Utility/Combine XYZ",
-                    "x": 1250,
-                    "y": 629,
-                    "values": {
-                      "Y": 2.35
-                    }
-                  },
-                  {
-                    "id": "n9",
-                    "kind": "Utility/Math",
                     "x": 870,
-                    "y": 606,
+                    "y": 6494,
                     "values": {
-                      "B": 0.5,
-                      "Operation": "Multiply"
+                      "X": 0.05,
+                      "Y": 4.6,
+                      "Z": 0.11
                     }
                   },
                   {
-                    "id": "n10",
-                    "kind": "Geometry/Transform",
-                    "x": 1630,
-                    "y": 618,
-                    "label": "Door slot"
+                    "id": "n24",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1960,
+                    "values": {
+                      "Y": 2.3
+                    }
                   },
                   {
-                    "id": "n11",
+                    "id": "n25",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 3340,
+                    "values": {
+                      "B": 0.105,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n26",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1663
+                  },
+                  {
+                    "id": "n27",
                     "kind": "Mesh/Set Color",
-                    "x": 1250,
-                    "y": 761,
+                    "x": 1540,
+                    "y": 4082,
                     "values": {
                       "Color": {
                         "X": 0.2,
@@ -262,22 +409,957 @@
                     }
                   },
                   {
-                    "id": "n12",
+                    "id": "n28",
                     "kind": "Mesh/Cube",
-                    "x": 870,
-                    "y": 795
+                    "x": 1160,
+                    "y": 6450
                   },
                   {
-                    "id": "n13",
+                    "id": "n29",
                     "kind": "Geometry/Join Geometry",
-                    "x": 2010,
-                    "y": 78,
+                    "x": 2300,
+                    "y": 772,
+                    "label": "Windows and back door"
+                  },
+                  {
+                    "id": "n30",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 958,
+                    "values": {
+                      "B": -0.3,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n31",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 3518,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n32",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 3518,
+                    "values": {
+                      "B": -0.015,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n33",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 904,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n34",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 893
+                  },
+                  {
+                    "id": "n35",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 3038,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n36",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 4586,
+                    "values": {
+                      "Size": {
+                        "X": 0.06,
+                        "Y": 1.16,
+                        "Z": 1.36
+                      }
+                    }
+                  },
+                  {
+                    "id": "n37",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 3696,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n38",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 3696,
+                    "values": {
+                      "B": -0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n39",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1058,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n40",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1047
+                  },
+                  {
+                    "id": "n41",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 3194,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.42,
+                        "Z": 0.68,
+                        "W": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n42",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 5030,
+                    "values": {
+                      "Size": {
+                        "X": 0.08,
+                        "Y": 1,
+                        "Z": 1.2
+                      }
+                    }
+                  },
+                  {
+                    "id": "n43",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 1365,
+                    "values": {
+                      "B": 0,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n44",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 3874,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n45",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 3874,
+                    "values": {
+                      "B": -0.015,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n46",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1322,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n47",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1201
+                  },
+                  {
+                    "id": "n48",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 3350,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n49",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 5652,
+                    "values": {
+                      "Size": {
+                        "X": 0.06,
+                        "Y": 1.16,
+                        "Z": 1.36
+                      }
+                    }
+                  },
+                  {
+                    "id": "n50",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 4052,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n51",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 4052,
+                    "values": {
+                      "B": -0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n52",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1454,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n53",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1355
+                  },
+                  {
+                    "id": "n54",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 3638,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.42,
+                        "Z": 0.68,
+                        "W": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n55",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6096,
+                    "values": {
+                      "Size": {
+                        "X": 0.08,
+                        "Y": 1,
+                        "Z": 1.2
+                      }
+                    }
+                  },
+                  {
+                    "id": "n56",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 1937,
+                    "values": {
+                      "B": 0.3,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n57",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 4230,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n58",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 4230,
+                    "values": {
+                      "B": -0.015,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n59",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 1828,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n60",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1817
+                  },
+                  {
+                    "id": "n61",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 4238,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n62",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6538,
+                    "values": {
+                      "Size": {
+                        "X": 0.06,
+                        "Y": 1.16,
+                        "Z": 1.36
+                      }
+                    }
+                  },
+                  {
+                    "id": "n63",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 4408,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n64",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 4408,
+                    "values": {
+                      "B": -0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n65",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2092,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n66",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 1971
+                  },
+                  {
+                    "id": "n67",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 4394,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.42,
+                        "Z": 0.68,
+                        "W": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n68",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6626,
+                    "values": {
+                      "Size": {
+                        "X": 0.08,
+                        "Y": 1,
+                        "Z": 1.2
+                      }
+                    }
+                  },
+                  {
+                    "id": "n69",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 2267,
+                    "values": {
+                      "B": -0.3,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n70",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 4674,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n71",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 4674,
+                    "values": {
+                      "B": 0.015,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n72",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2224,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n73",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 2125
+                  },
+                  {
+                    "id": "n74",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 4550,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n75",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6714,
+                    "values": {
+                      "Size": {
+                        "X": 0.06,
+                        "Y": 1.16,
+                        "Z": 1.36
+                      }
+                    }
+                  },
+                  {
+                    "id": "n76",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 4852,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n77",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 4852,
+                    "values": {
+                      "B": 0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n78",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2356,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n79",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 2279
+                  },
+                  {
+                    "id": "n80",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 4706,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.42,
+                        "Z": 0.68,
+                        "W": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n81",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6802,
+                    "values": {
+                      "Size": {
+                        "X": 0.08,
+                        "Y": 1,
+                        "Z": 1.2
+                      }
+                    }
+                  },
+                  {
+                    "id": "n82",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 2531,
+                    "values": {
+                      "B": 0,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n83",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 5118,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n84",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 5118,
+                    "values": {
+                      "B": 0.015,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n85",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2488,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n86",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 2433
+                  },
+                  {
+                    "id": "n87",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 4862,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n88",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6890,
+                    "values": {
+                      "Size": {
+                        "X": 0.06,
+                        "Y": 1.16,
+                        "Z": 1.36
+                      }
+                    }
+                  },
+                  {
+                    "id": "n89",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 5296,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n90",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 5296,
+                    "values": {
+                      "B": 0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n91",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2620,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n92",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 2587
+                  },
+                  {
+                    "id": "n93",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 5018,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.42,
+                        "Z": 0.68,
+                        "W": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n94",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 6978,
+                    "values": {
+                      "Size": {
+                        "X": 0.08,
+                        "Y": 1,
+                        "Z": 1.2
+                      }
+                    }
+                  },
+                  {
+                    "id": "n95",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 2806,
+                    "values": {
+                      "B": 0.3,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n96",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 5474,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n97",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 5474,
+                    "values": {
+                      "B": 0.015,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n98",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2752,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n99",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 2741
+                  },
+                  {
+                    "id": "n100",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 5174,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n101",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 7066,
+                    "values": {
+                      "Size": {
+                        "X": 0.06,
+                        "Y": 1.16,
+                        "Z": 1.36
+                      }
+                    }
+                  },
+                  {
+                    "id": "n102",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 5740,
+                    "values": {
+                      "B": 0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n103",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 5740,
+                    "values": {
+                      "B": 0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n104",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 2906,
+                    "values": {
+                      "Y": 1.4
+                    }
+                  },
+                  {
+                    "id": "n105",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 2895
+                  },
+                  {
+                    "id": "n106",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 5330,
+                    "values": {
+                      "Color": {
+                        "X": 0.2,
+                        "Y": 0.42,
+                        "Z": 0.68,
+                        "W": 0
+                      }
+                    }
+                  },
+                  {
+                    "id": "n107",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 7154,
+                    "values": {
+                      "Size": {
+                        "X": 0.08,
+                        "Y": 1,
+                        "Z": 1.2
+                      }
+                    }
+                  },
+                  {
+                    "id": "n108",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 5918,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n109",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 5918,
+                    "values": {
+                      "B": -0.03,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n110",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 3506,
+                    "values": {
+                      "Y": 1.225
+                    }
+                  },
+                  {
+                    "id": "n111",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 3049
+                  },
+                  {
+                    "id": "n112",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 5486,
+                    "values": {
+                      "Color": {
+                        "X": 0.97,
+                        "Y": 0.97,
+                        "Z": 0.96,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n113",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 7242,
+                    "values": {
+                      "Size": {
+                        "X": 1.5,
+                        "Y": 2.45,
+                        "Z": 0.12
+                      }
+                    }
+                  },
+                  {
+                    "id": "n114",
+                    "kind": "Utility/Math",
+                    "x": 870,
+                    "y": 6184,
+                    "values": {
+                      "B": -0.5,
+                      "Operation": "Multiply"
+                    }
+                  },
+                  {
+                    "id": "n115",
+                    "kind": "Utility/Math",
+                    "x": 1160,
+                    "y": 6184,
+                    "values": {
+                      "B": -0.08,
+                      "Operation": "Add"
+                    }
+                  },
+                  {
+                    "id": "n116",
+                    "kind": "Utility/Combine XYZ",
+                    "x": 1540,
+                    "y": 3794,
+                    "values": {
+                      "Y": 1.15
+                    }
+                  },
+                  {
+                    "id": "n117",
+                    "kind": "Geometry/Transform",
+                    "x": 1920,
+                    "y": 3203
+                  },
+                  {
+                    "id": "n118",
+                    "kind": "Mesh/Set Color",
+                    "x": 1540,
+                    "y": 5642,
+                    "values": {
+                      "Color": {
+                        "X": 0.56,
+                        "Y": 0.41,
+                        "Z": 0.28,
+                        "W": 1
+                      }
+                    }
+                  },
+                  {
+                    "id": "n119",
+                    "kind": "Mesh/Cube",
+                    "x": 1160,
+                    "y": 7330,
+                    "values": {
+                      "Size": {
+                        "X": 1.2,
+                        "Y": 2.3,
+                        "Z": 0.08
+                      }
+                    }
+                  },
+                  {
+                    "id": "n120",
+                    "kind": "Geometry/Join Geometry",
+                    "x": 2680,
+                    "y": 67,
                     "label": "Field Barn"
                   },
                   {
-                    "id": "n14",
+                    "id": "n121",
                     "kind": "Geometry/Box Collider",
-                    "x": 2300,
+                    "x": 2970,
                     "y": 78,
                     "label": "Collider",
                     "values": {
@@ -288,7 +1370,7 @@
                 "links": [
                   {
                     "from": {
-                      "node": "n14",
+                      "node": "n121",
                       "port": "Geometry"
                     },
                     "to": {
@@ -348,12 +1430,12 @@
                   },
                   {
                     "from": {
-                      "node": "n7",
-                      "port": "Value"
+                      "node": "n1",
+                      "port": "Depth"
                     },
                     "to": {
                       "node": "n6",
-                      "port": "X"
+                      "port": "A"
                     }
                   },
                   {
@@ -368,12 +1450,392 @@
                   },
                   {
                     "from": {
-                      "node": "n9",
-                      "port": "Value"
+                      "node": "n13",
+                      "port": "Geometry"
                     },
                     "to": {
                       "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n26",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n8",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n10",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n9",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n10",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n12",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n11",
                       "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n12",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n11",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n13",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n15",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n14",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n9",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n15",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n17",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n16",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n7",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n17",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n19",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n18",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n19",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n21",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n18",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n20",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n22",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n21",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n16",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n22",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n25",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n24",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n6",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n25",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n27",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n24",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n26",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n28",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n27",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n23",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n28",
+                      "port": "Size"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n34",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n40",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n47",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n53",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n60",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n66",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n73",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n79",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n86",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n92",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n99",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n105",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n111",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n117",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n29",
+                      "port": "Geometry"
                     }
                   },
                   {
@@ -382,48 +1844,1018 @@
                       "port": "Depth"
                     },
                     "to": {
-                      "node": "n9",
+                      "node": "n30",
                       "port": "A"
                     }
                   },
                   {
                     "from": {
-                      "node": "n11",
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n31",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n31",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n32",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n32",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n33",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n30",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n33",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n35",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n10",
+                      "node": "n34",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n8",
+                      "node": "n33",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n10",
+                      "node": "n34",
                       "port": "Translation"
                     }
                   },
                   {
                     "from": {
-                      "node": "n12",
+                      "node": "n36",
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n11",
+                      "node": "n35",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n6",
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n37",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n37",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n38",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n38",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n39",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n30",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n39",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n41",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n40",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n39",
                       "port": "Vector"
                     },
                     "to": {
-                      "node": "n12",
-                      "port": "Size"
+                      "node": "n40",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n42",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n41",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n43",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n44",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n44",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n45",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n45",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n46",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n43",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n46",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n48",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n47",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n46",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n47",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n49",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n48",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n50",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n50",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n51",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n51",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n52",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n43",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n52",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n54",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n53",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n52",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n53",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n55",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n54",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n56",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n57",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n57",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n58",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n58",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n59",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n56",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n59",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n61",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n60",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n59",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n60",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n62",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n61",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n63",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n63",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n64",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n64",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n65",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n56",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n65",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n67",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n66",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n65",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n66",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n68",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n67",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n69",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n70",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n70",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n71",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n71",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n72",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n69",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n72",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n74",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n73",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n72",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n73",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n75",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n74",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n76",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n76",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n77",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n77",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n78",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n69",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n78",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n80",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n79",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n78",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n79",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n81",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n80",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n82",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n83",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n83",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n84",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n84",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n85",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n82",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n85",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n87",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n86",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n85",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n86",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n88",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n87",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n89",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n89",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n90",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n90",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n91",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n82",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n91",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n93",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n92",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n91",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n92",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n94",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n93",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n95",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n96",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n96",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n97",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n97",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n98",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n95",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n98",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n100",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n99",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n98",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n99",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n101",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n100",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Width"
+                    },
+                    "to": {
+                      "node": "n102",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n102",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n103",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n103",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n104",
+                      "port": "X"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n95",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n104",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n106",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n105",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n104",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n105",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n107",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n106",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n108",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n108",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n109",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n109",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n110",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n112",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n111",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n110",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n111",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n113",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n112",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n1",
+                      "port": "Depth"
+                    },
+                    "to": {
+                      "node": "n114",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n114",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n115",
+                      "port": "A"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n115",
+                      "port": "Value"
+                    },
+                    "to": {
+                      "node": "n116",
+                      "port": "Z"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n118",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n117",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n116",
+                      "port": "Vector"
+                    },
+                    "to": {
+                      "node": "n117",
+                      "port": "Translation"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n119",
+                      "port": "Mesh"
+                    },
+                    "to": {
+                      "node": "n118",
+                      "port": "Geometry"
                     }
                   },
                   {
@@ -432,7 +2864,7 @@
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n13",
+                      "node": "n120",
                       "port": "Geometry"
                     }
                   },
@@ -442,27 +2874,37 @@
                       "port": "Mesh"
                     },
                     "to": {
-                      "node": "n13",
+                      "node": "n120",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n10",
+                      "node": "n8",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n13",
+                      "node": "n120",
                       "port": "Geometry"
                     }
                   },
                   {
                     "from": {
-                      "node": "n13",
+                      "node": "n29",
                       "port": "Geometry"
                     },
                     "to": {
-                      "node": "n14",
+                      "node": "n120",
+                      "port": "Geometry"
+                    }
+                  },
+                  {
+                    "from": {
+                      "node": "n120",
+                      "port": "Geometry"
+                    },
+                    "to": {
+                      "node": "n121",
                       "port": "Geometry"
                     }
                   }
@@ -511,7 +2953,7 @@
       "throughCameraId": null,
       "editingView": null
     },
-    "activeNodeId": "4cc00221bc934625b23cef297e267d90",
+    "activeNodeId": "cd8349e0d1414dd980362ebbc279c945",
     "orientation": 0,
     "pivot": 0,
     "snapEnabled": false,
@@ -529,8 +2971,8 @@
     "activeCameraId": null
   },
   "meshes": {
-    "9cbf059a664d406bafe3ead1b031d355": {
-      "id": "9cbf059a664d406bafe3ead1b031d355",
+    "794c061ab9b74fa38ca797d2db3cc176": {
+      "id": "794c061ab9b74fa38ca797d2db3cc176",
       "name": "Field Barn Input",
       "topology": {
         "vertexIds": [],

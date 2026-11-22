@@ -4173,10 +4173,17 @@
             {
               "id": "solarpunk-barn-field-barn",
               "title": "Revise: Barn and Field Barn",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-21",
-              "body": "Dark timber or brown barrel vaults with a black slot for a door, no planting. A planted or glazed vault, a real door, glass ends. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "Dark timber or brown barrel vaults with a black slot for a door, no planting. A planted or glazed vault, a real door, glass ends. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Revised 2026-11-22: white low walls, a planted turf barrel vault with blue glass ends, a timber double door in a white frame where the dark slot was, three framed windows down each side and a door at the back; the Barn keeps its rooted shrub bed. Both manifold and in the ground flat and on a bumpy 10 degree slope (the Barn's 15 shrubs fitted); 1480 and 268 triangles. The Shed and Summit Hut graphs share the Barn's builder and take the new door (and windows where their wall is tall enough). Picture docs/solarpunk-review/barns-revised-2.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-kura",

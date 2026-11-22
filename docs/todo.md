@@ -2759,9 +2759,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the keeper's hut and solar on timber legs on the farm building and the shed (FormKitB.SolarOnLegs). All three
     manifold, in the ground and their ground parts fitted on a bumpy 10 degree slope; 1410, 676 and 732 triangles.
     Picture docs/solarpunk-review/outbuildings-revised.jpg. Awaiting Majeric's look
-  - **solarpunk-barn-field-barn. Revise: Barn and Field Barn** [high priority] (2026-11-21): Dark timber or brown
-    barrel vaults with a black slot for a door, no planting. A planted or glazed vault, a real door, glass ends. See
-    docs/solarpunk-building-review.md
+  - **solarpunk-barn-field-barn. Revise: Barn and Field Barn** [look] [high priority] (2026-11-21): Dark timber or
+    brown barrel vaults with a black slot for a door, no planting. A planted or glazed vault, a real door, glass ends.
+    See docs/solarpunk-building-review.md Revised 2026-11-22: white low walls, a planted turf barrel vault with blue
+    glass ends, a timber double door in a white frame where the dark slot was, three framed windows down each side and
+    a door at the back; the Barn keeps its rooted shrub bed. Both manifold and in the ground flat and on a bumpy 10
+    degree slope (the Barn's 15 shrubs fitted); 1480 and 268 triangles. The Shed and Summit Hut graphs share the
+    Barn's builder and take the new door (and windows where their wall is tall enough). Picture
+    docs/solarpunk-review/barns-revised-2.jpg. Awaiting Majeric's look
   - **solarpunk-kura. Revise: Kura** [high priority] (2026-11-21): A tall grey and black storehouse, plain; reads
     grim. Lighter walls, planting, solar. See docs/solarpunk-building-review.md
   - **solarpunk-stadel. Revise: Stadel** [high priority] (2026-11-21): A grey timber granary on staddles, bare and
