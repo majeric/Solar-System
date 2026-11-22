@@ -70,9 +70,14 @@ def _eval_once(code, quiet):
     try:
         data = json.loads(res.stdout)
     except ValueError:
+        # com.unity.pipeline 1.0 answers a failed snippet in plain text ("error: COMPILATION_ERROR: ...") and a non-zero exit
+        said = (res.stdout + res.stderr).strip()
         if not quiet:
-            print("no answer from the editor:", (res.stdout + res.stderr).strip()[:300])
+            print("eval failed:" if said.startswith("error:") else "no answer from the editor:", said[:1200 if said.startswith("error:") else 300])
         return False, None
+    if not isinstance(data, dict):
+        # ... and a snippet that ran with its value alone, as JSON (0.7 wrapped it: success, data.result.result)
+        return True, str(data)
     if not data.get("success"):
         if not quiet:
             print("eval failed:", "; ".join(e.get("message", "") for e in data.get("errors", []))[:600])
