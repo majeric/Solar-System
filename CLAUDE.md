@@ -314,7 +314,7 @@ subcategory in the todo list associated with it's area."): each area has one par
 
 Load the one that fits before starting: `research-before-solving` (find existing solutions, solve the seams
 between layers), `unity-editor-ops` (driving the shared editor), `physics-tests`,
-`bug-hunting`, `safe-file-edits`, `review-renders`, `todo-list`, `commits`, `explaining-to-majeric`,
+`bug-hunting`, `majeric-snapshots` (Majeric's F8 snapshots: find, read, trace to the cause), `safe-file-edits`, `review-renders`, `todo-list`, `commits`, `explaining-to-majeric`,
 `agent-briefing`, `real-lighting`, `shader-pitfalls`, `frames-and-origin`, `code-built-geometry`,
 `performance-budgets`, `hud-ui`, `ship-model`, `fair-weather-generator`, `humble-abode-decoration`, `asset-sourcing`,
 `journal-article`, `write-tutorial`, `trajectory-predictor` (the navigation predictor), `character-animation` (the
