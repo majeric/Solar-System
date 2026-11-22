@@ -71,11 +71,11 @@ in the `///` comments of `Assets/Scripts/Game/Layout/CellLoader.cs` and `ViewWin
   per-pixel loop in river cells: none measured.
 - That nothing is built differently from before: it rests on reading the code, not on a run.
 
-### Measured (2026-11-22, one session in the Planet Workshop, 155 s)
+### Measured (2026-11-22, two sessions in the Planet Workshop, 155 s and 131 s)
 
 `python tools/workshop-measure.py 10488 200 140` (under the editor lock; needs Majeric's OK each time): the view jumped
-to cell 10488, then flown at 200 m/s, 140 m up. The builders' own figures; **frame pacing was not captured** (the probe
-used threw in the workshop; the script now samples frames itself and wants one more session).
+to cell 10488, then flown at 200 m/s, 140 m up. The builders' own figures are the first session's; the frame times are the second's (the first's probe threw in
+the workshop, so the script samples frames itself). In the editor, play unfocused, the view from above.
 
 | What | Figure |
 |---|---|
@@ -88,10 +88,16 @@ used threw in the workshop; the script now samples frames itself and wants one m
 | River dressing | 1.5 to 1.7 ms a time over frames; the slowest step 11 ms (a template's first making) |
 | Flying at 200 m/s | The ground kept up (about 150 fine cells shown, one round under way); 33 cells' edges waiting |
 | Stand-ins standing still by a town | 26 standing as 1 single and 3 merged areas: 4 draws, 4,760 triangles |
+| Frame time standing over cell 10488, settled (770 frames) | mean 15.6 ms (64 fps), median 15.3, 95th 17.3, 99th 27.9, worst 53 ms; 6 frames over 33 ms, 1 over 50, none over 100 |
+| Frame time flown at 200 m/s for 20 s while the land builds (1,497 frames) | mean 13.4 ms (75 fps), median 12.1, 95th 20.1, 99th 33.9, worst 64 ms; 16 frames over 33 ms, 4 over 50, none over 100 |
+| Stand-ins in flight | 69 standing as 2 single and 7 merged areas: 10 draws, 18,728 triangles |
+| Settled after stopping from 200 m/s (over empty northern cells) | 6 s |
 | Tiles standing still | 4,209 tiles in 71 draws, the walk 0.5 ms |
 
-Not measured: frame times, the painted water's cost per pixel, the collider bakes, anything on foot or in a ship, and
-Fair Weather.
+Not shown: the gain over the old loading (no before figure was taken; stage 0 was skipped), the painted water's
+cost by itself, the collider bakes, detail filling in after slowing (the flight ended over cells that hold nothing),
+anything on foot or in a ship, the train, and Fair Weather. The 235 ms step of the first session's jump was not seen
+as a frame in the second (its sampling starts once the land has settled).
 
 ## The plan as written
 

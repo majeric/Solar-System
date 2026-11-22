@@ -5320,6 +5320,10 @@
             {
               "date": "2026-11-22",
               "text": "Measured 2026-11-22, one session in the Planet Workshop (155 s, tools/workshop-measure.py; figures in the plan's Measured section): the loader's round 0.25 to 0.38 ms for about 600 cells (slowest 3.4), fine ground 0.4 to 0.7 ms a cell, water and beds 0.8 ms a river cell, the land settled 42 s after the first jump, the ground kept up at 200 m/s. The worst figure: one ground step of 235 ms for the view's own cell at the jump. Frame pacing was not captured (the probe threw in the workshop; the script now samples frames itself); that wants one more session"
+            },
+            {
+              "date": "2026-11-22",
+              "text": "Frame times measured 2026-11-22, a second Planet Workshop session (131 s): standing settled over cell 10488, mean 15.6 ms (64 fps), 99th 27.9, worst 53 ms; flown at 200 m/s for 20 s while the land builds, mean 13.4 ms (75 fps), 99th 33.9, worst 64 ms, 16 of 1,497 frames over 33 ms, none over 100. In the editor, the view from above. Not shown: the gain over the old loading (no before figure), on foot, a ship, the train, Fair Weather. Awaiting Majeric's look"
             }
           ]
         }

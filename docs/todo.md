@@ -3456,7 +3456,11 @@ The editor tools, the test suites, the to-do window, tidying.
   cells (slowest 3.4), fine ground 0.4 to 0.7 ms a cell, water and beds 0.8 ms a river cell, the land settled 42 s
   after the first jump, the ground kept up at 200 m/s. The worst figure: one ground step of 235 ms for the view's own
   cell at the jump. Frame pacing was not captured (the probe threw in the workshop; the script now samples frames
-  itself); that wants one more session
+  itself); that wants one more session Frame times measured 2026-11-22, a second Planet Workshop session (131 s):
+  standing settled over cell 10488, mean 15.6 ms (64 fps), 99th 27.9, worst 53 ms; flown at 200 m/s for 20 s while the
+  land builds, mean 13.4 ms (75 fps), 99th 33.9, worst 64 ms, 16 of 1,497 frames over 33 ms, none over 100. In the
+  editor, the view from above. Not shown: the gain over the old loading (no before figure), on foot, a ship, the
+  train, Fair Weather. Awaiting Majeric's look
 
 ## Open bugs
 
