@@ -62,16 +62,14 @@ namespace Layout
 		/// Built roles: streets between them, plots in them
 		public static bool Built(CellRole role) => role is CellRole.Station or CellRole.Civic or CellRole.Square or CellRole.Quarter or CellRole.Market or CellRole.OldCore;
 
-		/// The towns laid out by role so far: town 14 first, for Majeric's look, then every town (Majeric, 2026-11-21, snapshot 3HJH: "the
-		/// settlements are just a grid of buildings. They need a coherent structure")
-		private static readonly HashSet<int> PilotTowns = new HashSet<int> { 14 };
-
 		/// Green roles with no plots: paths through them instead of along their edges (the capital's landmark none: a way meets it at its
 		/// edge)
 		public static bool Open(CellRole role) => role is CellRole.Towers or CellRole.Water or CellRole.Park or CellRole.Landmark;
 
-		/// Every cell's role (None outside the cities), and for a quarter's cells the cell holding its square (-1 elsewhere). Every city and
-		/// the capital, as Saltmere's city 8 was laid out first (Majeric, 2026-11-06, on city 8: "It's workable", then "roll out to all cities")
+		/// Every cell's role (None outside the cities and towns), and for a quarter's cells the cell holding its square (-1 elsewhere). Every
+		/// city and the capital, as Saltmere's city 8 was laid out first (Majeric, 2026-11-06, on city 8: "It's workable", then "roll out to
+		/// all cities"); and every town, as town 14 was (Majeric, 2026-11-21, snapshot 3HJH: "the settlements are just a grid of buildings.
+		/// They need a coherent structure"; 2026-11-22: "Roll out")
 		public static CellRole[] Work(WorldCells cells, WorldSettlements settlements, WorldRivers rivers, WorldRoutes routes, out int[] squareOf)
 		{
 			CellRole[] roles = new CellRole[cells.Count];
@@ -87,7 +85,7 @@ namespace Layout
 				{
 					City(cells, settlements, s, rivers, routes, roles, squareOf);
 				}
-				else if (settlements.Places[s].kind == SettlementKind.Town && PilotTowns.Contains(s))
+				else if (settlements.Places[s].kind == SettlementKind.Town)
 				{
 					Town(cells, settlements, s, rivers, routes, roles, squareOf);
 				}

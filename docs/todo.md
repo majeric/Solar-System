@@ -1788,7 +1788,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     houses in gardens, allotments and orchards. Cell 3584: the station. Look for: does it read as a town with a
     middle; is the square's cell too gappy (22 of 38 plots built); are the garden cells too thin (4 buildings each);
     the green has no path through it. Read back from the plan, not seen in play. Awaiting Majeric's look, then the
-    other towns
+    other towns 2026-11-22: rolled out to all 30 towns (Majeric: 'Roll out'). Read back from the plan: every town has
+    its station, square cell, green and two or three garden cells, and every hero places (civic hall, lookout,
+    boathouse or pavilion). Squares' cells to F7 to: 1457, 1507, 2641, 3327, 3582, 3639, 3917, 3976, 4376, 5195, 5984,
+    7046, 7447, 8727, 10000, 10004, 10865, 11369, 11468, 12591, 14607, 14642, 14849, 15535, 16258, 16339. Unseen in
+    play; awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2714,6 +2718,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     top left, under the distance. It is the distance to the surface over the closing speed: a straight line, no
     gravity. Look for: the box still sits centred on the reticle's height with three lines, and nothing overflows it.
     Built and compiled, not run: awaiting Majeric's look
+  - **test-ui-debug-overlay. Debug readout: a short summary, the detail on F3** [look] (Majeric, 2026-11-22): With the
+    debug tools on, the box top left should now be one line (62 fps, 16.1 ms, worst 41), with 'Loading 3 building, 12
+    waiting' under it only while cells load and 'Abandoned n in 10 s' only while builds are abandoned. F3 once: the
+    detail (best frame, each builder's counts three to a line, abandoned, one short line per loader, the debug keys).
+    F3 again: off. F3 again: the summary. F4: the pull list is now only the bodies that pull (at most six). Take an F8
+    snapshot and check its Performance lines are as full as before. Built and compiled, not run: awaiting Majeric's
+    look
 
 - *Humble Abode:* **Solarpunk revision: buildings that do not fit the style** (2026-11-21): Majeric (2026-11-21):
   'review the solar punk building reference images and then create a plan to identify which buildings do not fit the
@@ -4040,6 +4051,11 @@ The home planet: the wild, the towns, the space elevator.
   (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of
   village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea,
   so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call
+- **Four towns have no square (24, 31, 37, 40)** [bug] (2026-11-22): Towns laid out by role, 2026-11-22: in cells
+  4562, 6857, 7450 and 12809 the two streets cross but the square's paving isn't laid, most likely a river or railway
+  through the cell's middle refusing the square's way (WorldStreets.Planned asks the claims; SquareSpot looks for flat
+  ground, not for free ground). Town 24 also has no old core (no free cell beside its square). Shared with the cities'
+  squares. Fix: SquareSpot takes the nearest free, flat spot on either street
 
 ### Fair Weather
 
