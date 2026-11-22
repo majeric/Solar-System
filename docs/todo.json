@@ -4064,6 +4064,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-21",
               "body": "Built 2026-11-21 on Unity's Input System (package 1.20.1, handler set to Both): every key the game reads is an action in GameInput.cs, and Settings has four tabs (Audio, Graphics, Controls, Keys). To test, any scene with the menus: 1) open Settings from the home screen and from pause, step through the tabs with mouse and with the arrow keys; 2) Keys: click a key, press a new one (try a letter, Space, an arrow, a mouse button), check the row changes and that a key already in use swaps; Esc while waiting calls it off without closing Settings; Reset all keys puts them back; 3) close and reopen the game: the changes are kept; 4) in the game, the changed key works and the helmet display's key caps and the 'Press F' prompts name it; 5) feel of the mouse on foot and in the ship (the look speed should be as before; if not, say faster or slower), the wheel on the telescope and target list, and that the menus still answer keyboard and mouse. Not moved: CapsuleWalker (the Landscape test walker, in the Geometry Nodes assembly) and Assets/Vid/CameraController still read the old Input class, which stays on. Compiled and type-checked only; awaiting Majeric's look"
+            },
+            {
+              "id": "test-ui-arrival-time",
+              "title": "HUD: time to reach the locked target",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-21",
+              "body": "In the ship, in space, lock a body with Tab and fly towards it. The box right of the reticle should show a third line, 'arrives in 4:32', under the closing speed, counting down as you close and gone when you turn away (closing under 0.5 m/s) or when it is over 100 hours. Flying low, in the cabin or in the docking view the same line is on the target card, top left, under the distance. It is the distance to the surface over the closing speed: a straight line, no gravity. Look for: the box still sits centred on the reticle's height with three lines, and nothing overflows it. Built and compiled, not run: awaiting Majeric's look"
             }
           ]
         },

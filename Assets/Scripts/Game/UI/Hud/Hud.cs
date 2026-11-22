@@ -16,10 +16,6 @@ public class Hud : MonoBehaviour
 	/// prompts), for a clear screen to capture (Majeric, 2026-10-03)
 	public static bool ScreenClear => Instance && !Instance._visible;
 
-	public KeyCode toggleKey = KeyCode.H;
-
-	[Tooltip("Steps the night-flying display (NightVision) through automatic, on and off while piloting")]
-	public KeyCode nightKey = KeyCode.N;
 	private readonly NightVision _night = new();
 
 	[Header("Colours")]
@@ -72,17 +68,18 @@ public class Hud : MonoBehaviour
 	private readonly TextMemo _mCompassShip = new(), _mHeading = new(), _mFacts = new(), _mHereHead = new(), _mHereGases = new();
 	private readonly TextMemo _mSuitTemp = new(), _mAirHead = new(), _mJetpack = new(), _mAcross = new(), _mUp = new(), _mShipMarker = new();
 	private readonly TextMemo _mSpeed = new(), _mSpeedCaption = new(), _mHeightCaption = new(), _mHeight = new(), _mClimb = new();
-	private readonly TextMemo _mTargetNumber = new(), _mTargetClosing = new(), _mCardDistance = new(), _mCardClosing = new();
+	private readonly TextMemo _mTargetNumber = new(), _mTargetClosing = new(), _mCardDistance = new(), _mCardClosing = new(), _mTargetArrival = new(), _mCardArrival = new();
 	private readonly TextMemo _mBeltRow = new(), _mMore = new(), _mUncharted = new(), _mCruise = new(), _mStation = new();
 	private readonly TextMemo _mDocked = new(), _mInRange = new(), _mCharting = new(), _mAutopilot = new(), _mAutopilotWarp = new();
 	private readonly TextMemo _mDrift = new(), _mOut = new(), _mOff = new(), _mHold = new(), _mPull = new(), _mCaptured = new();
 	private readonly TextMemo _mCabinHead = new(), _mHullLightTemp = new();
 	private static readonly string[] DegreeLabels = MakeDegreeLabels();
-	private static readonly (string key, string action)[] NoKeys = new (string, string)[0];
-	private static readonly (string key, string action)[] WarpKeys = { (",", null), (".", null) };
-	private static readonly (string key, string action)[] WarpKey = { (".", "warp") };
-	private static readonly (string key, string action)[] DockedKeys = { ("V", "docking view"), ("K", "undock") };
-	private static readonly (string key, string action)[] InRangeKeys = { ("V", "docking view") };
+	// The key caps at the end of a bar: the action whose key it is (named as the player has it set), and what it does
+	private static readonly (UnityEngine.InputSystem.InputAction key, string action)[] NoKeys = new (UnityEngine.InputSystem.InputAction, string)[0];
+	private static readonly (UnityEngine.InputSystem.InputAction key, string action)[] WarpKeys = { (GameInput.WarpSlower, null), (GameInput.WarpFaster, null) };
+	private static readonly (UnityEngine.InputSystem.InputAction key, string action)[] WarpKey = { (GameInput.WarpFaster, "warp") };
+	private static readonly (UnityEngine.InputSystem.InputAction key, string action)[] DockedKeys = { (GameInput.DockingView, "docking view"), (GameInput.Undock, "undock") };
+	private static readonly (UnityEngine.InputSystem.InputAction key, string action)[] InRangeKeys = { (GameInput.DockingView, "docking view") };
 	private const string UnknownBody = "Unknown body";
 	private const string UnknownObject = "Unknown object";
 
@@ -109,8 +106,6 @@ public class Hud : MonoBehaviour
 	}
 
 	[Header("Target lock")]
-	[Tooltip("Tab cycles the lock through the charted bodies and places, nearest first")]
-	public KeyCode cycleKey = KeyCode.Tab;
 	[Tooltip("How many times the telescope magnifies when it comes up")]
 	public float telescopeZoom = 7;
 	[Tooltip("The least and most the mouse wheel zooms the telescope to (times)")]
@@ -127,7 +122,7 @@ public class Hud : MonoBehaviour
 	// Tab opens the target list for this long (s), and keeps it open while held
 	private const float ListSeconds = 3;
 	private float _listUntil;
-	private bool ListOpen => Time.unscaledTime < _listUntil || Input.GetKey(cycleKey);
+	private bool ListOpen => Time.unscaledTime < _listUntil || GameInput.Targets.IsPressed();
 
 	private bool _telescope;
 	private float _zoom = 1;
@@ -202,12 +197,12 @@ public class Hud : MonoBehaviour
 				ShowEvent($"Rescued a cat from {CatRescue.LastRescue}  ({CatRescue.Rescued} of {CatRescue.Total})", 5);
 			}
 		}
-		if (Input.GetKeyDown(toggleKey))
+		if (GameInput.HideHud.WasPressedThisFrame())
 		{
 			_visible = !_visible;
 		}
 
-		if (Input.GetKeyDown(nightKey) && _ship && _ship.IsPiloted && Time.timeScale > 0)
+		if (GameInput.NightDisplay.WasPressedThisFrame() && _ship && _ship.IsPiloted && Time.timeScale > 0)
 		{
 			ShowEvent(_night.Cycle());
 		}
@@ -228,7 +223,7 @@ public class Hud : MonoBehaviour
 			}
 			if (_telescope)
 			{
-				float wheel = Input.mouseScrollDelta.y;
+				float wheel = GameInput.Wheel;
 				if (wheel != 0)
 				{
 					_zoom = Mathf.Clamp(_zoom * Mathf.Pow(telescopeZoomStep, wheel), telescopeZoomRange.x, telescopeZoomRange.y);
@@ -236,7 +231,7 @@ public class Hud : MonoBehaviour
 				}
 
 				// Slower the further it zooms in, so the aim stays fine
-				_aim += new Vector2(Input.GetAxisRaw("Mouse X"), -Input.GetAxisRaw("Mouse Y")) * (2f / _zoom);
+				_aim += new Vector2(GameInput.Look.x, -GameInput.Look.y) * (2f / _zoom);
 				_aim.y = Mathf.Clamp(_aim.y, -89, 89);
 				_cam.transform.localRotation = Quaternion.Euler(_aim.y, _aim.x, 0);
 			}
@@ -249,16 +244,16 @@ public class Hud : MonoBehaviour
 		// Target lock, while piloting: click the aimed target to lock or unlock it, Tab to step through the list
 		if (_ship && _ship.IsPiloted && Time.timeScale > 0)
 		{
-			if (Input.GetMouseButtonDown(0) && _aimed != null && (Charts.IsCharted(_aimed) || DebugTools.Enabled))
+			if (GameInput.Click.WasPressedThisFrame() && _aimed != null && (Charts.IsCharted(_aimed) || DebugTools.Enabled))
 			{
 				LockedTarget = LockedTarget == _aimed ? null : _aimed;
 			}
 
-			if (Input.GetKeyDown(cycleKey))
+			if (GameInput.Targets.WasPressedThisFrame())
 			{
 				_listUntil = Time.unscaledTime + ListSeconds;
 			}
-			if (Input.GetKeyDown(cycleKey) && _byDistance.Count > 0)
+			if (GameInput.Targets.WasPressedThisFrame() && _byDistance.Count > 0)
 			{
 				// The belt's hills are one stop, like one entry in the list: its nearest hill (aim and click for another)
 				List<NavTarget> stops = TabStops();
@@ -395,8 +390,8 @@ public class Hud : MonoBehaviour
 				if (World.RailFlatbed.JunctionOpen)
 				{
 					Vector2 keys = new Vector2(ways.xMin, ways.yMin - HudLayout.RowHeight);
-					float left = _canvas.KeyCap(keys, "A", "left", text) + 16;
-					_canvas.KeyCap(keys + new Vector2(left, 0), "D", "right", text);
+					float left = _canvas.KeyCap(keys, GameInput.KeyName(GameInput.Left), "left", text) + 16;
+					_canvas.KeyCap(keys + new Vector2(left, 0), GameInput.KeyName(GameInput.Right), "right", text);
 				}
 			}
 
@@ -1055,7 +1050,7 @@ public class Hud : MonoBehaviour
 			string unknown = _aimed.Kind == NavTargetKind.Body ? UnknownBody : UnknownObject;
 			Vector2 at = centre + new Vector2(-120, -110);
 			_canvas.Text(at, unknown, HudLayout.Row, text, TextAnchor.MiddleLeft);
-			_canvas.KeyCap(at + new Vector2(TextWidth(unknown, HudLayout.Row) + 12, 0), "2", "telescope", line);
+			_canvas.KeyCap(at + new Vector2(TextWidth(unknown, HudLayout.Row) + 12, 0), GameInput.KeyName(GameInput.Seat2), "telescope", line);
 		}
 
 		// ---- the target card (left): what's locked, how far, how fast we're closing; Tab opens the list under it
@@ -1313,10 +1308,11 @@ public class Hud : MonoBehaviour
 
 	/// A readout box by the reticle: a big number and its unit, a caption under them, and an optional second line;
 	/// on the left of the reticle it's right-aligned towards it, on the right left-aligned
-	private void DrawReadoutBox(Vector2 centre, bool left, string number, string unit, string caption, string second, bool secondWarn)
+	private void DrawReadoutBox(Vector2 centre, bool left, string number, string unit, string caption, string second, bool secondWarn, string third = null)
 	{
+		int extra = (second != null ? 1 : 0) + (third != null ? 1 : 0);
 		float x = left ? centre.x - HudLayout.BoxGap - HudLayout.BoxWidth : centre.x + HudLayout.BoxGap;
-		Rect rect = new Rect(x, centre.y - HudLayout.BoxHeight * 0.5f - (second != null ? 10 : 0), HudLayout.BoxWidth, HudLayout.BoxHeight + (second != null ? 20 : 0));
+		Rect rect = new Rect(x, centre.y - HudLayout.BoxHeight * 0.5f - extra * 10, HudLayout.BoxWidth, HudLayout.BoxHeight + extra * 20);
 		_canvas.Panel(rect, line);
 		float edge = left ? rect.xMax - 12 : rect.xMin + 12;
 		TextAnchor big = left ? TextAnchor.LowerRight : TextAnchor.LowerLeft;
@@ -1332,6 +1328,10 @@ public class Hud : MonoBehaviour
 		if (second != null)
 		{
 			_canvas.Text(new Vector2(edge, top - 62), second, HudLayout.Row, secondWarn ? warning : text, small);
+		}
+		if (third != null)
+		{
+			_canvas.Text(new Vector2(edge, top - (second != null ? 82 : 62)), third, HudLayout.Row, secondWarn ? warning : text, small);
 		}
 	}
 
@@ -1388,7 +1388,7 @@ public class Hud : MonoBehaviour
 		float gap = t.SurfaceDistance(position);
 		float closing = -Vector3.Dot(v, r.normalized);
 		string number = SplitDistance(_mTargetNumber, gap, out string unit);
-		DrawReadoutBox(centre, false, number, unit, t.Kind == NavTargetKind.Body ? "to its surface" : "to the target", Closing(_mTargetClosing, closing), closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20);
+		DrawReadoutBox(centre, false, number, unit, t.Kind == NavTargetKind.Body ? "to its surface" : "to the target", Closing(_mTargetClosing, closing), closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20, Arrival(_mTargetArrival, gap, closing));
 	}
 
 	/// A distance as a number and its unit, for the big readouts
@@ -1419,13 +1419,23 @@ public class Hud : MonoBehaviour
 		string facts = t != null ? FactsOf(t) : null;
 		float cap = HudCanvas.KeyCapWidth("Tab", "next", HudLayout.Caption);
 		float width = Mathf.Max(HudLayout.PanelWidth, TextWidth(name, HudLayout.Title) + cap + 44);
-		float height = t == null ? 40 : 40 + (withDistance ? 26 : 0) + (facts != null ? 20 : 0);
+		string arrival = null;
+		float gap = 0, closing = 0;
+		if (t != null && withDistance)
+		{
+			Vector3 r = position - t.Position;
+			Vector3 v = _ship.Velocity - t.VelocityAt(position);
+			gap = t.SurfaceDistance(position);
+			closing = -Vector3.Dot(v, r.normalized);
+			arrival = Arrival(_mCardArrival, gap, closing);
+		}
+		float height = t == null ? 40 : 40 + (withDistance ? 26 : 0) + (arrival != null ? 20 : 0) + (facts != null ? 20 : 0);
 		Rect rect = new Rect(topLeft.x, topLeft.y - height, width, height);
 		_canvas.Panel(rect, line);
 		float x = rect.xMin + 14;
 		float y = rect.yMax - 12;
 		_canvas.Text(new Vector2(x, y), name, HudLayout.Title, t != null ? warning : text, TextAnchor.UpperLeft);
-		_canvas.KeyCap(new Vector2(rect.xMax - 12 - cap, y - 9), "Tab", "next", line);
+		_canvas.KeyCap(new Vector2(rect.xMax - 12 - cap, y - 9), GameInput.KeyName(GameInput.Targets), "next", line);
 		if (t == null)
 		{
 			return rect;
@@ -1433,13 +1443,14 @@ public class Hud : MonoBehaviour
 
 		if (withDistance)
 		{
-			Vector3 r = position - t.Position;
-			Vector3 v = _ship.Velocity - t.VelocityAt(position);
-			float gap = t.SurfaceDistance(position);
-			float closing = -Vector3.Dot(v, r.normalized);
 			y -= 26;
 			_canvas.Text(new Vector2(x, y), Distance(_mCardDistance, null, gap), HudLayout.Row, text, TextAnchor.UpperLeft);
 			_canvas.Text(new Vector2(x + 110, y), Closing(_mCardClosing, closing), HudLayout.Row, closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20 ? warning : text, TextAnchor.UpperLeft);
+			if (arrival != null)
+			{
+				y -= 20;
+				_canvas.Text(new Vector2(x, y), arrival, HudLayout.Row, text, TextAnchor.UpperLeft);
+			}
 		}
 		if (facts != null)
 		{
@@ -1483,6 +1494,29 @@ public class Hud : MonoBehaviour
 		return Mathf.Abs(metresPerSecond) >= 100
 			? Number(memo, "closing ", metresPerSecond, 1, "+0;-0", " m/s")
 			: Number(memo, "closing ", metresPerSecond, 10, "+0.0;-0.0", " m/s");
+	}
+
+	/// "arrives in 4:32": how long until we reach the target if the closing speed holds (the gap over the closing
+	/// speed: a straight-line estimate, no gravity or burns); null when we aren't closing or it's over 100 hours away
+	private static string Arrival(TextMemo memo, float gap, float closing)
+	{
+		if (closing < 0.5f || gap <= 0)
+		{
+			return null;
+		}
+		float seconds = gap / closing;
+		if (seconds > 360000)
+		{
+			return null;
+		}
+		// To the second under an hour, to the minute beyond, so the text is built again only when it shows a change
+		long shown = seconds < 3600 ? (long)seconds : (long)(seconds / 60) * 60;
+		if (memo.Changed(shown))
+		{
+			memo.Text = string.Concat("arrives in ", NavHologram.FormatTime(shown));
+		}
+
+		return memo.Text;
 	}
 
 	private const int MostListRows = 12;
@@ -1707,7 +1741,7 @@ public class Hud : MonoBehaviour
 			Rect empty = new Rect(slot.xMin, slot.yMax - 70, HudLayout.ContextWidth, 70);
 			_canvas.Panel(empty, warning);
 			_canvas.Text(new Vector2(empty.xMin + 14, empty.yMax - 12), "No airlock port in range", HudLayout.Title, warning, TextAnchor.UpperLeft);
-			_canvas.KeyCap(new Vector2(empty.xMin + 14, empty.yMax - 52), "V", "cockpit view", line);
+			_canvas.KeyCap(new Vector2(empty.xMin + 14, empty.yMax - 52), GameInput.KeyName(GameInput.DockingView), "cockpit view", line);
 			return;
 		}
 
@@ -1792,16 +1826,16 @@ public class Hud : MonoBehaviour
 		}
 
 		float keys = rect.yMin + 20;
-		float at = x + _canvas.KeyCap(new Vector2(x, keys), "V", "cockpit view", line) + 18;
+		float at = x + _canvas.KeyCap(new Vector2(x, keys), GameInput.KeyName(GameInput.DockingView), "cockpit view", line) + 18;
 		if (port.Now == AirlockPort.State.Idle)
 		{
-			at += _canvas.KeyCap(new Vector2(at, keys), "WASD", null, line) + 4;
-			at += _canvas.KeyCap(new Vector2(at, keys), "Space", null, line) + 4;
-			_canvas.KeyCap(new Vector2(at, keys), "Shift", "thrust", line);
+			at += _canvas.KeyCap(new Vector2(at, keys), GameInput.ThrustKeys, null, line) + 4;
+			at += _canvas.KeyCap(new Vector2(at, keys), GameInput.KeyName(GameInput.ThrustUp), null, line) + 4;
+			_canvas.KeyCap(new Vector2(at, keys), GameInput.KeyName(GameInput.ThrustDown), "thrust", line);
 		}
 		else
 		{
-			_canvas.KeyCap(new Vector2(at, keys), "K", "undock", line);
+			_canvas.KeyCap(new Vector2(at, keys), GameInput.KeyName(GameInput.Undock), "undock", line);
 		}
 	}
 
@@ -1812,12 +1846,12 @@ public class Hud : MonoBehaviour
 	}
 
 	/// A bar of one line at the top or foot of the view, centred, with key caps after its text if given
-	private void DrawBar(Vector2 centre, string message, bool warn, (string key, string action)[] keys)
+	private void DrawBar(Vector2 centre, string message, bool warn, (UnityEngine.InputSystem.InputAction key, string action)[] keys)
 	{
 		float caps = 0;
-		foreach ((string key, string action) in keys)
+		foreach ((UnityEngine.InputSystem.InputAction key, string action) in keys)
 		{
-			caps += 16 + HudCanvas.KeyCapWidth(key, action);
+			caps += 16 + HudCanvas.KeyCapWidth(GameInput.KeyName(key), action);
 		}
 		float textWidth = message.Length * 8.5f;
 		float width = Mathf.Max(260, textWidth + caps + 40);
@@ -1831,10 +1865,10 @@ public class Hud : MonoBehaviour
 		float x = centre.x - (textWidth + caps) * 0.5f;
 		_canvas.Text(new Vector2(x, centre.y), message, HudLayout.Row, warn ? warning : text, TextAnchor.MiddleLeft);
 		x += textWidth;
-		foreach ((string key, string action) in keys)
+		foreach ((UnityEngine.InputSystem.InputAction key, string action) in keys)
 		{
 			x += 16;
-			x += _canvas.KeyCap(new Vector2(x, centre.y), key, action, warn ? warning : line);
+			x += _canvas.KeyCap(new Vector2(x, centre.y), GameInput.KeyName(key), action, warn ? warning : line);
 		}
 	}
 

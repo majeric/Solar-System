@@ -2685,6 +2685,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     still answer keyboard and mouse. Not moved: CapsuleWalker (the Landscape test walker, in the Geometry Nodes
     assembly) and Assets/Vid/CameraController still read the old Input class, which stays on. Compiled and
     type-checked only; awaiting Majeric's look
+  - **test-ui-arrival-time. HUD: time to reach the locked target** [look] (Majeric, 2026-11-21): In the ship, in
+    space, lock a body with Tab and fly towards it. The box right of the reticle should show a third line, 'arrives in
+    4:32', under the closing speed, counting down as you close and gone when you turn away (closing under 0.5 m/s) or
+    when it is over 100 hours. Flying low, in the cabin or in the docking view the same line is on the target card,
+    top left, under the distance. It is the distance to the surface over the closing speed: a straight line, no
+    gravity. Look for: the box still sits centred on the reticle's height with three lines, and nothing overflows it.
+    Built and compiled, not run: awaiting Majeric's look
 
 - *Humble Abode:* **Solarpunk revision: buildings that do not fit the style** (2026-11-21): Majeric (2026-11-21):
   'review the solar punk building reference images and then create a plan to identify which buildings do not fit the
