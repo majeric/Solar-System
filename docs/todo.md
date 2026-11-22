@@ -2020,12 +2020,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the turnout the two tracks share one deck with a parapet down each outside only; nothing raised crosses a rail;
     the inner parapets start again where the decks part (about 50 m past the toe). Also any other turnout on a
     viaduct. Fix d9307a0b, bug-turnout-guards-cross-tracks.
-  - **test-tunnel-portal-roof-gap. No gap above a tunnel portal** (Majeric, 2026-11-21): Ride the flatbed through any
-    tunnel (F7 to cell 3712, a tunnel lies a few hundred metres along Line 1) and look at the top of the portal from
-    in front and from above: behind the stone roof slab the hill should come up out of the slab with no dark slot into
-    the hill (bug-gap-above-tunnel-portals, 915b7211). Also look at the ends of the roof, where the level strip under
-    the slab dies into the slope: a small bank there is expected, a hole is not. PortalViews.Shots(n, folder, label)
-    renders four fixed views of portal n, the new 'roof' one close over the slab.
   - **test-station-rotunda. Station rotunda: walk through it, planters inside** [look] (Majeric, 2026-11-21): Snapshot
     WF7Q (cell 14786, F7): the glass drum hall under each station's deck is now an open rotunda (roof on eight posts,
     paved round), with six stone planters and shrubs at its sides. Walk along the plinth straight through it; the
@@ -2664,28 +2658,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Layout.Ada3DVariants.WriteHeights() when a bake ends; until then run Tools > Ada3D > Write the models' heights, or
     python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing
     goes missing. The file is in a git-ignored folder like the other generated layout data.
-
-- *Performance:* **Cut garbage collection in world building by recycling** [look] (Majeric, 2026-11-21): Majeric,
-  2026-11-20, on the recycling the builders already have: "I think we can continue that work and improve on it". Study
-  written 2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the
-  Profiler's allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine
-  ground's mesh building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits
-  12%, Geometry Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour),
-  B (a scratch kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after
-  each. Waiting on Majeric's choice of options. Serves bug-glitch-every-second-moving. 2026-11-21 option A built
-  (Majeric: "build A then B"): WorldGroundEdits' Edited, BedLimit, ChannelAt and BedNearest take lists, so walking
-  them makes no boxed enumerator. Plan checksum the same as after-outbuildings on all 20,106 cells. Measured the same
-  way from cell 3712 (720 frames): the two rows are gone from the table (234 KB and 5,800 objects a frame before, none
-  now); 1,638 KB a frame in all against 1,957, though the first ride ran from the start place, so the totals are not
-  like for like. B next. 2026-11-21 option B built: GroundScratch in LayoutCellGround.cs, the lists, arrays and
-  dictionaries of a fine cell, a border cell and a laying on the ground lent from a stack and given back (MakeLattice,
-  Ring, FineMesh, BorderArrays, ConformTriangles, Weld). Measured the same way from cell 3712 (865 frames): 778 KB a
-  frame against 1,638 after A, 27 MB a second against 47; MakeLattice 245 to 0, FineMesh 211 to 31, ConformTriangles
-  and Weld 243 to 20, BorderArrays 107 to 6. Checked by hashing every mesh round cell 3712 before and after: all 156
-  fine cells and 141 laid meshes keep their counts and triangles, 131 fine cells and 48 of 49 border cells the same to
-  the byte; the 25 that differ change from session to session on the same code (edge points depend on which neighbour
-  was built first), so the hash cannot prove the last 13. Baked files unchanged. FineData's reuse left out by
-  Majeric's choice (workers can still hold it). C to G wait for his word. Awaiting Majeric's look
 
 - *Menus, HUD and audio:* **To test: UI** (2026-11-21): Things in the UI area (menus, settings, the helmet display)
   waiting for Majeric to test in the game.
@@ -4755,9 +4727,19 @@ The editor tools, the test suites, the to-do window, tidying.
   LandscapeBuilder; glass gets no atmosphere haze at long range. Majeric's decision, 2026-10-31: stay on the built-in
   pipeline for now. The Ready for URP rule stays, and urp-spike stays as a reference. Reasoning: urp-evaluation.md in
   the side-session notes folder (session local_b377da50-dcab-4f83-911d-ac324523577c).
+- **Garbage: options C to G of the recycling study** [won't do] (2026-11-21): docs/gc-recycling-study.md lists options
+  C to G, not built; D was the third recommended after A and B (done, 33fc28c8 and 193562a8: 778 KB a frame on the
+  flatbed ride, from about 2 MB). They wait for Majeric's word.
 
 ## Done
 
+- 2026-11-21: **No gap above a tunnel portal** (Majeric, 2026-11-21): Ride the flatbed through any tunnel (F7 to cell
+  3712, a tunnel lies a few hundred metres along Line 1) and look at the top of the portal from in front and from
+  above: behind the stone roof slab the hill should come up out of the slab with no dark slot into the hill
+  (bug-gap-above-tunnel-portals, 915b7211). Also look at the ends of the roof, where the level strip under the slab
+  dies into the slope: a small bank there is expected, a hole is not. PortalViews.Shots(n, folder, label) renders four
+  fixed views of portal n, the new 'roof' one close over the slab. Done 2026-11-21: Majeric, 2026-11-21: "I've checked
+  everything on this list. I'm willing to say they are done."
 - 2026-11-04: **World plan: Teakside's elevator site is smaller than the elevator's base** (2026-10-22): The plan's
   Hero block at Teakside is about 66 m across (4,367 m2) but the Space Elevator's Base Station is roughly 150 m
   across, so the Rail Station plot, both Station blocks and some walkways sit under or against the base dome; the
@@ -10277,6 +10259,29 @@ The development journal.
 
 ### Performance
 
+- 2026-11-21: **Cut garbage collection in world building by recycling** (Majeric, 2026-11-21): Majeric, 2026-11-20, on
+  the recycling the builders already have: "I think we can continue that work and improve on it". Study written
+  2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's
+  allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine ground's mesh
+  building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry
+  Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch
+  kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting
+  on Majeric's choice of options. Serves bug-glitch-every-second-moving. 2026-11-21 option A built (Majeric: "build A
+  then B"): WorldGroundEdits' Edited, BedLimit, ChannelAt and BedNearest take lists, so walking them makes no boxed
+  enumerator. Plan checksum the same as after-outbuildings on all 20,106 cells. Measured the same way from cell 3712
+  (720 frames): the two rows are gone from the table (234 KB and 5,800 objects a frame before, none now); 1,638 KB a
+  frame in all against 1,957, though the first ride ran from the start place, so the totals are not like for like. B
+  next. 2026-11-21 option B built: GroundScratch in LayoutCellGround.cs, the lists, arrays and dictionaries of a fine
+  cell, a border cell and a laying on the ground lent from a stack and given back (MakeLattice, Ring, FineMesh,
+  BorderArrays, ConformTriangles, Weld). Measured the same way from cell 3712 (865 frames): 778 KB a frame against
+  1,638 after A, 27 MB a second against 47; MakeLattice 245 to 0, FineMesh 211 to 31, ConformTriangles and Weld 243 to
+  20, BorderArrays 107 to 6. Checked by hashing every mesh round cell 3712 before and after: all 156 fine cells and
+  141 laid meshes keep their counts and triangles, 131 fine cells and 48 of 49 border cells the same to the byte; the
+  25 that differ change from session to session on the same code (edge points depend on which neighbour was built
+  first), so the hash cannot prove the last 13. Baked files unchanged. FineData's reuse left out by Majeric's choice
+  (workers can still hold it). C to G wait for his word. Awaiting Majeric's look Done 2026-11-21: Majeric, 2026-11-21:
+  "I've checked everything on this list. I'm willing to say they are done." A and B only; options C to G are a
+  separate item.
 - 2026-11-21: [awaiting your look] **A brief glitch every second or two while moving along the track** (Majeric,
   2026-11-20): Majeric, 2026-11-20: "When running on the track, there's a brief glutch every second or two.. the
   camera jumps or something." From that session's perf captures (Temp/perf-capture/2026-11-20 21-07-15, 114 dips):
