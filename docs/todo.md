@@ -4506,7 +4506,15 @@ The editor tools, the test suites, the to-do window, tidying.
   slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every other fine cell
   took 0.4 to 0.7 ms on the main thread. Likely the arrival cell's collider bake finished on the main thread (it is
   done at once for a mover just jumped) or first-use warm-up; not traced. A hitch at a jump or at loading, not a
-  per-frame cost.
+  per-frame cost. Traced 2026-11-22. The step is the round's first after planning (LayoutCellGround.Build): it calls
+  LayoutRivers.StartWater for each cell of the batch and then begins the first fine cell, which is why it carries that
+  cell's name; the cell itself took 4.7 ms. The time is LayoutRivers.LoadLakes, run once per body per play inside the
+  first StartWater, on the main thread: it reads Humble Abode Lakes.bytes (595 lakes, 43,867 points, 72,777 triangles)
+  and for every triangle asks WorldCells.CellAt and fills two dictionaries. Timed in edit mode: read 0.8 ms, parse 6.7
+  ms, the walk over the triangles 99 ms, about 107 ms in all; the second session's step was 113.8 ms, the first
+  session's 235 ms (the same work, the code cold). So it is one hitch at the first ground round after loading, not at
+  every jump and not per frame. The fix, not made: do LoadLakes on a worker (the near vertices taken on the main
+  thread first) and have each cell's water task wait for it.
 
 ## Backlog: retired, won't do
 
