@@ -1390,6 +1390,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     2026-11-18): Built 2026-11-18 from snapshot QW37. Start by towers (the place of the snapshot is Humble Abode local
     position about -2068, -1239, -5926) or fly in to a city: each tower should stand as a plain stand-in and turn into
     the full tower once, without going away in between. Awaiting Majeric's look
+  - **test-far-water. Painted lakes and rivers past the fine ground** (2026-11-22): About 4 minutes, Planet Workshop
+    (it shows Humble Abode's surface and cells; no ship needed). By day: (1) from high ground look at a lake more than
+    1 km off: it should be water, its shore on the hollow's waterline, rivers running into and out of it; walk or jump
+    (F7) towards it and watch the swap to real water for a step in shore, colour or brightness. (2) From altitude or
+    the workshop's far view: rivers and lakes should carry on past 8 km with no line where they stop; thin rivers fade
+    out, lakes keep their shape. Faults to look for: pink ground (shader error), water on hillsides below a lake's
+    outlet, water offset or mirrored from its channel, a square edge of water along a cube face, water colour changing
+    in blocks about 150 m across, a faint grid. Console: 'Far water: Humble Abode: ...' gives the counts.
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.
@@ -2148,7 +2156,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   docs/cell-loading-plan.md: a fine cell's ground collider is on, and the planet's tile cut away under it, only near
   and ahead of a mover (the player, ships, the camera); the planet's own tile stays whole until then. Buildings',
   walls' and trees' colliders follow the same answer. Colliders are still baked for every fine cell; only switching on
-  is by nearness. Not played. Awaiting Majeric's look
+  is by nearness. Not played. Awaiting Majeric's look 2026-11-22: colliders are now baked by nearness too. A fine or
+  border cell is made with no collider; one is baked on a job when the player, a ship, the camera or a held place
+  comes within 200 m or 6 s (LayoutCellGround.BakeNear, BakeAhead; three bakes a look, BakesALook), and switched on
+  within 120 m or 4 s. The planet's tile stays whole until the cell's own collider is baked and on. Reviewed, not
+  played. Awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **To test: tools** (2026-11-01): What the tools session wants Majeric to try.
   - **test-bake-progress. Bake Progress window: does it move during a bake?** [checked] (2026-11-01): Open Heliopause
@@ -2639,13 +2651,20 @@ top. Order is by priority (the user can move anything up). Done items move to th
   closed with a back face, manifold to the check but planes to the eye (one shared change in FormKitB, asked of the
   session). The worlds are not rebaked. Awaiting Majeric's look
 
-- *Humble Abode:* **Far ground: lakes are not painted past the fine ground** (2026-11-19): Found building the far
-  ground's painted rivers (cell loading stage 6, Layout.FarWater and Assets/Rendering/URP/FarWater.hlsl). A lake's
+- *Humble Abode:* **Far ground: lakes are not painted past the fine ground** [look] (2026-11-19): Found building the
+  far ground's painted rivers (cell loading stage 6, Layout.FarWater and Assets/Rendering/URP/FarWater.hlsl). A lake's
   water is drawn only with its cell's fine ground (LayoutRivers), so past about 1 km a lake is a dry hollow, and a
   painted river now runs into it and stops. A route that needs no bake: a small mask of the lakes' triangles
   (WorldLakes, read at load) rasterised onto the cube faces at load, about 10 m a texel, with each cell's lake surface
   beside its river list; the ground paints water where the mask says lake and the ground stands below the surface. Not
-  built: it is beyond the rivers that were agreed. Majeric's call.
+  built: it is beyond the rivers that were agreed. Majeric's call. Built 2026-11-22 (Layout.FarWater, FarWater.hlsl,
+  Celestial/Earth): each cell's lake surface beside its river list for the tiles and the border ring, and a mask of
+  all water over the cube's faces (about 9 m a texel, read by direction) for the coarse tiles and the far mesh, so
+  lakes and wide rivers read past 8 km and from orbit. Type-checks; shaders not compiled or seen; awaiting Majeric's
+  look Built 2026-11-22: lakes are painted on the far ground, and water carries on past the labelled tiles (about 8
+  km) to the horizon and from orbit by a mask read by direction. Known from review, to fix only if seen: a lake's
+  outlet may read lake-wide inside the lake's own cell; a cell touched by two lakes paints one near. Not played.
+  Awaiting Majeric's look
 
 - *Performance:* **To test: performance** (2026-11-20): Things built for performance that Majeric is to try.
   - **test-performance-cell-loading-1. Cell loading 1: every cell holds what it held before** [look] (Claude's
@@ -2700,13 +2719,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Merge) combines every far stand-in of an area again half a second after one of its cells crosses the 1,150 m band,
     so walking along a city's edge repeats it. A build hitch of about a millisecond by the author's estimate. Measure
     in play before changing anything.
-
-95. *Tools, tests and housekeeping:* **Write the models' heights after every Ada3D bake** (Claude's suggestion,
-    2026-11-20): The cell loading's height table (Assets/Generated/Layout/Model Heights.json, read by
-    Layout.HeightTable) is made from the baked meshes' bounds and goes stale after a bake. Ada3DBake.cs should call
-    Layout.Ada3DVariants.WriteHeights() when a bake ends; until then run Tools > Ada3D > Write the models' heights, or
-    python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing
-    goes missing. The file is in a git-ignored folder like the other generated layout data.
 
 - *Menus, HUD and audio:* **To test: UI** (2026-11-21): Things in the UI area (menus, settings, the helmet display)
   waiting for Majeric to test in the game.
@@ -3436,7 +3448,10 @@ The editor tools, the test suites, the to-do window, tidying.
   where a viaduct's stand-in hands over to the real arches the far part shows plain piers (for Majeric's eye);
   TestSites' layout-cell sites say 'no flat, clear ground' at 6920 (F7 itself works); the test camera's flights follow
   the sea bed off the coast. Still Majeric's: riding the train, walking into walls and buildings, the frame rate
-  against the old loader.
+  against the old loader. 2026-11-22, the three things left not done are built: lakes painted and water carried to the
+  horizon (far-water-lakes), colliders baked only near a mover (perf-near-colliders), the models' heights written
+  after every Ada3D bake. Still not done: no cost has been measured (stage 0 was skipped); that needs a play session
+  and Majeric's OK. Awaiting Majeric's look
 
 ## Open bugs
 
@@ -10276,6 +10291,15 @@ The frontend, the HUD, music and sound.
 
 The editor tools, the test suites, the to-do window, tidying.
 
+- 2026-11-22: [awaiting your look] **Write the models' heights after every Ada3D bake** (Claude's suggestion,
+  2026-11-20): The cell loading's height table (Assets/Generated/Layout/Model Heights.json, read by
+  Layout.HeightTable) is made from the baked meshes' bounds and goes stale after a bake. Ada3DBake.cs should call
+  Layout.Ada3DVariants.WriteHeights() when a bake ends; until then run Tools > Ada3D > Write the models' heights, or
+  python tools/model-heights.py. A model missing from the table counts as tallest and is built first, so nothing goes
+  missing. The file is in a git-ignored folder like the other generated layout data. Fixed 2026-11-22, awaiting
+  Majeric's look: Ada3DBake calls Layout.Ada3DVariants.WriteHeights() at the end of Bake all, of the queued bake
+  (StartAll) and after a model is brought in. A single document baked by itself (BakeDocument alone, as Model Review
+  does) does not rewrite the table.
 - 2026-11-04: [checked] **Test Queue window: agents queue tests, Majeric runs them** (Majeric, 2026-11-01): Majeric,
   2026-11-01: a test queue where a test can be assigned and Majeric runs it, with an auto-test mode and a manual mode
   to choose what to execute; each test labels its goal and the feature just solved, and Majeric can re-arrange or

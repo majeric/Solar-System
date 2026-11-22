@@ -25,8 +25,8 @@ in the `///` comments of `Assets/Scripts/Game/Layout/CellLoader.cs` and `ViewWin
   three builders' state together for no gain.
 - **Sorted by range before height.** Crops and wild plants are drawn to `PaintedReach` however tall, so only range
   keeps "what passes is the top of the list" true. `LayoutTiles.ReachOf` is the one rule for drawing and building.
-- **`variants.json` holds no bounds**: the height table is read from each baked mesh's own bounds. It goes stale
-  after an Ada3D bake until written again (the menu, or the script).
+- **`variants.json` holds no bounds**: the height table is read from each baked mesh's own bounds, and written
+  again at the end of every Ada3D bake (2026-11-22).
 - **Dwell is 8 s, not 3 s.** At 200 m/s a 3 s dwell let everything over 0.64 m through; 8 s leaves out fences,
   walls and hedges and keeps buildings and trees ("you're only going to load the tallest things"). Lead is 3 s.
 - **Behind the camera** the plan said nothing new starts. Built: the dwell asked rises to `BehindDwell` (20 s)
@@ -48,13 +48,16 @@ in the `///` comments of `Assets/Scripts/Game/Layout/CellLoader.cs` and `ViewWin
 - **River dressing** under about half a metre (gravel, low grass) is built only within its own range (47 to 250 m);
   before, all of it stood to 250 m. By the rule, and a visible difference.
 - **Border ring:** no real water (beds and water need fine triangles); it shows the painted water.
-- **Painted water** reaches as far as the planet's tiles carry cell numbers (about 8 km), not the coarse far mesh.
-  Lakes are not painted (to-do `far-water-lakes`). `CropRows` is on the fine ground only, so the data comes from
-  the ground edits at load rather than "as `CropRows` carries the fields". The ring has no rivers.
+- **Painted water** is in two forms (2026-11-22). Near, where the planet's tiles and the border ring know their
+  cell, each cell's rivers are a list and its lake a surface level: a pixel below it is lake. Afar (coarse tiles,
+  the far mesh), a mask of the cube's six faces read by direction, about 9 m a texel: lakes keep their shape to the
+  horizon, thin rivers fade by width. `CropRows` is on the fine ground only, so the data comes from the ground
+  edits and the lakes at load rather than "as `CropRows` carries the fields". A cell touched by two lakes paints
+  one near; a lake's outlet may read lake-wide inside the lake's own cell. The ring has no rivers.
 - **Stand-ins** are judged with the loader's window but keep their own catalogue of cells (made once from the
   plan); the hand-over is looked at per frame for those near the 1 km edge only.
-- **Colliders:** trains are not movers (they run by sums on their line). Colliders are still baked for every fine
-  cell; only switching them on and cutting the hole are by nearness. Height above a cell counts only past 300 m,
+- **Colliders:** trains are not movers (they run by sums on their line). A cell's collider is baked only when a mover
+  comes within 200 m or 6 s (2026-11-22), three bakes a look, and switched on within 120 m or 4 s. Height above a cell counts only past 300 m,
   so standing on a tower keeps its colliders.
 - **Checked:** the planning checksum is the same before and after (`head-base` and `cell-loading`, 20,106 cells,
   2026-11-20), and no baked file was written.
