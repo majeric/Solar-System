@@ -9,8 +9,8 @@ namespace Heliopause.GeometryNodes
 	/// behind a low parapet with a glazed door onto it. The back is flush to the hill (z = -Depth / 2); Step is how far
 	/// each storey draws back, so a steeper hill wants a bigger step. A planted flat roof tops it, with tilted solar on legs and
 	/// shrubs along its front, in place of the low pitched roof it had (Majeric, 2026-11-21: "no pitched roofs at all";
-	/// docs/solarpunk-building-review.md); the render is whiter. Windows on the front and both sides of every storey; the back is
-	/// against the hill.
+	/// docs/solarpunk-building-review.md); the render is whiter. Windows on the front and both sides of every storey, and on the back
+	/// of every storey above the ground floor, which alone is against the hill (the storeys above stand clear of it and were blank).
 	[GeoNode("World/Hill House")]
 	public class HillHouseNode : FormNodeB
 	{
@@ -119,6 +119,15 @@ namespace Heliopause.GeometryNodes
 					WindowZ(d, winX, cy, fk, 1, 0.85f, 1.3f, White, Glass);
 					Shutters(d, winX, cy, fk, 0.85f, 1.3f, hx);
 					Planter(d, winX, cy - 0.65f - 0.3f, fk, 1.0f, 0.26f, DarkWood, Green);
+				}
+
+				// Above the ground floor, two windows in the back, which stands clear of the hill there
+				if (k > 0)
+				{
+					foreach (float x in new[] { colL, colR })
+					{
+						WindowZ(d, x, y + 1.55f, zBack, -1, 0.8f, 1.2f, White, Glass);
+					}
 				}
 
 				// A window on each side near the front of the storey, clear of the terrace parapet's corner

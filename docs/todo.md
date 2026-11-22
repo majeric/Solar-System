@@ -2914,7 +2914,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md
     Revised 2026-11-22 with no pitched roof (planted flat roofs, turf vaults or planted domes, solar, windows on every
     face); manifold and in the ground flat and on a bumpy 10 degree slope; baked. Pictures
-    docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+    docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look Hoists restored 2026-11-22: a
+    loading door in each parapet's crown onto the roof garden, where it is tall enough, and the hoist beam with its
+    pulley over the quay. Manifold and in the ground flat and on a bumpy slope; baked. Picture
+    docs/solarpunk-review/loose-ends.jpg. Awaiting Majeric's look
   - **solarpunk-revise-gassho-farmhouse. Revise: Gassho Farmhouse** [look] [high priority] (2026-11-21): Steep thatch
     A-frame. Redraw as a steep planted shell or vault in the house style. Majeric's call, 2026-11-21: no pitched roofs
     at all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof
@@ -2938,7 +2941,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted
     flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat and on a
     bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's
-    look
+    look Fixed 2026-11-22: the house front ran over a metre back under the dome, its walls and roof through the dome's
+    shell; it now stops at the dome's eave. Manifold and in the ground flat and on a bumpy slope; baked. Picture
+    docs/solarpunk-review/loose-ends.jpg. Awaiting Majeric's look
   - **solarpunk-revise-bale-tani. Revise: Bale Tani** [look] [high priority] (2026-11-21): Thatched hipped roof on a
     deck. A planted vault or flat roof, solar. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms
     included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted flat roofs, turf
@@ -2955,7 +2960,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof
     (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat
     and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting
-    Majeric's look
+    Majeric's look Fixed 2026-11-22: the end drums stand 6 cm in, so their side windows stay within the block (it
+    spans exactly its 16 m). Manifold and in the ground flat and on a bumpy slope; baked. Picture
+    docs/solarpunk-review/loose-ends.jpg. Awaiting Majeric's look
   - **solarpunk-revise-turf-house. Revise: Turf House** [look] [high priority] (2026-11-21): Bare and Town: a turf
     pitched roof with solar, which otherwise fits (reference 07). A turf barrel vault in its place. Majeric's call,
     2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md Revised
@@ -2967,7 +2974,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See
     docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted flat roofs, turf vaults or
     planted domes, solar, windows on every face); manifold and in the ground flat and on a bumpy 10 degree slope;
-    baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+    baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look Back windows
+    added 2026-11-22: two on every storey above the ground floor (only the ground floor is against the hill). Manifold
+    and in the ground flat and on a bumpy slope; baked. Picture docs/solarpunk-review/loose-ends.jpg. Awaiting
+    Majeric's look
 
 96. *Humble Abode:* **Recipe planners don't know the town roles** (2026-11-22): RecipeTowns and RecipeCities repeat
     the first planners; TownPlanner.Structured (towns laid out by role, 2026-11-22) has no recipe twin, so Compare

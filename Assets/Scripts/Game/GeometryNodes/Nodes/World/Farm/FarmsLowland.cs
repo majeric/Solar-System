@@ -33,9 +33,11 @@ namespace Heliopause.GeometryNodes
 			float ax = f.Width / 2 - over, az = dz - over;
 			Walls(parts.Walls, cz, ax + 0.1f, az + 0.1f, 0.5f, Stone);
 			Walls(parts.Walls, cz, ax, az, low, White);
-			float bx = hx * 0.62f, top = Eave + 2.4f;
-			Box(parts.Walls, -bx, bx, 0, top, zq - 1, hz, White, BoxSides.Walls);
-			PlantedRoof(parts.Roof, -bx - 0.3f, bx + 0.3f, zq - 1.2f, hz + 0.5f, top + 0.3f, 0.3f, 0.5f);
+			// (the house's back stands a hair in front of the dome's eave, which is the dome's front edge; it ran a metre and more back under
+			// the dome, its walls and roof passing through the dome's shell. The dome curves up and away behind it)
+			float bx = hx * 0.62f, top = Eave + 2.4f, houseBack = zq + over + 0.05f;
+			Box(parts.Walls, -bx, bx, 0, top, houseBack, hz, White, BoxSides.Walls);
+			PlantedRoof(parts.Roof, -bx - 0.3f, bx + 0.3f, houseBack - 0.15f, hz + 0.5f, top + 0.3f, 0.3f, 0.5f);
 			int shrubs = Mathf.Max(3, Mathf.FloorToInt(bx * 2 / 1.8f));
 			for (int k = 0; k < shrubs; k++)
 			{
@@ -66,7 +68,7 @@ namespace Heliopause.GeometryNodes
 				WindowZ(d, x, Eave + 1.2f, hz, 1, 0.9f, 1.3f, LightWood, Glass);
 			}
 
-			float zc = (zq + over + hz) / 2;
+			float zc = (houseBack + hz) / 2;
 			foreach (int side in new[] { -1, 1 })
 			{
 				WindowX(d, zc, 1.6f, side * bx, side, 1, 1.3f, LightWood, Glass);

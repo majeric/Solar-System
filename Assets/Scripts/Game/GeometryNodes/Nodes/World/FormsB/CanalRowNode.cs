@@ -11,7 +11,8 @@ namespace Heliopause.GeometryNodes
 	/// ends. Behind each parapet the roof is flat, a roof garden of planting and tilted solar on legs within a low parapet; the
 	/// stepped and bell gables and pitched roofs they had are gone (Majeric, 2026-11-21: "no pitched roofs at all";
 	/// docs/solarpunk-building-review.md). A stone quay runs along the front (1.2 m of the block's depth), with a stoop and window
-	/// boxes of planting on every floor; at the back a door with steps and windows on every storey.
+	/// boxes of planting on every floor, and in each parapet's crown the canal house's hoist: a loading door onto the roof garden and
+	/// the beam over it that carries the pulley out over the quay. At the back a door with steps and windows on every storey.
 	[GeoNode("World/Canal Row")]
 	public class CanalRowNode : FormNodeB
 	{
@@ -314,6 +315,27 @@ namespace Heliopause.GeometryNodes
 				Planter(d, colL, y - wh / 2 - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
 				Planter(d, colR, y - wh / 2 - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
 			}
+
+			Hoist(d, h, zFront);
+		}
+
+		/// In the parapet's crown, over the middle of the house: a loading door onto the roof garden where the parapet is tall enough
+		/// for one, and above it the hoist beam reaching out over the quay with its pulley block (they went with the gables, and are
+		/// the canal house's mark). The beam starts a hair off the facade rather than passing through it
+		private static void Hoist(PrismWriter d, House h, float zFront)
+		{
+			float xm = (h.X0 + h.X1) / 2;
+			float middle = h.Gable == 3 ? h.Rise * 0.76f : h.Rise;
+			float doorTop = h.Height + middle - 0.32f, doorBottom = h.Height + RoofThick + 0.05f;
+			if (doorTop - doorBottom >= 0.5f)
+			{
+				QuadZ(d, xm - 0.42f, xm + 0.42f, doorBottom, doorTop + 0.06f, zFront + 0.02f, 1, White);
+				QuadZ(d, xm - 0.34f, xm + 0.34f, doorBottom, doorTop, zFront + 0.04f, 1, Wood);
+			}
+
+			float beamY = h.Height + middle - 0.26f;
+			Box(d, xm - 0.07f, xm + 0.07f, beamY, beamY + 0.14f, zFront + 0.005f, zFront + 0.9f, DarkWood, BoxSides.All);
+			Box(d, xm - 0.06f, xm + 0.06f, beamY - 0.3f, beamY - 0.01f, zFront + 0.78f, zFront + 0.88f, DarkWood, BoxSides.All);
 		}
 
 		/// The back of a house, onto its yard (Majeric's review: "The building design neglects the back of building. It's just flat building

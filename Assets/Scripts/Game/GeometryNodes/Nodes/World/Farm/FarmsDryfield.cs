@@ -173,11 +173,12 @@ namespace Heliopause.GeometryNodes
 				float share = cones == 1 ? 0 : Mathf.Lerp(-1, 1, k / (float)(cones - 1));
 				float big = k == largest ? 1 : 0.84f + 0.1f * f.Rnd(k);
 				float radius = Mathf.Min(f.Width / cones / 2, depth / 2) * big;
-				float x = share * (f.Width / 2 - radius);
+				// (the end drums stand 6 cm in from the block's ends, so the windows in their outer sides stay within it)
+				float x = share * (f.Width / 2 - radius - 0.06f);
 				FormKit.Cylinder(parts.Walls, V(x, 0, cz), radius, Drum, Sides, White, radius * 0.96f, false);
 				if (k + 1 < cones)
 				{
-					float next = cones == 1 ? 0 : Mathf.Lerp(-1, 1, (k + 1) / (float)(cones - 1)) * (f.Width / 2 - radius);
+					float next = cones == 1 ? 0 : Mathf.Lerp(-1, 1, (k + 1) / (float)(cones - 1)) * (f.Width / 2 - radius - 0.06f);
 					Box(parts.Walls, x, next, 0, Drum * 0.7f, cz - radius * 0.5f, cz + radius * 0.5f, White);
 				}
 
