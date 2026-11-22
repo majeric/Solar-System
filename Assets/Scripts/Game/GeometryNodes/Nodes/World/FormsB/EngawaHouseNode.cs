@@ -4,10 +4,12 @@ using static Heliopause.GeometryNodes.FormKitB;
 
 namespace Heliopause.GeometryNodes
 {
-	/// Appleforth's engawa house (Japanese timber houses): a low post-and-beam house with a glazed front under a deep
-	/// hipped roof, ringed by a raised timber veranda (the engawa) that the eaves shelter. A second storey draws back
-	/// above a skirt roof, as a machiya's does. The front garden holds a stone step, stepping stones, a low hedge and
-	/// shrubs. Roof pale, solar on the front slope, walls plaster white, glass blue.
+	/// Appleforth's engawa house (Japanese timber houses): a low post-and-beam house with a glazed front and a sliding timber door,
+	/// ringed by a raised timber veranda (the engawa) under a deep planted roof with rounded corners, a timber edge and underside,
+	/// carried on the veranda's posts; tilted solar on legs and shrubs stand on it. The hipped roof it had is gone (Majeric,
+	/// 2026-11-21: "no pitched roofs at all"; docs/solarpunk-building-review.md): the deep eave is Appleforth's "layered eaves", and a
+	/// second storey draws back above it, as a machiya's does, under its own planted roof. Steps run down from the veranda through a
+	/// gap in the low front hedge; windows on both sides and the back of every storey. Walls plaster white, glass blue.
 	[GeoNode("World/Engawa House")]
 	public class EngawaHouseNode : FormNodeB
 	{
@@ -17,7 +19,7 @@ namespace Heliopause.GeometryNodes
 
 		private const float DeckTop = 0.6f;
 		private const float EaveY = 3.2f;
-		private const float Slope = 0.42f;
+		private const float RoofThick = 0.3f;
 
 		protected override float Build(NodeContext ctx, FormSpec f, FormParts parts)
 		{
@@ -61,64 +63,59 @@ namespace Heliopause.GeometryNodes
 
 			float top;
 			PrismWriter roof = parts.Roof;
-			float ux = rx - (rz - (cz - 0.3f));
+			float ux = cx - 0.3f, uz = cz - 0.3f;
 			if (storeys == 2 && ux > 1.5f)
 			{
-				// A skirt roof round the core, and a smaller storey set on it with its own hipped roof
-				float uz = cz - 0.3f;
-				float yt = EaveY + Slope * (rz - uz);
-				Skirt(roof, zc, rx, rz, ux, uz, EaveY, yt);
+				// The veranda's deep planted eave, and a smaller storey set back on it under its own planted roof
+				float yt = EaveY + RoofThick;
+				PlantedRoof(roof, -rx, rx, zc - rz, zc + rz, yt, RoofThick, 0.9f);
+				EaveShrubs(roof, rx, zc + rz - 0.45f, yt, ux + 0.9f);
 				Box(wall, -ux, ux, yt, yt + 2.7f, zc - uz, zc + uz, plaster, BoxSides.Walls);
-				float ehx = ux + 0.8f, ehz = uz + 0.8f;
-				float ridge = yt + 2.7f + Slope * ehz;
-				RoofX(roof, 0, zc, ehx, ehz, yt + 2.7f, ridge, Mathf.Max(0.3f, ehx - ehz), Roof, LightWood);
-				Fascia(roof, zc, ehx, ehz, yt + 2.7f);
-				top = ridge;
+				float yr = yt + 2.7f + RoofThick;
+				PlantedRoof(roof, -ux - 0.8f, ux + 0.8f, zc - uz - 0.8f, zc + uz + 0.8f, yr, RoofThick, 0.7f);
+				RoofTop(roof, ux, zc - uz, zc + uz, yr);
+				top = yr + 1.0f;
 				Details(parts.Details, f, zc, dx, dz, cx, cz, px, pz, v, ux, uz, yt);
 			}
 			else
 			{
-				float ridge = EaveY + Slope * rz;
-				float rl = Mathf.Max(0.4f, rx - rz);
-				RoofX(roof, 0, zc, rx, rz, EaveY, ridge, rl, Roof, LightWood);
-				// Solar on the front slope
-				float lowHalf = Mathf.Lerp(rx, rl, 0.2f) - 0.9f, highHalf = Mathf.Lerp(rx, rl, 0.75f) - 0.9f;
-				Vector3 e0 = V(-lowHalf, Mathf.Lerp(EaveY, ridge, 0.2f), Mathf.Lerp(zc + rz, zc, 0.2f));
-				Vector3 e1 = V(lowHalf, e0.y, e0.z);
-				Vector3 t0 = V(-Mathf.Max(0.2f, highHalf), Mathf.Lerp(EaveY, ridge, 0.75f), Mathf.Lerp(zc + rz, zc, 0.75f));
-				Vector3 t1 = V(Mathf.Max(0.2f, highHalf), t0.y, t0.z);
-				PanelOn(roof, e0, e1, t1, t0, Panel);
-				top = ridge;
+				float yr = EaveY + RoofThick;
+				PlantedRoof(roof, -rx, rx, zc - rz, zc + rz, yr, RoofThick, 0.9f);
+				EaveShrubs(roof, rx, zc + rz - 0.45f, yr, 0f);
+				RoofTop(roof, cx, zc - cz, zc + cz, yr);
+				top = yr + 1.0f;
 				Details(parts.Details, f, zc, dx, dz, cx, cz, px, pz, v, 0, 0, 0);
 			}
 
-			Fascia(roof, zc, rx, rz, EaveY);
 			return top;
+		}
+
+		/// On a planted roof over a storey: a solar panel each side of the middle, tilted to the front on timber legs
+		private static void RoofTop(PrismWriter w, float hx, float zb, float zf, float y)
+		{
+			foreach (int side in new[] { -1, 1 })
+			{
+				SolarOnLegs(w, side * 0.5f, side * Mathf.Max(1.6f, hx - 0.6f), Mathf.Lerp(zb, zf, 0.6f), Mathf.Lerp(zb, zf, 0.25f), y);
+			}
+		}
+
+		/// Shrubs along the front of the planted eave over the veranda, leaving the middle clear (where the upper storey stands, when
+		/// there is one)
+		private static void EaveShrubs(PrismWriter w, float rx, float z, float y, float clear)
+		{
+			int n = Mathf.Max(2, Mathf.FloorToInt(rx / 1.6f));
+			for (int i = 0; i < n; i++)
+			{
+				float x = Mathf.Lerp(-rx + 0.9f, rx - 0.9f, i / (float)(n - 1));
+				if (Mathf.Abs(x) > clear + 0.4f || clear <= 0)
+				{
+					Shrub(w, V(x, y, z), 0.32f, 0.5f, Hedge, i + 11);
+				}
+			}
 		}
 
 		private static void Post(PrismWriter w, float x, float z) =>
 			Box(w, x - 0.07f, x + 0.07f, DeckTop, EaveY - 0.22f, z - 0.07f, z + 0.07f, Wood, BoxSides.Walls);
-
-		/// The thin edge of the eaves, a board all the way round
-		private static void Fascia(PrismWriter w, float zc, float hx, float hz, float y)
-		{
-			QuadZ(w, -hx, hx, y - 0.2f, y, zc + hz, 1, DarkWood);
-			QuadZ(w, -hx, hx, y - 0.2f, y, zc - hz, -1, DarkWood);
-			QuadX(w, zc - hz, zc + hz, y - 0.2f, y, hx, 1, DarkWood);
-			QuadX(w, zc - hz, zc + hz, y - 0.2f, y, -hx, -1, DarkWood);
-		}
-
-		/// The lower roof of a two-storey house: four slopes from the eaves to the foot of the upper walls
-		private static void Skirt(PrismWriter w, float zc, float rx, float rz, float ux, float uz, float y0, float y1)
-		{
-			Vector3 a = V(-rx, y0, zc + rz), b = V(rx, y0, zc + rz), c = V(rx, y0, zc - rz), d = V(-rx, y0, zc - rz);
-			Vector3 e = V(-ux, y1, zc + uz), f = V(ux, y1, zc + uz), g = V(ux, y1, zc - uz), h = V(-ux, y1, zc - uz);
-			FormMesh.Poly(w, new[] { a, b, f, e }, new Vector3(0, 1, Slope), Roof);
-			FormMesh.Poly(w, new[] { c, d, h, g }, new Vector3(0, 1, -Slope), Roof);
-			FormMesh.Poly(w, new[] { b, c, g, f }, new Vector3(Slope, 1, 0), Roof);
-			FormMesh.Poly(w, new[] { d, a, e, h }, new Vector3(-Slope, 1, 0), Roof);
-			FormMesh.Poly(w, new[] { d, c, b, a }, Vector3.down, LightWood);
-		}
 
 		private static void Details(PrismWriter d, FormSpec f, float zc, float dx, float dz, float cx, float cz, float px, float pz, float v,
 			float ux, float uz, float yt)
@@ -135,6 +132,10 @@ namespace Heliopause.GeometryNodes
 
 			Box(d, -cx + 0.45f, cx - 0.45f, EaveY - 0.5f, EaveY - 0.38f, front, front + 0.09f, LightWood, BoxSides.Standing);
 			Box(d, -cx + 0.45f, cx - 0.45f, DeckTop + 0.25f, DeckTop + 0.35f, front, front + 0.09f, LightWood, BoxSides.Standing);
+			// The front door in the middle of the glass: a sliding timber door in a pale frame, a pane at its head, clear of the posts
+			QuadZ(d, -0.68f, 0.68f, DeckTop, DeckTop + 2.35f, front + 0.12f, 1, LightWood);
+			QuadZ(d, -0.56f, 0.56f, DeckTop, DeckTop + 2.25f, front + 0.14f, 1, Wood);
+			QuadZ(d, -0.4f, 0.4f, DeckTop + 1.45f, DeckTop + 2.1f, front + 0.16f, 1, Glass);
 			// Small windows on the sides and back
 			WindowX(d, zc, 1.9f, cx, 1, 1.6f, 1.2f, White, Glass);
 			WindowX(d, zc, 1.9f, -cx, -1, 1.6f, 1.2f, White, Glass);
@@ -155,18 +156,10 @@ namespace Heliopause.GeometryNodes
 				WindowZ(d, 0f, yt + 1.4f, zc - uz, -1, 1.4f, 1.3f, White, Glass);
 			}
 
-			// The garden: a step, stepping stones through a gap in the low hedge, shrubs at the deck's corners
+			// The garden: stone steps down from the veranda to the ground through a gap in the low hedge, shrubs at the deck's corners
 			float edge = zc + dz;
 			float yard = f.Depth / 2;
-			Box(d, -0.9f, 0.9f, 0f, 0.3f, edge, edge + 0.4f, Stone, BoxSides.Standing);
-			for (int i = 0; i < 2; i++)
-			{
-				float z = edge + 0.4f + 0.2f + i * 0.5f;
-				if (z + 0.25f < yard - 0.5f)
-				{
-					Box(d, -0.45f, 0.45f, 0f, 0.05f, z, z + 0.4f, Stone, BoxSides.Standing);
-				}
-			}
+			StoopZ(d, 0f, edge, 1, 1.6f, DeckTop, Stone);
 
 			float hedgeZ = yard - 0.4f;
 			if (hedgeZ > edge + 0.8f)

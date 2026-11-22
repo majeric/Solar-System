@@ -49,7 +49,6 @@ namespace Heliopause.GeometryNodes.Editor
 			("Wintermarch", "Glasshouse", new[] { new Block("small", 10, 10, 1), new Block("medium", 16, 12, 1), new Block("large", 30, 14, 2) }),
 		};
 
-		private static readonly Color Turf = NordicHallNode.Turf;
 
 		[MenuItem("Tools/Geometry Nodes/Create Province Forms A")]
 		private static void Menu()
@@ -131,38 +130,22 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Output(CityGraphs.Join(b, house, maybe, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
-		/// Thwaite: the stilted house and its saddle roof, the roof's eaves at the room's top
+		/// Thwaite: the stilted house under its planted vault, which the node draws (the solarpunk revision: it was a thatched saddle
+		/// roof, the World/Saddle Roof node; Majeric's call, no pitched roofs at all)
 		private static void StiltedSaddleHouse(GraphBuilder b)
 		{
 			BlockInputs(b, 12, 9, 1, 2);
-			GraphBuilder.NodeRef house = CityGraphs.Part(b, "Bamboo Frame, Room and Veranda", p => FormNode(p, "World/Stilted House"));
-			GraphBuilder.NodeRef roof = CityGraphs.Part(b, "Saddle Roof", p =>
-			{
-				CityGraphs.F eave = CityGraphs.Math(p, "Add", CityGraphs.Math(p, "Multiply", "Storeys", StiltedHouseNode.WallHeight), StiltedHouseNode.StiltHeight);
-				GraphBuilder.NodeRef node = p.Node("World/Saddle Roof").FromInput("Width", "Length").FromInput("Depth", "Span").Set("Solar", 0.3f);
-				eave.To(node, "Eave");
-				return node;
-			});
-			b.Output(CityGraphs.Join(b, house, roof, ProvinceFormsB.Plinth(b)), "Geometry");
+			GraphBuilder.NodeRef house = CityGraphs.Part(b, "Bamboo Frame, Room, Veranda and Planted Vault", p => FormNode(p, "World/Stilted House"));
+			b.Output(CityGraphs.Join(b, house, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
-		/// Wintermarch's long hall: walls, plinth, porch and flue, under the existing pitched roof in turf
+		/// Wintermarch's long hall: walls, plinth, planted porch and flue under a turf barrel vault, all drawn by the node (the solarpunk
+		/// revision: it was the Pitched Roof in turf; Majeric's call, no pitched roofs at all)
 		private static void LongHall(GraphBuilder b)
 		{
 			BlockInputs(b, 14, 9, 1, 2);
-			GraphBuilder.NodeRef walls = CityGraphs.Part(b, "Plinth, Walls and Porch", p => FormNode(p, "World/Nordic Hall"));
-			GraphBuilder.NodeRef roof = CityGraphs.Part(b, "Turf Roof", p =>
-			{
-				CityGraphs.F eave = CityGraphs.Math(p, "Add", CityGraphs.Math(p, "Multiply", "Storeys", NordicHallNode.StoreyHeight), NordicHallNode.Plinth);
-				GraphBuilder.NodeRef outline = p.Node("Building/Footprint").Setting("Shape", "Rounded Rect").Set("Corner Radius", 0f)
-					.From(CityGraphs.Math(p, "Subtract", "Width", NordicHallNode.RoofOverhang * 2).Node, "Value", "Width")
-					.From(CityGraphs.Math(p, "Subtract", "Depth", NordicHallNode.FrontReserve).Node, "Value", "Depth");
-				GraphBuilder.NodeRef shed = p.Node("Building/Pitched Roof").From(outline, "Curve", "Outline").Set("Pitch", NordicHallNode.Pitch).Set("Hip", 0f)
-					.Set("Overhang", NordicHallNode.RoofOverhang).Set("Color", Turf).Set("End Color", NordicHallNode.Cladding).Set("Solar", 0.2f);
-				eave.To(shed, "Base Height");
-				return CityGraphs.Place(p, shed, new Vector3(0, 0, NordicHallNode.RoofCentreZ));
-			});
-			b.Output(CityGraphs.Join(b, walls, roof, ProvinceFormsB.Plinth(b)), "Geometry");
+			GraphBuilder.NodeRef walls = CityGraphs.Part(b, "Plinth, Walls, Porch and Turf Vault", p => FormNode(p, "World/Nordic Hall"));
+			b.Output(CityGraphs.Join(b, walls, ProvinceFormsB.Plinth(b)), "Geometry");
 		}
 
 		/// Wintermarch's glasshouse: domes on plinths, with a real lamp under each crown

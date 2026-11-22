@@ -5,9 +5,11 @@ using static Heliopause.GeometryNodes.FormKitB;
 namespace Heliopause.GeometryNodes
 {
 	/// Saltmere's boathouse on stilts (Venetian lagoon houses, Frisian and Baltic stilt houses): a timber deck on
-	/// piers a metre above the water, with a covered boat bay at one end whose gable and open water slot face the
-	/// jetty, and a living house beside it that rises one to three storeys, with a balcony over the jetty. The bay's
-	/// roof is planted; the house's roof carries solar. The y = 0 plane is the water: the piers go down below it.
+	/// piers a metre above the water, with a covered boat bay at one end whose open water slot faces the jetty under a planted barrel
+	/// vault with glass ends, and a living house beside it that rises one to three storeys, with a balcony over the jetty, broad windows
+	/// on its front, back and sides, and a planted flat roof with rounded corners carrying tilted solar on legs and shrubs. The vault
+	/// and the flat roof replace the pitched roofs it had (Majeric, 2026-11-21: "no pitched roofs at all";
+	/// docs/solarpunk-building-review.md). The y = 0 plane is the water: the piers go down below it.
 	[GeoNode("World/Stilt House")]
 	public class StiltHouseNode : FormNodeB
 	{
@@ -78,28 +80,39 @@ namespace Heliopause.GeometryNodes
 			Box(wall, xb1, xr, yd, yd + hl, zb, zh, living, BoxSides.All);
 			Box(wall, xb1 - 0.02f, xr + 0.02f, yd, yd + 0.5f, zb - 0.02f, zh + 0.02f, DarkStone, BoxSides.All);
 
-			// Roofs
+			// Roofs: a planted vault over the bay, its glass ends to the jetty and the back; a planted flat roof over the house
 			PrismWriter roof = parts.Roof;
 			float bayHx = wb / 2;
 			float bayZ0 = zb - 0.2f, bayZ1 = zh + 0.6f;
-			float bayRidge = bayTop + bayHx * 0.8f;
-			RoofZ(roof, (xb0 + xb1) / 2, (bayZ0 + bayZ1) / 2, bayHx, (bayZ1 - bayZ0) / 2, bayTop, bayRidge, Green, bay);
+			float bayRise = Mathf.Clamp(bayHx * 0.6f, 1.2f, 2.0f);
+			PlantedVaultZ(roof, (xb0 + xb1) / 2, bayHx, bayZ0, bayZ1, bayTop, bayRise);
+			const float RoofThick = 0.3f;
 			float lz0 = zb - 0.3f, lz1 = zh + 0.6f;
-			float lhz = (lz1 - lz0) / 2;
 			float lx0 = xb1, lx1 = xr + 0.35f;
-			float livingRidge = yd + hl + lhz * 0.5f;
-			RoofX(roof, (lx0 + lx1) / 2, (lz0 + lz1) / 2, (lx1 - lx0) / 2, lhz, yd + hl, livingRidge, (lx1 - lx0) / 2, Roof, living);
-			// Solar on the front slope of the house
-			float zc = (lz0 + lz1) / 2;
-			Vector3 e0 = V(lx0 + 0.6f, yd + hl, lz1), e1 = V(lx1 - 0.6f, yd + hl, lz1);
-			Vector3 r0 = V(lx0 + 0.6f, livingRidge, zc), r1 = V(lx1 - 0.6f, livingRidge, zc);
-			PanelOn(roof, Vector3.Lerp(e0, r0, 0.2f), Vector3.Lerp(e1, r1, 0.2f), Vector3.Lerp(e1, r1, 0.8f), Vector3.Lerp(e0, r0, 0.8f), Panel);
+			float livingTop = yd + hl + RoofThick;
+			PlantedRoof(roof, lx0, lx1, lz0, lz1, livingTop, RoofThick, 0.6f);
+			float mid = (lx0 + lx1) / 2;
+			float zs0 = Mathf.Lerp(lz0, lz1, 0.55f), zs1 = Mathf.Lerp(lz0, lz1, 0.2f);
+			if (lx1 - lx0 > 4.4f)
+			{
+				SolarOnLegs(roof, lx0 + 0.5f, mid - 0.25f, zs0, zs1, livingTop);
+				SolarOnLegs(roof, mid + 0.25f, lx1 - 0.5f, zs0, zs1, livingTop);
+			}
+			else
+			{
+				SolarOnLegs(roof, lx0 + 0.5f, lx1 - 0.5f, zs0, zs1, livingTop);
+			}
 
-			Details(parts.Details, f, storeys, zh, xb0, xb1, xr, yd, hl, slotX0, slotX1);
-			return Mathf.Max(bayRidge, livingRidge);
+			for (int i = 0; i < 3; i++)
+			{
+				Shrub(roof, V(Mathf.Lerp(lx0 + 0.8f, lx1 - 0.8f, i / 2f), livingTop, lz1 - 0.5f), 0.34f, 0.55f, Hedge, i + 7);
+			}
+
+			Details(parts.Details, f, storeys, zh, xb0, xb1, xr, yd, hl, slotX0, slotX1, bayTop);
+			return Mathf.Max(bayTop + bayRise, livingTop + 1.0f);
 		}
-
-		private static void Details(PrismWriter d, FormSpec f, int storeys, float zh, float xb0, float xb1, float xr, float yd, float hl, float slotX0, float slotX1)
+		private static void Details(PrismWriter d, FormSpec f, int storeys, float zh, float xb0, float xb1, float xr, float yd, float hl, float slotX0, float slotX1,
+			float bayTop)
 		{
 			float w = f.Width;
 			float depth = f.Depth;
@@ -110,22 +123,37 @@ namespace Heliopause.GeometryNodes
 			QuadZ(d, doorX - 0.62f, doorX + 0.62f, yd, yd + 2.45f, zh + 0.02f, 1, White);
 			QuadZ(d, doorX - 0.5f, doorX + 0.5f, yd, yd + 2.35f, zh + 0.04f, 1, Wood);
 			QuadZ(d, doorX - 0.4f, doorX + 0.4f, yd + 1.5f, yd + 2.25f, zh + 0.05f, 1, Glass);
+			// Broad windows: across the front and the back of every storey, two down the outer side, and on the side over the bay's vault
+			// where a storey stands clear of it
+			float zb = -depth / 2 + Margin;
 			int columns = Mathf.Max(1, Mathf.FloorToInt((span - 2.6f) / 2.2f));
+			int backColumns = Mathf.Max(1, Mathf.FloorToInt((span - 1.2f) / 2.2f));
 			for (int k = 0; k < storeys; k++)
 			{
 				float y = yd + Storey * k + 1.6f;
 				for (int c = 0; c < columns; c++)
 				{
 					float x = Mathf.Lerp(xl + 2.8f, xr - 1.0f, columns == 1 ? 0.5f : c / (float)(columns - 1));
-					WindowZ(d, x, y, zh, 1, 1.2f, 1.7f, White, Glass);
+					WindowZ(d, x, y, zh, 1, 1.5f, 1.8f, White, Glass);
 				}
 
 				if (k > 0)
 				{
-					WindowZ(d, doorX, y, zh, 1, 1.0f, 1.7f, White, Glass);
+					WindowZ(d, doorX, y, zh, 1, 1.2f, 1.8f, White, Glass);
 				}
 
-				WindowX(d, (-depth / 2 + Margin + zh) / 2, y, xr, 1, 1.2f, 1.7f, White, Glass);
+				for (int c = 0; c < backColumns; c++)
+				{
+					float x = Mathf.Lerp(xl + 1.1f, xr - 1.1f, backColumns == 1 ? 0.5f : c / (float)(backColumns - 1));
+					WindowZ(d, x, y, zb, -1, 1.4f, 1.6f, White, Glass);
+				}
+
+				WindowX(d, Mathf.Lerp(zb, zh, 0.28f), y, xr, 1, 1.4f, 1.7f, White, Glass);
+				WindowX(d, Mathf.Lerp(zb, zh, 0.72f), y, xr, 1, 1.4f, 1.7f, White, Glass);
+				if (y - 0.95f > bayTop + 0.2f)
+				{
+					WindowX(d, (zb + zh) / 2, y, xl, -1, 1.4f, 1.6f, White, Glass);
+				}
 			}
 
 			// A balcony over the jetty on the upper floor

@@ -6,10 +6,12 @@ using static Heliopause.GeometryNodes.FormKitB;
 namespace Heliopause.GeometryNodes
 {
 	/// Saltmere's canal houses (Dutch canal houses, Venetian lagoon fronts): a row of tall narrow houses that fills a
-	/// block's frontage, each with its own height and tint and its own gable over the street, chosen from four: step,
-	/// bell, neck and a plain spout. The ridge runs front to back, so the gable is the facade. A stone quay runs along
-	/// the front (1.2 m of the block's depth), with a stoop, window boxes of planting and a hoist beam under each
-	/// gable. The roof slopes carry solar on one side.
+	/// block's frontage, each with its own height and pale tint and its own parapet over the street, chosen from four soft
+	/// outlines that keep the canal front's rhythm: stepped, a curved crown, a round-headed middle and a level line with turned-up
+	/// ends. Behind each parapet the roof is flat, a roof garden of planting and tilted solar on legs within a low parapet; the
+	/// stepped and bell gables and pitched roofs they had are gone (Majeric, 2026-11-21: "no pitched roofs at all";
+	/// docs/solarpunk-building-review.md). A stone quay runs along the front (1.2 m of the block's depth), with a stoop and window
+	/// boxes of planting on every floor; at the back a door with steps and windows on every storey.
 	[GeoNode("World/Canal Row")]
 	public class CanalRowNode : FormNodeB
 	{
@@ -22,15 +24,22 @@ namespace Heliopause.GeometryNodes
 		private const float Storey = 3.2f;
 		private const float Floor = 0.5f;
 
+		private const float RoofThick = 0.25f;
+		private const float ParapetThick = 0.2f;
+
 		private static readonly Color[] Tints =
 		{
-			new(0.97f, 0.97f, 0.96f), new(0.94f, 0.89f, 0.78f), new(0.80f, 0.87f, 0.88f), new(0.93f, 0.80f, 0.68f), new(0.86f, 0.90f, 0.80f),
+			new(0.97f, 0.97f, 0.96f), new(0.96f, 0.93f, 0.86f), new(0.89f, 0.94f, 0.94f), new(0.97f, 0.91f, 0.84f), new(0.92f, 0.95f, 0.88f),
 		};
+
+		/// The coping along a parapet's top: a pale stone, lighter than the grey it was
+		private static readonly Color Coping = new(0.90f, 0.88f, 0.84f);
 
 		/// One house's place in the row
 		private struct House
 		{
 			public float X0, X1, Height, Rise;
+			/// Which parapet outline: 0 stepped, 1 curved crown, 2 round-headed middle, 3 level with turned-up ends
 			public int Gable, Tint;
 		}
 
@@ -49,7 +58,7 @@ namespace Heliopause.GeometryNodes
 				Body(parts, f, h, left, right, zFront, zBack, i);
 				Details(parts.Details, f, h, zFront, i);
 				BackDetails(parts.Details, f, h, zBack, i);
-				tallest = Mathf.Max(tallest, h.Height + h.Rise + 1f);
+				tallest = Mathf.Max(tallest, h.Height + Mathf.Max(h.Rise, RoofThick + 1.0f) + 0.2f);
 			}
 
 			// The quay: a stone apron along the whole front, with bollards at its ends
@@ -94,65 +103,67 @@ namespace Heliopause.GeometryNodes
 				lastGable = gable;
 				lastTint = tint;
 				float height = Floor + Storey * storeys;
-				list.Add(new House { X0 = x, X1 = x + w, Height = height, Rise = Mathf.Clamp(w * 0.5f * 0.85f, 1.2f, 3.4f), Gable = gable, Tint = tint });
+				list.Add(new House { X0 = x, X1 = x + w, Height = height, Rise = Mathf.Clamp(w * 0.28f, 1.1f, 1.8f), Gable = gable, Tint = tint });
 				x += w;
 			}
 
 			return list;
 		}
 
-		/// A gable's outline above the wall head from its left edge to its right: x across (0 to the house's width),
-		/// y above the head
+		/// A parapet's outline above the wall head from its left edge to its right: x across (0 to the house's width), y above the head.
+		/// Each rises to Rise in its middle and stays above the roof garden (RoofThick plus its planting) at its ends
 		private static List<Vector2> Gable(House h)
 		{
 			float w = h.X1 - h.X0;
 			float half = w / 2;
 			float rise = h.Rise;
+			const float Shoulder = 0.75f;
 			List<Vector2> left = new List<Vector2>();
 			switch (h.Gable)
 			{
 				case 0:
 				{
-					// Step: three treads climbing to a flat top, each clear of the roof behind it
-					float[] t = { 0f, 0.28f, 0.56f, 0.84f };
-					for (int k = 0; k < 4; k++)
-					{
-						float top = k == 3 ? rise + 0.5f : rise * t[k + 1] + 0.3f;
-						left.Add(new Vector2(t[k] * half, top));
-						left.Add(new Vector2((k == 3 ? 1f : t[k + 1]) * half, top));
-					}
-
+					// Stepped: two broad, low steps up to a level middle
+					float mid = Shoulder + (rise - Shoulder) * 0.5f;
+					left.Add(new Vector2(0, Shoulder));
+					left.Add(new Vector2(0.34f * half, Shoulder));
+					left.Add(new Vector2(0.34f * half, mid));
+					left.Add(new Vector2(0.68f * half, mid));
+					left.Add(new Vector2(0.68f * half, rise));
+					left.Add(new Vector2(half, rise));
 					break;
 				}
 				case 1:
 				{
-					// Bell: an S-curve from the shoulders up to a flat crown
-					for (int k = 0; k <= 8; k++)
+					// Curved crown: a quarter curve from each end up to the middle
+					for (int k = 0; k <= 6; k++)
 					{
-						float t = k / 8f;
-						float s = t * t * (3 - 2 * t);
-						left.Add(new Vector2(t * half, Mathf.Max(0.3f + (rise + 0.2f) * s, rise * t + 0.12f)));
+						float t = k / 6f;
+						left.Add(new Vector2(t * half, Shoulder + (rise - Shoulder) * Mathf.Sin(t * Mathf.PI / 2)));
 					}
 
-					left.Add(new Vector2(half, rise + 0.35f));
 					break;
 				}
 				case 2:
 				{
-					// Neck: low shoulders curving to a tall square neck half the house's width
-					left.Add(new Vector2(0, 0.25f));
-					left.Add(new Vector2(0.12f * half, 0.3f));
-					left.Add(new Vector2(0.28f * half, rise * 0.28f + 0.5f));
-					left.Add(new Vector2(0.5f * half, rise * 0.5f + 0.6f));
-					left.Add(new Vector2(0.5f * half, rise + 1.0f));
-					left.Add(new Vector2(half, rise + 1.0f));
+					// Round-headed middle: level shoulders, then a half-round rising over the middle of the front
+					left.Add(new Vector2(0, Shoulder));
+					left.Add(new Vector2(0.3f * half, Shoulder));
+					for (int k = 1; k <= 4; k++)
+					{
+						float b = k * Mathf.PI / 8;
+						left.Add(new Vector2(half - Mathf.Cos(b) * 0.7f * half, Shoulder + Mathf.Sin(b) * (rise - Shoulder)));
+					}
+
 					break;
 				}
 				default:
 				{
-					// Spout: the plain triangle with a pinnacle
-					left.Add(new Vector2(0, 0.2f));
-					left.Add(new Vector2(half, rise + 0.45f));
+					// Level, its ends turned up in a soft curve
+					left.Add(new Vector2(0, rise));
+					left.Add(new Vector2(0.1f * half, rise * 0.86f));
+					left.Add(new Vector2(0.24f * half, rise * 0.76f));
+					left.Add(new Vector2(half, rise * 0.76f));
 					break;
 				}
 			}
@@ -199,8 +210,6 @@ namespace Heliopause.GeometryNodes
 		{
 			PrismWriter walls = parts.Walls;
 			Color tint = Tints[h.Tint];
-			float w = h.X1 - h.X0;
-			float xm = (h.X0 + h.X1) / 2;
 			float zSlab = zFront - Slab;
 
 			// The facade: a slab as thick as the gable's coping, the whole outline written once front and back
@@ -225,24 +234,23 @@ namespace Heliopause.GeometryNodes
 				Vector3 a2 = back[k], b2 = back[(k + 1) % back.Count];
 				Vector3 edge = b - a;
 				bool above = a.y > h.Height + 1e-3f || b.y > h.Height + 1e-3f;
-				FormMesh.Poly(walls, new[] { a, b, b2, a2 }, new Vector3(edge.y, -edge.x, 0), above ? Stone : tint);
+				FormMesh.Poly(walls, new[] { a, b, b2, a2 }, new Vector3(edge.y, -edge.x, 0), above ? Coping : tint);
 			}
 
 			FormMesh.End(walls);
 
-			// The house behind it, closed: its walls up to the wall head, the roof's slopes in plaster under the skin laid on them, and
-			// the back wall, which closes the roof's end. A neighbour's wall is a second, hidden face against it
-			Vector2[] section = { new Vector2(h.X0, -0.4f), new Vector2(h.X1, -0.4f), new Vector2(h.X1, h.Height), new Vector2(xm, h.Height + h.Rise), new Vector2(h.X0, h.Height) };
+			// The house behind it, closed: its walls up to the wall head and a flat roof. A neighbour's wall is a second, hidden face against it
+			Vector2[] section = { new Vector2(h.X0, -0.4f), new Vector2(h.X1, -0.4f), new Vector2(h.X1, h.Height), new Vector2(h.X0, h.Height) };
 			FormMesh.Begin(walls);
-			List<Vector3> pentFront = new List<Vector3>(), pentBack = new List<Vector3>();
+			List<Vector3> endFront = new List<Vector3>(), endBack = new List<Vector3>();
 			foreach (Vector2 c in section)
 			{
-				pentFront.Add(V(c.x, c.y, zSlab));
-				pentBack.Add(V(c.x, c.y, zBack));
+				endFront.Add(V(c.x, c.y, zSlab));
+				endBack.Add(V(c.x, c.y, zBack));
 			}
 
-			FormMesh.Poly(walls, pentFront, Vector3.forward, tint);
-			FormMesh.Poly(walls, pentBack, Vector3.back, tint);
+			FormMesh.Poly(walls, endFront, Vector3.forward, tint);
+			FormMesh.Poly(walls, endBack, Vector3.back, tint);
 			for (int k = 0; k < section.Length; k++)
 			{
 				Vector2 u0 = section[k], u1 = section[(k + 1) % section.Length];
@@ -250,32 +258,37 @@ namespace Heliopause.GeometryNodes
 			}
 
 			FormMesh.End(walls);
+			RoofGarden(parts.Roof, h, tint, zSlab, zBack, index);
+		}
 
-			// The roof: two slopes laid just over the body's, ridge running front to back
-			PrismWriter roof = parts.Roof;
-			Vector3 leftLift = new Vector3(-h.Rise, w / 2, 0).normalized * 0.015f, rightLift = new Vector3(h.Rise, w / 2, 0).normalized * 0.015f;
-			Vector3 e0 = V(h.X0, h.Height, zBack), e1 = V(h.X0, h.Height, zSlab);
-			Vector3 r0 = V(xm, h.Height + h.Rise, zBack), r1 = V(xm, h.Height + h.Rise, zSlab);
-			Vector3 q0 = V(h.X1, h.Height, zBack), q1 = V(h.X1, h.Height, zSlab);
-			FormMesh.Begin(roof);
-			FormMesh.Poly(roof, new[] { e0 + leftLift, e1 + leftLift, r1 + leftLift, r0 + leftLift }, new Vector3(-h.Rise, w / 2, 0), Roof);
-			FormMesh.End(roof);
-			FormMesh.Begin(roof);
-			FormMesh.Poly(roof, new[] { q1 + rightLift, q0 + rightLift, r0 + rightLift, r1 + rightLift }, new Vector3(h.Rise, w / 2, 0), Roof);
-			FormMesh.End(roof);
-			// Solar on the slope that faces the sun, which alternates down the row
-			bool sunLeft = index % 2 == 0;
-			float s0 = 0.2f, s1 = 0.85f;
-			Vector3 edgeA = sunLeft ? e0 : q0, edgeB = sunLeft ? e1 : q1, ridgeA = sunLeft ? r0 : r0, ridgeB = sunLeft ? r1 : r1;
-			Vector3 p0 = Vector3.Lerp(edgeA, ridgeA, s0) + V(0, 0, 0.5f), p1 = Vector3.Lerp(edgeB, ridgeB, s0) + V(0, 0, -0.5f);
-			Vector3 p2 = Vector3.Lerp(edgeB, ridgeB, s1) + V(0, 0, -0.5f), p3 = Vector3.Lerp(edgeA, ridgeA, s1) + V(0, 0, 0.5f);
-			PanelOn(roof, p0, p1, p2, p3, Panel);
+		/// The flat roof behind the parapet: a low parapet round its sides and back, inside it a planted bed with rounded corners, a solar
+		/// panel tilted to the front on legs over its back half and shrubs along the front behind the parapet
+		private static void RoofGarden(PrismWriter roof, House h, Color tint, float zSlab, float zBack, int index)
+		{
+			float y = h.Height;
+			const float Wall = 0.8f;
+			Box(roof, h.X0, h.X1, y, y + Wall, zBack, zBack + ParapetThick, tint, BoxSides.All, Coping);
+			Box(roof, h.X0, h.X0 + ParapetThick, y, y + Wall, zBack + ParapetThick, zSlab, tint, BoxSides.All, Coping);
+			Box(roof, h.X1 - ParapetThick, h.X1, y, y + Wall, zBack + ParapetThick, zSlab, tint, BoxSides.All, Coping);
+			float x0 = h.X0 + ParapetThick + 0.05f, x1 = h.X1 - ParapetThick - 0.05f;
+			float z0 = zBack + ParapetThick + 0.05f, z1 = zSlab - 0.05f;
+			PlantedRoof(roof, x0, x1, z0, z1, y + RoofThick, RoofThick, 0.3f);
+			float top = y + RoofThick;
+			if (x1 - x0 > 1.6f)
+			{
+				SolarOnLegs(roof, x0 + 0.25f, x1 - 0.25f, Mathf.Lerp(z0, z1, 0.5f), Mathf.Lerp(z0, z1, 0.15f), top);
+			}
+
+			int n = Mathf.Max(2, Mathf.FloorToInt((x1 - x0) / 1.2f));
+			for (int i = 0; i < n; i++)
+			{
+				Shrub(roof, V(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, i / (float)(n - 1)), top, z1 - 0.7f), 0.3f, 0.5f, Hedge, index * 5 + i);
+			}
 		}
 
 		private static void Details(PrismWriter d, FormSpec f, House h, float zFront, int index)
 		{
 			float w = h.X1 - h.X0;
-			float xm = (h.X0 + h.X1) / 2;
 			int storeys = Mathf.RoundToInt((h.Height - Floor) / Storey);
 			float ww = Mathf.Min(1.3f, 0.26f * w);
 			float colL = h.X0 + 0.27f * w, colR = h.X0 + 0.73f * w;
@@ -289,6 +302,7 @@ namespace Heliopause.GeometryNodes
 			QuadZ(d, doorX - 0.5f, doorX + 0.5f, Floor, Floor + 2.35f, zFront + 0.04f, 1, Wood);
 			QuadZ(d, doorX - 0.4f, doorX + 0.4f, Floor + 1.7f, Floor + 2.25f, zFront + 0.05f, 1, Glass);
 			WindowZ(d, winX, Floor + 1.7f, zFront, 1, ww, 1.7f, White, Glass);
+			Planter(d, winX, Floor + 1.7f - 0.85f - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
 			Shrub(d, V(Mathf.Max(h.X0 + 0.4f, doorX - 0.95f), 0f, zFront + 0.45f), 0.35f, 0.7f, Green, index);
 			Shrub(d, V(Mathf.Min(h.X1 - 0.4f, doorX + 0.95f), 0f, zFront + 0.45f), 0.35f, 0.7f, Green, index + 3);
 			for (int k = 1; k < storeys; k++)
@@ -297,26 +311,9 @@ namespace Heliopause.GeometryNodes
 				float wh = k == storeys - 1 ? 1.8f : 2.0f;
 				WindowZ(d, colL, y, zFront, 1, ww, wh, White, Glass);
 				WindowZ(d, colR, y, zFront, 1, ww, wh, White, Glass);
-				if (k == 1)
-				{
-					Planter(d, colL, y - wh / 2 - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
-					Planter(d, colR, y - wh / 2 - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
-				}
+				Planter(d, colL, y - wh / 2 - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
+				Planter(d, colR, y - wh / 2 - 0.3f, zFront, ww + 0.2f, 0.28f, Wood, Green);
 			}
-
-			// Under the gable: the hoist door and the beam that carries the pulley out over the quay
-			float apex = 0;
-			foreach (Vector2 p in Gable(h))
-			{
-				apex = Mathf.Max(apex, p.y);
-			}
-
-			float topY = h.Height + Mathf.Max(0.75f, h.Rise * 0.5f);
-			QuadZ(d, xm - 0.4f, xm + 0.4f, topY - 0.45f, topY + 0.45f, zFront + 0.02f, 1, Wood);
-			QuadZ(d, xm - 0.3f, xm + 0.3f, topY - 0.35f, topY + 0.15f, zFront + 0.04f, 1, Dark);
-			float beamY = h.Height + apex;
-			Box(d, xm - 0.07f, xm + 0.07f, beamY, beamY + 0.14f, zFront - Slab, zFront + 0.9f, DarkWood, BoxSides.Standing);
-			Box(d, xm - 0.05f, xm + 0.05f, beamY - 0.35f, beamY, zFront + 0.82f, zFront + 0.88f, Dark, BoxSides.Walls);
 		}
 
 		/// The back of a house, onto its yard (Majeric's review: "The building design neglects the back of building. It's just flat building

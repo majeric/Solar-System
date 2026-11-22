@@ -1,14 +1,13 @@
-using System.Collections.Generic;
 using UnityEngine;
 using GeometryNodes;
 
 namespace Heliopause.GeometryNodes
 {
-	/// Thwaite's stilted house below its saddle roof: a bamboo frame on posts, a plank deck, a woven-bamboo room
-	/// with small windows and a door, and a deep veranda with a railing and a steep stair, all fitted into Width
-	/// along x by Depth along z (front towards +z). The roof is its own node (Saddle Roof) and is taken here to cover
-	/// the whole block with its eaves at WallHeight x Storeys above the deck; the room's walls rise to meet its
-	/// underside, so the gable ends close.
+	/// Thwaite's stilted house: a bamboo frame on posts, a plank deck, a lime-washed woven room with windows on every
+	/// side and a door, and a deep veranda with a railing, planters and a steep stair, under a planted turf vault with
+	/// glass ends that covers the deck from front to back, all fitted into Width along x by Depth along z (front
+	/// towards +z). (The solarpunk revision, docs/solarpunk-building-review.md: the vault and its solar replace the
+	/// thatched saddle roof the graph put on top; Majeric's call, no pitched roofs at all.)
 	[GeoNode("World/Stilted House")]
 	public class StiltedHouseNode : GeoNode
 	{
@@ -22,7 +21,7 @@ namespace Heliopause.GeometryNodes
 		public const float Overhang = 1.1f;
 
 		public static readonly Color Bamboo = new(0.76f, 0.67f, 0.36f);
-		public static readonly Color Weave = new(0.74f, 0.62f, 0.40f);
+		public static readonly Color Weave = new(0.93f, 0.90f, 0.81f);
 		public static readonly Color Deck = new(0.66f, 0.50f, 0.32f);
 
 		public override void Define()
@@ -51,10 +50,6 @@ namespace Heliopause.GeometryNodes
 		private static void Build(PrismWriter w, float width, float depth, int storeys, int seed)
 		{
 			float eave = EaveFor(storeys);
-			float rise = SaddleRoofNode.AutoRise(depth);
-			float curl = SaddleRoofNode.AutoCurl(width);
-			float Under(float x, float z) => SaddleRoofNode.Surface(x, z, width, depth, eave, rise, curl) - SaddleRoofNode.Thickness;
-
 			float xr = width / 2 * 0.62f;
 			float zr = depth / 2 - Overhang;
 			float verandaDepth = Mathf.Clamp(depth * 0.28f, 1.3f, 2.4f);
@@ -75,50 +70,34 @@ namespace Heliopause.GeometryNodes
 			}
 
 			// The deck
-			FormKit.Box(w, new Vector3(-xr, fl - 0.2f, -zr), new Vector3(xr, fl - 0.04f, zr), FormKit.DarkTimber, true);
-			FormMesh.Poly(w, new[] { new Vector3(-xr, fl - 0.04f, -zr), new Vector3(xr, fl - 0.04f, -zr), new Vector3(xr, fl - 0.04f, zr), new Vector3(-xr, fl - 0.04f, zr) }, Vector3.up, Deck);
+			FormKit.Box(w, new Vector3(-xr, fl - 0.2f, -zr), new Vector3(xr, fl - 0.04f, zr), Deck, true);
 
-			Room(w, xr * 0.86f, -zr + 0.2f, zv, fl, Under, storeys, seed);
-			Veranda(w, xr, zr, zv, fl, Under);
+			Room(w, xr * 0.86f, -zr + 0.2f, zv, fl, eave, storeys, seed);
+			Veranda(w, xr, zr, zv, fl, eave);
 			Stair(w, zr, fl);
-			Planting(w, xr, zr, seed);
+			Planting(w, xr, zr, fl, seed);
+			Roof(w, xr, depth, eave);
 		}
 
-		/// The room: woven bamboo walls up to the roof's underside, windows and a door onto the veranda
-		private static void Room(PrismWriter w, float rx, float zBack, float zFront, float fl, System.Func<float, float, float> under, int storeys, int seed)
+		/// The planted vault over the whole deck, front to back, its glass ends over the veranda and the back, and solar on one flank
+		private static void Roof(PrismWriter w, float xr, float depth, float eave)
 		{
-			const int samples = 6;
-			// Back and front walls follow the underside along x; the ends follow it along z
-			for (int side = 0; side < 2; side++)
+			float half = xr + 0.9f;
+			float rise = half * 0.55f;
+			Vaults.Z(w, 0, half, -depth / 2, depth / 2, eave, rise, FormKitB.Green);
+			VaultSolar.Panels(w, new Vector3(0, eave, 0), Vector3.right, Vector3.forward, half, rise, 2, -depth / 2 + 0.4f, depth / 2 - 0.6f, 2);
+		}
+
+		/// The room: a closed box of lime-washed weave up to the vault's springing, a window in each end on every storey, windows along the
+		/// back and a door onto the veranda
+		private static void Room(PrismWriter w, float rx, float zBack, float zFront, float fl, float eave, int storeys, int seed)
+		{
+			FormKit.Box(w, new Vector3(-rx, fl - 0.04f, zBack), new Vector3(rx, eave, zFront), FormKit.Hash(seed, 1) < 0.5f ? Weave : new Color(0.95f, 0.92f, 0.84f), true);
+			float zc = (zBack + zFront) / 2;
+			for (int s = 0; s < storeys; s++)
 			{
-				float z = side == 0 ? zBack : zFront;
-				Vector3 outward = side == 0 ? Vector3.back : Vector3.forward;
-				List<Vector3> pts = new List<Vector3> { new(-rx, fl, z), new(rx, fl, z) };
-				for (int k = samples; k >= 0; k--)
-				{
-					float x = Mathf.Lerp(-rx, rx, k / (float)samples);
-					pts.Add(new Vector3(x, under(x, z) - 0.02f, z));
-				}
-
-				FormMesh.Poly(w, pts, outward, FormKit.Hash(seed, 1) < 0.5f ? Weave : new Color(0.80f, 0.70f, 0.46f));
-			}
-
-			for (int end = 0; end < 2; end++)
-			{
-				float x = end == 0 ? -rx : rx;
-				Vector3 outward = end == 0 ? Vector3.left : Vector3.right;
-				List<Vector3> pts = new List<Vector3> { new(x, fl, zBack), new(x, fl, zFront) };
-				for (int k = samples; k >= 0; k--)
-				{
-					float z = Mathf.Lerp(zBack, zFront, k / (float)samples);
-					pts.Add(new Vector3(x, under(x, z) - 0.02f, z));
-				}
-
-				FormMesh.Poly(w, pts, outward, Weave);
-				// A louvred gable window high up: a timber frame round a dark opening
-				float zc = (zBack + zFront) / 2;
-				float winY = fl + WallHeight * storeys - 0.25f;
-				FormKit.Window(w, new Vector3(x, 0, zc), outward, 0.7f, 0.9f, winY, FormKit.DarkTimber, FormKit.Opening);
+				FormKit.Window(w, new Vector3(-rx, 0, zc), Vector3.left, 0.8f, 0.9f, fl + 0.95f + s * WallHeight, FormKit.DarkTimber, FormKit.Glass, 0.08f);
+				FormKit.Window(w, new Vector3(rx, 0, zc), Vector3.right, 0.8f, 0.9f, fl + 0.95f + s * WallHeight, FormKit.DarkTimber, FormKit.Glass, 0.08f);
 			}
 
 			// Windows along the back, a door and a window on the front
@@ -128,7 +107,7 @@ namespace Heliopause.GeometryNodes
 				for (int k = 0; k < back; k++)
 				{
 					float x = Mathf.Lerp(-rx, rx, (k + 0.5f) / back);
-					FormKit.Window(w, new Vector3(x, 0, zBack), Vector3.back, 0.7f, 0.8f, fl + 1.0f + s * WallHeight, FormKit.DarkTimber, FormKit.Opening, 0.08f);
+					FormKit.Window(w, new Vector3(x, 0, zBack), Vector3.back, 0.7f, 0.8f, fl + 1.0f + s * WallHeight, FormKit.DarkTimber, FormKit.Glass, 0.08f);
 				}
 			}
 
@@ -152,14 +131,14 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// The veranda: corner posts up to the roof, a two-bar railing round it, left open at the stair
-		private static void Veranda(PrismWriter w, float xr, float zr, float zv, float fl, System.Func<float, float, float> under)
+		private static void Veranda(PrismWriter w, float xr, float zr, float zv, float fl, float eave)
 		{
 			int posts = Mathf.Max(2, Mathf.RoundToInt(2 * xr / 2.3f) + 1);
 			for (int k = 0; k < posts; k++)
 			{
 				float x = Mathf.Lerp(-xr + 0.15f, xr - 0.15f, k / (float)(posts - 1));
 				float z = zr - 0.15f;
-				FormKit.Cylinder(w, new Vector3(x, fl, z), 0.1f, under(x, z) - fl, 6, Bamboo, -1, false);
+				FormKit.Cylinder(w, new Vector3(x, fl, z), 0.1f, eave - fl, 6, Bamboo, -1, false);
 			}
 
 			foreach (float h in new[] { 0.55f, 1.0f })
@@ -186,16 +165,21 @@ namespace Heliopause.GeometryNodes
 
 			foreach (float x in new[] { -0.66f, 0.66f })
 			{
-				FormMesh.Poly(w, new[]
+				FormMesh.Slab(w, new[]
 				{
 					new Vector3(x, fl, zr), new Vector3(x, fl, zr - 0.05f), new Vector3(x, 0, zr + 1.0f), new Vector3(x, 0, zr + 1.1f),
-				}, x < 0 ? Vector3.left : Vector3.right, FormKit.DarkTimber);
+				}, x < 0 ? Vector3.left : Vector3.right, 0.05f, FormKit.DarkTimber, FormKit.DarkTimber);
 			}
 		}
 
-		/// Planting: bushes under the house between the stilts and a pot by each end of the veranda
-		private static void Planting(PrismWriter w, float xr, float zr, int seed)
+		/// Planting: bushes under the house between the stilts and a planter at each front corner of the veranda
+		private static void Planting(PrismWriter w, float xr, float zr, float fl, int seed)
 		{
+			foreach (float x in new[] { -(xr - 0.65f), xr - 0.65f })
+			{
+				FormKitB.Planter(w, x, fl - 0.04f, zr - 0.75f, 0.9f, 0.4f, Bamboo, FormKitB.Green);
+			}
+
 			for (int k = 0; k < 4; k++)
 			{
 				float x = Mathf.Lerp(-xr * 0.8f, xr * 0.8f, (k + FormKit.Hash(seed, 30 + k) * 0.5f) / 4f);

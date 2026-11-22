@@ -2851,50 +2851,89 @@ top. Order is by priority (the user can move anything up). Done items move to th
     call, 2026-11-21: no pitched roofs at all, traditional forms included
   - **solarpunk-harbour-light. Upgrade: Harbour Light** (2026-11-21): A plain grey lighthouse. A planted gallery, a
     white curved lantern, solar. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-engawa-house. Revise: Engawa House** [high priority] (2026-11-21): White hipped roof with solar
-    and a timber veranda (bare and Town). Replace the hipped roof with a planted flat roof or a vault; keep the
-    veranda. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See
-    docs/solarpunk-building-review.md
-  - **solarpunk-revise-stilt-house. Revise: Stilt House** [high priority] (2026-11-21): White and grey on a deck under
-    a green pitched roof. A planted vault or flat roof, more glass. Majeric's call, 2026-11-21: no pitched roofs at
-    all, traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-stilted-saddle-house. Revise: Stilted Saddle House** [high priority] (2026-11-21): Thatch
-    saddle roof on stilts (bare and Town). Redraw the roof as a planted vault or shell, keep the stilts and planters.
-    Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See
-    docs/solarpunk-building-review.md
-  - **solarpunk-revise-long-hall. Revise: Long Hall** [high priority] (2026-11-21): Turf pitched roof with solar, grey
-    walls (bare and Town). A turf barrel vault, whiter walls, a planted porch. Majeric's call, 2026-11-21: no pitched
-    roofs at all, traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-canal-row. Revise: Canal Row** [high priority] (2026-11-21): Dutch stepped gables. Curved or
-    stepped planted parapets in place of the gables, lighter facades, window boxes, roof gardens. Majeric's call,
-    2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-gassho-farmhouse. Revise: Gassho Farmhouse** [high priority] (2026-11-21): Steep thatch
-    A-frame. Redraw as a steep planted shell or vault in the house style. Majeric's call, 2026-11-21: no pitched roofs
-    at all, traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-einhof. Revise: Einhof** [high priority] (2026-11-21): Alpine farmhouse and barn under a
-    pitched roof. A planted vault or terraced flat roofs, solar, planted balconies. Majeric's call, 2026-11-21: no
-    pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-hay-barrack. Revise: Hay Barrack** [high priority] (2026-11-21): Thatched pyramid roof on
-    poles. A solar canopy or planted dome on the poles. Majeric's call, 2026-11-21: no pitched roofs at all,
-    traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-stolp-farmhouse. Revise: Stolp Farmhouse** [high priority] (2026-11-21): Pyramid thatch over a
-    house. Redraw the roof as a planted dome or shell. Majeric's call, 2026-11-21: no pitched roofs at all,
-    traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-bale-tani. Revise: Bale Tani** [high priority] (2026-11-21): Thatched hipped roof on a deck. A
-    planted vault or flat roof, solar. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms
-    included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-burstabaer. Revise: Burstabaer** [high priority] (2026-11-21): A row of coloured turf-roofed
-    gables. Turf vaults in a row, lighter walls, solar. Majeric's call, 2026-11-21: no pitched roofs at all,
-    traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-trullo-store. Revise: Trullo Store** [high priority] (2026-11-21): Grey cone roofs. Whitewashed
-    domes in place of the cones, planted bases, solar. Majeric's call, 2026-11-21: no pitched roofs at all,
-    traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-revise-turf-house. Revise: Turf House** [high priority] (2026-11-21): Bare and Town: a turf pitched
-    roof with solar, which otherwise fits (reference 07). A turf barrel vault in its place. Majeric's call,
-    2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md
-  - **solarpunk-hill-house. Upgrade: Hill House** (2026-11-21): Bare and Town: stepped planted terraces that fit,
-    topped by a low pitched roof with solar. A planted flat roof with the solar in its place, whiter walls. Majeric's
+  - **solarpunk-revise-engawa-house. Revise: Engawa House** [look] [high priority] (2026-11-21): White hipped roof
+    with solar and a timber veranda (bare and Town). Replace the hipped roof with a planted flat roof or a vault; keep
+    the veranda. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See
+    docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted flat roofs, turf vaults or
+    planted domes, solar, windows on every face); manifold and in the ground flat and on a bumpy 10 degree slope;
+    baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+  - **solarpunk-revise-stilt-house. Revise: Stilt House** [look] [high priority] (2026-11-21): White and grey on a
+    deck under a green pitched roof. A planted vault or flat roof, more glass. Majeric's call, 2026-11-21: no pitched
+    roofs at all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched
+    roof (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground
+    flat and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg.
+    Awaiting Majeric's look
+  - **solarpunk-revise-stilted-saddle-house. Revise: Stilted Saddle House** [look] [high priority] (2026-11-21):
+    Thatch saddle roof on stilts (bare and Town). Redraw the roof as a planted vault or shell, keep the stilts and
+    planters. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See
+    docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted flat roofs, turf vaults or
+    planted domes, solar, windows on every face); manifold and in the ground flat and on a bumpy 10 degree slope;
+    baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+  - **solarpunk-revise-long-hall. Revise: Long Hall** [look] [high priority] (2026-11-21): Turf pitched roof with
+    solar, grey walls (bare and Town). A turf barrel vault, whiter walls, a planted porch. Majeric's call, 2026-11-21:
+    no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with
+    no pitched roof (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in
+    the ground flat and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and
+    -b.jpg. Awaiting Majeric's look
+  - **solarpunk-revise-canal-row. Revise: Canal Row** [look] [high priority] (2026-11-21): Dutch stepped gables.
+    Curved or stepped planted parapets in place of the gables, lighter facades, window boxes, roof gardens. Majeric's
     call, 2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md
+    Revised 2026-11-22 with no pitched roof (planted flat roofs, turf vaults or planted domes, solar, windows on every
+    face); manifold and in the ground flat and on a bumpy 10 degree slope; baked. Pictures
+    docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+  - **solarpunk-revise-gassho-farmhouse. Revise: Gassho Farmhouse** [look] [high priority] (2026-11-21): Steep thatch
+    A-frame. Redraw as a steep planted shell or vault in the house style. Majeric's call, 2026-11-21: no pitched roofs
+    at all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof
+    (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat
+    and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting
+    Majeric's look
+  - **solarpunk-revise-einhof. Revise: Einhof** [look] [high priority] (2026-11-21): Alpine farmhouse and barn under a
+    pitched roof. A planted vault or terraced flat roofs, solar, planted balconies. Majeric's call, 2026-11-21: no
+    pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no
+    pitched roof (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the
+    ground flat and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and
+    -b.jpg. Awaiting Majeric's look
+  - **solarpunk-revise-hay-barrack. Revise: Hay Barrack** [look] [high priority] (2026-11-21): Thatched pyramid roof
+    on poles. A solar canopy or planted dome on the poles. Majeric's call, 2026-11-21: no pitched roofs at all,
+    traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted
+    flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat and on a
+    bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's
+    look
+  - **solarpunk-revise-stolp-farmhouse. Revise: Stolp Farmhouse** [look] [high priority] (2026-11-21): Pyramid thatch
+    over a house. Redraw the roof as a planted dome or shell. Majeric's call, 2026-11-21: no pitched roofs at all,
+    traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted
+    flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat and on a
+    bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's
+    look
+  - **solarpunk-revise-bale-tani. Revise: Bale Tani** [look] [high priority] (2026-11-21): Thatched hipped roof on a
+    deck. A planted vault or flat roof, solar. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms
+    included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted flat roofs, turf
+    vaults or planted domes, solar, windows on every face); manifold and in the ground flat and on a bumpy 10 degree
+    slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+  - **solarpunk-revise-burstabaer. Revise: Burstabaer** [look] [high priority] (2026-11-21): A row of coloured
+    turf-roofed gables. Turf vaults in a row, lighter walls, solar. Majeric's call, 2026-11-21: no pitched roofs at
+    all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof
+    (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat
+    and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting
+    Majeric's look
+  - **solarpunk-revise-trullo-store. Revise: Trullo Store** [look] [high priority] (2026-11-21): Grey cone roofs.
+    Whitewashed domes in place of the cones, planted bases, solar. Majeric's call, 2026-11-21: no pitched roofs at
+    all, traditional forms included. See docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof
+    (planted flat roofs, turf vaults or planted domes, solar, windows on every face); manifold and in the ground flat
+    and on a bumpy 10 degree slope; baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting
+    Majeric's look
+  - **solarpunk-revise-turf-house. Revise: Turf House** [look] [high priority] (2026-11-21): Bare and Town: a turf
+    pitched roof with solar, which otherwise fits (reference 07). A turf barrel vault in its place. Majeric's call,
+    2026-11-21: no pitched roofs at all, traditional forms included. See docs/solarpunk-building-review.md Revised
+    2026-11-22 with no pitched roof (planted flat roofs, turf vaults or planted domes, solar, windows on every face);
+    manifold and in the ground flat and on a bumpy 10 degree slope; baked. Pictures
+    docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
+  - **solarpunk-hill-house. Upgrade: Hill House** [look] (2026-11-21): Bare and Town: stepped planted terraces that
+    fit, topped by a low pitched roof with solar. A planted flat roof with the solar in its place, whiter walls.
+    Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See
+    docs/solarpunk-building-review.md Revised 2026-11-22 with no pitched roof (planted flat roofs, turf vaults or
+    planted domes, solar, windows on every face); manifold and in the ground flat and on a bumpy 10 degree slope;
+    baked. Pictures docs/solarpunk-review/no-pitched-roofs-f.jpg and -b.jpg. Awaiting Majeric's look
 
 96. *Humble Abode:* **Recipe planners don't know the town roles** (2026-11-22): RecipeTowns and RecipeCities repeat
     the first planners; TownPlanner.Structured (towns laid out by role, 2026-11-22) has no recipe twin, so Compare

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-115400116101742542
+--- !u!114 &-1068965826731076939
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Plinth, Walls and Porch
+  m_Name: Plinth, Walls, Porch and Turf Vault
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
@@ -143,7 +143,7 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 162.44444}
+    position: {x: 0, y: 78.333336}
     label: 
     settings: []
     defaults: []
@@ -158,7 +158,7 @@ MonoBehaviour:
   - id: 3
     type: Group/Node Group
     position: {x: 290, y: 0}
-    label: Plinth, Walls and Porch
+    label: Plinth, Walls, Porch and Turf Vault
     settings: []
     defaults:
     - port: Graph
@@ -168,26 +168,11 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -115400116101742542}
+      obj: {fileID: -1068965826731076939}
     debugView: 0
   - id: 4
-    type: Group/Node Group
-    position: {x: 290, y: 200}
-    label: Turf Roof
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 5458686555623443897}
-    debugView: 0
-  - id: 5
     type: World/Town Plinth
-    position: {x: 290, y: 378}
+    position: {x: 290, y: 200}
     label: Plinth
     settings: []
     defaults:
@@ -200,9 +185,9 @@ MonoBehaviour:
       s: 
       obj: {fileID: 0}
     debugView: 0
-  - id: 6
+  - id: 5
     type: Geometry/Join Geometry
-    position: {x: 580, y: 23}
+    position: {x: 580, y: 34}
     label: 
     settings: []
     defaults: []
@@ -225,38 +210,22 @@ MonoBehaviour:
     toNode: 3
     toPort: Seed
   - fromNode: 1
-    fromPort: Storeys
-    toNode: 4
-    toPort: Storeys
-  - fromNode: 1
     fromPort: Width
     toNode: 4
     toPort: Width
   - fromNode: 1
     fromPort: Depth
     toNode: 4
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Width
-    toNode: 5
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 5
     toPort: Depth
   - fromNode: 3
     fromPort: Geometry
-    toNode: 6
+    toNode: 5
     toPort: Geometry 1
   - fromNode: 4
-    fromPort: Geometry
-    toNode: 6
+    fromPort: Mesh
+    toNode: 5
     toPort: Geometry 2
   - fromNode: 5
-    fromPort: Mesh
-    toNode: 6
-    toPort: Geometry 3
-  - fromNode: 6
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -330,285 +299,6 @@ MonoBehaviour:
     tooltip: Makes a different one
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 7
-  notes: 
-  formatVersion: 1
---- !u!114 &5458686555623443897
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Turf Roof
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 280.6667}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 1630, y: 88}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Utility/Math
-    position: {x: 290, y: 43}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 2.4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Utility/Math
-    position: {x: 580, y: 43}
-    label: 
-    settings:
-    - name: Operation
-      value: Add
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.45
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 5
-    type: Building/Footprint
-    position: {x: 580, y: 221}
-    label: 
-    settings:
-    - name: Shape
-      value: Rounded Rect
-    defaults:
-    - port: Corner Radius
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Math
-    position: {x: 290, y: 276}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.7
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 7
-    type: Utility/Math
-    position: {x: 290, y: 454}
-    label: 
-    settings:
-    - name: Operation
-      value: Subtract
-    defaults:
-    - port: B
-      kind: 0
-      x: 1.9
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 8
-    type: Building/Pitched Roof
-    position: {x: 870, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Pitch
-      kind: 0
-      x: 0.7
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Hip
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Overhang
-      kind: 0
-      x: 0.35
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Color
-      kind: 4
-      x: 0.3
-      y: 0.44
-      z: 0.21
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: End Color
-      kind: 4
-      x: 0.88
-      y: 0.87
-      z: 0.82
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Solar
-      kind: 0
-      x: 0.2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Geometry/Transform
-    position: {x: 1250, y: 55}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: 0
-      z: -0.6
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Storeys
-    toNode: 3
-    toPort: A
-  - fromNode: 3
-    fromPort: Value
-    toNode: 4
-    toPort: A
-  - fromNode: 1
-    fromPort: Width
-    toNode: 6
-    toPort: A
-  - fromNode: 6
-    fromPort: Value
-    toNode: 5
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 7
-    toPort: A
-  - fromNode: 7
-    fromPort: Value
-    toNode: 5
-    toPort: Depth
-  - fromNode: 5
-    fromPort: Curve
-    toNode: 8
-    toPort: Outline
-  - fromNode: 4
-    fromPort: Value
-    toNode: 8
-    toPort: Base Height
-  - fromNode: 8
-    fromPort: Mesh
-    toNode: 9
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Storeys
-    kind: 1
-    defaultValue:
-      port: Storeys
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: How many storeys
-    bodyInterface: {fileID: 0}
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 14
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block's width, along x (metres)
-    bodyInterface: {fileID: 0}
-  - name: Depth
-    kind: 0
-    defaultValue:
-      port: Depth
-      kind: 0
-      x: 9
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The block's depth, along z; the front is +z (metres)
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 10
+  nextId: 6
   notes: 
   formatVersion: 1

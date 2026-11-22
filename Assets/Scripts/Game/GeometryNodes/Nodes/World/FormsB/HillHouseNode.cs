@@ -7,7 +7,10 @@ namespace Heliopause.GeometryNodes
 	/// Carrowmoor's hill-town house (Italian hill towns, Alpine terraced villages): tall and narrow, a stone ground
 	/// floor under rendered storeys that step back up the slope one after another, each setback a planted terrace
 	/// behind a low parapet with a glazed door onto it. The back is flush to the hill (z = -Depth / 2); Step is how far
-	/// each storey draws back, so a steeper hill wants a bigger step. A low pitched roof with solar tops it.
+	/// each storey draws back, so a steeper hill wants a bigger step. A planted flat roof tops it, with tilted solar on legs and
+	/// shrubs along its front, in place of the low pitched roof it had (Majeric, 2026-11-21: "no pitched roofs at all";
+	/// docs/solarpunk-building-review.md); the render is whiter. Windows on the front and both sides of every storey; the back is
+	/// against the hill.
 	[GeoNode("World/Hill House")]
 	public class HillHouseNode : FormNodeB
 	{
@@ -15,7 +18,6 @@ namespace Heliopause.GeometryNodes
 		protected override float DefaultDepth => 10;
 		protected override int DefaultStoreys => 4;
 
-		private static readonly Color Terracotta = new(0.88f, 0.80f, 0.70f);
 		private static readonly Color Paving = new(0.80f, 0.77f, 0.71f);
 		private static readonly Color Shutter = new(0.50f, 0.60f, 0.46f);
 
@@ -29,7 +31,7 @@ namespace Heliopause.GeometryNodes
 			float front0 = f.Depth / 2 - 0.8f;
 			float step = storeys > 1 ? Mathf.Clamp(ctx.Float("Step"), 0.3f, (front0 - zBack - 3.5f) / (storeys - 1)) : 0;
 			step = Mathf.Max(0.3f, step);
-			Color[] renders = { Cream, White, new Color(0.93f, 0.85f, 0.70f) };
+			Color[] renders = { White, Cream, new Color(0.96f, 0.94f, 0.89f) };
 			Color render = renders[Mathf.FloorToInt(f.Rnd(1) * 3) % 3];
 			PrismWriter wall = parts.Walls;
 
@@ -65,26 +67,26 @@ namespace Heliopause.GeometryNodes
 
 			QuadZ(wall, -hx, hx, 0f, topY, zBack, -1, render);
 
-			// The roof: a low pitch with no overhang at the sides or back, half a metre of eave at the front
+			// The roof: a planted slab flush with the sides and back, half a metre out over the front, solar on legs on it and shrubs
+			// along its front edge
+			const float RoofThick = 0.3f;
 			float rz0 = zBack, rz1 = frontTop + 0.5f;
-			float hz = (rz1 - rz0) / 2;
-			float ridge = topY + hz * 0.42f;
-			RoofX(parts.Roof, 0, (rz0 + rz1) / 2, hx, hz, topY, ridge, hx, Terracotta, render);
-			float zc = (rz0 + rz1) / 2;
+			float roofY = topY + RoofThick;
+			PlantedRoof(parts.Roof, -hx, hx, rz0, rz1, roofY, RoofThick, 0.25f);
 			if (w > 3.4f)
 			{
-				Vector3 e0 = V(-hx + 0.5f, topY, rz1), e1 = V(hx - 0.5f, topY, rz1);
-				Vector3 r0 = V(-hx + 0.5f, ridge, zc), r1 = V(hx - 0.5f, ridge, zc);
-				PanelOn(parts.Roof, Vector3.Lerp(e0, r0, 0.2f), Vector3.Lerp(e1, r1, 0.2f), Vector3.Lerp(e1, r1, 0.8f), Vector3.Lerp(e0, r0, 0.8f), Panel);
+				SolarOnLegs(parts.Roof, -hx + 0.5f, hx - 0.5f, Mathf.Lerp(rz0, rz1, 0.55f), Mathf.Lerp(rz0, rz1, 0.2f), roofY);
 			}
 
-			Chimney(parts.Roof, hx * 0.5f, zc - hz * 0.4f, ridge - 0.5f, ridge + 0.8f, 0.55f, render, DarkStone);
+			Shrub(parts.Roof, V(-hx * 0.55f, roofY, rz1 - 0.6f), 0.34f, 0.55f, Hedge, 21);
+			Shrub(parts.Roof, V(hx * 0.55f, roofY, rz1 - 0.6f), 0.34f, 0.55f, Hedge, 22);
 			Details(parts.Details, f, storeys, hx, front0, step, render);
-			return ridge + 0.9f;
+			return roofY + 1.0f;
 		}
 
 		private static void Details(PrismWriter d, FormSpec f, int storeys, float hx, float front0, float step, Color render)
 		{
+			float zBack = -f.Depth / 2;
 			float y = 0;
 			for (int k = 0; k < storeys; k++)
 			{
@@ -117,6 +119,15 @@ namespace Heliopause.GeometryNodes
 					WindowZ(d, winX, cy, fk, 1, 0.85f, 1.3f, White, Glass);
 					Shutters(d, winX, cy, fk, 0.85f, 1.3f, hx);
 					Planter(d, winX, cy - 0.65f - 0.3f, fk, 1.0f, 0.26f, DarkWood, Green);
+				}
+
+				// A window on each side near the front of the storey, clear of the terrace parapet's corner
+				if (fk - zBack > 2.4f)
+				{
+					float sz = fk - Mathf.Min(1.3f, (fk - zBack) / 2);
+					float sy = k == 0 ? 1.9f : y + 1.55f;
+					WindowX(d, sz, sy, hx, 1, 0.8f, 1.2f, White, Glass);
+					WindowX(d, sz, sy, -hx, -1, 0.8f, 1.2f, White, Glass);
 				}
 
 				if (k < storeys - 1)

@@ -313,8 +313,15 @@ namespace Heliopause.GeometryNodes
 		/// forms that had one (Majeric, 2026-11-21: "no pitched roofs at all")
 		public static void PlantedVaultZ(PrismWriter w, float cx, float half, float z0, float z1, float y, float rise, int segments = 8)
 		{
+			// (the springings exactly at y: cos and sin of pi in floats leave a hair of height there, which after the finish's slide could
+			// weld apart from the underside's corner and be capped as a sliver, depending only on how many solids came before)
 			Vector3 At(int k, float z)
 			{
+				if (k == 0 || k == segments)
+				{
+					return V(cx + (k == 0 ? half : -half), y, z);
+				}
+
 				float a = Mathf.PI * k / segments;
 				return V(cx + Mathf.Cos(a) * half, y + Mathf.Sin(a) * rise, z);
 			}

@@ -6,16 +6,16 @@ using static Heliopause.GeometryNodes.FarmKit;
 
 namespace Heliopause.GeometryNodes
 {
-	/// Carrowmoor's farmhouse: an Alpine einhof, house and barn in a line under one wide low roof. The white stone house fronts the
-	/// valley with a timber storey and a long balcony; the slatted barn runs back behind it, with an earth ramp up to its threshing
-	/// floor at the rear. Stone weights hold the shingles down. Snow and rain steepen the roof, within a low pitch
+	/// Carrowmoor's farmhouse: an Alpine einhof, house and barn in a line under one long roof. The white house fronts the valley, its
+	/// upper storeys behind a long planted balcony; the slatted barn runs back behind it, with an earth ramp up to its threshing floor
+	/// at the rear. Snow and rain raise the vault a little
 	[GeoNode("World/Einhof")]
 	public class EinhofNode : FarmNode
 	{
 		protected override float DefaultWidth => 14;
 		protected override float DefaultDepth => 24;
 
-		private const float StoneFloor = 2.9f, TimberFloor = 2.6f;
+		private const float StoneFloor = 2.9f, TimberFloor = 2.6f, BarnFoot = 1.3f;
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
@@ -23,51 +23,71 @@ namespace Heliopause.GeometryNodes
 			float over = Mathf.Clamp(climate.Eaves(1.2f), 0.8f, 1.9f);
 			float wx = hx - over, wz = hz - over;
 			float eave = StoneFloor + (f.Storeys - 1) * TimberFloor;
-			float slope = climate.Pitch(0.5f);
-			float ridge = eave + hx * slope;
+			float rise = hx * Mathf.Clamp(climate.Pitch(0.5f), 0.4f, 0.65f);
 			float split = wz - f.Depth * 0.42f;
-			Color wood = Tone(Wood, 0.9f + 0.2f * f.Rnd(1));
+			float barnMid = (-wz + split) / 2, houseMid = (split + wz) / 2;
+			Color slats = Tone(LightWood, 0.9f + 0.1f * f.Rnd(1));
 
-			// The house: white stone below, log above; the barn: dark slats on a stone foot
-			Box(parts.Walls, -wx, wx, 0, StoneFloor, split, wz, White, BoxSides.Walls);
-			Box(parts.Walls, -wx, wx, StoneFloor, eave, split, wz, wood, BoxSides.Walls);
-			Box(parts.Walls, -wx, wx, 0, 1.3f, -wz, split, Stone, BoxSides.Walls);
-			Box(parts.Walls, -wx, wx, 1.3f, eave, -wz, split, DarkWood, BoxSides.Walls);
-			FormMesh.Poly(parts.Walls, new[] { V(-wx, eave, wz), V(wx, eave, wz), V(0, eave + wx * slope, wz) }, Vector3.forward, wood);
-			FormMesh.Poly(parts.Walls, new[] { V(wx, eave, -wz), V(-wx, eave, -wz), V(0, eave + wx * slope, -wz) }, Vector3.back, DarkWood);
-
-			Shingles(parts.Roof, f, hx, hz, eave - over * slope * 0.2f, ridge, slope);
+			// (the solarpunk revision, docs/solarpunk-building-review.md, in Carrowmoor's city language: house and barn under one planted
+			// turf vault with round glass ends, where they were under a pitch of weighted shingles; Majeric's call, no pitched roofs at all.
+			// The house is white throughout, the barn light timber slats on its stone foot, where it was dark)
+			Box(parts.Walls, -wx, wx, 0, eave, split, wz, White, BoxSides.All);
+			Box(parts.Walls, -wx, wx, 0, BarnFoot, -wz, split, Stone, BoxSides.All);
+			Box(parts.Walls, -wx, wx, BarnFoot, eave, -wz, split, slats, BoxSides.All);
+			Vaults.Z(parts.Roof, 0, hx, -hz, hz, eave, rise, Green);
+			// Solar along the barn's half of the vault, on its upper flank
+			VaultSolar.Panels(parts.Roof, V(0, eave, 0), Vector3.right, Vector3.forward, hx, rise, 2, -hz + 0.6f, split, Mathf.Max(1, Mathf.RoundToInt((split + hz) / 2.6f)));
 
 			PrismWriter d = parts.Details;
 			for (int k = 0; k < 14; k++)
 			{
 				float z = Mathf.Lerp(-wz, split, (k + 0.5f) / 14);
-				QuadX(d, z - 0.05f, z + 0.05f, 1.3f, eave, wx + 0.02f, 1, Tone(Wood, 0.7f));
-				QuadX(d, z - 0.05f, z + 0.05f, 1.3f, eave, -wx - 0.02f, -1, Tone(Wood, 0.7f));
+				if (Mathf.Abs(z - barnMid) < 0.75f)
+				{
+					continue;
+				}
+
+				QuadX(d, z - 0.05f, z + 0.05f, BarnFoot, eave, wx + 0.02f, 1, Tone(LightWood, 0.75f));
+				QuadX(d, z - 0.05f, z + 0.05f, BarnFoot, eave, -wx - 0.02f, -1, Tone(LightWood, 0.75f));
 			}
 
 			// The earth ramp to the barn floor at the rear: a solid bank, its slope running on below the floor line so on falling ground it
 			// still meets it (Majeric's review: "If this is a ramp, it doesn't reach all the way to the ground")
-			float rampRun = Mathf.Max(0.5f, hz - 0.1f - wz), rampDrop = 1.3f + StoopDepth;
-			float rampFoot = -wz - rampRun * rampDrop / 1.3f;
-			Vector3 topL = V(-1.6f, 1.3f, -wz), topR = V(1.6f, 1.3f, -wz), footL = V(-1.6f, -StoopDepth, rampFoot), footR = V(1.6f, -StoopDepth, rampFoot);
+			float rampRun = Mathf.Max(0.5f, hz - 0.1f - wz), rampDrop = BarnFoot + StoopDepth;
+			float rampFoot = -wz - rampRun * rampDrop / BarnFoot;
+			Vector3 topL = V(-1.6f, BarnFoot, -wz), topR = V(1.6f, BarnFoot, -wz), footL = V(-1.6f, -StoopDepth, rampFoot), footR = V(1.6f, -StoopDepth, rampFoot);
 			Vector3 backL = V(-1.6f, -StoopDepth, -wz), backR = V(1.6f, -StoopDepth, -wz);
 			FormMesh.Begin(d);
-			FormMesh.Poly(d, new List<Vector3> { footL, footR, topR, topL }, new Vector3(0, 1, -1.3f / rampRun), Earth);
+			FormMesh.Poly(d, new List<Vector3> { footL, footR, topR, topL }, new Vector3(0, 1, -BarnFoot / rampRun), Earth);
 			FormMesh.Poly(d, new List<Vector3> { footR, backR, topR }, Vector3.right, Earth);
 			FormMesh.Poly(d, new List<Vector3> { backL, footL, topL }, Vector3.left, Earth);
 			FormMesh.Poly(d, new List<Vector3> { backR, backL, topL, topR }, Vector3.forward, Earth);
 			FormMesh.Poly(d, new List<Vector3> { footL, backL, backR, footR }, Vector3.down, Earth);
 			FormMesh.End(d);
-			QuadZ(d, -1.5f, 1.5f, 1.3f, 3.6f, -wz - 0.02f, -1, Tar);
+			QuadZ(d, -1.5f, 1.5f, BarnFoot, Mathf.Min(3.6f, eave - 0.25f), -wz - 0.02f, -1, Wood);
 
-			// Windows, door and flower boxes on the white front, and the long balcony across the timber storey
-			DoorZ(d, 0, wz, 1.1f, 2.1f, DarkWood);
+			// Windows on every storey of each side and the back (Majeric, 2026-11-19: every face designed)
+			for (int s = 0; s < f.Storeys; s++)
+			{
+				float cy = s == 0 ? 1.7f : StoneFloor + (s - 1) * TimberFloor + 1.4f;
+				float barnY = s == 0 ? 2.05f : cy;
+				WindowX(d, houseMid, cy, wx, 1, 1, 1.1f, LightWood, Glass);
+				WindowX(d, houseMid, cy, -wx, -1, 1, 1.1f, LightWood, Glass);
+				WindowX(d, barnMid, barnY, wx, 1, 0.9f, 0.8f, LightWood, Glass);
+				WindowX(d, barnMid, barnY, -wx, -1, 0.9f, 0.8f, LightWood, Glass);
+				foreach (float x in new[] { -wx * 0.65f, wx * 0.65f })
+				{
+					WindowZ(d, x, barnY, -wz, -1, 0.9f, 0.8f, LightWood, Glass);
+				}
+			}
+
+			// Windows, door and flower boxes on the white front, and the long planted balcony across each upper storey
+			DoorZ(d, 0, wz, 1.1f, 2.1f, Wood);
 			FrontStoop(d, f, 0, 1.1f);
 			foreach (float x in new[] { -wx * 0.6f, wx * 0.6f })
 			{
-				WindowZ(d, x, 1.7f, wz, 1, 1, 1.1f, Stone, Glass);
-				Planter(d, x, 0.95f, wz, 1.3f, 0.28f, DarkWood, Green);
+				WindowZ(d, x, 1.7f, wz, 1, 1, 1.1f, LightWood, Glass);
+				Planter(d, x, 0.95f, wz, 1.3f, 0.28f, LightWood, Green);
 			}
 
 			for (int k = 1; k < f.Storeys; k++)
@@ -75,61 +95,21 @@ namespace Heliopause.GeometryNodes
 				float floor = StoneFloor + (k - 1) * TimberFloor;
 				foreach (float x in new[] { -wx * 0.62f, 0f, wx * 0.62f })
 				{
-					WindowZ(d, x, floor + 1.4f, wz, 1, 1, 1.2f, White, Glass);
+					WindowZ(d, x, floor + 1.4f, wz, 1, 1, 1.2f, LightWood, Glass);
 				}
 
 				float balcony = Mathf.Min(1.05f, over);
 				Box(d, -wx, wx, floor, floor + 0.12f, wz, wz + balcony, LightWood, BoxSides.Standing | BoxSides.Bottom);
-				Box(d, -wx, wx, floor + 0.9f, floor + 1.02f, wz + balcony - 0.1f, wz + balcony, wood, BoxSides.Standing);
+				Box(d, -wx, wx, floor + 0.9f, floor + 1.02f, wz + balcony - 0.1f, wz + balcony, LightWood, BoxSides.Standing);
 				for (float x = -wx; x <= wx; x += 0.55f)
 				{
-					QuadZ(d, x - 0.07f, x + 0.07f, floor + 0.12f, floor + 0.9f, wz + balcony - 0.02f, 1, DarkWood);
+					QuadZ(d, x - 0.07f, x + 0.07f, floor + 0.12f, floor + 0.9f, wz + balcony - 0.02f, 1, Wood);
 				}
 
-				Planter(d, 0, floor + 1.02f, wz + balcony - 0.27f, wx * 1.7f, 0.25f, DarkWood, Green);
+				Planter(d, 0, floor + 1.02f, wz + balcony - 0.27f, wx * 1.7f, 0.25f, LightWood, Green);
 			}
 
-			return ridge + 0.3f;
-		}
-
-		private static void Shingles(PrismWriter r, FormSpec f, float hx, float hz, float low, float ridge, float slope)
-		{
-			const float Thick = 0.22f;
-			foreach (int side in new[] { -1, 1 })
-			{
-				float atEave = ridge - hx * slope;
-				int strips = Mathf.Clamp(Mathf.RoundToInt(f.Depth / 2.5f), 5, 12);
-				for (int k = 0; k < strips; k++)
-				{
-					float z0 = Mathf.Lerp(-hz, hz, k / (float)strips), z1 = Mathf.Lerp(-hz, hz, (k + 1) / (float)strips);
-					Color shingle = Tone(new Color(0.46f, 0.42f, 0.38f), 0.92f + 0.16f * f.Rnd(30 + k + side));
-					FormMesh.Poly(r, new[] { V(side * hx, atEave + Thick, z1), V(side * hx, atEave + Thick, z0), V(0, ridge + Thick, z0), V(0, ridge + Thick, z1) }, new Vector3(side * slope, 1, 0), shingle);
-				}
-
-				FormMesh.Poly(r, new[] { V(side * hx, atEave, hz), V(side * hx, atEave, -hz), V(0, ridge, -hz), V(0, ridge, hz) }, new Vector3(side * slope, -1, 0), DarkWood);
-				foreach (int end in new[] { -1, 1 })
-				{
-					FormMesh.Poly(r, new[] { V(side * hx, atEave, end * hz), V(0, ridge, end * hz), V(0, ridge + Thick, end * hz), V(side * hx, atEave + Thick, end * hz) }, new Vector3(0, 0, end), Wood);
-				}
-
-				FormMesh.Poly(r, new[] { V(side * hx, atEave, -hz), V(side * hx, atEave, hz), V(side * hx, atEave + Thick, hz), V(side * hx, atEave + Thick, -hz) }, new Vector3(side, 0, 0), Wood);
-
-				// Rows of stones along the slope, and a panel on the sunny side
-				foreach (float share in new[] { 0.3f, 0.65f })
-				{
-					float x = side * hx * (1 - share);
-					float y = Mathf.Lerp(atEave, ridge, share) + Thick;
-					Box(r, x - 0.06f, x + 0.06f, y, y + 0.08f, -hz + 0.2f, hz - 0.2f, DarkWood, BoxSides.Standing);
-					for (float z = -hz + 0.8f; z < hz - 0.3f; z += 1.5f + 0.5f * f.Rnd((int)(z * 7) + side))
-					{
-						FormKit.Blob(r, V(x, y + 0.14f, z), V(0.24f, 0.13f, 0.26f), Stone, (int)(z * 13) + side);
-					}
-				}
-			}
-
-			Vector3 a = V(hx * 0.62f, ridge - hx * 0.62f * slope + Thick, hz * 0.45f), b = V(hx * 0.62f, ridge - hx * 0.62f * slope + Thick, -hz * 0.1f);
-			Vector3 c = V(hx * 0.34f, ridge - hx * 0.34f * slope + Thick, -hz * 0.1f), e = V(hx * 0.34f, ridge - hx * 0.34f * slope + Thick, hz * 0.45f);
-			PanelOn(r, a, b, c, e, Panel);
+			return eave + rise + 0.2f;
 		}
 	}
 
@@ -197,9 +177,9 @@ namespace Heliopause.GeometryNodes
 		}
 	}
 
-	/// Wintermarch's farmhouse: an Icelandic burstabaer, a row of painted timber gables side by side along the front, each room's
-	/// turf roof running back from its own gable into thick turf walls. Snow steepens the gables; a warm place draws the turf
-	/// banks in and shows more wall
+	/// Wintermarch's farmhouse: an Icelandic burstabaer, a row of rooms side by side along the front, each with its own painted front
+	/// and its own roof running back, bermed into turf at the back and ends. Snow raises the vaults; a warm place draws the turf banks
+	/// in and shows more wall
 	[GeoNode("World/Burstabaer")]
 	public class BurstabaerNode : FarmNode
 	{
@@ -207,37 +187,43 @@ namespace Heliopause.GeometryNodes
 		protected override float DefaultDepth => 11;
 		protected override int DefaultStoreys => 1;
 
-		private const float Wall = 2.6f;
+		private const float Wall = 2.6f, Front = 0.3f;
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
 			// The turf banks are part of the block: warm places keep them lower
 			float bank = Mathf.Lerp(1.2f, 0.55f, climate.Warmth);
 			float hx = f.Width / 2 - bank, hz = f.Depth / 2 - bank;
-			int gables = Mathf.Clamp(Mathf.RoundToInt(2 * hx / 4.5f), 2, 5);
-			float half = hx / gables;
-			float slope = climate.Pitch(1.05f);
+			int rooms = Mathf.Clamp(Mathf.RoundToInt(2 * hx / 4.5f), 2, 5);
+			float half = hx / rooms;
 			float wall = Wall + (f.Storeys - 1) * 2.4f;
+			float berm = Mathf.Min(1f, wall * 0.4f);
 			float highest = 0;
-			Color[] paint = { new(0.95f, 0.93f, 0.87f), new(0.62f, 0.20f, 0.17f), new(0.95f, 0.93f, 0.87f), new(0.27f, 0.32f, 0.27f) };
-			for (int g = 0; g < gables; g++)
+			// (the solarpunk revision, docs/solarpunk-building-review.md: each room under its own planted turf vault with a glass end, where
+			// each had a turf pitch behind a painted gable; Majeric's call, no pitched roofs at all. The fronts keep their row of colours,
+			// lighter; the back and ends are white walls with windows above a low turf berm, where the turf banked up to the eaves)
+			Color[] paint = { White, new(0.93f, 0.80f, 0.76f), Cream, new(0.80f, 0.87f, 0.79f) };
+			Box(parts.Walls, -hx, hx, 0, wall, -hz, hz - Front, White, BoxSides.All);
+			for (int g = 0; g < rooms; g++)
 			{
 				float x = -hx + half * (2 * g + 1);
-				float room = half * (0.86f + 0.14f * ((g + f.Seed) % 3) / 2);
-				float rise = room * slope;
+				float rise = half * Mathf.Clamp(climate.Pitch(0.6f), 0.45f, 0.8f) * (0.88f + 0.12f * ((g + f.Seed) % 3) / 2);
 				highest = Mathf.Max(highest, wall + rise);
-				Color gable = paint[(g + f.Seed) % paint.Length];
-				Box(parts.Walls, x - room, x + room, 0, wall, hz - 0.3f, hz, gable, BoxSides.Front);
-				FormMesh.Poly(parts.Walls, new[] { V(x - room, wall, hz), V(x + room, wall, hz), V(x, wall + rise, hz) }, Vector3.forward, gable);
-				for (int k = -2; k <= 2; k++)
+				Color front = paint[(g + f.Seed) % paint.Length];
+				Box(parts.Walls, x - half, x + half, 0, wall, hz - Front, hz, front, BoxSides.All);
+				foreach (int k in new[] { -2, -1, 1, 2 })
 				{
-					QuadZ(parts.Details, x + k * room * 0.36f - 0.03f, x + k * room * 0.36f + 0.03f, 0, wall + rise * (1 - Mathf.Abs(k) * 0.36f) - 0.1f, hz + 0.02f, 1, Tone(gable, 0.85f));
+					float bx = x + k * half * 0.36f;
+					QuadZ(parts.Details, bx - 0.03f, bx + 0.03f, 0, wall - 0.1f, hz + 0.02f, 1, Tone(front, 0.85f));
 				}
 
-				RoofZ(parts.Roof, x, 0, room + 0.05f, hz + 0.1f, wall, wall + rise, Tone(Turf, 0.92f + 0.18f * f.Rnd(g)), DarkWood, false);
-				Box(parts.Roof, x - 0.12f, x + 0.12f, wall + rise, wall + rise + 0.08f, -hz, hz + 0.1f, Tone(Turf, 0.8f), BoxSides.Standing);
-				WindowZ(parts.Details, x, wall + rise * 0.3f, hz + 0.02f, 1, 0.8f, 1, White, Glass);
-				if (g == (gables - 1) / 2)
+				Vaults.Z(parts.Roof, x, half, -hz - 0.3f, hz + 0.4f, wall, rise, Green);
+				if (g % 2 == 0)
+				{
+					VaultSolar.Panels(parts.Roof, V(x, wall, 0), Vector3.right, Vector3.forward, half, rise, 2, -hz - 0.1f, hz - 0.6f, 2);
+				}
+
+				if (g == (rooms - 1) / 2)
 				{
 					DoorZ(parts.Details, x, hz + 0.02f, 1.1f, 2.1f, DarkWood);
 					FrontStoop(parts.Details, f, x, 1.1f);
@@ -246,31 +232,49 @@ namespace Heliopause.GeometryNodes
 				{
 					WindowZ(parts.Details, x, 1.5f, hz + 0.02f, 1, 1.2f, 1.1f, White, Glass);
 				}
+
+				// Every storey's windows at the back, and the upper storeys' at the front (every face designed)
+				for (int s = 0; s < f.Storeys; s++)
+				{
+					float cy = s == 0 ? Mathf.Max(berm + 0.6f, 1.6f) : 2.6f + (s - 1) * 2.4f + 1.4f;
+					WindowZ(parts.Details, x, cy, -hz, -1, 1, 0.8f, LightWood, Glass);
+					if (s > 0)
+					{
+						WindowZ(parts.Details, x, cy, hz + 0.02f, 1, 1.2f, 1.1f, White, Glass);
+					}
+				}
 			}
 
-			// The turf banks: back and ends, stone-footed, thick and sloping
-			BackBanks(parts.Walls, hx, hz, bank, wall, f.Seed);
-			PanelOn(parts.Details, V(-hx * 0.8f, 0.5f, -hz - bank * 0.4f), V(-hx * 0.2f, 0.5f, -hz - bank * 0.4f), V(-hx * 0.2f, wall * 0.8f, -hz - bank * 0.1f), V(-hx * 0.8f, wall * 0.8f, -hz - bank * 0.1f), Panel);
-			return highest + 0.08f;
+			for (int s = 0; s < f.Storeys; s++)
+			{
+				float cy = s == 0 ? Mathf.Max(berm + 0.6f, 1.6f) : 2.6f + (s - 1) * 2.4f + 1.4f;
+				foreach (int end in new[] { -1, 1 })
+				{
+					WindowX(parts.Details, -Front / 2, cy, end * hx, end, 1, 0.8f, LightWood, Glass);
+				}
+			}
+
+			Berms(parts.Walls, hx, hz, bank, berm);
+			return highest + 0.2f;
 		}
 
-		private static void BackBanks(PrismWriter w, float hx, float hz, float bank, float wall, int seed)
+		/// The turf berms against the back and ends: a sloping wedge along each, and a corner piece where two meet, each one closed solid
+		private static void Berms(PrismWriter w, float hx, float hz, float bank, float berm)
 		{
 			Color turf = Tone(Turf, 1.05f);
-			// Each bank face is a sheet closed on its own: joined at their slanting edges the three would be capped as one bent hole
 			foreach (int end in new[] { -1, 1 })
 			{
-				FormMesh.Begin(w);
-				FormMesh.Poly(w, new[] { V(end * (hx + bank), 0, hz), V(end * (hx + bank), 0, -hz - bank), V(end * hx, wall, -hz), V(end * hx, wall, hz) }, new Vector3(end * wall, bank, 0), turf);
-				FormMesh.End(w);
-				FormMesh.Begin(w);
-				FormMesh.Poly(w, new[] { V(end * hx, 0, hz), V(end * (hx + bank), 0, hz), V(end * hx, wall, hz) }, Vector3.forward, Tone(DarkStone, 0.95f + 0.1f * Hash(seed, end)));
-				FormMesh.End(w);
+				UplandSolids.Prism(w, V(end * hx, 0, -hz), V(end * (hx + bank), 0, -hz), V(end * hx, berm, -hz), V(0, 0, 2 * hz), turf);
+				UplandSolids.Convex(w, new[]
+				{
+					new[] { V(end * hx, 0, -hz), V(end * (hx + bank), 0, -hz), V(end * hx, berm, -hz) },
+					new[] { V(end * hx, 0, -hz), V(end * hx, 0, -hz - bank), V(end * hx, berm, -hz) },
+					new[] { V(end * hx, 0, -hz), V(end * (hx + bank), 0, -hz), V(end * hx, 0, -hz - bank) },
+					new[] { V(end * (hx + bank), 0, -hz), V(end * hx, 0, -hz - bank), V(end * hx, berm, -hz) },
+				}, turf);
 			}
 
-			FormMesh.Begin(w);
-			FormMesh.Poly(w, new[] { V(hx + bank, 0, -hz - bank), V(-hx - bank, 0, -hz - bank), V(-hx, wall, -hz), V(hx, wall, -hz) }, new Vector3(0, bank, -wall), turf);
-			FormMesh.End(w);
+			UplandSolids.Prism(w, V(-hx, 0, -hz), V(-hx, 0, -hz - bank), V(-hx, berm, -hz), V(2 * hx, 0, 0), turf);
 		}
 	}
 
@@ -346,6 +350,128 @@ namespace Heliopause.GeometryNodes
 			WindowZ(parts.Details, 0, y + 1.0f, -hz, -1, 0.5f, 0.5f, LightWood, Glass);
 			Ladder(parts.Details, 0.1f, hz + 0.2f, y, Mathf.Max(0.1f, f.Depth / 2 - hz - 0.25f), DarkWood);
 			return eave + rise + 0.1f;
+		}
+	}
+
+	/// Planted vaults for the forms that had a pitch (the solarpunk revision, docs/solarpunk-building-review.md; Majeric's call, no pitched
+	/// roofs at all), as FormKitB.PlantedVaultZ but along either axis and with its springings exact: there cos and sin of pi in floats leave
+	/// a hair of height on one side, which after FormMesh.Finish slides the solid by its group's step can weld apart from the underside's
+	/// corner and be capped as a sliver (the Long Hall's vault was not manifold for it)
+	internal static class Vaults
+	{
+		/// A vault running along z from z0 to z1 over x from cx - half to cx + half, springing at y and rising rise: one closed solid, its
+		/// curve turf, its two ends glass, its underside timber
+		public static void Z(PrismWriter w, float cx, float half, float z0, float z1, float y, float rise, Color turf, int segments = 8) =>
+			Build(w, V(cx, y, 0), Vector3.right, Vector3.forward, half, rise, z0, z1, turf, segments);
+
+		/// The same running along x from x0 to x1 over z from cz - half to cz + half
+		public static void X(PrismWriter w, float cz, float half, float x0, float x1, float y, float rise, Color turf, int segments = 8) =>
+			Build(w, V(0, y, cz), Vector3.forward, Vector3.right, half, rise, x0, x1, turf, segments);
+
+		private static void Build(PrismWriter w, Vector3 origin, Vector3 across, Vector3 along, float half, float rise, float t0, float t1, Color turf, int segments)
+		{
+			Vector3 At(int k, float t)
+			{
+				bool springing = k == 0 || k == segments;
+				float c = k == 0 ? 1 : k == segments ? -1 : Mathf.Cos(Mathf.PI * k / segments);
+				float s = springing ? 0 : Mathf.Sin(Mathf.PI * k / segments);
+				return origin + across * (c * half) + Vector3.up * (s * rise) + along * t;
+			}
+
+			List<Vector3> start = new List<Vector3>(), end = new List<Vector3>();
+			FormMesh.Begin(w);
+			for (int k = 0; k <= segments; k++)
+			{
+				start.Add(At(k, t0));
+				end.Add(At(k, t1));
+				if (k < segments)
+				{
+					float a = Mathf.PI * (k + 0.5f) / segments;
+					Vector3 facing = across * (Mathf.Cos(a) * rise) + Vector3.up * (Mathf.Sin(a) * half);
+					FormMesh.Poly(w, new[] { At(k, t1), At(k, t0), At(k + 1, t0), At(k + 1, t1) }, facing, Tone(turf, 0.95f + 0.1f * Hash(k, 7)));
+				}
+			}
+
+			FormMesh.Poly(w, end, along, Glass);
+			FormMesh.Poly(w, start, -along, Glass);
+			FormMesh.Poly(w, new[] { At(0, t0), At(segments, t0), At(segments, t1), At(0, t1) }, Vector3.down, LightWood);
+			FormMesh.End(w);
+		}
+	}
+
+	/// Solar on a planted vault, for the forms that had panels on a pitch (the solarpunk revision: visible solar, no pitched roofs)
+	internal static class VaultSolar
+	{
+		/// Panels laid along one facet of a vault like FormKitB.PlantedVaultZ's (its curve of segments facets, facet 0 at the springing on
+		/// the across side): origin is the vault's axis at its springing height, across the way its half runs, along the way it runs; count
+		/// plates from t0 to t1 along it, each lifted a hair clear of the turf so neither passes through the other
+		public static void Panels(PrismWriter w, Vector3 origin, Vector3 across, Vector3 along, float half, float rise, int facet, float t0, float t1, int count, int segments = 8)
+		{
+			float a1 = Mathf.PI * facet / segments, a2 = Mathf.PI * (facet + 1) / segments;
+			Vector3 p1 = origin + across * (Mathf.Cos(a1) * half) + Vector3.up * (Mathf.Sin(a1) * rise);
+			Vector3 p2 = origin + across * (Mathf.Cos(a2) * half) + Vector3.up * (Mathf.Sin(a2) * rise);
+			Vector3 normal = Vector3.Cross(along, p2 - p1).normalized;
+			if (Vector3.Dot(normal, (p1 + p2) / 2 - origin) < 0)
+			{
+				normal = -normal;
+			}
+
+			Vector3 q1 = Vector3.Lerp(p1, p2, 0.1f) + normal * 0.08f, q2 = Vector3.Lerp(p1, p2, 0.9f) + normal * 0.08f;
+			float step = (t1 - t0) / Mathf.Max(1, count);
+			for (int i = 0; i < count; i++)
+			{
+				float s0 = t0 + step * i + 0.1f, s1 = t0 + step * (i + 1) - 0.1f;
+				FormMesh.Slab(w, new[] { q1 + along * s0, q2 + along * s0, q2 + along * s1, q1 + along * s1 }, normal, 0.05f, Panel, Tone(Panel, 0.7f));
+			}
+		}
+	}
+
+	/// Small closed solids for the upland forms
+	internal static class UplandSolids
+	{
+		/// A triangle a, b, c swept along e: one closed wedge
+		public static void Prism(PrismWriter w, Vector3 a, Vector3 b, Vector3 c, Vector3 e, Color colour) =>
+			Convex(w, new[]
+			{
+				new[] { a, b, c }, new[] { a + e, b + e, c + e },
+				new[] { a, b, b + e, a + e }, new[] { b, c, c + e, b + e }, new[] { c, a, a + e, c + e },
+			}, colour);
+
+		/// A convex solid from its faces, each turned to face away from the middle of all its corners
+		public static void Convex(PrismWriter w, Vector3[][] faces, Color colour)
+		{
+			Vector3 centre = Vector3.zero;
+			int corners = 0;
+			foreach (Vector3[] face in faces)
+			{
+				foreach (Vector3 p in face)
+				{
+					centre += p;
+					corners++;
+				}
+			}
+
+			centre /= corners;
+			FormMesh.Begin(w);
+			foreach (Vector3[] face in faces)
+			{
+				Vector3 mid = Vector3.zero;
+				foreach (Vector3 p in face)
+				{
+					mid += p;
+				}
+
+				mid /= face.Length;
+				Vector3 normal = Vector3.Cross(face[1] - face[0], face[2] - face[0]);
+				if (Vector3.Dot(normal, mid - centre) < 0)
+				{
+					normal = -normal;
+				}
+
+				FormMesh.Poly(w, face, normal, colour);
+			}
+
+			FormMesh.End(w);
 		}
 	}
 }

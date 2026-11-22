@@ -120,8 +120,11 @@ namespace Heliopause.GeometryNodes
 		}
 	}
 
-	/// Dryfield's stores: trulli, corbelled drystone cones on round limewashed drums, joined in a row and tipped with a white
-	/// pinnacle. The cones steepen with wetness, and warmth brings a vine over the door
+	/// Dryfield's stores: trulli, round limewashed drums joined in a row. In the house style (the solarpunk revision,
+	/// docs/solarpunk-building-review.md; Majeric, 2026-11-21: "no pitched roofs at all") the grey drystone cones are white domes,
+	/// a white finial on each but the largest, which carries solar on its flat crown; a bed of shrubs round the back of each drum, a
+	/// window in each drum's back and in the outer side of the end drums. The domes rise with wetness, and warmth brings a vine over
+	/// the door
 	[GeoNode("World/Trullo Store")]
 	public class TrulloStoreNode : FarmNode
 	{
@@ -130,36 +133,93 @@ namespace Heliopause.GeometryNodes
 		protected override int DefaultStoreys => 1;
 
 		private const float Drum = 2.5f;
+		private const int Sides = 12;
 
 		protected override float Draw(FormSpec f, FarmClimate climate, FormParts parts)
 		{
 			float room = ArbourRoom(1.8f, climate.Shade);
 			float depth = f.Depth - room, cz = -room / 2;
 			int cones = Mathf.Clamp(Mathf.RoundToInt(f.Width / (depth * 0.9f)), 1, 4);
-			float pitch = climate.Pitch(1.15f);
+			float pitch = climate.Pitch(0.75f);
+			int largest = (cones - 1) / 2;
 			float top = 0;
 			for (int k = 0; k < cones; k++)
 			{
 				float share = cones == 1 ? 0 : Mathf.Lerp(-1, 1, k / (float)(cones - 1));
-				float big = k == (cones - 1) / 2 ? 1 : 0.84f + 0.1f * f.Rnd(k);
+				float big = k == largest ? 1 : 0.84f + 0.1f * f.Rnd(k);
 				float radius = Mathf.Min(f.Width / cones / 2, depth / 2) * big;
 				float x = share * (f.Width / 2 - radius);
-				FormKit.Cylinder(parts.Walls, V(x, 0, cz), radius, Drum, 12, Lime, radius * 0.96f, false);
+				FormKit.Cylinder(parts.Walls, V(x, 0, cz), radius, Drum, Sides, White, radius * 0.96f, false);
 				if (k + 1 < cones)
 				{
 					float next = cones == 1 ? 0 : Mathf.Lerp(-1, 1, (k + 1) / (float)(cones - 1)) * (f.Width / 2 - radius);
-					Box(parts.Walls, x, next, 0, Drum * 0.7f, cz - radius * 0.5f, cz + radius * 0.5f, Lime);
+					Box(parts.Walls, x, next, 0, Drum * 0.7f, cz - radius * 0.5f, cz + radius * 0.5f, White);
 				}
 
-				float height = radius * pitch;
-				Cone(parts.Roof, V(x, Drum, cz), radius * 0.98f, height, 7, new Color(0.56f, 0.55f, 0.52f), White, f.Seed + k);
-				top = Mathf.Max(top, Drum + height + 0.7f);
-				DoorZ(parts.Details, x, cz + radius * 0.98f, 0.9f, 1.8f, DarkWood);
+				// The white dome: solar on the largest one's crown, a finial on the others
+				float rise = radius * pitch;
+				bool solar = k == largest;
+				float crown = solar ? 0.42f : 0.12f;
+				FarmShells.Dome(parts.Roof, V(x, Drum, cz), radius * 0.98f, radius * 0.98f, 2, 14, rise, crown, 5, White, LightWood, f.Seed + k);
+				if (solar)
+				{
+					float c = radius * crown * 0.6f;
+					SolarOnLegs(parts.Roof, x - c, x + c, cz + c * 0.8f, cz - c * 0.8f, Drum + rise);
+					top = Mathf.Max(top, Drum + rise + 1.0f);
+				}
+				else
+				{
+					FormKit.Cylinder(parts.Roof, V(x, Drum + rise, cz), radius * 0.08f, 0.3f, 6, White);
+					FormKit.Blob(parts.Roof, V(x, Drum + rise + 0.42f, cz), Vector3.one * 0.2f, White, f.Seed + k);
+					top = Mathf.Max(top, Drum + rise + 0.65f);
+				}
+
+				DoorZ(parts.Details, x, cz + radius * 0.98f, 0.9f, 1.8f, Wood);
 				FrontStoop(parts.Details, f, x, 0.9f);
-								Arbour(parts.Details, x - 1, x + 1, cz + radius * 0.96f, 2.1f, 1.8f, climate.Shade, f.Seed + k);
+				Arbour(parts.Details, x - 1, x + 1, cz + radius * 0.96f, 2.1f, 1.8f, climate.Shade, f.Seed + k);
+
+				// A window in the back, and in the outer side of an end drum; the bed of shrubs round the back
+				Vector3 centre = V(x, 0, cz);
+				DrumWindow(parts.Details, centre, radius, 255);
+				if (k == 0)
+				{
+					DrumWindow(parts.Details, centre, radius, 165);
+				}
+				if (k == cones - 1)
+				{
+					DrumWindow(parts.Details, centre, radius, 15);
+				}
+
+				foreach (float angle in new[] { 210f, 300f, 330f })
+				{
+					float a = angle * Mathf.Deg2Rad;
+					float z = Mathf.Max(cz + Mathf.Sin(a) * (radius + 0.15f), -f.Depth / 2 + 0.4f);
+					float sx = Mathf.Clamp(x + Mathf.Cos(a) * (radius + 0.15f), -f.Width / 2 + 0.4f, f.Width / 2 - 0.4f);
+					Shrub(parts.Details, V(sx, 0, z), 0.35f, 0.7f, Green, k * 3 + (int)angle % 7);
+				}
 			}
 
 			return top;
+		}
+
+		/// A window on the drum's facet facing angle (degrees, round from +x towards +z; the facets face 15, 45, 75 and so on): frame,
+		/// glass and mullion, each a thin plate standing off the facet, which leans in a little as the drum narrows
+		private static void DrumWindow(PrismWriter w, Vector3 centre, float radius, float angle)
+		{
+			const float Wide = 0.6f, High = 0.7f, Middle = 1.5f;
+			float a = angle * Mathf.Deg2Rad;
+			Vector3 outward = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)), along = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a));
+			float face = Mathf.Lerp(radius, radius * 0.96f, (Middle - High / 2 - 0.07f) / Drum) * Mathf.Cos(Mathf.PI / Sides);
+			Plate(w, centre + outward * (face + 0.02f), outward, along, Middle, Wide / 2 + 0.07f, High / 2 + 0.07f, LightWood);
+			Plate(w, centre + outward * (face + 0.04f), outward, along, Middle, Wide / 2, High / 2, Glass);
+			Plate(w, centre + outward * (face + 0.05f), outward, along, Middle, 0.025f, High / 2, LightWood);
+		}
+
+		private static void Plate(PrismWriter w, Vector3 at, Vector3 outward, Vector3 along, float y, float halfWide, float halfHigh, Color c)
+		{
+			Vector3 middle = at + Vector3.up * y;
+			Vector3 up = Vector3.up * halfHigh, side = along * halfWide;
+			FormMesh.Slab(w, new[] { middle - side - up, middle + side - up, middle + side + up, middle - side + up }, outward, Sheet, c, c);
 		}
 	}
 

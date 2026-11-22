@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using GeometryNodes;
 using static Heliopause.GeometryNodes.FormKitB;
@@ -5,9 +6,10 @@ using static Heliopause.GeometryNodes.FormKitB;
 namespace Heliopause.GeometryNodes
 {
 	/// Carrowmoor's turf-roofed house (Alpine and Norwegian farm houses): a stone ground floor with the timber upper
-	/// storeys jettied out over it at front and back, a balcony on the front, and a steep, thick turf roof whose
-	/// strips of green differ, with a ridge log, bargeboards, a stone chimney and a patch of solar. The roof
-	/// overhangs the walls on all sides, so the house fills its block to the eaves.
+	/// storeys jettied out over it at front and back, a balcony on the front, and over it all a turf barrel vault running the house's
+	/// length with round glass ends (Carrowmoor's city language), a stone chimney through its crown and solar laid on its sunny side.
+	/// The vault replaces the pitched turf roof it had (Majeric, 2026-11-21: "no pitched roofs at all";
+	/// docs/solarpunk-building-review.md); it springs from the eaves, out over the walls at front and back to the block's edge.
 	[GeoNode("World/Turf House")]
 	public class TurfHouseNode : FormNodeB
 	{
@@ -17,8 +19,7 @@ namespace Heliopause.GeometryNodes
 
 		private const float StoneHeight = 2.9f;
 		private const float UpperHeight = 2.7f;
-		private const float Thick = 0.25f;
-		private const float Slope = 0.8f;
+		private const int Segments = 8;
 
 		protected override float Build(NodeContext ctx, FormSpec f, FormParts parts)
 		{
@@ -28,10 +29,7 @@ namespace Heliopause.GeometryNodes
 			float uz = hz - 0.8f;
 			float sz = storeys > 1 ? uz - 0.3f : uz;
 			float hu = StoneHeight + (storeys - 1) * UpperHeight;
-			float ez = uz;
-			float eaveBottom = hu - Slope * (hz - ez);
-			float ridgeBottom = hu + Slope * ez;
-			float ridgeTop = ridgeBottom + Thick;
+			float rise = Mathf.Clamp(hz * 0.55f, 2.2f, 3.4f);
 			Color timber = Tone(Wood, 0.92f + 0.16f * f.Rnd(1));
 			PrismWriter wall = parts.Walls;
 
@@ -46,56 +44,64 @@ namespace Heliopause.GeometryNodes
 				Box(wall, ux - 0.25f, ux, StoneHeight - 0.4f, StoneHeight, sz, uz, DarkWood, BoxSides.Standing);
 			}
 
-			// The gable ends, up to the underside of the roof: timber above a stone floor, stone if there is only one
-			Color gableColour = storeys > 1 ? timber : Stone;
-			FormMesh.Poly(wall, new[] { V(ux, hu, -ez), V(ux, hu, ez), V(ux, ridgeBottom, 0) }, Vector3.right, gableColour);
-			FormMesh.Poly(wall, new[] { V(-ux, hu, ez), V(-ux, hu, -ez), V(-ux, ridgeBottom, 0) }, Vector3.left, gableColour);
-
-			Roof(parts.Roof, f, hx, hz, eaveBottom, ridgeBottom, ridgeTop, ux);
-			Details(parts.Details, f, storeys, ux, uz, sz, hz, hu, ridgeBottom, timber);
-			return ridgeTop + 0.9f;
+			Roof(parts.Roof, ux, hz, hu, rise);
+			Details(parts.Details, f, storeys, ux, uz, sz, hz, hu, timber);
+			return hu + rise + 0.9f;
 		}
 
-		private static void Roof(PrismWriter roof, FormSpec f, float hx, float hz, float eaveBottom, float ridgeBottom, float ridgeTop, float ux)
+		/// A point on the vault's curve: k steps of Segments from its front edge (k = 0) over to its back edge, at x
+		private static Vector3 VaultAt(int k, float x, float hz, float y, float rise)
 		{
-			float eaveTop = eaveBottom + Thick;
-			// The turf, in strips along the roof, each a slightly different green
-			int strips = Mathf.Clamp(Mathf.RoundToInt(f.Width / 1.5f), 4, 14);
-			for (int side = 0; side < 2; side++)
-			{
-				float sz = side == 0 ? 1 : -1;
-				for (int i = 0; i < strips; i++)
-				{
-					float x0 = Mathf.Lerp(-hx, hx, i / (float)strips);
-					float x1 = Mathf.Lerp(-hx, hx, (i + 1) / (float)strips);
-					float shade = 0.9f + 0.2f * f.Rnd(100 + i * 2 + side);
-					Color turf = new Color(0.28f * shade, 0.46f * (0.95f + 0.1f * f.Rnd(200 + i)), 0.20f * shade);
-					FormMesh.Poly(roof, new[] { V(x0, eaveTop, sz * hz), V(x1, eaveTop, sz * hz), V(x1, ridgeTop, 0), V(x0, ridgeTop, 0) }, new Vector3(0, 1, sz * Slope), turf);
-				}
+			float a = Mathf.PI * k / Segments;
+			return V(x, y + Mathf.Sin(a) * rise, Mathf.Cos(a) * hz);
+		}
 
-				// Underside, the fascia at the eave and the bargeboards at both ends
-				FormMesh.Poly(roof, new[] { V(-hx, eaveBottom, sz * hz), V(hx, eaveBottom, sz * hz), V(hx, ridgeBottom, 0), V(-hx, ridgeBottom, 0) }, new Vector3(0, -1, -sz * Slope), DarkWood);
-				QuadZ(roof, -hx, hx, eaveBottom, eaveTop, sz * hz, (int)sz, Wood);
-				foreach (int end in new[] { -1, 1 })
+		/// The turf vault, one closed solid running along x over the house, its curve in strips of slightly different greens, its round ends
+		/// glass and its underside timber; then a stone chimney through the crown and a solar panel laid on the sunny side
+		private static void Roof(PrismWriter roof, float ux, float hz, float y, float rise)
+		{
+			float x0 = -ux - 0.35f, x1 = ux + 0.35f;
+			List<Vector3> right = new List<Vector3>(), left = new List<Vector3>();
+			FormMesh.Begin(roof);
+			for (int k = 0; k <= Segments; k++)
+			{
+				right.Add(VaultAt(k, x1, hz, y, rise));
+				left.Add(VaultAt(Segments - k, x0, hz, y, rise));
+				if (k < Segments)
 				{
-					FormMesh.Poly(roof, new[] { V(end * hx, ridgeBottom, 0), V(end * hx, ridgeTop, 0), V(end * hx, eaveTop, sz * hz), V(end * hx, eaveBottom, sz * hz) }, new Vector3(end, 0, 0), Wood);
+					float a = Mathf.PI * (k + 0.5f) / Segments;
+					Color turf = Tone(new Color(0.28f, 0.46f, 0.20f), 0.92f + 0.16f * Hash(k, 31));
+					FormMesh.Poly(roof, new[] { VaultAt(k, x0, hz, y, rise), VaultAt(k, x1, hz, y, rise), VaultAt(k + 1, x1, hz, y, rise), VaultAt(k + 1, x0, hz, y, rise) },
+						new Vector3(0, Mathf.Sin(a) * hz, Mathf.Cos(a) * rise), turf);
 				}
 			}
 
-			// The ridge log, a stone chimney through the turf, and solar on the front slope
-			Box(roof, -hx, hx, ridgeTop, ridgeTop + 0.16f, -0.14f, 0.14f, DarkWood, BoxSides.Standing);
-			Chimney(roof, ux * 0.55f, 0f, ridgeBottom - 0.2f, ridgeTop + 0.9f, 0.7f, Stone, DarkStone);
+			FormMesh.Poly(roof, right, Vector3.right, Glass);
+			FormMesh.Poly(roof, left, Vector3.left, Glass);
+			FormMesh.Poly(roof, new[] { V(x0, y, hz), V(x1, y, hz), V(x1, y, -hz), V(x0, y, -hz) }, Vector3.down, DarkWood);
+			FormMesh.End(roof);
+
+			Chimney(roof, ux * 0.55f, 0f, y + rise - 0.4f, y + rise + 0.9f, 0.7f, Stone, DarkStone);
+			// Solar on the front facet nearest the crown, inset along it and lifted clear of the turf
 			float xa = -ux * 0.7f, xb = ux * 0.2f;
 			if (xb - xa > 1.5f)
 			{
-				float s0 = 0.28f, s1 = 0.82f;
-				Vector3 a0 = V(xa, Mathf.Lerp(eaveTop, ridgeTop, s0), Mathf.Lerp(hz, 0, s0)), a1 = V(xb, a0.y, a0.z);
-				Vector3 b0 = V(xa, Mathf.Lerp(eaveTop, ridgeTop, s1), Mathf.Lerp(hz, 0, s1)), b1 = V(xb, b0.y, b0.z);
-				PanelOn(roof, a0, a1, b1, b0, Panel);
+				Vector3 lo0 = VaultAt(2, xa, hz, y, rise), lo1 = VaultAt(2, xb, hz, y, rise);
+				Vector3 hi0 = VaultAt(3, xa, hz, y, rise), hi1 = VaultAt(3, xb, hz, y, rise);
+				Vector3 n = Vector3.Cross(hi0 - lo0, lo1 - lo0).normalized;
+				if (n.y < 0)
+				{
+					n = -n;
+				}
+
+				Vector3 lift = n * 0.1f;
+				Vector3 a0 = Vector3.Lerp(lo0, hi0, 0.12f) + lift, a1 = Vector3.Lerp(lo1, hi1, 0.12f) + lift;
+				Vector3 b0 = Vector3.Lerp(lo0, hi0, 0.88f) + lift, b1 = Vector3.Lerp(lo1, hi1, 0.88f) + lift;
+				FormMesh.Slab(roof, new[] { a0, a1, b1, b0 }, n, 0.05f, Panel, Tone(Panel, 0.7f));
 			}
 		}
 
-		private static void Details(PrismWriter d, FormSpec f, int storeys, float ux, float uz, float sz, float hz, float hu, float ridgeBottom, Color timber)
+		private static void Details(PrismWriter d, FormSpec f, int storeys, float ux, float uz, float sz, float hz, float hu, Color timber)
 		{
 			// Ground floor: an arched plank door under a stone lintel, a small deep window, steps
 			float doorX = -ux * 0.4f;
