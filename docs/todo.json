@@ -2539,7 +2539,14 @@
               "title": "Recipe planners: settlements and farms laid out from the recipe book",
               "status": "look",
               "date": "2026-11-21",
-              "body": "Built 2026-11-21 beside the first planners (Majeric: \"create a parallel implementation\"): RecipeBook holds what a settlement of each kind, a city's cell of each role and a farmed cell of each use is made of, as data; RecipeTowns, RecipeCities and RecipeFarms read it and reuse the first planners' fitting to the ground. Switch: Heliopause > World > Recipe Planners (off by default, kept per machine, not while playing). The default book says what TownPlanner, CityPlanner and FarmPlanner do number for number, so with the switch on nothing should look different: same buildings on the same plots, same farmyards, fields and crops. To test: turn it on, play, and look at a village, a town, a city by role (city 8) and farmed cells; then off again and compare. Type-checked and compiled; no cell compared yet (a count comparing both planners' features cell by cell would take seconds per cell in edit mode, if Majeric allows it). Still code, not data: the dead PlanetTrial branch of TownPlanner (left out), the steading's arrangement, frontage and border tolerances, the planting's offsets. Compiles, awaiting Majeric's look"
+              "updated": "2026-11-21",
+              "body": "Built 2026-11-21 beside the first planners (Majeric: \"create a parallel implementation\"): RecipeBook holds what a settlement of each kind, a city's cell of each role and a farmed cell of each use is made of, as data; RecipeTowns, RecipeCities and RecipeFarms read it and reuse the first planners' fitting to the ground. Switch: Heliopause > World > Recipe Planners (off by default, kept per machine, not while playing). The default book says what TownPlanner, CityPlanner and FarmPlanner do number for number, so with the switch on nothing should look different: same buildings on the same plots, same farmyards, fields and crops. To test: turn it on, play, and look at a village, a town, a city by role (city 8) and farmed cells; then off again and compare. Type-checked and compiled; no cell compared yet (a count comparing both planners' features cell by cell would take seconds per cell in edit mode, if Majeric allows it). Still code, not data: the dead PlanetTrial branch of TownPlanner (left out), the steading's arrangement, frontage and border tolerances, the planting's offsets. Compiles, awaiting Majeric's look",
+              "notes": [
+                {
+                  "date": "2026-11-21",
+                  "text": "2026-11-21: compared in edit mode (Heliopause > World > Compare Recipe Planners, RecipePlannersCompare): every cell planned both ways and compared bit for bit. Humble Abode 0 of 20106 cells differ (1460 with something planned: 941 farms, 425 with plots; 40 s); Fair Weather 0 of 632 (32 farms; 0.1 s). The whole-world yard pads (FarmPlanner.YardPads) weren't compared, only each cell's yards. Still unseen in play: awaiting Majeric's look"
+                }
+              ]
             }
           ]
         },

@@ -1766,7 +1766,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     compiled; no cell compared yet (a count comparing both planners' features cell by cell would take seconds per cell
     in edit mode, if Majeric allows it). Still code, not data: the dead PlanetTrial branch of TownPlanner (left out),
     the steading's arrangement, frontage and border tolerances, the planting's offsets. Compiles, awaiting Majeric's
-    look
+    look 2026-11-21: compared in edit mode (Heliopause > World > Compare Recipe Planners, RecipePlannersCompare):
+    every cell planned both ways and compared bit for bit. Humble Abode 0 of 20106 cells differ (1460 with something
+    planned: 941 farms, 425 with plots; 40 s); Fair Weather 0 of 632 (32 farms; 0.1 s). The whole-world yard pads
+    (FarmPlanner.YardPads) weren't compared, only each cell's yards. Still unseen in play: awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
