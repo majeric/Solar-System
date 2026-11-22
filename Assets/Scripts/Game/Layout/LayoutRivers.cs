@@ -97,6 +97,9 @@ namespace Layout
 		private string lakesPath;
 		private bool lakesLoaded;
 
+		/// The lakes being read, on a worker: every cell's water waits for it before it reads them
+		private Task lakesLoading;
+
 		/// Every lake triangle by its corners (LayoutCellGround.CornersKey), with its lake: where a river's water gives way
 		/// to a lake's
 		private readonly Dictionary<long, int> lakeTriangles = new Dictionary<long, int>();
@@ -379,24 +382,41 @@ namespace Layout
 
 		/// The lakes and ponds, their points moved to the planet's near mesh vertices they stand for (the height grid's
 		/// corners sit metres from them at a few: the water and bed follow the ground as drawn), and each lake triangle
-		/// given to the cell its middle lies in, by the same sum of corners the fine ground's cells use
-		private void LoadLakes()
+		/// given to the cell its middle lies in, by the same sum of corners the fine ground's cells use. On a worker: seventy
+		/// thousand triangles each asking for its cell took a tenth of a second of the first round's frame. The near mesh's
+		/// vertices are handed in, as only the main thread may ask for them
+		private void LoadLakes(Vector3[] near)
 		{
 			if (!System.IO.File.Exists(lakesPath))
 			{
 				return;
 			}
+			WorldLakes read;
 			try
 			{
-				lakes = WorldLakes.FromBytes(System.IO.File.ReadAllBytes(lakesPath));
+				read = WorldLakes.FromBytes(System.IO.File.ReadAllBytes(lakesPath));
 			}
 			catch (System.IO.InvalidDataException e)
 			{
 				Debug.LogWarning($"Layout rivers: the lakes can't be read ({e.Message}); find them again in the World Layout window");
-				lakes = null;
 				return;
 			}
-			Vector3[] near = host.NearGround.NearVertices;
+			try
+			{
+				ShareLakes(read, near);
+				lakes = read;
+			}
+			catch (System.Exception e)
+			{
+				// (a fault here leaves the world without lakes' water rather than every cell's water faulting on it)
+				Debug.LogWarning($"Layout rivers: the lakes couldn't be shared out among the cells ({e.Message})");
+				lakeTriangles.Clear();
+				lakeParts.Clear();
+			}
+		}
+
+		private void ShareLakes(WorldLakes lakes, Vector3[] near)
+		{
 			float seedRadius = cells.Seeds[0].magnitude;
 			for (int l = 0; l < lakes.Lakes.Length; l++)
 			{
@@ -1712,12 +1732,17 @@ namespace Layout
 			if (!lakesLoaded)
 			{
 				// The lakes need the planet's near mesh (their points are its vertices), which a round of the ground has
-				LoadLakes();
+				// (the cells' index is made here, on the main thread, so the worker only reads it)
+				Vector3[] near = host.NearGround.NearVertices;
+				cells.CellAt(cells.Seeds[0]);
+				lakesLoading = Task.Run(() => LoadLakes(near));
 				lakesLoaded = true;
 			}
 			int[] neighbours = Neighbours(cell);
+			Task loading = lakesLoading;
 			return Task.Run(() =>
 			{
+				loading.Wait();
 				lock (workerReader)
 				{
 					lakeParts.TryGetValue(cell, out List<(int, int)> parts);
