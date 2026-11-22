@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-21",
+  "updated": "2026-11-22",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -2551,6 +2551,13 @@
                   "text": "2026-11-21: compared in edit mode (Heliopause > World > Compare Recipe Planners, RecipePlannersCompare): every cell planned both ways and compared bit for bit. Humble Abode 0 of 20106 cells differ (1460 with something planned: 941 farms, 425 with plots; 40 s); Fair Weather 0 of 632 (32 farms; 0.1 s). The whole-world yard pads (FarmPlanner.YardPads) weren't compared, only each cell's yards. Still unseen in play: awaiting Majeric's look"
                 }
               ]
+            },
+            {
+              "id": "test-landscaping-lane-into-town",
+              "title": "Lane into town 29 no longer z-fights (F7 cell 10488)",
+              "status": "look",
+              "date": "2026-11-22",
+              "body": "Stand on the lane on cell 10488's edge toward town 29 (snapshot HJY9's place). The town's white path should run the first 65 m from the corner with no sand showing through, then meet the earth lane at the street's junction with no gap or overlap. Same fix at cells 2256, 7226, 9945, 12754, 16546, 17441. Awaiting Majeric's look"
             }
           ]
         },
@@ -6670,15 +6677,6 @@
           "project": "tools",
           "date": "2026-11-21",
           "body": "After Cottage Pair was rebaked (2360 triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision"
-        },
-        {
-          "id": "bug-path-z-fighting-10488",
-          "title": "Lane z-fights into town 29 (snapshot HJY9, cell 10488)",
-          "status": "bug",
-          "project": "humble-abode",
-          "requestedBy": "Majeric",
-          "date": "2026-11-21",
-          "body": "Majeric, 2026-11-21: 'This path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows white and sand paving flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge, yet holds 17 paved junction patches, 13 of kind Street (town 29's), so street junction paving most likely lies on the lane's paving at the same height. Not confirmed in the meshes. First step: draw cell 10488's paving in edit mode and list overlapping patches; fix at the owner (Junctions), one look for all path pieces"
         }
       ]
     },
@@ -7783,6 +7781,23 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-path-z-fighting-10488",
+          "title": "Lane z-fights into town 29 (snapshot HJY9, cell 10488)",
+          "status": "fixed",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-21",
+          "updated": "2026-11-22",
+          "completed": "2026-11-22",
+          "body": "Majeric, 2026-11-21: 'This path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows white and sand paving flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge, yet holds 17 paved junction patches, 13 of kind Street (town 29's), so street junction paving most likely lies on the lane's paving at the same height. Not confirmed in the meshes. First step: draw cell 10488's paving in edit mode and list overlapping patches; fix at the owner (Junctions), one look for all path pieces",
+          "notes": [
+            {
+              "date": "2026-11-22",
+              "text": "2026-11-22: cause found in the plan. The town's edge path lies along 65 m of the 100 m cell edge (the branch line keeps it off the rest), so it wasn't the lane's whole length, the lane didn't give way (GiveLanesToTowns matches only node to node) and both were laid on one line. Fixed in the bake (CellPackBaker LaneCovers, CoverArms, CoverGaps): a lane is cut where a town's way lies along part of it, and its cut end is solved as an arm of the town's junction there. 8 lanes on Humble Abode (11 cuts); cell plans rebaked, only the cells' pack differs, baseline after-lane-cuts-2026-11-22. Fair Weather not rebaked. Read back from the plan, not seen in play; awaiting Majeric's look"
+            }
+          ]
+        },
         {
           "id": "perf-gc-recycling",
           "title": "Cut garbage collection in world building by recycling",

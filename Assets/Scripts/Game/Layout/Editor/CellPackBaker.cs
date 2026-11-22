@@ -189,7 +189,12 @@ namespace Layout
 			// (a lane coming into a town at one of its ways' nodes is solved with the town's ways there, one patch for all)
 			LaneSettings laneSettings = LayoutSettingsAssets.For(bodyName).lanes;
 			Dictionary<(int corner, int other), float> laneTrims = new Dictionary<(int, int), float>();
-			Dictionary<(Vector3Int, Vector3Int), float[]> wayEnds = TownJunctions(cellPaths, plans, LaneArms(cells, lanes, plans), laneSettings.LaneWidth / 2, laneTrims);
+			// (and a lane with a town's way along part of it is cut there, its cut end solved with the town's ways at that node)
+			List<LaneCover> covers = LaneCovers(cells, lanes, cellPaths);
+			Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> laneArms = LaneArms(cells, lanes, plans);
+			CoverArms(covers, laneArms, cells, lanes, plans, laneTrims);
+			Dictionary<(Vector3Int, Vector3Int), float[]> wayEnds = TownJunctions(cellPaths, plans, laneArms, laneSettings.LaneWidth / 2, laneTrims);
+			CoverGaps(covers, plans, laneTrims);
 			List<Bench>[] cellBenches = streets.BenchesByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
@@ -736,6 +741,157 @@ namespace Layout
 					lanes.GiveWayToTown(edge);
 				}
 			}
+		}
+
+		/// A stretch of a lane that a town's way lies along without running the lane's whole length (the way stops short where a
+		/// railway or a river keeps it off): by the cell that lays the lane and its edge there, from where to where (m from the
+		/// lane's first node, and on the planet), and whether it reaches either of the lane's own ends
+		private class LaneCover
+		{
+			public int cell, k, from, to, left, right;
+			public float start, end;
+			public bool atStart, atEnd;
+			public Vector3 startAt, endAt;
+		}
+
+		/// A way lies along a lane when both its ends are this close to the lane's line (m)
+		private const float OnLane = 0.3f;
+
+		/// A gap's end that takes in the lane's own end, as the join tiles' gaps have it (TilePicker)
+		private const float PastEnd = 1e4f;
+
+		/// Every stretch of a lane with a town's way along it (Majeric, 2026-11-21, snapshot HJY9: "This path is z-fighting":
+		/// GiveLanesToTowns takes only a lane whose way runs between the same two nodes, and an edge path in pieces is not that)
+		private static List<LaneCover> LaneCovers(WorldCells cells, WorldLanes lanes, List<StreetPath>[] cellPaths)
+		{
+			List<LaneCover> covers = new List<LaneCover>();
+			List<(float start, float end, Vector3 startAt, Vector3 endAt)> runs = new List<(float, float, Vector3, Vector3)>();
+			foreach (CellEdge edge in lanes.Edges)
+			{
+				if (edge.kind != EdgeKind.Lane || lanes.Collapsed(edge) || edge.left < 0 || edge.right < 0)
+				{
+					continue;
+				}
+				// (as the cell that lays it has it: the lower-numbered, from its edge's first corner)
+				int cell = Mathf.Min(edge.left, edge.right);
+				int count = cells.CornerCount(cell);
+				int k = -1;
+				bool turned = false;
+				for (int i = 0; i < count; i++)
+				{
+					int a = cells.CellCorners[cells.Start[cell] + i], b = cells.CellCorners[cells.Start[cell] + (i + 1) % count];
+					if (a == edge.from && b == edge.to || a == edge.to && b == edge.from)
+					{
+						k = i;
+						turned = a == edge.to;
+					}
+				}
+				if (k < 0)
+				{
+					continue;
+				}
+				int from = turned ? edge.to : edge.from, to = turned ? edge.from : edge.to;
+				Vector3 node = lanes.NodeAt(cells, from);
+				Vector2 line = cells.Surface.ToLocal(node, lanes.NodeAt(cells, to));
+				float total = line.magnitude;
+				if (total < 1)
+				{
+					continue;
+				}
+				Vector2 along = line / total;
+				runs.Clear();
+				foreach (int side in new[] { edge.left, edge.right })
+				{
+					foreach (StreetPath path in cellPaths[side] ?? new List<StreetPath>())
+					{
+						Vector2 a = cells.Surface.ToLocal(node, path.a), b = cells.Surface.ToLocal(node, path.b);
+						float sa = Vector2.Dot(a, along), sb = Vector2.Dot(b, along);
+						if (Mathf.Abs(along.x * a.y - along.y * a.x) > OnLane || Mathf.Abs(along.x * b.y - along.y * b.x) > OnLane || Mathf.Min(sa, sb) < -OnLane ||
+						    Mathf.Max(sa, sb) > total + OnLane)
+						{
+							continue;
+						}
+						runs.Add(sa <= sb ? (sa, sb, path.a, path.b) : (sb, sa, path.b, path.a));
+					}
+				}
+				// (a way is in both cells' lists, and pieces end to end are one stretch)
+				runs.Sort((x, y) => x.start.CompareTo(y.start));
+				for (int r = 0; r < runs.Count;)
+				{
+					(float start, float end, Vector3 startAt, Vector3 endAt) = runs[r++];
+					for (; r < runs.Count && runs[r].start <= end + OnLane; r++)
+					{
+						if (runs[r].end > end)
+						{
+							end = runs[r].end;
+							endAt = runs[r].endAt;
+						}
+					}
+					covers.Add(new LaneCover
+					{
+						cell = cell, k = k, from = from, to = to, left = edge.left, right = edge.right, start = start, end = end, startAt = startAt, endAt = endAt,
+						atStart = start < OnLane, atEnd = end > total - OnLane,
+					});
+				}
+			}
+			return covers;
+		}
+
+		/// The name a cover's cut end goes by among the lanes' arms and trims (below every corner's number), its start or its end
+		private static int CoverEnd(int cover, bool start) => -2 - cover * 2 - (start ? 0 : 1);
+
+		/// The lanes' arms round each cover: none at a corner the town's way reaches (the way is the arm there, and the corner
+		/// is a town's node to the lane: trim 0), and one at each cut end, at the way's own node, heading back along the lane
+		private static void CoverArms(List<LaneCover> covers, Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> arms, WorldCells cells,
+			WorldLanes lanes, List<CellPlan> plans, Dictionary<(int corner, int other), float> laneTrims)
+		{
+			for (int i = 0; i < covers.Count; i++)
+			{
+				LaneCover cover = covers[i];
+				foreach ((bool atCorner, int corner, int other, Vector3 at, bool start) in new[]
+				         {
+					         (cover.atStart, cover.from, cover.to, cover.startAt, true), (cover.atEnd, cover.to, cover.from, cover.endAt, false),
+				         })
+				{
+					Vector3Int key = NodeKey(atCorner ? lanes.NodeAt(cells, corner) : at, plans);
+					if (!arms.TryGetValue(key, out List<(int corner, int other, Vector3 toward, int left, int right)> list))
+					{
+						arms[key] = list = new List<(int, int, Vector3, int, int)>();
+					}
+					if (atCorner)
+					{
+						list.RemoveAll(arm => arm.corner == corner && arm.other == other);
+						laneTrims[(corner, other)] = 0;
+					}
+					else
+					{
+						list.Add((CoverEnd(i, start), 0, lanes.NodeAt(cells, corner), cover.left, cover.right));
+					}
+				}
+			}
+		}
+
+		/// Each cover as a gap in its lane (CellWayGap, as the join tiles cut one): from where the lane meets the town's patch at
+		/// one cut end to where it leaves the patch at the other, or past the lane's own end where the way reaches it
+		private static void CoverGaps(List<LaneCover> covers, List<CellPlan> plans, Dictionary<(int corner, int other), float> laneTrims)
+		{
+			for (int i = 0; i < covers.Count; i++)
+			{
+				LaneCover cover = covers[i];
+				float start = -PastEnd, end = PastEnd;
+				if (!cover.atStart)
+				{
+					start = cover.start - (laneTrims.TryGetValue((CoverEnd(i, true), 0), out float trimStart) ? trimStart : 0);
+					laneTrims.Remove((CoverEnd(i, true), 0));
+				}
+				if (!cover.atEnd)
+				{
+					end = cover.end + (laneTrims.TryGetValue((CoverEnd(i, false), 0), out float trimEnd) ? trimEnd : 0);
+					laneTrims.Remove((CoverEnd(i, false), 0));
+				}
+				plans[cover.cell].wayGaps.Add(new CellWayGap { edge = (byte)cover.k, start = start, end = end });
+			}
+			Debug.Log($"Lanes cut where a town's way lies along part of them: {covers.Count}");
 		}
 
 		private static Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> LaneArms(WorldCells cells, WorldLanes lanes, List<CellPlan> plans)

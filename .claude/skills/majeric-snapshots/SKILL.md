@@ -71,3 +71,6 @@ editor at once.
   cylinder collider with no door; its glass barely reads, so it looks like an open shelter.
 - 2026-11-21, WFKH, round cell 14786: town 34's cells have streets and 47 to 78 plots each but no buildings, because
   only the pilot settlements are built. The woods near by were standing; the view was the other way.
+- 2026-11-21, HJY9, cell 10488: a lane z-fighting with a town's edge path laid along part of the same cell edge; the
+  plan showed it (a `Lane` edge with open ends and an `Edge` path on the same line). Fixed in the bake (`CellPackBaker`,
+  `LaneCovers`).

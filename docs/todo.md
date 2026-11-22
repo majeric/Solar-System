@@ -1775,6 +1775,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     every cell planned both ways and compared bit for bit. Humble Abode 0 of 20106 cells differ (1460 with something
     planned: 941 farms, 425 with plots; 40 s); Fair Weather 0 of 632 (32 farms; 0.1 s). The whole-world yard pads
     (FarmPlanner.YardPads) weren't compared, only each cell's yards. Still unseen in play: awaiting Majeric's look
+  - **test-landscaping-lane-into-town. Lane into town 29 no longer z-fights (F7 cell 10488)** [look] (2026-11-22):
+    Stand on the lane on cell 10488's edge toward town 29 (snapshot HJY9's place). The town's white path should run
+    the first 65 m from the corner with no sand showing through, then meet the earth lane at the street's junction
+    with no gap or overlap. Same fix at cells 2256, 7226, 9945, 12754, 16546, 17441. Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -4018,12 +4022,6 @@ The home planet: the wild, the towns, the space elevator.
   (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of
   village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea,
   so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call
-- **Lane z-fights into town 29 (snapshot HJY9, cell 10488)** [bug] (Majeric, 2026-11-21): Majeric, 2026-11-21: 'This
-  path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows white and sand paving
-  flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge, yet holds 17 paved
-  junction patches, 13 of kind Street (town 29's), so street junction paving most likely lies on the lane's paving at
-  the same height. Not confirmed in the meshes. First step: draw cell 10488's paving in edit mode and list overlapping
-  patches; fix at the owner (Junctions), one look for all path pieces
 
 ### Fair Weather
 
@@ -8215,6 +8213,18 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-22: [awaiting your look] **Lane z-fights into town 29 (snapshot HJY9, cell 10488)** (Majeric, 2026-11-21):
+  Majeric, 2026-11-21: 'This path is z-fighting.' The lane on cell 10488's edge toward town 29 (cell 10577) shows
+  white and sand paving flickering through each other. Read from the plan: cell 10488 is Fields with one lane edge,
+  yet holds 17 paved junction patches, 13 of kind Street (town 29's), so street junction paving most likely lies on
+  the lane's paving at the same height. Not confirmed in the meshes. First step: draw cell 10488's paving in edit mode
+  and list overlapping patches; fix at the owner (Junctions), one look for all path pieces 2026-11-22: cause found in
+  the plan. The town's edge path lies along 65 m of the 100 m cell edge (the branch line keeps it off the rest), so it
+  wasn't the lane's whole length, the lane didn't give way (GiveLanesToTowns matches only node to node) and both were
+  laid on one line. Fixed in the bake (CellPackBaker LaneCovers, CoverArms, CoverGaps): a lane is cut where a town's
+  way lies along part of it, and its cut end is solved as an arm of the town's junction there. 8 lanes on Humble Abode
+  (11 cuts); cell plans rebaked, only the cells' pack differs, baseline after-lane-cuts-2026-11-22. Fair Weather not
+  rebaked. Read back from the plan, not seen in play; awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **Town 34's clock tower isn't built: its cell is the station's** (2026-11-21): Cell
   14786 holds town 34's hero (ClockTower) and is also its railway station, usable 0 %, no plots: Heroes.Place finds no
   room, so no hero stands. Found from snapshot WFKH. Other towns whose hero shares the station's cell likely the same.
