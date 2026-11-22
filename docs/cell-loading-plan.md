@@ -71,6 +71,28 @@ in the `///` comments of `Assets/Scripts/Game/Layout/CellLoader.cs` and `ViewWin
   per-pixel loop in river cells: none measured.
 - That nothing is built differently from before: it rests on reading the code, not on a run.
 
+### Measured (2026-11-22, one session in the Planet Workshop, 155 s)
+
+`python tools/workshop-measure.py 10488 200 140` (under the editor lock; needs Majeric's OK each time): the view jumped
+to cell 10488, then flown at 200 m/s, 140 m up. The builders' own figures; **frame pacing was not captured** (the probe
+used threw in the workshop; the script now samples frames itself and wants one more session).
+
+| What | Figure |
+|---|---|
+| Land settled after the jump (the session's first place, graphs cold) | 42 s |
+| The loader's round | 560 to 670 cells judged in 0.25 to 0.38 ms; the slowest 3.4 ms. A cost per round, not per frame |
+| The builders' answers to a round | 0.3 ms; the slowest 5.7 ms |
+| The speed the loader read, flown at 200 m/s | 204.9 m/s |
+| Fine ground, main thread | 0.4 to 0.7 ms a cell; **the slowest step 235 ms**, the view's own cell at the jump: a hitch, once, and the worst figure of the session |
+| Water and beds in the ground's round | 0.8 ms a river cell |
+| River dressing | 1.5 to 1.7 ms a time over frames; the slowest step 11 ms (a template's first making) |
+| Flying at 200 m/s | The ground kept up (about 150 fine cells shown, one round under way); 33 cells' edges waiting |
+| Stand-ins standing still by a town | 26 standing as 1 single and 3 merged areas: 4 draws, 4,760 triangles |
+| Tiles standing still | 4,209 tiles in 71 draws, the walk 0.5 ms |
+
+Not measured: frame times, the painted water's cost per pixel, the collider bakes, anything on foot or in a ship, and
+Fair Weather.
+
 ## The plan as written
 
 Written 2026-11-20 with Majeric, by a side session that read the code and built nothing. **Nothing here is built,

@@ -3451,7 +3451,12 @@ The editor tools, the test suites, the to-do window, tidying.
   against the old loader. 2026-11-22, the three things left not done are built: lakes painted and water carried to the
   horizon (far-water-lakes), colliders baked only near a mover (perf-near-colliders), the models' heights written
   after every Ada3D bake. Still not done: no cost has been measured (stage 0 was skipped); that needs a play session
-  and Majeric's OK. Awaiting Majeric's look
+  and Majeric's OK. Awaiting Majeric's look Measured 2026-11-22, one session in the Planet Workshop (155 s,
+  tools/workshop-measure.py; figures in the plan's Measured section): the loader's round 0.25 to 0.38 ms for about 600
+  cells (slowest 3.4), fine ground 0.4 to 0.7 ms a cell, water and beds 0.8 ms a river cell, the land settled 42 s
+  after the first jump, the ground kept up at 200 m/s. The worst figure: one ground step of 235 ms for the view's own
+  cell at the jump. Frame pacing was not captured (the probe threw in the workshop; the script now samples frames
+  itself); that wants one more session
 
 ## Open bugs
 
@@ -4413,6 +4418,10 @@ The editor tools, the test suites, the to-do window, tidying.
   triangles, the new shape), GraphLibrary.Picture of its asset still drew the old pitched house, three times, to new
   file names; LoadAssetAtPath returned the new mesh. A renamed Instantiate copy passed to GraphLibrary.Render drew the
   new shape, so the render rig seems to keep a mesh by name. Found 2026-11-21 in the solarpunk revision
+- **PerfProbe throws in the Planet Workshop** [bug] (Claude's suggestion, 2026-11-22): PerfProbe.SampleJitter
+  (PerfProbe.cs:144) throws a NullReferenceException every frame in PlanetWorkshop.unity, so it never reports there
+  (found 2026-11-22 measuring the cell loading). It expects the solar system's bodies. tools/workshop-measure.py
+  samples frames itself instead.
 
 ### Performance
 
@@ -4488,6 +4497,12 @@ The editor tools, the test suites, the to-do window, tidying.
   committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two
   ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its
   command line), which hides it.
+- **A 235 ms ground step for the view's own cell at a jump** [bug] (Claude's suggestion, 2026-11-22): Measured
+  2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's report gave 'the
+  slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every other fine cell
+  took 0.4 to 0.7 ms on the main thread. Likely the arrival cell's collider bake finished on the main thread (it is
+  done at once for a mover just jumped) or first-use warm-up; not traced. A hitch at a jump or at loading, not a
+  per-frame cost.
 
 ## Backlog: retired, won't do
 
