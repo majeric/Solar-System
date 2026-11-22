@@ -1749,6 +1749,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     houses) and every town and city (its province's buildings) by its kind. Plans read: 36, 39 and 58 buildings in
     cells 14642, 14930, 15019. Look at town 34 from its station, then a village and a town of another province; watch
     the frame rate near towns (60 fps). Compiled, unseen in play; awaiting Majeric's look
+  - **test-heroes-moved-and-harbour-lights. Town 34's clock tower (cell 14642), and no lighthouses inland** [look]
+    (Majeric, 2026-11-21): F7 to cell 14642: town 34's clock tower should stand among its houses, beside the station's
+    cell 14786. Then any of the thirty places that had a harbour light inland (towns 17 at cell 11468, 20 at 14607, 26
+    at 4376; villages 42 at 4225, 80 at 9500): a market hall, clock tower, great tree or well stands there instead. No
+    settlement of Humble Abode has a cell beside the sea, so no harbour light is built now; the ten cape lighthouses
+    are unchanged. Rebaked, unseen in play; awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3872,11 +3878,11 @@ The home planet: the wild, the towns, the space elevator.
   would need masts left off there (or moved to the outside). 2026-11-21: the masts stand to the LEFT of travel, not
   the right (a swept or instanced section's +x lies to the left: measured for the deck in 0a64ee7e). SharedDecks.Sides
   already says which side another railway is on.
-- **Town 34's clock tower isn't built: its cell is the station's** [bug] (2026-11-21): Cell 14786 holds town 34's hero
-  (ClockTower) and is also its railway station, usable 0 %, no plots: Heroes.Place finds no room, so no hero stands.
-  Found from snapshot WFKH. Other towns whose hero shares the station's cell likely the same. Also:
-  Assets/Ada3D/Baked/Rail/Rail Station.asset is a bake of the old station with the glass hall (not drawn by the
-  railway today); rebake before it is used
+- **Eleven settlements' heroes find no room** [bug] (2026-11-21): Read from the plans, 2026-11-21 (Heroes.Place false;
+  none is a station's cell): bridge houses of towns 14 (cell 3639) and 39 (10000); mills of villages 44 (1625), 48
+  (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of
+  village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea,
+  so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call
 
 ### Fair Weather
 
@@ -8054,6 +8060,14 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-21: [awaiting your look] **Town 34's clock tower isn't built: its cell is the station's** (2026-11-21): Cell
+  14786 holds town 34's hero (ClockTower) and is also its railway station, usable 0 %, no plots: Heroes.Place finds no
+  room, so no hero stands. Found from snapshot WFKH. Other towns whose hero shares the station's cell likely the same.
+  Also: Assets/Ada3D/Baked/Rail/Rail Station.asset is a bake of the old station with the glass hall (not drawn by the
+  railway today); rebake before it is used 2026-11-21: a town's or village's hero no longer stands in its station's
+  cell (WorldSpecialPlaces.HeroCell): town 34's clock tower is in cell 14642 and finds room there (Lookout). Towns 13,
+  18, 22, 23, 24, 35 moved the same way. Special places and cell plans rebaked (16 s); only those two baked files
+  differ. Unseen in play; awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **A gap in the terrain above every train tunnel entrance** (Majeric, 2026-11-20):
   Majeric, 2026-11-20, playing with the new cell loader: "Above every train tunne entrance, there's a gap in the
   terrain." Not yet looked into. *2026-11-21:* Fixed in 915b7211, compiled, not seen after the fix. Cause: the ground

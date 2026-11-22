@@ -132,7 +132,12 @@ namespace Layout
 				{
 					continue;
 				}
-				places.Add(new SpecialPlace { kind = HeroFor(place, cells, shore, rivers, cover, median, ring), cell = place.centre, settlement = s });
+				// (a harbour light only where one of the settlement's own cells is at the ocean's edge, and in that cell: Majeric,
+				// 2026-11-21, of thirty standing inland, "they are spawned in cells that are at the edge of an ocean")
+				int station = routes != null && s < routes.Stations.Length ? routes.Stations[s] : -1;
+				int harbour = ring ? -1 : HarbourCell(place, cells, shore, station);
+				SpecialKind kind = HeroFor(place, cells, rivers, cover, median, harbour >= 0);
+				places.Add(new SpecialPlace { kind = kind, cell = kind == SpecialKind.HarbourLight ? harbour : HeroCell(place, cells, station), settlement = s });
 			}
 
 			// Landmarks, the most striking of each kind first, each where it keeps clear of the others
@@ -223,15 +228,70 @@ namespace Layout
 		/// Ground nobody farms: the woods, the wild and the rock
 		public static bool Untended(LandUse use) => use == LandUse.Woodland || use == LandUse.Wild || use == LandUse.Rock;
 
-		/// ring: the ring's canal and lakes are no coast for a harbour light
-		private static SpecialKind HeroFor(Settlement place, WorldCells cells, WorldShore shore, WorldRivers rivers, WorldCover cover, float median, bool ring)
+		/// How many of a cell's neighbours are sea
+		private static int SeaSides(WorldCells cells, WorldShore shore, int cell)
+		{
+			int sea = 0;
+			for (int k = 0; k < cells.CornerCount(cell); k++)
+			{
+				CellKind next = shore.Kinds[cells.Neighbour(cell, k)];
+				sea += next == CellKind.Sea || next == CellKind.DeepSea ? 1 : 0;
+			}
+			return sea;
+		}
+
+		/// The settlement's cell for a harbour light: the one of its own with the most sea beside it (the nearest its centre
+		/// among equals), never its station's, which has no room; -1 where none of its cells is at the ocean's edge
+		private static int HarbourCell(Settlement place, WorldCells cells, WorldShore shore, int station)
+		{
+			int best = -1;
+			int most = 0;
+			float nearest = float.PositiveInfinity;
+			foreach (int c in place.cells)
+			{
+				int sea = c == station || shore.Kinds[c] == CellKind.Sea || shore.Kinds[c] == CellKind.DeepSea ? 0 : SeaSides(cells, shore, c);
+				float away = Vector3.Distance(cells.Seeds[c], cells.Seeds[place.centre]);
+				if (sea > most || sea == most && sea > 0 && away < nearest)
+				{
+					best = c;
+					most = sea;
+					nearest = away;
+				}
+			}
+			return best;
+		}
+
+		/// The cell a town's or a village's hero stands in: its centre, or where that is its railway station (the station fills
+		/// its cell, so town 34's clock tower found no room in cell 14786) the nearest other of its cells. A city's stays at
+		/// its centre, where its roles are laid out round it (CityRoles)
+		private static int HeroCell(Settlement place, WorldCells cells, int station)
+		{
+			if (place.centre != station || place.kind == SettlementKind.Capital || place.kind == SettlementKind.City)
+			{
+				return place.centre;
+			}
+			int best = place.centre;
+			float nearest = float.PositiveInfinity;
+			foreach (int c in place.cells)
+			{
+				float away = Vector3.Distance(cells.Seeds[c], cells.Seeds[place.centre]);
+				if (c != station && away < nearest)
+				{
+					best = c;
+					nearest = away;
+				}
+			}
+			return best;
+		}
+
+		/// coast: whether one of its cells is at the ocean's edge (HarbourCell; never on the ring, whose canal and lakes are no coast)
+		private static SpecialKind HeroFor(Settlement place, WorldCells cells, WorldRivers rivers, WorldCover cover, float median, bool coast)
 		{
 			if (place.kind == SettlementKind.Capital || place.kind == SettlementKind.City)
 			{
 				return SpecialKind.Downtown;
 			}
 			bool river = false;
-			bool coast = false;
 			bool wooded = false;
 			foreach (int c in place.cells)
 			{
@@ -239,7 +299,6 @@ namespace Layout
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					int n = cells.Neighbour(c, k);
-					coast |= shore.Kinds[n] != CellKind.Land && !ring;
 					wooded |= cover.Covers[n] >= Cover.Rainforest && cover.Covers[n] <= Cover.Coppice;
 				}
 			}
@@ -326,13 +385,9 @@ namespace Layout
 				{
 					continue;
 				}
-				int sea = 0;
-				for (int k = 0; k < cells.CornerCount(c); k++)
-				{
-					CellKind next = shore.Kinds[cells.Neighbour(c, k)];
-					sea += next == CellKind.Sea || next == CellKind.DeepSea ? 1 : 0;
-				}
-				yield return (sea / (float)cells.CornerCount(c), c);
+				// (every shore cell ranked, those with no sea beside them last and never reached: leaving them out would change
+				// which of several equal capes the sort takes)
+				yield return (SeaSides(cells, shore, c) / (float)cells.CornerCount(c), c);
 			}
 		}
 

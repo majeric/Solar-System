@@ -2525,6 +2525,14 @@
               "requestedBy": "Majeric",
               "date": "2026-11-21",
               "body": "Snapshot WFKH: town 34's cells had streets and plots but no buildings, as only the pilots were built. Majeric, 2026-11-21: 'Build every settlement'. TownPlanner now builds every village (earth houses) and every town and city (its province's buildings) by its kind. Plans read: 36, 39 and 58 buildings in cells 14642, 14930, 15019. Look at town 34 from its station, then a village and a town of another province; watch the frame rate near towns (60 fps). Compiled, unseen in play; awaiting Majeric's look"
+            },
+            {
+              "id": "test-heroes-moved-and-harbour-lights",
+              "title": "Town 34's clock tower (cell 14642), and no lighthouses inland",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-21",
+              "body": "F7 to cell 14642: town 34's clock tower should stand among its houses, beside the station's cell 14786. Then any of the thirty places that had a harbour light inland (towns 17 at cell 11468, 20 at 14607, 26 at 4376; villages 42 at 4225, 80 at 9500): a market hall, clock tower, great tree or well stands there instead. No settlement of Humble Abode has a cell beside the sea, so no harbour light is built now; the ten cape lighthouses are unchanged. Rebaked, unseen in play; awaiting Majeric's look"
             }
           ]
         },
@@ -6227,12 +6235,12 @@
           ]
         },
         {
-          "id": "bug-clock-tower-station-cell",
-          "title": "Town 34's clock tower isn't built: its cell is the station's",
+          "id": "bug-heroes-finding-no-room",
+          "title": "Eleven settlements' heroes find no room",
           "status": "bug",
           "project": "humble-abode",
           "date": "2026-11-21",
-          "body": "Cell 14786 holds town 34's hero (ClockTower) and is also its railway station, usable 0 %, no plots: Heroes.Place finds no room, so no hero stands. Found from snapshot WFKH. Other towns whose hero shares the station's cell likely the same. Also: Assets/Ada3D/Baked/Rail/Rail Station.asset is a bake of the old station with the glass hall (not drawn by the railway today); rebake before it is used"
+          "body": "Read from the plans, 2026-11-21 (Heroes.Place false; none is a station's cell): bridge houses of towns 14 (cell 3639) and 39 (10000); mills of villages 44 (1625), 48 (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea, so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call"
         }
       ]
     },
@@ -7329,6 +7337,22 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-clock-tower-station-cell",
+          "title": "Town 34's clock tower isn't built: its cell is the station's",
+          "status": "fixed",
+          "project": "humble-abode",
+          "date": "2026-11-21",
+          "updated": "2026-11-21",
+          "completed": "2026-11-21",
+          "body": "Cell 14786 holds town 34's hero (ClockTower) and is also its railway station, usable 0 %, no plots: Heroes.Place finds no room, so no hero stands. Found from snapshot WFKH. Other towns whose hero shares the station's cell likely the same. Also: Assets/Ada3D/Baked/Rail/Rail Station.asset is a bake of the old station with the glass hall (not drawn by the railway today); rebake before it is used",
+          "notes": [
+            {
+              "date": "2026-11-21",
+              "text": "2026-11-21: a town's or village's hero no longer stands in its station's cell (WorldSpecialPlaces.HeroCell): town 34's clock tower is in cell 14642 and finds room there (Lookout). Towns 13, 18, 22, 23, 24, 35 moved the same way. Special places and cell plans rebaked (16 s); only those two baked files differ. Unseen in play; awaiting Majeric's look"
+            }
+          ]
+        },
         {
           "id": "bug-glitch-every-second-moving",
           "title": "A brief glitch every second or two while moving along the track",

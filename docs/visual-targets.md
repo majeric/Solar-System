@@ -263,6 +263,10 @@ Tower graphs.
   option 1 (2026-11-01). Live.
 - **Shore cells are opportunities** for unique models (2026-10-25). **Harbour boats moored, lighthouses lit**
   (2026-10-31). Live.
+- **Lighthouses only at the ocean's edge** (2026-11-21: "the procedural generation for light houses should be that they
+  are spawned in cells that are at the edge of an ocean"). A settlement gets a harbour light only where one of its own cells
+  has sea beside it, and it stands in that cell (`WorldSpecialPlaces.HarbourCell`); the cape lighthouses already did. Today no
+  settlement of Humble Abode has such a cell, so there are none: the thirty that stood inland are other heroes now. Live.
 
 ## Fair Weather ring
 
