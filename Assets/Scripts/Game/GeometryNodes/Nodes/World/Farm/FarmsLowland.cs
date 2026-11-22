@@ -324,18 +324,25 @@ namespace Heliopause.GeometryNodes
 			Box(parts.Walls, -hx, hx, Legs + 0.07f, Legs + 0.27f, -0.12f - pz, -pz + 0.12f, DarkWood, BoxSides.All);
 			Box(parts.Walls, -hx, hx, Legs + 0.07f, Legs + 0.27f, pz - 0.12f, pz + 0.12f, DarkWood, BoxSides.All);
 
-			float rise = (f.Width * 0.72f) * climate.Pitch(0.95f);
+			// The bonnet: Lombok's horseshoe, a quarter lower than the thatch was, as a white shell with a planted turf crown sitting on it
+			// (Majeric on the turf bonnet, 2026-11-22: "What is this?", a giant bush on stilts; the solarpunk revision). The crown's rings stand
+			// a little outside the shell's at each height, so the two never share a face
+			float rise = (f.Width * 0.72f) * climate.Pitch(0.95f) * 0.75f;
 			float brim = Legs + 0.3f;
 			RingRoof(parts.Roof, V(0, brim, 0), hx, hz, 1.5f, 16, new[]
 			{
-				(0f, 1f), (0.42f, 0.58f), (rise * 0.28f, 0.8f), (rise * 0.52f, 0.82f), (rise * 0.76f, 0.62f), (rise * 0.92f, 0.3f), (rise, 0.06f),
-			}, Turf, f.Seed, hx * 0.3f);
+				(0f, 1f), (0.42f, 0.6f), (rise * 0.3f, 0.82f), (rise * 0.55f, 0.84f), (rise * 0.78f, 0.66f), (rise * 0.92f, 0.38f), (rise, 0.1f),
+			}, White, f.Seed, hx * 0.3f);
+			RingRoof(parts.Roof, V(0, brim + rise * 0.66f, 0), hx, hz, 1.5f, 16, new[]
+			{
+				(0f, 0.8f), (rise * 0.14f, 0.68f), (rise * 0.27f, 0.4f), (rise * 0.37f, 0.12f),
+			}, Turf, f.Seed + 1, hx * 0.3f);
 			// (the solarpunk revision, docs/solarpunk-building-review.md: the bonnet planted turf where it was thatch, light timber posts, a
 			// planter on the platform in its shade)
 			Box(parts.Details, -0.5f, 0.5f, brim + rise * 0.5f, brim + rise * 0.5f + 0.9f, hz * 0.8f, hz * 0.84f, Wood);
 			Planter(parts.Details, 0, 0.68f, -pz - 0.2f, Mathf.Min(1.6f, px * 2 - 0.4f), 0.35f, Wood, Green);
 			Ladder(parts.Details, 0, hz * 0.84f, brim + rise * 0.5f, f.Depth / 2 - hz * 0.84f - 0.05f, new Color(0.62f, 0.56f, 0.36f));
-			return brim + rise;
+			return brim + rise * 1.05f;
 		}
 	}
 

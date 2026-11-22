@@ -2789,7 +2789,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     2026-11-22: the horseshoe bonnet in planted turf (it was thatch), light timber posts, a planter on the platform.
     Not done: a stair in place of the ladder (the hatch is 4 m up). The turf bonnet may read as a large bush. 916
     triangles. Manifold and in the ground flat and on a bumpy 10 degree slope; picture
-    docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look
+    docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look Redrawn 2026-11-22 after Majeric's 'What is
+    this?' on the turf bonnet (it read as a giant bush on stilts): the horseshoe bonnet a quarter lower as a white
+    shell with a planted turf crown on it. Manifold and in the ground flat and on a bumpy 10 degree slope; 1108
+    triangles. Picture docs/solarpunk-review/lumbung-revised.jpg. Awaiting Majeric's look
   - **solarpunk-njalla. Revise: Njalla** [look] [high priority] (2026-11-21): A log cabin on one post with a ladder
     reads as a hide, not a home. Redraw in the house style. See docs/solarpunk-building-review.md Revised 2026-11-22:
     a white cabin with a window on each side under a planted turf vault with glass ends (a dark log hut under a turf
