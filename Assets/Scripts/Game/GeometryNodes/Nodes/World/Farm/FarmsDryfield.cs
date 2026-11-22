@@ -7,8 +7,10 @@ using static Heliopause.GeometryNodes.FarmKit;
 namespace Heliopause.GeometryNodes
 {
 	/// Dryfield's farmhouse: an Apulian masseria, a walled court with low ranges along it and a square tower at one corner, stair
-	/// on the outside, all limewashed. Flat parapet roofs where it is dry; wetter ground puts low pantile roofs on the ranges, and
-	/// warmth a vine arbour along the court
+	/// on the outside, all limewashed, and a vine arbour along the court where it is warm. In the house style (the solarpunk revision,
+	/// docs/solarpunk-building-review.md; Majeric, 2026-11-21: "no pitched roofs at all") the ranges have flat parapet roofs planted as
+	/// roof gardens in every climate (the pantile roofs wetter ground gave them are gone), solar on legs on the back range's garden as
+	/// well as on the tower, and shrubs along the court's walls
 	[GeoNode("World/Masseria")]
 	public class MasseriaNode : FarmNode
 	{
@@ -38,7 +40,7 @@ namespace Heliopause.GeometryNodes
 			Box(w, -hx, hx, 0, RangeHeight, -hz, -hz + rangeDepth, Lime, BoxSides.Standing, FormKit.Sand);
 			Box(w, -hx, -hx + sideDepth, 0, RangeHeight, -hz + rangeDepth, hz - Wall, Lime, BoxSides.Standing, FormKit.Sand);
 			Box(w, -hx + sideDepth, hx - Wall, 0, 0.06f, -hz + rangeDepth, hz - Wall, FormKit.Paving);
-			RangeRoof(parts.Roof, f, climate, hx, hz, rangeDepth, sideDepth);
+			RangeRoof(parts.Roof, hx, hz, rangeDepth, sideDepth, tower);
 
 			// The tower at the back corner, battered, with its own parapet
 			float tx = hx - tower / 2, tz = -hz + tower / 2;
@@ -97,26 +99,49 @@ namespace Heliopause.GeometryNodes
 			FormKit.Cylinder(d, olive, 0.22f, 2, 6, DarkWood, 0.14f, false);
 			FormKit.Blob(d, olive + Vector3.up * 2.8f, V(1.9f, 1.3f, 1.9f), FormKit.Olive, f.Seed);
 			Arbour(d, -hx + sideDepth + 0.3f, inner, front, 2.7f, 3, climate.Shade, f.Seed);
+			CourtPlanting(d, f, hx, hz, sideDepth, gate, stairZ);
 			return towerTop + 1.3f;
 		}
 
-		/// Flat with a parapet where it is dry, a low pantile roof on each range where it isn't
-		private static void RangeRoof(PrismWriter r, FormSpec f, FarmClimate climate, float hx, float hz, float rangeDepth, float sideDepth)
+		/// Shrubs along the inside of the court's front wall either side of the gate, and of its side wall in front of the tower's stair
+		private static void CourtPlanting(PrismWriter d, FormSpec f, float hx, float hz, float sideDepth, float gate, float stairZ)
 		{
-			if (climate.Wetness < 0.6f)
+			float z = hz - Wall - 0.45f;
+			int seed = f.Seed * 7;
+			foreach ((float a, float b) in new[] { (-hx + sideDepth + 0.8f, -gate - 0.7f), (gate + 0.7f, hx - Wall - 0.8f) })
 			{
-				Box(r, -hx, hx, RangeHeight, RangeHeight + 0.5f, -hz, -hz + 0.25f, Lime, BoxSides.Standing);
-				Box(r, -hx, hx, RangeHeight, RangeHeight + 0.5f, -hz + rangeDepth - 0.25f, -hz + rangeDepth, Lime, BoxSides.Standing);
-				Box(r, -hx, -hx + 0.25f, RangeHeight, RangeHeight + 0.5f, -hz, hz - Wall, Lime, BoxSides.Standing);
-				Box(r, -hx + sideDepth - 0.25f, -hx + sideDepth, RangeHeight, RangeHeight + 0.5f, -hz + rangeDepth, hz - Wall, Lime, BoxSides.Standing);
-				Box(r, -hx + 0.5f, -hx + sideDepth - 0.5f, RangeHeight, RangeHeight + 0.3f, -hz + rangeDepth + 0.5f, hz - Wall - 0.5f, FormKit.Olive, BoxSides.Standing);
-				return;
+				int n = Mathf.FloorToInt((b - a) / 1.3f) + 1;
+				for (int k = 0; k < n && b > a; k++)
+				{
+					Shrub(d, V(n == 1 ? (a + b) / 2 : Mathf.Lerp(a, b, k / (float)(n - 1)), 0.06f, z), 0.38f, 0.75f, k % 2 == 0 ? Green : Hedge, seed++);
+				}
 			}
 
-			float rise = rangeDepth / 2 * climate.Pitch(0.42f);
-			RoofX(r, 0, -hz + rangeDepth / 2, hx + 0.3f, rangeDepth / 2 + 0.3f, RangeHeight, RangeHeight + rise, hx + 0.3f, Pantile, Lime);
-			float zs = (rangeDepth + Wall * 2 - 0) / 2;
-			RoofZ(r, -hx + sideDepth / 2, zs, sideDepth / 2 + 0.3f, hz - zs, RangeHeight, RangeHeight + sideDepth / 2 * climate.Pitch(0.42f), Pantile, Lime);
+			float x = hx - Wall - 0.45f, z0 = stairZ + 1.2f, z1 = hz - Wall - 1.3f;
+			int m = Mathf.FloorToInt((z1 - z0) / 1.3f) + 1;
+			for (int k = 0; k < m && z1 > z0; k++)
+			{
+				Shrub(d, V(x, 0.06f, m == 1 ? (z0 + z1) / 2 : Mathf.Lerp(z0, z1, k / (float)(m - 1))), 0.38f, 0.75f, k % 2 == 0 ? Hedge : Green, seed++);
+			}
+		}
+
+		/// Flat with a parapet, in every climate: a planted bed on each range within its parapet (the back range's stopping short of the
+		/// tower) and on the back range's bed a solar panel on legs
+		private static void RangeRoof(PrismWriter r, float hx, float hz, float rangeDepth, float sideDepth, float tower)
+		{
+			Box(r, -hx, hx, RangeHeight, RangeHeight + 0.5f, -hz, -hz + 0.25f, Lime, BoxSides.Standing);
+			Box(r, -hx, hx, RangeHeight, RangeHeight + 0.5f, -hz + rangeDepth - 0.25f, -hz + rangeDepth, Lime, BoxSides.Standing);
+			Box(r, -hx, -hx + 0.25f, RangeHeight, RangeHeight + 0.5f, -hz, hz - Wall, Lime, BoxSides.Standing);
+			Box(r, -hx + sideDepth - 0.25f, -hx + sideDepth, RangeHeight, RangeHeight + 0.5f, -hz + rangeDepth, hz - Wall, Lime, BoxSides.Standing);
+			Box(r, -hx + 0.5f, -hx + sideDepth - 0.5f, RangeHeight, RangeHeight + 0.3f, -hz + rangeDepth + 0.5f, hz - Wall - 0.5f, Green, BoxSides.Standing);
+			float backEnd = hx - tower - 0.6f;
+			if (backEnd - (-hx + 0.5f) > 1.5f)
+			{
+				float z0 = -hz + 0.5f, z1 = -hz + rangeDepth - 0.5f;
+				Box(r, -hx + 0.5f, backEnd, RangeHeight, RangeHeight + 0.3f, z0, z1, Green, BoxSides.Standing);
+				float px = Mathf.Min(2.4f, (backEnd + hx - 0.5f) * 0.3f), cx = (backEnd - hx + 0.5f) / 2;
+				SolarOnLegs(r, cx - px, cx + px, Mathf.Lerp(z0, z1, 0.75f), Mathf.Lerp(z0, z1, 0.3f), RangeHeight + 0.3f);
+			}
 		}
 	}
 
@@ -224,7 +249,9 @@ namespace Heliopause.GeometryNodes
 	}
 
 	/// Dryfield's byre: earth barrel vaults side by side (Nubian and North African building, no timber to span with), rendered in
-	/// sand with planted spandrels between them, open at the front. Wetter ground raises the vaults' crowns
+	/// sand, open at the front. Wetter ground raises the vaults' crowns. In the house style (the solarpunk revision,
+	/// docs/solarpunk-building-review.md) each vault's crown is planted turf and each arched mouth is glazed in blue glass round a
+	/// timber door
 	[GeoNode("World/Vault Byre")]
 	public class VaultByreNode : FarmNode
 	{
@@ -271,7 +298,8 @@ namespace Heliopause.GeometryNodes
 				float a0 = Mathf.PI * k / n, a1 = Mathf.PI * (k + 1) / n;
 				Vector3 p = V(x + Mathf.Cos(a0) * half, spring + Mathf.Sin(a0) * rise, 0), q = V(x + Mathf.Cos(a1) * half, spring + Mathf.Sin(a1) * rise, 0);
 				Vector3 normal = new Vector3((p.x + q.x) / 2 - x, ((p.y + q.y) / 2 - spring) * half / rise, 0);
-				Color shade = Tone(FormKit.Sand, 0.96f + 0.08f * Hash(seed, k));
+				// (the crown, the middle half of the curve, planted; the haunches sand)
+				Color shade = k >= n / 4 && k < n - n / 4 ? Green : Tone(FormKit.Sand, 0.96f + 0.08f * Hash(seed, k));
 				FormMesh.Poly(w, new[] { p + Vector3.forward * front, p + Vector3.forward * back, q + Vector3.forward * back, q + Vector3.forward * front }, normal, shade);
 			}
 
@@ -288,11 +316,12 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		/// The arched mouth, dark behind a white reveal
+		/// The arched mouth: blue glass in a white reveal, a timber door in the middle of it
 		private static void Mouth(PrismWriter d, float x, float half, float front, float spring, float rise)
 		{
 			ArchZ(d, x, 0, half * 1.7f, spring + rise * 0.82f, front + 0.02f, 1, White);
-			ArchZ(d, x, 0, half * 1.4f, spring + rise * 0.72f, front + 0.04f, 1, FormKit.Opening);
+			ArchZ(d, x, 0, half * 1.4f, spring + rise * 0.72f, front + 0.04f, 1, Glass);
+			DoorZ(d, x, front + 0.04f, 1.1f, 2.1f, Wood);
 		}
 	}
 }

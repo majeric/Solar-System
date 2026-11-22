@@ -2798,14 +2798,22 @@ top. Order is by priority (the user can move anything up). Done items move to th
     a white cabin with a window on each side under a planted turf vault with glass ends (a dark log hut under a turf
     pitch); it keeps its trunk and ladder. 368 triangles. Manifold and in the ground flat and on a bumpy 10 degree
     slope; picture docs/solarpunk-review/farm-stores-revised.jpg. Awaiting Majeric's look
-  - **solarpunk-pavilion. Upgrade: Pavilion** (2026-11-21): White dome on classical columns, bare. Planting on the
-    dome's rim or in urns. See docs/solarpunk-building-review.md
-  - **solarpunk-shelter. Upgrade: Shelter** (2026-11-21): White canopy over a picnic table on a bare plinth. Planting
-    round it, a solar canopy. See docs/solarpunk-building-review.md
-  - **solarpunk-boathouse. Upgrade: Boathouse** (2026-11-21): White vault on timber walls. A planted vault crown,
-    glass. See docs/solarpunk-building-review.md
-  - **solarpunk-fountain. Upgrade: Fountain** (2026-11-21): A grey stone basin. White curved basin with planting in it
-    (city reference 09). See docs/solarpunk-building-review.md
+  - **solarpunk-pavilion. Upgrade: Pavilion** [look] (2026-11-21): White dome on classical columns, bare. Planting on
+    the dome's rim or in urns. See docs/solarpunk-building-review.md Upgraded 2026-11-22: a planted ring round the
+    dome's rim and four white urns of shrubs between the columns. Manifold and in the ground flat and on a bumpy 10
+    degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
+  - **solarpunk-shelter. Upgrade: Shelter** [look] (2026-11-21): White canopy over a picnic table on a bare plinth.
+    Planting round it, a solar canopy. See docs/solarpunk-building-review.md Upgraded 2026-11-22: a strip of solar
+    along the canopy's crown and a white planter of shrubs along each long side. Manifold and in the ground flat and
+    on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
+  - **solarpunk-boathouse. Upgrade: Boathouse** [look] (2026-11-21): White vault on timber walls. A planted vault
+    crown, glass. See docs/solarpunk-building-review.md Upgraded 2026-11-22: white walls with windows down both sides,
+    a planted turf vault with blue glass ends, planters by the door. Manifold and in the ground flat and on a bumpy 10
+    degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
+  - **solarpunk-fountain. Upgrade: Fountain** [look] (2026-11-21): A grey stone basin. White curved basin with
+    planting in it (city reference 09). See docs/solarpunk-building-review.md Upgraded 2026-11-22: a white basin, bowl
+    and finial, the pedestal rising from a planted island ringed by the water. Manifold and in the ground flat and on
+    a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
   - **solarpunk-engawa-house. Upgrade: Engawa House** [won't do] (2026-11-21): White hipped roof with solar and a
     timber veranda (bare and Town). Plant the roof's edges or make it a planted deck. See
     docs/solarpunk-building-review.md Superseded by solarpunk-revise-engawa-house: Majeric's call, 2026-11-21: no
@@ -2820,16 +2828,24 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **solarpunk-long-hall. Upgrade: Long Hall** [won't do] (2026-11-21): Turf pitched roof with solar, grey walls
     (bare and Town). Whiter walls, a planted porch. See docs/solarpunk-building-review.md Superseded by
     solarpunk-revise-long-hall: Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included
-  - **solarpunk-courtyard-house. Upgrade: Courtyard House** (2026-11-21): Flat-roofed Mediterranean cube, few plants.
-    Roof garden on the vaults, planted court, curved parapets. See docs/solarpunk-building-review.md
+  - **solarpunk-courtyard-house. Upgrade: Courtyard House** [look] (2026-11-21): Flat-roofed Mediterranean cube, few
+    plants. Roof garden on the vaults, planted court, curved parapets. See docs/solarpunk-building-review.md Upgraded
+    2026-11-22: turf vault crowns, roof gardens on the flat wings, a parapet curving at its corners, planters in the
+    court's corners. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture
+    docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
   - **solarpunk-canal-row. Upgrade: Canal Row** [won't do] (2026-11-21): Dutch stepped gables, grey and dark facades.
     Lighter facades, window boxes on every floor, roof gardens behind the gables. See
     docs/solarpunk-building-review.md Superseded by solarpunk-revise-canal-row: Majeric's call, 2026-11-21: no pitched
     roofs at all, traditional forms included
-  - **solarpunk-vault-byre. Upgrade: Vault Byre** (2026-11-21): Cream vaults with dark arches, close to the pod houses
-    (reference 16). Planted crowns, glazed arches. See docs/solarpunk-building-review.md
-  - **solarpunk-masseria. Upgrade: Masseria** (2026-11-21): Walled courtyard farm with a tower. Planting along the
-    walls, solar on the tower. See docs/solarpunk-building-review.md
+  - **solarpunk-vault-byre. Upgrade: Vault Byre** [look] (2026-11-21): Cream vaults with dark arches, close to the pod
+    houses (reference 16). Planted crowns, glazed arches. See docs/solarpunk-building-review.md Upgraded 2026-11-22:
+    planted crowns on the vaults, the arched mouths glazed round a timber door. Manifold and in the ground flat and on
+    a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
+  - **solarpunk-masseria. Upgrade: Masseria** [look] (2026-11-21): Walled courtyard farm with a tower. Planting along
+    the walls, solar on the tower. See docs/solarpunk-building-review.md Upgraded 2026-11-22: planted flat roofs in
+    every climate (the wet climates' pantile pitched roofs gone), solar on the back range as well as the tower, shrubs
+    along the court's walls. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture
+    docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look
   - **solarpunk-trullo-store. Upgrade: Trullo Store** [won't do] (2026-11-21): Grey cone roofs. Whitewashed trulli
     with planted bases and solar. See docs/solarpunk-building-review.md Superseded by solarpunk-revise-trullo-store:
     Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included
@@ -2852,8 +2868,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **solarpunk-burstabaer. Upgrade: Burstabaer** [won't do] (2026-11-21): A row of coloured turf-roofed gables.
     Lighter walls, solar. See docs/solarpunk-building-review.md Superseded by solarpunk-revise-burstabaer: Majeric's
     call, 2026-11-21: no pitched roofs at all, traditional forms included
-  - **solarpunk-harbour-light. Upgrade: Harbour Light** (2026-11-21): A plain grey lighthouse. A planted gallery, a
-    white curved lantern, solar. See docs/solarpunk-building-review.md
+  - **solarpunk-harbour-light. Upgrade: Harbour Light** [look] (2026-11-21): A plain grey lighthouse. A planted
+    gallery, a white curved lantern, solar. See docs/solarpunk-building-review.md Upgraded 2026-11-22: planting round
+    the tower's foot, a sloping collar of solar round the lantern, a round lantern under a white curved cap. Manifold
+    and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting
+    Majeric's look
   - **solarpunk-revise-engawa-house. Revise: Engawa House** [look] [high priority] (2026-11-21): White hipped roof
     with solar and a timber veranda (bare and Town). Replace the hipped roof with a planted flat roof or a vault; keep
     the veranda. Majeric's call, 2026-11-21: no pitched roofs at all, traditional forms included. See

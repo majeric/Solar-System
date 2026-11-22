@@ -8,8 +8,10 @@ namespace Heliopause.GeometryNodes
 	/// after the Mediterranean and North African courtyard house and Hassan Fathy's earth vaults. It fills the block it
 	/// is given (Width across x, Depth along z, front towards +z) with a margin of 0.15 m, so a block builder can carve
 	/// houses to fit. Small deep windows face the street and larger glazed doors face the court. The wings are roofed
-	/// either as flat terraces with a parapet (one carries a solar pergola) or as a row of small barrel vaults, which
-	/// the seed picks, with planters on the terraces.
+	/// either as flat terraces (one carries a solar pergola) or as a row of small barrel vaults, which the seed picks. In the
+	/// house style (the solarpunk revision, docs/solarpunk-building-review.md): the vaults' curves are planted turf, every other
+	/// flat terrace is a roof garden of shrubs, the parapet round the roof curves at its corners, and the court has a planter of
+	/// shrubs in each corner.
 	[GeoNode("World/Courtyard House")]
 	public class CourtyardHouseNode : GeoNode
 	{
@@ -94,14 +96,15 @@ namespace Heliopause.GeometryNodes
 				{
 					top = Mathf.Max(top, Pergola(w, r.x0, r.x1, r.z0, r.z1, r.longAlongX, h));
 				}
+				else
+				{
+					RoofGarden(w, k, r.x0, r.x1, r.z0, r.z1, hx, hz, h, seed);
+				}
 			}
 
-			// Parapets: round the outside and the court's rim
+			// Parapets: round the outside, curving at its corners, and the court's rim
 			const float parapet = 0.5f;
-			FormKit.Box(w, new Vector3(-hx, h, -hz), new Vector3(hx, h + parapet, -hz + 0.3f), wall);
-			FormKit.Box(w, new Vector3(-hx, h, hz - 0.3f), new Vector3(hx, h + parapet, hz), wall);
-			FormKit.Box(w, new Vector3(-hx, h, -hz + 0.3f), new Vector3(-hx + 0.3f, h + parapet, hz - 0.3f), wall);
-			FormKit.Box(w, new Vector3(hx - 0.3f, h, -hz + 0.3f), new Vector3(hx, h + parapet, hz - 0.3f), wall);
+			CurvedParapet(w, hx, hz, h, parapet, wall);
 			FormKit.Box(w, new Vector3(-chx, h, -chz), new Vector3(chx, h + 0.35f, -chz + 0.25f), wall);
 			FormKit.Box(w, new Vector3(-chx, h, chz - 0.25f), new Vector3(chx, h + 0.35f, chz), wall);
 			FormKit.Box(w, new Vector3(-chx, h, -chz + 0.25f), new Vector3(-chx + 0.25f, h + 0.35f, chz - 0.25f), wall);
@@ -109,12 +112,60 @@ namespace Heliopause.GeometryNodes
 
 			Windows(w, hx, hz, chx, chz, storeys, seed);
 			Gateway(w, hz, wall);
-			Court(w, chx, chz, seed);
-			Planters(w, hx, hz, h + parapet, seed);
+			Court(w, chx, chz, seed, wall);
 			return top + 0.1f;
 		}
 
-		/// A row of small barrel vaults along a wing, each spanning a bay (Hassan Fathy's way of roofing without timber)
+		/// A flat wing's roof garden: a bed of planted earth over the terrace, clear of the parapet (0.5 m in from the outside, 0.3 m
+		/// from the court's rim, a hair from the next wing's), with shrubs along it
+		private static void RoofGarden(PrismWriter w, int wing, float x0, float x1, float z0, float z1, float hx, float hz, float h, int seed)
+		{
+			// (0.5 m in from the outside, so the bed's corners clear the parapet's curved corners too)
+			float InsetX(float edge) => Mathf.Abs(Mathf.Abs(edge) - hx) < 0.01f ? 0.5f : 0.3f;
+			float InsetZ(float edge) => wing >= 2 ? 0.05f : Mathf.Abs(Mathf.Abs(edge) - hz) < 0.01f ? 0.5f : 0.3f;
+			float bx0 = x0 + InsetX(x0), bx1 = x1 - InsetX(x1);
+			float bz0 = z0 + InsetZ(z0), bz1 = z1 - InsetZ(z1);
+			if (bx1 - bx0 < 0.8f || bz1 - bz0 < 0.8f)
+			{
+				return;
+			}
+
+			const float Earth = 0.3f;
+			FormMesh.Slab(w, new[] { new Vector3(bx0, h + Earth + 0.002f, bz0), new Vector3(bx1, h + Earth + 0.002f, bz0), new Vector3(bx1, h + Earth + 0.002f, bz1),
+				new Vector3(bx0, h + Earth + 0.002f, bz1) }, Vector3.up, Earth, FormKitB.Green, FormKit.Sand);
+			bool alongX = bx1 - bx0 >= bz1 - bz0;
+			float length = alongX ? bx1 - bx0 : bz1 - bz0;
+			int shrubs = Mathf.Max(1, Mathf.FloorToInt(length / 2.2f));
+			for (int k = 0; k < shrubs; k++)
+			{
+				float t = (k + 0.5f) / shrubs;
+				Vector3 at = alongX ? new Vector3(Mathf.Lerp(bx0, bx1, t), h + Earth + 0.2f, (bz0 + bz1) / 2) : new Vector3((bx0 + bx1) / 2, h + Earth + 0.2f, Mathf.Lerp(bz0, bz1, t));
+				FormKit.Blob(w, at, new Vector3(0.5f, 0.35f, 0.5f), k % 2 == 0 ? FormKit.Leaf : FormKit.LeafDark, seed + wing * 10 + k);
+			}
+		}
+
+		/// The parapet round the roof's outside, 0.3 m thick, its corners curved (outside 0.9 m in radius, inside 0.6 m): one closed solid
+		private static void CurvedParapet(PrismWriter w, float hx, float hz, float h, float height, Color wall)
+		{
+			List<Vector3> outer = FormKitB.Rounded(-hx, hx, -hz, hz, h, 0.9f), inner = FormKitB.Rounded(-hx + 0.3f, hx - 0.3f, -hz + 0.3f, hz - 0.3f, h, 0.6f);
+			Vector3 up = Vector3.up * height;
+			FormMesh.Begin(w);
+			for (int i = 0; i < outer.Count; i++)
+			{
+				int j = (i + 1) % outer.Count;
+				Vector3 out0 = outer[i], out1 = outer[j], in0 = inner[i], in1 = inner[j];
+				Vector3 outward = (out0 + out1) / 2 - new Vector3(0, h, 0);
+				FormMesh.Poly(w, new[] { out0 + up, out1 + up, in1 + up, in0 + up }, Vector3.up, wall);
+				FormMesh.Poly(w, new[] { out0, out1, in1, in0 }, Vector3.down, wall);
+				FormMesh.Poly(w, new[] { out0, out1, out1 + up, out0 + up }, outward, wall);
+				FormMesh.Poly(w, new[] { in0, in1, in1 + up, in0 + up }, -outward, wall);
+			}
+
+			FormMesh.End(w);
+		}
+
+		/// A row of small barrel vaults along a wing, each spanning a bay (Hassan Fathy's way of roofing without timber), their curves
+		/// planted turf and their ends the walls' colour
 		private static float VaultRow(PrismWriter w, float x0, float x1, float z0, float z1, bool alongX, float y, Color colour)
 		{
 			float length = alongX ? x1 - x0 : z1 - z0;
@@ -137,7 +188,7 @@ namespace Heliopause.GeometryNodes
 					Vector3 a1 = World(centre - half * Mathf.Cos(t0), y + rise * Mathf.Sin(t0), run1);
 					Vector3 c1 = World(centre - half * Mathf.Cos(t1), y + rise * Mathf.Sin(t1), run1);
 					Vector3 c0 = World(centre - half * Mathf.Cos(t1), y + rise * Mathf.Sin(t1), run0);
-					FormMesh.Poly(w, new[] { a0, a1, c1, c0 }, World(-rise * Mathf.Cos(mid), half * Mathf.Sin(mid), 0), colour);
+					FormMesh.Poly(w, new[] { a0, a1, c1, c0 }, World(-rise * Mathf.Cos(mid), half * Mathf.Sin(mid), 0), FormKitB.Green);
 				}
 
 				for (int end = 0; end < 2; end++)
@@ -246,9 +297,17 @@ namespace Heliopause.GeometryNodes
 			FormKit.Arch(w, at, Vector3.forward, 1.4f, 1.8f, 0.5f, FormKit.Timber, 0.165f);
 		}
 
-		/// The court: a tree and a small pool with a stone curb
-		private static void Court(PrismWriter w, float chx, float chz, int seed)
+		/// The court: a tree and a small pool with a stone curb, and a planter of shrubs in each corner, clear of the glazed doors
+		private static void Court(PrismWriter w, float chx, float chz, int seed, Color wall)
 		{
+			for (int k = 0; k < 4; k++)
+			{
+				float sx = k % 2 == 0 ? -1 : 1, sz = k < 2 ? -1 : 1;
+				Vector3 corner = new Vector3(sx * (chx - 0.4f), 0, sz * (chz - 0.4f));
+				FormKit.BoxAt(w, corner + Vector3.up * 0.242f, new Vector3(0.7f, 0.4f, 0.7f), wall, true);
+				FormKit.Blob(w, corner + Vector3.up * 0.62f, new Vector3(0.4f, 0.32f, 0.4f), k % 2 == 0 ? FormKit.Leaf : FormKit.LeafDark, seed + 30 + k);
+			}
+
 			float room = Mathf.Min(chx, chz);
 			float treeSide = FormKit.Hash(seed, 7) < 0.5f ? -1 : 1;
 			Vector3 tree = new Vector3(treeSide * Mathf.Min(chx * 0.35f, 2f), 0, 0);
@@ -266,18 +325,5 @@ namespace Heliopause.GeometryNodes
 			}, Vector3.up, 0.008f, FormKit.Water, FormKit.Water);
 		}
 
-		/// Planting on the terraces: planters along the parapet with a bush in each
-		private static void Planters(PrismWriter w, float hx, float hz, float y, int seed)
-		{
-			int count = 4;
-			for (int k = 0; k < count; k++)
-			{
-				float t = (k + 0.5f) / count;
-				float x = Mathf.Lerp(-hx + 1f, hx - 1f, (t + FormKit.Hash(seed, 20 + k) * 0.2f) % 1f);
-				float z = (k % 2 == 0 ? 1 : -1) * (hz - 0.9f);
-				FormKit.BoxAt(w, new Vector3(x, y - 0.5f + 0.18f, z), new Vector3(0.9f, 0.36f, 0.5f), FormKit.Sand);
-				FormKit.Blob(w, new Vector3(x, y - 0.5f + 0.55f, z), new Vector3(0.55f, 0.35f, 0.4f), k % 2 == 0 ? FormKit.Leaf : FormKit.LeafDark, seed + k);
-			}
-		}
 	}
 }

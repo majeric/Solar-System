@@ -261,16 +261,27 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// TownGrammar.Pavilion: a stone base, eight white columns, a white ring and a faceted white dome, a step at
-		/// the front. The seed sizes it (radius 4.5-5.5 m) and picks its white.
+		/// the front; in the house style (the solarpunk revision, docs/solarpunk-building-review.md) a planted ring round the dome's
+		/// rim and four white urns of shrubs on the base between the columns. The seed sizes it (radius 4.5-5.5 m) and picks its white.
 		private static void Pavilion(GraphBuilder b)
 		{
 			Body body = new Body(b);
 			const float r = 5;
 			List<GraphBuilder.NodeRef> columns = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> urns = new List<GraphBuilder.NodeRef>();
 			for (int k = 0; k < 8; k++)
 			{
 				float a = (k + 0.5f) * Mathf.PI / 4;
 				columns.Add(Frustum(b, 0.25f, 0.22f, 0.4f, 3.6f, 6, White, Mathf.Cos(a) * (r - 0.8f), Mathf.Sin(a) * (r - 0.8f)));
+			}
+
+			// (the urns stand between the columns at the corners, clear of the step at the front; each shrub sits on its urn's top)
+			for (int k = 0; k < 4; k++)
+			{
+				float a = (k * 2 + 1) * Mathf.PI / 4;
+				float x = Mathf.Cos(a) * (r - 0.55f), z = Mathf.Sin(a) * (r - 0.55f);
+				urns.Add(Frustum(b, 0.22f, 0.36f, 0.402f, 1f, 8, White, x, z));
+				urns.Add(BushPart(b, new Vector3(x, 1.002f, z), 0.85f, Garden));
 			}
 
 			GraphBuilder.NodeRef tint = Tint(b, 2);
@@ -280,33 +291,52 @@ namespace Heliopause.GeometryNodes.Editor
 				Box(b, new Vector3(2.4f, 0.8f, 0.7f), new Vector3(0, -0.2f, r + 0.3f), Stone).Label("Step"),
 				Join(b, columns.ToArray()).Label("Eight columns"),
 				Frustum(b, r, r, 3.6f, 4.1f, 16, White).Label("Ring"),
+				// (the planting stands a hair on the ring and clear of the dome's foot, so the three are solids apart)
+				Paint(b, b.Node("Mesh/Set Material").Set("Material Index", PlantsMaterial).From(Ring(b, r * 0.95f + 0.04f, r - 0.02f, 4.102f, 4.5f, 16, Hedge), "Geometry", "Geometry"), Hedge)
+					.Label("Planted rim"),
+				Join(b, urns.ToArray()).Label("Urns of shrubs"),
 				Dome(b, r * 0.95f, r * 0.55f, 4.1f, 16, tint).Label("Faceted dome"));
 			GraphBuilder.NodeRef size = Rnd(b, 1, 0.9f, 1.1f).Label("Size");
 			body.Add(T(b, pavilion, Vector3.zero, null, Vec(b, size, size, size)), "Pavilion");
 			body.Finish(Circle(b, r));
 		}
 
-		/// TownGrammar.Fountain: a stone basin of water, a pedestal, an upper bowl with water and a finial. The seed
-		/// sizes it (radius 2.6-3.4 m)
+		/// TownGrammar.Fountain: a basin of water, a pedestal, an upper bowl with water and a finial; in the house style (the solarpunk
+		/// revision, docs/solarpunk-building-review.md: a white curved basin with planting in it, the reference's tree island) the basin,
+		/// bowl and finial are white and the pedestal rises from a planted island in the middle of the water. The seed sizes it (radius
+		/// 2.6-3.4 m)
 		private static void Fountain(GraphBuilder b)
 		{
 			Body body = new Body(b);
-			const float r = 3;
+			const float r = 3, island = 1.05f;
+			List<GraphBuilder.NodeRef> shrubs = new List<GraphBuilder.NodeRef>();
+			for (int k = 0; k < 3; k++)
+			{
+				float a = k * Mathf.PI * 2 / 3 + 0.4f;
+				shrubs.Add(BushPart(b, new Vector3(Mathf.Cos(a) * 0.62f, 0.6f, Mathf.Sin(a) * 0.62f), 0.6f, k == 1 ? Hedge : Garden));
+			}
+
+			// (the water is a ring round the island, so no solid passes through another; the pedestal stands a hair on the island's earth)
 			GraphBuilder.NodeRef fountain = Join(b,
-				Ring(b, r - 0.4f, r, 0, 0.6f, 20, Stone).Label("Basin wall"),
+				Ring(b, r - 0.4f, r, 0, 0.6f, 20, White).Label("Basin wall"),
 				Frustum(b, r - 0.35f, r - 0.35f, 0, 0.1f, 20, Stone).Label("Basin floor"),
-				Frustum(b, r - 0.4f, r - 0.4f, 0.4f, 0.45f, 20, Water).Label("Water"),
-				Frustum(b, 0.5f, 0.4f, 0.45f, 1.8f, 8, Stone).Label("Pedestal"),
-				Frustum(b, 0.4f, 1.6f, 1.8f, 2.1f, 10, Stone).Label("Upper bowl"),
+				Ring(b, island + 0.02f, r - 0.4f, 0.4f, 0.45f, 20, Water).Label("Water"),
+				Ring(b, island - 0.2f, island, 0.102f, 0.66f, 16, White).Label("Island's rim"),
+				Paint(b, b.Node("Mesh/Set Material").Set("Material Index", PlantsMaterial).From(Frustum(b, island - 0.22f, island - 0.22f, 0.102f, 0.598f, 16, Garden), "Geometry", "Geometry"), Garden)
+					.Label("Island's planting"),
+				Join(b, shrubs.ToArray()).Label("Shrubs on the island"),
+				Frustum(b, 0.5f, 0.4f, 0.6f, 1.8f, 8, White).Label("Pedestal"),
+				Frustum(b, 0.4f, 1.6f, 1.8f, 2.1f, 10, White).Label("Upper bowl"),
 				Frustum(b, 1.5f, 1.5f, 2.1f, 2.14f, 10, Water).Label("Bowl water"),
-				Frustum(b, 0.25f, 0.1f, 2.1f, 2.9f, 6, Stone).Label("Finial"));
+				Frustum(b, 0.25f, 0.1f, 2.1f, 2.9f, 6, White).Label("Finial"));
 			GraphBuilder.NodeRef size = Rnd(b, 1, 0.87f, 1.13f).Label("Size");
 			body.Add(T(b, fountain, Vector3.zero, null, Vec(b, size, 1f, size)), "Fountain");
 			body.Finish(Circle(b, r));
 		}
 
-		/// TownGrammar.Shelter: a thin white vault canopy on four slender posts over a wooden table and two benches.
-		/// The seed sets the canopy's rise.
+		/// TownGrammar.Shelter: a thin white vault canopy on four slender posts over a wooden table and two benches; in the house style
+		/// (the solarpunk revision, docs/solarpunk-building-review.md) a strip of solar along the canopy's crown and a white planter of
+		/// shrubs along each long side, the ends left open to walk in. The seed sets the canopy's rise.
 		private static void Shelter(GraphBuilder b)
 		{
 			Body body = new Body(b);
@@ -331,6 +361,22 @@ namespace Heliopause.GeometryNodes.Editor
 				Box(b, new Vector3(0.1f, 0.42f, 0.25f), new Vector3(0, 0.21f, 0.85f), Wood)), "Table and benches");
 			GraphBuilder.NodeRef rise = Rnd(b, 1, 0.7f, 1.1f).Label("Canopy rise");
 			body.Add(VaultAt(b, 2 * hx + 1.2f, 2 * hz + 1.2f, rise, posts, White, Vector3.zero), "Canopy");
+			// (the panel's underside a hair over the crown, which is a vertex of the vault's ten segments; the facets either side fall away
+			// under its edges)
+			GraphBuilder.NodeRef panelAt = Vec(b, 0f, M(b, "Add", rise, posts + 0.03f), 0f);
+			body.Add(Paint(b, T(b, b.Node("Mesh/Cube").Set("Size", new Vector3(1.8f, 0.05f, 2 * hz + 0.8f)), panelAt), DarkGlass), "Solar along the crown");
+			List<GraphBuilder.NodeRef> planting = new List<GraphBuilder.NodeRef>();
+			foreach (float side in new[] { -1f, 1f })
+			{
+				float z = side * (hz - 0.25f);
+				planting.Add(Box(b, new Vector3(2 * hx - 1.4f, 0.45f, 0.4f), new Vector3(0, 0.225f, z), White));
+				for (int k = 0; k < 3; k++)
+				{
+					planting.Add(BushPart(b, new Vector3((k - 1) * 1.5f, 0.452f, z), 0.6f, k == 1 ? Hedge : Garden));
+				}
+			}
+
+			body.Add(Join(b, planting.ToArray()), "Planters");
 			body.Finish(Rect(b, 2 * hx, 2 * hz));
 		}
 
@@ -420,15 +466,34 @@ namespace Heliopause.GeometryNodes.Editor
 			return T(b, raised, new Vector3(0, drum + 0.8f, 0), Vec(b, 0f, M(b, "Add", slitTurn, 7f), 0f)).Label("Telescope, out through the slit");
 		}
 
-		/// TownGrammar.Boathouse: wooden walls under a white vault with wooden ends, a boat door at the front, and a
-		/// jetty on posts running out from it 6-10 m (the seed's); the landscape sets the front at the water's edge
+		/// TownGrammar.Boathouse: walls under a vault, a boat door at the front, and a jetty on posts running out from it 6-10 m (the
+		/// seed's); the landscape sets the front at the water's edge. In the house style (the solarpunk revision,
+		/// docs/solarpunk-building-review.md) the walls are white with windows down both sides, the vault is planted turf with blue glass
+		/// ends, and a white planter of shrubs stands either side of the door
 		private static void Boathouse(GraphBuilder b)
 		{
 			Body body = new Body(b);
 			const float hx = 3, hz = 4, walls = 2.8f, houseZ = -5;
 			GraphBuilder.NodeRef house = Rect(b, 2 * hx, 2 * hz, houseZ);
-			body.Add(Box(b, new Vector3(2 * hx, walls, 2 * hz), new Vector3(0, walls / 2, houseZ), Wood), "Wooden walls");
-			body.Add(VaultAt(b, 2 * hx + 0.8f, 2 * hz + 0.8f, 2.4f, walls, White, new Vector3(0, 0, houseZ), Wood), "Vault");
+			body.Add(Box(b, new Vector3(2 * hx, walls, 2 * hz), new Vector3(0, walls / 2, houseZ), White), "White walls");
+			body.Add(b.Node("Mesh/Set Material").Set("Material Index", PlantsMaterial)
+				.From(VaultAt(b, 2 * hx + 0.8f, 2 * hz + 0.8f, 2.4f, walls, Garden, new Vector3(0, 0, houseZ), LightGlass), "Geometry", "Geometry"), "Planted vault, glass ends");
+
+			// Windows down both sides (frame and glass, each a thin solid standing a hair off the wall), and the planters by the door
+			List<GraphBuilder.NodeRef> sides = new List<GraphBuilder.NodeRef>();
+			foreach (float side in new[] { -1f, 1f })
+			{
+				foreach (float z in new[] { houseZ - 2.2f, houseZ + 1.2f })
+				{
+					sides.Add(Box(b, new Vector3(0.05f, 1.2f, 1.6f), new Vector3(side * (hx + 0.03f), 1.6f, z), Wood));
+					sides.Add(Box(b, new Vector3(0.04f, 1.0f, 1.4f), new Vector3(side * (hx + 0.08f), 1.6f, z), Glass));
+				}
+
+				sides.Add(Box(b, new Vector3(1.1f, 0.5f, 0.5f), new Vector3(side * 2.15f, 0.25f, houseZ + hz + 0.3f), White));
+				sides.Add(BushPart(b, new Vector3(side * 2.15f, 0.502f, houseZ + hz + 0.3f), 0.7f, side < 0 ? Garden : Hedge));
+			}
+
+			body.Add(Join(b, sides.ToArray()), "Windows and planters");
 			body.Add(b.Node("Building/Doors").Set("Width", 2.6f).Set("Height", 2.6f).Set("Offset", 0.05f).Set("Glass Color", DoorGlass)
 				.Set("Frame Color", White).From(house, "Geometry", "Footprint"), "Boat door");
 
@@ -849,6 +914,10 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(b.Node("Input/Vector"), "Value", "Rotation");
 			return b.Node("Point/Realize Instances").From(placed, "Instances", "Geometry");
 		}
+
+		/// The Bush part at a fixed place, a size (metres across), a colour
+		private static GraphBuilder.NodeRef BushPart(GraphBuilder b, Vector3 at, float size, Color colour) =>
+			T(b, b.Node("Group/Node Group").Set("Graph", _bush).Set("Colour", colour).Label("Bush"), at, null, Vector3.one * size);
 
 		/// The Park Tree part at a place, height a node's Value
 		private static GraphBuilder.NodeRef TreeAt(GraphBuilder b, Vector3 at, GraphBuilder.NodeRef height) =>

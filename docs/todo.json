@@ -4267,30 +4267,58 @@
             {
               "id": "solarpunk-pavilion",
               "title": "Upgrade: Pavilion",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "White dome on classical columns, bare. Planting on the dome's rim or in urns. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "White dome on classical columns, bare. Planting on the dome's rim or in urns. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: a planted ring round the dome's rim and four white urns of shrubs between the columns. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-shelter",
               "title": "Upgrade: Shelter",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "White canopy over a picnic table on a bare plinth. Planting round it, a solar canopy. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "White canopy over a picnic table on a bare plinth. Planting round it, a solar canopy. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: a strip of solar along the canopy's crown and a white planter of shrubs along each long side. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-boathouse",
               "title": "Upgrade: Boathouse",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "White vault on timber walls. A planted vault crown, glass. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "White vault on timber walls. A planted vault crown, glass. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: white walls with windows down both sides, a planted turf vault with blue glass ends, planters by the door. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-fountain",
               "title": "Upgrade: Fountain",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "A grey stone basin. White curved basin with planting in it (city reference 09). See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "A grey stone basin. White curved basin with planting in it (city reference 09). See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: a white basin, bowl and finial, the pedestal rising from a planted island ringed by the water. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-engawa-house",
@@ -4351,9 +4379,16 @@
             {
               "id": "solarpunk-courtyard-house",
               "title": "Upgrade: Courtyard House",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "Flat-roofed Mediterranean cube, few plants. Roof garden on the vaults, planted court, curved parapets. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "Flat-roofed Mediterranean cube, few plants. Roof garden on the vaults, planted court, curved parapets. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: turf vault crowns, roof gardens on the flat wings, a parapet curving at its corners, planters in the court's corners. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-canal-row",
@@ -4372,16 +4407,30 @@
             {
               "id": "solarpunk-vault-byre",
               "title": "Upgrade: Vault Byre",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "Cream vaults with dark arches, close to the pod houses (reference 16). Planted crowns, glazed arches. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "Cream vaults with dark arches, close to the pod houses (reference 16). Planted crowns, glazed arches. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: planted crowns on the vaults, the arched mouths glazed round a timber door. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-masseria",
               "title": "Upgrade: Masseria",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "Walled courtyard farm with a tower. Planting along the walls, solar on the tower. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "Walled courtyard farm with a tower. Planting along the walls, solar on the tower. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: planted flat roofs in every climate (the wet climates' pantile pitched roofs gone), solar on the back range as well as the tower, shrubs along the court's walls. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-trullo-store",
@@ -4484,9 +4533,16 @@
             {
               "id": "solarpunk-harbour-light",
               "title": "Upgrade: Harbour Light",
-              "status": "todo",
+              "status": "look",
               "date": "2026-11-21",
-              "body": "A plain grey lighthouse. A planted gallery, a white curved lantern, solar. See docs/solarpunk-building-review.md"
+              "updated": "2026-11-22",
+              "body": "A plain grey lighthouse. A planted gallery, a white curved lantern, solar. See docs/solarpunk-building-review.md",
+              "notes": [
+                {
+                  "date": "2026-11-22",
+                  "text": "Upgraded 2026-11-22: planting round the tower's foot, a sloping collar of solar round the lantern, a round lantern under a white curved cap. Manifold and in the ground flat and on a bumpy 10 degree slope; baked. Picture docs/solarpunk-review/upgrades.jpg. Awaiting Majeric's look"
+                }
+              ]
             },
             {
               "id": "solarpunk-revise-engawa-house",
