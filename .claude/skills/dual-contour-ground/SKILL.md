@@ -30,6 +30,52 @@ row "Dual contouring world". It installs itself in any scene whose name holds "D
 3. Read the shape in `GroundShapes` from the baked layout and add it in `DualContourWorld.Read`.
 4. Count it in `DualContourMenu.DryRun` (below) before anyone plays.
 
+## Which way to shape, for what
+
+Six ways of changing the density are built. Pick by what the thing needs of the ground, not by what it is.
+
+| The ground must... | Strategy | How | Built for | Where in the order |
+|---|---|---|---|---|
+| lie level across something that follows it | **Seat** | density becomes `height - level` under it, blended back over a few metres by a weight | ways (`Seated`) | first: everything exact overrules it |
+| be level under a footprint | **Hold and ease** | the same, held over a rectangle, eased over a margin | buildings (`Eased`) | after seats |
+| be opened below itself | **Carve** | `Max(density, inside)`: a flat bed, sides rising at a run per metre for as high as the ground stands | rivers (`Carved`), cuttings (`Railed`) | after holds |
+| be made up over itself | **Fill** | `Min(density, height - top)`: a flat top, sides falling at a run per metre until they meet the ground | embankments, a river's banks | with the carve it belongs to |
+| have a hole through it | **Bore** | a carve whose `inside` is closed overhead, with cover made up over it first | tunnels (`Railed`, bores) | last, in the part that always runs |
+| be exactly a given surface | **Replace by rule** | density becomes `height - shaped` wherever the rule answers, NaN where it doesn't reach | the hill behind a portal (`WorldTunnels.Ground`) | after what it must overrule |
+
+Choosing among them:
+
+- **Seat or hold where the thing sits on the ground; carve or fill where the ground must come to the thing.** A lane
+  takes its level from the ground (seat). A railway's track height is planned, and the ground is brought to it (carve
+  and fill). A building takes the mean of the ground under its foot, so as much is cut as filled (hold).
+- **Where the level comes from decides how it looks.** From the natural ground, smoothed along the line: nothing
+  looks built (ways: 3 points either way, the ends left alone so the next stretch meets). From the mean under a foot:
+  a plot that hardly shows. From the plan: real earthworks, with banks and faces to be dressed.
+- **An easing's length buys gentleness only up to a point.** Easing a difference of d over a length L adds about
+  1.5 d / L to the slope at its steepest. Level across a 4 m lane on a 1 in 2 hillside is a 1.25 m difference at the
+  edge; 4 m of easing adds 0.47 to the slope, 6 m adds 0.31, and the hillside's own 0.5 is still under it. Past the
+  slope the ground's shader draws as bare earth, the fix is a different strategy (let the way tilt, or a wall), not a
+  longer easing.
+- **Steep faces want a model in front.** A face steeper than about 1 in 1 and a few metres high comes out ragged.
+  Carve behind where a wall, a lining or a portal will stand, clear of it, and let the model be what is seen.
+- **Overlaps blend by how fully each holds, never by order.** Each shape gives a hold from 0 to 1 and a level; the
+  result is the levels weighted by `hold / (1 - hold)`, applied by `1 - product(1 - hold)`. Two stretches of one way,
+  or ways at a junction, then meet without a step whichever comes first. Where two full holds overlap and their
+  levels differ (joined buildings), the one the point is deeper inside keeps it.
+- **Cuts take the greatest `inside`, fills the least top.** Many reaches of one river or one line fold together with
+  `Max` and `Min`, so a point between two reaches gets the nearer one's say and no seam.
+- **A fill is capped and edged; a carve is not.** A carve stops by itself where its sides meet the ground. A fill
+  goes on until told to stop: cap its height (`BankMost`, `GroundShapes.BankUpTo`), say where it ends along the line,
+  and reopen whatever it buries.
+- **Read each shape from the layout as the layout reads it:** ground edits' lines for rivers and railways,
+  `Corridors.bytes` for track heights, the cell plans for buildings, `LayoutEdges.Prepare` for ways (a strip of
+  three lines, the second its middle), portal pads for portals. A shape read per cell (plots, ways) is added in
+  `DualContourWorld.Work` with the boxes it reaches put in `changed`, so ground already made is made again.
+
+Not built, and each would be a new strategy to settle in the plan first: terraces (several holds stepped down a
+slope), a way that tilts with a steep hillside, quarries and cliffs (a carve with an upright face and a model's
+dressing), overhangs and caves (a bore with no line to follow).
+
 ## What went wrong, so it doesn't again
 
 - **Order decides every meeting, and one place owns it.** `GroundRecipe.Railways` cuts the cuttings, then puts the
