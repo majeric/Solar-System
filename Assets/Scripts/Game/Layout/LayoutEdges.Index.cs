@@ -44,7 +44,7 @@ namespace Layout
 		private static float RunHeight(EdgeKind kind) => kind == EdgeKind.Fence ? FenceHeight : kind == EdgeKind.Wall ? WallHeight : HedgeHeight;
 
 		/// Whether a feature is a building composed of a kit's parts (a village's, a town's or a city's), and whether of the village's kit
-		private static bool IsComposed(CellFeature feature, out bool village)
+		internal static bool IsComposed(CellFeature feature, out bool village)
 		{
 			village = feature.kind == CellFeatureKind.VillageBuilding;
 			return village || feature.kind == CellFeatureKind.TownBuilding && Heliopause.GeometryNodes.TownForms.All[feature.species].Composed;
@@ -52,7 +52,7 @@ namespace Layout
 
 		/// A composed building's parts into a list, and its height (m). Pure arithmetic on its feature, so the index asks
 		/// it on the worker for the height alone, and the build again for the parts
-		private static float Compose(CellFeature feature, bool village, List<Heliopause.GeometryNodes.TownPiece> into)
+		internal static float Compose(CellFeature feature, bool village, List<Heliopause.GeometryNodes.TownPiece> into)
 		{
 			return village
 				// (a town's or a city's building beyond the house, from the same kit: TownPlanner.Grown, CityComposer)

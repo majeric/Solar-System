@@ -97,12 +97,12 @@ namespace Layout
 		public const int BoreRunPoints = 8;
 
 		/// A kit part's graph, the town's or the village's
-		private static string PartGraph(int part, bool village) => village ? Heliopause.GeometryNodes.VillageKit.Graph(part) : Heliopause.GeometryNodes.TownKit.Parts[part].Graph;
+		internal static string PartGraph(int part, bool village) => village ? Heliopause.GeometryNodes.VillageKit.Graph(part) : Heliopause.GeometryNodes.TownKit.Parts[part].Graph;
 
 		/// A building part's kind in the tiles. A sky tower's storeys, bands, fins and roofs are kinds of their own, drawn at their near
 		/// level out to the tiles' reach (Majeric, 2026-11-12: "Full model to 1 km"): the far level snaps a part to a 2 m grid before the
 		/// tower stretches it fifty times, so a fin stood 30 m past the roof. Its trees, entrance and foundation keep their levels
-		private static string PartKit(int part, bool village, bool skyTower) => skyTower && StretchedPart(part, village) ? PartGraph(part, village) + " (sky tower)" : PartGraph(part, village);
+		internal static string PartKit(int part, bool village, bool skyTower) => skyTower && StretchedPart(part, village) ? PartGraph(part, village) + " (sky tower)" : PartGraph(part, village);
 
 		/// Whether a part is one of the tower or terrace kits' storeys, bands, fins and roofs, which a tall building stretches
 		private static bool StretchedPart(int part, bool village)
@@ -118,12 +118,12 @@ namespace Layout
 		}
 
 		/// Whether a feature is a city's sky tower (CityPlanner)
-		private static bool IsSkyTower(CellFeature feature, bool village) =>
+		internal static bool IsSkyTower(CellFeature feature, bool village) =>
 			village && (int)feature.size.y - 2 == (int)Heliopause.GeometryNodes.CityComposer.Form.SkyTower;
 
 		/// The materials the buildings' graphs ask for by index: the default, the Landscape's plants and its earth (the village walls,
 		/// the field barn), as the Landscape scene draws them. Asked for once
-		private static Material[] BuildingMaterials => buildingMaterials ??= new[]
+		internal static Material[] BuildingMaterials => buildingMaterials ??= new[]
 		{
 			null, GameAssets.Load<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"), GameAssets.Load<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
 		};
@@ -454,7 +454,7 @@ namespace Layout
 		}
 
 		/// A boundary graph by name
-		private static GeometryGraph FeatureGraph(string path)
+		internal static GeometryGraph FeatureGraph(string path)
 		{
 			return GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
 		}
@@ -469,7 +469,7 @@ namespace Layout
 
 		/// A kit part's graph with its far levels (TownKit's and VillageKit's LevelsPath), as a farm building's (FarmBuildingGraph); its
 		/// plain graph where it has none
-		private static GeometryGraph PartGraphWithLevels(int part, bool village)
+		internal static GeometryGraph PartGraphWithLevels(int part, bool village)
 		{
 			GeometryGraph levels = GameAssets.Load<GeometryGraph>(village ? Heliopause.GeometryNodes.VillageKit.LevelsPath(part) : Heliopause.GeometryNodes.TownKit.Parts[part].LevelsPath);
 			return levels ? levels : FeatureGraph(PartGraph(part, village));

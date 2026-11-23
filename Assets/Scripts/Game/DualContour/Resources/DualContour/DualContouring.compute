@@ -1,0 +1,290 @@
+// Dual Contouring mesher for one chunk of ground, from Majeric's Terraforming fork (Sebastian Lague's Terraforming,
+// its marching cubes replaced). Changed for Heliopause: a chunk's density arrives as its own small 3D texture
+// (worked out on the CPU from the ground's recipe, DualContour.GroundRecipe), not as a window on one texture of the
+// whole planet, which a planet is too large for, and vertices are written in the generator's space from whole
+// lattice cells.
+//
+// Pass 1 (CellVertices): for every cell the surface passes through, place ONE vertex by minimising a quadratic
+//   error function (QEF) built from the edge crossings and their normals. The vertex is drawn toward the cell's
+//   mass point (the crossings' average) and clamped to the cell, so it never escapes.
+// Pass 2 (EdgeQuads): for every grid edge the surface crosses, one quad joining the vertices of the 4 cells that
+//   share that edge.
+//
+// Seams: a chunk of N cells a side owns points 0..N-1 and works out vertices for cells -1..N-1. Cell -1 is the
+// neighbour's last cell, worked out from the same density by the same code, so the two agree bit for bit and there
+// are no cracks. The texture therefore holds points -2..N+1 (N + 4 a side): the cells' corners, and one more each
+// way for the gradients.
+//
+// Sign: density below isoLevel is solid.
+
+#pragma kernel ResetCounters
+#pragma kernel CellVertices
+#pragma kernel EdgeQuads
+#pragma kernel CopyToMesh
+
+struct Vertex
+{
+	float3 position;
+	float3 normal;
+};
+
+Texture3D<float> Density;                // N + 4 a side; texel = local point + 2
+RWStructuredBuffer<Vertex> vertices;     // (N + 1)^3: at most one a cell
+RWStructuredBuffer<int> cellIndices;     // the same size; -1 = no vertex in that cell
+RWStructuredBuffer<uint> indices;        // triangle list
+RWStructuredBuffer<uint> counters;       // [0] vertices, [1] indices
+
+// CopyToMesh: the chunk Mesh's own GPU buffers. The layout is DualContour.GroundChunk.VertexLayout: position and
+// normal, 24 bytes.
+RWByteAddressBuffer meshVertices;
+RWByteAddressBuffer meshIndices;
+uint copyVertexCount;
+uint copyIndexCount;
+uint meshIndexCapacity;
+
+int cellsPerAxis;       // N
+int3 chunkCell;         // the chunk's first cell in the whole lattice: neighbours then write a shared vertex alike
+float positionScale;    // a cell's size in the space the mesh is drawn in (the generator's, where the radius is 1)
+float isoLevel;
+float qefBias;          // the pull toward the mass point; 0 = pure QEF (sharpest), higher = smoother and safer
+
+float sampleDensity(int3 localPoint)
+{
+	int3 texel = clamp(localPoint + 2, 0, cellsPerAxis + 3);
+	return Density.Load(int4(texel, 0));
+}
+
+// Central difference. Points toward rising density: out of the ground.
+float3 gradient(int3 localPoint)
+{
+	float dx = sampleDensity(localPoint + int3(1, 0, 0)) - sampleDensity(localPoint - int3(1, 0, 0));
+	float dy = sampleDensity(localPoint + int3(0, 1, 0)) - sampleDensity(localPoint - int3(0, 1, 0));
+	float dz = sampleDensity(localPoint + int3(0, 0, 1)) - sampleDensity(localPoint - int3(0, 0, 1));
+	return float3(dx, dy, dz);
+}
+
+int3 cornerOffset(int i)
+{
+	return int3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
+}
+
+// localCell runs over -1..N-1
+int cellFlatIndex(int3 localCell)
+{
+	int side = cellsPerAxis + 1;
+	int3 c = localCell + 1;
+	return (c.z * side + c.y) * side + c.x;
+}
+
+// The (regularised) symmetric 3x3 system A x = b, by Cramer's rule
+float3 solveSymmetric3x3(float3x3 A, float3 b, out bool ok)
+{
+	float3 c0 = float3(A[0][0], A[1][0], A[2][0]);
+	float3 c1 = float3(A[0][1], A[1][1], A[2][1]);
+	float3 c2 = float3(A[0][2], A[1][2], A[2][2]);
+	float det = dot(c0, cross(c1, c2));
+	ok = abs(det) > 1e-8;
+	if (!ok)
+	{
+		return 0;
+	}
+	float invDet = 1.0 / det;
+	return float3(
+		dot(b, cross(c1, c2)),
+		dot(c0, cross(b, c2)),
+		dot(c0, cross(c1, b))) * invDet;
+}
+
+// 4x4x4: the kernel uses many registers (the corners and the QEF), so the groups stay small
+[numthreads(4, 4, 4)]
+void CellVertices(int3 id : SV_DispatchThreadID)
+{
+	int side = cellsPerAxis + 1;
+	if (id.x >= side || id.y >= side || id.z >= side)
+	{
+		return;
+	}
+
+	int3 cell = id - 1;
+	int flatIndex = cellFlatIndex(cell);
+	cellIndices[flatIndex] = -1;
+
+	float d[8];
+	int mask = 0;
+	for (int i = 0; i < 8; i++)
+	{
+		d[i] = sampleDensity(cell + cornerOffset(i));
+		if (d[i] < isoLevel)
+		{
+			mask |= 1 << i;
+		}
+	}
+	if (mask == 0 || mask == 255)
+	{
+		return;
+	}
+
+	// The QEF from the edges that change sign, in the cell's own 0..1
+	float3x3 ATA = 0;
+	float3 ATb = 0;
+	float3 massSum = 0;
+	float3 normalSum = 0;
+	int count = 0;
+
+	for (int corner = 0; corner < 8; corner++)
+	{
+		for (int axis = 0; axis < 3; axis++)
+		{
+			int bit = 1 << axis;
+			if (corner & bit)
+			{
+				continue;
+			}
+			int other = corner | bit;
+			bool solidA = (mask >> corner) & 1;
+			bool solidB = (mask >> other) & 1;
+			if (solidA == solidB)
+			{
+				continue;
+			}
+
+			float t = saturate((isoLevel - d[corner]) / (d[other] - d[corner]));
+			float3 offsetA = cornerOffset(corner);
+			float3 offsetB = cornerOffset(other);
+			float3 p = lerp(offsetA, offsetB, t);
+
+			float3 n = lerp(gradient(cell + cornerOffset(corner)), gradient(cell + cornerOffset(other)), t);
+			float len = length(n);
+
+			massSum += p;
+			count++;
+
+			if (len > 1e-6)
+			{
+				n /= len;
+				ATA += float3x3(n.x * n, n.y * n, n.z * n);
+				ATb += n * dot(n, p);
+				normalSum += n;
+			}
+		}
+	}
+
+	float3 massPoint = massSum / max(count, 1);
+
+	// Least |A x - b|^2 + qefBias |x - massPoint|^2, worked from the mass point
+	float3x3 A = ATA + float3x3(qefBias, 0, 0, 0, qefBias, 0, 0, 0, qefBias);
+	float3 rhs = ATb - mul(ATA, massPoint);
+	bool ok;
+	float3 offset = solveSymmetric3x3(A, rhs, ok);
+	float3 localPos = ok ? massPoint + offset : massPoint;
+	localPos = clamp(localPos, 0, 1);
+
+	float3 normal = length(normalSum) > 1e-6 ? normalize(normalSum) : normalize(gradient(cell) + 1e-6);
+
+	Vertex v;
+	v.position = (float3(chunkCell + cell) + localPos) * positionScale;
+	v.normal = normal;
+
+	uint vertexIndex;
+	InterlockedAdd(counters[0], 1, vertexIndex);
+	vertices[vertexIndex] = v;
+	cellIndices[flatIndex] = (int)vertexIndex;
+}
+
+void emitTriangle(uint a, uint b, uint c)
+{
+	uint baseIndex;
+	InterlockedAdd(counters[1], 3, baseIndex);
+	indices[baseIndex + 0] = a;
+	indices[baseIndex + 1] = b;
+	indices[baseIndex + 2] = c;
+}
+
+[numthreads(8, 8, 8)]
+void EdgeQuads(int3 id : SV_DispatchThreadID)
+{
+	if (id.x >= cellsPerAxis || id.y >= cellsPerAxis || id.z >= cellsPerAxis)
+	{
+		return;
+	}
+
+	int3 p = id;
+	bool solid0 = sampleDensity(p) < isoLevel;
+
+	for (int axis = 0; axis < 3; axis++)
+	{
+		int3 e = int3(axis == 0, axis == 1, axis == 2);
+		bool solid1 = sampleDensity(p + e) < isoLevel;
+		if (solid0 == solid1)
+		{
+			continue;
+		}
+
+		// The 4 cells sharing this edge, in order round it. With (u, v, e) a right-handed triple the order below
+		// winds counter-clockwise about +e, so triangle (0,1,2) has cross(1-0, 2-0) along +e.
+		int3 u = int3(axis == 2, axis == 0, axis == 1);
+		int3 v = int3(axis == 1, axis == 2, axis == 0);
+		int i0 = cellIndices[cellFlatIndex(p - u - v)];
+		int i1 = cellIndices[cellFlatIndex(p - v)];
+		int i2 = cellIndices[cellFlatIndex(p)];
+		int i3 = cellIndices[cellFlatIndex(p - u)];
+		if (i0 < 0 || i1 < 0 || i2 < 0 || i3 < 0)
+		{
+			continue;
+		}
+
+		// Unity's front faces: cross(b - a, c - a) points at the viewer. The surface faces from solid to air: +e if
+		// the edge's start is solid.
+		if (!solid0)
+		{
+			int tmp = i1;
+			i1 = i3;
+			i3 = tmp;
+		}
+
+		// Split along the shorter diagonal, for better triangles
+		float3 p0 = vertices[i0].position;
+		float3 p1 = vertices[i1].position;
+		float3 p2 = vertices[i2].position;
+		float3 p3 = vertices[i3].position;
+		float3 diag02 = p2 - p0;
+		float3 diag13 = p3 - p1;
+		if (dot(diag02, diag02) <= dot(diag13, diag13))
+		{
+			emitTriangle(i0, i1, i2);
+			emitTriangle(i0, i2, i3);
+		}
+		else
+		{
+			emitTriangle(i1, i2, i3);
+			emitTriangle(i1, i3, i0);
+		}
+	}
+}
+
+[numthreads(1, 1, 1)]
+void ResetCounters(uint3 id : SV_DispatchThreadID)
+{
+	counters[0] = 0;
+	counters[1] = 0;
+}
+
+// The chunk's results from the shared scratch buffers into its Mesh's own GPU buffers, so drawing never needs the
+// data on the CPU. Dispatched over max(copyVertexCount, meshIndexCapacity). The mesh's sub-mesh always spans its
+// whole index capacity, so indices past copyIndexCount are degenerate triangles (0,0,0), which draw nothing.
+[numthreads(64, 1, 1)]
+void CopyToMesh(uint3 id : SV_DispatchThreadID)
+{
+	uint i = id.x;
+	if (i < copyVertexCount)
+	{
+		Vertex v = vertices[i];
+		uint address = i * 24;
+		meshVertices.Store3(address, asuint(v.position));
+		meshVertices.Store3(address + 12, asuint(v.normal));
+	}
+	if (i < meshIndexCapacity)
+	{
+		meshIndices.Store(i * 4, (i < copyIndexCount) ? indices[i] : 0);
+	}
+}

@@ -1,0 +1,172 @@
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Layout;
+using UnityEditor;
+using UnityEngine;
+
+namespace DualContour
+{
+	/// The dual contouring world's menu: making its scene, and a dry run that counts, without playing, what a look
+	/// would otherwise have to find
+	public static class DualContourMenu
+	{
+		public const string ScenePath = "Assets/Scenes/DualContourPlanetWorkshop.unity";
+		private const string Source = "Assets/Scenes/PlanetWorkshop.unity";
+		public const string ReportPath = "Temp/dual-contour-dry-run.txt";
+
+		/// The world's scene is the Planet Workshop's, copied: the world installs itself in any scene whose name holds
+		/// "DualContour" (DualContourWorld.Install), so the copy needs nothing added
+		[MenuItem("Heliopause/World/Dual Contour/Make the Workshop Scene")]
+		public static void MakeScene()
+		{
+			UnityEngine.Debug.Log(Make());
+		}
+
+		public static string Make()
+		{
+			if (EditorApplication.isPlaying)
+			{
+				return "not while playing";
+			}
+			if (File.Exists(ScenePath))
+			{
+				AssetDatabase.DeleteAsset(ScenePath);
+			}
+			return AssetDatabase.CopyAsset(Source, ScenePath) ? $"made {ScenePath} from {Source}" : $"could not copy {Source}";
+		}
+
+		[MenuItem("Heliopause/World/Dual Contour/Dry Run at Cell 8431")]
+		public static void DryRunMenu()
+		{
+			UnityEngine.Debug.Log(DryRun(8431, 200));
+		}
+
+		/// The ground round a cell's middle worked out and meshed in edit mode, and read back in numbers: how long the
+		/// densities and the meshing took, how many triangles, and the two things the recipe is for. For each river
+		/// station in reach, whether the ground along its middle lies at its bed, and whether the ground a bank's
+		/// width either side stands over the water (a river in its bed). For each building, how far the ground under
+		/// its foot's middle and corners stands from its plot's level. Writes ReportPath and returns it.
+		public static string DryRun(int cell, float reach)
+		{
+			StringBuilder report = new StringBuilder();
+			string[] files = DualContourWorld.Files(DualContourWorld.Body);
+			Stopwatch watch = Stopwatch.StartNew();
+			DualContourWorld.Read(files[0], files[1], files[2], files[3], out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers);
+			report.AppendLine($"read {watch.ElapsedMilliseconds} ms: {rivers.Count} rivers, {recipe.ChannelCount} channel reaches");
+
+			Vector3 at = cells.Seeds[cell].normalized * recipe.BaseRadius;
+			ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
+			HashSet<int> planned = new HashSet<int>();
+			watch.Restart();
+			DualContourWorld.Round round = DualContourWorld.Work(recipe, cells, reader, planned, densities, at, reach, new Dictionary<Vector3Int, int>());
+			reader.Dispose();
+			report.AppendLine($"densities {watch.ElapsedMilliseconds} ms: {round.wanted.Count} boxes with ground, {round.cells.Count} cells read, {round.buildings.Count} buildings, {recipe.PlotCount} plots; plans {round.plansMs:F0} ms, {round.worked} boxes' densities {round.fillsMs:F0} ms");
+
+			// Meshed on the GPU, to the end
+			ComputeShader compute = Resources.Load<ComputeShader>("DualContour/DualContouring");
+			if (!compute)
+			{
+				report.AppendLine("no DualContour/DualContouring compute shader");
+			}
+			else
+			{
+				GameObject holder = new GameObject("Dual Contour Dry Run") { hideFlags = HideFlags.HideAndDontSave };
+				GroundMesher mesher = new GroundMesher(compute, DualContourWorld.Cells, DualContourWorld.Voxel, 1 / recipe.BaseRadius, 16);
+				List<GroundChunk> chunks = new List<GroundChunk>();
+				watch.Restart();
+				foreach ((Vector3Int box, float[] density, int faces) in round.fills)
+				{
+					GroundChunk chunk = new GroundChunk(box, recipe.BoxSize / recipe.BaseRadius, holder.transform, null, 0) { Density = density, Faces = faces };
+					chunks.Add(chunk);
+					mesher.Request(chunk, true);
+				}
+				mesher.Flush();
+				int colliders = 0, empty = 0;
+				foreach (GroundChunk chunk in chunks)
+				{
+					colliders += chunk.HasCollider ? 1 : 0;
+					empty += chunk.IndexCount == 0 ? 1 : 0;
+				}
+				report.AppendLine($"meshing {watch.ElapsedMilliseconds} ms: {mesher.MeshedChunks} chunks, {mesher.MeshedVertices:N0} vertices, {mesher.MeshedIndices / 3:N0} triangles, {colliders} colliders, {empty} chunks came back empty");
+				foreach (GroundChunk chunk in chunks)
+				{
+					chunk.Release();
+				}
+				mesher.Dispose();
+				Object.DestroyImmediate(holder);
+			}
+
+			// Rivers in their beds
+			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			float cosine = Mathf.Cos(reach / recipe.BaseRadius);
+			int stations = 0, offBed = 0, dryBanks = 0, rises = 0, hollows = 0;
+			float worstBed = 0;
+			foreach (RiverCourse river in rivers)
+			{
+				float last = float.PositiveInfinity;
+				for (int i = 0; i < river.directions.Length; i++)
+				{
+					Vector3 direction = river.directions[i];
+					if (Vector3.Dot(direction, at.normalized) < cosine)
+					{
+						last = float.PositiveInfinity;
+						continue;
+					}
+					stations++;
+					float ground = recipe.RadiusAt(direction, scratch) - recipe.BaseRadius;
+					float over = ground - river.bed[i];
+					if (over < -0.3f)
+					{
+						// The natural ground lies under the bed: a hollow the river fills (a lake), not a fault of the channel
+						hollows++;
+						last = float.PositiveInfinity;
+						continue;
+					}
+					worstBed = Mathf.Max(worstBed, over);
+					offBed += over > 0.3f ? 1 : 0;
+					rises += ground > last + 0.05f ? 1 : 0;
+					last = ground;
+
+					// Past the water's edge either side the ground stands over the water
+					Vector3 ahead = river.directions[Mathf.Min(i + 1, river.directions.Length - 1)] - river.directions[Mathf.Max(i - 1, 0)];
+					Vector3 across = Vector3.Cross(direction, ahead).normalized;
+					float water = river.bed[i] + LayoutRivers.WaterDepth;
+					float edge = river.half[i] + LayoutRivers.WaterDepth * GroundRecipe.BankRun + 2;
+					for (int side = -1; side <= 1; side += 2)
+					{
+						float bank = recipe.RadiusAt(direction * recipe.BaseRadius + across * (edge * side), scratch) - recipe.BaseRadius;
+						dryBanks += bank < water ? 1 : 0;
+					}
+				}
+			}
+			report.AppendLine($"rivers: {stations} stations in reach; {hollows} over a hollow (a lake); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level");
+
+			// Buildings on their plots
+			float worstPlot = 0;
+			int offPlot = 0;
+			foreach (PlannedBuilding building in round.buildings)
+			{
+				Vector3 right = Vector3.Cross(building.up, building.forward);
+				float level = building.at.magnitude;
+				for (int z = -1; z <= 1; z++)
+				{
+					for (int x = -1; x <= 1; x++)
+					{
+						Vector3 point = building.at + right * (x * building.feature.size.x / 2) + building.forward * (z * building.feature.size.z / 2);
+						float off = Mathf.Abs(recipe.RadiusAt(point, scratch) - level);
+						worstPlot = Mathf.Max(worstPlot, off);
+						offPlot += off > 0.15f ? 1 : 0;
+					}
+				}
+			}
+			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m)");
+
+			string text = report.ToString();
+			File.WriteAllText(ReportPath, text);
+			return text;
+		}
+	}
+}

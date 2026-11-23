@@ -1,0 +1,480 @@
+using System.Collections.Generic;
+using Layout;
+using UnityEngine;
+
+namespace DualContour
+{
+	/// A stretch of river channel between two points on its bed (the ground's own metres): the bed is flat for half
+	/// its width either side, and the banks rise from its edges at the recipe's slope for as high as the ground stands,
+	/// so a rise the river crosses is opened into a small valley, not left as a wall
+	public struct ChannelReach
+	{
+		public Vector3 a, b;
+		public float halfA, halfB;
+
+		/// Whether the banks are made up to hold the water where the ground beside the river lies lower than it (a river
+		/// along a hillside): not over a hollow the river fills, a lake
+		public bool banked;
+
+		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared
+		public Vector3 middle;
+		public float reach2;
+	}
+
+	/// The ground eased level for one building: held at the plot's level under the building and a little round it,
+	/// then let go over the margin, so nothing looks levelled
+	public struct BuildingPlot
+	{
+		/// The middle of the building's foot, at the plot's level
+		public Vector3 centre;
+		public Vector3 right, forward, up;
+
+		/// Half the held ground's width and depth (m)
+		public float halfX, halfZ;
+
+		/// How far past the held ground the easing reaches (m)
+		public float margin;
+	}
+
+	/// The one ground (docs/dual-contouring-plan.md, "One ground"): the natural height map shaped by a list of shapes,
+	/// as a density, negative in the ground and positive in the air, about a metre a metre. The mesher's chunks, a
+	/// building's level and the water all ask this, so they agree. Read-only once made, so any thread may ask.
+	public class GroundRecipe
+	{
+		/// A bank's run for each metre it rises
+		public const float BankRun = 1.25f;
+
+		/// A made-up bank stands this far over the water (m), is this wide on top, falls away outward at one in
+		/// BankFall, and raises the ground by no more than BankMost
+		public const float Freeboard = 0.4f, BankTop = 1.5f, BankFall = 2.5f, BankMost = 3;
+
+		/// How far from its middle line a reach can change the ground, past its bed's half width (m)
+		private const float ChannelReaches = 40;
+
+		/// No shape raises the ground further than this over the natural ground (m)
+		private const float ShapesOver = 12;
+
+		/// The held ground past a building's walls (m)
+		public const float Apron = 1.5f;
+
+		public readonly WorldHeights Heights;
+
+		/// The radius heights are measured from (m)
+		public readonly float BaseRadius;
+
+		/// The lattice's box (m): shapes are listed by the boxes they reach
+		public readonly float BoxSize;
+
+		private readonly List<ChannelReach> channels = new List<ChannelReach>();
+		private readonly List<BuildingPlot> plots = new List<BuildingPlot>();
+		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
+
+		/// A near triangle's facet, kept by a thread while it works through a chunk: its plane and the three planes
+		/// through the planet's middle that bound it
+		public struct Facet
+		{
+			public int triangle;
+			public double nx, ny, nz, k;
+			public Vector3 e0, e1, e2;
+		}
+
+		/// What one thread keeps between samples: the facets it has met in this chunk, and the last
+		public class Scratch
+		{
+			public readonly Dictionary<int, Facet> facets = new Dictionary<int, Facet>();
+			public readonly List<Facet> met = new List<Facet>();
+			public Facet last;
+			public bool any;
+			public List<int> channels, plots;
+
+			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
+			public List<int> rowChannels;
+			public readonly List<int> row = new List<int>();
+		}
+
+		public GroundRecipe(WorldHeights heights, float boxSize)
+		{
+			Heights = heights;
+			BaseRadius = ((SphereGrid)heights.Grid).Radius;
+			BoxSize = boxSize;
+		}
+
+		public int ChannelCount => channels.Count;
+
+		public int PlotCount => plots.Count;
+
+		public void Add(ChannelReach reach)
+		{
+			// As far as its banks can matter: the bed's half width and the banks' run up a deep cut
+			float reaching = Mathf.Max(reach.halfA, reach.halfB) + ChannelReaches;
+			reach.middle = (reach.a + reach.b) / 2;
+			float ball = Vector3.Distance(reach.a, reach.b) / 2 + reaching;
+			reach.reach2 = ball * ball;
+			Index(channelsByBox, channels.Count, Vector3.Min(reach.a, reach.b) - Vector3.one * reaching, Vector3.Max(reach.a, reach.b) + Vector3.one * reaching);
+			channels.Add(reach);
+		}
+
+		public void Add(BuildingPlot plot)
+		{
+			float reaching = new Vector2(plot.halfX, plot.halfZ).magnitude + plot.margin + 4;
+			Index(plotsByBox, plots.Count, plot.centre - Vector3.one * reaching, plot.centre + Vector3.one * reaching);
+			plots.Add(plot);
+		}
+
+		private void Index(Dictionary<Vector3Int, List<int>> byBox, int index, Vector3 min, Vector3 max)
+		{
+			Vector3Int low = Box(min), high = Box(max);
+			for (int z = low.z; z <= high.z; z++)
+			{
+				for (int y = low.y; y <= high.y; y++)
+				{
+					for (int x = low.x; x <= high.x; x++)
+					{
+						Vector3Int box = new Vector3Int(x, y, z);
+						if (!byBox.TryGetValue(box, out List<int> list))
+						{
+							byBox[box] = list = new List<int>();
+						}
+						list.Add(index);
+					}
+				}
+			}
+		}
+
+		/// The lattice box a point is in
+		public Vector3Int Box(Vector3 point)
+		{
+			return new Vector3Int(Mathf.FloorToInt(point.x / BoxSize), Mathf.FloorToInt(point.y / BoxSize), Mathf.FloorToInt(point.z / BoxSize));
+		}
+
+		/// Readies a thread's scratch for one box: the shapes that reach it
+		public void Begin(Scratch scratch, Vector3Int box)
+		{
+			scratch.facets.Clear();
+			scratch.met.Clear();
+			scratch.any = false;
+			channelsByBox.TryGetValue(box, out scratch.channels);
+			scratch.rowChannels = scratch.channels;
+			plotsByBox.TryGetValue(box, out scratch.plots);
+		}
+
+		/// The natural ground's density at a point: how far the point stands above the facet of the height map its up
+		/// line passes through (m), below it negative. The facet is the near mesh's own, so untouched ground is the
+		/// planet's ground exactly.
+		public float Natural(Vector3 point, Scratch scratch)
+		{
+			if (!scratch.any || !Inside(scratch.last, point))
+			{
+				// One of the facets met in this box already, most likely: a box holds a few dozen
+				bool found = false;
+				for (int i = scratch.met.Count - 1; i >= 0 && !found; i--)
+				{
+					if (Inside(scratch.met[i], point))
+					{
+						scratch.last = scratch.met[i];
+						found = true;
+					}
+				}
+				if (!found)
+				{
+					int triangle = Heights.Grid.Locate(point, out Vector3 _);
+					if (!scratch.facets.TryGetValue(triangle, out scratch.last))
+					{
+						scratch.last = Make(triangle);
+						scratch.facets[triangle] = scratch.last;
+						scratch.met.Add(scratch.last);
+					}
+				}
+				scratch.any = true;
+			}
+			Facet f = scratch.last;
+			double px = point.x, py = point.y, pz = point.z;
+			double length = System.Math.Sqrt(px * px + py * py + pz * pz);
+			double along = f.nx * px + f.ny * py + f.nz * pz;
+			// Where the up line meets the facet's plane, from the middle: k over the plane's normal along the line
+			double ground = f.k * length / along;
+			return (float)(length - ground);
+		}
+
+		private static bool Inside(Facet facet, Vector3 point)
+		{
+			return Vector3.Dot(facet.e0, point) >= 0 && Vector3.Dot(facet.e1, point) >= 0 && Vector3.Dot(facet.e2, point) >= 0;
+		}
+
+		private Facet Make(int triangle)
+		{
+			Heights.Grid.Corners(triangle, out int a, out int b, out int c);
+			Vector3 pa = Heights.Position(a), pb = Heights.Position(b), pc = Heights.Position(c);
+			double ux = (double)pb.x - pa.x, uy = (double)pb.y - pa.y, uz = (double)pb.z - pa.z;
+			double vx = (double)pc.x - pa.x, vy = (double)pc.y - pa.y, vz = (double)pc.z - pa.z;
+			double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+			double size = System.Math.Sqrt(nx * nx + ny * ny + nz * nz);
+			nx /= size;
+			ny /= size;
+			nz /= size;
+			Facet facet = new Facet
+			{
+				triangle = triangle,
+				nx = nx,
+				ny = ny,
+				nz = nz,
+				k = nx * pa.x + ny * pa.y + nz * pa.z,
+				e0 = Vector3.Cross(pa, pb).normalized,
+				e1 = Vector3.Cross(pb, pc).normalized,
+				e2 = Vector3.Cross(pc, pa).normalized,
+			};
+			// The corners go round one way or the other: the bounding planes face the triangle's middle
+			Vector3 middle = pa + pb + pc;
+			if (Vector3.Dot(facet.e0, middle) < 0)
+			{
+				facet.e0 = -facet.e0;
+				facet.e1 = -facet.e1;
+				facet.e2 = -facet.e2;
+			}
+			return facet;
+		}
+
+		/// The shaped ground's density at a point, for a thread working through the box its scratch was begun for
+		public float Density(Vector3 point, Scratch scratch)
+		{
+			float density = Natural(point, scratch);
+			// Well over the ground or deep under it no shape changes which side a point is on: a bank raises the ground
+			// by BankMost at most, a plot holds near the ground it stands on, and no cut is deeper than its reach
+			if (density > ShapesOver || density < -ChannelReaches)
+			{
+				return density;
+			}
+			if (scratch.plots != null)
+			{
+				density = Eased(point, density, scratch.plots);
+			}
+			if (scratch.rowChannels != null && scratch.rowChannels.Count > 0)
+			{
+				density = Carved(point, density, scratch.rowChannels);
+			}
+			return density;
+		}
+
+		/// The ground eased toward the plots that reach a point. On a plot's held ground the plot has the whole say, and
+		/// where two plots' held ground overlaps (joined buildings) each keeps the side it is deeper in, with a step
+		/// between their levels. Off it, a plot's say grows without limit toward its edge, so the ground comes up to the
+		/// held level with no jump, and the order the plots come in has no part.
+		private float Eased(Vector3 point, float density, List<int> reaching)
+		{
+			float free = 1, weights = 0, levels = 0;
+			float deepest = 0, held = 0;
+			bool inside = false;
+			foreach (int index in reaching)
+			{
+				BuildingPlot plot = plots[index];
+				Vector3 from = point - plot.centre;
+				float overX = Mathf.Abs(Vector3.Dot(from, plot.right)) - plot.halfX;
+				float overZ = Mathf.Abs(Vector3.Dot(from, plot.forward)) - plot.halfZ;
+				if (overX <= 0 && overZ <= 0)
+				{
+					float depth = Mathf.Min(-overX, -overZ);
+					if (!inside || depth > deepest)
+					{
+						inside = true;
+						deepest = depth;
+						held = Vector3.Dot(from, plot.up);
+					}
+					continue;
+				}
+				float dx = Mathf.Max(overX, 0), dz = Mathf.Max(overZ, 0);
+				float away = Mathf.Sqrt(dx * dx + dz * dz);
+				if (away >= plot.margin)
+				{
+					continue;
+				}
+				float weight = 1 - Mathf.SmoothStep(0, 1, away / plot.margin);
+				free *= 1 - weight;
+				float say = weight / (away * away + 0.01f);
+				weights += say;
+				levels += say * Vector3.Dot(from, plot.up);
+			}
+			if (inside)
+			{
+				return held;
+			}
+			return weights > 0 ? Mathf.Lerp(density, levels / weights, 1 - free) : density;
+		}
+
+		/// The ground with the channels that reach a point cut out of it: first the banks made up where the ground
+		/// beside a river lies lower than its water, then every channel cut through, so where two meet the cut wins
+		private float Carved(Vector3 point, float density, List<int> reaching)
+		{
+			float radius = point.magnitude;
+			Vector3 up = point / radius;
+			float slant = 1 / Mathf.Sqrt(1 + BankRun * BankRun);
+			float crest = LayoutRivers.WaterDepth + Freeboard;
+			float cut = float.NegativeInfinity, bank = float.PositiveInfinity;
+			foreach (int index in reaching)
+			{
+				ChannelReach reach = channels[index];
+				if ((point - reach.middle).sqrMagnitude > reach.reach2)
+				{
+					continue;
+				}
+				Vector3 along = reach.b - reach.a;
+				float t = Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f));
+				Vector3 nearest = reach.a + along * t;
+				float above = radius - nearest.magnitude;
+				Vector3 from = point - nearest;
+				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
+				float half = Mathf.Lerp(reach.halfA, reach.halfB, t);
+				if (reach.banked)
+				{
+					// The bank's top: level from the cut's edge at the crest's height, then falling away outward
+					float top = crest - Mathf.Max(0, aside - (half + crest * BankRun + BankTop)) / BankFall;
+					bank = Mathf.Min(bank, above - top);
+				}
+				if (above > 0)
+				{
+					// Inside the cut this is how far to its nearest face, the bed or a bank; outside, negative
+					cut = Mathf.Max(cut, Mathf.Min(above, (half + above * BankRun - aside) * slant));
+				}
+			}
+			// (the bank raises the ground by no more than BankMost: lower ground than that the river can't be held over)
+			density = Mathf.Min(density, Mathf.Max(bank, density - BankMost));
+			return Mathf.Max(density, cut);
+		}
+
+		/// A chunk's densities: points -2 to cells + 1 each way from the box's low corner, x fastest
+		/// (GroundMesher.DensityLength). Returns whether the surface passes through, and through which of the box's
+		/// six faces (bits: -x, +x, -y, +y, -z, +z), so the neighbours that hold more of it can be found.
+		public bool Fill(Vector3Int box, int cells, float voxel, float[] into, Scratch scratch, out int faces)
+		{
+			Begin(scratch, box);
+			int side = cells + 4;
+			Vector3 origin = new Vector3(box.x, box.y, box.z) * BoxSize;
+			bool solid = false, air = false;
+			faces = 0;
+			int next = 0;
+			for (int z = 0; z < side; z++)
+			{
+				for (int y = 0; y < side; y++)
+				{
+					Row(scratch, origin + new Vector3(-2, y - 2, z - 2) * voxel, (side - 1) * voxel);
+					for (int x = 0; x < side; x++)
+					{
+						Vector3 point = origin + new Vector3(x - 2, y - 2, z - 2) * voxel;
+						float density = Density(point, scratch);
+						into[next++] = density;
+						if (density < 0)
+						{
+							solid = true;
+						}
+						else
+						{
+							air = true;
+						}
+					}
+				}
+			}
+			if (!solid || !air)
+			{
+				return false;
+			}
+
+			// A face has the surface through it where its own layer of points, and the layer either side, hold both
+			for (int axis = 0; axis < 3; axis++)
+			{
+				if (Mixed(into, side, axis, 1, 3))
+				{
+					faces |= 1 << (axis * 2);
+				}
+				if (Mixed(into, side, axis, side - 3, side - 1))
+				{
+					faces |= 1 << (axis * 2 + 1);
+				}
+			}
+			return true;
+		}
+
+		/// The box's channels that reach a row of samples running along x from a point: the few a sample need ask
+		private void Row(Scratch scratch, Vector3 from, float length)
+		{
+			if (scratch.channels == null)
+			{
+				return;
+			}
+			scratch.row.Clear();
+			foreach (int index in scratch.channels)
+			{
+				ChannelReach reach = channels[index];
+				float x = Mathf.Clamp(reach.middle.x - from.x, 0, length);
+				float dx = reach.middle.x - from.x - x, dy = reach.middle.y - from.y, dz = reach.middle.z - from.z;
+				if (dx * dx + dy * dy + dz * dz <= reach.reach2)
+				{
+					scratch.row.Add(index);
+				}
+			}
+			scratch.rowChannels = scratch.row;
+		}
+
+		private static bool Mixed(float[] density, int side, int axis, int from, int to)
+		{
+			bool solid = false, air = false;
+			for (int layer = from; layer <= to; layer++)
+			{
+				for (int v = 0; v < side; v++)
+				{
+					for (int u = 0; u < side; u++)
+					{
+						int x = axis == 0 ? layer : u;
+						int y = axis == 1 ? layer : axis == 0 ? u : v;
+						int z = axis == 2 ? layer : v;
+						if (density[(z * side + y) * side + x] < 0)
+						{
+							solid = true;
+						}
+						else
+						{
+							air = true;
+						}
+						if (solid && air)
+						{
+							return true;
+						}
+					}
+				}
+			}
+			return false;
+		}
+
+		/// The shaped ground's radius on a point's up line: the highest ground within reach of the natural ground there
+		public float RadiusAt(Vector3 point, Scratch scratch)
+		{
+			Vector3 up = point.normalized;
+			float natural = up.magnitude * (BaseRadius + Heights.HeightAt(point));
+			Begin(scratch, Box(up * natural));
+			float high = natural + 30, low = natural - 60;
+			// Down from above until the ground is met, then halved to a millimetre
+			float above = high;
+			for (float r = high; r >= low; r -= 0.5f)
+			{
+				if (Density(up * r, scratch) < 0)
+				{
+					low = r;
+					break;
+				}
+				above = r;
+			}
+			for (int i = 0; i < 12; i++)
+			{
+				float mid = (above + low) / 2;
+				if (Density(up * mid, scratch) < 0)
+				{
+					low = mid;
+				}
+				else
+				{
+					above = mid;
+				}
+			}
+			return (above + low) / 2;
+		}
+	}
+}

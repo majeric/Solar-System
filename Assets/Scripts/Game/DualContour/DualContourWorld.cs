@@ -1,0 +1,823 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using GeometryNodes;
+using Heliopause.GeometryNodes;
+using Layout;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace DualContour
+{
+	/// The dual contouring world (docs/dual-contouring-plan.md): Humble Abode's height map and plan, with the ground
+	/// near the view meshed by dual contouring from one recipe (GroundRecipe) in place of the planet's own near ground,
+	/// the fine ground and the ground edits. A world beside the first, in its own scene (a scene whose name holds
+	/// "DualContour"); the layout's own streamers are switched off there, and nothing here runs anywhere else.
+	///
+	/// What it does, a round at a time as the view moves: finds the lattice boxes the ground passes through within
+	/// Reach by following the surface from box to box, works out their densities on worker threads, has the GPU mesh
+	/// them (GroundMesher), and only once their colliders stand moves the hole in the planet's own ground under them.
+	/// The rivers' water and the settlements' buildings are drawn on the same recipe.
+	public class DualContourWorld : MonoBehaviour
+	{
+		/// The ground is contoured this far from the point under the view (m)
+		public static float Reach = 500;
+
+		/// A cell's side (m), and how many a chunk has a side
+		public const float Voxel = 2;
+		public const int Cells = 32;
+
+		/// A new round once the point under the view has moved this far (m)
+		private const float Recentre = 48;
+
+		/// The planet's own ground is holed this much short of Reach (m), so the contoured ground overlaps the hole's rim
+		private const float HoleShort = 96;
+
+		/// Buildings and plots are read this far past Reach (m), so a plot's easing never arrives under ground already made
+		private const float PlanPast = 120;
+
+		private const string Folder = "Assets/Generated/Layout";
+		public const string Body = "Humble Abode";
+
+		public static DualContourWorld Instance { get; private set; }
+
+		/// Chunks drawn, their vertices and triangles, and what waits
+		public string Report => mesher == null ? stage.ToString() :
+			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, last round {lastRoundMs:F0} ms";
+
+		/// True once a round's ground stands with its colliders and the planet's hole is under it
+		public bool Settled => stage == Stage.Ready && rounds > 0;
+
+		private enum Stage
+		{
+			Waiting,
+			Loading,
+			Ready,
+			Round,
+			Meshing,
+			Holing,
+			Failed,
+		}
+
+		public class Round
+		{
+			public Vector3 centre;
+			public readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>();
+			public readonly List<(Vector3Int box, float[] density, int faces)> fills = new List<(Vector3Int, float[], int)>();
+			public readonly List<PlannedBuilding> buildings = new List<PlannedBuilding>();
+			public readonly HashSet<int> cells = new HashSet<int>();
+
+			/// How long the plans took and the densities took (ms), and how many boxes were worked out
+			public double plansMs, fillsMs;
+			public int worked;
+		}
+
+		private static bool switched;
+
+		private CelestialBody body;
+		private CelestialBodyGenerator generator;
+		private Stage stage = Stage.Waiting;
+		private Task loading;
+		private Task<Round> round;
+		private int rounds;
+		private double lastRoundMs;
+		private System.Diagnostics.Stopwatch roundWatch;
+
+		private WorldCells cells;
+		private CellPack.Reader reader;
+		private GroundRecipe recipe;
+		private List<RiverCourse> rivers;
+		private GroundMesher mesher;
+		private Transform ground, waters, solids;
+		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
+		private readonly ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
+		private readonly HashSet<int> plannedCells = new HashSet<int>();
+		private long vertices, triangles;
+
+		private Vector3 centre;
+		private bool centred;
+		private Round applied;
+		private TerrainHoles.Hole hole;
+		private bool holeCut;
+		private int holeAsked;
+
+		// Buildings
+		private LayoutTiles tiles;
+		private readonly Dictionary<string, int> kits = new Dictionary<string, int>();
+		private readonly Dictionary<int, List<PlannedBuilding>> buildingsByCell = new Dictionary<int, List<PlannedBuilding>>();
+		private readonly Dictionary<int, List<GameObject>> solidsByCell = new Dictionary<int, List<GameObject>>();
+		private readonly Queue<PlannedBuilding> toBuild = new Queue<PlannedBuilding>();
+		private readonly List<TownPiece> pieces = new List<TownPiece>();
+		private int buildingCount;
+		private bool building;
+
+		/// Whether the scene being played is the dual contouring world's
+		public static bool InItsScene => SceneManager.GetActiveScene().name.Contains("DualContour");
+
+		/// Before any scene's objects wake: in this world's scene the layout's own streamers stand down, since they lay
+		/// their work on the ground this world replaces. Put back in any other scene, for an editor that keeps its
+		/// statics from one play to the next.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+		private static void Switch()
+		{
+			bool here = InItsScene;
+			if (!here && !switched)
+			{
+				return;
+			}
+			switched = here;
+			LayoutCellGround.Enabled = !here;
+			LayoutEdges.Enabled = !here;
+			LayoutRivers.Enabled = !here;
+			LayoutWoods.Enabled = !here;
+			FarWater.Enabled = !here;
+			CellLoader.Enabled = !here;
+			World.RailNetwork.Enabled = !here;
+			LayoutGround.Off = here;
+		}
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+		private static void Install()
+		{
+			Instance = null;
+			if (!InItsScene)
+			{
+				return;
+			}
+			GameObject holder = new GameObject("Dual Contour World");
+			Instance = holder.AddComponent<DualContourWorld>();
+		}
+
+		private void Update()
+		{
+			try
+			{
+				Step();
+			}
+			catch (Exception e)
+			{
+				Debug.LogError($"Dual contour world: stopped at {stage}: {e}");
+				stage = Stage.Failed;
+			}
+		}
+
+		private void Step()
+		{
+			if (stage == Stage.Failed)
+			{
+				return;
+			}
+			if (!FindPlanet())
+			{
+				return;
+			}
+			mesher?.Tick();
+
+			switch (stage)
+			{
+				case Stage.Waiting:
+					stage = Stage.Loading;
+					string[] files = Files(Body);
+					loading = Task.Run(() => Load(files[0], files[1], files[2], files[3]));
+					break;
+
+				case Stage.Loading:
+					if (!loading.IsCompleted)
+					{
+						return;
+					}
+					if (loading.IsFaulted)
+					{
+						throw loading.Exception;
+					}
+					SetUp();
+					stage = Stage.Ready;
+					break;
+
+				case Stage.Ready:
+					if (!mesher.Idle || round != null && !round.IsCompleted || !ViewPoint(out Vector3 under))
+					{
+						return;
+					}
+					if (centred && Vector3.Distance(under, centre) < Recentre)
+					{
+						return;
+					}
+					centre = under;
+					centred = true;
+					StartRound();
+					stage = Stage.Round;
+					break;
+
+				case Stage.Round:
+					if (!round.IsCompleted)
+					{
+						return;
+					}
+					if (round.IsFaulted)
+					{
+						throw round.Exception;
+					}
+					Apply(round.Result);
+					stage = Stage.Meshing;
+					break;
+
+				case Stage.Meshing:
+					if (!mesher.Idle)
+					{
+						return;
+					}
+					MoveHole();
+					stage = Stage.Holing;
+					break;
+
+				case Stage.Holing:
+					// (the planet says when its cut is in; a hole that cut nothing is never answered, so idle will do)
+					if (!holeCut && (Time.frameCount < holeAsked + 10 || generator.HolesBusy))
+					{
+						return;
+					}
+					LetGo();
+					rounds++;
+					lastRoundMs = roundWatch.Elapsed.TotalMilliseconds;
+					stage = Stage.Ready;
+					break;
+			}
+		}
+
+		/// The planet and its generator, once its ground and colliders stand. The workshop builds its generator anew
+		/// when the planet is chosen again, and everything here hangs on it, so then this starts over.
+		private bool FindPlanet()
+		{
+			if (!body)
+			{
+				foreach (CelestialBody candidate in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+				{
+					if (candidate.bodyName == Body)
+					{
+						body = candidate;
+					}
+				}
+				if (!body)
+				{
+					return false;
+				}
+			}
+			CelestialBodyGenerator now = body.GetComponentInChildren<CelestialBodyGenerator>();
+			if (now != generator)
+			{
+				TearDown();
+				generator = now;
+			}
+			return generator && generator.TerrainReady && generator.TerrainMaterial;
+		}
+
+		private void Load(string heightsPath, string cellsPath, string editsPath, string packPath)
+		{
+			Read(heightsPath, cellsPath, editsPath, packPath, out cells, out reader, out recipe, out rivers);
+		}
+
+		/// Humble Abode's baked layout as this world reads it: the heights, the cells, the plans' pack, and the recipe
+		/// with the rivers' channels in it
+		public static void Read(string heightsPath, string cellsPath, string editsPath, string packPath, out WorldCells cells, out CellPack.Reader reader,
+			out GroundRecipe recipe, out List<RiverCourse> rivers)
+		{
+			WorldHeights heights = WorldHeights.FromBytes(File.ReadAllBytes(heightsPath));
+			cells = WorldCells.FromBytes(File.ReadAllBytes(cellsPath));
+			cells.Surface = SphereSurface.Instance;
+			// (the seeds' index is made on first asking, and not safely from two threads: made here, on this one)
+			cells.CellAt(cells.Seeds[0]);
+			reader = new CellPack.Reader(packPath, SphereSurface.Instance);
+			recipe = new GroundRecipe(heights, Voxel * Cells);
+			rivers = GroundShapes.Rivers(WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath)), recipe);
+		}
+
+		/// The four files Read takes, for a body
+		public static string[] Files(string body) => new[]
+		{
+			GameAssets.Data($"{Folder}/{body} Heights.bytes"), GameAssets.Data($"{Folder}/{body} Cells.bytes"), GameAssets.Data($"{Folder}/{body} Ground Edits.bytes"),
+			GameAssets.Data($"{Folder}/{body} Cells Plan.pack"),
+		};
+
+		private void SetUp()
+		{
+			ComputeShader compute = Resources.Load<ComputeShader>("DualContour/DualContouring");
+			if (!compute)
+			{
+				throw new InvalidOperationException("no DualContour/DualContouring compute shader in Resources");
+			}
+			float metre = 1 / recipe.BaseRadius;
+			mesher = new GroundMesher(compute, Cells, Voxel, metre, 16) { DensityDone = density => densities.Add(density) };
+
+			int layer = generator.gameObject.layer;
+			ground = Holder("Contoured Ground", generator.transform, layer);
+			waters = Holder("Contoured Rivers", generator.transform, layer);
+			solids = Holder("Contoured Buildings", body.transform, layer);
+			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
+			Debug.Log($"Dual contour world: {rivers.Count} rivers as {recipe.ChannelCount} channel reaches; reach {Reach} m, {Voxel} m cells");
+		}
+
+		private static Transform Holder(string label, Transform parent, int layer)
+		{
+			GameObject holder = new GameObject(label) { layer = layer, hideFlags = HideFlags.DontSave };
+			holder.transform.SetParent(parent, false);
+			return holder.transform;
+		}
+
+		/// The point on the base sphere under the view, in the body's metres
+		private bool ViewPoint(out Vector3 under)
+		{
+			under = default;
+			Camera view = Camera.main;
+			if (!view)
+			{
+				return false;
+			}
+			Vector3 local = body.transform.InverseTransformPoint(view.transform.position);
+			if (local.sqrMagnitude < 1)
+			{
+				return false;
+			}
+			under = local.normalized * recipe.BaseRadius;
+			return true;
+		}
+
+		private void StartRound()
+		{
+			roundWatch = System.Diagnostics.Stopwatch.StartNew();
+			Vector3 at = centre;
+			float reach = Reach;
+			// What stands already, and which faces its surface leaves by: followed, not worked out again
+			Dictionary<Vector3Int, int> standing = new Dictionary<Vector3Int, int>(chunks.Count);
+			foreach (KeyValuePair<Vector3Int, GroundChunk> pair in chunks)
+			{
+				standing[pair.Key] = pair.Value.Faces;
+			}
+			round = Task.Run(() => Work(recipe, cells, reader, plannedCells, densities, at, reach, standing));
+		}
+
+		/// A round's work, off the main thread: the plots of cells newly within reach, then the boxes the ground passes
+		/// through, found by following the surface out from under the view through the faces it leaves each box by
+		public static Round Work(GroundRecipe recipe, WorldCells cells, CellPack.Reader reader, HashSet<int> plannedCells, ConcurrentBag<float[]> densities, Vector3 at,
+			float reach, Dictionary<Vector3Int, int> standing)
+		{
+			Round result = new Round { centre = at };
+			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+
+			// The cells within reach, and a way past it: their buildings, and plots in the recipe before any density is asked
+			HashSet<Vector3Int> changed = new HashSet<Vector3Int>();
+			Vector3 up = at.normalized;
+			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
+			Vector3 north = Vector3.Cross(up, east);
+			float planReach = reach + PlanPast;
+			for (float y = -planReach; y <= planReach; y += 24)
+			{
+				for (float x = -planReach; x <= planReach; x += 24)
+				{
+					if (x * x + y * y <= planReach * planReach)
+					{
+						result.cells.Add(cells.CellAt(at + east * x + north * y));
+					}
+				}
+			}
+			foreach (int cell in result.cells)
+			{
+				if (plannedCells.Add(cell))
+				{
+					result.buildings.AddRange(GroundShapes.Buildings(reader.Read(cell), recipe, changed));
+				}
+			}
+			foreach (Vector3Int box in changed)
+			{
+				standing.Remove(box);
+			}
+			result.plansMs = watch.Elapsed.TotalMilliseconds;
+			watch.Restart();
+
+			// From the box holding the ground under the view, and its neighbours in case that ground lies in a face
+			GroundRecipe.Scratch mine = new GroundRecipe.Scratch();
+			Vector3 start = up * recipe.RadiusAt(at, mine);
+			HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
+			List<Vector3Int> wave = new List<Vector3Int>();
+			Vector3Int first = recipe.Box(start);
+			for (int i = -1; i < 6; i++)
+			{
+				Vector3Int box = i < 0 ? first : first + Step(i);
+				seen.Add(box);
+				wave.Add(box);
+			}
+
+			float box2 = recipe.BoxSize / 2;
+			float limit = reach + recipe.BoxSize;
+			int length = GroundMesher.DensityLength(Cells);
+			using ThreadLocal<GroundRecipe.Scratch> scratch = new ThreadLocal<GroundRecipe.Scratch>(() => new GroundRecipe.Scratch());
+			while (wave.Count > 0)
+			{
+				result.worked += wave.Count;
+				int[] faces = new int[wave.Count];
+				float[][] filled = new float[wave.Count][];
+				List<Vector3Int> current = wave;
+				Parallel.For(0, current.Count, i =>
+				{
+					Vector3Int box = current[i];
+					if (standing.TryGetValue(box, out int known))
+					{
+						faces[i] = known | 1 << 30;
+						return;
+					}
+					if (!densities.TryTake(out float[] density))
+					{
+						density = new float[length];
+					}
+					if (recipe.Fill(box, Cells, Voxel, density, scratch.Value, out faces[i]))
+					{
+						filled[i] = density;
+					}
+					else
+					{
+						densities.Add(density);
+						faces[i] = -1;
+					}
+				});
+
+				wave = new List<Vector3Int>();
+				for (int i = 0; i < current.Count; i++)
+				{
+					if (faces[i] < 0)
+					{
+						continue;
+					}
+					Vector3Int box = current[i];
+					int leaves = faces[i] & 63;
+					result.wanted.Add(box);
+					if (filled[i] != null)
+					{
+						result.fills.Add((box, filled[i], leaves));
+					}
+					for (int face = 0; face < 6; face++)
+					{
+						Vector3Int next = box + Step(face);
+						if ((leaves & 1 << face) == 0 || seen.Contains(next))
+						{
+							continue;
+						}
+						Vector3 middle = new Vector3(next.x, next.y, next.z) * recipe.BoxSize + Vector3.one * box2;
+						if (Vector3.Distance(middle, start) <= limit)
+						{
+							seen.Add(next);
+							wave.Add(next);
+						}
+					}
+				}
+			}
+			result.fillsMs = watch.Elapsed.TotalMilliseconds;
+			return result;
+		}
+
+		/// A box's neighbour through a face, in GroundRecipe.Fill's order: -x, +x, -y, +y, -z, +z
+		private static Vector3Int Step(int face)
+		{
+			int sign = (face & 1) == 0 ? -1 : 1;
+			return face / 2 == 0 ? new Vector3Int(sign, 0, 0) : face / 2 == 1 ? new Vector3Int(0, sign, 0) : new Vector3Int(0, 0, sign);
+		}
+
+		/// A round's results taken up on the main thread: its chunks asked of the mesher, its water and its buildings
+		private void Apply(Round result)
+		{
+			applied = result;
+			float size = recipe.BoxSize / recipe.BaseRadius;
+			foreach ((Vector3Int box, float[] density, int faces) in result.fills)
+			{
+				if (!chunks.TryGetValue(box, out GroundChunk chunk))
+				{
+					chunks[box] = chunk = new GroundChunk(box, size, ground, generator.TerrainMaterial, ground.gameObject.layer);
+				}
+				if (chunk.Density != null)
+				{
+					densities.Add(chunk.Density);
+				}
+				chunk.Faces = faces;
+				chunk.Density = density;
+				mesher.Request(chunk, true);
+			}
+
+			Waters(result.centre);
+
+			foreach (PlannedBuilding planned in result.buildings)
+			{
+				if (!buildingsByCell.TryGetValue(planned.cell, out List<PlannedBuilding> list))
+				{
+					buildingsByCell[planned.cell] = list = new List<PlannedBuilding>();
+				}
+				list.Add(planned);
+				toBuild.Enqueue(planned);
+			}
+			if (toBuild.Count > 0 && !building)
+			{
+				StartCoroutine(Build());
+			}
+		}
+
+		/// The hole in the planet's own ground and colliders moved under the round's ground, now that its colliders stand
+		private void MoveHole()
+		{
+			Vector3 up = applied.centre.normalized;
+			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
+			float angle = Mathf.Max(Reach - HoleShort, 60) / recipe.BaseRadius;
+			float tangent = Mathf.Tan(angle), cosine = Mathf.Cos(angle);
+			TerrainHoles.Hole moved = new TerrainHoles.Hole
+			{
+				centre = up,
+				east = east,
+				north = Vector3.Cross(up, east),
+				x = new Vector2(-tangent, tangent),
+				y = new Vector2(-tangent, tangent),
+				// (the middle of a triangle as the cut gives it: its corners' sum, in the generator's space)
+				Only = sum => Vector3.Dot(sum.normalized, up) >= cosine,
+			};
+			holeCut = false;
+			holeAsked = Time.frameCount;
+			if (hole == null)
+			{
+				TerrainHoles.Add(body, moved);
+			}
+			else
+			{
+				TerrainHoles.Replace(body, new[] { moved }, new[] { hole });
+			}
+			hole = moved;
+			generator.WhenHolesCut(() => holeCut = true);
+		}
+
+		/// The chunks the round no longer wants, let go now the planet's own ground is back under them
+		private void LetGo()
+		{
+			List<Vector3Int> gone = new List<Vector3Int>();
+			vertices = 0;
+			triangles = 0;
+			foreach (KeyValuePair<Vector3Int, GroundChunk> pair in chunks)
+			{
+				if (applied.wanted.Contains(pair.Key))
+				{
+					vertices += pair.Value.VertexCount;
+					triangles += pair.Value.IndexCount / 3;
+				}
+				else
+				{
+					gone.Add(pair.Key);
+				}
+			}
+			foreach (Vector3Int box in gone)
+			{
+				chunks[box].Release();
+				chunks.Remove(box);
+			}
+
+			// Buildings of cells well out of reach
+			List<int> far = new List<int>();
+			foreach (int cell in buildingsByCell.Keys)
+			{
+				if (!applied.cells.Contains(cell) && solidsByCell.ContainsKey(cell))
+				{
+					far.Add(cell);
+				}
+			}
+			foreach (int cell in far)
+			{
+				tiles.Remove(cell);
+				foreach (GameObject solid in solidsByCell[cell])
+				{
+					Destroy(solid);
+				}
+				solidsByCell.Remove(cell);
+				buildingCount -= buildingsByCell[cell].Count;
+			}
+		}
+
+		/// The rivers' water within reach, made anew each round: a ribbon three points across at the water's level, as
+		/// LayoutRivers draws it (its colours and uv are that shader's), as wide as the cut is at that level
+		private void Waters(Vector3 at)
+		{
+			for (int i = waters.childCount - 1; i >= 0; i--)
+			{
+				GameObject old = waters.GetChild(i).gameObject;
+				Destroy(old.GetComponent<MeshFilter>().sharedMesh);
+				Destroy(old);
+			}
+			Shader shader = Shader.Find("HumbleAbode/World Water");
+			if (!shader)
+			{
+				return;
+			}
+			waterMaterial = waterMaterial ? waterMaterial : new Material(shader) { name = "River Water", hideFlags = HideFlags.DontSave };
+
+			Vector3 up = at.normalized;
+			float cosine = Mathf.Cos((Reach + 32) / recipe.BaseRadius);
+			for (int r = 0; r < rivers.Count; r++)
+			{
+				RiverCourse river = rivers[r];
+				int from = -1;
+				for (int i = 0; i <= river.directions.Length; i++)
+				{
+					bool inside = i < river.directions.Length && Vector3.Dot(river.directions[i], up) >= cosine;
+					if (inside && from < 0)
+					{
+						from = i;
+					}
+					else if (!inside && from >= 0)
+					{
+						if (i - from >= 2)
+						{
+							Water(river, from, i, $"River {r + 1} Water {from}");
+						}
+						from = -1;
+					}
+				}
+			}
+		}
+
+		private Material waterMaterial;
+
+		private void Water(RiverCourse river, int from, int to, string label)
+		{
+			int n = to - from;
+			float radius = recipe.BaseRadius;
+			Vector3[] points = new Vector3[n * 3];
+			Vector3[] normals = new Vector3[n * 3];
+			Vector2[] uvs = new Vector2[n * 3];
+			Color[] colours = new Color[n * 3];
+			for (int i = 0; i < n; i++)
+			{
+				int s = from + i;
+				Vector3 direction = river.directions[s];
+				Vector3 ahead = river.directions[Mathf.Min(s + 1, river.directions.Length - 1)] - river.directions[Mathf.Max(s - 1, 0)];
+				Vector3 across = Vector3.Cross(direction, ahead).normalized;
+				float water = river.bed[s] + LayoutRivers.WaterDepth;
+				// (a little into the banks, so no gap shows where the ground's cells step along the waterline)
+				float half = river.half[s] + LayoutRivers.WaterDepth * GroundRecipe.BankRun + 0.5f;
+				Vector2 carried = WaterCharacter.At(direction, water);
+				for (int j = 0; j < 3; j++)
+				{
+					Vector3 out3 = (direction * radius + across * (j == 0 ? half : j == 2 ? -half : 0)).normalized;
+					points[i * 3 + j] = out3 * (1 + water / radius);
+					normals[i * 3 + j] = out3;
+					uvs[i * 3 + j] = new Vector2(j * 0.5f, river.along[s] / 4);
+					colours[i * 3 + j] = j == 1 ? new Color(0.9f, carried.x, carried.y, 0.92f) : new Color(0.3f, carried.x, carried.y, 0.6f);
+				}
+			}
+			List<int> indices = new List<int>((n - 1) * 12);
+			for (int i = 0; i < n - 1; i++)
+			{
+				for (int j = 0; j < 2; j++)
+				{
+					int v = i * 3 + j;
+					FaceUp(indices, points, v, v + 1, v + 3);
+					FaceUp(indices, points, v + 1, v + 4, v + 3);
+				}
+			}
+			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uvs, colors = colours };
+			mesh.SetTriangles(indices, 0);
+			mesh.RecalculateBounds();
+			GameObject go = new GameObject(label) { layer = waters.gameObject.layer, hideFlags = HideFlags.DontSave };
+			go.transform.SetParent(waters, false);
+			go.AddComponent<MeshFilter>().sharedMesh = mesh;
+			MeshRenderer drawn = go.AddComponent<MeshRenderer>();
+			drawn.sharedMaterial = waterMaterial;
+			drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			go.AddComponent<LocalWater>();
+		}
+
+		/// A triangle wound to face away from the planet's middle, each for itself
+		private static void FaceUp(List<int> indices, Vector3[] points, int a, int b, int c)
+		{
+			bool faces = Vector3.Dot(Vector3.Cross(points[b] - points[a], points[c] - points[a]), points[a]) >= 0;
+			indices.Add(a);
+			indices.Add(faces ? b : c);
+			indices.Add(faces ? c : b);
+		}
+
+		/// The buildings waiting, a few a frame: each composed of its kit's parts as LayoutEdges composes it, a part's
+		/// graph made once and drawn instanced, standing on its plot's level with a box to walk into
+		private IEnumerator Build()
+		{
+			building = true;
+			while (toBuild.Count > 0)
+			{
+				PlannedBuilding planned = toBuild.Dequeue();
+				CellFeature feature = planned.feature;
+				pieces.Clear();
+				float height = LayoutEdges.Compose(feature, planned.village, pieces);
+				bool skyTower = LayoutEdges.IsSkyTower(feature, planned.village);
+				List<TownPiece> mine = new List<TownPiece>(pieces);
+				foreach (TownPiece piece in mine)
+				{
+					string kit = LayoutEdges.PartKit(piece.Part, planned.village, skyTower);
+					if (kits.ContainsKey(kit))
+					{
+						continue;
+					}
+					string plain = LayoutEdges.PartGraph(piece.Part, planned.village);
+					GeometryGraph graph = kit != plain ? LayoutEdges.FeatureGraph(plain) : LayoutEdges.PartGraphWithLevels(piece.Part, planned.village);
+					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+					while (job != null && !job.IsDone)
+					{
+						yield return null;
+					}
+					GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+					Ada3DBaked.Swap(output, plain);
+					kits[kit] = output != null ? tiles.AddKit(kit, output, true, LayoutEdges.BuildingMaterials, true) : -1;
+					yield return null;
+				}
+
+				// (sunk a little, as every building is, so its foot never shows a line of light)
+				Vector3 at = planned.at - planned.up * 0.1f;
+				Quaternion turned = Quaternion.LookRotation(planned.forward, planned.up);
+				Matrix4x4 root = Matrix4x4.TRS(at, turned, Vector3.one);
+				foreach (TownPiece piece in mine)
+				{
+					if (kits.TryGetValue(LayoutEdges.PartKit(piece.Part, planned.village, skyTower), out int kit) && kit >= 0)
+					{
+						tiles.Add(planned.cell, kit, root * piece.Local).born = float.NegativeInfinity;
+					}
+				}
+
+				GameObject solid = new GameObject($"{(planned.village ? "Village" : "Town")} Building, cell {planned.cell}") { layer = solids.gameObject.layer, hideFlags = HideFlags.DontSave };
+				solid.transform.SetParent(solids, false);
+				solid.transform.localPosition = at;
+				solid.transform.localRotation = turned;
+				solid.transform.localScale = new Vector3(feature.size.x, height, feature.size.z);
+				BoxCollider box = solid.AddComponent<BoxCollider>();
+				box.center = Vector3.up * 0.5f;
+				box.size = Vector3.one;
+				if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> list))
+				{
+					solidsByCell[planned.cell] = list = new List<GameObject>();
+				}
+				list.Add(solid);
+				buildingCount++;
+			}
+			building = false;
+		}
+
+		/// The buildings drawn where the body stands this frame
+		private void LateUpdate()
+		{
+			if (tiles != null && body && Camera.main)
+			{
+				tiles.Draw(body.transform.localToWorldMatrix);
+			}
+		}
+
+		private void TearDown()
+		{
+			StopAllCoroutines();
+			building = false;
+			if (hole != null && body)
+			{
+				TerrainHoles.Remove(body, hole);
+			}
+			hole = null;
+			foreach (GroundChunk chunk in chunks.Values)
+			{
+				chunk.Release();
+			}
+			chunks.Clear();
+			mesher?.Dispose();
+			mesher = null;
+			foreach (Transform holder in new[] { ground, waters, solids })
+			{
+				if (holder)
+				{
+					Destroy(holder.gameObject);
+				}
+			}
+			tiles = null;
+			kits.Clear();
+			buildingsByCell.Clear();
+			solidsByCell.Clear();
+			toBuild.Clear();
+			plannedCells.Clear();
+			buildingCount = 0;
+			centred = false;
+			rounds = 0;
+			if (stage != Stage.Failed)
+			{
+				stage = recipe != null ? Stage.Loading : Stage.Waiting;
+			}
+		}
+
+		private void OnDestroy()
+		{
+			TearDown();
+			reader?.Dispose();
+			if (Instance == this)
+			{
+				Instance = null;
+			}
+		}
+	}
+}
