@@ -91,8 +91,14 @@ pond and its ground), courtyard (paving), pergola garden (the pergola is a kit p
 
 **Known seams:**
 
-- The ground draws crop rows and lawn only in farmed cells (`FarmPlanner.Of`), so a yard's plants stand on the
-  cell's own ground colour.
+- **The yards' ground, built 2026-11-22** (Majeric: "Can you make the ground sometimes textured differently?"): a yard's
+  ground is a small field parcel, drawn by the ground as a field's rows are (`FarmPlan.TintAt`, `CropRows.hlsl`).
+  Kitchen plots and herb beds have their crop's rows, with the plants standing on them; berry and nursery yards
+  tilled soil; lawns, flower gardens and orchards mown lawn; rock gardens and workshop yards swept gravel; turbine
+  yards and woodland corners the cell's own ground. Lawn and gravel are two new ground kinds in the shader's tables.
+  The ground reads the cell on its own, so `FarmPlanner.Of` plans a village's cell again for it
+  (`HouseYards.Ground`, about 5 ms a cell on the ground's worker). The ground's points are 2 m apart, so a bed's
+  edge is soft.
 - New sizes (a small turbine by scale, a shed at a size no farm uses) are built as the game runs until the next
   count and bake of variants.
 - The recipe planners (`RecipeTowns`) have neither the village's lane nor the yards.

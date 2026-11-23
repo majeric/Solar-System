@@ -23,6 +23,10 @@ namespace Layout
 
 		/// Fruit trees in rows on grass, as the Landscape scene's orchards: the parcel by a farmstead (FarmPlanner.Orchard)
 		Orchard,
+
+		/// A house yard's ground (HouseYards), not a crop: mown lawn, and swept gravel. Drawn with no rows (FarmPlan.TintAt)
+		Lawn,
+		Gravel,
 	}
 
 	/// One field of a cell, in the cell's frame: an outline, the way its rows run, and what it grows
@@ -200,9 +204,15 @@ namespace Layout
 			// (and a metre short of ground the claims keep plants off: a lake, a river's channel, a railway's earthworks)
 			inside = Mathf.Min(inside, ClearanceAt(p) - ClearStep / 2);
 			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
-			// (an orchard stands on grass: the ground draws it as fallow)
-			FieldCrop ground = nearest.crop == FieldCrop.Orchard ? FieldCrop.Fallow : nearest.crop;
-			return new Vector4((int)ground, Mathf.Clamp(inside, -EdgeReach, EdgeReach), 1, Vector2.Dot(p, across) / FarmPlanner.RowSpacing);
+			// (an orchard stands on grass: the ground draws it as fallow; a yard's lawn and gravel follow the crops in CropRows.hlsl's tables)
+			int ground = nearest.crop switch
+			{
+				FieldCrop.Orchard => (int)FieldCrop.Fallow,
+				FieldCrop.Lawn => 9,
+				FieldCrop.Gravel => 10,
+				_ => (int)nearest.crop,
+			};
+			return new Vector4(ground, Mathf.Clamp(inside, -EdgeReach, EdgeReach), 1, Vector2.Dot(p, across) / FarmPlanner.RowSpacing);
 		}
 
 		/// As far as the distance to a field's edge is kept (m): only near it does it matter
@@ -336,7 +346,8 @@ namespace Layout
 			lock (reader)
 			{
 				CellPlan plan = reader.Read(cell);
-				return Farmed(plan) ? Lay(plan, reader, false) : null;
+				// (a village's cell has its houses' yards: their lawn, gravel and beds are drawn in the ground as a field's rows are)
+				return Farmed(plan) ? Lay(plan, reader, false) : HouseYards.Ground(plan);
 			}
 		}
 

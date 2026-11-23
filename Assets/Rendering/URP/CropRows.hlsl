@@ -11,18 +11,20 @@
 #define HELIOPAUSE_CROP_ROWS_INCLUDED
 
 // LandscapeMap.Palette's soil (low) and crop (high) colours and how strongly the rows show, in FieldCrop's order: ploughed, greens,
-// wheat, lavender, fallow, pumpkins, sunflowers, kale, tomatoes
-static const float3 CropSoil[9] =
+// wheat, lavender, fallow, pumpkins, sunflowers, kale, tomatoes; then a house yard's lawn and gravel (HouseYards), with no rows
+static const float3 CropSoil[11] =
 {
 	float3(0.50, 0.38, 0.25), float3(0.47, 0.37, 0.25), float3(0.78, 0.66, 0.36), float3(0.42, 0.50, 0.30), float3(0.66, 0.70, 0.36),
 	float3(0.47, 0.37, 0.25), float3(0.45, 0.38, 0.24), float3(0.47, 0.37, 0.25), float3(0.47, 0.37, 0.25),
+	float3(0.40, 0.58, 0.26), float3(0.74, 0.71, 0.64),
 };
-static const float3 CropLeaf[9] =
+static const float3 CropLeaf[11] =
 {
 	float3(0.40, 0.29, 0.19), float3(0.34, 0.56, 0.22), float3(0.88, 0.74, 0.34), float3(0.56, 0.46, 0.72), float3(0.46, 0.58, 0.27),
 	float3(0.30, 0.48, 0.20), float3(0.86, 0.70, 0.20), float3(0.30, 0.45, 0.40), float3(0.38, 0.52, 0.22),
+	float3(0.34, 0.54, 0.22), float3(0.66, 0.64, 0.58),
 };
-static const float CropRowStrength[9] = { 0.8, 1, 0.5, 1, 0, 1, 1, 1, 1 };
+static const float CropRowStrength[11] = { 0.8, 1, 0.5, 1, 0, 1, 1, 1, 1, 0, 0 };
 
 // The ground's dapple (EarthSurface's) on a colour: between a darker and a lighter shade of it by the coarse noise, pulled back to it
 // in the blotches, and shaded by them, as the ground's own palette is
@@ -38,7 +40,7 @@ float3 CropRows(float3 albedo, float4 crop, float4 noise, float4 noise2)
 {
 	float edge = max(fwidth(crop.y), 0.05);
 	float field = smoothstep(0.2 - edge, 0.2 + edge, crop.y);
-	int kind = (int)clamp(crop.x + 0.5, 0, 8);
+	int kind = (int)clamp(crop.x + 0.5, 0, 10);
 	float3 middle = (CropSoil[kind] + CropLeaf[kind]) / 2;
 	// As the Landscape's fields: the soil and the crop each drawn a little towards their middle by the noise
 	float3 soil = lerp(CropSoil[kind], middle, noise2.g * 0.4), leaf = lerp(CropLeaf[kind], middle, noise.a * 0.3);

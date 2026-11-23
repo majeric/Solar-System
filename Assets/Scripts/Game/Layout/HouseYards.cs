@@ -204,6 +204,20 @@ namespace Layout
 			}
 		}
 
+		/// A village cell's yards for the ground (FarmPlanner.Of, LayoutCellGround), which reads the cell on its own: the cell planned as
+		/// it is when it loads (LayoutEdges.Prepare: the hero first, which takes plots), and what its yards' ground is; nothing for any
+		/// other cell
+		internal static FarmPlan Ground(CellPlan plan)
+		{
+			if (plan.surface != SphereSurface.Instance || plan.plots.Count == 0 || TownPlanner.KindOf(plan.settlement) != SettlementKind.Village)
+			{
+				return null;
+			}
+			Heroes.Gather(plan);
+			TownPlanner.Gather(plan);
+			return plan.farm != null && plan.farm.parcels.Count > 0 ? plan.farm : null;
+		}
+
 		/// Whether another house's plot starts where this one's front ends, on the same side of the lane
 		private static bool Neighbour(List<(int plot, Vector2 a, Vector2 b, Vector2 inward)> houses, int self, Vector2 at, Vector2 inward)
 		{
@@ -318,7 +332,28 @@ namespace Layout
 				}
 				return WorldStreets.Inside(plan.corners, p) && rules.Allows(plan, p, who);
 			}
-			// A crop's plants in rows across the yard; apart and the sizes its own where 0
+			// The ground under a stretch of the yard in a texture of its own: a crop's rows, tilled soil, lawn or gravel (FarmPlan.TintAt)
+			Vector2 rows = (at(1, 0) - at(0, 0)).normalized, over = new Vector2(-rows.y, rows.x);
+			void Ground(FieldCrop ground, float xa, float xb, float ya, float yb)
+			{
+				plan.farm ??= new FarmPlan();
+				plan.farm.parcels.Add(new FieldParcel { corners = new[] { at(xa, ya), at(xb, ya), at(xb, yb), at(xa, yb) }, along = rows, crop = ground });
+			}
+			// How deep in the yard the ground's rows lie between two depths: the ground draws a row every RowSpacing across the cell, its
+			// crop on the first half (CropRows.hlsl), so plants stand on those lines
+			List<float> RowsBetween(float ya, float yb)
+			{
+				float offset = Vector2.Dot(at(0, 0), over), sign = Vector2.Dot(at(0, 1) - at(0, 0), over) < 0 ? -1 : 1;
+				float low = Mathf.Min(offset + sign * ya, offset + sign * yb), high = Mathf.Max(offset + sign * ya, offset + sign * yb);
+				List<float> found = new List<float>();
+				for (int i = Mathf.CeilToInt(low / FarmPlanner.RowSpacing - 0.25f); (i + 0.25f) * FarmPlanner.RowSpacing <= high; i++)
+				{
+					found.Add(((i + 0.25f) * FarmPlanner.RowSpacing - offset) / sign);
+				}
+				found.Sort();
+				return found;
+			}
+			// A crop's plants in rows across the yard, on the ground's rows where rowsApart is 0; apart and the sizes its own where 0
 			void Rows(FieldCrop crop, float xa, float xb, float ya, float yb, float rowsApart, float apart, float low, float high, int fruit)
 			{
 				if (!FarmPlanner.PlantOf(crop, out float ownLow, out float ownHigh, out float ownApart))
@@ -326,7 +361,12 @@ namespace Layout
 					return;
 				}
 				apart = apart > 0 ? apart : ownApart;
-				for (float y = ya; y <= yb; y += rowsApart)
+				List<float> lines = rowsApart > 0 ? new List<float>() : RowsBetween(ya, yb);
+				for (float y = ya; rowsApart > 0 && y <= yb; y += rowsApart)
+				{
+					lines.Add(y);
+				}
+				foreach (float y in lines)
 				{
 					for (float x = xa; x <= xb && plants < MostPlants; x += apart)
 					{
@@ -385,6 +425,9 @@ namespace Layout
 				}
 			}
 			float wide = x1 - x0, deep = y1 - y0, midX = (x0 + x1) / 2, midY = (y0 + y1) / 2;
+			// (the whole yard's ground, to just inside its enclosure; a bed's, a little past its plants)
+			const float Out = Inset - 0.3f, Bed = 0.7f;
+			void Whole(FieldCrop ground) => Ground(ground, x0 - Out, x1 + Out, y0 - Out, y1 + Out);
 			Vector2 corner = at(x1 - 3.5f, y1 - 3);
 			int fruit = FarmPlanner.Fruit(plan);
 			switch (kind)
@@ -397,12 +440,15 @@ namespace Layout
 					int first = Mathf.Min(grown.Length - 1, (int)(Chance() * grown.Length));
 					Shed(corner);
 					// (two beds with a walk between them)
-					Rows(grown[first], x0, midX - 0.8f, y0, y1, 1.6f, 0, 0, 0, -1);
-					Rows(grown[(first + 1) % grown.Length], midX + 0.8f, x1, y0, y1, 1.6f, 0, 0, 0, -1);
+					Ground(grown[first], x0 - Bed, midX - 0.8f + Bed, y0 - Bed, y1 + Bed);
+					Ground(grown[(first + 1) % grown.Length], midX + 0.8f - Bed, x1 + Bed, y0 - Bed, y1 + Bed);
+					Rows(grown[first], x0, midX - 0.8f, y0, y1, 0, 0, 0, 0, -1);
+					Rows(grown[(first + 1) % grown.Length], midX + 0.8f, x1, y0, y1, 0, 0, 0, 0, -1);
 					break;
 				}
 				case YardKind.OrchardYard:
 				{
+					Whole(FieldCrop.Lawn);
 					if (fruit < 0)
 					{
 						Tree(at(midX, midY));
@@ -415,7 +461,8 @@ namespace Layout
 				}
 				case YardKind.BerryGarden:
 				{
-					for (float y = y0; y <= y1; y += 2.6f)
+					Whole(FieldCrop.Ploughed);
+					foreach (float y in RowsBetween(y0, y1))
 					{
 						for (float x = x0; x <= x1; x += 1.8f)
 						{
@@ -427,15 +474,19 @@ namespace Layout
 				case YardKind.HerbGarden:
 				{
 					// (small beds by the house, the rest of the yard grass)
-					Rows(FieldCrop.Lavender, x0, midX - 1, y0, Mathf.Min(y1, y0 + 5), 1.2f, 0, 0, 0, -1);
-					Rows(FieldCrop.Lavender, midX + 1, x1, y0, Mathf.Min(y1, y0 + 5), 1.2f, 0, 0, 0, -1);
+					float bedsEnd = Mathf.Min(y1, y0 + 7);
+					Ground(FieldCrop.Lavender, x0 - Bed, midX - 1 + Bed, y0 - Bed, bedsEnd + Bed);
+					Ground(FieldCrop.Lavender, midX + 1 - Bed, x1 + Bed, y0 - Bed, bedsEnd + Bed);
+					Rows(FieldCrop.Lavender, x0, midX - 1, y0, bedsEnd, 0, 0, 0, 0, -1);
+					Rows(FieldCrop.Lavender, midX + 1, x1, y0, bedsEnd, 0, 0, 0, 0, -1);
 					break;
 				}
 				case YardKind.NurseryYard:
 				{
 					Shed(corner);
 					// (saplings by size: the smallest by the house)
-					for (float y = y0; y <= y1; y += 2.4f)
+					Whole(FieldCrop.Ploughed);
+					foreach (float y in RowsBetween(y0, y1))
 					{
 						float grown = Mathf.InverseLerp(y0, y1, y);
 						Rows(FieldCrop.Orchard, x0, x1, y, y, 2.4f, 1.8f, Mathf.Lerp(1, 2, grown), Mathf.Lerp(1.3f, 2.6f, grown), Mathf.Max(0, fruit));
@@ -459,12 +510,14 @@ namespace Layout
 				}
 				case YardKind.BackyardLawn:
 				{
+					Whole(FieldCrop.Lawn);
 					Tree(at(Mathf.Lerp(x0 + 2, x1 - 2, Chance()), y1 - deep / 3));
 					break;
 				}
 				case YardKind.FlowerGarden:
 				{
 					// (beds along the back and both sides, each row one colour, the middle left as lawn)
+					Whole(FieldCrop.Lawn);
 					int band = (int)(Chance() * Flowers);
 					for (int row = 0; row < 2; row++)
 					{
@@ -483,6 +536,7 @@ namespace Layout
 				}
 				case YardKind.RockGarden:
 				{
+					Whole(FieldCrop.Gravel);
 					for (int i = 0; i < 4; i++)
 					{
 						Vector2 p = at(Mathf.Lerp(x0 + 1, x1 - 1, Chance()), Mathf.Lerp(y0 + 1, y1 - 1, Chance()));
@@ -502,6 +556,7 @@ namespace Layout
 				case YardKind.WorkshopYard:
 				{
 					// (a swept yard, empty but for its shed)
+					Whole(FieldCrop.Gravel);
 					Shed(at(midX, y1 - 3.5f));
 					break;
 				}

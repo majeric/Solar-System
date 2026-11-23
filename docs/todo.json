@@ -2608,6 +2608,10 @@
                 {
                   "date": "2026-11-22",
                   "text": "2026-11-22: photographed in the Planet Workshop with Majeric's OK (107 s of play; Temp/house-yards): cells 1981 and 1459 from above show the yards enclosed by hedge, fence and wall, kitchen plots with their sheds, woodland corners, and the gravel paths between the houses; the eye-level picture of 1459 was taken from inside a lake and shows nothing. No small turbine or flower garden was in view. LargeSolarSystem was saved first, at Majeric's choice, and reopened after"
+                },
+                {
+                  "date": "2026-11-22",
+                  "text": "2026-11-22: the yards now have their own ground (crop rows, tilled soil, lawn, gravel). Look for: the ground's rows under the plants and lined up with them; lawn greener than the country round it; gravel under rock gardens and workshop yards; how soft a bed's edge is (the ground's points are 2 m apart). Unseen in play"
                 }
               ]
             }
@@ -3825,6 +3829,22 @@
               "requestedBy": "Majeric",
               "date": "2026-11-11",
               "body": "On Fair Weather's floor: walk and jump (the jump should reach about 2.6 m where it reached 3.2), use the jetpack, and check the gravity read-out says about 1.27 g. Run with the spin and against it: against it should still feel lighter. In the ship: lift off from Fair Weather's pad and land again (it weighs 12.5 m/s2 there, not 10), and fly in over the rim, where the extra weight should come on gradually with no jolt. The ring turns exactly as fast as before. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-spread-orbits",
+              "title": "Orbits spread out (2026-11-22)",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-22",
+              "body": "Fair Weather moved from 660 to 850 km from the sun, Humble Abode 979 to 1,600, the asteroid belt 1,330-1,480 to 2,200-2,450, Cyclops 1,992 to 3,300, Sleeping Giant 6,502 to 8,000; moons and the parked ships carried along, each orbit keeping its shape. Look in Tools > Solar System (the map window) that every orbit and moon holds over a few years; in play read the belt's line in the log ('Asteroid belt: ... rocks between ...') for clearance from Humble Abode and Cyclops, and judge the sun's size and light from home (5.3 to about 3.2 degrees; brightness not adjusted). Not played. Awaiting Majeric's look"
+            },
+            {
+              "id": "test-slow-day-far-moon",
+              "title": "Humble Abode's 1200 s day and Constant Companion at 38 km",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-11-22",
+              "body": "Humble Abode's day halved in speed (600 to 1200 s), so the space elevator grew: dock 23.6 km, geostationary 25.1 km, counterweight tip 33.9 km, the ride about 17 km. Constant Companion moved out from 25 to 38 km (month about 37 min) to clear it. Look that the elevator's top stays clear of the moon over a few months, the moon holds its orbit, the dock still holds the ship, and whether the longer ride feels right. Planet Workshop and NetworkTest scenes still have a 600 s day. Not played. Awaiting Majeric's look"
             }
           ]
         },
@@ -4854,6 +4874,10 @@
             {
               "date": "2026-11-22",
               "text": "2026-11-22, stage 1 built (Layout/HouseYards, plan in docs/house-gardens.md): the twenty kinds are data (YardBook), 11 built from existing parts behind every village house (kitchen plot, orchard, berry, herb, nursery, turbine, lawn, flower, rock, workshop, woodland), each enclosed by its hedge, wall or fence with a gate's gap, and a 1.5 m gravel path between neighbouring houses. Read back from the plan over the 84 village cells (edit mode, 2 s): 248 paths (9.3 km), 2,679 border runs, 205 sheds, 39 small turbines, about 23,000 plants, 0.2 s of planning in all. Type-checked and compiled; unseen in play. LEFT, unfinished: (1) towns' garden houses (TownPlanner.Structured); (2) 9 kinds waiting on a part: vine strip, glasshouse, solar, rain garden, pond, courtyard, pergola, bee garden, hen yard; (3) the ground draws no crop rows or lawn in settlement cells (FarmPlanner.Of is for farmed cells), so plants stand on the cell's ground colour; (4) the small turbine (scale 0.16) and the sheds' variants are built as the game runs until the next variants bake; (5) run-time paths are not seated in the ground as baked ways are; (6) the recipe planners (RecipeTowns) have neither the village's lane nor the yards, so Heliopause > World > Recipe Planners must stay off for villages"
+            },
+            {
+              "date": "2026-11-22",
+              "text": "2026-11-22 (Majeric: \"Can you make the ground sometimes textured differently?\"): the yards' ground built. Each yard's ground is a small parcel the ground draws as a field's (FarmPlan.TintAt): crop rows under kitchen plots and herb beds with the plants on the rows, tilled soil under berry and nursery yards, mown lawn under lawns, flower gardens and orchards, swept gravel under rock gardens and workshop yards; turbine yards and woodland corners keep the cell's ground. Lawn and gravel are new kinds in CropRows.hlsl (shared by Earth.shader and FairWeatherTerrain.shader: tables longer, the nine crops unchanged; no shader errors). The ground plans a village cell again for itself (FarmPlanner.Of > HouseYards.Ground). Read back in edit mode over the 84 village cells: 82 have yard ground, 528 parcels (171 lawn, 32 gravel, 39 tilled, 286 crop beds), every one tinted at its middle, and the ground's plan matches the loaded cell's in all 84. Compiled; unseen in play. Item (3) of what was left is done"
             }
           ]
         }
