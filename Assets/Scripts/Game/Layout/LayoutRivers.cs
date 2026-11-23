@@ -1615,35 +1615,18 @@ namespace Layout
 			List<(Vector3 hub, float reach)> patches = new List<(Vector3, float)>();
 			foreach (CellPlan plan in plans)
 			{
-				LayoutEdges.Prepared ways = LayoutEdges.Prepare(source, plan.cell);
-				float radius = plan.seed.magnitude;
-				foreach ((string what, EdgeKind kind, int from, int count, float _) in ways.pieces)
+				// (each cell's ways kept once worked out, LaneWays: preparing a cell's edges whole for them, seven cells a water,
+				// was a twelfth of the garbage made while moving)
+				LaneWays ways = LaneWays.Of(source, plan.cell);
+				patches.AddRange(ways.patches);
+				foreach (Vector3 at in ways.points)
 				{
-					if (kind != EdgeKind.Lane)
+					Vector3Int box = Vector3Int.FloorToInt(at / (BedClear + BedThin));
+					if (!laid.TryGetValue(box, out List<Vector3> points))
 					{
-						continue;
+						laid[box] = points = new List<Vector3>();
 					}
-					if (what.Contains("unction"))
-					{
-						Vector3 hub = ways.directions[from] * radius;
-						float reach = 0;
-						for (int i = 1; i < count; i++)
-						{
-							reach = Mathf.Max(reach, (ways.directions[from + i] * radius - hub).magnitude);
-						}
-						patches.Add((hub, reach));
-						continue;
-					}
-					for (int i = 0; i < count; i++)
-					{
-						Vector3 at = ways.directions[from + i] * radius;
-						Vector3Int box = Vector3Int.FloorToInt(at / (BedClear + BedThin));
-						if (!laid.TryGetValue(box, out List<Vector3> points))
-						{
-							laid[box] = points = new List<Vector3>();
-						}
-						points.Add(at);
-					}
+					points.Add(at);
 				}
 			}
 			for (int i = 0; i < prepared.bed.Count; i++)
@@ -1915,6 +1898,9 @@ namespace Layout
 					{
 						laid.Add((label, one));
 					}
+					// (the bed's triangles were lent: BedInputs)
+					Lent<Vector3>.Give(triangles);
+					Lent<Vector4>.Give(attributes);
 				}
 				Vector3[] feet = new Vector3[standing.Length];
 				for (int i = 0; i < standing.Length; i++)
@@ -2292,15 +2278,17 @@ namespace Layout
 				System.Random random = new System.Random(prepared.bedLooks[b].seed);
 				(int from, int stations) = prepared.beds[b];
 				int first = thingCount + from;
-				Vector4[] corner = new Vector4[stations * BedAcross];
-				for (int i = 0; i < corner.Length; i++)
+				// (the corners in a lent array, the triangles in lent lists, given back once they are laid: BuildWater)
+				int corners = stations * BedAcross;
+				Vector4[] corner = Lent<Vector4>.Array(corners);
+				for (int i = 0; i < corners; i++)
 				{
 					Color colour = BedColours[random.Next(BedColours.Length)];
 					int across = i % BedAcross;
 					corner[i] = new Vector4(colour.r, colour.g, colour.b, (across == 0 || across == BedAcross - 1 ? 0 : 1) * prepared.bedLeft[from + i]);
 				}
-				List<Vector3> triangles = new List<Vector3>();
-				List<Vector4> attributes = new List<Vector4>();
+				List<Vector3> triangles = Lent<Vector3>.List();
+				List<Vector4> attributes = Lent<Vector4>.List();
 				void Add(int x, int y, int z)
 				{
 					triangles.Add(directions[first + x]);
@@ -2320,12 +2308,13 @@ namespace Layout
 					}
 				}
 				beds.Add((prepared.bedLooks[b].name, triangles, attributes));
+				Lent<Vector4>.Give(corner);
 			}
 			if (prepared.lakeParts.Count > 0)
 			{
 				System.Random random = new System.Random(cell * 37 + 5);
-				List<Vector3> triangles = new List<Vector3>();
-				List<Vector4> attributes = new List<Vector4>();
+				List<Vector3> triangles = Lent<Vector3>.List();
+				List<Vector4> attributes = Lent<Vector4>.List();
 				int perTriangle = (LakeCuts + 1) * (LakeCuts + 2) / 2;
 				Vector4[] corner = new Vector4[perTriangle];
 				int[,] grid = new int[LakeCuts + 1, LakeCuts + 1];
@@ -2372,6 +2361,11 @@ namespace Layout
 				if (triangles.Count > 0)
 				{
 					beds.Add(("Lake Bed", triangles, attributes));
+				}
+				else
+				{
+					Lent<Vector3>.Give(triangles);
+					Lent<Vector4>.Give(attributes);
 				}
 			}
 			return beds;

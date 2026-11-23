@@ -544,6 +544,7 @@ namespace Layout
 		/// forces that round; the edges do not also listen to the loader's Rebuilt, or it would come down twice)
 		public static void Rebuild(string bodyName, int cell)
 		{
+			LaneWays.ForgetAll();
 			foreach (LayoutEdges edges in FindObjectsByType<LayoutEdges>(FindObjectsSortMode.None))
 			{
 				if (edges.body.bodyName == bodyName && edges.built.ContainsKey(cell))
