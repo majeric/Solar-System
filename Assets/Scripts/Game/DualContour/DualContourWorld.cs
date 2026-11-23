@@ -311,10 +311,11 @@ namespace DualContour
 		}
 
 		/// A bore's mouth on a railway (a corridor's number; which: 0 the first mouth along the line, 1 the next): where
-		/// its track stands at the face, in the body's metres, and the way out of the hill along the line. For looking at.
-		public static bool Mouth(int corridor, int which, out Vector3 at, out Vector3 outward)
+		/// its track stands at the face, in the body's metres, and a place on the track to look at it from, so far back
+		/// out along the line, or, less than nothing, so far into the bore along its own course. For looking at.
+		public static bool Mouth(int corridor, int which, float back, out Vector3 at, out Vector3 from)
 		{
-			at = outward = Vector3.zero;
+			at = from = Vector3.zero;
 			RailCourse course = Instance && Instance.railways != null ? Instance.railways.Find(c => c.corridor == corridor) : null;
 			for (int i = 0; course != null && i < course.bore.Length; i++)
 			{
@@ -325,7 +326,18 @@ namespace DualContour
 				}
 				float radius = Instance.recipe.BaseRadius;
 				at = course.directions[i] * (radius + course.track[i]);
-				outward = Vector3.ProjectOnPlane(course.directions[outside] - course.directions[i], course.directions[i]).normalized;
+				Vector3 outward = Vector3.ProjectOnPlane(course.directions[outside] - course.directions[i], course.directions[i]).normalized;
+				from = at + outward * Mathf.Max(back, 0);
+				// Into the bore: point by point along the track, as far as the bore goes
+				int step = i - outside;
+				float left = -back;
+				for (int j = i; left > 0 && j + step >= 0 && j + step < course.bore.Length && course.bore[j + step]; j += step)
+				{
+					Vector3 here = course.directions[j] * (radius + course.track[j]), next = course.directions[j + step] * (radius + course.track[j + step]);
+					float length = Vector3.Distance(here, next);
+					from = Vector3.Lerp(here, next, Mathf.Clamp01(left / length));
+					left -= length;
+				}
 				return true;
 			}
 			return false;

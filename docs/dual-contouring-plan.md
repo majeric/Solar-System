@@ -300,7 +300,12 @@ off the track. Densities there 2.0 s for 188 boxes. `DualContourMenu.Tunnels` li
 the photographs have a step for a mouth (`mouth:<railway>:<back>:<up>`). Not built: embankments (track over the
 ground is left as the ground lies), viaducts and bridges, the portal's wall and lining, track, lamps, trains. Not
 known: whether a bore whose mouths are both out of reach is found by the round's search (it follows the surface from
-box to box, and a bore joins the surface only at its mouths). Compiled, not played.
+box to box, and a bore joins the surface only at its mouths). Played twice (78 s, 79 s) at railway 263: the bore runs
+through the hill with daylight at the far end and the hill unbroken over it. The first play showed the ballast in
+patches (its edge was set 0.3 m over the floor, inside the ragged edge's reach; now 1.5 m, so the edge is the bed's
+width) and shards on a mouth's face (leaning back 0.35 a metre; now 0.6). Still to be seen to: the far mouth's face is
+still ragged, with a few stray dark triangles on the hill beside the cutting; the bore's walls are faceted, 2 m cells
+round a 6.6 m bore; and from 40 m inside, sky shows in the picture's top corners, not looked into.
 
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
 hedges and woods on this ground; the railways' embankments, structures and track; the densities on the GPU or in Burst (the 3 s round).

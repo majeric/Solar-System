@@ -3167,7 +3167,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   bores and track read into the recipe; a cutting open to the sky, a bore a 6.6 by 5.2 m horseshoe the ground closes
   over, a steep face at each mouth, ballast through the bed's channel. Dry run at cell 4309 (railway 263, 160 m bore):
   17 of 17 bore points clear with solid floor, 14 roofed, 51 cutting points on the track. No embankments, structures,
-  portal walls, track or trains yet. Compiled, not played; awaiting Majeric's look
+  portal walls, track or trains yet. Compiled, not played; awaiting Majeric's look 2026-11-23: tunnels played twice at
+  railway 263 (cell 4309): the bore runs through with daylight at the far end, ballast continuous after a fix. Still
+  rough: the far mouth's face is ragged with stray dark triangles beside the cutting, the bore's walls are faceted (2
+  m cells), and sky shows in the top corners from 40 m inside (not looked into); awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

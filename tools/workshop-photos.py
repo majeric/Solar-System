@@ -78,8 +78,8 @@ TURNOUT = (PLAN +
            "Vector3 onBase = plan.ToWorld(turnout.centre); float radius = onBase.magnitude; Vector3 up = onBase.normalized; "
            "Vector3 along = Vector3.ProjectOnPlane(plan.ToWorld(turnout.centre + turnout.along * 10) - onBase, up).normalized; "
            "Vector3 toe = up * (radius + turnout.level); Vector3 p = toe + along * %sf; Vector3 eye = toe + up * %sf - along * %sf; ")
-MOUTH = ("Vector3 at, outward; if (!DualContour.DualContourWorld.Mouth(%s, %s, out at, out outward)) { return \"no such mouth\"; } "
-         "Vector3 up = at.normalized; Vector3 p = at + up * 2.5f; Vector3 eye = at + up * %sf + outward * %sf; ")
+MOUTH = ("Vector3 at, from; if (!DualContour.DualContourWorld.Mouth(%s, %s, %sf, out at, out from)) { return \"no such mouth\"; } "
+         "Vector3 p = at + at.normalized * 2.5f; Vector3 eye = from + from.normalized * %sf; ")
 GO = PLACE + "workshop.GoTo(planet.TransformDirection(p.normalized)); workshop.ViewAltitude = 140; return \"view moved\";"
 SHOT = (PLACE + "Vector3 eyeWorld = planet.TransformPoint(eye / planet.lossyScale.x), target = planet.TransformPoint(p / planet.lossyScale.x); "
         "return SceneCapture.CaptureFrom(eyeWorld, Quaternion.LookRotation(target - eyeWorld, planet.TransformDirection(p.normalized)), \"%s\", 60);")
@@ -121,7 +121,7 @@ try:
         path = os.path.join(OUT, "workshop-" + step.replace(":", "-") + ".png").replace("\\", "/")
         find = (CROSSING if parts[0] == "crossing" else CELL) % (parts[1], parts[3], parts[2])
         if parts[0] == "mouth":
-            find = MOUTH % (parts[1], parts[4] if len(parts) > 4 else "0", parts[3], parts[2])
+            find = MOUTH % (parts[1], parts[4] if len(parts) > 4 else "0", parts[2], parts[3])
         if parts[0] == "turnout":
             find = TURNOUT % (parts[1], parts[4] if len(parts) > 4 else "0", parts[3], parts[2])
             note(step + " railways", ev("return World.RailNetwork.Instance && World.RailNetwork.Instance.Ready ? \"read\" : \"not read yet\";"))

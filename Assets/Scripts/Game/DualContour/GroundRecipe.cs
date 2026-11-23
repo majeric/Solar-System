@@ -82,7 +82,7 @@ namespace DualContour
 		public const float CutRun = 2;
 
 		/// The face over a bore's mouth leans back this far for each metre it rises
-		public const float HeadRun = 0.35f;
+		public const float HeadRun = 0.6f;
 
 		/// A bore's half width and its crown over the ballast (m): the portal's opening, 6.6 m wide and 5.2 high
 		/// (PortalMeasures), upright to where the arch springs and round over it
@@ -92,8 +92,9 @@ namespace DualContour
 		/// falls away outward at one in CoverFall (m; the ground edits' own cover): a bore carried under a dip is covered
 		public const float CoverOver = 6.5f, CoverHalf = 5, CoverFall = 2;
 
-		/// The ballast is drawn up to this far over the track's level (m)
-		private const float BallastOver = 0.3f;
+		/// The ballast is drawn up to this far over the track's level (m): well over the floor, so its edge is the bed's
+		/// width and nothing else. At 0.3 m the floor sat on the edge itself, and the ballast came out in patches
+		private const float BallastOver = 1.5f;
 
 		/// How far from its line a cutting can change the ground, past its bed's half width (m): the sides' run up a
 		/// cutting as deep as any is left open (WorldTunnels bores past 18 m, and a junction's is held open deeper)
