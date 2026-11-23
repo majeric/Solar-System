@@ -3170,7 +3170,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   portal walls, track or trains yet. Compiled, not played; awaiting Majeric's look 2026-11-23: tunnels played twice at
   railway 263 (cell 4309): the bore runs through with daylight at the far end, ballast continuous after a fix. Still
   rough: the far mouth's face is ragged with stray dark triangles beside the cutting, the bore's walls are faceted (2
-  m cells), and sky shows in the top corners from 40 m inside (not looked into); awaiting Majeric's look
+  m cells), and sky shows in the top corners from 40 m inside (not looked into); awaiting Majeric's look 2026-11-23:
+  bores lined (Majeric: internal geometry for the tunnel walls, spawned and recycled): the layout's Rail Bore graph a
+  length at a time, made within 420 m and taken away past 520 m, the ground cut 0.8 m clear behind it. Played once at
+  railway 263: lined, lit, with track. To do: the lining's floor runs out of the mouth, no portal wall yet, the far
+  mouth's face ragged; awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

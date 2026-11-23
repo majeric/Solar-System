@@ -47,7 +47,7 @@ namespace DualContour
 
 		/// Chunks drawn, their vertices and triangles, and what waits
 		public string Report => mesher == null ? stage.ToString() :
-			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, {lakesDrawn.Count} lakes, last round {lastRoundMs:F0} ms";
+			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, {lakesDrawn.Count} lakes, {linings.Count} lengths of bore lined, last round {lastRoundMs:F0} ms";
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		public bool Settled => stage == Stage.Ready && rounds > 0;
@@ -93,6 +93,18 @@ namespace DualContour
 		private List<RiverCourse> rivers;
 		private WorldLakes lakes;
 		private List<RailCourse> railways;
+
+		/// The bores' linings (Majeric, 2026-11-23: "While dual contouring cuts the hole. I still want internal geometry
+		/// defining the tunnel walls. That's spawned and recycled as necessary"): the layout's own Rail Bore, a length at
+		/// a time, made as a length comes within LiningReach and taken away past LiningGone
+		private List<BoreRun> boreRuns;
+		private readonly Dictionary<long, GameObject> linings = new Dictionary<long, GameObject>();
+		private readonly HashSet<long> liningsAsked = new HashSet<long>();
+		private readonly BoreLamps boreLamps = new BoreLamps();
+		private GeometryGraph boreGraph;
+		private Material[] boreMaterials;
+		private Transform liningHolder;
+		private const float LiningReach = 420, LiningGone = 520;
 		private Vector3[] lakeMiddles;
 		private float[] lakeReaches;
 		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
@@ -389,6 +401,12 @@ namespace DualContour
 			ground = Holder("Contoured Ground", generator.transform, layer);
 			waters = Holder("Contoured Rivers", generator.transform, layer);
 			solids = Holder("Contoured Buildings", body.transform, layer);
+			liningHolder = Holder("Contoured Bores", body.transform, layer);
+			boreRuns = GroundShapes.BoreRuns(railways, recipe.BaseRadius);
+			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
+			Material lining = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Bore Lining.mat");
+			// (the graph's slots, as LayoutEdges gives them: the lining's four, the lamps', the cyan strip's)
+			boreMaterials = new[] { lining, lining, lining, lining, GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Lamp.mat"), GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Cyan Strip.mat") };
 			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
 			LakeBounds();
 			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
@@ -579,6 +597,7 @@ namespace DualContour
 			}
 
 			Waters(result.centre);
+			Linings(result.centre);
 
 			foreach (PlannedBuilding planned in result.buildings)
 			{
@@ -771,6 +790,72 @@ namespace DualContour
 			}
 		}
 
+		/// The bores' linings round the view: each length made once it is within reach, and taken away, its meshes with
+		/// it, once it is well out of it
+		private void Linings(Vector3 at)
+		{
+			if (!boreGraph)
+			{
+				return;
+			}
+			foreach (BoreRun run in boreRuns)
+			{
+				float away = Vector3.Distance(run.middle, at);
+				bool stands = linings.TryGetValue(run.key, out GameObject standing);
+				if (away <= LiningReach && !stands && liningsAsked.Add(run.key))
+				{
+					StartCoroutine(Line(run));
+				}
+				else if (away > LiningGone && stands)
+				{
+					if (standing)
+					{
+						MergedMeshes.DestroyMeshes(standing.transform, _ => false);
+						Destroy(standing);
+					}
+					linings.Remove(run.key);
+				}
+			}
+		}
+
+		/// One length of lining: the Rail Bore graph swept along its points in a frame standing at its middle, as
+		/// LayoutEdges lays a run, worked out on a worker and made here; its lamps are the bores' own (BoreLamps)
+		private IEnumerator Line(BoreRun run)
+		{
+			Vector3 up = run.middle.normalized;
+			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(run.points[run.points.Length - 1] - run.points[0], up), up);
+			Quaternion inverse = Quaternion.Inverse(frame);
+			List<Vector3> local = new List<Vector3>(run.points.Length);
+			foreach (Vector3 point in run.points)
+			{
+				local.Add(inverse * (point - run.middle));
+			}
+			CurveData curve = new CurveData();
+			curve.AddSpline(local, false);
+			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = (int)(run.key % 1000) };
+			GraphJob job = GraphJob.Start(boreGraph, inputs, Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return null;
+			}
+			liningsAsked.Remove(run.key);
+			if (job.Result == null || job.Failure != null || !liningHolder)
+			{
+				if (job.Failure != null)
+				{
+					Debug.LogWarning($"Dual contour world: {run.label} was not made: {job.Failure.Message}");
+				}
+				yield break;
+			}
+			GameObject go = new GameObject(run.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+			go.transform.SetParent(liningHolder, false);
+			go.transform.localPosition = run.middle;
+			go.transform.localRotation = frame;
+			GeometryOutput.From(job.Result).Build(go.transform, boreMaterials, colliders: true, layer: go.layer);
+			boreLamps.Add(go, true);
+			linings[run.key] = go;
+		}
+
 		/// A mesh of water as an object under the waters' holder; null with no material to draw it in
 		private GameObject Drawn(Mesh mesh, Material material)
 		{
@@ -858,6 +943,7 @@ namespace DualContour
 			if (tiles != null && body && Camera.main)
 			{
 				tiles.Draw(body.transform.localToWorldMatrix);
+				boreLamps.Tick(Camera.main, body.transform.position);
 			}
 		}
 
@@ -877,7 +963,16 @@ namespace DualContour
 			chunks.Clear();
 			mesher?.Dispose();
 			mesher = null;
-			foreach (Transform holder in new[] { ground, waters, solids })
+			foreach (GameObject standing in linings.Values)
+			{
+				if (standing)
+				{
+					MergedMeshes.DestroyMeshes(standing.transform, _ => false);
+				}
+			}
+			linings.Clear();
+			liningsAsked.Clear();
+			foreach (Transform holder in new[] { ground, waters, solids, liningHolder })
 			{
 				if (holder)
 				{

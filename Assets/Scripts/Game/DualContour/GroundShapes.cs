@@ -34,6 +34,16 @@ namespace DualContour
 		public bool[] open;
 	}
 
+	/// A length of a bore's lining: the points of the track it follows (the body's metres), a few at a time, each
+	/// length ending on the point the next begins on
+	public class BoreRun
+	{
+		public long key;
+		public string label;
+		public Vector3[] points;
+		public Vector3 middle;
+	}
+
 	/// A building of a village, a town or a city as the cell's plan has it, standing on its plot
 	public class PlannedBuilding
 	{
@@ -112,6 +122,48 @@ namespace DualContour
 				railways.Add(course);
 			}
 			return railways;
+		}
+
+		/// The bores' linings, in lengths of at most RunPoints points
+		public static List<BoreRun> BoreRuns(List<RailCourse> railways, float radius)
+		{
+			const int RunPoints = 7;
+			List<BoreRun> runs = new List<BoreRun>();
+			foreach (RailCourse course in railways)
+			{
+				int bore = 0;
+				for (int i = 0; i < course.bore.Length; i++)
+				{
+					if (!course.bore[i])
+					{
+						continue;
+					}
+					int last = i;
+					while (last + 1 < course.bore.Length && course.bore[last + 1])
+					{
+						last++;
+					}
+					bore++;
+					for (int from = i; from < last; from += RunPoints - 1)
+					{
+						int to = Mathf.Min(from + RunPoints - 1, last);
+						// (a last length of one stretch would be a stub: it takes the one before it too)
+						if (last - to == 1)
+						{
+							to = last;
+						}
+						Vector3[] points = new Vector3[to - from + 1];
+						for (int p = 0; p < points.Length; p++)
+						{
+							points[p] = course.directions[from + p] * (radius + course.track[from + p]);
+						}
+						runs.Add(new BoreRun { key = course.corridor * 100000L + from, label = $"Railway {course.corridor} Bore {bore} Lining {from}", points = points, middle = (points[0] + points[points.Length - 1]) / 2 });
+						from = to == last ? last : from;
+					}
+					i = last;
+				}
+			}
+			return runs;
 		}
 
 		/// The rivers as channels in the recipe, and their courses for the water

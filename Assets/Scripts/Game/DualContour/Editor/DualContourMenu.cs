@@ -256,8 +256,8 @@ namespace DualContour
 						boreStations++;
 						deepestBore = Mathf.Max(deepestBore, natural);
 						headroom += recipe.At(direction * (track + 2.5f), scratch) > 0 ? 1 : 0;
-						roofed += recipe.At(direction * (track + GroundRecipe.BoreCrown + 1), scratch) < 0 ? 1 : 0;
-						floored += recipe.At(direction * (track - 0.6f), scratch) < 0 ? 1 : 0;
+						roofed += recipe.At(direction * (track + GroundRecipe.BoreCrown + GroundRecipe.BoreClear + 1), scratch) < 0 ? 1 : 0;
+						floored += recipe.At(direction * (track - GroundRecipe.BoreUnder - 0.6f), scratch) < 0 ? 1 : 0;
 					}
 					else if (course.open[i] && natural > 0.3f)
 					{
@@ -270,7 +270,7 @@ namespace DualContour
 					}
 				}
 			}
-			report.AppendLine($"railways: {boreStations} points in a bore (the hill as much as {deepestBore:F1} m over the track), {headroom} with a train's room clear, {roofed} with ground over the crown, {floored} with ground under the ballast; {cutStations} points in a cutting (as deep as {deepestCut:F1} m), {offTrack} with the floor over 0.3 m from the track (worst {worstTrack:F2} m)");
+			report.AppendLine($"railways: {boreStations} points in a bore (the hill as much as {deepestBore:F1} m over the track), {headroom} with a train's room clear, {roofed} with ground over the lining's crown, {floored} with ground under its floor; {cutStations} points in a cutting (as deep as {deepestCut:F1} m), {offTrack} with the floor over 0.3 m from the track (worst {worstTrack:F2} m)");
 
 			// Buildings on their plots
 			float worstPlot = 0;

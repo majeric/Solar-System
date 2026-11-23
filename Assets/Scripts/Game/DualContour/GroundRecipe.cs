@@ -84,13 +84,18 @@ namespace DualContour
 		/// The face over a bore's mouth leans back this far for each metre it rises
 		public const float HeadRun = 0.6f;
 
-		/// A bore's half width and its crown over the ballast (m): the portal's opening, 6.6 m wide and 5.2 high
-		/// (PortalMeasures), upright to where the arch springs and round over it
+		/// A bore's half width and its crown over the ballast (m): the inside of its lining, 6.6 m wide and 5.2 high (the
+		/// Rail Bore graph's horseshoe, and the portal's opening), upright to where the arch springs and round over it
 		public const float BoreHalf = 3.3f, BoreCrown = 5.2f;
+
+		/// The ground is cut this far clear of the lining's inside all round, and this far under the ballast (m): the
+		/// lining's own thickness (0.2 m, and its floor's 0.85) and room for the ground's 2 m cells to wander in, so no
+		/// ground comes through the lining. What is seen in a bore is the lining, never the cut
+		public const float BoreClear = 0.8f, BoreUnder = 1;
 
 		/// The ground over a bore stands at least this far over the ballast, for this far either side of the line, and
 		/// falls away outward at one in CoverFall (m; the ground edits' own cover): a bore carried under a dip is covered
-		public const float CoverOver = 6.5f, CoverHalf = 5, CoverFall = 2;
+		public const float CoverOver = 8, CoverHalf = 6, CoverFall = 2;
 
 		/// The ballast is drawn up to this far over the track's level (m): well over the floor, so its edge is the bed's
 		/// width and nothing else. At 0.3 m the floor sat on the edge itself, and the ballast came out in patches
@@ -492,9 +497,9 @@ namespace DualContour
 				if (reach.bore)
 				{
 					cover = Mathf.Min(cover, above - (CoverOver - Mathf.Max(0, aside - CoverHalf) / CoverFall));
-					// Inside the bore this is how far to its nearest face: the floor, a wall, or the arch over the spring
+					// Inside the cut this is how far to its nearest face: the floor, a wall, or the arch over the spring
 					float over = Mathf.Max(above - spring, 0);
-					cut = Mathf.Max(cut, Mathf.Min(above, BoreHalf - Mathf.Sqrt(aside * aside + over * over)));
+					cut = Mathf.Max(cut, Mathf.Min(above + BoreUnder, BoreHalf + BoreClear - Mathf.Sqrt(aside * aside + over * over)));
 					bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, BoreHalf - aside));
 					continue;
 				}

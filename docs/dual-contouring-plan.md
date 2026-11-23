@@ -307,5 +307,19 @@ width) and shards on a mouth's face (leaning back 0.35 a metre; now 0.6). Still 
 still ragged, with a few stray dark triangles on the hill beside the cutting; the bore's walls are faceted, 2 m cells
 round a 6.6 m bore; and from 40 m inside, sky shows in the picture's top corners, not looked into.
 
+**The bores' linings, 2026-11-23** (Majeric: "While dual contouring cuts the hole. I still want internal geometry
+defining the tunnel walls. That's spawned and recycled as necessary"). The contouring cuts the hole and nothing more;
+what is seen in a bore is the layout's own `Rail Bore` graph (the white horseshoe lining and dado, floor, track, light
+strips, lamps and the boxes to stand on), swept along the track a length at a time (`GroundShapes.BoreRuns`, at most 7
+points, about 60 m) as `LayoutEdges` lays a run, with its lamps kept by `BoreLamps`. A length is made when its middle
+comes within 420 m of the view and taken away, its meshes with it, past 520 m (`DualContourWorld.Linings`, `Line`). The
+ground is cut 0.8 m clear of the lining's inside all round and 1 m under the ballast (`BoreClear`, `BoreUnder`), so the
+2 m cells' wandering stays behind the lining, and a bore's cover is made up to 8 m. This is also the answer to the
+first world's terrain triangles through a tunnel's entrance: there the ground was a height map with a hole cut in it,
+here the hole is the ground's own shape. Dry run at cell 4309: 17 bore points, all clear, 13 with ground over the
+lining's crown, all with ground under its floor. Played once (81 s): 3 lengths lined railway 263's bore, lit, with
+track, daylight at the far end. To be seen to: the lining's floor runs a few metres out of the mouth onto the ballast;
+a mouth has no portal wall, so the cut shows round the lining's end; the far mouth's face is still ragged.
+
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
 hedges and woods on this ground; the railways' embankments, structures and track; the densities on the GPU or in Burst (the 3 s round).
