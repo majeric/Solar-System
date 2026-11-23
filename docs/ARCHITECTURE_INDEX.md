@@ -57,6 +57,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | `docs/architecture/hfsm-integration.md` | Package installed; decisions of 2026-10-29 |
 | `docs/test-plan.md` | Nothing restored; tests only with Majeric's OK |
 | `docs/water-strategy.html` | Status not stated |
+| `docs/dual-contouring-plan.md` | Proposed 2026-11-22, nothing built: bringing the dual contouring mesher of Majeric's Terraforming fork into the world bake. Recommends the heightfield stays the ground of record and the bake meshes closed volumes (caves first) joined to the surface by a designed mouth; performance risks and answers; four pieces of work. Waits on Majeric's four decisions (to-do `dual-contouring-caves`) |
 
 ## In flight (2026-11-04; replace as work moves)
 

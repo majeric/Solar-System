@@ -5460,6 +5460,16 @@
               "text": "Frame times measured 2026-11-22, a second Planet Workshop session (131 s): standing settled over cell 10488, mean 15.6 ms (64 fps), 99th 27.9, worst 53 ms; flown at 200 m/s for 20 s while the land builds, mean 13.4 ms (75 fps), 99th 33.9, worst 64 ms, 16 of 1,497 frames over 33 ms, none over 100. In the editor, the view from above. Not shown: the gain over the old loading (no before figure), on foot, a ship, the train, Fair Weather. Awaiting Majeric's look"
             }
           ]
+        },
+        {
+          "id": "dual-contouring-caves",
+          "title": "Caves and tunnels by dual contouring in the world bake",
+          "status": "blocked",
+          "project": "humble-abode",
+          "blockedOn": "Majeric's four decisions in docs/dual-contouring-plan.md",
+          "requestedBy": "Majeric",
+          "date": "2026-11-22",
+          "body": "Majeric, 2026-11-22: \"I want to use it for planet baking. That way I can have caves... and we can use it to create tunnels and it will help with river and lake creation and placement.\" Plan: docs/dual-contouring-plan.md (options, performance risks, four pieces of work). Nothing built. Waits on Majeric: which option (B recommended: heightfield stays, the bake meshes closed cave volumes); whether a cave claims the ground above it; voxel size; whether caves become a visual target."
         }
       ]
     },

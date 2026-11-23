@@ -1,0 +1,157 @@
+# Dual contouring in the world bake: plan
+
+*2026-11-22. Asked for by Majeric: "evaluate what kind of effort it would take to integrate it into world creation.
+I want to use it for planet baking. That way I can have caves... and we can use it to create tunnels and it will
+help with river and lake creation and placement." And: "Evaluate the performance risks and how to mitigate them."*
+
+**Status: proposed. Nothing is built. Four decisions wait on Majeric (the last section).**
+
+Sources read: Majeric's Terraforming fork (`F:\Github\MajericTerraforming`: `DualContouring.compute`,
+`DualContouringMesher.cs`, `Docs/ARCHITECTURE.md`, `Docs/DUAL_CONTOURING_RESEARCH.md`) and Heliopause's ground as the
+code has it today (the survey's findings are in "What the ground is today").
+
+## The short answer
+
+1. **The mesher itself ports easily.** It is about 760 lines (a 309-line compute shader and a 447-line driver), it is
+   already URP-neutral, and nothing in it is tied to the Terraforming game.
+2. **Its storage does not port.** The fork keeps its whole 500 m world as one dense 341³ texture, and that is also what
+   makes its chunk seams free. Humble Abode is 6 km in radius. The same density at 2 m a voxel over a 400 m shell is
+   about 23 thousand million voxels, around 90 GB. So density has to come from a recipe worked out a volume at a
+   time, not from a stored planet.
+3. **The cost is not the mesher, it is the heightfield's twelve consumers.** Everything in the world bake asks "how high
+   is the ground here" and expects one answer. Replacing the planet's ground with voxels rewrites all of them.
+4. **So the recommendation is a hybrid:** the heightfield stays the ground of record, and dual contouring builds
+   closed volumes (caves first) at places the bake plans and claims, joined to the surface by a designed mouth.
+   About 8 to 13 working sessions in four whole pieces, against several months for the whole planet.
+5. **It helps caves a lot, tunnels a little, and river and lake placement not at all.** See "What it gives each goal".
+
+## What the ground is today
+
+Read from the code on 2026-11-22.
+
+| Part | How it works now |
+|---|---|
+| Planet mesh | Not baked. `CelestialBodyGenerator` builds it on the GPU at every game start: an octahedron sphere, one height per direction (`TectonicShape`, then `LayoutGround.Apply`'s edits). Near mesh about 2.9 million triangles, 16 to 30 m an edge, drawn in 216 tiles |
+| Fine ground | `LayoutCellGround` cuts each near triangle nine times a side (about 2 m a vertex) for cells within 1,000 m |
+| Ground edits | Parametric shapes, not heights: `LineEdit` (rail beds, cuttings, river channels), `PadEdit`, `WaySeat`. Stored in `Ground Edits.bytes` (0.87 MB) and `Way Seats.bytes` |
+| Heights for planning | `WorldHeights`: one float a near vertex, `Humble Abode Heights.bytes` (23 MB); about 67 `HeightAt` calls in 23 files |
+| Collider | The near mesh in 24 tiles, cooked at play start; fine cells add theirs within 120 m of a mover |
+| Holes | `TerrainHoles`: drops near triangles inside a rectangle. Used by every fine cell and by tunnel portals (a 4.8 m hole behind the headwall) |
+| Rail tunnels | Not cut into the ground. The bore lies under untouched ground; a cutting leads to a headwall, and a small hole opens into the bore. 8 on Humble Abode |
+| Rivers and lakes | Planned in 2D by priority-flood over the 1.44 million height corners. 576 lakes and ponds, 267 river courses. Channels are ground edits; beds are flat strips on the fine triangles |
+| Sea | A post-process sphere at the sea's radius (6,000 m). Anything drawn below that radius is under water |
+| The bake | `WorldLayoutBakeAll`: 17 steps, about 1.6 minutes, 171 MB in `Assets/Generated/Layout`. `layout-checksums.py` and `plan-checksum.py` hold Humble Abode's baseline |
+
+**What assumes one height per place:** `WorldHeights` and every planner (`FarmPlanner`, `TownPlanner`, `CityPlanner`,
+`Heroes`, `AncientSites`); `WorldGroundEdits`, `WaySeats`, `LayoutGround`; the corridors and rail fitting; rivers, lakes,
+`FarWater`; `LayoutCellGround`, `LayoutEdges`, `TerrainHoles`; `PlanetRenderTiles`; the Earth shader's per-vertex data;
+`GroundSay` and the props' ground strategies; 39 files of downward raycasts; the sea; Fair Weather's strip; the checksums.
+
+## The options
+
+| | A. Voxel planet | B. Volumes in a heightfield world (recommended) | C. No voxels |
+|---|---|---|---|
+| What | Dual contouring replaces the planet's ground everywhere | Heightfield stays. The bake plans closed volumes and dual contouring meshes them | Caves made as kit or Geometry Nodes meshes under a hole, as rail tunnels are now |
+| Caves | Anywhere, any shape | Anywhere the bake plans one, any shape | Tube and chamber shapes from parts |
+| Overhangs, arches | Yes | Inside a volume's footprint only | No |
+| Rewrites | All twelve consumers, the planet's levels of detail, the collider, the shader's inputs, the checksums' baseline | None. New code beside the old | None |
+| Data | A sparse octree with levels of detail and seam stitching: the hard, unbuilt part of the research doc (its phases 3 and 4) | A recipe a volume, and a baked mesh a volume | Meshes |
+| Effort | Months, and every finished area goes back to "unseen" | 8 to 13 sessions | 3 to 5 sessions |
+| Who does this | No Man's Sky, Astroneer (voxels are the game) | Common where the world is a heightfield and caves are places | Most open-world games with a few caves |
+
+A works against Majeric's own goals: 60 fps, "finish what was agreed", and the months of settlement, farm and rail
+work that stand on the heightfield. Nothing Majeric asked for needs it. C is cheapest, but gives up what dual
+contouring is good at: chambers and passages that merge smoothly, in any shape, always closed and manifold (the
+house rule for solids) without modelling a part for each.
+
+## What it gives each goal
+
+- **Caves: the real gain.** A cave is a union of carved shapes (capsules along a wandering line, ellipsoid chambers,
+  noise on the walls). Dual contouring turns that into one closed mesh with no parts to author.
+- **Tunnels: a little.** Rail tunnels work today because the hill above the bore is left alone; voxels would add
+  nothing there. The gain is new kinds: walking tunnels through a hill for lanes and footpaths, and portals in a
+  cliff face without the stepped shelf.
+- **River and lake placement: nothing.** Placement is priority-flood over heights, which needs one height per place,
+  and it already works. Dual contouring could later shape a few set pieces a heightfield can't: a waterfall with a
+  hollow behind it, a gorge with undercut walls, a river that goes underground. Those are volumes like any cave,
+  not a change to how water is planned.
+
+## The design (option B)
+
+**One rule: the recipe is the truth, the mesh is baked.** This follows how ground edits already work (shapes, not
+heights).
+
+1. **A volume** is a box fixed to the planet, in body-local space: a place, a size, a voxel size, and a list of
+   carve shapes. Typical: 128 by 128 by 64 m at 2 m a voxel, 64 by 64 by 32 cells.
+2. **Density is worked out, not stored**, by a new compute kernel: solid everywhere, minus the carve shapes. The
+   fork's `PlanetMap.compute` is the pattern; the blur pass and the three planet-sized textures are dropped.
+3. **Meshing happens in the bake**, in the editor, with the fork's mesher run to completion (`Flush()`, which
+   exists). The result is written to a pack beside `Cells Plan.pack`. The game only loads meshes; no compute, no
+   readback and no voxel memory in play.
+4. **Flat shading and vertex colours** added to the mesher's output, to match the house style. The fork's smooth
+   normals are not the game's look. A cave gets its own small rock shader (triplanar, as the Earth shader's noise is),
+   since the Earth shader needs per-vertex data a cave has no meaning for.
+5. **Edits at run time are out.** The fork's terraforming (`EditTexture`, the brush, the player push-out) is not
+   brought over. Majeric asked for baking.
+
+### The seams, each with one owner
+
+| Where they meet | Owner | How |
+|---|---|---|
+| Cave and surface | The mouth, a designed piece | As the rail portal does now: a rock arch or headwall stands in the hillside, `TerrainHoles` opens a small hole behind it, the closed cave mesh begins there. No stitching of two meshes. Belongs with `docs/intersections.md` |
+| Cave and claims | `WorldClaims` | A cave claims its mouth on the surface like anything else. Whether its body under the ground claims the surface above is decision 2 |
+| Cave and "how high is the ground" | A new `CaveFloors` query | Nothing in `WorldHeights` changes. Things placed inside a cave ask the cave for its floor at a point; this becomes a strategy in `docs/props-ground-strategies.md` |
+| Cave and the sea | The cave planner | The sea is drawn as a sphere at 6,000 m, so a cave below that radius would look flooded. Caves stay above sea level, unless flooding is wanted on purpose |
+| Cave and the sky's light | `SkyLight` | Under the house rule a cave is dark but for real lamps and its mouth. The atmosphere's ambient must not reach inside: the cave's renderers need to be left out of it |
+| Cave and the far view | The mouth | From beyond the fine cells the near mesh is 16 to 30 m an edge, too coarse for a hole. The mouth piece is what is seen from afar; the hole exists only in fine cells |
+| Cave and the baseline | The bake | Cave mouths add claims, so Humble Abode's planning changes on purpose: its own commit and a fresh checksum baseline, by the existing rule |
+| Fair Weather | Out | The ring's floor is a built structure. Volumes are a per-world option and the ring doesn't turn it on |
+
+## Performance risks and what answers each
+
+Costs are named as per frame, a hitch, or offline. The numbers are estimates from arithmetic, not measurements;
+piece 1 measures them.
+
+| Risk | Kind | Size of it | What answers it |
+|---|---|---|---|
+| Dense voxel storage | Memory | 90 GB for the planet at 2 m. The fork's three 341³ textures alone are 476 MB | Never store the planet. Density exists only in the editor, a volume at a time (64 by 64 by 32 cells is 0.5 MB), during the bake |
+| Triangles in view | Per frame | Uniform dual contouring doesn't simplify: one vertex a surface cell. A 128 m cave at 1 m a voxel is around 60,000 triangles; at 2 m, around 15,000 | 2 m voxels (which also suits the low-poly style). Draw a cave only when the player is within reach of its mouth or inside; a cave is hidden from outside anyway. Hold it to the `performance-budgets` skill's numbers |
+| No occlusion | Per frame | Unity doesn't cull run-time meshes behind a hill, so caves near the camera would draw though unseen | Switch each cave's renderers by distance to its mouth and by whether the camera is inside its box. Split long systems into chambers switched one at a time |
+| Shadows | Per frame | Every cave mesh in the sun's shadow pass costs, and the camera split doubles the passes | Cave meshes cast no sun shadow (they are inside the hill, which already casts). Lamps inside use URP's light limit sparingly: few, short-ranged |
+| Collider cooking | Hitch | `Physics.BakeMesh` on 15,000 triangles is some milliseconds; on the main thread it is a visible stutter | Cook in a job, as the fork's `MeshBaker` does, and only within 120 m of a mover, the rule fine cells already follow (`CollideNear`) |
+| Collider arrives late | Correctness | A player sent straight into a cave (F7, a test site) could fall through before the collider lands | Placement waits for the cave's collider, as the fork's `Flush()` does at its start |
+| Loading meshes | Hitch | 15,000 triangles is about 0.5 MB a cave. A hundred caves is about 50 MB on disc | Load by distance through the streamers that already load cells. 16-bit indices and packed vertices roughly halve it |
+| Garbage | Per frame | The fork's driver makes a new object for every chunk in flight | Not an issue if meshing is bake-only. If meshing ever moves into play, pool them first (the lesson of `docs/gc-recycling-study.md`) |
+| GPU readback in play | Per frame, latency | The fork reads counts and collider data back from the GPU; one to three frames late, and a cost on the frame it lands | Bake-only removes it altogether |
+| Float precision | Correctness | Positions 6 km from the planet's centre are good to about 0.5 mm, but the fork writes world positions | Vertices are written relative to the volume's own corner; the volume is parented to the body, so the planet's turning and the floating origin cost nothing |
+| Two machines disagree | Correctness (multiplayer) | Different GPUs can round differently, so meshes worked out in play could differ between players | Baked meshes are the same file for everyone |
+| Bake time | Offline | The layout bake is 1.6 minutes. A volume is a few thousandths of a second on the GPU | A hundred caves add seconds. Each volume bakes alone, so one cave can be rebaked in a workshop without the planet |
+| Non-manifold corners | Correctness | One vertex a cell can pinch two walls together where rock is a voxel thick | The recipe keeps walls and pillars at least two voxels thick; `tools/manifold-report.py` checks each baked volume |
+| Unproven on a GPU here | Risk to the plan | The research doc marks the mesher "Done, not yet run in the Editor" for both of its phases | Piece 1 starts by running it. If Majeric has since played the fork, this is settled |
+
+**What bake-only costs:** no digging in play, and caves take disc space. If Majeric later wants terraforming, the
+recipe is still the truth, so meshing can move into play then, with the pooled, GPU-side path the fork already has.
+
+## The work, in whole pieces
+
+Each piece ends in something Majeric can look at. A session is one sitting of agent work with Majeric's look at its
+end. The estimates are rough, the later ones most of all.
+
+| Piece | What is built | Looked at in | Sessions |
+|---|---|---|---|
+| 1. The mesher in Heliopause | The compute shader and a bake-time driver brought in under their own folder, to the house code style. A density kernel that takes carve shapes. Flat shading, vertex colours, volume-local positions. A Cave Workshop scene meshing one hand-written cave in edit mode, with its triangle count, bake time and manifold check shown | A model workshop, edit mode | 2 to 3 |
+| 2. One cave in the planet | One cave placed by hand in one cell: the mouth piece, the hole, the baked mesh loaded by distance, the collider in a job, the rock shader, dark inside. Measured against 60 fps | Planet Workshop | 2 to 3 |
+| 3. The cave planner | A bake step that chooses where caves go (hillsides above the sea, by slope and rock), asks and records claims, writes the recipes and the pack, and `CaveFloors`. Fresh checksum baseline | Planet Workshop, several cells | 3 to 5 |
+| 4. Inside a cave | Lamps, what stands in one, and a hero cave or two as a reason to go in | Planet Workshop, then a walk in the solar system scene | 1 to 2 |
+| Later, each its own decision | Walking tunnels through hills; a waterfall or gorge set piece; open pits and sinkholes (these need the cave's mesh truly stitched to the fine ground, the one seam this plan avoids) | | |
+
+## Decisions for Majeric
+
+1. **Which option?** B is recommended. A is what "use it for planet baking" could also mean, and it is the one that
+   works against the frame rate and the finished work.
+2. **Does a cave under the ground claim the ground above it?** If yes, nothing is built over a cave (simple, and
+   caves stay rare under towns). If no, the claims map needs an underground layer.
+3. **Voxel size: 2 m?** It matches the fine ground and the low-poly look and quarters the triangles. 1 m gives finer
+   walls at four times the cost.
+4. **Should caves count as a visual target?** If so, `docs/visual-targets.md` gets an entry with what a cave should
+   look like, before piece 1's cave is shaped.

@@ -3321,6 +3321,12 @@ The home planet: the wild, the towns, the space elevator.
   their own footings, heroes' Foundation reaching under their pads. Still at risk: rocks, benches, hedges, lane trees,
   B14/B15, the railway's kinds. See docs/props-ground-strategies.md. Awaiting Majeric's look Majeric, 2026-11-12, of
   ground solar arrays lifted about 1.9 m on legs: "Keep the posts".
+- **Caves and tunnels by dual contouring in the world bake** [blocked] (Majeric, 2026-11-22): Majeric, 2026-11-22: "I
+  want to use it for planet baking. That way I can have caves... and we can use it to create tunnels and it will help
+  with river and lake creation and placement." Plan: docs/dual-contouring-plan.md (options, performance risks, four
+  pieces of work). Nothing built. Waits on Majeric: which option (B recommended: heightfield stays, the bake meshes
+  closed cave volumes); whether a cave claims the ground above it; voxel size; whether caves become a visual target.
+  *Waiting on Majeric:* Majeric's four decisions in docs/dual-contouring-plan.md
 
 ### Fair Weather
 
