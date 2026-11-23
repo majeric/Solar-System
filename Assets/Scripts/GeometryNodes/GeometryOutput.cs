@@ -688,20 +688,25 @@ namespace GeometryNodes
 			foreach (var mat in keys)
 			{
 				var faces = byMaterial[mat];
-				var verts = new List<Vector3>();
-				var normals = new List<Vector3>();
-				var colours = new List<Color>();
-				var uvs = new List<Vector2>();
-				var extra = new List<Vector4>[ExtraUvChannels + 1];
+				// (the lists kept by the thread and used again, MeshLists: the mesh takes its own copy of each)
+				MeshLists lists = meshLists ??= new MeshLists();
+				List<Vector3> verts = lists.verts;
+				verts.Clear();
+				List<Vector3> normals = lists.normals;
+				normals.Clear();
+				List<Color> colours = lists.colours;
+				colours.Clear();
+				List<Vector2> uvs = lists.uvs;
+				uvs.Clear();
+				List<Vector4>[] extra = lists.extra;
 				for (var k = 1; k <= ExtraUvChannels; k++)
 				{
-					if (extraUv[k] != null)
-					{
-						extra[k] = new List<Vector4>();
-					}
+					extra[k] = extraUv[k] != null ? lists.extraKept[k] : null;
+					extra[k]?.Clear();
 				}
 
-				var tris = new List<int>();
+				List<int> tris = lists.tris;
+				tris.Clear();
 				foreach (var f in faces)
 				{
 					var n = m.FaceSize[f];
@@ -763,6 +768,24 @@ namespace GeometryNodes
 
 			return parts;
 		}
+
+		/// The lists ToMeshes gathers a mesh's vertices in, one set a thread, used for every material of every result
+		/// (docs/gc-recycling-study.md, option D: five and more lists grown by doubling for each was 40 KB a frame while the
+		/// world is built). Nothing keeps them past the mesh being filled
+		private sealed class MeshLists
+		{
+			public readonly List<Vector3> verts = new List<Vector3>();
+			public readonly List<Vector3> normals = new List<Vector3>();
+			public readonly List<Color> colours = new List<Color>();
+			public readonly List<Vector2> uvs = new List<Vector2>();
+			public readonly List<int> tris = new List<int>();
+
+			/// The extra channels' lists as kept, and as this material uses them (null where the mesh has no such attribute)
+			public readonly List<Vector4>[] extraKept = { null, new List<Vector4>(), new List<Vector4>(), new List<Vector4>() };
+			public readonly List<Vector4>[] extra = new List<Vector4>[ExtraUvChannels + 1];
+		}
+
+		[System.ThreadStatic] private static MeshLists meshLists;
 
 		/// Attributes named "uv1" to "uv3" go to the mesh's UV channels 1 to 3 (shaders' TEXCOORD1-3), for materials that
 		/// read graph data (Blender's Attribute node): a float as (x, 0, 0, 0), a vector as (x, y, z, 0), a colour as

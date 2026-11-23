@@ -174,11 +174,51 @@ namespace GeometryNodes
 			foreach (KeyValuePair<string, Attribute> kv in other._attrs)
 			{
 				Attribute a = Attribute.Blank(kv.Value.Kind, Count);
-				for (int i = 0; i < Count; i++)
-				{
-					a.Data.SetValue(kv.Value.Data.GetValue(indices[i]), i);
-				}
+				Gather(kv.Value.Data, a.Data, indices, Count);
 				_attrs[kv.Key] = a;
+			}
+		}
+
+		/// to[i] = from[indices[i]], by the arrays' own type where it is one of the five an attribute is made with:
+		/// Array.GetValue and SetValue box every element (docs/gc-recycling-study.md, option D)
+		private static void Gather(Array from, Array to, IList<int> indices, int count)
+		{
+			switch (from)
+			{
+				case float[] f when to is float[] t:
+					for (int i = 0; i < count; i++)
+					{
+						t[i] = f[indices[i]];
+					}
+					return;
+				case int[] f when to is int[] t:
+					for (int i = 0; i < count; i++)
+					{
+						t[i] = f[indices[i]];
+					}
+					return;
+				case bool[] f when to is bool[] t:
+					for (int i = 0; i < count; i++)
+					{
+						t[i] = f[indices[i]];
+					}
+					return;
+				case Vector3[] f when to is Vector3[] t:
+					for (int i = 0; i < count; i++)
+					{
+						t[i] = f[indices[i]];
+					}
+					return;
+				case Color[] f when to is Color[] t:
+					for (int i = 0; i < count; i++)
+					{
+						t[i] = f[indices[i]];
+					}
+					return;
+			}
+			for (int i = 0; i < count; i++)
+			{
+				to.SetValue(from.GetValue(indices[i]), i);
 			}
 		}
 

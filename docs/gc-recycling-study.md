@@ -135,3 +135,68 @@ remaining check. The baked files are unchanged (22 of 22).
 
 What is on top now, per frame: `FarmPlanner.Crops` 44, the rivers' `BedInputs` 39, `GeometryOutput.ToMeshes` 39, `LayoutEdges.Prepare` 34,
 `MeshData.Append` 34, Kerr seeding 30: options C and D.
+
+## C to F (2026-11-22)
+
+Majeric, 2026-11-22: "Implement C through F". C and D are built; E was built, measured worse and taken out; F is
+left out by Majeric's choice.
+
+**C, as built, is mostly not lent lists.** Reading the code showed where the rivers' preparation garbage came from:
+each cell's water asked the edges' whole preparation (`LayoutEdges.Prepare`: farms, towns, planting and all) of the
+cell and every neighbour, about seven cells a water, only to read where their lanes run, and threw the rest away. The
+planners' own allocations are the plan's features, which are kept, so there was nothing there to lend. So:
+
+- `LaneWays.cs`: a cell's lane points and junction patches, worked out once from the baked plan and kept (up to 2,048
+  cells a pack, forgotten when live tuning plans cells again). `LayoutRivers.KeepBedOffWays` asks it.
+- `Lent.cs`: lists and arrays lent and given back from any thread (the general form of the ground's scratch), used by
+  `BedInputs` for the beds' triangles, given back once they are laid.
+
+**D** is the four named spots: `CoplanarSeparation.Overlapping` keeps three lists a thread; `KerrSeedingNode.Neighbours`
+gives every point's neighbours in two arrays a thread keeps, not a list a point; `GeometryOutput.ToMeshes` gathers in
+lists a thread keeps; `AttributeSet.CopyFrom` copies by type, not through boxed values. No node hands on anything lent.
+
+Measured from cell 3712 as before (430 frames in 25 s; call-stack recording ran slower this time, so the comparison is
+by bytes a second, against the ride after B):
+
+| Row | KB a second after B | After C and D |
+|---|---|---|
+| Rivers' `BedInputs` | 1,363 | gone from the table |
+| `FarmPlanner.Crops` | 1,519 | 178 |
+| `LayoutEdges.Prepare` | 1,190 | 294 |
+| `WildPlanting.Plant` | 817 | 137 |
+| `KerrSeedingNode.Neighbours` | 1,024 | gone |
+| `GeometryOutput.ToMeshes` | 1,340 | 51 |
+| `AttributeSet.CopyFrom` | 397 | gone |
+
+In all 20.4 MB a second against 27, of which 5.9 MB is an allocator that was not there before and is not the
+builders' (`PlanetRenderLayers.Update`, to-do `bug-planet-render-layers-garbage`); without it, about 14.5. The ride was
+not a clean one (the flatbed was gone by its end, and E was on, see below), so the rows are the result, not the total.
+
+How C and D were checked:
+
+- Every Geometry Nodes graph (990 graphs, 975 meshes) built in edit mode before and after and compared byte for byte:
+  974 the same. The one that differed, the Landscape graph, differs because graph evaluations stop at a 20 s budget
+  and the new code gets further before it; with the budget lifted, old and new build the same mesh to the byte
+  (13,236,304 triangles). So the Graph Library's Landscape picture is cut short by that budget (to-do
+  `bug-graph-library-budget-cuts-landscape`).
+- Plan checksum with the old Kerr code and the new: the same on all 20,106 cells, woods and rivers included.
+- Not proven by a check: that a river's bed still thins round the ways as before. `LaneWays` gathers the same points in
+  the same order by reading; Majeric's look at a bed beside a lane is the check (`test-gc-rivers-ways`).
+
+**E, measured worse, removed.** `SpareCollection` gave the collector up to 2 ms of the builders' unspent frame time
+once 24 MB had been allocated since the last collection. Standing at cell 3712, in blocks of 9 s, off, on, off, on:
+
+| | Frames with a collection | Collection time | Worst | Frames over 33 ms |
+|---|---|---|---|---|
+| Off | 3, then 2 | 50 ms, then 21 ms | 28 ms | 19, then 2 |
+| On | 58, then 46 | 1,150 ms, then 866 ms | 61 ms | 60, then 48 |
+
+`GarbageCollector.CollectIncremental` did not keep to the slice it was given (49 of its 58 frames ran over 5 ms), and
+starting collections by hand made about twenty times as many. Left alone, the collector here collects rarely. The
+file was deleted before it was ever committed. The ride that measured C and D had it on, which is why its frames
+were long.
+
+**F, left out** (Majeric, 2026-11-22): after B a fine cell costs 0.4 ms on the main thread, and a mesh pool would save
+about 30 KB a frame for two to three days' work and a real risk (a reused mesh under a collider still baking).
+Revisit only if the track-hitch work finds mesh creation in its slow steps. **G** still waits.
+

@@ -307,7 +307,11 @@ namespace GeometryNodes
 		private static bool Overlapping(MeshData mesh, int a, int b, Vector3 normal)
 		{
 			Vector3 u = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized, v = Vector3.Cross(normal, u);
-			List<Vector2> first = Flat(mesh, a, u, v), cut = Flat(mesh, b, u, v);
+			// (three lists a thread, used again for every pair of faces: thousands of pairs are tried a frame while the world
+			// is built, and each made its own; docs/gc-recycling-study.md, option D)
+			List<Vector2> first = flatFirst ??= new List<Vector2>(), cut = flatCut ??= new List<Vector2>(), kept = flatKept ??= new List<Vector2>();
+			Flat(mesh, a, u, v, first);
+			Flat(mesh, b, u, v, cut);
 			float turn = 0;
 			for (int i = 0; i < first.Count; i++)
 			{
@@ -323,7 +327,7 @@ namespace GeometryNodes
 			for (int i = 0; i < first.Count && cut.Count > 0; i++)
 			{
 				Vector2 p = first[i], edge = first[(i + 1) % first.Count] - p;
-				List<Vector2> kept = new List<Vector2>();
+				kept.Clear();
 				for (int k = 0; k < cut.Count; k++)
 				{
 					Vector2 c = cut[k], d = cut[(k + 1) % cut.Count];
@@ -339,7 +343,7 @@ namespace GeometryNodes
 					}
 				}
 
-				cut = kept;
+				(cut, kept) = (kept, cut);
 			}
 
 			if (cut.Count < 3)
@@ -360,16 +364,16 @@ namespace GeometryNodes
 			return max.x - min.x >= BoxSeparation.LeastOverlap && max.y - min.y >= BoxSeparation.LeastOverlap && Mathf.Abs(area) / 2 >= 1e-4f;
 		}
 
-		private static List<Vector2> Flat(MeshData mesh, int face, Vector3 u, Vector3 v)
+		[System.ThreadStatic] private static List<Vector2> flatFirst, flatCut, flatKept;
+
+		private static void Flat(MeshData mesh, int face, Vector3 u, Vector3 v, List<Vector2> flat)
 		{
-			List<Vector2> flat = new List<Vector2>(mesh.FaceSize[face]);
+			flat.Clear();
 			for (int i = 0; i < mesh.FaceSize[face]; i++)
 			{
 				Vector3 p = mesh.Positions[mesh.Corner(face, i)];
 				flat.Add(new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v)));
 			}
-
-			return flat;
 		}
 
 		/// Moves a solid's face from one place along its normal to another, further in, carrying the rest of the solid by

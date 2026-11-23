@@ -4144,6 +4144,13 @@
               "status": "todo",
               "date": "2026-11-21",
               "body": "Ride the flatbed (F10) from cell 3712 (F7) for a minute or two. Look for: ground, river beds, lake beds and paths as before, with no holes, spikes, torn or missing triangles, and no cell's ground wearing another cell's shape; cells that come in later in the ride matter most, since those are built in reused scratch. And whether the brief glitch every second or two is rarer (garbage is 778 KB a frame where it was 1,638)."
+            },
+            {
+              "id": "test-gc-rivers-ways",
+              "title": "River beds beside lanes, after the rivers ask kept ways",
+              "status": "todo",
+              "date": "2026-11-22",
+              "body": "Find a river with a lane, path or junction beside or across it (near cell 3712 will do) and look at its bed. Look for: the bed still thinning away round the way and its verge as before, with no bed showing through a lane in patches and no bare gap where the bed used to reach. Also the seeded woods, river-bank grass and buildings' distant levels looking as they did (their code was changed to make less garbage, and proven unchanged by checks, so this is a glance)."
             }
           ]
         },
@@ -7108,6 +7115,23 @@
           "requestedBy": "Claude",
           "date": "2026-11-22",
           "body": "PerfProbe.SampleJitter (PerfProbe.cs:144) throws a NullReferenceException every frame in PlanetWorkshop.unity, so it never reports there (found 2026-11-22 measuring the cell loading). It expects the solar system's bodies. tools/workshop-measure.py samples frames itself instead."
+        },
+        {
+          "id": "bug-planet-render-layers-garbage",
+          "title": "PlanetRenderLayers.Update makes 340 KB of garbage a frame",
+          "status": "bug",
+          "priority": "high",
+          "project": "performance",
+          "date": "2026-11-22",
+          "body": "Found 2026-11-22 in the GC study's ride from cell 3712 (allocation call stacks, 430 frames): PlanetRenderLayers.Update (Assets/Scripts/Game/Workshop/PlanetRenderLayers.cs, line 42) allocates 340 KB and 5,000 objects a frame on the main thread, 29% of all the garbage in that ride and more than any builder. It was not in the table on 2026-11-21. Every Update, and again for each camera (Apply), it asks GetComponentsInChildren<MeshRenderer> of the whole planet and reads each one's gameObject.name, which makes a string each time; the planet now has thousands of renderers under it (the cells' ground). Not fixed: the terrain's renderers want finding once and keeping, or the names not reading every frame. Also costs main-thread time every frame, standing still included."
+        },
+        {
+          "id": "bug-graph-library-budget-cuts-landscape",
+          "title": "The Graph Library's big Landscape graphs are cut short by the 20 s evaluation budget",
+          "status": "bug",
+          "project": "tools",
+          "date": "2026-11-22",
+          "body": "Found 2026-11-22 checking the GC work: GraphEvaluator.DefaultBudgetSeconds is 20, and past it the nodes left give nothing. The Landscape graph (Assets/GeometryNodes/Landscape/Graphs/Landscape.asset) builds 13,236,304 triangles with the budget lifted but 675,050 to 1,168,528 inside it, depending on how fast the machine and the code are, so its library picture and numbers change with timing, not with the graph. City, Farmland, Forest and Orchard run over 20 s too and are likely cut the same way. LandscapeBuilder raises the budget to 120 s for its own builds; GraphLibrary.cs does not. Not fixed."
         }
       ]
     },
@@ -8290,7 +8314,7 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-21",
-          "updated": "2026-11-21",
+          "updated": "2026-11-22",
           "completed": "2026-11-21",
           "body": "Majeric, 2026-11-20, on the recycling the builders already have: \"I think we can continue that work and improve on it\". Study written 2026-11-21 (docs/gc-recycling-study.md), nothing built yet. Measured on the flatbed at 30 m/s with the Profiler's allocation call stacks (546 frames): about 2 MB of garbage a frame, 89% on worker threads; the fine ground's mesh building 25%, laying strips and water on the fine ground 20%, a boxed enumerator in the ground edits 12%, Geometry Nodes 18%, rivers' preparation 7.5%. Options A to G ranked there; recommended A (the boxing, an hour), B (a scratch kit lent to the ground's workers, two days), D (Geometry Nodes' named spots, a day), measuring after each. Waiting on Majeric's choice of options. Serves bug-glitch-every-second-moving.",
           "notes": [
@@ -8305,6 +8329,10 @@
             {
               "date": "2026-11-21",
               "text": "Done 2026-11-21: Majeric, 2026-11-21: \"I've checked everything on this list. I'm willing to say they are done.\" A and B only; options C to G are a separate item."
+            },
+            {
+              "date": "2026-11-22",
+              "text": "2026-11-22 (Majeric: \"Implement C through F\"). C built: LaneWays.cs keeps each cell's lane points and junction patches for the rivers, which had prepared seven cells' edges whole for each cell's water only to read them; Lent.cs lends lists and arrays from any thread, used for the beds' triangles. D built: CoplanarSeparation, Kerr seeding's Neighbours, ToMeshes and CopyFrom stop allocating per call. Measured from cell 3712 by bytes a second against the ride after B: BedInputs, Kerr's Neighbours and CopyFrom gone from the table, ToMeshes 1,340 KB to 51, FarmPlanner.Crops 1,519 to 178, LayoutEdges.Prepare 1,190 to 294. Checked: 974 of 975 graph meshes the same to the byte before and after, the Landscape graph the same once the 20 s evaluation budget is lifted; plan checksum the same on 20,106 cells with old and new Kerr code. E (collection in spare frame time) built and measured worse (about twenty times the collections, worst 61 ms against 28): removed, never committed. F left out by Majeric's choice (0.4 ms a fine cell on the main thread already; about 30 KB a frame to gain). G waits. The study's last section has the tables. Awaiting Majeric's look"
             }
           ]
         },

@@ -2750,6 +2750,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     holes, spikes, torn or missing triangles, and no cell's ground wearing another cell's shape; cells that come in
     later in the ride matter most, since those are built in reused scratch. And whether the brief glitch every second
     or two is rarer (garbage is 778 KB a frame where it was 1,638).
+  - **test-gc-rivers-ways. River beds beside lanes, after the rivers ask kept ways** (2026-11-22): Find a river with a
+    lane, path or junction beside or across it (near cell 3712 will do) and look at its bed. Look for: the bed still
+    thinning away round the way and its verge as before, with no bed showing through a lane in patches and no bare gap
+    where the bed used to reach. Also the seeded woods, river-bank grass and buildings' distant levels looking as they
+    did (their code was changed to make less garbage, and proven unchanged by checks, so this is a glance).
 
 94. *Performance:* **Stand-ins re-merge a whole 2 km area when a cell crosses the 1 km band** (Claude's suggestion,
     2026-11-20): Reviewer's finding on the cell loading build (2026-11-20), not measured: CitySkyline (Band, Unmerge,
@@ -4539,6 +4544,13 @@ The editor tools, the test suites, the to-do window, tidying.
   (PerfProbe.cs:144) throws a NullReferenceException every frame in PlanetWorkshop.unity, so it never reports there
   (found 2026-11-22 measuring the cell loading). It expects the solar system's bodies. tools/workshop-measure.py
   samples frames itself instead.
+- **The Graph Library's big Landscape graphs are cut short by the 20 s evaluation budget** [bug] (2026-11-22): Found
+  2026-11-22 checking the GC work: GraphEvaluator.DefaultBudgetSeconds is 20, and past it the nodes left give nothing.
+  The Landscape graph (Assets/GeometryNodes/Landscape/Graphs/Landscape.asset) builds 13,236,304 triangles with the
+  budget lifted but 675,050 to 1,168,528 inside it, depending on how fast the machine and the code are, so its library
+  picture and numbers change with timing, not with the graph. City, Farmland, Forest and Orchard run over 20 s too and
+  are likely cut the same way. LandscapeBuilder raises the budget to 120 s for its own builds; GraphLibrary.cs does
+  not. Not fixed.
 
 ### Performance
 
@@ -4614,6 +4626,14 @@ The editor tools, the test suites, the to-do window, tidying.
   committed 2026-11-20). Not looked into: what that frame sends (many draws, or large buffers set in one frame). Two
   ways out: find and spread that frame's work, or give the editor a bigger buffer (-gfx-ring-buffer-size on its
   command line), which hides it.
+- **PlanetRenderLayers.Update makes 340 KB of garbage a frame** [bug] [high priority] (2026-11-22): Found 2026-11-22
+  in the GC study's ride from cell 3712 (allocation call stacks, 430 frames): PlanetRenderLayers.Update
+  (Assets/Scripts/Game/Workshop/PlanetRenderLayers.cs, line 42) allocates 340 KB and 5,000 objects a frame on the main
+  thread, 29% of all the garbage in that ride and more than any builder. It was not in the table on 2026-11-21. Every
+  Update, and again for each camera (Apply), it asks GetComponentsInChildren<MeshRenderer> of the whole planet and
+  reads each one's gameObject.name, which makes a string each time; the planet now has thousands of renderers under it
+  (the cells' ground). Not fixed: the terrain's renderers want finding once and keeping, or the names not reading
+  every frame. Also costs main-thread time every frame, standing still included.
 
 ## Backlog: retired, won't do
 
@@ -10781,7 +10801,17 @@ The development journal.
   first), so the hash cannot prove the last 13. Baked files unchanged. FineData's reuse left out by Majeric's choice
   (workers can still hold it). C to G wait for his word. Awaiting Majeric's look Done 2026-11-21: Majeric, 2026-11-21:
   "I've checked everything on this list. I'm willing to say they are done." A and B only; options C to G are a
-  separate item.
+  separate item. 2026-11-22 (Majeric: "Implement C through F"). C built: LaneWays.cs keeps each cell's lane points and
+  junction patches for the rivers, which had prepared seven cells' edges whole for each cell's water only to read
+  them; Lent.cs lends lists and arrays from any thread, used for the beds' triangles. D built: CoplanarSeparation,
+  Kerr seeding's Neighbours, ToMeshes and CopyFrom stop allocating per call. Measured from cell 3712 by bytes a second
+  against the ride after B: BedInputs, Kerr's Neighbours and CopyFrom gone from the table, ToMeshes 1,340 KB to 51,
+  FarmPlanner.Crops 1,519 to 178, LayoutEdges.Prepare 1,190 to 294. Checked: 974 of 975 graph meshes the same to the
+  byte before and after, the Landscape graph the same once the 20 s evaluation budget is lifted; plan checksum the
+  same on 20,106 cells with old and new Kerr code. E (collection in spare frame time) built and measured worse (about
+  twenty times the collections, worst 61 ms against 28): removed, never committed. F left out by Majeric's choice (0.4
+  ms a fine cell on the main thread already; about 30 KB a frame to gain). G waits. The study's last section has the
+  tables. Awaiting Majeric's look
 - 2026-11-21: [awaiting your look] **A brief glitch every second or two while moving along the track** (Majeric,
   2026-11-20): Majeric, 2026-11-20: "When running on the track, there's a brief glutch every second or two.. the
   camera jumps or something." From that session's perf captures (Temp/perf-capture/2026-11-20 21-07-15, 114 dips):

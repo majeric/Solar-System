@@ -127,7 +127,7 @@ namespace Heliopause.GeometryNodes
 
 			// Each cell's neighbours within the seed radius and how much seed reaches them (1 - d / radius)
 			var radius = Mathf.Max(1e-3f, seedRadius);
-			var near = Neighbours(cells, radius);
+			Near near = Neighbours(cells, radius);
 			var seeds = new float[n];
 			var keep = Mathf.Clamp01(1 - decay);
 			for (var round = 1; round <= maxRounds; round++)
@@ -156,14 +156,15 @@ namespace Heliopause.GeometryNodes
 					{
 						continue;
 					}
-					foreach (var (j, weight) in near[i])
+					for (int e = near.start[i]; e < near.start[i + 1]; e++)
 					{
-						seeds[j] += seedStrength * weight;
+						seeds[near.cell[e]] += seedStrength * near.weight[e];
 					}
 				}
 			}
 
 			cover = trees / (float)fertile.Count;
+			Near.Give(near);
 			return planted;
 		}
 
@@ -179,7 +180,7 @@ namespace Heliopause.GeometryNodes
 			{
 				planted[i] = GeoRandom.Value(ids[i], seed, 1) < firstChance[i] ? 0 : -1;
 			}
-			List<(int, float)>[] near = Neighbours(cells, Mathf.Max(1e-3f, seedRadius));
+			Near near = Neighbours(cells, Mathf.Max(1e-3f, seedRadius));
 			float[] seeds = new float[n];
 			float keep = Mathf.Clamp01(1 - decay);
 			for (int round = 1; round <= rounds; round++)
@@ -196,13 +197,14 @@ namespace Heliopause.GeometryNodes
 				{
 					if (planted[i] >= 0)
 					{
-						foreach ((int j, float weight) in near[i])
+						for (int e = near.start[i]; e < near.start[i + 1]; e++)
 						{
-							seeds[j] += seedStrength * weight;
+							seeds[near.cell[e]] += seedStrength * near.weight[e];
 						}
 					}
 				}
 			}
+			Near.Give(near);
 			return planted;
 		}
 
@@ -353,25 +355,75 @@ namespace Heliopause.GeometryNodes
 			return result;
 		}
 
-		/// For each cell, the cells within radius and their weights, found through a hash of radius-sized boxes
-		private static List<(int, float)>[] Neighbours(Vector3[] cells, float radius)
+		/// Every cell's neighbours, one after another: cell i's are the entries from start[i] up to start[i + 1], each a
+		/// cell and its weight, in the order a list of them held. Kept by the thread that made it and used again
+		/// (docs/gc-recycling-study.md, option D: a list a point was 500 lists a frame while the world is built), so it is
+		/// good only until given back; read the arrays only as far as start says, they are longer than what they hold
+		private sealed class Near
 		{
-			var boxes = new Dictionary<Vector3Int, List<int>>();
-			Vector3Int Box(Vector3 p) => Vector3Int.FloorToInt(p / radius);
-			for (var i = 0; i < cells.Length; i++)
+			public int[] start = new int[64];
+			public int[] cell = new int[256];
+			public float[] weight = new float[256];
+			public int count;
+
+			/// The boxes' cells as chains: a box's first cell, and each cell's next in its box (lower numbers first)
+			public readonly Dictionary<Vector3Int, int> first = new Dictionary<Vector3Int, int>();
+			public int[] next = new int[64];
+
+			[System.ThreadStatic] private static Near spare;
+
+			public static Near Take()
 			{
-				var b = Box(cells[i]);
-				if (!boxes.TryGetValue(b, out var list))
-				{
-					boxes[b] = list = new List<int>();
-				}
-				list.Add(i);
+				Near near = spare ?? new Near();
+				spare = null;
+				return near;
 			}
 
-			var near = new List<(int, float)>[cells.Length];
+			public static void Give(Near near)
+			{
+				spare = near;
+			}
+
+			public void Add(int j, float w)
+			{
+				if (count == cell.Length)
+				{
+					System.Array.Resize(ref cell, count * 2);
+					System.Array.Resize(ref weight, count * 2);
+				}
+				cell[count] = j;
+				weight[count] = w;
+				count++;
+			}
+		}
+
+		/// For each cell, the cells within radius and their weights, found through a hash of radius-sized boxes
+		private static Near Neighbours(Vector3[] cells, float radius)
+		{
+			Near near = Near.Take();
+			near.count = 0;
+			near.first.Clear();
+			if (near.next.Length < cells.Length)
+			{
+				near.next = new int[Mathf.NextPowerOfTwo(cells.Length)];
+			}
+			if (near.start.Length < cells.Length + 1)
+			{
+				near.start = new int[Mathf.NextPowerOfTwo(cells.Length + 1)];
+			}
+			Vector3Int Box(Vector3 p) => Vector3Int.FloorToInt(p / radius);
+			// (from the last cell to the first, each put at the head of its box's chain: so a chain runs from the lowest
+			// number up, as the lists did)
+			for (int i = cells.Length - 1; i >= 0; i--)
+			{
+				Vector3Int b = Box(cells[i]);
+				near.next[i] = near.first.TryGetValue(b, out int head) ? head : -1;
+				near.first[b] = i;
+			}
+
 			for (var i = 0; i < cells.Length; i++)
 			{
-				near[i] = new List<(int, float)>();
+				near.start[i] = near.count;
 				var b = Box(cells[i]);
 				for (var x = -1; x <= 1; x++)
 				{
@@ -379,16 +431,16 @@ namespace Heliopause.GeometryNodes
 				{
 					for (var z = -1; z <= 1; z++)
 				{
-					if (!boxes.TryGetValue(b + new Vector3Int(x, y, z), out var list))
+					if (!near.first.TryGetValue(b + new Vector3Int(x, y, z), out int head))
 					{
 						continue;
 					}
-					foreach (var j in list)
+					for (int j = head; j >= 0; j = near.next[j])
 					{
 						var d = Vector3.Distance(cells[i], cells[j]) / radius;
 						if (d <= 1)
 						{
-							near[i].Add((j, 1 - d));
+							near.Add(j, 1 - d);
 						}
 					}
 				}
@@ -396,6 +448,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
+			near.start[cells.Length] = near.count;
 			return near;
 		}
 	}
