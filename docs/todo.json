@@ -3596,7 +3596,7 @@
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-04",
-          "updated": "2026-11-04",
+          "updated": "2026-11-22",
           "body": "Majeric (2026-11-04): 'We could add solar flowers and turbines to some meadows. I do want to communicate that this is a world that has gotten past fossil fuels.' Then: 'Build the settlesments and update the meadows.' Found: the baked worlds hold one energy garden each, neither windy, so no turbines from energy gardens; 7 mill heroes use the turbine. Both worlds (same builder).",
           "notes": [
             {
@@ -3610,6 +3610,10 @@
             {
               "date": "2026-11-04",
               "text": "2026-11-04: paused at Majeric's word (\"I would like you to do the meadow updates after building the settlements\"): the build (9c6088d) is reverted (821ca72) and both worlds' cell plans rebaked as they were. To pick up after landscaping's settlements are in; 9c6088d holds the recipe."
+            },
+            {
+              "date": "2026-11-22",
+              "text": "Majeric, 2026-11-22: \"One of the things that I want to do is that in the meadows, that we should mix a few different types of plants and then scatter wind turbines or solar arrays in most of them.\" So: most meadows, not some (the 2026-11-04 build gave 17 pairs and 21 gardens on Humble Abode), and each meadow's planting a mix of a few kinds of plant. No longer held: every settlement is built by its kind since 2026-11-21. 9c6088d holds the first recipe (EnergyGardens.Meadows, reverted in 821ca72); it bakes with the cell plans, so picking it up is a rebake on purpose. Not started"
             }
           ]
         },
@@ -4880,6 +4884,15 @@
               "text": "2026-11-22 (Majeric: \"Can you make the ground sometimes textured differently?\"): the yards' ground built. Each yard's ground is a small parcel the ground draws as a field's (FarmPlan.TintAt): crop rows under kitchen plots and herb beds with the plants on the rows, tilled soil under berry and nursery yards, mown lawn under lawns, flower gardens and orchards, swept gravel under rock gardens and workshop yards; turbine yards and woodland corners keep the cell's ground. Lawn and gravel are new kinds in CropRows.hlsl (shared by Earth.shader and FairWeatherTerrain.shader: tables longer, the nine crops unchanged; no shader errors). The ground plans a village cell again for itself (FarmPlanner.Of > HouseYards.Ground). Read back in edit mode over the 84 village cells: 82 have yard ground, 528 parcels (171 lawn, 32 gravel, 39 tilled, 286 crop beds), every one tinted at its middle, and the ground's plan matches the loaded cell's in all 84. Compiled; unseen in play. Item (3) of what was left is done"
             }
           ]
+        },
+        {
+          "id": "village-mill-no-turbine",
+          "title": "No large turbine in a village: the mill's hero a fountain",
+          "status": "todo",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-22",
+          "body": "Majeric, 2026-11-22, on village 46 (cell 1981): \"remove the large turbine from the villiage recipe.\" The turbine is the village's hero where its special place is a Mill (Heroes.Choices: Mill > WindTurbine, the country's 50 m turbine). Change staged, not applied: the editor was playing. Mill > Fountain (the well's form), one line in Heroes.cs; the houses' small yard turbines stay. Nothing baked changes: heroes are placed as the cell is read, and the far stand-ins read the same. The place is still named Mill"
         }
       ]
     },

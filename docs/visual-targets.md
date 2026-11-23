@@ -67,8 +67,11 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
   (which faces are open, which touch a neighbour): to-do `buildings-sides-and-backs`. Live.
 - **60 fps.** "My target is 60fps" (2026-10-26, `perf-60fps`). Live.
 - **Past fossil fuels.** "I do want to communicate that this is a world that has gotten past fossil fuels" (2026-11-04):
-  clean energy is seen across the country, solar flowers and wind turbines in some meadows as well as the energy gardens
-  (`meadow-energy`). Live.
+  clean energy is seen across the country, solar flowers and wind turbines in the meadows as well as the energy gardens
+  (`meadow-energy`). **In most meadows, among mixed planting** (2026-11-22): "in the meadows, that we should mix a few
+  different types of plants and then scatter wind turbines or solar arrays in most of them." Not built. **No large
+  turbine in a village** (2026-11-22, on village 46: "remove the large turbine from the villiage recipe"): a
+  village's mill is a fountain now; the small turbines in the houses' yards stay. Live.
 
 ## Humble Abode landscape
 

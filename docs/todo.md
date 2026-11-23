@@ -2349,7 +2349,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   gardens, no turbines (no meadow on a rise). Awaiting Majeric's look. 2026-11-04: paused at Majeric's word ("I would
   like you to do the meadow updates after building the settlements"): the build (9c6088d) is reverted (821ca72) and
   both worlds' cell plans rebaked as they were. To pick up after landscaping's settlements are in; 9c6088d holds the
-  recipe.
+  recipe. Majeric, 2026-11-22: "One of the things that I want to do is that in the meadows, that we should mix a few
+  different types of plants and then scatter wind turbines or solar arrays in most of them." So: most meadows, not
+  some (the 2026-11-04 build gave 17 pairs and 21 gardens on Humble Abode), and each meadow's planting a mix of a few
+  kinds of plant. No longer held: every settlement is built by its kind since 2026-11-21. 9c6088d holds the first
+  recipe (EnergyGardens.Meadows, reverted in 821ca72); it bakes with the cell plans, so picking it up is a rebake on
+  purpose. Not started
 
 - *Humble Abode:* **Build the settlements: towns and cities with regional buildings** [now] (Majeric, 2026-11-04):
   Majeric (2026-11-04), after the buildings-by-region broadsheet: 'Build the settlesments'. Each province has 1-2 town
@@ -3068,6 +3073,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Read back in edit mode over the 84 village cells: 82 have yard ground, 528 parcels (171 lawn, 32 gravel, 39 tilled,
   286 crop beds), every one tinted at its middle, and the ground's plan matches the loaded cell's in all 84. Compiled;
   unseen in play. Item (3) of what was left is done
+
+- *Humble Abode:* **No large turbine in a village: the mill's hero a fountain** (Majeric, 2026-11-22): Majeric,
+  2026-11-22, on village 46 (cell 1981): "remove the large turbine from the villiage recipe." The turbine is the
+  village's hero where its special place is a Mill (Heroes.Choices: Mill > WindTurbine, the country's 50 m turbine).
+  Change staged, not applied: the editor was playing. Mill > Fountain (the well's form), one line in Heroes.cs; the
+  houses' small yard turbines stay. Nothing baked changes: heroes are placed as the cell is read, and the far
+  stand-ins read the same. The place is still named Mill
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
