@@ -3012,7 +3012,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Related: ha-frayed-edge, bug-settlement-garden-trees-can-touch, land-city-turbines Majeric, 2026-11-22: "Not every
   one. Some might just have backyard lawns or little gardens." So a weighted mix per house plot: a hobby farm (rows,
   shed, sometimes a turbine) on some, a little garden on some, a plain backyard lawn on others; the shares are a
-  number in the recipe, by settlement kind
+  number in the recipe, by settlement kind Majeric, 2026-11-22: "I want you to define 20 unique yard type with their
+  own style and focus." Defined in docs/house-gardens.md: seven growing, four energy and water, five leisure, four
+  working and wild, each with its focus, style, enclosure and where it suits, and starting mixes for a village and a
+  town. A design only: not built, and which parts the kits already have is unchecked. Awaiting Majeric's look at the
+  list
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
