@@ -1812,6 +1812,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     (22 m fronts, 38 m deep plots); the paddock is bare grass inside its fence; the lane is drawn as an edge path, not
     an earth lane. The path round each cell's outline is still there. Read back from the plan, not seen in play.
     Awaiting Majeric's look
+  - **test-landscaping-house-yards. House yards in the villages** [look] (2026-11-22): Every village house has a yard
+    behind it, one of 11 kinds, and neighbouring houses a path between them. F7 to cells 1370 and 1459 (village 59),
+    1981 and 2036 (46), 1536. Look for: do the yards read as little gardens and tiny hobby farms, a mix and not one
+    per house; hedges, walls and fences round each with a gap for a gate; the gravel paths from the lane between the
+    houses, and how they sit on a slope (they aren't seated in the ground); the small turbine's size (about 8 m) and
+    whether its blades turn; sheds facing the house; nothing lying about. Known: no crop rows or lawn drawn on the
+    ground under the plants. Recipe Planners must be off. Read back from the plan, not seen in play. Awaiting
+    Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3019,7 +3027,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
   list Majeric, 2026-11-22: "They should have little paths between houses." Footpaths between neighbouring houses from
   the lane to the backs of the yards, and along the backs between two rows of yards, lined by the yards' enclosures
   with a gate into each; in the paths' one shared look, narrower than the lane, through the claims. In
-  docs/house-gardens.md. Not built
+  docs/house-gardens.md. Not built 2026-11-22, stage 1 built (Layout/HouseYards, plan in docs/house-gardens.md): the
+  twenty kinds are data (YardBook), 11 built from existing parts behind every village house (kitchen plot, orchard,
+  berry, herb, nursery, turbine, lawn, flower, rock, workshop, woodland), each enclosed by its hedge, wall or fence
+  with a gate's gap, and a 1.5 m gravel path between neighbouring houses. Read back from the plan over the 84 village
+  cells (edit mode, 2 s): 248 paths (9.3 km), 2,679 border runs, 205 sheds, 39 small turbines, about 23,000 plants,
+  0.2 s of planning in all. Type-checked and compiled; unseen in play. LEFT, unfinished: (1) towns' garden houses
+  (TownPlanner.Structured); (2) 9 kinds waiting on a part: vine strip, glasshouse, solar, rain garden, pond,
+  courtyard, pergola, bee garden, hen yard; (3) the ground draws no crop rows or lawn in settlement cells
+  (FarmPlanner.Of is for farmed cells), so plants stand on the cell's ground colour; (4) the small turbine (scale
+  0.16) and the sheds' variants are built as the game runs until the next variants bake; (5) run-time paths are not
+  seated in the ground as baked ways are; (6) the recipe planners (RecipeTowns) have neither the village's lane nor
+  the yards, so Heliopause > World > Recipe Planners must stay off for villages
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

@@ -63,6 +63,41 @@ reached on foot and no house is closed in by its neighbours' enclosures. The yar
 path on both sides, with a gate into each yard. These are paths in the one shared look (the paths' look, its
 junctions and end caps), narrower than the lane; each asks the claims and records its own. Not built.
 
+## Build plan (2026-11-22)
+
+Majeric: "Once you finish planning it. Start working on it." What the code has to work with was read first:
+
+- **Where it is planned:** as the game reads the cell, after `TownPlanner.Lane` has stood a village's houses
+  (`Layout/HouseYards.cs`). Nothing is baked again: the plots (22 m fronts, 38 m deep) stay as `WorldStreets` cut them.
+- **The definitions are data:** `YardBook.All`, one `YardRecipe` per type (its name, enclosure, weight in a village and
+  in a town, and the warmth and wetness it suits). A house's yard is drawn by weight from those its climate suits.
+- **A yard's ground:** from 19 m behind the lane (clear of the house and its fruit tree) to the plot's back, drawn in
+  from a neighbour's side by the path between them.
+- **Enclosures** are the farm's borders (`plan.farm.borders`, as the paddock's fence): hedge, wall or fence, with a
+  gate's gap onto the path, or toward the house where there is no path.
+- **Paths between houses** are `CellPath`s added at read time (the town path's gravel look, 1.5 m), from the lane to
+  the yards' backs between two neighbouring house plots. They follow the ground as it lies: only baked ways are
+  seated.
+- **Plants in a plot:** the plot's claim keeps plants and trees off, so the yard sets the plots aside for its own
+  asking, as `CityPlanner.InGarden` does.
+
+**Stage 1, villages, from parts that exist (11 types):** kitchen plot, orchard yard, berry garden, herb garden,
+nursery yard, turbine yard, backyard lawn, flower garden, rock garden, workshop yard, woodland corner.
+
+**Waiting on a part (9 types):** vine strip (the Vineyard Row graph isn't wired to a feature), glasshouse yard (the
+field glasshouse is 20 by 8 m and only scales whole), solar yard (a canopy), rain garden (a cistern), pond garden (a
+pond and its ground), courtyard (paving), pergola garden (the pergola is a kit part, not a feature), bee garden
+(hives), hen yard (a coop). They are defined in the book and left out of the draw until built.
+
+**Known seams:**
+
+- The ground draws crop rows and lawn only in farmed cells (`FarmPlanner.Of`), so a yard's plants stand on the
+  cell's own ground colour.
+- New sizes (a small turbine by scale, a shed at a size no farm uses) are built as the game runs until the next
+  count and bake of variants.
+- The recipe planners (`RecipeTowns`) have neither the village's lane nor the yards.
+- Towns' garden houses (`TownPlanner.Structured`) are stage 2.
+
 ## Open
 
 - Which types need a new part (hives, coop, cistern, pond, pergola, small turbine) and which the farm kit already has.

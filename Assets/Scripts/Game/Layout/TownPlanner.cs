@@ -225,6 +225,7 @@ namespace Layout
 			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
 			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			List<(int plot, Vector2 a, Vector2 b, Vector2 inward)> houses = new List<(int, Vector2, Vector2, Vector2)>();
 			for (int p = 0; p < plan.plots.Count; p++)
 			{
 				CellPlot plot = plan.plots[p];
@@ -269,6 +270,10 @@ namespace Layout
 					continue;
 				}
 				taken.Add((centre, size.magnitude / 2));
+				if (!allotment)
+				{
+					houses.Add((p, a, b, inward));
+				}
 				plan.features.Add(new CellFeature
 				{
 					kind = CellFeatureKind.VillageBuilding, at = centre, facing = Mathf.Atan2(-inward.y, -inward.x), species = (byte)index,
@@ -277,6 +282,8 @@ namespace Layout
 				});
 			}
 			CityPlanner.Orchards(plan, rules, taken);
+			// (each house's yard behind it and the paths between the houses, after the plots' fronts are found: LaneFront reads the paths)
+			HouseYards.Gather(plan, rules, houses);
 		}
 
 		/// A cell of a town laid out by role (CityRoles.Town; docs/settlement-plan.html, "The town"); false for a cell with no role. The

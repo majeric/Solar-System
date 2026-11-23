@@ -660,7 +660,7 @@ namespace Layout
 		}
 
 		/// The fruit a cell's orchards grow (FruitColour), or none where it's too cold for fruit
-		private static int Fruit(CellPlan plan)
+		internal static int Fruit(CellPlan plan)
 		{
 			bool either = Hash(plan.cell, 40) < 0.5f;
 			switch (plan.band)
@@ -855,7 +855,7 @@ namespace Layout
 			return (house.size.z + 2 + Mathf.Max(sides[0], sides[1])) / 2;
 		}
 
-		private static void Building(CellPlan plan, (int species, Vector3 size) form, Vector2 at, Vector2 facing, int number)
+		internal static void Building(CellPlan plan, (int species, Vector3 size) form, Vector2 at, Vector2 facing, int number)
 		{
 			plan.features.Add(new CellFeature
 			{

@@ -139,7 +139,8 @@ cob homes with wind towers, roof gardens and pergolas around paths and a hero tr
   associated with them. They might look like tiny hobby farms. They might have a shed and a small turbine or something."
   (2026-11-22, `house-gardens`). Said on seeing that a village cell is six houses, a fruit tree each, a bench and
   little else, with no hedge or wall on any edge. A mix, not one per house: "Not every one. Some might just have
-  backyard lawns or little gardens." (2026-11-22). Not built. Live.
+  backyard lawns or little gardens." (2026-11-22). Twenty kinds defined and 11 built behind every village house, with
+  the paths between houses (`docs/house-gardens.md`, `Layout/HouseYards`); towns and 9 kinds to come; unseen. Live.
 - **Places that read as lived in.** "We need something that genuinely looks like it's a place that's lived in"
   (2026-10-22, `ha-places-read`, `docs/city-generation.html`). Live.
 
