@@ -3083,12 +3083,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
   286 crop beds), every one tinted at its middle, and the ground's plan matches the loaded cell's in all 84. Compiled;
   unseen in play. Item (3) of what was left is done
 
-- *Humble Abode:* **No large turbine in a village: the mill's hero a fountain** (Majeric, 2026-11-22): Majeric,
+- *Humble Abode:* **No large turbine in a village: the mill's hero a fountain** [look] (Majeric, 2026-11-22): Majeric,
   2026-11-22, on village 46 (cell 1981): "remove the large turbine from the villiage recipe." The turbine is the
   village's hero where its special place is a Mill (Heroes.Choices: Mill > WindTurbine, the country's 50 m turbine).
   Change staged, not applied: the editor was playing. Mill > Fountain (the well's form), one line in Heroes.cs; the
   houses' small yard turbines stay. Nothing baked changes: heroes are placed as the cell is read, and the far
-  stand-ins read the same. The place is still named Mill
+  stand-ins read the same. The place is still named Mill 2026-11-22: applied after Majeric chose to stop play. Read
+  back from the plan: the 42 villages' heroes are 19 great trees, 14 fountains and 9 pavilions, no wind turbine; no
+  settlement has the large turbine as its hero now; 33 small turbines (scale 0.16) stand in village yards. Compiled;
+  unseen in play. F7 to cell 1981 (village 46). Awaiting Majeric's look
 
 - *Humble Abode:* **Nothing man-made on steep ground or under water** [look] (Majeric, 2026-11-22): Majeric,
   2026-11-22: 'Anything on a steep slope should be removed and anything built under a sea or lake', 'specifically

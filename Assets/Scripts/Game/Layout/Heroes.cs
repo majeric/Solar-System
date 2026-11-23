@@ -26,7 +26,7 @@ namespace Layout
 
 	/// Each settlement's hero (WorldSpecialPlaces: "one thing that answers 'why am I here?'"), built in the cell at the settlement's
 	/// middle as the game reads it: a city's downtown its civic hall, a town's market hall a smaller hall, its clock tower the
-	/// lookout, its bridge house the boathouse at the river, a harbour light by the sea, a village's mill the wind turbine, its chapel
+	/// lookout, its bridge house the boathouse at the river, a harbour light by the sea, a village's mill a fountain (no longer the wind turbine), its chapel
 	/// the domed pavilion, its great tree an oak grown large, its well the fountain. Each stands where the cell has room for it clear
 	/// of the streets, as near the place's middle as it fits, facing the nearest street; it takes over the plots under it, so no house
 	/// is built there (TownPlanner reads the plots after), and stands on a pad levelled at the mean of the ground under it
@@ -121,7 +121,9 @@ namespace Layout
 			SpecialKind.ClockTower => new[] { HeroForm.Lookout },
 			SpecialKind.BridgeHouse => river ? new[] { HeroForm.Boathouse, HeroForm.Pavilion } : new[] { HeroForm.Pavilion },
 			SpecialKind.HarbourLight => new[] { HeroForm.HarbourLight },
-			SpecialKind.Mill => new[] { HeroForm.WindTurbine },
+			// (not the country's wind turbine, 50 m over a village's houses: Majeric, 2026-11-22, "remove the large turbine from the
+			// villiage recipe"; its fountain on the green instead, the houses' own small turbines in their yards: HouseYards)
+			SpecialKind.Mill => new[] { HeroForm.Fountain },
 			SpecialKind.Chapel => new[] { HeroForm.Pavilion },
 			SpecialKind.GreatTree or SpecialKind.AncientTree => new[] { HeroForm.GreatTree },
 			SpecialKind.Summit => new[] { ring ? HeroForm.Lookout : HeroForm.Observatory },

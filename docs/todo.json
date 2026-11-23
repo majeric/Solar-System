@@ -4902,11 +4902,18 @@
         {
           "id": "village-mill-no-turbine",
           "title": "No large turbine in a village: the mill's hero a fountain",
-          "status": "todo",
+          "status": "look",
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-22",
-          "body": "Majeric, 2026-11-22, on village 46 (cell 1981): \"remove the large turbine from the villiage recipe.\" The turbine is the village's hero where its special place is a Mill (Heroes.Choices: Mill > WindTurbine, the country's 50 m turbine). Change staged, not applied: the editor was playing. Mill > Fountain (the well's form), one line in Heroes.cs; the houses' small yard turbines stay. Nothing baked changes: heroes are placed as the cell is read, and the far stand-ins read the same. The place is still named Mill"
+          "updated": "2026-11-22",
+          "body": "Majeric, 2026-11-22, on village 46 (cell 1981): \"remove the large turbine from the villiage recipe.\" The turbine is the village's hero where its special place is a Mill (Heroes.Choices: Mill > WindTurbine, the country's 50 m turbine). Change staged, not applied: the editor was playing. Mill > Fountain (the well's form), one line in Heroes.cs; the houses' small yard turbines stay. Nothing baked changes: heroes are placed as the cell is read, and the far stand-ins read the same. The place is still named Mill",
+          "notes": [
+            {
+              "date": "2026-11-22",
+              "text": "2026-11-22: applied after Majeric chose to stop play. Read back from the plan: the 42 villages' heroes are 19 great trees, 14 fountains and 9 pavilions, no wind turbine; no settlement has the large turbine as its hero now; 33 small turbines (scale 0.16) stand in village yards. Compiled; unseen in play. F7 to cell 1981 (village 46). Awaiting Majeric's look"
+            }
+          ]
         },
         {
           "id": "built-off-steep-and-water",
