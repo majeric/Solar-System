@@ -47,7 +47,7 @@ namespace DualContour
 
 		/// Chunks drawn, their vertices and triangles, and what waits
 		public string Report => mesher == null ? stage.ToString() :
-			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, {lakesDrawn.Count} lakes, {linings.Count} lengths of bore lined, last round {lastRoundMs:F0} ms";
+			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, {lakesDrawn.Count} lakes, {linings.Count} lengths of bore lined, {portalsStanding.Count} portals, last round {lastRoundMs:F0} ms";
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		public bool Settled => stage == Stage.Ready && rounds > 0;
@@ -105,6 +105,16 @@ namespace DualContour
 		private Material[] boreMaterials;
 		private Transform liningHolder;
 		private const float LiningReach = 420, LiningGone = 520;
+
+		/// The bores' mouths (Majeric, 2026-11-23: "And the tunnel entrance model"): the layout's own Rail Hill Portal,
+		/// made once for each width and copied to each portal within reach, as the linings come and go
+		private readonly Dictionary<string, GameObject> portalTemplates = new Dictionary<string, GameObject>();
+		private readonly Dictionary<string, GraphJob> portalJobs = new Dictionary<string, GraphJob>();
+		private readonly Dictionary<int, GameObject> portalsStanding = new Dictionary<int, GameObject>();
+		private readonly HashSet<int> portalsAsked = new HashSet<int>();
+		private GeometryGraph portalGraph;
+		private Material[] portalMaterials;
+		private Transform portalTemplateHolder;
 		private Vector3[] lakeMiddles;
 		private float[] lakeReaches;
 		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
@@ -320,6 +330,13 @@ namespace DualContour
 			WorldGroundEdits edits = WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath));
 			rivers = GroundShapes.Rivers(edits, recipe, lakes);
 			railways = File.Exists(corridorsPath) ? GroundShapes.Railways(edits, WorldCorridors.FromBytes(File.ReadAllBytes(corridorsPath)), recipe) : new List<RailCourse>();
+			foreach (PadEdit pad in edits.Pads)
+			{
+				if (pad.portal && railways.Count > 0)
+				{
+					recipe.Add(pad);
+				}
+			}
 		}
 
 		/// A bore's mouth on a railway (a corridor's number; which: 0 the first mouth along the line, 1 the next): where
@@ -404,9 +421,14 @@ namespace DualContour
 			liningHolder = Holder("Contoured Bores", body.transform, layer);
 			boreRuns = GroundShapes.BoreRuns(railways, recipe.BaseRadius);
 			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
+			portalGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Hill Portal");
+			portalTemplateHolder = Holder("Portal Templates", liningHolder, layer);
+			portalTemplateHolder.gameObject.SetActive(false);
 			Material lining = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Bore Lining.mat");
 			// (the graph's slots, as LayoutEdges gives them: the lining's four, the lamps', the cyan strip's)
-			boreMaterials = new[] { lining, lining, lining, lining, GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Lamp.mat"), GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Cyan Strip.mat") };
+			Material lamp = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Lamp.mat"), cyan = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Cyan Strip.mat");
+			boreMaterials = new[] { lining, lining, lining, lining, lamp, cyan };
+			portalMaterials = new[] { null, null, null, null, lamp, cyan };
 			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
 			LakeBounds();
 			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
@@ -798,6 +820,22 @@ namespace DualContour
 			{
 				return;
 			}
+			for (int p = 0; portalGraph && p < recipe.Portals.Count; p++)
+			{
+				PadEdit portal = recipe.Portals[p];
+				float far = Vector3.Distance(portal.centre.normalized * (recipe.BaseRadius + portal.height), at);
+				bool there = portalsStanding.TryGetValue(p, out GameObject mouth);
+				if (far <= LiningReach && !there && portalsAsked.Add(p))
+				{
+					StartCoroutine(Stand(p));
+				}
+				else if (far > LiningGone && there)
+				{
+					// (a copy of its template, whose meshes it shares: only the copy goes)
+					Destroy(mouth);
+					portalsStanding.Remove(p);
+				}
+			}
 			foreach (BoreRun run in boreRuns)
 			{
 				float away = Vector3.Distance(run.middle, at);
@@ -816,6 +854,58 @@ namespace DualContour
 					linings.Remove(run.key);
 				}
 			}
+		}
+
+		/// A portal stood at its mouth: its model made once for its width (one track's, or two side by side sharing it,
+		/// as LayoutEdges names them) and copied, at the top of the ballast in the wall's face, looking into the hill.
+		/// In the plain stone for now: the province's is the cell's plan's to say, which isn't read here yet.
+		private IEnumerator Stand(int number)
+		{
+			PadEdit edit = recipe.Portals[number];
+			float apart = Mathf.Round(WorldTunnels.Apart(edit) * 10) / 10;
+			bool twin = WorldTunnels.Twin(apart);
+			string label = apart > 0 ? $"Rail Hill Portal {(twin ? "Twin" : "Double")} {apart:F1}" : "Rail Hill Portal";
+			if (!portalTemplates.ContainsKey(label))
+			{
+				if (!portalJobs.TryGetValue(label, out GraphJob job))
+				{
+					Dictionary<string, object> inputs = new Dictionary<string, object> { ["Apart"] = apart, ["Twin"] = twin, ["Stone"] = PathStyle.Stone(null) };
+					portalJobs[label] = job = GraphJob.Start(portalGraph, inputs, Matrix4x4.identity, realise: true);
+				}
+				while (!job.IsDone)
+				{
+					yield return null;
+				}
+				portalJobs.Remove(label);
+				if (!portalTemplates.ContainsKey(label) && portalTemplateHolder)
+				{
+					GameObject made = null;
+					if (job.Result != null && job.Failure == null)
+					{
+						made = new GameObject(label) { layer = portalTemplateHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+						made.transform.SetParent(portalTemplateHolder, false);
+						GeometryOutput.From(job.Result).Build(made.transform, portalMaterials, colliders: true, layer: made.layer);
+					}
+					else
+					{
+						Debug.LogWarning($"Dual contour world: {label} was not made: {job.Failure?.Message}");
+					}
+					portalTemplates[label] = made;
+				}
+			}
+			portalsAsked.Remove(number);
+			if (!liningHolder || !portalTemplates.TryGetValue(label, out GameObject template) || !template)
+			{
+				yield break;
+			}
+			Vector3 up = edit.centre.normalized;
+			GameObject go = Instantiate(template, liningHolder);
+			go.name = apart <= 0 ? $"Tunnel Portal {number}" : twin ? $"Twin Tunnel Portal {number}" : $"Double Tunnel Portal {number}";
+			go.hideFlags = HideFlags.DontSave;
+			go.transform.localPosition = up * (recipe.BaseRadius + edit.height);
+			go.transform.localRotation = Quaternion.LookRotation(edit.forward, up);
+			boreLamps.Add(go, false);
+			portalsStanding[number] = go;
 		}
 
 		/// One length of lining: the Rail Bore graph swept along its points in a frame standing at its middle, as
@@ -972,6 +1062,17 @@ namespace DualContour
 			}
 			linings.Clear();
 			liningsAsked.Clear();
+			foreach (GameObject made in portalTemplates.Values)
+			{
+				if (made)
+				{
+					MergedMeshes.DestroyMeshes(made.transform, _ => false);
+				}
+			}
+			portalTemplates.Clear();
+			portalJobs.Clear();
+			portalsStanding.Clear();
+			portalsAsked.Clear();
 			foreach (Transform holder in new[] { ground, waters, solids, liningHolder })
 			{
 				if (holder)

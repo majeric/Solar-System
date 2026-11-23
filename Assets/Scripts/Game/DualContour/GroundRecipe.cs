@@ -33,8 +33,8 @@ namespace DualContour
 
 		public bool bore;
 
-		/// A cutting's end at a bore's mouth: there the cutting stops in a steep face across the line, the hill's own
-		/// over the mouth, where anywhere else its end is round
+		/// An end at a bore's mouth. A cutting's runs on square to the back of the portal's wall and stops, where
+		/// anywhere else its end is round; a bore's makes up no cover as far as the wall's back, where the wall stands
 		public bool headA, headB;
 
 		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared
@@ -78,11 +78,9 @@ namespace DualContour
 		/// No shape raises the ground further than this over the natural ground (m)
 		private const float ShapesOver = 12;
 
-		/// A cutting's side runs this far for each metre it rises (the ground edits' own side slope on Humble Abode)
-		public const float CutRun = 2;
-
-		/// The face over a bore's mouth leans back this far for each metre it rises
-		public const float HeadRun = 0.6f;
+		/// A cutting's side runs this far for each metre it rises: a railway's rock face (WorldGroundEdits.RailFace),
+		/// which the portal's wall and wings are drawn to meet
+		public const float CutRun = WorldGroundEdits.RailFace;
 
 		/// A bore's half width and its crown over the ballast (m): the inside of its lining, 6.6 m wide and 5.2 high (the
 		/// Rail Bore graph's horseshoe, and the portal's opening), upright to where the arch springs and round over it
@@ -128,6 +126,8 @@ namespace DualContour
 		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly List<RailReach> rails = new List<RailReach>();
 		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly List<PadEdit> portals = new List<PadEdit>();
+		private readonly Dictionary<Vector3Int, List<int>> portalsByBox = new Dictionary<Vector3Int, List<int>>();
 
 		/// The height grid's triangles under a lake, by their three corners in order, and the lake's surface there (m)
 		private Dictionary<(int, int, int), float> lakeFacets;
@@ -154,7 +154,7 @@ namespace DualContour
 
 			/// How far inside a bed the last point asked of Density is (m, negative outside)
 			public float bed;
-			public List<int> channels, plots, rails;
+			public List<int> channels, plots, rails, portals;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
 			public List<int> rowChannels;
@@ -173,6 +173,19 @@ namespace DualContour
 		public int PlotCount => plots.Count;
 
 		public int RailCount => rails.Count;
+
+		/// The railways' portals (the ground edits' own, two lines side by side sharing one): the hill is shaped to each
+		public IReadOnlyList<PadEdit> Portals => portals;
+
+		/// A portal: the hill behind its wall is the layout's own shape for it (WorldTunnels.Ground)
+		public void Add(PadEdit portal)
+		{
+			Vector3 at = portal.centre.normalized * (BaseRadius + portal.height);
+			// (as far as its ground reaches, and as high as the hill is cut back over it)
+			float reaching = portal.radius + 45;
+			Index(portalsByBox, portals.Count, at - Vector3.one * reaching, at + Vector3.one * reaching);
+			portals.Add(portal);
+		}
 
 		public void Add(RailReach reach)
 		{
@@ -261,6 +274,7 @@ namespace DualContour
 			scratch.rowChannels = scratch.channels;
 			plotsByBox.TryGetValue(box, out scratch.plots);
 			railsByBox.TryGetValue(box, out scratch.rails);
+			portalsByBox.TryGetValue(box, out scratch.portals);
 		}
 
 		/// The shaped ground's density at any one point (Density, for a thread that isn't working through a box)
@@ -351,14 +365,15 @@ namespace DualContour
 		/// far the point is inside a bed is left in scratch.bed.
 		public float Density(Vector3 point, Scratch scratch)
 		{
-			float density = Natural(point, scratch);
+			float natural = Natural(point, scratch);
+			float density = natural;
 			scratch.bed = -BedFar;
 			// Well over the ground or deep under it no shape changes which side a point is on: a bank raises the ground
 			// by BankMost at most, a plot holds near the ground it stands on, and no cut is deeper than its reach
 			if (density > ShapesOver || density < -ChannelReaches)
 			{
 				// (but a railway's bore runs as deep as its hill is high)
-				return scratch.rails != null ? Railed(point, density, scratch.rails, scratch) : density;
+				return Railways(point, natural, density, scratch);
 			}
 			if (!float.IsNaN(scratch.last.lake))
 			{
@@ -373,9 +388,36 @@ namespace DualContour
 			{
 				density = Carved(point, density, scratch.rowChannels, scratch);
 			}
+			return Railways(point, natural, density, scratch);
+		}
+
+		/// The railways' part of the ground, in the order that lets each meet the next: the cuttings cut, then the hill
+		/// behind each portal's wall put to the layout's own shape for it, whatever the cuttings' ends made of it, then
+		/// the bores bored through
+		private float Railways(Vector3 point, float natural, float density, Scratch scratch)
+		{
 			if (scratch.rails != null)
 			{
-				density = Railed(point, density, scratch.rails, scratch);
+				density = Railed(point, density, scratch.rails, scratch, false);
+			}
+			if (scratch.portals != null)
+			{
+				float radius = point.magnitude;
+				float height = radius - BaseRadius;
+				Vector3 onBase = point * (BaseRadius / radius);
+				foreach (int index in scratch.portals)
+				{
+					// (NaN comes back where the portal's ground doesn't reach)
+					float shaped = WorldTunnels.Ground(onBase, height - natural, float.NaN, portals[index]);
+					if (!float.IsNaN(shaped))
+					{
+						density = height - shaped;
+					}
+				}
+			}
+			if (scratch.rails != null)
+			{
+				density = Railed(point, density, scratch.rails, scratch, true);
 			}
 			return density;
 		}
@@ -469,20 +511,19 @@ namespace DualContour
 			return Mathf.Max(density, cut);
 		}
 
-		/// The ground with the railways that reach a point taken out of it. First a bore's cover is made up where the
-		/// ground over it lies too low to close over the lining; then the cuttings are cut, open to the sky, and the
-		/// bores bored, so a cutting's end opens the hill's face over a bore's mouth and the bore goes on in under it.
-		private float Railed(Vector3 point, float density, List<int> reaching, Scratch scratch)
+		/// The ground with the railways that reach a point taken out of it: the cuttings, open to the sky, or the bores,
+		/// whose cover is made up first where the ground over one lies too low to close over the lining
+		private float Railed(Vector3 point, float density, List<int> reaching, Scratch scratch, bool bores)
 		{
 			float radius = point.magnitude;
 			Vector3 up = point / radius;
-			float slant = 1 / Mathf.Sqrt(1 + CutRun * CutRun), headSlant = 1 / Mathf.Sqrt(1 + HeadRun * HeadRun);
+			float slant = 1 / Mathf.Sqrt(1 + CutRun * CutRun);
 			float spring = BoreCrown - BoreHalf;
 			float cut = float.NegativeInfinity, cover = float.PositiveInfinity, bed = scratch.bed;
 			foreach (int index in reaching)
 			{
 				RailReach reach = rails[index];
-				if ((point - reach.middle).sqrMagnitude > reach.reach2)
+				if (reach.bore != bores || (point - reach.middle).sqrMagnitude > reach.reach2)
 				{
 					continue;
 				}
@@ -496,7 +537,14 @@ namespace DualContour
 				float aside = level.magnitude;
 				if (reach.bore)
 				{
-					cover = Mathf.Min(cover, above - (CoverOver - Mathf.Max(0, aside - CoverHalf) / CoverFall));
+					// (the cover along the bore's own length only: past its end is the cutting, in the open; and not in a
+					// portal's wall, whose ground behind is the portal's own to shape. Begun at the face, it came through it)
+					float length = along.magnitude, clear = WorldTunnels.WallDepth + 1;
+					bool inWall = (reach.headA && raw * length < clear) || (reach.headB && (1 - raw) * length < clear);
+					if (raw >= 0 && raw <= 1 && !inWall)
+					{
+						cover = Mathf.Min(cover, above - (CoverOver - Mathf.Max(0, aside - CoverHalf) / CoverFall));
+					}
 					// Inside the cut this is how far to its nearest face: the floor, a wall, or the arch over the spring
 					float over = Mathf.Max(above - spring, 0);
 					cut = Mathf.Max(cut, Mathf.Min(above + BoreUnder, BoreHalf + BoreClear - Mathf.Sqrt(aside * aside + over * over)));
@@ -506,12 +554,12 @@ namespace DualContour
 				float half = Mathf.Lerp(reach.halfA, reach.halfB, t);
 				if ((raw > 1 && reach.headB) || (raw < 0 && reach.headA))
 				{
-					// Past a cutting's end at a mouth: the steep face across the line, and the cutting's own sides beside it
+					// Past a cutting's end at a mouth: square on to the back of the portal's wall, between the cutting's own sides
 					float past = Mathf.Abs(Vector3.Dot(level, along.normalized));
 					float beside = Mathf.Sqrt(Mathf.Max(aside * aside - past * past, 0));
 					if (above > 0)
 					{
-						cut = Mathf.Max(cut, Mathf.Min(above, Mathf.Min((half + above * CutRun - beside) * slant, (above * HeadRun - past) * headSlant)));
+						cut = Mathf.Max(cut, Mathf.Min(above, Mathf.Min((half + above * CutRun - beside) * slant, WorldTunnels.WallDepth - past)));
 					}
 					continue;
 				}

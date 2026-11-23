@@ -3174,7 +3174,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   bores lined (Majeric: internal geometry for the tunnel walls, spawned and recycled): the layout's Rail Bore graph a
   length at a time, made within 420 m and taken away past 520 m, the ground cut 0.8 m clear behind it. Played once at
   railway 263: lined, lit, with track. To do: the lining's floor runs out of the mouth, no portal wall yet, the far
-  mouth's face ragged; awaiting Majeric's look
+  mouth's face ragged; awaiting Majeric's look 2026-11-23: tunnel portals (Majeric: 'And the tunnel entrance model'):
+  the layout's Rail Hill Portal at each mouth, copied within 420 m and taken away past 520 m, the hill shaped to it by
+  WorldTunnels.Ground. Played twice at railway 263: both mouths whole. To do: province stone and Ada3D bakes for the
+  portals, the lining's floor apron, a notch beside one wall's top; awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

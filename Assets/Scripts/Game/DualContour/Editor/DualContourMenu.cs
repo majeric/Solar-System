@@ -272,6 +272,24 @@ namespace DualContour
 			}
 			report.AppendLine($"railways: {boreStations} points in a bore (the hill as much as {deepestBore:F1} m over the track), {headroom} with a train's room clear, {roofed} with ground over the lining's crown, {floored} with ground under its floor; {cutStations} points in a cutting (as deep as {deepestCut:F1} m), {offTrack} with the floor over 0.3 m from the track (worst {worstTrack:F2} m)");
 
+			// The hill behind each portal's wall: on the line, a metre behind the wall's back, it stands at the wall's top
+			int portalsNear = 0, shelved = 0;
+			float worstShelf = 0;
+			foreach (PadEdit portal in recipe.Portals)
+			{
+				Vector3 up = portal.centre.normalized;
+				if (Vector3.Dot(up, at.normalized) < cosine)
+				{
+					continue;
+				}
+				portalsNear++;
+				Vector3 behind = portal.centre + portal.forward * (WorldTunnels.WallDepth + 1);
+				float off = Mathf.Abs(recipe.RadiusAt(behind, scratch) - (recipe.BaseRadius + portal.height + WorldTunnels.WallTop));
+				worstShelf = Mathf.Max(worstShelf, off);
+				shelved += off <= 1.2f ? 1 : 0;
+			}
+			report.AppendLine($"portals: {portalsNear} in reach, {shelved} with the hill behind the wall within 1.2 m of the wall's top (worst {worstShelf:F2} m)");
+
 			// Buildings on their plots
 			float worstPlot = 0;
 			int offPlot = 0;

@@ -115,8 +115,9 @@ namespace DualContour
 						halfA = Mathf.Max(line.half[i], GroundRecipe.BoreHalf),
 						halfB = Mathf.Max(line.half[i + 1], GroundRecipe.BoreHalf),
 						bore = bore,
-						headA = cutting && line.bore[i],
-						headB = cutting && line.bore[i + 1],
+						// (a cutting's end on a bore's point, or a bore's end point with the open beyond it: a mouth)
+						headA = cutting ? line.bore[i] : i > 0 && !line.bore[i - 1],
+						headB = cutting ? line.bore[i + 1] : i + 2 < n && !line.bore[i + 2],
 					});
 				}
 				railways.Add(course);

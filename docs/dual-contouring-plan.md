@@ -321,5 +321,21 @@ lining's crown, all with ground under its floor. Played once (81 s): 3 lengths l
 track, daylight at the far end. To be seen to: the lining's floor runs a few metres out of the mouth onto the ballast;
 a mouth has no portal wall, so the cut shows round the lining's end; the far mouth's face is still ragged.
 
+**The tunnels' portals, 2026-11-23** (Majeric: "And the tunnel entrance model"). The layout's own `Rail Hill Portal`
+stands at each mouth, made once for its width (one track's, a double's or a twin's, from the ground edits' portal pads,
+which are already paired) and copied to each portal within 420 m, the copy taken away past 520 m
+(`DualContourWorld.Stand`). The hill is shaped to it by the layout's own rule, `WorldTunnels.Ground`, asked from the
+recipe (`GroundRecipe.Railways`): the cuttings are cut, with a cutting's end running square to the wall's back
+(`WallDepth`); then behind each wall the ground is put to that rule's shape whatever the cuttings' ends made of it (the
+step up to the wall's top, the shelf under the roof's slab, the hill cut back at 1 in 1, low ground brought up over
+the box); then the bores are bored through. A cutting's sides are now the railway's rock face, 1 in 1
+(`WorldGroundEdits.RailFace`), which the wall and its wings are drawn to. A bore makes up no cover within the wall:
+begun at the face, it came through it (seen in the first play). Dry run at cell 4309: 2 portals, the hill a metre
+behind each wall's back within 0.08 m of the wall's top; 15 of 17 bore points with ground over the lining's crown.
+Played twice (79 s, 67 s): both mouths stand with whole faces, the lining and track running in behind. To be seen to:
+the portals are in the plain stone, not their province's (the cell's plan says which, and isn't read here), nor drawn
+from their Ada3D bakes; the lining's floor shows as a pale apron in front of the opening; a notch in the hill beside
+one wall's top, and the wings' feet a little clear of the slope at the mouth in shadow, neither looked into.
+
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
 hedges and woods on this ground; the railways' embankments, structures and track; the densities on the GPU or in Burst (the 3 s round).
