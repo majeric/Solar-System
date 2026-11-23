@@ -1819,7 +1819,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     houses, and how they sit on a slope (they aren't seated in the ground); the small turbine's size (about 8 m) and
     whether its blades turn; sheds facing the house; nothing lying about. Known: no crop rows or lawn drawn on the
     ground under the plants. Recipe Planners must be off. Read back from the plan, not seen in play. Awaiting
-    Majeric's look
+    Majeric's look 2026-11-22: photographed in the Planet Workshop with Majeric's OK (107 s of play;
+    Temp/house-yards): cells 1981 and 1459 from above show the yards enclosed by hedge, fence and wall, kitchen plots
+    with their sheds, woodland corners, and the gravel paths between the houses; the eye-level picture of 1459 was
+    taken from inside a lake and shows nothing. No small turbine or flower garden was in view. LargeSolarSystem was
+    saved first, at Majeric's choice, and reopened after
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
