@@ -3146,7 +3146,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   channels past 500 m, ways, farms, hedges, woods, railways, faster densities (a round is about 3 s). Seen in the one
   play and not looked into: near cell 8431 two rivers' water ends on a slope (a dry lake hollow, most likely), and the
   village's buildings there show as small dark shapes that may be part buried; village 64 has 3 foot points off their
-  plots (worst 1.35 m). Awaiting Majeric's look
+  plots (worst 1.35 m). Awaiting Majeric's look 2026-11-23, Majeric: "Lakes and river beds". Built (eab955e9): lakes'
+  water and beds, river beds in the dappled stone, rivers stopping at a lake's own water, tributaries eased down to
+  the river they join, beds at least 3 m wide, ground made up to bed and banks away from lakes. Dry run clean at cell
+  8431; played once (75 s): the hollow by 8431 holds its lake and both rivers run into it. Not seen close: river beds
+  under their water. Unexplained: small dark jagged shapes on that lake's steep shore. Still to come: the far ground
+  past 500 m, ways, farms, hedges, woods, railways, faster densities. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

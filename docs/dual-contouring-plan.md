@@ -258,6 +258,14 @@ layout's own ground, edits and streamers stand down).
 - **Played once** (79 s, the Planet Workshop's photographs): 421 chunks, 800,000 triangles at 500 m, a round about 3 s,
   a move of the view under 1 s.
 
-Not there yet, in the order they would come: lakes' water (a river ends at a dry hollow); the river bed's own look
-(it is grass under the water); the far ground's channels and painted rivers past 500 m; ways, farms, hedges, woods and
-railways on this ground; the densities on the GPU or in Burst (the 3 s round).
+**Lakes and beds, 2026-11-23** (Majeric: "Lakes and river beds"; `GroundWaters`). A lake's water is its height grid
+triangles flat at its surface, the ground rising through it for a shore; its bed the same triangles on the ground in the
+dappled stone. A river's bed is the cut's own section, fading out a little over the water. A river's water stops where a
+lake's takes over, a tributary's bed is eased down to the river it joins over 25 m, a bed is at least 3 m wide (the 2 m
+cells lose a narrower one), and the ground is made up to bed and banks anywhere but by a lake. Dry run at cell 8431 over
+300 m: 330 stations, none with ground over its bed, none rising, 6 of 660 bank points under the water. Played once more
+(75 s): the hollow by cell 8431 holds its lake and both rivers run into it. Not seen close: the river beds under their
+water. Unexplained: small dark jagged shapes on that lake's steep shore.
+
+Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
+hedges, woods and railways on this ground; the densities on the GPU or in Burst (the 3 s round).
