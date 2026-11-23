@@ -230,7 +230,7 @@ end. The estimates are rough, the later ones most of all.
    caves stay rare under towns). If no, the claims map needs an underground layer.
 3. **Voxel size: 2 m?** It matches the fine ground and the low-poly look and quarters the triangles. 1 m gives finer
    walls at four times the cost.
-5. **Start with stage 1 (rivers)?** It is the smallest whole piece and the fault Majeric keeps seeing.
-6. **How flat is "subtly"?** Stage 2 needs Majeric's eye on one village before it reaches every settlement.
 4. **Should caves count as a visual target?** If so, `docs/visual-targets.md` gets an entry with what a cave should
    look like, before piece 1's cave is shaped.
+5. **Start with stage 1 (rivers)?** It is the smallest whole piece and the fault Majeric keeps seeing.
+6. **How flat is "subtly"?** Stage 2 needs Majeric's eye on one village before it reaches every settlement.
