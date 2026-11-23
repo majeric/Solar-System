@@ -12,8 +12,8 @@ namespace DualContour
 		public Vector3 a, b;
 		public float halfA, halfB;
 
-		/// Whether the banks are made up to hold the water where the ground beside the river lies lower than it (a river
-		/// along a hillside): not over a hollow the river fills, a lake
+		/// Whether the ground is made up to the bed, and the banks to hold the water, where it lies lower than them (a
+		/// river along a hillside, or its smoothed course crossing a dip): not in a lake or beside one
 		public bool banked;
 
 		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared

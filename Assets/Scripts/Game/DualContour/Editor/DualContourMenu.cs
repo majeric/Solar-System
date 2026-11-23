@@ -54,7 +54,8 @@ namespace DualContour
 			StringBuilder report = new StringBuilder();
 			string[] files = DualContourWorld.Files(DualContourWorld.Body);
 			Stopwatch watch = Stopwatch.StartNew();
-			DualContourWorld.Read(files[0], files[1], files[2], files[3], out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers);
+			DualContourWorld.Read(files[0], files[1], files[2], files[3], files[4], out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers,
+				out WorldLakes lakes);
 			report.AppendLine($"read {watch.ElapsedMilliseconds} ms: {rivers.Count} rivers, {recipe.ChannelCount} channel reaches");
 
 			Vector3 at = cells.Seeds[cell].normalized * recipe.BaseRadius;
@@ -102,14 +103,18 @@ namespace DualContour
 			// Rivers in their beds
 			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
 			float cosine = Mathf.Cos(reach / recipe.BaseRadius);
-			int stations = 0, offBed = 0, dryBanks = 0, rises = 0, hollows = 0;
+			int stations = 0, offBed = 0, dryBanks = 0, rises = 0, hollows = 0, lakeStations = 0, dryHollows = 0;
+			float worstHollow = 0;
+			StringBuilder hollowsSeen = new StringBuilder();
+			int river = -1;
 			float worstBed = 0;
-			foreach (RiverCourse river in rivers)
+			foreach (RiverCourse course in rivers)
 			{
+				river++;
 				float last = float.PositiveInfinity;
-				for (int i = 0; i < river.directions.Length; i++)
+				for (int i = 0; i < course.directions.Length; i++)
 				{
-					Vector3 direction = river.directions[i];
+					Vector3 direction = course.directions[i];
 					if (Vector3.Dot(direction, at.normalized) < cosine)
 					{
 						last = float.PositiveInfinity;
@@ -117,9 +122,24 @@ namespace DualContour
 					}
 					stations++;
 					float ground = recipe.RadiusAt(direction, scratch) - recipe.BaseRadius;
-					float over = ground - river.bed[i];
+					float over = ground - course.bed[i];
+					if (course.inLake[i])
+					{
+						// The lake's own water is drawn here, not the river's
+						lakeStations++;
+						last = float.PositiveInfinity;
+						continue;
+					}
 					if (over < -0.3f)
 					{
+						// (with no lake's water within 30 m, the river's water lies over lower ground than its bed with nothing to hold it)
+						bool dry = lakes == null || float.IsNaN(lakes.SurfaceAt(direction * recipe.BaseRadius, 30));
+						dryHollows += dry ? 1 : 0;
+						worstHollow = dry ? Mathf.Max(worstHollow, -over) : worstHollow;
+						if (dry && -over > 2)
+						{
+							hollowsSeen.AppendLine($"  river {river} station {i} of {course.directions.Length}: bed {course.bed[i]:F2}, natural ground {recipe.Heights.HeightAt(direction):F2}, shaped ground {ground:F2}, half {course.half[i]:F1}");
+						}
 						// The natural ground lies under the bed: a hollow the river fills (a lake), not a fault of the channel
 						hollows++;
 						last = float.PositiveInfinity;
@@ -131,10 +151,10 @@ namespace DualContour
 					last = ground;
 
 					// Past the water's edge either side the ground stands over the water
-					Vector3 ahead = river.directions[Mathf.Min(i + 1, river.directions.Length - 1)] - river.directions[Mathf.Max(i - 1, 0)];
+					Vector3 ahead = course.directions[Mathf.Min(i + 1, course.directions.Length - 1)] - course.directions[Mathf.Max(i - 1, 0)];
 					Vector3 across = Vector3.Cross(direction, ahead).normalized;
-					float water = river.bed[i] + LayoutRivers.WaterDepth;
-					float edge = river.half[i] + LayoutRivers.WaterDepth * GroundRecipe.BankRun + 2;
+					float water = course.bed[i] + LayoutRivers.WaterDepth;
+					float edge = course.half[i] + LayoutRivers.WaterDepth * GroundRecipe.BankRun + 2;
 					for (int side = -1; side <= 1; side += 2)
 					{
 						float bank = recipe.RadiusAt(direction * recipe.BaseRadius + across * (edge * side), scratch) - recipe.BaseRadius;
@@ -142,7 +162,9 @@ namespace DualContour
 					}
 				}
 			}
-			report.AppendLine($"rivers: {stations} stations in reach; {hollows} over a hollow (a lake); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level");
+			report.AppendLine($"rivers: {stations} stations in reach; {lakeStations} the lake's own water; {hollows} more where the cut lies deeper than the bed ({dryHollows} away from any lake, by as much as {worstHollow:F2} m: steep stretches, where the next reach's cut reaches back upstream and the water is the deeper for it); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level");
+
+			report.Append(hollowsSeen);
 
 			// Buildings on their plots
 			float worstPlot = 0;

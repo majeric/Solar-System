@@ -12,6 +12,13 @@ namespace DualContour
 		public float[] bed;
 		public float[] half;
 		public float[] along;
+
+		/// Stations whose water is a lake's: the river held at the lake's level where it runs in or out, so the lake's
+		/// own water is what is drawn there
+		public bool[] inLake;
+
+		/// Stations in a lake or within a bank's reach of one
+		public bool[] byLake;
 	}
 
 	/// A building of a village, a town or a city as the cell's plan has it, standing on its plot
@@ -33,8 +40,22 @@ namespace DualContour
 		/// A river's stations are this far apart (m)
 		private const float Spacing = 4;
 
+		/// A bed is at least this wide either side of its middle (m): the ground's cells are 2 m, and a narrower bed
+		/// than a cell and a half is lost between them, its water with it
+		public const float LeastHalf = 1.5f;
+
+		/// A lake's water within this far of a station (m), and the river's water within LakeLevel of its surface (m),
+		/// make the station the lake's
+		private const float LakeNear = 10, LakeLevel = 0.15f;
+
+		/// A river ending within JoinWithin of another's station joins it, its bed eased down over JoinOver (m)
+		private const float JoinWithin = 14, JoinOver = 25;
+
+		/// No banks are made up within this far of a lake's water (m)
+		private const float LakeBeside = 30;
+
 		/// The rivers as channels in the recipe, and their courses for the water
-		public static List<RiverCourse> Rivers(WorldGroundEdits edits, GroundRecipe recipe)
+		public static List<RiverCourse> Rivers(WorldGroundEdits edits, GroundRecipe recipe, WorldLakes lakes)
 		{
 			List<RiverCourse> rivers = new List<RiverCourse>();
 			List<Vector3> directions = new List<Vector3>();
@@ -68,7 +89,7 @@ namespace DualContour
 						directions.Add(Smooth(p0, p1, p2, p3, t).normalized);
 						// The bed and the width go straight from point to point: a curve through them could rise downstream
 						beds.Add(Mathf.Lerp(line.height[i], line.height[i + 1], t));
-						halves.Add(Mathf.Lerp(line.half[i], line.half[i + 1], t));
+						halves.Add(Mathf.Max(LeastHalf, Mathf.Lerp(line.half[i], line.half[i + 1], t)));
 						alongs.Add(along + length * t);
 					}
 					along += length;
@@ -79,7 +100,21 @@ namespace DualContour
 				}
 
 				RiverCourse river = new RiverCourse { directions = directions.ToArray(), bed = beds.ToArray(), half = halves.ToArray(), along = alongs.ToArray() };
+				river.inLake = new bool[river.directions.Length];
+				river.byLake = new bool[river.directions.Length];
+				for (int i = 0; lakes != null && i < river.inLake.Length; i++)
+				{
+					Vector3 station = river.directions[i] * recipe.BaseRadius;
+					float surface = lakes.SurfaceAt(station, LakeNear);
+					river.inLake[i] = !float.IsNaN(surface) && Mathf.Abs(river.bed[i] + LayoutRivers.WaterDepth - surface) <= LakeLevel;
+					river.byLake[i] = river.inLake[i] || !float.IsNaN(lakes.SurfaceAt(station, LakeBeside));
+				}
 				rivers.Add(river);
+			}
+
+			Join(rivers, recipe.BaseRadius);
+			foreach (RiverCourse river in rivers)
+			{
 				for (int i = 0; i < river.directions.Length - 1; i++)
 				{
 					recipe.Add(new ChannelReach
@@ -88,12 +123,78 @@ namespace DualContour
 						b = river.directions[i + 1] * (recipe.BaseRadius + river.bed[i + 1]),
 						halfA = river.half[i],
 						halfB = river.half[i + 1],
-						// (over a hollow the river fills, a lake, the natural ground lies under the bed: no banks there)
-						banked = recipe.Heights.HeightAt(river.directions[i]) > river.bed[i] && recipe.Heights.HeightAt(river.directions[i + 1]) > river.bed[i + 1],
+						// (not in a lake or beside one: there the low ground is the lake's own, and its water holds the river's)
+						banked = !river.byLake[i] && !river.byLake[i + 1],
 					});
 				}
 			}
 			return rivers;
+		}
+
+		/// Where a river ends on another, its bed is eased down to that river's over its last JoinOver metres, so the
+		/// two waters meet at one level and the tributary's doesn't hang over the deeper cut it runs into. A bed is only
+		/// ever lowered, and more the nearer its end, so it still never rises downstream.
+		private static void Join(List<RiverCourse> rivers, float radius)
+		{
+			const float cell = 16;
+			Dictionary<Vector3Int, List<(int river, int station)>> byCell = new Dictionary<Vector3Int, List<(int, int)>>();
+			Vector3Int Cell(Vector3 point) => new Vector3Int(Mathf.FloorToInt(point.x / cell), Mathf.FloorToInt(point.y / cell), Mathf.FloorToInt(point.z / cell));
+			for (int r = 0; r < rivers.Count; r++)
+			{
+				for (int i = 0; i < rivers[r].directions.Length; i++)
+				{
+					Vector3Int key = Cell(rivers[r].directions[i] * radius);
+					if (!byCell.TryGetValue(key, out List<(int, int)> list))
+					{
+						byCell[key] = list = new List<(int, int)>();
+					}
+					list.Add((r, i));
+				}
+			}
+
+			for (int r = 0; r < rivers.Count; r++)
+			{
+				RiverCourse river = rivers[r];
+				int last = river.directions.Length - 1;
+				Vector3 end = river.directions[last] * radius;
+				Vector3Int middle = Cell(end);
+				float nearest = JoinWithin, joined = float.NaN;
+				for (int z = -1; z <= 1; z++)
+				{
+					for (int y = -1; y <= 1; y++)
+					{
+						for (int x = -1; x <= 1; x++)
+						{
+							if (!byCell.TryGetValue(middle + new Vector3Int(x, y, z), out List<(int river, int station)> list))
+							{
+								continue;
+							}
+							foreach ((int other, int station) in list)
+							{
+								float away = Vector3.Distance(rivers[other].directions[station] * radius, end);
+								if (other != r && away < nearest)
+								{
+									nearest = away;
+									joined = rivers[other].bed[station];
+								}
+							}
+						}
+					}
+				}
+				if (float.IsNaN(joined) || joined >= river.bed[last])
+				{
+					continue;
+				}
+				float length = river.along[last];
+				for (int i = 0; i <= last; i++)
+				{
+					float toEnd = length - river.along[i];
+					if (toEnd < JoinOver)
+					{
+						river.bed[i] = Mathf.Min(river.bed[i], Mathf.Lerp(joined, river.bed[i], toEnd / JoinOver));
+					}
+				}
+			}
 		}
 
 		/// A point on the smooth curve through p1 and p2 (Catmull-Rom)

@@ -47,7 +47,7 @@ namespace DualContour
 
 		/// Chunks drawn, their vertices and triangles, and what waits
 		public string Report => mesher == null ? stage.ToString() :
-			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, last round {lastRoundMs:F0} ms";
+			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, {lakesDrawn.Count} lakes, last round {lastRoundMs:F0} ms";
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		public bool Settled => stage == Stage.Ready && rounds > 0;
@@ -91,6 +91,11 @@ namespace DualContour
 		private CellPack.Reader reader;
 		private GroundRecipe recipe;
 		private List<RiverCourse> rivers;
+		private WorldLakes lakes;
+		private Vector3[] lakeMiddles;
+		private float[] lakeReaches;
+		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
+		private Material waterMaterial, bedMaterial;
 		private GroundMesher mesher;
 		private Transform ground, waters, solids;
 		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
@@ -182,7 +187,7 @@ namespace DualContour
 				case Stage.Waiting:
 					stage = Stage.Loading;
 					string[] files = Files(Body);
-					loading = Task.Run(() => Load(files[0], files[1], files[2], files[3]));
+					loading = Task.Run(() => Load(files[0], files[1], files[2], files[3], files[4]));
 					break;
 
 				case Stage.Loading:
@@ -276,15 +281,15 @@ namespace DualContour
 			return generator && generator.TerrainReady && generator.TerrainMaterial;
 		}
 
-		private void Load(string heightsPath, string cellsPath, string editsPath, string packPath)
+		private void Load(string heightsPath, string cellsPath, string editsPath, string packPath, string lakesPath)
 		{
-			Read(heightsPath, cellsPath, editsPath, packPath, out cells, out reader, out recipe, out rivers);
+			Read(heightsPath, cellsPath, editsPath, packPath, lakesPath, out cells, out reader, out recipe, out rivers, out lakes);
 		}
 
 		/// Humble Abode's baked layout as this world reads it: the heights, the cells, the plans' pack, and the recipe
 		/// with the rivers' channels in it
-		public static void Read(string heightsPath, string cellsPath, string editsPath, string packPath, out WorldCells cells, out CellPack.Reader reader,
-			out GroundRecipe recipe, out List<RiverCourse> rivers)
+		public static void Read(string heightsPath, string cellsPath, string editsPath, string packPath, string lakesPath, out WorldCells cells, out CellPack.Reader reader,
+			out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes)
 		{
 			WorldHeights heights = WorldHeights.FromBytes(File.ReadAllBytes(heightsPath));
 			cells = WorldCells.FromBytes(File.ReadAllBytes(cellsPath));
@@ -293,14 +298,15 @@ namespace DualContour
 			cells.CellAt(cells.Seeds[0]);
 			reader = new CellPack.Reader(packPath, SphereSurface.Instance);
 			recipe = new GroundRecipe(heights, Voxel * Cells);
-			rivers = GroundShapes.Rivers(WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath)), recipe);
+			lakes = File.Exists(lakesPath) ? WorldLakes.FromBytes(File.ReadAllBytes(lakesPath)) : null;
+			rivers = GroundShapes.Rivers(WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath)), recipe, lakes);
 		}
 
-		/// The four files Read takes, for a body
+		/// The five files Read takes, for a body
 		public static string[] Files(string body) => new[]
 		{
 			GameAssets.Data($"{Folder}/{body} Heights.bytes"), GameAssets.Data($"{Folder}/{body} Cells.bytes"), GameAssets.Data($"{Folder}/{body} Ground Edits.bytes"),
-			GameAssets.Data($"{Folder}/{body} Cells Plan.pack"),
+			GameAssets.Data($"{Folder}/{body} Cells Plan.pack"), GameAssets.Data($"{Folder}/{body} Lakes.bytes"),
 		};
 
 		private void SetUp()
@@ -318,7 +324,8 @@ namespace DualContour
 			waters = Holder("Contoured Rivers", generator.transform, layer);
 			solids = Holder("Contoured Buildings", body.transform, layer);
 			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
-			Debug.Log($"Dual contour world: {rivers.Count} rivers as {recipe.ChannelCount} channel reaches; reach {Reach} m, {Voxel} m cells");
+			LakeBounds();
+			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches; reach {Reach} m, {Voxel} m cells");
 		}
 
 		private static Transform Holder(string label, Transform parent, int layer)
@@ -598,32 +605,75 @@ namespace DualContour
 			}
 		}
 
-		/// The rivers' water within reach, made anew each round: a ribbon three points across at the water's level, as
-		/// LayoutRivers draws it (its colours and uv are that shader's), as wide as the cut is at that level
+		/// Each lake's middle and how far its water reaches from it (m), for finding the lakes near the view
+		private void LakeBounds()
+		{
+			int count = lakes?.Lakes.Length ?? 0;
+			lakeMiddles = new Vector3[count];
+			lakeReaches = new float[count];
+			for (int l = 0; l < count; l++)
+			{
+				Lake lake = lakes.Lakes[l];
+				if (lake.points == null || lake.points.Length == 0 || lake.triangles == null || lake.triangles.Length == 0)
+				{
+					lakeReaches[l] = -1;
+					continue;
+				}
+				Vector3 sum = Vector3.zero;
+				foreach (Vector3 point in lake.points)
+				{
+					sum += point.normalized;
+				}
+				lakeMiddles[l] = sum.normalized;
+				foreach (Vector3 point in lake.points)
+				{
+					lakeReaches[l] = Mathf.Max(lakeReaches[l], Vector3.Distance(point.normalized, lakeMiddles[l]) * recipe.BaseRadius);
+				}
+			}
+		}
+
+		/// The water and the beds within reach. The rivers' are made anew each round, in stretches that stop where a
+		/// lake's own water takes over; a lake's are made once, whole, when any of it comes within reach, and let go
+		/// when all of it has left.
 		private void Waters(Vector3 at)
 		{
 			for (int i = waters.childCount - 1; i >= 0; i--)
 			{
 				GameObject old = waters.GetChild(i).gameObject;
-				Destroy(old.GetComponent<MeshFilter>().sharedMesh);
-				Destroy(old);
+				if (old.name.StartsWith("River"))
+				{
+					Destroy(old.GetComponent<MeshFilter>().sharedMesh);
+					Destroy(old);
+				}
 			}
-			Shader shader = Shader.Find("HumbleAbode/World Water");
-			if (!shader)
+			if (!waterMaterial)
 			{
-				return;
+				Shader shader = Shader.Find("HumbleAbode/World Water");
+				waterMaterial = shader ? new Material(shader) { name = "River Water", hideFlags = HideFlags.DontSave } : null;
+				// The bed: the ruins' dappled stone with bigger, bolder circles for pebbles, as LayoutRivers sets it
+				Material stone = Resources.Load<Material>("HumbleAbode/Ruins/Ruin Stone");
+				if (stone)
+				{
+					bedMaterial = new Material(stone) { name = "River Bed", hideFlags = HideFlags.DontSave };
+					bedMaterial.SetFloat("_DotSize", 0.22f);
+					bedMaterial.SetFloat("_DotShade", 0.22f);
+					bedMaterial.SetFloat("_DotHue", 0.03f);
+					bedMaterial.SetFloat("_DotCover", 0.85f);
+					bedMaterial.SetFloat("_Dapple", 0.22f);
+					bedMaterial.SetFloat("_EdgeFade", 1);
+				}
 			}
-			waterMaterial = waterMaterial ? waterMaterial : new Material(shader) { name = "River Water", hideFlags = HideFlags.DontSave };
 
 			Vector3 up = at.normalized;
-			float cosine = Mathf.Cos((Reach + 32) / recipe.BaseRadius);
+			float radius = recipe.BaseRadius;
+			float cosine = Mathf.Cos((Reach + 32) / radius);
 			for (int r = 0; r < rivers.Count; r++)
 			{
 				RiverCourse river = rivers[r];
 				int from = -1;
 				for (int i = 0; i <= river.directions.Length; i++)
 				{
-					bool inside = i < river.directions.Length && Vector3.Dot(river.directions[i], up) >= cosine;
+					bool inside = i < river.directions.Length && !river.inLake[i] && Vector3.Dot(river.directions[i], up) >= cosine;
 					if (inside && from < 0)
 					{
 						from = i;
@@ -632,72 +682,65 @@ namespace DualContour
 					{
 						if (i - from >= 2)
 						{
-							Water(river, from, i, $"River {r + 1} Water {from}");
+							Drawn(GroundWaters.RiverWater(river, from, i, radius, $"River {r + 1} Water {from}"), waterMaterial, true);
+							Drawn(GroundWaters.RiverBed(river, from, i, radius, $"River {r + 1} Bed {from}"), bedMaterial, false);
 						}
 						from = -1;
 					}
 				}
 			}
+
+			for (int l = 0; l < lakeMiddles.Length; l++)
+			{
+				if (lakeReaches[l] < 0)
+				{
+					continue;
+				}
+				bool near = Vector3.Distance(lakeMiddles[l], up) * radius <= Reach + 64 + lakeReaches[l];
+				if (near && !lakesDrawn.ContainsKey(l))
+				{
+					Lake lake = lakes.Lakes[l];
+					string label = lake.depth >= 3 ? "Lake" : "Pond";
+					lakesDrawn[l] = new[]
+					{
+						Drawn(GroundWaters.LakeWater(lake, radius, $"{label} {l + 1} Water"), waterMaterial, true),
+						Drawn(GroundWaters.LakeBed(lake, radius, $"{label} {l + 1} Bed"), bedMaterial, false),
+					};
+				}
+				else if (!near && lakesDrawn.TryGetValue(l, out GameObject[] gone))
+				{
+					foreach (GameObject drawn in gone)
+					{
+						if (drawn)
+						{
+							Destroy(drawn.GetComponent<MeshFilter>().sharedMesh);
+							Destroy(drawn);
+						}
+					}
+					lakesDrawn.Remove(l);
+				}
+			}
 		}
 
-		private Material waterMaterial;
-
-		private void Water(RiverCourse river, int from, int to, string label)
+		/// A mesh of water or of bed as an object under the waters' holder; null with no material to draw it in
+		private GameObject Drawn(Mesh mesh, Material material, bool water)
 		{
-			int n = to - from;
-			float radius = recipe.BaseRadius;
-			Vector3[] points = new Vector3[n * 3];
-			Vector3[] normals = new Vector3[n * 3];
-			Vector2[] uvs = new Vector2[n * 3];
-			Color[] colours = new Color[n * 3];
-			for (int i = 0; i < n; i++)
+			if (!material)
 			{
-				int s = from + i;
-				Vector3 direction = river.directions[s];
-				Vector3 ahead = river.directions[Mathf.Min(s + 1, river.directions.Length - 1)] - river.directions[Mathf.Max(s - 1, 0)];
-				Vector3 across = Vector3.Cross(direction, ahead).normalized;
-				float water = river.bed[s] + LayoutRivers.WaterDepth;
-				// (a little into the banks, so no gap shows where the ground's cells step along the waterline)
-				float half = river.half[s] + LayoutRivers.WaterDepth * GroundRecipe.BankRun + 0.5f;
-				Vector2 carried = WaterCharacter.At(direction, water);
-				for (int j = 0; j < 3; j++)
-				{
-					Vector3 out3 = (direction * radius + across * (j == 0 ? half : j == 2 ? -half : 0)).normalized;
-					points[i * 3 + j] = out3 * (1 + water / radius);
-					normals[i * 3 + j] = out3;
-					uvs[i * 3 + j] = new Vector2(j * 0.5f, river.along[s] / 4);
-					colours[i * 3 + j] = j == 1 ? new Color(0.9f, carried.x, carried.y, 0.92f) : new Color(0.3f, carried.x, carried.y, 0.6f);
-				}
+				Destroy(mesh);
+				return null;
 			}
-			List<int> indices = new List<int>((n - 1) * 12);
-			for (int i = 0; i < n - 1; i++)
-			{
-				for (int j = 0; j < 2; j++)
-				{
-					int v = i * 3 + j;
-					FaceUp(indices, points, v, v + 1, v + 3);
-					FaceUp(indices, points, v + 1, v + 4, v + 3);
-				}
-			}
-			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uvs, colors = colours };
-			mesh.SetTriangles(indices, 0);
-			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = waters.gameObject.layer, hideFlags = HideFlags.DontSave };
+			GameObject go = new GameObject(mesh.name) { layer = waters.gameObject.layer, hideFlags = HideFlags.DontSave };
 			go.transform.SetParent(waters, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer drawn = go.AddComponent<MeshRenderer>();
-			drawn.sharedMaterial = waterMaterial;
+			drawn.sharedMaterial = material;
 			drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			go.AddComponent<LocalWater>();
-		}
-
-		/// A triangle wound to face away from the planet's middle, each for itself
-		private static void FaceUp(List<int> indices, Vector3[] points, int a, int b, int c)
-		{
-			bool faces = Vector3.Dot(Vector3.Cross(points[b] - points[a], points[c] - points[a]), points[a]) >= 0;
-			indices.Add(a);
-			indices.Add(faces ? b : c);
-			indices.Add(faces ? c : b);
+			if (water)
+			{
+				go.AddComponent<LocalWater>();
+			}
+			return go;
 		}
 
 		/// The buildings waiting, a few a frame: each composed of its kit's parts as LayoutEdges composes it, a part's
@@ -796,6 +839,7 @@ namespace DualContour
 				}
 			}
 			tiles = null;
+			lakesDrawn.Clear();
 			kits.Clear();
 			buildingsByCell.Clear();
 			solidsByCell.Clear();
