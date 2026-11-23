@@ -64,6 +64,9 @@ namespace Layout
 
 		[System.NonSerialized] private Occupant[] lookup;
 
+		/// Set on a table that asks which claim covers a spot and nothing else (RailPierSpots'): the ground's say (GroundSay) is left out
+		[System.NonSerialized] public bool claimsOnly;
+
 		private const Occupant All = Occupant.Plant | Occupant.BankPlant | Occupant.Tree | Occupant.Rock | Occupant.Building | Occupant.Prop | Occupant.Border;
 
 		/// What an old table knew, and what one written now knows
@@ -208,7 +211,7 @@ namespace Layout
 		/// Whether anything covering a point of a cell (in its frame) keeps this occupant off, asked of the cell's plan:
 		/// the whole cell's claim, its rivers' and railways' strips, its spots, its lanes, the lanes' crossings and
 		/// junctions, the town's paths and their junctions, and its plots. Every claim covering the point is asked, not
-		/// just the first. Allocates nothing
+		/// just the first; then the ground itself is asked, for what people build (GroundSay). Allocates nothing
 		public bool Allows(CellPlan plan, Vector2 local, Occupant who)
 		{
 			if (plan.settlement >= 0 && Excludes(ClaimKind.Settlement, false, who) || plan.station && Excludes(ClaimKind.Station, false, who))
@@ -302,7 +305,8 @@ namespace Layout
 					}
 				}
 			}
-			return true;
+			// The claims passed: the ground's own say, for what people build (too steep, or under the water)
+			return claimsOnly || GroundSay.Holds(plan, local, who);
 		}
 
 		/// Whether the join tiles reaching a cell leave a point free for this occupant

@@ -71,7 +71,7 @@ namespace Layout
 			{
 				rows[i] = new ClaimRule { kind = all[i], core = System.Array.IndexOf(kinds, all[i]) >= 0 ? Occupant.Building : Occupant.None };
 			}
-			return new ClaimRules { rows = rows };
+			return new ClaimRules { rows = rows, claimsOnly = true };
 		}
 
 		/// What a pier of a kind standing at a piece's point (or between two) would stand on: its footprint and clearance,

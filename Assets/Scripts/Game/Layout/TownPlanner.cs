@@ -521,7 +521,7 @@ namespace Layout
 					return false;
 				}
 			}
-			return true;
+			return GroundSay.Holds(plan, centre, axis, least.x / 2, least.y / 2, Occupant.Building);
 		}
 
 		/// The largest rectangle a plot holds facing its nearer way, as House finds it, if it's at least a form's least footprint
@@ -537,7 +537,7 @@ namespace Layout
 				{
 					inside &= WorldStreets.Inside(plot.corners, centre + axis * x + front * z);
 				}
-				if (inside && hx * 2 >= least.x && hz * 2 >= least.y)
+				if (inside && hx * 2 >= least.x && hz * 2 >= least.y && GroundSay.Holds(plan, centre, axis, hx, hz, Occupant.Building))
 				{
 					size = new Vector2(hx * 2, hz * 2);
 					return true;
@@ -561,7 +561,7 @@ namespace Layout
 				{
 					inside &= WorldStreets.Inside(plot.corners, centre + axis * x + front * z);
 				}
-				if (inside && hx * 2 >= 11 && hz * 2 >= 9.5f)
+				if (inside && hx * 2 >= 11 && hz * 2 >= 9.5f && GroundSay.Holds(plan, centre, axis, hx, hz, Occupant.Building))
 				{
 					size = new Vector2(hx * 2, hz * 2);
 					return true;

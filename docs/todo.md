@@ -1827,6 +1827,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     tilled soil, lawn, gravel). Look for: the ground's rows under the plants and lined up with them; lawn greener than
     the country round it; gravel under rock gardens and workshop yards; how soft a bed's edge is (the ground's points
     are 2 m apart). Unseen in play
+  - **test-built-off-steep. Steep ground and shores: nothing built there** (2026-11-22): Visit a hill village or a
+    farm on a hillside, and a shore cell. Look for: no house, shed, yard fence, turbine or bench on ground steeper
+    than about 20 degrees or at the water's edge; trees and wild plants still on the slopes. Edge hedges and walls and
+    junction signposts are unchanged until the next bake. Say if 20 degrees is too strict or too loose.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3080,6 +3084,24 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Change staged, not applied: the editor was playing. Mill > Fountain (the well's form), one line in Heroes.cs; the
   houses' small yard turbines stay. Nothing baked changes: heroes are placed as the cell is read, and the far
   stand-ins read the same. The place is still named Mill
+
+- *Humble Abode:* **Nothing man-made on steep ground or under water** [look] (Majeric, 2026-11-22): Majeric,
+  2026-11-22: 'Anything on a steep slope should be removed and anything built under a sea or lake', 'specifically
+  anything man-made or man-placed. plants can and doo frequently grow on slopes'. GroundSay (Layout) is the ground's
+  say, asked by ClaimRules.Allows after the claims and by houses on their plots (TownPlanner.House, Fits, FitsLeast):
+  buildings and props off ground over 20 degrees, hedges, walls and fences off ground over 30, all of them off ground
+  within 0.5 m of the sea (the lakes were a claim already). Limits are Claude's choice, in GroundSay. Read from the
+  plans, every 7th cell of Humble Abode: 948 house plots, 117 too steep, 0 under water, 1 cell left with no house.
+  Compiled, unseen in play; awaiting Majeric's look
+  - **built-off-steep-bake. Bake the cell plans so edge borders and signposts follow the slope and water rule**
+    (2026-11-22): The hedges, walls and fences along cell edges and the signposts at junctions are baked
+    (CellPackBaker): the rule is in the baker, but they change only at the next bake, which changes Humble Abode's
+    baseline. Needs Majeric's go-ahead.
+  - **built-off-steep-open. Slope rule: ancient sites, lanes and crops left as they were** (2026-11-22): Not changed,
+    for Majeric to decide: ancient sites keep their own limit (40 m of relief across 52 m, about 37 degrees, on a cut
+    terrace; baked); lanes, streets and paths still climb any slope (cutting them breaks the network); crops and
+    orchards count as plants. Summit lookouts and falls shelters now need ground under 20 degrees, so some may be
+    gone.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

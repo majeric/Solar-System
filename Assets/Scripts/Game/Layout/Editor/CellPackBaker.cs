@@ -689,7 +689,8 @@ namespace Layout
 				{
 					float at = Mathf.Min(s, to);
 					bool blocked = !claims.Allows(plan.ToWorld(Vector2.Lerp(start, end, at / length)), -1, Occupant.Border, rules, lines, spots) ||
-					               !rules.TilesAllow(plan, Vector2.Lerp(start, end, at / length), Occupant.Border);
+					               !rules.TilesAllow(plan, Vector2.Lerp(start, end, at / length), Occupant.Border) ||
+					               !GroundSay.Holds(plan, Vector2.Lerp(start, end, at / length), Occupant.Border);
 					if (!blocked && float.IsNaN(openFrom))
 					{
 						openFrom = at;
