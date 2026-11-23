@@ -139,7 +139,7 @@ namespace Layout
 		}
 
 		/// A part as near a spot as there's room for it, or none
-		private static void Add(CellPlan plan, CellFeatureKind kind, Vector2 at, float room, float facing, ClaimRules rules)
+		private static void Add(CellPlan plan, CellFeatureKind kind, Vector2 at, float room, float facing, ClaimRules rules, float scale = 1)
 		{
 			for (float reach = 0; reach < 60; reach += 10)
 			{
@@ -148,17 +148,122 @@ namespace Layout
 					Vector2 spot = at + new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)) * reach;
 					if (Fits(plan, spot, room, rules))
 					{
-						plan.features.Add(new CellFeature { kind = kind, at = spot, facing = facing });
+						plan.features.Add(new CellFeature { kind = kind, at = spot, facing = facing, scale = scale });
 						return;
 					}
 				}
 			}
 		}
 
+		/// Meadows that carry clean power (Majeric, 2026-11-04: "We could add solar flowers and turbines to some meadows. I do want to
+		/// communicate that this is a world that has gotten past fossil fuels"; 2026-11-22: "scatter wind turbines or solar arrays" in
+		/// them, then "a mix and match of a 1/3 of all meadows dramatically increasing the number of them"). A third of the meadows, by
+		/// the cell's number, on both worlds, each one of four things: on a rise away from any settlement, the country's tall turbines, a
+		/// pair where there's room; otherwise one to three turbines of a smaller size, a pair of ground arrays, or a garden of solar
+		/// flowers. Planned as the game reads the cell, from the plan alone, so nothing is baked and every reader finds the same; the
+		/// meadow's planting keeps clear (PartsRoom)
+		private const float MeadowShare = 1f / 3;
+		private const int MeadowSalt = 3100;
+
+		/// How far over its corners a meadow's middle must stand for the tall turbines (m); a smaller turbine's share of the tall one's
+		/// size (about 20 m to its blade's tip), the room it keeps (m) and how far apart they stand (m); and how the rest are shared out
+		private const float MeadowRise = 5, SmallerTurbine = 0.4f, SmallerRoom = 5, SmallerApart = 40, SmallerShare = 0.35f, ArraysShare = 0.45f;
+
+		/// Whether a cell's number is one of the third that may carry power, for what looks for them without reading every cell (the
+		/// stand-ins' catalogue); the cell must be a meadow besides
+		public static bool MeadowDrawn(int cell) => WoodStands.Hash(cell, MeadowSalt) < MeadowShare;
+
+		private static void Meadow(CellPlan plan)
+		{
+			if (plan.cover != Cover.Meadow || !MeadowDrawn(plan.cell) || plan.corners.Length < 3)
+			{
+				return;
+			}
+			// (once a plan, however often it is gathered)
+			foreach (CellFeature feature in plan.features)
+			{
+				if (feature.kind is CellFeatureKind.WindTurbine or CellFeatureKind.SolarArray or CellFeatureKind.SolarGarden or CellFeatureKind.SolarStem)
+				{
+					return;
+				}
+			}
+			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
+			bool planet = plan.surface == SphereSurface.Instance, beside = false;
+			foreach (int neighbour in plan.neighbours)
+			{
+				beside |= neighbour >= 0 && CityRoles.Of(plan.surface, neighbour) != CellRole.None;
+			}
+			WorldHeights heights = FarmPlanner.HeightsFor(plan.surface);
+			Vector2 middle = Vector2.zero;
+			float around = 0;
+			foreach (Vector2 corner in plan.corners)
+			{
+				middle += corner / plan.corners.Length;
+				around += heights.HeightAt(plan.ToWorld(corner)) / plan.corners.Length;
+			}
+			float rise = heights.HeightAt(plan.ToWorld(middle)) - around;
+			plan.surface.Frame(plan.seed, out Vector3 east, out Vector3 north);
+			Vector3 toEquator = Vector3.ProjectOnPlane(new Vector3(0, -Mathf.Sign(plan.seed.y), 0), plan.surface.Up(plan.seed));
+			Vector2 facing = new Vector2(Vector3.Dot(toEquator, east), Vector3.Dot(toEquator, north));
+			facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector2.up;
+			float angle = Mathf.Atan2(facing.y, facing.x);
+			Vector2 across = new Vector2(-facing.y, facing.x);
+			int before = plan.features.Count;
+			// (the tall turbines: never beside a place, Majeric, 2026-11-22: "remove the large turbine from the villiage recipe")
+			if (planet && !beside && rise >= MeadowRise)
+			{
+				Add(plan, CellFeatureKind.WindTurbine, middle - across * (TurbinesApart / 2), TurbineRoom, angle, rules);
+				Add(plan, CellFeatureKind.WindTurbine, middle + across * (TurbinesApart / 2), TurbineRoom, angle, rules);
+				if (plan.features.Count > before)
+				{
+					return;
+				}
+			}
+			float pick = WoodStands.Hash(plan.cell, MeadowSalt + 1);
+			bool polar = plan.band == HumbleAbode.ClimateBand.Polar;
+			if (pick < SmallerShare || polar)
+			{
+				int count = 1 + Mathf.Min(2, (int)(WoodStands.Hash(plan.cell, MeadowSalt + 2) * 3));
+				for (int i = 0; i < count; i++)
+				{
+					Vector2 at = middle + across * ((i - (count - 1) / 2f) * SmallerApart) + facing * ((WoodStands.Hash(plan.cell, MeadowSalt + 3, i) - 0.5f) * SmallerApart);
+					Add(plan, CellFeatureKind.WindTurbine, at, SmallerRoom, angle, rules, SmallerTurbine);
+				}
+			}
+			else if (pick < SmallerShare + ArraysShare)
+			{
+				Add(plan, CellFeatureKind.SolarArray, middle - across * ArraysApart, ArrayRoom, angle, rules);
+				Add(plan, CellFeatureKind.SolarArray, middle + across * ArraysApart, ArrayRoom, angle, rules);
+			}
+			else
+			{
+				plan.features.Add(new CellFeature { kind = CellFeatureKind.SolarGarden, facing = angle });
+			}
+		}
+
+		/// The ground a cell's energy parts keep clear of planting, as (where, how far): asked once a cell, before its plants are added
+		public static List<(Vector2 at, float room)> PartsRoom(CellPlan plan)
+		{
+			List<(Vector2, float)> parts = new List<(Vector2, float)>();
+			foreach (CellFeature feature in plan.features)
+			{
+				float room = feature.kind == CellFeatureKind.SolarStem ? feature.scale * HeadRadius + LiveTuning.Panels.plantingRoom :
+					feature.kind == CellFeatureKind.SolarArray ? ArrayRoom * feature.scale :
+					feature.kind == CellFeatureKind.WindTurbine ? Mathf.Max(2, TurbineRoom * feature.scale) : feature.kind == CellFeatureKind.Bench ? BenchRoom : 0;
+				if (room > 0)
+				{
+					parts.Add((feature.at, room));
+				}
+			}
+			return parts;
+		}
+
 		/// Puts a solar garden's panels in place of its marker, however many readers read the cell. Planned here and not in the
 		/// bake so that LiveTuning can move them. On workers, and always the same panels for the same values
 		public static void Gather(CellPlan plan)
 		{
+			// (a meadow's power first: its solar flowers are a garden's, laid below)
+			Meadow(plan);
 			int marker = plan.features.FindIndex(feature => feature.kind == CellFeatureKind.SolarGarden);
 			if (marker >= 0)
 			{

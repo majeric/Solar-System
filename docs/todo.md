@@ -1831,6 +1831,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     farm on a hillside, and a shore cell. Look for: no house, shed, yard fence, turbine or bench on ground steeper
     than about 20 degrees or at the water's edge; trees and wild plants still on the slopes. Edge hedges and walls and
     junction signposts are unchanged until the next bake. Say if 20 degrees is too strict or too loose.
+  - **test-landscaping-meadow-power. Meadows: power in a third, mixed planting in all** [look] (2026-11-22): F7 to
+    meadow cells 1232, 1303 or 1348 (tall turbines on a rise), 1005, 1020 or 1101 (smaller turbines, about 20 m),
+    1261, 1308 or 1329 (ground arrays or solar flowers). Look for: the smaller turbine's size and whether its blades
+    turn at that scale; the parts standing clear of the planting and on the ground, nothing floating; the tall ones
+    kept away from settlements; from a height, how the country reads with about 460 powered meadows, and the frame
+    rate with many in view; each meadow's mix (heather, gorse, bushes, reeds, stones with the grass and flowers) and
+    that neighbouring meadows differ. The ring: cells 134, 177, 202. Read back from the plan, not seen in play.
+    Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -2341,24 +2349,36 @@ top. Order is by priority (the user can move anything up). Done items move to th
     towns, whose plots stay empty. About 30% of plots stay open ground, too small or too odd for the forms' smallest
     block.
 
-- *Humble Abode:* **Solar flowers and wind turbines in some meadows** (Majeric, 2026-11-04): Majeric (2026-11-04): 'We
-  could add solar flowers and turbines to some meadows. I do want to communicate that this is a world that has gotten
-  past fossil fuels.' Then: 'Build the settlesments and update the meadows.' Found: the baked worlds hold one energy
-  garden each, neither windy, so no turbines from energy gardens; 7 mill heroes use the turbine. Both worlds (same
-  builder). Majeric (2026-11-04): 'I would like you to do the meadow updates after building the settlements.' Held
-  until settlements-towns-cities is built; fair-weather briefed, then told to stop and revert. Built 2026-11-04
-  (9c6088d): EnergyGardens.Meadows, with the gardens as the cell plans bake. Half the meadows 0.6 of a reach or more
-  from their place are candidates, 650 m apart; one 5 m over its neighbours gets a pair of turbines, one under 10
-  degrees a garden of 3 to 6 solar flowers; the planting keeps clear. Humble Abode: 17 pairs, 21 gardens; the ring: 5
-  gardens, no turbines (no meadow on a rise). Awaiting Majeric's look. 2026-11-04: paused at Majeric's word ("I would
-  like you to do the meadow updates after building the settlements"): the build (9c6088d) is reverted (821ca72) and
-  both worlds' cell plans rebaked as they were. To pick up after landscaping's settlements are in; 9c6088d holds the
-  recipe. Majeric, 2026-11-22: "One of the things that I want to do is that in the meadows, that we should mix a few
-  different types of plants and then scatter wind turbines or solar arrays in most of them." So: most meadows, not
-  some (the 2026-11-04 build gave 17 pairs and 21 gardens on Humble Abode), and each meadow's planting a mix of a few
-  kinds of plant. No longer held: every settlement is built by its kind since 2026-11-21. 9c6088d holds the first
-  recipe (EnergyGardens.Meadows, reverted in 821ca72); it bakes with the cell plans, so picking it up is a rebake on
-  purpose. Not started
+- *Humble Abode:* **Solar flowers and wind turbines in some meadows** [look] (Majeric, 2026-11-04): Majeric
+  (2026-11-04): 'We could add solar flowers and turbines to some meadows. I do want to communicate that this is a
+  world that has gotten past fossil fuels.' Then: 'Build the settlesments and update the meadows.' Found: the baked
+  worlds hold one energy garden each, neither windy, so no turbines from energy gardens; 7 mill heroes use the
+  turbine. Both worlds (same builder). Majeric (2026-11-04): 'I would like you to do the meadow updates after building
+  the settlements.' Held until settlements-towns-cities is built; fair-weather briefed, then told to stop and revert.
+  Built 2026-11-04 (9c6088d): EnergyGardens.Meadows, with the gardens as the cell plans bake. Half the meadows 0.6 of
+  a reach or more from their place are candidates, 650 m apart; one 5 m over its neighbours gets a pair of turbines,
+  one under 10 degrees a garden of 3 to 6 solar flowers; the planting keeps clear. Humble Abode: 17 pairs, 21 gardens;
+  the ring: 5 gardens, no turbines (no meadow on a rise). Awaiting Majeric's look. 2026-11-04: paused at Majeric's
+  word ("I would like you to do the meadow updates after building the settlements"): the build (9c6088d) is reverted
+  (821ca72) and both worlds' cell plans rebaked as they were. To pick up after landscaping's settlements are in;
+  9c6088d holds the recipe. Majeric, 2026-11-22: "One of the things that I want to do is that in the meadows, that we
+  should mix a few different types of plants and then scatter wind turbines or solar arrays in most of them." So: most
+  meadows, not some (the 2026-11-04 build gave 17 pairs and 21 gardens on Humble Abode), and each meadow's planting a
+  mix of a few kinds of plant. No longer held: every settlement is built by its kind since 2026-11-21. 9c6088d holds
+  the first recipe (EnergyGardens.Meadows, reverted in 821ca72); it bakes with the cell plans, so picking it up is a
+  rebake on purpose. Not started 2026-11-22, built (Majeric, on 1,523 meadows being about 1,000 sites: "How about a
+  mix and match of a 1/3 of all meadows dramatically increasing the number of them."). As the cell is read, from the
+  plan alone, nothing baked (EnergyGardens.Meadow in Gather): a third of the meadows by the cell's number; on a rise
+  of 5 m over its corners and not beside a settlement's cell, the tall turbines (a pair where there's room); otherwise
+  1 to 3 smaller turbines (0.4 of the size, about 20 m), a pair of ground arrays, or a garden of solar flowers. Every
+  meadow's planting gains two companions of its climate (heather, gorse, scrub bushes, reeds, tussock, stones, moss,
+  fell grass: WildPlanting.Companions) and keeps clear of the parts. The far stand-ins read the meadows' turbines.
+  Read back in edit mode (both packs, 6 s): Humble Abode 458 of 1,523 meadows (84 with tall turbines, 154 turbines;
+  153 with smaller ones; 154 with arrays; 67 with solar flowers; 57 drawn where nothing fitted), the ring 23 of 64 (no
+  tall ones); 0.6 ms a meadow for the power, 3.5 ms for the planting, about 1,060 plants a meadow (most 2,111);
+  gathering a plan twice changes nothing. Compiled; unseen in play. The first recipe (9c6088d) is superseded. The
+  streamers' planning has changed on purpose (yards, the mill, the meadows): a fresh plan-checksum baseline is due,
+  which is a run needing Majeric's OK. Awaiting Majeric's look
 
 - *Humble Abode:* **Build the settlements: towns and cities with regional buildings** [now] (Majeric, 2026-11-04):
   Majeric (2026-11-04), after the buildings-by-region broadsheet: 'Build the settlesments'. Each province has 1-2 town

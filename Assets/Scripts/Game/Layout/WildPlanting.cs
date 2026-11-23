@@ -106,6 +106,28 @@ namespace Layout
 
 		private static float Hash(int cell, int salt, int index = 0) => WoodStands.Hash(cell, Salt + salt, index);
 
+		/// What grows in a meadow besides its grass and flowers (Majeric, 2026-11-22: "in the meadows, that we should mix a few different
+		/// types of plants"): two of its climate's companions, by the cell, so one meadow has heather and gorse and the next bushes and
+		/// stones
+		private static Layer[] Companions(CellPlan plan)
+		{
+			Layer[] choices = plan.band switch
+			{
+				HumbleAbode.ClimateBand.Polar or HumbleAbode.ClimateBand.Boreal => new[]
+				{
+					Drifts(Heather, 1.8f, 0.5f, 1, 3, 4, 8), Scatter(FellGrass, 4, 0.3f), Scatter(Stone, 16, 0.25f), Drifts(Moss, 2.2f, 0.4f, 1, 2, 3, 6),
+				},
+				HumbleAbode.ClimateBand.Temperate => new[]
+				{
+					Drifts(Heather, 1.8f, 0.5f, 1, 3, 4, 8), Scatter(Gorse, 9, 0.3f), Drifts(ScrubBush, 2.4f, 0.4f, 1, 3, 3, 7), Drifts(ReedBed, 1.6f, 0.45f, 1, 2, 3, 6),
+				},
+				_ => new[] { Scatter(DryTussock, 3.5f, 0.3f), Drifts(ScrubBush, 2.4f, 0.4f, 1, 3, 3, 7), Scatter(Gorse, 9, 0.3f), Scatter(Stone, 16, 0.2f) },
+			};
+			int first = Mathf.Min(choices.Length - 1, (int)(Hash(plan.cell, 20) * choices.Length));
+			int second = (first + 1 + Mathf.Min(choices.Length - 2, (int)(Hash(plan.cell, 21) * (choices.Length - 1)))) % choices.Length;
+			return new[] { choices[first], choices[second] };
+		}
+
 		/// Plants a wild cell's cover as features, clear of every claim that keeps plants off and of the band a wood spreading in
 		/// takes; nothing for any other cell. reader: for the neighbours, whose woods may spread in
 		public static void Gather(CellPlan plan, CellPack.Reader reader)
@@ -115,7 +137,16 @@ namespace Layout
 				return;
 			}
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
-			System.Func<Vector2, bool> wooded = WoodSeeding.WoodBand(plan, reader);
+			System.Func<Vector2, bool> band = WoodSeeding.WoodBand(plan, reader);
+			// (and clear of a meadow's turbines, arrays and solar flowers: EnergyGardens.Meadow)
+			List<(Vector2 at, float room)> parts = EnergyGardens.PartsRoom(plan);
+			System.Func<Vector2, bool> wooded = parts.Count == 0 ? band : at => band(at) || parts.Exists(part => (part.at - at).sqrMagnitude < part.room * part.room);
+			if (plan.cover == Cover.Meadow)
+			{
+				List<Layer> mixed = new List<Layer>(recipe.layers);
+				mixed.AddRange(Companions(plan));
+				recipe = (mixed.ToArray(), recipe.trees);
+			}
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{

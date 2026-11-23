@@ -69,7 +69,9 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **Past fossil fuels.** "I do want to communicate that this is a world that has gotten past fossil fuels" (2026-11-04):
   clean energy is seen across the country, solar flowers and wind turbines in the meadows as well as the energy gardens
   (`meadow-energy`). **In most meadows, among mixed planting** (2026-11-22): "in the meadows, that we should mix a few
-  different types of plants and then scatter wind turbines or solar arrays in most of them." Not built. **No large
+  different types of plants and then scatter wind turbines or solar arrays in most of them." Then, on the count
+  (1,523 meadows): "a mix and match of a 1/3 of all meadows dramatically increasing the number of them." Built
+  2026-11-22 as the cell is read (`EnergyGardens.Meadow`, `WildPlanting.Companions`), unseen. **No large
   turbine in a village** (2026-11-22, on village 46: "remove the large turbine from the villiage recipe"): a
   village's mill is a fountain now; the small turbines in the houses' yards stay. Live.
 

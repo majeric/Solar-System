@@ -141,7 +141,8 @@ namespace Layout
 			}
 		}
 
-		/// The energy gardens' wind turbines, which the plan holds as they are
+		/// The energy gardens' wind turbines, which the plan holds as they are, and the meadows' (EnergyGardens.Meadow), planned as the
+		/// cell is read: only the third of the cells whose number may carry them are read
 		private static void Turbines(CellPack.Reader pack, string usesPath, Found found)
 		{
 			if (!System.IO.File.Exists(usesPath))
@@ -151,11 +152,16 @@ namespace Layout
 			LandUse[] uses = WorldLandUse.FromBytes(System.IO.File.ReadAllBytes(usesPath)).Uses;
 			for (int cell = 0; cell < uses.Length && cell < pack.Count; cell++)
 			{
-				if (uses[cell] != LandUse.EnergyGardens)
+				bool garden = uses[cell] == LandUse.EnergyGardens;
+				if (!garden && !(uses[cell] is LandUse.Meadow or LandUse.Wild && EnergyGardens.MeadowDrawn(cell)))
 				{
 					continue;
 				}
 				CellPlan plan = pack.Read(cell);
+				if (!garden)
+				{
+					EnergyGardens.Gather(plan);
+				}
 				int number = 0;
 				foreach (CellFeature feature in plan.features)
 				{
