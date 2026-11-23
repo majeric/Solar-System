@@ -44,6 +44,42 @@ namespace DualContour
 			UnityEngine.Debug.Log(DryRun(8431, 200));
 		}
 
+		/// Every bore the layout planned, longest first: its railway, how long it is, how high the hill stands over its
+		/// track, and the cell at its middle and at each mouth, for choosing where to look
+		public static string Tunnels()
+		{
+			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
+				out WorldLakes _, out List<RailCourse> railways);
+			reader.Dispose();
+			List<(float length, string line)> found = new List<(float, string)>();
+			foreach (RailCourse course in railways)
+			{
+				for (int i = 0; i < course.bore.Length; i++)
+				{
+					if (!course.bore[i])
+					{
+						continue;
+					}
+					int first = i;
+					float length = 0, cover = 0;
+					for (; i < course.bore.Length && course.bore[i]; i++)
+					{
+						length += i > first ? Vector3.Distance(course.directions[i], course.directions[i - 1]) * recipe.BaseRadius : 0;
+						cover = Mathf.Max(cover, recipe.Heights.HeightAt(course.directions[i]) - course.track[i]);
+					}
+					int last = i - 1;
+					found.Add((length, $"railway {course.corridor}: {length:F0} m, the hill up to {cover:F0} m over the track; cell {cells.CellAt(course.directions[(first + last) / 2] * recipe.BaseRadius)} at its middle, {cells.CellAt(course.directions[first] * recipe.BaseRadius)} and {cells.CellAt(course.directions[last] * recipe.BaseRadius)} at its mouths"));
+				}
+			}
+			found.Sort((a, b) => b.length.CompareTo(a.length));
+			StringBuilder report = new StringBuilder();
+			foreach ((float _, string line) in found)
+			{
+				report.AppendLine(line);
+			}
+			return report.ToString();
+		}
+
 		/// The ground round a cell's middle worked out and meshed in edit mode, and read back in numbers: how long the
 		/// densities and the meshing took, how many triangles, and the two things the recipe is for. For each river
 		/// station in reach, whether the ground along its middle lies at its bed, and whether the ground a bank's
@@ -54,9 +90,9 @@ namespace DualContour
 			StringBuilder report = new StringBuilder();
 			string[] files = DualContourWorld.Files(DualContourWorld.Body);
 			Stopwatch watch = Stopwatch.StartNew();
-			DualContourWorld.Read(files[0], files[1], files[2], files[3], files[4], out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers,
-				out WorldLakes lakes);
-			report.AppendLine($"read {watch.ElapsedMilliseconds} ms: {rivers.Count} rivers, {recipe.ChannelCount} channel reaches");
+			DualContourWorld.Read(files, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes,
+				out List<RailCourse> railways);
+			report.AppendLine($"read {watch.ElapsedMilliseconds} ms: {rivers.Count} rivers, {recipe.ChannelCount} channel reaches, {railways.Count} railways, {recipe.RailCount} cuttings and bores");
 
 			Vector3 at = cells.Seeds[cell].normalized * recipe.BaseRadius;
 			ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
@@ -199,6 +235,42 @@ namespace DualContour
 			report.AppendLine($"rivers: {stations} stations in reach; {lakeStations} the lake's own water; {hollows} more where the cut lies deeper than the bed ({dryHollows} away from any lake, by as much as {worstHollow:F2} m: steep stretches, where the next reach's cut reaches back upstream and the water is the deeper for it); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level; the ground drawn as bed at {bedDrawn} of the stations' middles, and at {bedPast} points 4 m past the water's edge");
 
 			report.Append(hollowsSeen);
+
+			// Railways in their cuttings and bores
+			int boreStations = 0, headroom = 0, roofed = 0, floored = 0, cutStations = 0, offTrack = 0;
+			float worstTrack = 0, deepestCut = 0, deepestBore = 0;
+			foreach (RailCourse course in railways)
+			{
+				for (int i = 0; i < course.directions.Length; i++)
+				{
+					Vector3 direction = course.directions[i];
+					if (Vector3.Dot(direction, at.normalized) < cosine)
+					{
+						continue;
+					}
+					float track = recipe.BaseRadius + course.track[i];
+					float natural = recipe.Heights.HeightAt(direction) - course.track[i];
+					if (course.bore[i])
+					{
+						// A train's room is air, the hill is over the crown, and the floor is under the ballast
+						boreStations++;
+						deepestBore = Mathf.Max(deepestBore, natural);
+						headroom += recipe.At(direction * (track + 2.5f), scratch) > 0 ? 1 : 0;
+						roofed += recipe.At(direction * (track + GroundRecipe.BoreCrown + 1), scratch) < 0 ? 1 : 0;
+						floored += recipe.At(direction * (track - 0.6f), scratch) < 0 ? 1 : 0;
+					}
+					else if (course.open[i] && natural > 0.3f)
+					{
+						// The cutting's floor is at the track
+						cutStations++;
+						deepestCut = Mathf.Max(deepestCut, natural);
+						float off = Mathf.Abs(recipe.RadiusAt(direction, scratch) - track);
+						worstTrack = Mathf.Max(worstTrack, off);
+						offTrack += off > 0.3f ? 1 : 0;
+					}
+				}
+			}
+			report.AppendLine($"railways: {boreStations} points in a bore (the hill as much as {deepestBore:F1} m over the track), {headroom} with a train's room clear, {roofed} with ground over the crown, {floored} with ground under the ballast; {cutStations} points in a cutting (as deep as {deepestCut:F1} m), {offTrack} with the floor over 0.3 m from the track (worst {worstTrack:F2} m)");
 
 			// Buildings on their plots
 			float worstPlot = 0;

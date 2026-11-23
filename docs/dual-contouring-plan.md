@@ -285,5 +285,22 @@ rim along the rivers and the lake's shore. The dry run also counts the bed as th
 inside a bed). Not seen: the bed from close by or under the water. The brown patches on steep cut banks are still
 there and look like the planet's own steep rock colour; not checked.
 
+**Railway cuttings and tunnels, 2026-11-23** (Majeric: "Tunnels."). The first ground here that a height map can't
+hold. Nothing is planned anew: which of a railway's points are in a bore is the layout's own (`LineEdit.bore`, from
+`WorldTunnels`), and the track's height is the corridors' (`Humble Abode Corridors.bytes`, a sixth file).
+`GroundShapes.Railways` reads the 50 railways as 6,312 stretches (`RailReach`), and `GroundRecipe.Railed` takes them
+out of the ground: a cutting is the bed flat and the sides at 1 in 2, open to the sky; a bore is a horseshoe 6.6 m wide
+and 5.2 m to its crown (the portal's own opening), which the ground closes over, and where the ground over it lies under
+6.5 m it is made up, as the ground edits do. At a mouth the cutting stops in a steep face across the line (leaning back
+0.35 a metre) with the bore going on in under it. The ballast is drawn through the bed's channel. A bore is bored
+however deep its hill, past the 40 m the other shapes stop at. Dry run at cell 4309 over 300 m (railway 263's 160 m
+bore, the hill 21 m over it): 17 bore points, all with a train's room clear and ground under the ballast, 14 with
+ground over the crown (the other 3 at or beside the mouths); 51 cutting points as deep as 13.5 m, none with its floor
+off the track. Densities there 2.0 s for 188 boxes. `DualContourMenu.Tunnels` lists all 56 bores with their cells, and
+the photographs have a step for a mouth (`mouth:<railway>:<back>:<up>`). Not built: embankments (track over the
+ground is left as the ground lies), viaducts and bridges, the portal's wall and lining, track, lamps, trains. Not
+known: whether a bore whose mouths are both out of reach is found by the round's search (it follows the surface from
+box to box, and a bore joins the surface only at its mouths). Compiled, not played.
+
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
-hedges, woods and railways on this ground; the densities on the GPU or in Burst (the 3 s round).
+hedges and woods on this ground; the railways' embankments, structures and track; the densities on the GPU or in Burst (the 3 s round).

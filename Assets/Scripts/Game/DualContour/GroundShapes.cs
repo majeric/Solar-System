@@ -21,6 +21,19 @@ namespace DualContour
 		public bool[] byLake;
 	}
 
+	/// A railway as the layout planned it: where each of its points stands (a direction from the planet's middle), its
+	/// track's height there (m), and what it is at that point: in a bore, in the open on the ground (a cutting where
+	/// the ground stands over it), or carried over the ground on something not built here yet (a viaduct, a bridge)
+	public class RailCourse
+	{
+		public int corridor;
+		public Vector3[] directions;
+		public float[] track;
+		public float[] half;
+		public bool[] bore;
+		public bool[] open;
+	}
+
 	/// A building of a village, a town or a city as the cell's plan has it, standing on its plot
 	public class PlannedBuilding
 	{
@@ -53,6 +66,53 @@ namespace DualContour
 
 		/// No banks are made up within this far of a lake's water (m)
 		private const float LakeBeside = 30;
+
+		/// The railways as cuttings and bores in the recipe. Which points are in a bore is the ground edits' (the layout's
+		/// own decision, WorldTunnels), the track's height the corridors'. A stretch is a bore between two bore points, and
+		/// a cutting between two points on the ground, a portal's point among them; anything carried is left out.
+		public static List<RailCourse> Railways(WorldGroundEdits edits, WorldCorridors corridors, GroundRecipe recipe)
+		{
+			List<RailCourse> railways = new List<RailCourse>();
+			for (int k = 0; k < edits.Lines.Length && k < corridors.Corridors.Length; k++)
+			{
+				LineEdit line = edits.Lines[k];
+				Corridor corridor = corridors.Corridors[k];
+				if (line == null || !line.railway || line.bore == null || corridor.track == null || corridor.points.Length != line.points.Length || corridor.points.Length < 2)
+				{
+					continue;
+				}
+				int n = corridor.points.Length;
+				RailCourse course = new RailCourse { corridor = k, directions = new Vector3[n], track = corridor.track, half = line.half, bore = line.bore, open = new bool[n] };
+				for (int i = 0; i < n; i++)
+				{
+					course.directions[i] = corridor.points[i].normalized;
+					// (a bore's point under thin cover has a height too, its cover's: it is still a bore's)
+					course.open[i] = !line.bore[i] && !float.IsNaN(line.height[i]);
+				}
+				for (int i = 0; i < n - 1; i++)
+				{
+					bool bore = line.bore[i] && line.bore[i + 1];
+					// (a portal's point is a bore's last, and has the cutting's width: the cutting runs up to it)
+					bool cutting = !bore && !float.IsNaN(line.height[i]) && !float.IsNaN(line.height[i + 1]);
+					if (!bore && !cutting)
+					{
+						continue;
+					}
+					recipe.Add(new RailReach
+					{
+						a = course.directions[i] * (recipe.BaseRadius + corridor.track[i]),
+						b = course.directions[i + 1] * (recipe.BaseRadius + corridor.track[i + 1]),
+						halfA = Mathf.Max(line.half[i], GroundRecipe.BoreHalf),
+						halfB = Mathf.Max(line.half[i + 1], GroundRecipe.BoreHalf),
+						bore = bore,
+						headA = cutting && line.bore[i],
+						headB = cutting && line.bore[i + 1],
+					});
+				}
+				railways.Add(course);
+			}
+			return railways;
+		}
 
 		/// The rivers as channels in the recipe, and their courses for the water
 		public static List<RiverCourse> Rivers(WorldGroundEdits edits, GroundRecipe recipe, WorldLakes lakes)

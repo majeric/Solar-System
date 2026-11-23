@@ -1846,7 +1846,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     them and no z-fighting; how subtle the flattening reads; the ground's edge about 500 m out where the planet's own
     ground takes over. F walks on it. 2026-11-23: also look at the river and lake beds near cell 8431: browns and
     greys with pebbles on the channel's floor and banks to just over the water, a ragged edge into the grass, nothing
-    floating over the ground, no hard 2 m steps along the edge
+    floating over the ground, no hard 2 m steps along the edge 2026-11-23: tunnels: go to cell 4309 (railway 263's 160
+    m tunnel, mouths in 4309 and 4220). Look for: the cutting running up to a steep face with the tunnel's mouth at
+    its foot, a walkable bore right through the hill with daylight at the far end, the hill unbroken over it, ballast
+    on the floor, no holes or slivers at the mouths
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3160,7 +3163,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   past the edge. Compiled, shader clean, not yet seen in play; awaiting Majeric's look 2026-11-23: beds on the ground
   played twice (61 s, 50 s). First showed them black (the material copy zeroed the bed's properties), fixed; second
   shows water as before and a brown-grey rim along rivers and the lake's shore at cell 8431. Not seen close or under
-  water; awaiting Majeric's look
+  water; awaiting Majeric's look 2026-11-23: railway cuttings and tunnels (Majeric: 'Tunnels.'): the layout's own
+  bores and track read into the recipe; a cutting open to the sky, a bore a 6.6 by 5.2 m horseshoe the ground closes
+  over, a steep face at each mouth, ballast through the bed's channel. Dry run at cell 4309 (railway 263, 160 m bore):
+  17 of 17 bore points clear with solid floor, 14 roofed, 51 cutting points on the track. No embankments, structures,
+  portal walls, track or trains yet. Compiled, not played; awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

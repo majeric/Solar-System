@@ -10,7 +10,11 @@ Steps: crossing:<cell>:<along>:<up>   beside a cell's railway crossing of water:
                                       out; the tracks part ahead, 1.5 to 5 m apart at 25 to 55 m), from this far back
                                       along its line (less than nothing: from ahead of the toe) and this far over its
                                       track; says whether the railways had been read, since a deck laid before that
-                                      keeps both its sides"""
+                                      keeps both its sides
+       mouth:<railway>:<back>:<up>[:<which>]  a bore's mouth in the dual contouring world (the railway's corridor number,
+                                      as DualContourMenu.Tunnels lists them; which: 0 its first mouth, 1 the next), from
+                                      this far out along the line (less than nothing: from inside the bore) and this far
+                                      over the track"""
 import json
 import os
 import subprocess
@@ -74,6 +78,8 @@ TURNOUT = (PLAN +
            "Vector3 onBase = plan.ToWorld(turnout.centre); float radius = onBase.magnitude; Vector3 up = onBase.normalized; "
            "Vector3 along = Vector3.ProjectOnPlane(plan.ToWorld(turnout.centre + turnout.along * 10) - onBase, up).normalized; "
            "Vector3 toe = up * (radius + turnout.level); Vector3 p = toe + along * %sf; Vector3 eye = toe + up * %sf - along * %sf; ")
+MOUTH = ("Vector3 at, outward; if (!DualContour.DualContourWorld.Mouth(%s, %s, out at, out outward)) { return \"no such mouth\"; } "
+         "Vector3 up = at.normalized; Vector3 p = at + up * 2.5f; Vector3 eye = at + up * %sf + outward * %sf; ")
 GO = PLACE + "workshop.GoTo(planet.TransformDirection(p.normalized)); workshop.ViewAltitude = 140; return \"view moved\";"
 SHOT = (PLACE + "Vector3 eyeWorld = planet.TransformPoint(eye / planet.lossyScale.x), target = planet.TransformPoint(p / planet.lossyScale.x); "
         "return SceneCapture.CaptureFrom(eyeWorld, Quaternion.LookRotation(target - eyeWorld, planet.TransformDirection(p.normalized)), \"%s\", 60);")
@@ -114,6 +120,8 @@ try:
         parts = step.split(":")
         path = os.path.join(OUT, "workshop-" + step.replace(":", "-") + ".png").replace("\\", "/")
         find = (CROSSING if parts[0] == "crossing" else CELL) % (parts[1], parts[3], parts[2])
+        if parts[0] == "mouth":
+            find = MOUTH % (parts[1], parts[4] if len(parts) > 4 else "0", parts[3], parts[2])
         if parts[0] == "turnout":
             find = TURNOUT % (parts[1], parts[4] if len(parts) > 4 else "0", parts[3], parts[2])
             note(step + " railways", ev("return World.RailNetwork.Instance && World.RailNetwork.Instance.Ready ? \"read\" : \"not read yet\";"))

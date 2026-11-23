@@ -21,6 +21,27 @@ namespace DualContour
 		public float reach2;
 	}
 
+	/// A stretch of railway between two points on its track (the top of the ballast, the ground's own metres). In the
+	/// open it is a cutting: the bed flat for half its width either side and the sides rising at the recipe's slope
+	/// for as high as the ground stands. In a bore it is a tunnel: a horseshoe through the ground, which closes over it.
+	public struct RailReach
+	{
+		public Vector3 a, b;
+
+		/// A cutting's bed's half width at each end (m); a bore has its own
+		public float halfA, halfB;
+
+		public bool bore;
+
+		/// A cutting's end at a bore's mouth: there the cutting stops in a steep face across the line, the hill's own
+		/// over the mouth, where anywhere else its end is round
+		public bool headA, headB;
+
+		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared
+		public Vector3 middle;
+		public float reach2;
+	}
+
 	/// The ground eased level for one building: held at the plot's level under the building and a little round it,
 	/// then let go over the margin, so nothing looks levelled
 	public struct BuildingPlot
@@ -57,6 +78,27 @@ namespace DualContour
 		/// No shape raises the ground further than this over the natural ground (m)
 		private const float ShapesOver = 12;
 
+		/// A cutting's side runs this far for each metre it rises (the ground edits' own side slope on Humble Abode)
+		public const float CutRun = 2;
+
+		/// The face over a bore's mouth leans back this far for each metre it rises
+		public const float HeadRun = 0.35f;
+
+		/// A bore's half width and its crown over the ballast (m): the portal's opening, 6.6 m wide and 5.2 high
+		/// (PortalMeasures), upright to where the arch springs and round over it
+		public const float BoreHalf = 3.3f, BoreCrown = 5.2f;
+
+		/// The ground over a bore stands at least this far over the ballast, for this far either side of the line, and
+		/// falls away outward at one in CoverFall (m; the ground edits' own cover): a bore carried under a dip is covered
+		public const float CoverOver = 6.5f, CoverHalf = 5, CoverFall = 2;
+
+		/// The ballast is drawn up to this far over the track's level (m)
+		private const float BallastOver = 0.3f;
+
+		/// How far from its line a cutting can change the ground, past its bed's half width (m): the sides' run up a
+		/// cutting as deep as any is left open (WorldTunnels bores past 18 m, and a junction's is held open deeper)
+		private const float CutReaches = 64;
+
 		/// The ground is drawn as bed up to this far over the water (m)
 		public const float BedOver = 0.4f;
 
@@ -78,6 +120,8 @@ namespace DualContour
 		private readonly List<BuildingPlot> plots = new List<BuildingPlot>();
 		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly List<RailReach> rails = new List<RailReach>();
+		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new Dictionary<Vector3Int, List<int>>();
 
 		/// The height grid's triangles under a lake, by their three corners in order, and the lake's surface there (m)
 		private Dictionary<(int, int, int), float> lakeFacets;
@@ -104,7 +148,7 @@ namespace DualContour
 
 			/// How far inside a bed the last point asked of Density is (m, negative outside)
 			public float bed;
-			public List<int> channels, plots;
+			public List<int> channels, plots, rails;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
 			public List<int> rowChannels;
@@ -121,6 +165,18 @@ namespace DualContour
 		public int ChannelCount => channels.Count;
 
 		public int PlotCount => plots.Count;
+
+		public int RailCount => rails.Count;
+
+		public void Add(RailReach reach)
+		{
+			float reaching = reach.bore ? CoverHalf + CoverOver * CoverFall + 4 : Mathf.Max(reach.halfA, reach.halfB) + CutReaches;
+			reach.middle = (reach.a + reach.b) / 2;
+			float ball = Vector3.Distance(reach.a, reach.b) / 2 + reaching;
+			reach.reach2 = ball * ball;
+			Index(railsByBox, rails.Count, Vector3.Min(reach.a, reach.b) - Vector3.one * reaching, Vector3.Max(reach.a, reach.b) + Vector3.one * reaching);
+			rails.Add(reach);
+		}
 
 		public void Add(ChannelReach reach)
 		{
@@ -198,6 +254,14 @@ namespace DualContour
 			channelsByBox.TryGetValue(box, out scratch.channels);
 			scratch.rowChannels = scratch.channels;
 			plotsByBox.TryGetValue(box, out scratch.plots);
+			railsByBox.TryGetValue(box, out scratch.rails);
+		}
+
+		/// The shaped ground's density at any one point (Density, for a thread that isn't working through a box)
+		public float At(Vector3 point, Scratch scratch)
+		{
+			Begin(scratch, Box(point));
+			return Density(point, scratch);
 		}
 
 		/// The natural ground's density at a point: how far the point stands above the facet of the height map its up
@@ -287,7 +351,8 @@ namespace DualContour
 			// by BankMost at most, a plot holds near the ground it stands on, and no cut is deeper than its reach
 			if (density > ShapesOver || density < -ChannelReaches)
 			{
-				return density;
+				// (but a railway's bore runs as deep as its hill is high)
+				return scratch.rails != null ? Railed(point, density, scratch.rails, scratch) : density;
 			}
 			if (!float.IsNaN(scratch.last.lake))
 			{
@@ -301,6 +366,10 @@ namespace DualContour
 			if (scratch.rowChannels != null && scratch.rowChannels.Count > 0)
 			{
 				density = Carved(point, density, scratch.rowChannels, scratch);
+			}
+			if (scratch.rails != null)
+			{
+				density = Railed(point, density, scratch.rails, scratch);
 			}
 			return density;
 		}
@@ -392,6 +461,62 @@ namespace DualContour
 			scratch.bed = Mathf.Clamp(bed, -BedFar, BedFar);
 			density = Mathf.Min(density, Mathf.Max(bank, density - BankMost));
 			return Mathf.Max(density, cut);
+		}
+
+		/// The ground with the railways that reach a point taken out of it. First a bore's cover is made up where the
+		/// ground over it lies too low to close over the lining; then the cuttings are cut, open to the sky, and the
+		/// bores bored, so a cutting's end opens the hill's face over a bore's mouth and the bore goes on in under it.
+		private float Railed(Vector3 point, float density, List<int> reaching, Scratch scratch)
+		{
+			float radius = point.magnitude;
+			Vector3 up = point / radius;
+			float slant = 1 / Mathf.Sqrt(1 + CutRun * CutRun), headSlant = 1 / Mathf.Sqrt(1 + HeadRun * HeadRun);
+			float spring = BoreCrown - BoreHalf;
+			float cut = float.NegativeInfinity, cover = float.PositiveInfinity, bed = scratch.bed;
+			foreach (int index in reaching)
+			{
+				RailReach reach = rails[index];
+				if ((point - reach.middle).sqrMagnitude > reach.reach2)
+				{
+					continue;
+				}
+				Vector3 along = reach.b - reach.a;
+				float raw = Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f);
+				float t = Mathf.Clamp01(raw);
+				Vector3 nearest = reach.a + along * t;
+				float above = radius - nearest.magnitude;
+				Vector3 from = point - nearest;
+				Vector3 level = from - up * Vector3.Dot(from, up);
+				float aside = level.magnitude;
+				if (reach.bore)
+				{
+					cover = Mathf.Min(cover, above - (CoverOver - Mathf.Max(0, aside - CoverHalf) / CoverFall));
+					// Inside the bore this is how far to its nearest face: the floor, a wall, or the arch over the spring
+					float over = Mathf.Max(above - spring, 0);
+					cut = Mathf.Max(cut, Mathf.Min(above, BoreHalf - Mathf.Sqrt(aside * aside + over * over)));
+					bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, BoreHalf - aside));
+					continue;
+				}
+				float half = Mathf.Lerp(reach.halfA, reach.halfB, t);
+				if ((raw > 1 && reach.headB) || (raw < 0 && reach.headA))
+				{
+					// Past a cutting's end at a mouth: the steep face across the line, and the cutting's own sides beside it
+					float past = Mathf.Abs(Vector3.Dot(level, along.normalized));
+					float beside = Mathf.Sqrt(Mathf.Max(aside * aside - past * past, 0));
+					if (above > 0)
+					{
+						cut = Mathf.Max(cut, Mathf.Min(above, Mathf.Min((half + above * CutRun - beside) * slant, (above * HeadRun - past) * headSlant)));
+					}
+					continue;
+				}
+				if (above > 0)
+				{
+					cut = Mathf.Max(cut, Mathf.Min(above, (half + above * CutRun - aside) * slant));
+				}
+				bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, half - aside));
+			}
+			scratch.bed = Mathf.Clamp(bed, -BedFar, BedFar);
+			return Mathf.Max(Mathf.Min(density, cover), cut);
 		}
 
 		/// A chunk's densities: points -2 to cells + 1 each way from the box's low corner, x fastest, two numbers a

@@ -92,6 +92,7 @@ namespace DualContour
 		private GroundRecipe recipe;
 		private List<RiverCourse> rivers;
 		private WorldLakes lakes;
+		private List<RailCourse> railways;
 		private Vector3[] lakeMiddles;
 		private float[] lakeReaches;
 		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
@@ -187,7 +188,7 @@ namespace DualContour
 				case Stage.Waiting:
 					stage = Stage.Loading;
 					string[] files = Files(Body);
-					loading = Task.Run(() => Load(files[0], files[1], files[2], files[3], files[4]));
+					loading = Task.Run(() => Load(files));
 					break;
 
 				case Stage.Loading:
@@ -281,16 +282,17 @@ namespace DualContour
 			return generator && generator.TerrainReady && generator.TerrainMaterial;
 		}
 
-		private void Load(string heightsPath, string cellsPath, string editsPath, string packPath, string lakesPath)
+		private void Load(string[] files)
 		{
-			Read(heightsPath, cellsPath, editsPath, packPath, lakesPath, out cells, out reader, out recipe, out rivers, out lakes);
+			Read(files, out cells, out reader, out recipe, out rivers, out lakes, out railways);
 		}
 
-		/// Humble Abode's baked layout as this world reads it: the heights, the cells, the plans' pack, and the recipe
-		/// with the rivers' channels in it
-		public static void Read(string heightsPath, string cellsPath, string editsPath, string packPath, string lakesPath, out WorldCells cells, out CellPack.Reader reader,
-			out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes)
+		/// Humble Abode's baked layout as this world reads it (the files as Files lists them): the heights, the cells,
+		/// the plans' pack, and the recipe with the rivers' channels and the railways' cuttings and bores in it
+		public static void Read(string[] files, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes,
+			out List<RailCourse> railways)
 		{
+			string heightsPath = files[0], cellsPath = files[1], editsPath = files[2], packPath = files[3], lakesPath = files[4], corridorsPath = files[5];
 			WorldHeights heights = WorldHeights.FromBytes(File.ReadAllBytes(heightsPath));
 			cells = WorldCells.FromBytes(File.ReadAllBytes(cellsPath));
 			cells.Surface = SphereSurface.Instance;
@@ -303,14 +305,38 @@ namespace DualContour
 			{
 				recipe.Beds(lakes);
 			}
-			rivers = GroundShapes.Rivers(WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath)), recipe, lakes);
+			WorldGroundEdits edits = WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath));
+			rivers = GroundShapes.Rivers(edits, recipe, lakes);
+			railways = File.Exists(corridorsPath) ? GroundShapes.Railways(edits, WorldCorridors.FromBytes(File.ReadAllBytes(corridorsPath)), recipe) : new List<RailCourse>();
 		}
 
-		/// The five files Read takes, for a body
+		/// A bore's mouth on a railway (a corridor's number; which: 0 the first mouth along the line, 1 the next): where
+		/// its track stands at the face, in the body's metres, and the way out of the hill along the line. For looking at.
+		public static bool Mouth(int corridor, int which, out Vector3 at, out Vector3 outward)
+		{
+			at = outward = Vector3.zero;
+			RailCourse course = Instance && Instance.railways != null ? Instance.railways.Find(c => c.corridor == corridor) : null;
+			for (int i = 0; course != null && i < course.bore.Length; i++)
+			{
+				int outside = i > 0 && course.bore[i] && !course.bore[i - 1] ? i - 1 : i + 1 < course.bore.Length && course.bore[i] && !course.bore[i + 1] ? i + 1 : -1;
+				if (outside < 0 || which-- > 0)
+				{
+					continue;
+				}
+				float radius = Instance.recipe.BaseRadius;
+				at = course.directions[i] * (radius + course.track[i]);
+				outward = Vector3.ProjectOnPlane(course.directions[outside] - course.directions[i], course.directions[i]).normalized;
+				return true;
+			}
+			return false;
+		}
+
+		/// The files Read takes, for a body
 		public static string[] Files(string body) => new[]
 		{
 			GameAssets.Data($"{Folder}/{body} Heights.bytes"), GameAssets.Data($"{Folder}/{body} Cells.bytes"), GameAssets.Data($"{Folder}/{body} Ground Edits.bytes"),
 			GameAssets.Data($"{Folder}/{body} Cells Plan.pack"), GameAssets.Data($"{Folder}/{body} Lakes.bytes"),
+			GameAssets.Data($"{Folder}/{body} Corridors.bytes"),
 		};
 
 		private void SetUp()
@@ -353,7 +379,7 @@ namespace DualContour
 			solids = Holder("Contoured Buildings", body.transform, layer);
 			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
 			LakeBounds();
-			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches; reach {Reach} m, {Voxel} m cells");
+			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
 		}
 
 		private static Transform Holder(string label, Transform parent, int layer)
