@@ -4814,6 +4814,15 @@
               "text": "2026-11-22 (Majeric: 'Yes, fill in'): filled in. The green goes to the lane's other side where the first has no room; allotments and the paddock to the cell's other end; where neither end has room for allotments the farthest house's plot is theirs; a plot's front on the lane is found again at run time (a join tile's splay changes its corners), which brought back houses and beds that were being skipped. Read back: every village has its green, paddock and hero; 37 of 42 have every part and 8 to 12 houses. Left: villages 44, 47, 67 and 80 have no allotments and 67 has 5 houses and 47 has 8 with 2 in its hero's cell (a river or railway through the hero's cell leaves no room). Baseline after-villages-filled-2026-11-22. Unseen in play"
             }
           ]
+        },
+        {
+          "id": "house-gardens",
+          "title": "Little gardens with the houses in towns and villages",
+          "status": "todo",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-22",
+          "body": "Majeric, 2026-11-22: \"would expect towns and villages would have little gardens associated with them. They might look like tiny hobby farms. They might have a shed and a small turbine or something.\" Said on the count of a village cell from the plan: about 6 buildings, 7 trees and a bench, a hero per village, and no hedge, wall or fence on any of the 498 village cell edges. So: each house's plot behind it worked as a tiny hobby farm (beds or crop rows in miniature, a fruit tree, a shed, sometimes a small turbine), enclosed by a hedge, wall or fence, clean and empty of clutter. Start from the Landscape scene's Farmland and Village graphs and what the farm kit already has (crop rows, greenhouse, FarmForms' outbuildings), scaled to a plot; the garden as its own named recipe that village and town house plots point to (RecipeBook), with claims asked for the shed and turbine. Visual target: docs/visual-targets.md, Villages. Related: ha-frayed-edge, bug-settlement-garden-trees-can-touch, land-city-turbines"
         }
       ]
     },

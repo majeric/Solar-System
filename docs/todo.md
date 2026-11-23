@@ -3000,6 +3000,17 @@ top. Order is by priority (the user can move anything up). Done items move to th
     allotments and 67 has 5 houses and 47 has 8 with 2 in its hero's cell (a river or railway through the hero's cell
     leaves no room). Baseline after-villages-filled-2026-11-22. Unseen in play
 
+- *Humble Abode:* **Little gardens with the houses in towns and villages** (Majeric, 2026-11-22): Majeric, 2026-11-22:
+  "would expect towns and villages would have little gardens associated with them. They might look like tiny hobby
+  farms. They might have a shed and a small turbine or something." Said on the count of a village cell from the plan:
+  about 6 buildings, 7 trees and a bench, a hero per village, and no hedge, wall or fence on any of the 498 village
+  cell edges. So: each house's plot behind it worked as a tiny hobby farm (beds or crop rows in miniature, a fruit
+  tree, a shed, sometimes a small turbine), enclosed by a hedge, wall or fence, clean and empty of clutter. Start from
+  the Landscape scene's Farmland and Village graphs and what the farm kit already has (crop rows, greenhouse,
+  FarmForms' outbuildings), scaled to a plot; the garden as its own named recipe that village and town house plots
+  point to (RecipeBook), with claims asked for the shed and turbine. Visual target: docs/visual-targets.md, Villages.
+  Related: ha-frayed-edge, bug-settlement-garden-trees-can-touch, land-city-turbines
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
