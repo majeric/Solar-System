@@ -4,7 +4,83 @@
 I want to use it for planet baking. That way I can have caves... and we can use it to create tunnels and it will
 help with river and lake creation and placement." And: "Evaluate the performance risks and how to mitigate them."*
 
-**Status: proposed. Nothing is built. Four decisions wait on Majeric (the last section).**
+**Status: proposed. Nothing is built. Decisions wait on Majeric (the last section).**
+
+**Revised the same day.** Majeric answered the first version: "Honestly, I think we can do better with the rivers.
+Every time you struggle to shape the world because you don't have a coherent solution. I keep seeing rivers that
+travel up the walls of the terrain. Also you could do more terrain shaping by more subtly flattening spaces for
+villages and buildings so that we don't get as bad z-fighting or terrain overlapping building." The first version
+said rivers gain nothing; that was wrong about the thing that matters, and "One ground" below replaces it. Where the
+two disagree, "One ground" stands.
+
+## One ground: the coherent solution Majeric asked for
+
+### What is wrong today, from the code
+
+1. **A river's plan is right and its ground is wrong.** `WorldGroundEdits` sets a river's bed to "the lowest ground so
+   far down the course, less the depth, so it never rises downstream" (`WorldGroundEdits.cs:260`). The open bug
+   `bug-river-climbs-over-a-rise` (2026-10-26, Majeric: "See how the river goes down the basin and then back up?")
+   found the bed correct at 53.2 m, and the built ground standing uncut at 58 to 61 m over the same points. Where the
+   cut is lost was never found. The bed strip and the grass then go up over the rise: a river up a wall.
+2. **The channel is narrower than the ground that has to hold it.** The edits are applied to the planet's height pass
+   a near vertex at a time (`LayoutGround.Apply`), and near vertices are about 19 m apart. A channel is about 6 m wide.
+   A cut can fall between vertices and vanish, or be caught by one and smeared 19 m wide.
+3. **The ground exists four times.** The height pass (19 m), the planning heights (`WorldHeights`, 18 m, natural ground
+   without the edits), the fine ground (2 m) and the colliders each hold their own copy, made by different code.
+   Planners place things on one and the game draws another, which is where floating, buried and z-fighting come from.
+4. **Edits meet by special cases.** `WorldGroundEdits.Edited` is a fixed order of rules: terraces, then pads, then a
+   pad's flat again, then the lowest channel, then the nearest railway. Each new kind of thing adds a rule, and each
+   meeting of two is settled by whichever rule comes later, not by design.
+5. **A deep cut has no sides.** The same bug notes "a channel cut 8 m through a rise needs sloping sides", and
+   `river-window-trenches` records sheer sawtooth trenches. A heightfield at 19 m can't hold a steep bank at all, and
+   at 2 m it stretches triangles down it.
+
+### The answer: one recipe, read by everything
+
+The ground becomes **one function**: natural terrain, shaped by a list of shapes, each with its own soft blend.
+Planning, drawing and colliding all ask that one function, at whatever fineness they need. This is exactly the
+recipe dual contouring wants, so the two pieces of work are one.
+
+| Shape | What it does to the ground | Replaces |
+|---|---|---|
+| River channel | A bed that never rises, swept along the course, with banks at a set slope that open wider the deeper the cut: a rise becomes a small valley, a ridge a gorge | The channel rule, the sheer trenches |
+| Lake basin | A bowl to the spill level | Lakes as claims with flat strips |
+| Settlement plot | The ground eased toward the plot's own gently tilted plane, fully under the building and fading over a wide margin, so nothing looks levelled | Pads under farmyards only; houses sunk on foundations |
+| Way seat, rail bed, cutting, embankment | As now, as shapes | `LineEdit`, `WaySeat` |
+| Cave, tunnel, overhang | Carved from the solid | (new) |
+
+**Subtle flattening** is the plot shape: tilt with the hill rather than level across it, a full hold only under the
+walls, and a margin several times the building's width. It is not a terrace, so it sits inside "minimise the use of
+terraces". Buildings then stand on ground that was shaped for them, and the foundations become trim, not rescue.
+
+**Where dual contouring comes in.** The fine ground near the player (within 1,000 m, 2 m a vertex) is meshed from the
+recipe. Where the recipe is gentle, a heightfield mesh of it is the same surface and cheaper. Where it is steep or
+hollow (a gorge, an undercut bank, a waterfall, a cave mouth, a cutting's face), dual contouring meshes it, and those
+are the places the heightfield draws badly today. The far mesh stays a heightfield sampled from the same recipe;
+nothing narrower than its 19 m can show there anyway, and `FarWater` paints rivers on it.
+
+### What this changes in the plan
+
+- Option B grows: **the recipe comes first**, before any cave. It is the larger half of the work and it is what
+  fixes the rivers and the buildings.
+- The work becomes the stages below. Stages 1 and 2 need no dual contouring and answer both of Majeric's complaints;
+  stage 3 brings the mesher in for the steep and hollow places; caves follow as before.
+
+| Stage | What is built | Looked at in | Sessions |
+|---|---|---|---|
+| 1. Rivers that stay in their beds | Find where the cut is lost (the open bug). The channel as a shape with sloped banks, read by the fine ground at 2 m, not carried through 19 m vertices. Water, bed and banks from the one shape | Planet Workshop, at the rise by cell 8431 and river 91 | 2 to 3 |
+| 2. Ground shaped for buildings | The plot shape for village houses and town buildings; planners and the fine ground read the same shaped height. Fresh checksum baseline, since Humble Abode changes on purpose | Planet Workshop, a village and a town | 2 to 4 |
+| 3. One recipe | The remaining edits moved into the recipe, the fixed order of rules retired, planning heights read from it | Planet Workshop | 3 to 5 |
+| 4. The mesher in Heliopause | Piece 1 of the table further down, reading the recipe | A model workshop | 2 to 3 |
+| 5. Steep and hollow ground | Dual contouring for gorges, undercut banks and cuttings inside fine cells, stitched to the fine ground at the cell's own border | Planet Workshop | 3 to 5 |
+| 6. Caves | Pieces 2 to 4 of the table further down | | 6 to 10 |
+
+Stage 5 is where the performance risks of meshing in play come back (the fine ground is built as cells load, not
+baked), so the table of risks applies to it in full: colliders in a job, pooled buffers, a cap on volumes in flight.
+
+---
+
+*The first version follows, kept for its survey, options and performance table.*
 
 Sources read: Majeric's Terraforming fork (`F:\Github\MajericTerraforming`: `DualContouring.compute`,
 `DualContouringMesher.cs`, `Docs/ARCHITECTURE.md`, `Docs/DUAL_CONTOURING_RESEARCH.md`) and Heliopause's ground as the
@@ -71,8 +147,9 @@ house rule for solids) without modelling a part for each.
 - **Tunnels: a little.** Rail tunnels work today because the hill above the bore is left alone; voxels would add
   nothing there. The gain is new kinds: walking tunnels through a hill for lanes and footpaths, and portals in a
   cliff face without the stepped shelf.
-- **River and lake placement: nothing.** Placement is priority-flood over heights, which needs one height per place,
-  and it already works. Dual contouring could later shape a few set pieces a heightfield can't: a waterfall with a
+- **River and lake placement: nothing** (superseded by "One ground" above: where a river goes is sound, how its
+  ground is shaped is not, and that is what Majeric sees). Placement is priority-flood over heights, which needs one
+  height per place. Dual contouring could later shape a few set pieces a heightfield can't: a waterfall with a
   hollow behind it, a gorge with undercut walls, a river that goes underground. Those are volumes like any cave,
   not a change to how water is planned.
 
@@ -153,5 +230,7 @@ end. The estimates are rough, the later ones most of all.
    caves stay rare under towns). If no, the claims map needs an underground layer.
 3. **Voxel size: 2 m?** It matches the fine ground and the low-poly look and quarters the triangles. 1 m gives finer
    walls at four times the cost.
+5. **Start with stage 1 (rivers)?** It is the smallest whole piece and the fault Majeric keeps seeing.
+6. **How flat is "subtly"?** Stage 2 needs Majeric's eye on one village before it reaches every settlement.
 4. **Should caves count as a visual target?** If so, `docs/visual-targets.md` gets an entry with what a cave should
    look like, before piece 1's cave is shaped.

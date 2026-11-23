@@ -3326,7 +3326,12 @@ The home planet: the wild, the towns, the space elevator.
   with river and lake creation and placement." Plan: docs/dual-contouring-plan.md (options, performance risks, four
   pieces of work). Nothing built. Waits on Majeric: which option (B recommended: heightfield stays, the bake meshes
   closed cave volumes); whether a cave claims the ground above it; voxel size; whether caves become a visual target.
-  *Waiting on Majeric:* Majeric's four decisions in docs/dual-contouring-plan.md
+  Majeric, 2026-11-22, on the first plan: "I think we can do better with the rivers. Every time you struggle to shape
+  the world because you don't have a coherent solution. I keep seeing rivers that travel up the walls of the terrain.
+  Also you could do more terrain shaping by more subtly flattening spaces for villages and buildings so that we don't
+  get as bad z-fighting or terrain overlapping building." Plan revised: 'One ground' (one recipe of shapes read by
+  planning, drawing and colliding), six stages, rivers first. See also bug-river-climbs-over-a-rise and
+  river-window-trenches. *Waiting on Majeric:* Majeric's four decisions in docs/dual-contouring-plan.md
 
 ### Fair Weather
 
