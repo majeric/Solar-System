@@ -55,6 +55,14 @@ structure of use (beds, sheds, frames, gates), never the litter of it. To-do: `h
 - **Town:** mostly Leisure (lawn, flower garden, courtyard, pergola), with kitchen plots and workshop yards.
 - **By climate:** each type's "Suits" column narrows the list before the weights are drawn.
 
+## Paths between the houses
+
+Majeric, 2026-11-22: "They should have little paths between houses." A narrow footpath runs between neighbouring
+houses, from the lane to the backs of the yards, and along the backs where two rows of yards meet, so the yards are
+reached on foot and no house is closed in by its neighbours' enclosures. The yards' hedges, walls and fences line the
+path on both sides, with a gate into each yard. These are paths in the one shared look (the paths' look, its
+junctions and end caps), narrower than the lane; each asks the claims and records its own. Not built.
+
 ## Open
 
 - Which types need a new part (hives, coop, cistern, pond, pergola, small turbine) and which the farm kit already has.

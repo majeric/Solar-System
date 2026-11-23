@@ -3016,7 +3016,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   own style and focus." Defined in docs/house-gardens.md: seven growing, four energy and water, five leisure, four
   working and wild, each with its focus, style, enclosure and where it suits, and starting mixes for a village and a
   town. A design only: not built, and which parts the kits already have is unchecked. Awaiting Majeric's look at the
-  list
+  list Majeric, 2026-11-22: "They should have little paths between houses." Footpaths between neighbouring houses from
+  the lane to the backs of the yards, and along the backs between two rows of yards, lined by the yards' enclosures
+  with a gate into each; in the paths' one shared look, narrower than the lane, through the claims. In
+  docs/house-gardens.md. Not built
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
