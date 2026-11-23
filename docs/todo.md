@@ -1844,7 +1844,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     climbed over a rise) and to town 14 (cell 3639). Look for: rivers lying in cut channels with sloped banks, never
     up a wall; a rise crossed as a small valley; buildings standing on gently levelled ground with no terrain through
     them and no z-fighting; how subtle the flattening reads; the ground's edge about 500 m out where the planet's own
-    ground takes over. F walks on it.
+    ground takes over. F walks on it. 2026-11-23: also look at the river and lake beds near cell 8431: browns and
+    greys with pebbles on the channel's floor and banks to just over the water, a ragged edge into the grass, nothing
+    floating over the ground, no hard 2 m steps along the edge
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3151,7 +3153,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   the river they join, beds at least 3 m wide, ground made up to bed and banks away from lakes. Dry run clean at cell
   8431; played once (75 s): the hollow by 8431 holds its lake and both rivers run into it. Not seen close: river beds
   under their water. Unexplained: small dark jagged shapes on that lake's steep shore. Still to come: the far ground
-  past 500 m, ways, farms, hedges, woods, railways, faster densities. Awaiting Majeric's look
+  past 500 m, ways, farms, hedges, woods, railways, faster densities. Awaiting Majeric's look 2026-11-23: the beds are
+  the ground itself now (Majeric: 'Can we texture the actual ground?'). The recipe gives how far a point is inside a
+  river's or lake's bed, the mesher carries it to each vertex, and the ground's own shader (Celestial/Earth Contoured)
+  draws bed there; the overlay strips are gone. Dry run at 8431: bed at all 282 cut stations' middles, 1 of 564 points
+  past the edge. Compiled, shader clean, not yet seen in play; awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

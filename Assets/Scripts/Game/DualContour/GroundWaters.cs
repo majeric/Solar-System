@@ -4,29 +4,12 @@ using UnityEngine;
 
 namespace DualContour
 {
-	/// The water and the beds drawn on the dual contouring world's ground, as meshes in the generator's space (the
-	/// planet's radius 1). The water's colours and uv are what the World Water shader reads, as LayoutRivers makes
-	/// them; the beds are for the dappled stone (colour a vertex, and uv1.x fading the edge raggedly away). A river's
-	/// are worked from the same numbers the recipe cuts its channel by, so they lie in it.
+	/// The water drawn on the dual contouring world's ground, as meshes in the generator's space (the planet's radius
+	/// 1). Its colours and uv are what the World Water shader reads, as LayoutRivers makes them. A river's is worked
+	/// from the same numbers the recipe cuts its channel by, so it lies in it. The beds are the ground itself, drawn as
+	/// bed where the recipe says (GroundRecipe.Density, the Earth Contoured shader).
 	public static class GroundWaters
 	{
-		/// A bed lies this far over the ground it covers (m): the ground's cells follow the cut to within a little
-		private const float Lift = 0.08f;
-
-		/// A river's bed is drawn up its banks to this far over the water (m), fading away there
-		private const float BedOver = 0.5f;
-
-		/// A lake's bed fades out over this much height above its water (m)
-		private const float ShoreBed = 0.6f;
-
-		/// The beds' colours: browns and greys (Majeric, 2026-10-26: "Riverbeds should have a different dappled
-		/// texture. Browns and greys"), mixed point by point and dappled by the shader. LayoutRivers' own.
-		private static readonly Color[] BedColours =
-		{
-			new Color(0.42f, 0.34f, 0.25f), new Color(0.35f, 0.28f, 0.21f), new Color(0.50f, 0.42f, 0.32f),
-			new Color(0.47f, 0.47f, 0.45f), new Color(0.38f, 0.39f, 0.38f), new Color(0.56f, 0.55f, 0.52f),
-		};
-
 		/// A stretch of a river's water, stations from to to (not included): a ribbon three points across at the
 		/// water's level, as wide as the cut is there
 		public static Mesh RiverWater(RiverCourse river, int from, int to, float radius, string label)
@@ -60,40 +43,6 @@ namespace DualContour
 			return mesh;
 		}
 
-		/// The same stretch's bed: the cut's own section five points across, the flat bed and both banks up to a little
-		/// over the water, where it fades away
-		public static Mesh RiverBed(RiverCourse river, int from, int to, float radius, string label)
-		{
-			int n = to - from;
-			Vector3[] points = new Vector3[n * 5];
-			Vector3[] normals = new Vector3[n * 5];
-			Vector2[] covers = new Vector2[n * 5];
-			Color[] colours = new Color[n * 5];
-			float rise = LayoutRivers.WaterDepth + BedOver;
-			for (int i = 0; i < n; i++)
-			{
-				int s = from + i;
-				Vector3 direction = river.directions[s];
-				Vector3 across = Across(river, s);
-				for (int j = 0; j < 5; j++)
-				{
-					bool bank = j == 0 || j == 4;
-					float aside = j == 2 ? 0 : river.half[s] + (bank ? rise * GroundRecipe.BankRun : 0);
-					Vector3 up = (direction * radius + across * (j < 2 ? aside : -aside)).normalized;
-					int v = i * 5 + j;
-					points[v] = up * (1 + (river.bed[s] + (bank ? rise : 0) + Lift) / radius);
-					normals[v] = up;
-					covers[v] = new Vector2(bank ? 0 : 1, 0);
-					colours[v] = BedColours[Pick(s * 5 + j)];
-				}
-			}
-			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv2 = covers, colors = colours };
-			mesh.SetTriangles(Strip(points, n, 5), 0);
-			mesh.RecalculateNormals();
-			mesh.RecalculateBounds();
-			return mesh;
-		}
-
 		/// A lake's water: its triangles of the height grid flat at its surface, deeper and less clear where the ground
 		/// under it lies deeper. The ground rising through it round the edge makes the shore.
 		public static Mesh LakeWater(Lake lake, float radius, string label)
@@ -119,33 +68,6 @@ namespace DualContour
 			}
 			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = new Vector2[n], colors = colours };
 			mesh.SetTriangles(indices, 0);
-			mesh.RecalculateBounds();
-			return mesh;
-		}
-
-		/// A lake's bed: the same triangles on the ground under the water, which is the height map's own facets, fading
-		/// away a little over the waterline
-		public static Mesh LakeBed(Lake lake, float radius, string label)
-		{
-			int n = lake.triangles.Length;
-			Vector3[] points = new Vector3[n];
-			Vector2[] covers = new Vector2[n];
-			Color[] colours = new Color[n];
-			List<int> indices = new List<int>(n);
-			for (int t = 0; t < n; t += 3)
-			{
-				for (int k = 0; k < 3; k++)
-				{
-					int i = lake.triangles[t + k];
-					points[t + k] = lake.points[i].normalized * (1 + (lake.ground[i] + Lift) / radius);
-					covers[t + k] = new Vector2(Mathf.Clamp01((lake.surface + ShoreBed - lake.ground[i]) / ShoreBed), 0);
-					colours[t + k] = BedColours[Pick(i)];
-				}
-				FaceUp(indices, points, t, t + 1, t + 2);
-			}
-			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, uv2 = covers, colors = colours };
-			mesh.SetTriangles(indices, 0);
-			mesh.RecalculateNormals();
 			mesh.RecalculateBounds();
 			return mesh;
 		}
@@ -179,14 +101,6 @@ namespace DualContour
 			indices.Add(a);
 			indices.Add(faces ? b : c);
 			indices.Add(faces ? c : b);
-		}
-
-		/// One of the bed's colours for a point, the same every time
-		private static int Pick(int seed)
-		{
-			uint hash = (uint)seed * 2654435761u;
-			hash ^= hash >> 15;
-			return (int)(hash % (uint)BedColours.Length);
 		}
 	}
 }

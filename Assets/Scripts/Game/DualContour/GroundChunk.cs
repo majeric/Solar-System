@@ -7,12 +7,17 @@ namespace DualContour
 	/// collider's meshes. From the Terraforming fork's Chunk, less the marching cubes.
 	public class GroundChunk
 	{
-		/// The layout the mesher writes: position and normal, 24 bytes (DualContouring.compute's CopyToMesh)
+		/// The layout the mesher writes: position, normal and how far inside a bed (m), 28 bytes (DualContouring.compute's
+		/// CopyToMesh)
 		public static readonly VertexAttributeDescriptor[] VertexLayout =
 		{
 			new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
 			new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, 0),
+			new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 1, 0),
 		};
+
+		/// A vertex's bytes and its floats in that layout
+		public const int VertexBytes = 28, VertexFloats = 7;
 
 		/// Which box of the lattice
 		public readonly Vector3Int Id;

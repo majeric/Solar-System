@@ -259,13 +259,27 @@ layout's own ground, edits and streamers stand down).
   a move of the view under 1 s.
 
 **Lakes and beds, 2026-11-23** (Majeric: "Lakes and river beds"; `GroundWaters`). A lake's water is its height grid
-triangles flat at its surface, the ground rising through it for a shore; its bed the same triangles on the ground in the
-dappled stone. A river's bed is the cut's own section, fading out a little over the water. A river's water stops where a
+triangles flat at its surface, the ground rising through it for a shore; its bed and a river's were strips laid over the
+ground (replaced the same day, below). A river's water stops where a
 lake's takes over, a tributary's bed is eased down to the river it joins over 25 m, a bed is at least 3 m wide (the 2 m
 cells lose a narrower one), and the ground is made up to bed and banks anywhere but by a lake. Dry run at cell 8431 over
 300 m: 330 stations, none with ground over its bed, none rising, 6 of 660 bank points under the water. Played once more
 (75 s): the hollow by cell 8431 holds its lake and both rivers run into it. Not seen close: the river beds under their
 water. Unexplained: small dark jagged shapes on that lake's steep shore.
+
+**The beds are the ground, 2026-11-23** (Majeric: "Can we texture the actual ground?"). The bed strips laid over the
+ground are gone. Beside the density the recipe now gives how far a point is inside a bed, in metres (negative outside):
+a river's from its channel's own numbers (the floor and the banks up to 0.4 m over the water, no wider), a lake's from
+the height of its surface over the height grid's triangles it covers (`GroundRecipe.Beds`, `Density`, `scratch.bed`).
+The density's texture carries both numbers a point, the mesher reads the bed at each vertex from its cell's corners
+(28 bytes a vertex, uv0.x), and the ground is drawn by its own shader, `Celestial/Earth Contoured`
+(`Resources/DualContour/EarthContoured.shader`): the planet's colour from the same `EarthSurface.hlsl` and the planet's
+own numbers, copied once from its material, and where the bed passes nought the browns and greys with pebbles, the edge
+broken by noise. Because the number is a distance and nearly straight across a cell, the edge is finer than the 2 m
+cells. Humble Abode's own shader and material are untouched. The same channel is where other looks of the ground would
+go (paths, plots, soil). Dry run at cell 8431 over 300 m: the ground is bed at all 282 stations' middles that lie in a
+cut, and at 1 of 564 points 4 m past the water's edge; 179 boxes' densities in 1.4 s, no slower. Compiled and the
+shader without errors; not yet seen in play.
 
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
 hedges, woods and railways on this ground; the densities on the GPU or in Burst (the 3 s round).

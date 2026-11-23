@@ -108,6 +108,7 @@ namespace DualContour
 			StringBuilder hollowsSeen = new StringBuilder();
 			int river = -1;
 			float worstBed = 0;
+			int bedDrawn = 0, bedPast = 0;
 			foreach (RiverCourse course in rivers)
 			{
 				river++;
@@ -147,6 +148,9 @@ namespace DualContour
 					}
 					worstBed = Mathf.Max(worstBed, over);
 					offBed += over > 0.3f ? 1 : 0;
+					// (the ground at the river's middle is to be drawn as bed)
+					recipe.Density(direction * (recipe.BaseRadius + ground), scratch);
+					bedDrawn += scratch.bed > 0 ? 1 : 0;
 					rises += ground > last + 0.05f ? 1 : 0;
 					last = ground;
 
@@ -159,10 +163,14 @@ namespace DualContour
 					{
 						float bank = recipe.RadiusAt(direction * recipe.BaseRadius + across * (edge * side), scratch) - recipe.BaseRadius;
 						dryBanks += bank < water ? 1 : 0;
+						// (and 4 m past the water's edge it is not)
+						Vector3 past = (direction * recipe.BaseRadius + across * ((edge + 2) * side)).normalized;
+						recipe.Density(past * recipe.RadiusAt(past, scratch), scratch);
+						bedPast += scratch.bed > 0 ? 1 : 0;
 					}
 				}
 			}
-			report.AppendLine($"rivers: {stations} stations in reach; {lakeStations} the lake's own water; {hollows} more where the cut lies deeper than the bed ({dryHollows} away from any lake, by as much as {worstHollow:F2} m: steep stretches, where the next reach's cut reaches back upstream and the water is the deeper for it); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level");
+			report.AppendLine($"rivers: {stations} stations in reach; {lakeStations} the lake's own water; {hollows} more where the cut lies deeper than the bed ({dryHollows} away from any lake, by as much as {worstHollow:F2} m: steep stretches, where the next reach's cut reaches back upstream and the water is the deeper for it); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level; the ground drawn as bed at {bedDrawn} of the stations' middles, and at {bedPast} points 4 m past the water's edge");
 
 			report.Append(hollowsSeen);
 

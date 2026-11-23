@@ -95,7 +95,7 @@ namespace DualContour
 		private Vector3[] lakeMiddles;
 		private float[] lakeReaches;
 		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
-		private Material waterMaterial, bedMaterial;
+		private Material waterMaterial, groundMaterial;
 		private GroundMesher mesher;
 		private Transform ground, waters, solids;
 		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
@@ -299,6 +299,10 @@ namespace DualContour
 			reader = new CellPack.Reader(packPath, SphereSurface.Instance);
 			recipe = new GroundRecipe(heights, Voxel * Cells);
 			lakes = File.Exists(lakesPath) ? WorldLakes.FromBytes(File.ReadAllBytes(lakesPath)) : null;
+			if (lakes != null)
+			{
+				recipe.Beds(lakes);
+			}
 			rivers = GroundShapes.Rivers(WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath)), recipe, lakes);
 		}
 
@@ -318,6 +322,18 @@ namespace DualContour
 			}
 			float metre = 1 / recipe.BaseRadius;
 			mesher = new GroundMesher(compute, Cells, Voxel, metre, 16) { DensityDone = density => densities.Add(density) };
+
+			// The ground's own material: the planet's, with its numbers, in the shader that reads a vertex's bed
+			Shader contoured = Resources.Load<Shader>("DualContour/EarthContoured");
+			if (contoured)
+			{
+				groundMaterial = new Material(contoured) { name = "Contoured Ground", hideFlags = HideFlags.DontSave };
+				groundMaterial.CopyPropertiesFromMaterial(generator.TerrainMaterial);
+			}
+			else
+			{
+				Debug.LogWarning("Dual contour world: no DualContour/EarthContoured shader in Resources; the beds are not drawn");
+			}
 
 			int layer = generator.gameObject.layer;
 			ground = Holder("Contoured Ground", generator.transform, layer);
@@ -501,7 +517,7 @@ namespace DualContour
 			{
 				if (!chunks.TryGetValue(box, out GroundChunk chunk))
 				{
-					chunks[box] = chunk = new GroundChunk(box, size, ground, generator.TerrainMaterial, ground.gameObject.layer);
+					chunks[box] = chunk = new GroundChunk(box, size, ground, groundMaterial ? groundMaterial : generator.TerrainMaterial, ground.gameObject.layer);
 				}
 				if (chunk.Density != null)
 				{
@@ -632,9 +648,9 @@ namespace DualContour
 			}
 		}
 
-		/// The water and the beds within reach. The rivers' are made anew each round, in stretches that stop where a
-		/// lake's own water takes over; a lake's are made once, whole, when any of it comes within reach, and let go
-		/// when all of it has left.
+		/// The water within reach. The rivers' is made anew each round, in stretches that stop where a lake's own water
+		/// takes over; a lake's is made once, whole, when any of it comes within reach, and let go when all of it has
+		/// left. The beds are the ground's own.
 		private void Waters(Vector3 at)
 		{
 			for (int i = waters.childCount - 1; i >= 0; i--)
@@ -650,18 +666,6 @@ namespace DualContour
 			{
 				Shader shader = Shader.Find("HumbleAbode/World Water");
 				waterMaterial = shader ? new Material(shader) { name = "River Water", hideFlags = HideFlags.DontSave } : null;
-				// The bed: the ruins' dappled stone with bigger, bolder circles for pebbles, as LayoutRivers sets it
-				Material stone = Resources.Load<Material>("HumbleAbode/Ruins/Ruin Stone");
-				if (stone)
-				{
-					bedMaterial = new Material(stone) { name = "River Bed", hideFlags = HideFlags.DontSave };
-					bedMaterial.SetFloat("_DotSize", 0.22f);
-					bedMaterial.SetFloat("_DotShade", 0.22f);
-					bedMaterial.SetFloat("_DotHue", 0.03f);
-					bedMaterial.SetFloat("_DotCover", 0.85f);
-					bedMaterial.SetFloat("_Dapple", 0.22f);
-					bedMaterial.SetFloat("_EdgeFade", 1);
-				}
 			}
 
 			Vector3 up = at.normalized;
@@ -682,8 +686,7 @@ namespace DualContour
 					{
 						if (i - from >= 2)
 						{
-							Drawn(GroundWaters.RiverWater(river, from, i, radius, $"River {r + 1} Water {from}"), waterMaterial, true);
-							Drawn(GroundWaters.RiverBed(river, from, i, radius, $"River {r + 1} Bed {from}"), bedMaterial, false);
+							Drawn(GroundWaters.RiverWater(river, from, i, radius, $"River {r + 1} Water {from}"), waterMaterial);
 						}
 						from = -1;
 					}
@@ -701,11 +704,7 @@ namespace DualContour
 				{
 					Lake lake = lakes.Lakes[l];
 					string label = lake.depth >= 3 ? "Lake" : "Pond";
-					lakesDrawn[l] = new[]
-					{
-						Drawn(GroundWaters.LakeWater(lake, radius, $"{label} {l + 1} Water"), waterMaterial, true),
-						Drawn(GroundWaters.LakeBed(lake, radius, $"{label} {l + 1} Bed"), bedMaterial, false),
-					};
+					lakesDrawn[l] = new[] { Drawn(GroundWaters.LakeWater(lake, radius, $"{label} {l + 1} Water"), waterMaterial) };
 				}
 				else if (!near && lakesDrawn.TryGetValue(l, out GameObject[] gone))
 				{
@@ -722,8 +721,8 @@ namespace DualContour
 			}
 		}
 
-		/// A mesh of water or of bed as an object under the waters' holder; null with no material to draw it in
-		private GameObject Drawn(Mesh mesh, Material material, bool water)
+		/// A mesh of water as an object under the waters' holder; null with no material to draw it in
+		private GameObject Drawn(Mesh mesh, Material material)
 		{
 			if (!material)
 			{
@@ -736,10 +735,7 @@ namespace DualContour
 			MeshRenderer drawn = go.AddComponent<MeshRenderer>();
 			drawn.sharedMaterial = material;
 			drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			if (water)
-			{
-				go.AddComponent<LocalWater>();
-			}
+			go.AddComponent<LocalWater>();
 			return go;
 		}
 
@@ -837,6 +833,11 @@ namespace DualContour
 				{
 					Destroy(holder.gameObject);
 				}
+			}
+			if (groundMaterial)
+			{
+				Destroy(groundMaterial);
+				groundMaterial = null;
 			}
 			tiles = null;
 			lakesDrawn.Clear();

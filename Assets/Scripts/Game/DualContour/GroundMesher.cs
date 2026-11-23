@@ -103,11 +103,12 @@ namespace DualContour
 		private static readonly int MeshVerticesId = Shader.PropertyToID("meshVertices");
 		private static readonly int MeshIndicesId = Shader.PropertyToID("meshIndices");
 
-		/// The number of density samples a chunk of so many cells a side needs: points -2 to cells + 1 each way
+		/// The length of a chunk's density array, for so many cells a side: points -2 to cells + 1 each way, and two
+		/// numbers a point (its density, and how far it is inside a bed)
 		public static int DensityLength(int cells)
 		{
 			int side = cells + 4;
-			return side * side * side;
+			return side * side * side * 2;
 		}
 
 		public GroundMesher(ComputeShader compute, int cells, float voxelSize, float metreScale, int chunksInFlight)
@@ -131,14 +132,14 @@ namespace DualContour
 			{
 				ScratchSet set = new ScratchSet
 				{
-					Density = new Texture3D(gridSide, gridSide, gridSide, TextureFormat.RFloat, false)
+					Density = new Texture3D(gridSide, gridSide, gridSide, TextureFormat.RGFloat, false)
 					{
 						name = "Ground density",
 						filterMode = FilterMode.Point,
 						wrapMode = TextureWrapMode.Clamp,
 						hideFlags = HideFlags.DontSave,
 					},
-					Vertices = new ComputeBuffer(cellCount, 24),
+					Vertices = new ComputeBuffer(cellCount, GroundChunk.VertexBytes),
 					CellIndices = new ComputeBuffer(cellCount, sizeof(int)),
 					Indices = new ComputeBuffer(indexCount, sizeof(uint)),
 					Counters = new ComputeBuffer(2, sizeof(uint)),
@@ -351,7 +352,7 @@ namespace DualContour
 			pending.Empty = vertexCount == 0 || indexCount == 0;
 			if (!pending.Empty)
 			{
-				pending.VertexRequest = AsyncGPUReadback.Request(pending.Scratch.Vertices, vertexCount * 24, 0);
+				pending.VertexRequest = AsyncGPUReadback.Request(pending.Scratch.Vertices, vertexCount * GroundChunk.VertexBytes, 0);
 				pending.IndexRequest = AsyncGPUReadback.Request(pending.Scratch.Indices, indexCount * sizeof(uint), 0);
 			}
 			chunk.PendingColliderWork++;
@@ -397,7 +398,7 @@ namespace DualContour
 				if (!pending.Empty)
 				{
 					Mesh collision = chunk.BackCollisionMesh();
-					Fill(collision, pending.VertexRequest.GetData<Vector3>(), pending.VertexCount, pending.IndexRequest.GetData<uint>());
+					Fill(collision, pending.VertexRequest.GetData<float>(), pending.VertexCount, pending.IndexRequest.GetData<uint>());
 					pending.Bake = new BakeJob { Mesh = collision.GetEntityId(), Options = chunk.CookingOptions }.Schedule();
 				}
 				freeScratch.Push(pending.Scratch);
@@ -408,13 +409,13 @@ namespace DualContour
 			JobHandle.ScheduleBatchedJobs();
 		}
 
-		/// The collision mesh from the scratch data as it came back: position and normal interleaved, as VertexLayout
-		private static void Fill(Mesh mesh, NativeArray<Vector3> interleaved, int vertexCount, NativeArray<uint> indices)
+		/// The collision mesh from the scratch data as it came back: a vertex's floats one after another, as VertexLayout
+		private static void Fill(Mesh mesh, NativeArray<float> interleaved, int vertexCount, NativeArray<uint> indices)
 		{
 			const MeshUpdateFlags flags = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontRecalculateBounds;
 			mesh.Clear();
 			mesh.SetVertexBufferParams(vertexCount, GroundChunk.VertexLayout);
-			mesh.SetVertexBufferData(interleaved, 0, 0, vertexCount * 2, 0, flags);
+			mesh.SetVertexBufferData(interleaved, 0, 0, vertexCount * GroundChunk.VertexFloats, 0, flags);
 			mesh.SetIndexBufferParams(indices.Length, IndexFormat.UInt32);
 			mesh.SetIndexBufferData(indices, 0, 0, indices.Length, flags);
 			mesh.subMeshCount = 1;

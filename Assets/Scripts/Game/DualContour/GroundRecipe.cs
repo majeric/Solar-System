@@ -39,6 +39,9 @@ namespace DualContour
 	/// The one ground (docs/dual-contouring-plan.md, "One ground"): the natural height map shaped by a list of shapes,
 	/// as a density, negative in the ground and positive in the air, about a metre a metre. The mesher's chunks, a
 	/// building's level and the water all ask this, so they agree. Read-only once made, so any thread may ask.
+	///
+	/// Beside the density it says how the ground is to look: how far a point is inside a river's or a lake's bed (m,
+	/// negative outside), which the mesher carries to the ground's vertices and the ground's shader draws as bed.
 	public class GroundRecipe
 	{
 		/// A bank's run for each metre it rises
@@ -53,6 +56,12 @@ namespace DualContour
 
 		/// No shape raises the ground further than this over the natural ground (m)
 		private const float ShapesOver = 12;
+
+		/// The ground is drawn as bed up to this far over the water (m)
+		public const float BedOver = 0.4f;
+
+		/// A bed's say is kept within this far of its edge, either way (m)
+		public const float BedFar = 4;
 
 		/// The held ground past a building's walls (m)
 		public const float Apron = 1.5f;
@@ -70,6 +79,9 @@ namespace DualContour
 		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
 
+		/// The height grid's triangles under a lake, by their three corners in order, and the lake's surface there (m)
+		private Dictionary<(int, int, int), float> lakeFacets;
+
 		/// A near triangle's facet, kept by a thread while it works through a chunk: its plane and the three planes
 		/// through the planet's middle that bound it
 		public struct Facet
@@ -77,6 +89,9 @@ namespace DualContour
 			public int triangle;
 			public double nx, ny, nz, k;
 			public Vector3 e0, e1, e2;
+
+			/// The surface of the lake over this facet (m), NaN with none
+			public float lake;
 		}
 
 		/// What one thread keeps between samples: the facets it has met in this chunk, and the last
@@ -86,6 +101,9 @@ namespace DualContour
 			public readonly List<Facet> met = new List<Facet>();
 			public Facet last;
 			public bool any;
+
+			/// How far inside a bed the last point asked of Density is (m, negative outside)
+			public float bed;
 			public List<int> channels, plots;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
@@ -113,6 +131,29 @@ namespace DualContour
 			reach.reach2 = ball * ball;
 			Index(channelsByBox, channels.Count, Vector3.Min(reach.a, reach.b) - Vector3.one * reaching, Vector3.Max(reach.a, reach.b) + Vector3.one * reaching);
 			channels.Add(reach);
+		}
+
+		/// The lakes whose beds the ground is drawn as: every triangle of the height grid a lake's water lies over
+		public void Beds(WorldLakes lakes)
+		{
+			lakeFacets = new Dictionary<(int, int, int), float>();
+			foreach (Lake lake in lakes.Lakes)
+			{
+				if (lake.pointCorners == null || lake.triangles == null)
+				{
+					continue;
+				}
+				for (int t = 0; t + 2 < lake.triangles.Length; t += 3)
+				{
+					lakeFacets[Sorted(lake.pointCorners[lake.triangles[t]], lake.pointCorners[lake.triangles[t + 1]], lake.pointCorners[lake.triangles[t + 2]])] = lake.surface;
+				}
+			}
+		}
+
+		private static (int, int, int) Sorted(int a, int b, int c)
+		{
+			int low = Mathf.Min(a, Mathf.Min(b, c)), high = Mathf.Max(a, Mathf.Max(b, c));
+			return (low, a + b + c - low - high, high);
 		}
 
 		public void Add(BuildingPlot plot)
@@ -223,6 +264,7 @@ namespace DualContour
 				e0 = Vector3.Cross(pa, pb).normalized,
 				e1 = Vector3.Cross(pb, pc).normalized,
 				e2 = Vector3.Cross(pc, pa).normalized,
+				lake = lakeFacets != null && lakeFacets.TryGetValue(Sorted(a, b, c), out float surface) ? surface : float.NaN,
 			};
 			// The corners go round one way or the other: the bounding planes face the triangle's middle
 			Vector3 middle = pa + pb + pc;
@@ -235,15 +277,22 @@ namespace DualContour
 			return facet;
 		}
 
-		/// The shaped ground's density at a point, for a thread working through the box its scratch was begun for
+		/// The shaped ground's density at a point, for a thread working through the box its scratch was begun for. How
+		/// far the point is inside a bed is left in scratch.bed.
 		public float Density(Vector3 point, Scratch scratch)
 		{
 			float density = Natural(point, scratch);
+			scratch.bed = -BedFar;
 			// Well over the ground or deep under it no shape changes which side a point is on: a bank raises the ground
 			// by BankMost at most, a plot holds near the ground it stands on, and no cut is deeper than its reach
 			if (density > ShapesOver || density < -ChannelReaches)
 			{
 				return density;
+			}
+			if (!float.IsNaN(scratch.last.lake))
+			{
+				// A lake's bed: the ground under its water and a little over it, which is a height and nothing else
+				scratch.bed = Mathf.Clamp(scratch.last.lake + BedOver - (point.magnitude - BaseRadius), -BedFar, BedFar);
 			}
 			if (scratch.plots != null)
 			{
@@ -251,7 +300,7 @@ namespace DualContour
 			}
 			if (scratch.rowChannels != null && scratch.rowChannels.Count > 0)
 			{
-				density = Carved(point, density, scratch.rowChannels);
+				density = Carved(point, density, scratch.rowChannels, scratch);
 			}
 			return density;
 		}
@@ -303,13 +352,15 @@ namespace DualContour
 
 		/// The ground with the channels that reach a point cut out of it: first the banks made up where the ground
 		/// beside a river lies lower than its water, then every channel cut through, so where two meet the cut wins
-		private float Carved(Vector3 point, float density, List<int> reaching)
+		private float Carved(Vector3 point, float density, List<int> reaching, Scratch scratch)
 		{
 			float radius = point.magnitude;
 			Vector3 up = point / radius;
 			float slant = 1 / Mathf.Sqrt(1 + BankRun * BankRun);
 			float crest = LayoutRivers.WaterDepth + Freeboard;
 			float cut = float.NegativeInfinity, bank = float.PositiveInfinity;
+			// A river's bed: its channel's floor and its banks up to a little over the water, and no wider than that
+			float bedTop = LayoutRivers.WaterDepth + BedOver, bed = scratch.bed;
 			foreach (int index in reaching)
 			{
 				ChannelReach reach = channels[index];
@@ -324,6 +375,7 @@ namespace DualContour
 				Vector3 from = point - nearest;
 				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
 				float half = Mathf.Lerp(reach.halfA, reach.halfB, t);
+				bed = Mathf.Max(bed, Mathf.Min(bedTop - above, half + bedTop * BankRun + 0.5f - aside));
 				if (reach.banked)
 				{
 					// The bank's top: level from the cut's edge at the crest's height, then falling away outward
@@ -337,12 +389,13 @@ namespace DualContour
 				}
 			}
 			// (the bank raises the ground by no more than BankMost: lower ground than that the river can't be held over)
+			scratch.bed = Mathf.Clamp(bed, -BedFar, BedFar);
 			density = Mathf.Min(density, Mathf.Max(bank, density - BankMost));
 			return Mathf.Max(density, cut);
 		}
 
-		/// A chunk's densities: points -2 to cells + 1 each way from the box's low corner, x fastest
-		/// (GroundMesher.DensityLength). Returns whether the surface passes through, and through which of the box's
+		/// A chunk's densities: points -2 to cells + 1 each way from the box's low corner, x fastest, two numbers a
+		/// point, its density and how far it is inside a bed (GroundMesher.DensityLength). Returns whether the surface passes through, and through which of the box's
 		/// six faces (bits: -x, +x, -y, +y, -z, +z), so the neighbours that hold more of it can be found.
 		public bool Fill(Vector3Int box, int cells, float voxel, float[] into, Scratch scratch, out int faces)
 		{
@@ -362,6 +415,7 @@ namespace DualContour
 						Vector3 point = origin + new Vector3(x - 2, y - 2, z - 2) * voxel;
 						float density = Density(point, scratch);
 						into[next++] = density;
+						into[next++] = scratch.bed;
 						if (density < 0)
 						{
 							solid = true;
@@ -426,7 +480,7 @@ namespace DualContour
 						int x = axis == 0 ? layer : u;
 						int y = axis == 1 ? layer : axis == 0 ? u : v;
 						int z = axis == 2 ? layer : v;
-						if (density[(z * side + y) * side + x] < 0)
+						if (density[((z * side + y) * side + x) * 2] < 0)
 						{
 							solid = true;
 						}
