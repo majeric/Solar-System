@@ -85,7 +85,9 @@ def settle(seconds):
     while time.time() < until:
         time.sleep(3)
         busy = ev("string busy = \"\"; Layout.LayoutEdges edges = UnityEngine.Object.FindFirstObjectByType<Layout.LayoutEdges>(); Layout.LayoutRivers rivers = UnityEngine.Object.FindFirstObjectByType<Layout.LayoutRivers>(); "
-                  "if (edges && !edges.Settled) { busy += \"edges \"; } if (rivers && !rivers.Settled) { busy += \"rivers \"; } return busy == \"\" ? \"calm\" : busy;").strip()
+                  "if (edges && !edges.Settled) { busy += \"edges \"; } if (rivers && !rivers.Settled) { busy += \"rivers \"; } "
+                  # (the dual contouring world's scene, DualContourPlanetWorkshop: its ground, with colliders and the planet's hole)
+                  "if (DualContour.DualContourWorld.Instance && !DualContour.DualContourWorld.Instance.Settled) { busy += \"contoured ground \"; } return busy == \"\" ? \"calm\" : busy;").strip()
         calm = calm + 1 if busy == "calm" else 0
         if calm >= 2:
             return "calm"
@@ -118,6 +120,9 @@ try:
         note(step + " view", ev(find + GO)[-100:])
         note(step + " builders", settle(30))
         note(step, ev(find + SHOT % path)[-140:])
+        contoured = ev("return DualContour.DualContourWorld.Instance ? DualContour.DualContourWorld.Instance.Report : \"\";")
+        if contoured:
+            note(step + " contoured", contoured)
         # (how many models so far were drawn from their Ada3D bakes, and a few of their names)
         told = ev("return Ada3DBaked.Swapped + \" drawn from bakes so far; new: \" + string.Join(\", \", System.Linq.Enumerable.Skip(Ada3DBaked.Names, %d));" % BAKED[0])
         BAKED[0] = int(told.split(" ")[0]) if told.split(" ")[0].isdigit() else BAKED[0]

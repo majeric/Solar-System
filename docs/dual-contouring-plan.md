@@ -4,7 +4,8 @@
 I want to use it for planet baking. That way I can have caves... and we can use it to create tunnels and it will
 help with river and lake creation and placement." And: "Evaluate the performance risks and how to mitigate them."*
 
-**Status: proposed. Nothing is built. Decisions wait on Majeric (the last section).**
+**Status: the first piece is built (2026-11-22), as a world beside the first.** Majeric: "Build me a parallel system for building models using Dual Contouring. It should have all the same features as the existing worlds. Basically, it starts off as an abstract height map as per the existing height map rules. And then I want to subtitute all of the terrain shaping using the dual contouring. Build me a new World using this system that uses Humble Abode's height map." Chosen first piece: ground, rivers and plots, in its own scene. See "What is built" at the end. The caves' decisions still wait.
+
 
 **Revised the same day.** Majeric answered the first version: "Honestly, I think we can do better with the rivers.
 Every time you struggle to shape the world because you don't have a coherent solution. I keep seeing rivers that
@@ -234,3 +235,29 @@ end. The estimates are rough, the later ones most of all.
    look like, before piece 1's cave is shaped.
 5. **Start with stage 1 (rivers)?** It is the smallest whole piece and the fault Majeric keeps seeing.
 6. **How flat is "subtly"?** Stage 2 needs Majeric's eye on one village before it reaches every settlement.
+
+## What is built (2026-11-22)
+
+The dual contouring world: `Assets/Scripts/Game/DualContour`, scene `Assets/Scenes/DualContourPlanetWorkshop.unity`
+(the Planet Workshop copied; the world installs itself in any scene whose name holds "DualContour", and there the
+layout's own ground, edits and streamers stand down).
+
+- **One recipe** (`GroundRecipe`): the height map's own facets as a density; plots eased level under every village, town
+  and city building (the plot has the whole say on its held ground, joined buildings step between their levels);
+  river channels cut with banks at 1.25 to 1, and banks made up to 3 m where the ground beside a river lies lower
+  than its water (a river along a hillside).
+- **The mesher** is the Terraforming fork's, fed a chunk's density at a time (32 cells of 2 m a side), writing in the
+  generator's space from whole lattice cells so neighbours agree bit for bit.
+- **The world** follows the surface from box to box round the view (500 m), and moves a hole in the planet's own ground
+  and colliders under the chunks only once their colliders stand.
+- **Measured** (dry run, edit mode, `python tools/dual-contour-dry-run.py <cell> <reach>`, seconds): 91 chunks and
+  175,000 triangles meshed with colliders in about 0.1 s; their densities 1.6 s on the CPU. At cell 8431, where the
+  river climbed over a rise: 163 stations, none with ground over its bed, none rising downstream, 1 bank point of 326
+  under the water. Town 14: 60 buildings, no foot point off its plot's level. Village 64: 15 buildings, 3 foot points
+  off (worst 1.35 m), not looked into.
+- **Played once** (79 s, the Planet Workshop's photographs): 421 chunks, 800,000 triangles at 500 m, a round about 3 s,
+  a move of the view under 1 s.
+
+Not there yet, in the order they would come: lakes' water (a river ends at a dry hollow); the river bed's own look
+(it is grass under the water); the far ground's channels and painted rivers past 500 m; ways, farms, hedges, woods and
+railways on this ground; the densities on the GPU or in Burst (the 3 s round).

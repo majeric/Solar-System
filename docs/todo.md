@@ -1839,6 +1839,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     rate with many in view; each meadow's mix (heather, gorse, bushes, reeds, stones with the grass and flowers) and
     that neighbouring meadows differ. The ring: cells 134, 177, 202. Read back from the plan, not seen in play.
     Awaiting Majeric's look
+  - **test-dual-contour-world. Dual contouring world: rivers in their beds, buildings on eased ground** (2026-11-22):
+    Open Assets/Scenes/DualContourPlanetWorkshop.unity and press Play (about 20 s). Go to cell 8431 (the river that
+    climbed over a rise) and to town 14 (cell 3639). Look for: rivers lying in cut channels with sloped banks, never
+    up a wall; a rise crossed as a small valley; buildings standing on gently levelled ground with no terrain through
+    them and no z-fighting; how subtle the flattening reads; the ground's edge about 500 m out where the planet's own
+    ground takes over. F walks on it.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3130,6 +3136,17 @@ top. Order is by priority (the user can move anything up). Done items move to th
     terrace; baked); lanes, streets and paths still climb any slope (cutting them breaks the network); crops and
     orchards count as plants. Summit lookouts and falls shelters now need ground under 20 degrees, so some may be
     gone.
+
+- *Humble Abode:* **Dual contouring world: ground, rivers and building plots from one recipe** [look] [high priority]
+  (Majeric, 2026-11-22): Majeric, 2026-11-22: "Build me a parallel system for building models using Dual Contouring.
+  It should have all the same features as the existing worlds... Build me a new World using this system that uses
+  Humble Abode's height map." First piece built (a7db830b; docs/dual-contouring-plan.md, 'What is built'): scene
+  Assets/Scenes/DualContourPlanetWorkshop.unity, code Assets/Scripts/Game/DualContour. Dry run clean at cell 8431
+  (rivers) and town 14 (plots); played once, 79 s. Not there yet: lakes' water, the river bed's look, the far ground's
+  channels past 500 m, ways, farms, hedges, woods, railways, faster densities (a round is about 3 s). Seen in the one
+  play and not looked into: near cell 8431 two rivers' water ends on a slope (a dry lake hollow, most likely), and the
+  village's buildings there show as small dark shapes that may be part buried; village 64 has 3 foot points off their
+  plots (worst 1.35 m). Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
