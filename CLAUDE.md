@@ -318,7 +318,8 @@ between layers), `unity-editor-ops` (driving the shared editor), `physics-tests`
 `agent-briefing`, `real-lighting`, `shader-pitfalls`, `frames-and-origin`, `code-built-geometry`,
 `performance-budgets`, `hud-ui`, `ship-model`, `fair-weather-generator`, `humble-abode-decoration`, `asset-sourcing`,
 `journal-article`, `write-tutorial`, `trajectory-predictor` (the navigation predictor), `character-animation` (the
-astronaut's poses, avatar and clips), and `solar-system-facts` for quick numbers.
+astronaut's poses, avatar and clips), `dual-contour-ground` (shaping and texturing the dual contouring world's
+ground, and checking it), and `solar-system-facts` for quick numbers.
 
 ## Working with other agents
 

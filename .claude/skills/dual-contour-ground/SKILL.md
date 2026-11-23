@@ -1,0 +1,92 @@
+---
+name: dual-contour-ground
+description: Shape and texture the dual contouring world's ground (Game/DualContour, the scene DualContourPlanetWorkshop) - adding a shape to GroundRecipe (channels, plots, cuttings, bores, portals), the order shapes are applied in, carrying a look to the ground's shader, placing models in holes the ground cuts, and checking it with the edit-mode dry run and a short play. Use when cutting, levelling, boring or colouring this ground, or when something pokes through, floats over or comes out ragged on it.
+---
+
+# The dual contouring world's ground
+
+A world beside the first: Humble Abode's height map and baked plan, its near ground (500 m round the view) meshed by
+dual contouring from one recipe. Authority: `docs/dual-contouring-plan.md` ("One ground", "What is built"); the index's
+row "Dual contouring world". It installs itself in any scene whose name holds "DualContour".
+
+## How it fits together
+
+- `GroundRecipe` is the one ground: a density (negative in the ground, about a metre a metre) from the natural height
+  map's facets, changed by lists of shapes. Everything asks it (`Density`, `At`, `RadiusAt`), so they agree.
+- `GroundShapes` reads the shapes from what the layout already baked. **Nothing here plans anything anew**: rivers from
+  the ground edits' lines, buildings from the cells' plans, railways from `Corridors.bytes` and `LineEdit.bore`,
+  portals from the ground edits' portal pads.
+- `DualContourWorld` works a round on worker threads (`Work`, `Fill`), hands densities to `GroundMesher`
+  (`DualContouring.compute`), and draws the water, buildings, linings and portals.
+- The ground's look is its own shader, `Celestial/Earth Contoured`: the planet's colour from `EarthSurface.hlsl`, plus
+  what a vertex's uv0.x says.
+
+## Adding a shape
+
+1. A struct with what the shape needs, an `Add` that works out a ball holding all it can change and indexes it by box
+   (`Index`), a list on `Scratch` filled in `Begin`, and one function that takes the density and returns it changed.
+2. Raise ground with `Mathf.Min(density, height - top)`, cut it with `Mathf.Max(density, inside)`, where `inside` is
+   how far a point is inside the air you are making (the least of its distances to each face).
+3. Read the shape in `GroundShapes` from the baked layout and add it in `DualContourWorld.Read`.
+4. Count it in `DualContourMenu.DryRun` (below) before anyone plays.
+
+## What went wrong, so it doesn't again
+
+- **Order decides every meeting, and one place owns it.** `GroundRecipe.Railways` cuts the cuttings, then puts the
+  ground behind each portal's wall to `WorldTunnels.Ground`'s shape whatever the cuttings made of it, then bores.
+  Done in one pass, the bore's cover filled the cutting in front of the wall.
+- **Anything made up needs an edge.** A bore's cover that began at the wall's face came through the face; it now
+  begins behind the wall's back. Banks are not made up beside a lake. Ask of every fill: where does it stop?
+- **A reach's round end reaches further than it looks.** A cut's end cap is as wide as the cut is at that height, so a
+  reach 10 m short of a mouth still cut 10 m past it. Where a shape must stop square, something after it has to
+  overrule it there (the portal's ground does), or its end must be flagged (`headA`, `headB`).
+- **Cut clear of a model, never to it.** The 2 m cells wander by most of a metre. A bore is cut 0.8 m wider than its
+  lining's inside and 1 m under the ballast (`BoreClear`, `BoreUnder`); what is seen is the model, never the cut.
+- **A feature under a cell or two across comes out ragged or is lost.** A bed is at least 3 m wide; a steep face a
+  few metres high came out in shards. Hide such a face behind a model, or make the shape gentler.
+- **Deep shapes are skipped by the early-out.** `Density` returns early well over or deep under the natural ground;
+  what must reach deeper (a bore under a 300 m hill) goes in the part that always runs.
+- **Use the layout's own rules where it has them** (`WorldTunnels.Ground`, `PortalMeasures`, `WorldGroundEdits.RailFace`),
+  so the models drawn to those numbers fit. Cutting sides were 1 in 2 by guess; the portal's wings wanted 1 in 1.
+
+## Looks on the ground
+
+- The recipe leaves a second number beside the density in `scratch.bed`: **how far inside a look's edge a point is,
+  in metres, negative outside**, not an amount from 0 to 1. The mesher reads it at each vertex from its cell's corners,
+  and because a distance is nearly straight across a cell, the edge comes out finer than the cells.
+- **Keep the surface well inside the edge.** The shader moves the edge by `_BedRagged` (0.6 m) of noise. Ballast set
+  0.3 m over its floor sat on the edge and came out in patches; at 1.5 m its edge is the bed's width alone.
+- A new look wants its own number (another channel in the density's texture and the vertex) or its own range of this
+  one; say which in the plan before adding it.
+- **`CopyPropertiesFromMaterial` puts nought in every property the source lacks.** The ground's material copies the
+  planet's, and its own properties are put back after (`DualContourWorld.SetUp`). Forgetting one draws it black, and
+  the water over it. Add any new property to that list.
+- A vertex is 28 bytes (`GroundChunk.VertexLayout`, `VertexBytes`); the compute shader's `Vertex`, `CopyToMesh` and the
+  collider's read-back all change with it.
+
+## Models in the holes
+
+Made as they come within reach of the view and taken away past it (`DualContourWorld.Linings`, `Line`, `Stand`):
+swept pieces a length at a time with `MergedMeshes.DestroyMeshes` when they go; fixed pieces as one template copied.
+Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `LayoutEdges` does. A bore's lamps go to
+`BoreLamps` (`Add`, and `Tick` each frame).
+
+## Checking
+
+1. **Dry run, edit mode, seconds, no permission needed:** `python tools/dual-contour-dry-run.py <cell> <reach>` under
+   the editor lock. It times the densities and meshing and counts what each shape is for (stations on their bed, banks
+   over the water, bore points with a train's room, the hill behind a portal's wall, the bed as the vertices carry
+   it). Add a count for every new shape; it catches wrong numbers, not wrong pictures.
+2. `DualContourMenu.Tunnels()` lists every bore with its cells, for choosing where to look.
+3. **One short play**, with Majeric's permission (the testing rule), in `DualContourPlanetWorkshop`, about 20 s to
+   enter: `python tools/workshop-photos.py <folder> cell:<cell>:<back>:<up> mouth:<railway>:<back>:<up>[:<which>]`.
+   A mouth's `back` less than nothing walks the camera into the bore along its own course.
+4. After a material or shader change, ask the editor for the shader's errors (`ShaderUtil.ShaderHasError`) and read a
+   new material's properties back in edit mode before playing: both take a second.
+
+## Known limits
+
+- A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
+- Past 500 m the ground is the planet's own, with no channels, water or cuts.
+- A round takes 3 to 5 s (the densities, on worker threads without Burst).
+- Not built: embankments, viaducts and bridges, ways, farms, hedges, woods, caves.
