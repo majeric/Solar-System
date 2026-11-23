@@ -24,6 +24,8 @@ Shader "Celestial/Earth Contoured"
 		_BedRagged ("Ragged edge (m)", Range(0, 2)) = 0.6
 		_BedEdge ("Edge softness (m)", Range(0.01, 1)) = 0.12
 		_BedGloss ("Bed smoothness", Range(0, 1)) = 0.1
+		_WayColour ("Way (set from the paths' own colour)", Color) = (0.55, 0.45, 0.33, 1)
+		_WayRagged ("Way's ragged edge (m)", Range(0, 1)) = 0.2
 		_Dapple ("Bed noise dapple", Range(0, 0.6)) = 0.22
 		_DotSize ("Pebble cell (m)", Float) = 0.22
 		_DotShade ("Pebble shade shift", Range(0, 0.6)) = 0.22
@@ -113,6 +115,8 @@ Shader "Celestial/Earth Contoured"
 			float4 _IceColour;
 			float4 _BedBrown, _BedGrey;
 			float _BedRagged, _BedEdge, _BedGloss;
+			float4 _WayColour;
+			float _WayRagged;
 			float _Dapple, _DotSize, _DotShade, _DotHue, _DotCover;
 			float4 _CoastMap_TexelSize;
 			float4 _ShoreLow, _ShoreHigh, _FlatLowA, _FlatHighA, _FlatLowB, _FlatHighB, _FlatLowC, _FlatHighC;
@@ -234,6 +238,22 @@ Shader "Celestial/Earth Contoured"
 					{
 						albedo = lerp(albedo, BedColour(metres, n), bed);
 						smoothness = lerp(smoothness, _BedGloss, bed);
+					}
+				}
+				// A way, where the same number says so: clear of any bed it runs under nought, 8 m under at a way's edge and
+				// further under the further inside (GroundRecipe.Look). Its edge is neater than a bed's
+				if (i.bed < -8 + _WayRagged + _BedEdge)
+				{
+					float3 metres = i.vertPos * bodyScale;
+					float3 n = normalize(i.normal);
+					float ragged = (DappleTriplanar(metres, n, 1.3).g - 0.5) * 2 * _WayRagged;
+					float edge = max(_BedEdge, 0.001);
+					float way = smoothstep(-edge, edge, -8 - i.bed + ragged);
+					if (way > 0)
+					{
+						float4 grain = DappleTriplanar(metres, n, 0.45);
+						albedo = lerp(albedo, _WayColour.rgb * (1 + (grain.r - 0.5) * _Dapple), way);
+						smoothness = lerp(smoothness, _BedGloss, way);
 					}
 				}
 				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), albedo, s.metallic, smoothness, 0, 1, false);

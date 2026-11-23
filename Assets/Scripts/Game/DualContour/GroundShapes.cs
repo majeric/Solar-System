@@ -348,6 +348,78 @@ namespace DualContour
 			return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3);
 		}
 
+		/// A way's level follows the ground along its middle, smoothed over this many of its points either way (the
+		/// layout's 2 m steps), and a stretch is added to the recipe every WayEvery points
+		private const int WaySmooth = 3, WayEvery = 3;
+
+		/// A cell's ways as the layout lays them (LayoutEdges.Prepare, from the baked plan alone): every lane, street,
+		/// path and farm's track, a strip of three lines of which the second is its middle, and each junction's patch.
+		/// Each is added to the recipe at the natural ground's height along its middle, the bumps smoothed out of it
+		/// and its two ends left where the ground has them, so the next stretch and the junction meet it. Crossings of
+		/// rivers and railways are not ways here: a way stops each side of one. Returns how many stretches were added
+		public static int Ways(CellPack.Reader reader, int cell, GroundRecipe recipe, HashSet<Vector3Int> changed)
+		{
+			LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, cell);
+			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
+			List<Vector3> directions = prepared.directions;
+			int before = recipe.Ways.Count;
+			for (int p = 0; p < pieces.Count; p++)
+			{
+				(string what, EdgeKind kind, int from, int count, float _) = pieces[p];
+				if (kind != EdgeKind.Lane || what == "" || what.StartsWith("Verge") || count < 1)
+				{
+					continue;
+				}
+				if (what.Contains("unction"))
+				{
+					// (a patch's first point is its node, the rest its outline)
+					Vector3 node = directions[from].normalized;
+					float reach = 0;
+					for (int i = 1; i < count; i++)
+					{
+						reach = Mathf.Max(reach, (directions[from + i].normalized - node).magnitude * recipe.BaseRadius);
+					}
+					Vector3 hub = node * (recipe.BaseRadius + recipe.Heights.HeightAt(node));
+					recipe.Add(new WayReach { a = hub, b = hub, halfA = reach, halfB = reach }, changed);
+					continue;
+				}
+				if (count < 2 || p + 2 >= pieces.Count || pieces[p + 1].what != "" || pieces[p + 2].what != "" || pieces[p + 1].count != count)
+				{
+					continue;
+				}
+				int middle = pieces[p + 1].from;
+				float[] heights = new float[count];
+				for (int i = 0; i < count; i++)
+				{
+					heights[i] = recipe.Heights.HeightAt(directions[middle + i]);
+				}
+				Vector3 last = Vector3.zero;
+				float lastHalf = 0;
+				for (int i = 0; i < count; i = i == count - 1 ? count : Mathf.Min(i + WayEvery, count - 1))
+				{
+					// (the window shrinks to nothing at the ends, which stay on the ground as it is)
+					int window = Mathf.Min(WaySmooth, Mathf.Min(i, count - 1 - i));
+					float level = 0;
+					for (int j = i - window; j <= i + window; j++)
+					{
+						level += heights[j];
+					}
+					level /= 2 * window + 1;
+					Vector3 direction = directions[middle + i].normalized;
+					Vector3 at = direction * (recipe.BaseRadius + level);
+					float half = (directions[from + i].normalized - direction).magnitude * recipe.BaseRadius;
+					if (i > 0)
+					{
+						recipe.Add(new WayReach { a = last, b = at, halfA = lastHalf, halfB = half }, changed);
+					}
+					last = at;
+					lastHalf = half;
+				}
+				p += 2;
+			}
+			return recipe.Ways.Count - before;
+		}
+
 		/// A cell's buildings, each on a plot added to the recipe: the plan completed as the game completes it
 		/// (TownPlanner.Gather), each building's ground held level at the mean height of the natural ground under it,
 		/// so as much is cut as filled. Returns the lattice boxes the new plots reach in changed.

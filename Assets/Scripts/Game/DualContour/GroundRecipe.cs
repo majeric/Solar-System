@@ -58,6 +58,22 @@ namespace DualContour
 		public float margin;
 	}
 
+	/// A stretch of a way (a lane, a street, a path, a farm's track) between two points on its middle line, each at
+	/// the way's level there; or a junction's patch, its two points the same. The ground is held level across the way,
+	/// its level running from one end to the other, and let go over a few metres either side (Majeric, 2026-11-23:
+	/// "Terrain can be gently smoothed for roads and paths")
+	public struct WayReach
+	{
+		public Vector3 a, b;
+
+		/// Half the way's width at each end (m); a patch's reach
+		public float halfA, halfB;
+
+		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared
+		public Vector3 middle;
+		public float reach2;
+	}
+
 	/// The one ground (docs/dual-contouring-plan.md, "One ground"): the natural height map shaped by a list of shapes,
 	/// as a density, negative in the ground and positive in the air, about a metre a metre. The mesher's chunks, a
 	/// building's level and the water all ask this, so they agree. Read-only once made, so any thread may ask.
@@ -117,6 +133,10 @@ namespace DualContour
 		/// A bed's say is kept within this far of its edge, either way (m)
 		public const float BedFar = 4;
 
+		/// A way's ground is held level this far past its edges, and eased back to the ground round it over WaySides
+		/// more (m). It is drawn as a way no further than WayThick over or under its level, so not on a bank beside it
+		public const float WayPast = 0.5f, WaySides = 6, WayThick = 1.5f;
+
 		/// The held ground past a building's walls (m)
 		public const float Apron = 1.5f;
 
@@ -134,6 +154,9 @@ namespace DualContour
 		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly List<RailReach> rails = new List<RailReach>();
 		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly List<WayReach> ways = new List<WayReach>();
+		private readonly Dictionary<Vector3Int, List<int>> waysByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly HashSet<Vector3Int> waysSeen = new HashSet<Vector3Int>();
 		private readonly List<PadEdit> portals = new List<PadEdit>();
 		private readonly Dictionary<Vector3Int, List<int>> portalsByBox = new Dictionary<Vector3Int, List<int>>();
 
@@ -163,9 +186,12 @@ namespace DualContour
 			/// How far inside a bed the last point asked of Density is (m, negative outside)
 			public float bed;
 
+			/// How far inside a way's edge that point is (m, negative outside)
+			public float way;
+
 			/// Whether an embankment raised the ground at that point
 			public bool banked;
-			public List<int> channels, plots, rails, portals;
+			public List<int> channels, plots, rails, portals, ways;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
 			public List<int> rowChannels;
@@ -184,6 +210,36 @@ namespace DualContour
 		public int PlotCount => plots.Count;
 
 		public int RailCount => rails.Count;
+
+		public IReadOnlyList<WayReach> Ways => ways;
+
+		/// A stretch of way, once: a way two cells' plans both hold is the same stretch from each. The boxes it reaches
+		/// are added to changed
+		public void Add(WayReach reach, HashSet<Vector3Int> changed)
+		{
+			reach.middle = (reach.a + reach.b) / 2;
+			if (!waysSeen.Add(Vector3Int.RoundToInt(reach.middle * 2)))
+			{
+				return;
+			}
+			float reaching = Mathf.Max(reach.halfA, reach.halfB) + WayPast + WaySides;
+			float ball = Vector3.Distance(reach.a, reach.b) / 2 + reaching;
+			reach.reach2 = ball * ball;
+			Vector3 min = Vector3.Min(reach.a, reach.b) - Vector3.one * reaching, max = Vector3.Max(reach.a, reach.b) + Vector3.one * reaching;
+			Index(waysByBox, ways.Count, min, max);
+			ways.Add(reach);
+			Vector3Int low = Box(min), high = Box(max);
+			for (int z = low.z; z <= high.z; z++)
+			{
+				for (int y = low.y; y <= high.y; y++)
+				{
+					for (int x = low.x; x <= high.x; x++)
+					{
+						changed.Add(new Vector3Int(x, y, z));
+					}
+				}
+			}
+		}
 
 		/// The railways' portals (the ground edits' own, two lines side by side sharing one): the hill is shaped to each
 		public IReadOnlyList<PadEdit> Portals => portals;
@@ -286,6 +342,7 @@ namespace DualContour
 			plotsByBox.TryGetValue(box, out scratch.plots);
 			railsByBox.TryGetValue(box, out scratch.rails);
 			portalsByBox.TryGetValue(box, out scratch.portals);
+			waysByBox.TryGetValue(box, out scratch.ways);
 		}
 
 		/// The shaped ground's density at any one point (Density, for a thread that isn't working through a box)
@@ -379,6 +436,7 @@ namespace DualContour
 			float natural = Natural(point, scratch);
 			float density = natural;
 			scratch.bed = -BedFar;
+			scratch.way = -BedFar;
 			// Well over the ground or deep under it no shape changes which side a point is on: a bank raises the ground
 			// by BankMost at most, a plot holds near the ground it stands on, and no cut is deeper than its reach
 			if (density > ShapesOver || density < -ChannelReaches)
@@ -390,6 +448,11 @@ namespace DualContour
 			{
 				// A lake's bed: the ground under its water and a little over it, which is a height and nothing else
 				scratch.bed = Mathf.Clamp(scratch.last.lake + BedOver - (point.magnitude - BaseRadius), -BedFar, BedFar);
+			}
+			// (the ways first: a building's plot, a river's channel and a railway's earthworks each overrule a way)
+			if (scratch.ways != null)
+			{
+				density = Seated(point, density, scratch.ways, scratch);
 			}
 			if (scratch.plots != null)
 			{
@@ -437,6 +500,60 @@ namespace DualContour
 				density = Railed(point, density, scratch.rails, scratch, true);
 			}
 			return density;
+		}
+
+		/// The ground under the ways that reach a point: level across each, at the height its middle line has there, and
+		/// eased back to the ground round it past its edges. Where stretches overlap (one way's next stretch, or ways at
+		/// a junction) each has its say by how fully it holds the point, so the order they come in has no part. How far
+		/// the point is inside a way is left in scratch.way
+		private float Seated(Vector3 point, float density, List<int> reaching, Scratch scratch)
+		{
+			float radius = point.magnitude;
+			float free = 1, weights = 0, levels = 0, way = scratch.way;
+			foreach (int index in reaching)
+			{
+				WayReach reach = ways[index];
+				if ((point - reach.middle).sqrMagnitude > reach.reach2)
+				{
+					continue;
+				}
+				Vector3 along = reach.b - reach.a;
+				float length2 = along.sqrMagnitude;
+				float t = length2 > 1e-6f ? Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / length2) : 0;
+				Vector3 on = Vector3.LerpUnclamped(reach.a, reach.b, t);
+				float level = on.magnitude;
+				Vector3 from = point - on;
+				Vector3 up = on / level;
+				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
+				float half = Mathf.LerpUnclamped(reach.halfA, reach.halfB, t);
+				float above = radius - level;
+				way = Mathf.Max(way, Mathf.Min(half - aside, WayThick - Mathf.Abs(above)));
+				float over = aside - half - WayPast;
+				if (over >= WaySides)
+				{
+					continue;
+				}
+				float hold = over <= 0 ? 1 : 1 - Mathf.SmoothStep(0, 1, over / WaySides);
+				free *= 1 - hold;
+				float say = hold / (1.001f - hold);
+				weights += say;
+				levels += say * above;
+			}
+			scratch.way = Mathf.Clamp(way, -BedFar, BedFar);
+			return weights > 0 ? Mathf.Lerp(density, levels / weights, 1 - free) : density;
+		}
+
+		/// What the ground's vertices carry for its look, from what Density left in the scratch: how far inside a bed a
+		/// point is (m, negative outside, down to -BedFar), or, clear of any bed, a way under that: 2 BedFar under
+		/// nought at a way's edge, and further under the further inside. A way's say fades out over the last BedFar to a
+		/// bed's edge, so the number has no jump for the mesher to carry across a cell as a stripe
+		public static float Look(Scratch scratch)
+		{
+			if (scratch.bed >= 0 || scratch.way <= -BedFar)
+			{
+				return scratch.bed;
+			}
+			return scratch.bed - (scratch.way + BedFar) * Mathf.Clamp01(-scratch.bed / BedFar);
 		}
 
 		/// The ground eased toward the plots that reach a point. On a plot's held ground the plot has the whole say, and
@@ -648,7 +765,7 @@ namespace DualContour
 						Vector3 point = origin + new Vector3(x - 2, y - 2, z - 2) * voxel;
 						float density = Density(point, scratch);
 						into[next++] = density;
-						into[next++] = scratch.bed;
+						into[next++] = Look(scratch);
 						if (density < 0)
 						{
 							solid = true;

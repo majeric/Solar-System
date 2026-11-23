@@ -14,7 +14,7 @@ row "Dual contouring world". It installs itself in any scene whose name holds "D
 - `GroundRecipe` is the one ground: a density (negative in the ground, about a metre a metre) from the natural height
   map's facets, changed by lists of shapes. Everything asks it (`Density`, `At`, `RadiusAt`), so they agree.
 - `GroundShapes` reads the shapes from what the layout already baked. **Nothing here plans anything anew**: rivers from
-  the ground edits' lines, buildings from the cells' plans, railways from `Corridors.bytes` and `LineEdit.bore`,
+  the ground edits' lines, buildings from the cells' plans, ways from `LayoutEdges.Prepare`, railways from `Corridors.bytes` and `LineEdit.bore`,
   portals from the ground edits' portal pads.
 - `DualContourWorld` works a round on worker threads (`Work`, `Fill`), hands densities to `GroundMesher`
   (`DualContouring.compute`), and draws the water, buildings, linings and portals.
@@ -61,7 +61,12 @@ row "Dual contouring world". It installs itself in any scene whose name holds "D
 - **Keep the surface well inside the edge.** The shader moves the edge by `_BedRagged` (0.6 m) of noise. Ballast set
   0.3 m over its floor sat on the edge and came out in patches; at 1.5 m its edge is the bed's width alone.
 - A new look wants its own number (another channel in the density's texture and the vertex) or its own range of this
-  one; say which in the plan before adding it.
+  one; say which in the plan before adding it. Ways took a range: under nought, 8 m under at a way's edge
+  (`GroundRecipe.Look`). A range must join the others with no jump, or the mesher carries the jump across a cell as a
+  stripe: a way's say fades out over the last 4 m to a bed's edge.
+- **A shape that only eases the ground goes first**, so whatever is exact (a plot, a channel, a cutting) overrules
+  it. Ways are seated before everything else. Level across a steep hillside is still a bench: its sides come out
+  steep enough to draw as bare earth, however long the easing.
 - **`CopyPropertiesFromMaterial` puts nought in every property the source lacks.** The ground's material copies the
   planet's, and its own properties are put back after (`DualContourWorld.SetUp`). Forgetting one draws it black, and
   the water over it. Add any new property to that list.
@@ -93,7 +98,8 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, ways, farms,
-  hedges, woods, caves.
+- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, the ways'
+  crossings, farms, hedges, woods, caves.
+- `sed -i` in Git Bash writes a CRLF file back with LF: patch with a script that keeps the endings.
 - This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
   first world carry anything over 6 m on a viaduct.

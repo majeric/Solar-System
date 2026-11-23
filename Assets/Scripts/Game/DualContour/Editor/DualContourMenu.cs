@@ -142,7 +142,7 @@ namespace DualContour
 			watch.Restart();
 			DualContourWorld.Round round = DualContourWorld.Work(recipe, cells, reader, planned, densities, at, reach, new Dictionary<Vector3Int, int>());
 			reader.Dispose();
-			report.AppendLine($"densities {watch.ElapsedMilliseconds} ms: {round.wanted.Count} boxes with ground, {round.cells.Count} cells read, {round.buildings.Count} buildings, {recipe.PlotCount} plots; plans {round.plansMs:F0} ms, {round.worked} boxes' densities {round.fillsMs:F0} ms");
+			report.AppendLine($"densities {watch.ElapsedMilliseconds} ms: {round.wanted.Count} boxes with ground, {round.cells.Count} cells read, {round.buildings.Count} buildings, {recipe.PlotCount} plots, {recipe.Ways.Count} stretches of way; plans {round.plansMs:F0} ms, {round.worked} boxes' densities {round.fillsMs:F0} ms");
 
 			// Meshed on the GPU, to the end
 			ComputeShader compute = Resources.Load<ComputeShader>("DualContour/DualContouring");
@@ -373,6 +373,37 @@ namespace DualContour
 				}
 			}
 			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m)");
+
+			// Ways on their seats: the ground at each stretch's middle against its level, and how far the ground falls
+			// across the way there, as it was and as it is now
+			int wayStretches = 0, offWay = 0, patches = 0;
+			float worstWay = 0, fellBefore = 0, fellNow = 0, steepestNow = 0;
+			foreach (WayReach way in recipe.Ways)
+			{
+				if ((way.middle.normalized - at.normalized).magnitude * recipe.BaseRadius > reach)
+				{
+					continue;
+				}
+				Vector3 along = way.b - way.a;
+				if (along.sqrMagnitude < 1e-4f)
+				{
+					patches++;
+					continue;
+				}
+				wayStretches++;
+				Vector3 up = way.middle.normalized;
+				Vector3 across = Vector3.Cross(up, along.normalized);
+				float reaching = (way.halfA + way.halfB) / 2 * 0.8f;
+				float off = Mathf.Abs(recipe.RadiusAt(way.middle, scratch) - way.middle.magnitude);
+				worstWay = Mathf.Max(worstWay, off);
+				offWay += off > 0.3f ? 1 : 0;
+				Vector3 left = way.middle + across * reaching, right = way.middle - across * reaching;
+				fellBefore += Mathf.Abs(recipe.Heights.HeightAt(left) - recipe.Heights.HeightAt(right));
+				float now = Mathf.Abs(recipe.RadiusAt(left, scratch) - recipe.RadiusAt(right, scratch));
+				fellNow += now;
+				steepestNow = Mathf.Max(steepestNow, now);
+			}
+			report.AppendLine($"ways: {wayStretches} stretches and {patches} junctions' patches in reach; {offWay} with the ground over 0.3 m from the way's level at its middle (worst {worstWay:F2} m: a plot, a channel or a railway has the say there); across a way the ground fell {fellBefore / Mathf.Max(wayStretches, 1):F2} m on average as it was, and {fellNow / Mathf.Max(wayStretches, 1):F2} m now (most {steepestNow:F2} m)");
 
 			string text = report.ToString();
 			File.WriteAllText(ReportPath, text);

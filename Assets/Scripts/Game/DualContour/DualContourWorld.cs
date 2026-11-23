@@ -47,7 +47,7 @@ namespace DualContour
 
 		/// Chunks drawn, their vertices and triangles, and what waits
 		public string Report => mesher == null ? stage.ToString() :
-			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {buildingCount} buildings, {lakesDrawn.Count} lakes, {linings.Count} lengths of bore lined, {portalsStanding.Count} portals, last round {lastRoundMs:F0} ms";
+			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {recipe?.Ways.Count ?? 0} stretches of way, {buildingCount} buildings, {lakesDrawn.Count} lakes, {linings.Count} lengths of bore lined, {portalsStanding.Count} portals, last round {lastRoundMs:F0} ms";
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		public bool Settled => stage == Stage.Ready && rounds > 0;
@@ -404,10 +404,12 @@ namespace DualContour
 				{
 					groundMaterial.SetColor(colour, fresh.GetColor(colour));
 				}
-				foreach (string number in new[] { "_BedRagged", "_BedEdge", "_BedGloss", "_Dapple", "_DotSize", "_DotShade", "_DotHue", "_DotCover" })
+				foreach (string number in new[] { "_BedRagged", "_BedEdge", "_BedGloss", "_Dapple", "_DotSize", "_DotShade", "_DotHue", "_DotCover", "_WayRagged" })
 				{
 					groundMaterial.SetFloat(number, fresh.GetFloat(number));
 				}
+				// (a way's colour is the paths' own, from the one place every path's look comes from: a lane's rolled earth)
+				groundMaterial.SetColor("_WayColour", PathStyle.Surface(SocketKind.Lane));
 				Destroy(fresh);
 			}
 			else
@@ -503,6 +505,7 @@ namespace DualContour
 				if (plannedCells.Add(cell))
 				{
 					result.buildings.AddRange(GroundShapes.Buildings(reader.Read(cell), recipe, changed));
+					GroundShapes.Ways(reader, cell, recipe, changed);
 				}
 			}
 			foreach (Vector3Int box in changed)

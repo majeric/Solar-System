@@ -356,5 +356,20 @@ bridges and viaducts over what is still carried (57 points at that place have no
 headwalls, the lanes' underpasses (no lanes here yet), track in the open. To be looked at: 100 m of river in one
 culvert there, which suggests the river runs along under the bank, not across it.
 
-Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
-hedges and woods on this ground; the railways' structures over what is carried, and track in the open; the densities on the GPU or in Burst (the 3 s round).
+**The ways, smoothed into the ground** (Majeric, 2026-11-23: "Terrain can be gently smoothed for roads and paths").
+Every lane, street, path and farm's track the layout lays, and each junction's patch, read as the layout itself reads
+them (`LayoutEdges.Prepare`, from the baked plan; `GroundShapes.Ways`), a cell at a time as it comes within reach. The
+ground is held level across a way at the height its middle line has, the bumps along it smoothed over 6 m either way,
+0.5 m past its edges, and eased back to the ground round it over 6 m more (`GroundRecipe.Seated`, `WayReach`). Ways
+come first, so a building's plot, a river's channel and a railway's earthworks each overrule one. The way is drawn on
+the ground itself in the paths' own colour (`PathStyle`, a lane's earth for every kind as yet), carried in the bed's
+number in a range of its own: under nought, 8 m under at a way's edge (`GroundRecipe.Look`; the shader's `_WayColour`,
+`_WayRagged`). Dry run at cell 8431: 221 stretches and 10 patches in reach; across a way the ground fell 0.58 m on
+average as it was and 0.01 m now; 3 stretches where something else has the say. Plans for 34 cells took 0.4 s. Played
+twice (68 s, 69 s): the lanes show from above and lie benched along the hillside. Rough: on a steep hillside the
+bench's cut and made-up sides are steep enough to draw as bare earth, two brown streaks beside the lane; every way is
+a lane's colour, a town's paving too. Not built: the ways' crossings (fords, bridges, level crossings, the 32
+underpasses: a way stops each side), verges, kerbs, and the first world's seats at a crossing's approach (`WaySeats`).
+
+Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; the ways'
+crossings, farms, hedges and woods on this ground; the railways' structures over what is carried, and track in the open; the densities on the GPU or in Burst (the 3 s round).

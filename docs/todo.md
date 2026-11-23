@@ -1851,7 +1851,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     its foot, a walkable bore right through the hill with daylight at the far end, the hill unbroken over it, ballast
     on the floor, no holes or slivers at the mouths 2026-11-23: embankments: go to cell 7082 (railway 267). Look for:
     the bank standing up to 15 m with even 1 in 2 sides and ballast along the top, its end where the viaduct would
-    begin, the river going in one side and out the other, nothing dammed
+    begin, the river going in one side and out the other, nothing dammed 2026-11-23: ways: at cell 8431 look south of
+    the lake for the lanes and their three-way junction. Look for: a lane lying level across and following the ground
+    along, its sides easing back into the grass, earth colour with a neat edge; the two brown streaks where it is
+    benched along the steep hillside (wanted, or too harsh?); lanes stopping short each side of a river
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3183,7 +3186,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   embankments, and fewer viaducts (Majeric chose 'Banks up to 15 m' for this world alone): 221 banks, 25.0 km, 12.4 km
   of it viaduct in the plan; rivers go through in culverts, lanes' underpasses and river bridges stay carried. Played
   once at cell 7082. Not built: decks, bridges, viaducts, culvert headwalls, track in the open. To look at: a 100 m
-  culvert at 7082 where the river seems to run along under the bank; awaiting Majeric's look
+  culvert at 7082 where the river seems to run along under the bank; awaiting Majeric's look Majeric, 2026-11-23, on
+  what else to shape: "We can also minimize the foundations on buildings by gently flattening their footprint." and
+  "Terrain can be gently smoothed for roads and paths." Plots already level village, town and city footprints
+  (GroundRecipe.Eased); still to do: shrink or drop the kit's Foundation piece on a levelled plot, plots for farm
+  buildings, and the ways (lanes and paths) eased into the ground the same gentle way, with the 32 lane underpasses.
+  2026-11-23: the ways built (GroundShapes.Ways, GroundRecipe.Seated): every lane, street, path, farm track and
+  junction patch held level across and eased back over 6 m, drawn on the ground in the paths' colour. Dry run at 8431:
+  cross fall 0.58 m to 0.01 m. Played twice (68 s, 69 s). Rough: brown streaks beside a lane benched on a steep
+  hillside; every way a lane's colour. Not built: crossings, verges, kerbs, WaySeats' approaches. Still to do from
+  Majeric's suggestions: smaller foundations on levelled plots, farm buildings' plots. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
