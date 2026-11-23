@@ -3009,7 +3009,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   the Landscape scene's Farmland and Village graphs and what the farm kit already has (crop rows, greenhouse,
   FarmForms' outbuildings), scaled to a plot; the garden as its own named recipe that village and town house plots
   point to (RecipeBook), with claims asked for the shed and turbine. Visual target: docs/visual-targets.md, Villages.
-  Related: ha-frayed-edge, bug-settlement-garden-trees-can-touch, land-city-turbines
+  Related: ha-frayed-edge, bug-settlement-garden-trees-can-touch, land-city-turbines Majeric, 2026-11-22: "Not every
+  one. Some might just have backyard lawns or little gardens." So a weighted mix per house plot: a hobby farm (rows,
+  shed, sometimes a turbine) on some, a little garden on some, a plain backyard lawn on others; the shares are a
+  number in the recipe, by settlement kind
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
