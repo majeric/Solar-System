@@ -35,6 +35,10 @@ row "Dual contouring world". It installs itself in any scene whose name holds "D
 - **Order decides every meeting, and one place owns it.** `GroundRecipe.Railways` cuts the cuttings, then puts the
   ground behind each portal's wall to `WorldTunnels.Ground`'s shape whatever the cuttings made of it, then bores.
   Done in one pass, the bore's cover filled the cutting in front of the wall.
+- **What a fill buries has to be opened again, by the fill's owner.** An embankment is made up over whatever lies
+  under it, a river's channel too; straight after, `Culverted` puts the river back through it (a barrel for a narrow
+  bed, the open channel for a wide one). A check that looks down from above (`RadiusAt`) then meets the bank's top:
+  ask for the air over the bed instead (`At`).
 - **Anything made up needs an edge.** A bore's cover that began at the wall's face came through the face; it now
   begins behind the wall's back. Banks are not made up beside a lake. Ask of every fill: where does it stop?
 - **A reach's round end reaches further than it looks.** A cut's end cap is as wide as the cut is at that height, so a
@@ -89,4 +93,7 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: embankments, viaducts and bridges, ways, farms, hedges, woods, caves.
+- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, ways, farms,
+  hedges, woods, caves.
+- This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
+  first world carry anything over 6 m on a viaduct.

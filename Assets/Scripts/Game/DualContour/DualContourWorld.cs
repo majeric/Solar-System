@@ -314,7 +314,7 @@ namespace DualContour
 		public static void Read(string[] files, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes,
 			out List<RailCourse> railways)
 		{
-			string heightsPath = files[0], cellsPath = files[1], editsPath = files[2], packPath = files[3], lakesPath = files[4], corridorsPath = files[5];
+			string heightsPath = files[0], cellsPath = files[1], editsPath = files[2], packPath = files[3], lakesPath = files[4], corridorsPath = files[5], lanesPath = files[6];
 			WorldHeights heights = WorldHeights.FromBytes(File.ReadAllBytes(heightsPath));
 			cells = WorldCells.FromBytes(File.ReadAllBytes(cellsPath));
 			cells.Surface = SphereSurface.Instance;
@@ -329,7 +329,8 @@ namespace DualContour
 			}
 			WorldGroundEdits edits = WorldGroundEdits.FromBytes(File.ReadAllBytes(editsPath));
 			rivers = GroundShapes.Rivers(edits, recipe, lakes);
-			railways = File.Exists(corridorsPath) ? GroundShapes.Railways(edits, WorldCorridors.FromBytes(File.ReadAllBytes(corridorsPath)), recipe) : new List<RailCourse>();
+			WorldLanes lanes = File.Exists(lanesPath) ? WorldLanes.FromBytes(File.ReadAllBytes(lanesPath)) : null;
+			railways = File.Exists(corridorsPath) ? GroundShapes.Railways(edits, WorldCorridors.FromBytes(File.ReadAllBytes(corridorsPath)), recipe, lanes) : new List<RailCourse>();
 			foreach (PadEdit pad in edits.Pads)
 			{
 				if (pad.portal && railways.Count > 0)
@@ -377,7 +378,7 @@ namespace DualContour
 		{
 			GameAssets.Data($"{Folder}/{body} Heights.bytes"), GameAssets.Data($"{Folder}/{body} Cells.bytes"), GameAssets.Data($"{Folder}/{body} Ground Edits.bytes"),
 			GameAssets.Data($"{Folder}/{body} Cells Plan.pack"), GameAssets.Data($"{Folder}/{body} Lakes.bytes"),
-			GameAssets.Data($"{Folder}/{body} Corridors.bytes"),
+			GameAssets.Data($"{Folder}/{body} Corridors.bytes"), GameAssets.Data($"{Folder}/{body} Lanes.bytes"),
 		};
 
 		private void SetUp()

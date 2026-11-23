@@ -337,5 +337,24 @@ the portals are in the plain stone, not their province's (the cell's plan says w
 from their Ada3D bakes; the lining's floor shows as a pale apron in front of the opening; a notch in the hill beside
 one wall's top, and the wings' feet a little clear of the slope at the mouth in shadow, neither looked into.
 
+**The railway's embankments, and fewer viaducts, 2026-11-23** (Majeric: "Can we reduce the train viaducts?... Can we
+finish the railway's earthworks?"; asked how far, with the plan's numbers: "Banks up to 15 m"). As planned, of 133 km
+of railway 36 km is bored, 16 km in cutting or level, 12.6 km on banks up to 6 m and 69 km carried, 30 km of that over
+80 m up and the tallest 379 m. **Decision:** in this world alone, track up to 15 m over the ground stands on an
+embankment (`GroundShapes.BankUpTo`); the layout, and the first world, still carry anything over 6 m. That makes 221
+embankments, 25.0 km in all, 12.4 km of them viaduct in the plan. The tall viaducts are as they were: reducing them is
+the route planner's (cost by height, a cap, more bores or loops), a rebake that changes the first world too, and not
+asked for. An open stretch now brings the ground to the bed both ways (`GroundRecipe.Railed`): made up under it with
+sides at 1 in 2 where the ground lies low, cut over it where it stands high. Carried points the layout carried for
+something other than height stay carried: a river's bridge, and a lane's way under the line (32 of them; no bank
+within 12 m of one and as far again as the bank's side would run). A river an embankment is made over goes through it
+again (`Culverted`): a bed up to 3 m either side in a barrel 2.5 m high, a wider one in its open channel, for a bridge.
+Dry run at cell 7082 (railway 267, 280 m of bank as tall as 15 m): 63 points on an embankment, none with its top off
+the track; 25 river stations in a culvert under it, with air over the bed. Played once (68 s): the bank stands with
+ballast along its top and the river going under. `DualContourMenu.Banks` lists the tallest. Not built: the decks,
+bridges and viaducts over what is still carried (57 points at that place have nothing under them), a culvert's
+headwalls, the lanes' underpasses (no lanes here yet), track in the open. To be looked at: 100 m of river in one
+culvert there, which suggests the river runs along under the bank, not across it.
+
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
-hedges and woods on this ground; the railways' embankments, structures and track; the densities on the GPU or in Burst (the 3 s round).
+hedges and woods on this ground; the railways' structures over what is carried, and track in the open; the densities on the GPU or in Burst (the 3 s round).

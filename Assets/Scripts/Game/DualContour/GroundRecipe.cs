@@ -22,8 +22,9 @@ namespace DualContour
 	}
 
 	/// A stretch of railway between two points on its track (the top of the ballast, the ground's own metres). In the
-	/// open it is a cutting: the bed flat for half its width either side and the sides rising at the recipe's slope
-	/// for as high as the ground stands. In a bore it is a tunnel: a horseshoe through the ground, which closes over it.
+	/// open its bed is flat for half its width either side, and the ground is brought to it: where the ground stands
+	/// over it, a cutting, its sides rising at the rock's slope for as high as the ground stands; where the ground
+	/// lies under it, an embankment, its sides falling at the soil's until they meet it. In a bore it is a tunnel: a horseshoe through the ground, which closes over it.
 	public struct RailReach
 	{
 		public Vector3 a, b;
@@ -95,6 +96,13 @@ namespace DualContour
 		/// falls away outward at one in CoverFall (m; the ground edits' own cover): a bore carried under a dip is covered
 		public const float CoverOver = 8, CoverHalf = 6, CoverFall = 2;
 
+		/// An embankment's side runs this far for each metre it falls: soil's (GroundEditSettings.SideSlope on Humble Abode)
+		public const float FillRun = 2;
+
+		/// Where a river passes under an embankment: a bed up to CulvertMost either side of its middle (m) goes through
+		/// in a barrel BarrelHigh over its bed, a culvert; a wider one keeps its channel open to the sky, for a bridge
+		public const float CulvertMost = 3, BarrelHigh = 2.5f;
+
 		/// The ballast is drawn up to this far over the track's level (m): well over the floor, so its edge is the bed's
 		/// width and nothing else. At 0.3 m the floor sat on the edge itself, and the ballast came out in patches
 		private const float BallastOver = 1.5f;
@@ -154,6 +162,9 @@ namespace DualContour
 
 			/// How far inside a bed the last point asked of Density is (m, negative outside)
 			public float bed;
+
+			/// Whether an embankment raised the ground at that point
+			public bool banked;
 			public List<int> channels, plots, rails, portals;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
@@ -396,9 +407,15 @@ namespace DualContour
 		/// the bores bored through
 		private float Railways(Vector3 point, float natural, float density, Scratch scratch)
 		{
+			scratch.banked = false;
 			if (scratch.rails != null)
 			{
 				density = Railed(point, density, scratch.rails, scratch, false);
+			}
+			// (a river an embankment has filled goes through it again, in its culvert or its open channel)
+			if (scratch.banked && scratch.rowChannels != null && scratch.rowChannels.Count > 0)
+			{
+				density = Culverted(point, density, scratch.rowChannels);
 			}
 			if (scratch.portals != null)
 			{
@@ -511,15 +528,49 @@ namespace DualContour
 			return Mathf.Max(density, cut);
 		}
 
-		/// The ground with the railways that reach a point taken out of it: the cuttings, open to the sky, or the bores,
-		/// whose cover is made up first where the ground over one lies too low to close over the lining
+		/// A river's way through an embankment that has been made over it: a narrow one's barrel, a wide one's channel
+		private float Culverted(Vector3 point, float density, List<int> reaching)
+		{
+			float radius = point.magnitude;
+			Vector3 up = point / radius;
+			float slant = 1 / Mathf.Sqrt(1 + BankRun * BankRun);
+			float cut = float.NegativeInfinity;
+			foreach (int index in reaching)
+			{
+				ChannelReach reach = channels[index];
+				if ((point - reach.middle).sqrMagnitude > reach.reach2)
+				{
+					continue;
+				}
+				Vector3 along = reach.b - reach.a;
+				float t = Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f));
+				Vector3 nearest = reach.a + along * t;
+				float above = radius - nearest.magnitude;
+				if (above <= 0)
+				{
+					continue;
+				}
+				Vector3 from = point - nearest;
+				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
+				float half = Mathf.Lerp(reach.halfA, reach.halfB, t);
+				cut = Mathf.Max(cut, half > CulvertMost
+					? Mathf.Min(above, (half + above * BankRun - aside) * slant)
+					: Mathf.Min(above, Mathf.Min(half - aside, BarrelHigh - above)));
+			}
+			return Mathf.Max(density, cut);
+		}
+
+		/// The ground with the railways that reach a point brought to them: in the open, an embankment made up under
+		/// the bed and a cutting cut over it; or the bores, whose cover is made up first where the ground over one lies
+		/// too low to close over the lining
 		private float Railed(Vector3 point, float density, List<int> reaching, Scratch scratch, bool bores)
 		{
 			float radius = point.magnitude;
 			Vector3 up = point / radius;
 			float slant = 1 / Mathf.Sqrt(1 + CutRun * CutRun);
 			float spring = BoreCrown - BoreHalf;
-			float cut = float.NegativeInfinity, cover = float.PositiveInfinity, bed = scratch.bed;
+			float fillSlant = FillRun / Mathf.Sqrt(1 + FillRun * FillRun);
+			float cut = float.NegativeInfinity, cover = float.PositiveInfinity, fill = float.PositiveInfinity, bed = scratch.bed;
 			foreach (int index in reaching)
 			{
 				RailReach reach = rails[index];
@@ -567,10 +618,13 @@ namespace DualContour
 				{
 					cut = Mathf.Max(cut, Mathf.Min(above, (half + above * CutRun - aside) * slant));
 				}
+				// The embankment: level under the bed, falling away either side of it
+				fill = Mathf.Min(fill, aside <= half ? above : (above + (aside - half) / FillRun) * fillSlant);
 				bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, half - aside));
 			}
 			scratch.bed = Mathf.Clamp(bed, -BedFar, BedFar);
-			return Mathf.Max(Mathf.Min(density, cover), cut);
+			scratch.banked |= fill < density;
+			return Mathf.Max(Mathf.Min(Mathf.Min(density, cover), fill), cut);
 		}
 
 		/// A chunk's densities: points -2 to cells + 1 each way from the box's low corner, x fastest, two numbers a

@@ -23,7 +23,8 @@ namespace DualContour
 
 	/// A railway as the layout planned it: where each of its points stands (a direction from the planet's middle), its
 	/// track's height there (m), and what it is at that point: in a bore, in the open on the ground (a cutting where
-	/// the ground stands over it), or carried over the ground on something not built here yet (a viaduct, a bridge)
+	/// the ground stands over it, an embankment where it lies under), or carried over the ground on something not
+	/// built here yet (a viaduct, a bridge, a deck over a lane)
 	public class RailCourse
 	{
 		public int corridor;
@@ -77,11 +78,31 @@ namespace DualContour
 		/// No banks are made up within this far of a lake's water (m)
 		private const float LakeBeside = 30;
 
-		/// The railways as cuttings and bores in the recipe. Which points are in a bore is the ground edits' (the layout's
-		/// own decision, WorldTunnels), the track's height the corridors'. A stretch is a bore between two bore points, and
-		/// a cutting between two points on the ground, a portal's point among them; anything carried is left out.
-		public static List<RailCourse> Railways(WorldGroundEdits edits, WorldCorridors corridors, GroundRecipe recipe)
+		/// Track up to this far over the ground stands on an embankment here (m; Majeric, 2026-11-23, asked how far to
+		/// reduce the viaducts: "Banks up to 15 m"). The layout carries anything over RouteSettings.ViaductFrom (6 m) on
+		/// a viaduct; this world alone banks it up to here, and the first world is as it was
+		public const float BankUpTo = 15;
+
+		/// A lane under the railway keeps its opening: no embankment within this of it along the line, and as far again
+		/// as the bank's side would run (m; WorldGroundEdits' own reach for an underpass)
+		private const float UnderpassReach = 12;
+
+		/// The railways as cuttings, embankments and bores in the recipe. Which points are in a bore is the ground edits'
+		/// (the layout's own decision, WorldTunnels), the track's height the corridors'. A stretch is a bore between two
+		/// bore points, and earthworks between two points on the ground, a portal's point among them. On the ground are
+		/// the points the layout put there and, of those it carried, the ones under BankUpTo over the ground that it
+		/// carried for their height alone: not a river's bridge or a lane's deck, which stay carried, and are left out.
+		public static List<RailCourse> Railways(WorldGroundEdits edits, WorldCorridors corridors, GroundRecipe recipe, WorldLanes lanes)
 		{
+			List<Vector3> underpasses = new List<Vector3>();
+			foreach (LaneNode node in lanes != null ? lanes.Nodes : new LaneNode[0])
+			{
+				if (node.kind == LaneCrossing.UnderBridge)
+				{
+					underpasses.Add(node.centre);
+				}
+			}
+			float plannedFrom = RouteSettings.Default.ViaductFrom;
 			List<RailCourse> railways = new List<RailCourse>();
 			for (int k = 0; k < edits.Lines.Length && k < corridors.Corridors.Length; k++)
 			{
@@ -93,17 +114,27 @@ namespace DualContour
 				}
 				int n = corridor.points.Length;
 				RailCourse course = new RailCourse { corridor = k, directions = new Vector3[n], track = corridor.track, half = line.half, bore = line.bore, open = new bool[n] };
+				bool[] ground = new bool[n];
 				for (int i = 0; i < n; i++)
 				{
 					course.directions[i] = corridor.points[i].normalized;
+					ground[i] = !float.IsNaN(line.height[i]);
+					if (!ground[i] && !line.bore[i])
+					{
+						// (carried under the layout's own height for a viaduct: a bridge or a deck, which stays)
+						Vector3 at = corridor.points[i];
+						float offset = corridor.track[i] - recipe.Heights.HeightAt(at);
+						float clear = UnderpassReach + offset * GroundRecipe.FillRun;
+						ground[i] = offset >= plannedFrom && offset < BankUpTo && !underpasses.Exists(u => (u - at).sqrMagnitude < clear * clear);
+					}
 					// (a bore's point under thin cover has a height too, its cover's: it is still a bore's)
-					course.open[i] = !line.bore[i] && !float.IsNaN(line.height[i]);
+					course.open[i] = !line.bore[i] && ground[i];
 				}
 				for (int i = 0; i < n - 1; i++)
 				{
 					bool bore = line.bore[i] && line.bore[i + 1];
 					// (a portal's point is a bore's last, and has the cutting's width: the cutting runs up to it)
-					bool cutting = !bore && !float.IsNaN(line.height[i]) && !float.IsNaN(line.height[i + 1]);
+					bool cutting = !bore && ground[i] && ground[i + 1];
 					if (!bore && !cutting)
 					{
 						continue;

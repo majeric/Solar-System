@@ -2644,6 +2644,10 @@
                 {
                   "date": "2026-11-23",
                   "text": "2026-11-23: tunnels: go to cell 4309 (railway 263's 160 m tunnel, mouths in 4309 and 4220). Look for: the cutting running up to a steep face with the tunnel's mouth at its foot, a walkable bore right through the hill with daylight at the far end, the hill unbroken over it, ballast on the floor, no holes or slivers at the mouths"
+                },
+                {
+                  "date": "2026-11-23",
+                  "text": "2026-11-23: embankments: go to cell 7082 (railway 267). Look for: the bank standing up to 15 m with even 1 in 2 sides and ballast along the top, its end where the viaduct would begin, the river going in one side and out the other, nothing dammed"
                 }
               ]
             }
@@ -5007,6 +5011,10 @@
             {
               "date": "2026-11-23",
               "text": "2026-11-23: tunnel portals (Majeric: 'And the tunnel entrance model'): the layout's Rail Hill Portal at each mouth, copied within 420 m and taken away past 520 m, the hill shaped to it by WorldTunnels.Ground. Played twice at railway 263: both mouths whole. To do: province stone and Ada3D bakes for the portals, the lining's floor apron, a notch beside one wall's top; awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-23",
+              "text": "2026-11-23: railway embankments, and fewer viaducts (Majeric chose 'Banks up to 15 m' for this world alone): 221 banks, 25.0 km, 12.4 km of it viaduct in the plan; rivers go through in culverts, lanes' underpasses and river bridges stay carried. Played once at cell 7082. Not built: decks, bridges, viaducts, culvert headwalls, track in the open. To look at: a 100 m culvert at 7082 where the river seems to run along under the bank; awaiting Majeric's look"
             }
           ]
         }

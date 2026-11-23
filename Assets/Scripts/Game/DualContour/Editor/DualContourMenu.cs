@@ -80,6 +80,48 @@ namespace DualContour
 			return report.ToString();
 		}
 
+		/// The embankments this world makes, tallest first (twenty of them): each run of points on a bank, its railway,
+		/// its length, how tall it stands, how much of it the layout had on a viaduct, and the cell at its tallest
+		public static string Banks()
+		{
+			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
+				out WorldLakes _, out List<RailCourse> railways);
+			reader.Dispose();
+			List<(float tall, string line)> found = new List<(float, string)>();
+			int points = 0;
+			foreach (RailCourse course in railways)
+			{
+				for (int i = 0; i < course.open.Length; i++)
+				{
+					if (!course.open[i] || course.track[i] - recipe.Heights.HeightAt(course.directions[i]) < 0.3f)
+					{
+						continue;
+					}
+					int first = i, tallestAt = i;
+					float tallest = 0;
+					for (; i < course.open.Length && course.open[i] && course.track[i] - recipe.Heights.HeightAt(course.directions[i]) >= 0.3f; i++)
+					{
+						float tall = course.track[i] - recipe.Heights.HeightAt(course.directions[i]);
+						if (tall > tallest)
+						{
+							tallest = tall;
+							tallestAt = i;
+						}
+					}
+					points += i - first;
+					found.Add((tallest, $"railway {course.corridor}: {(i - first) * 10} m, as tall as {tallest:F1} m; cell {cells.CellAt(course.directions[tallestAt] * recipe.BaseRadius)} at its tallest"));
+				}
+			}
+			found.Sort((a, b) => b.tall.CompareTo(a.tall));
+			StringBuilder report = new StringBuilder();
+			report.AppendLine($"{found.Count} embankments, {points * 10 / 1000f:F1} km in all");
+			for (int i = 0; i < found.Count && i < 20; i++)
+			{
+				report.AppendLine(found[i].line);
+			}
+			return report.ToString();
+		}
+
 		/// The ground round a cell's middle worked out and meshed in edit mode, and read back in numbers: how long the
 		/// densities and the meshing took, how many triangles, and the two things the recipe is for. For each river
 		/// station in reach, whether the ground along its middle lies at its bed, and whether the ground a bank's
@@ -170,6 +212,7 @@ namespace DualContour
 			StringBuilder hollowsSeen = new StringBuilder();
 			int river = -1;
 			float worstBed = 0;
+			int culverted = 0;
 			int bedDrawn = 0, bedPast = 0;
 			foreach (RiverCourse course in rivers)
 			{
@@ -208,6 +251,14 @@ namespace DualContour
 						last = float.PositiveInfinity;
 						continue;
 					}
+					// Under a railway's embankment the river goes through in its culvert: the ground from above is the bank's top,
+					// and what counts is the barrel's air over the bed and the bed under it
+					if (over > 0.3f && recipe.At(direction * (recipe.BaseRadius + course.bed[i] + 0.8f), scratch) > 0 && recipe.At(direction * (recipe.BaseRadius + course.bed[i] - 0.5f), scratch) < 0)
+					{
+						culverted++;
+						last = float.PositiveInfinity;
+						continue;
+					}
 					worstBed = Mathf.Max(worstBed, over);
 					offBed += over > 0.3f ? 1 : 0;
 					// (the ground at the river's middle is to be drawn as bed)
@@ -232,13 +283,13 @@ namespace DualContour
 					}
 				}
 			}
-			report.AppendLine($"rivers: {stations} stations in reach; {lakeStations} the lake's own water; {hollows} more where the cut lies deeper than the bed ({dryHollows} away from any lake, by as much as {worstHollow:F2} m: steep stretches, where the next reach's cut reaches back upstream and the water is the deeper for it); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level; the ground drawn as bed at {bedDrawn} of the stations' middles, and at {bedPast} points 4 m past the water's edge");
+			report.AppendLine($"rivers: {stations} stations in reach; {lakeStations} the lake's own water; {culverted} in a culvert under an embankment; {hollows} more where the cut lies deeper than the bed ({dryHollows} away from any lake, by as much as {worstHollow:F2} m: steep stretches, where the next reach's cut reaches back upstream and the water is the deeper for it); {offBed} with the ground over the bed by more than 0.3 m (worst {worstBed:F2} m); {rises} where the bed rises downstream; {dryBanks} bank points under the water's level; the ground drawn as bed at {bedDrawn} of the stations' middles, and at {bedPast} points 4 m past the water's edge");
 
 			report.Append(hollowsSeen);
 
 			// Railways in their cuttings and bores
-			int boreStations = 0, headroom = 0, roofed = 0, floored = 0, cutStations = 0, offTrack = 0;
-			float worstTrack = 0, deepestCut = 0, deepestBore = 0;
+			int boreStations = 0, headroom = 0, roofed = 0, floored = 0, cutStations = 0, offTrack = 0, bankStations = 0, offBank = 0, carried = 0;
+			float worstTrack = 0, deepestCut = 0, deepestBore = 0, tallestBank = 0, worstBank = 0;
 			foreach (RailCourse course in railways)
 			{
 				for (int i = 0; i < course.directions.Length; i++)
@@ -268,9 +319,22 @@ namespace DualContour
 						worstTrack = Mathf.Max(worstTrack, off);
 						offTrack += off > 0.3f ? 1 : 0;
 					}
+					else if (course.open[i] && natural < -0.3f)
+					{
+						// The embankment's top is at the track
+						bankStations++;
+						tallestBank = Mathf.Max(tallestBank, -natural);
+						float off = Mathf.Abs(recipe.RadiusAt(direction, scratch) - track);
+						worstBank = Mathf.Max(worstBank, off);
+						offBank += off > 0.3f ? 1 : 0;
+					}
+					else if (!course.open[i])
+					{
+						carried++;
+					}
 				}
 			}
-			report.AppendLine($"railways: {boreStations} points in a bore (the hill as much as {deepestBore:F1} m over the track), {headroom} with a train's room clear, {roofed} with ground over the lining's crown, {floored} with ground under its floor; {cutStations} points in a cutting (as deep as {deepestCut:F1} m), {offTrack} with the floor over 0.3 m from the track (worst {worstTrack:F2} m)");
+			report.AppendLine($"railways: {boreStations} points in a bore (the hill as much as {deepestBore:F1} m over the track), {headroom} with a train's room clear, {roofed} with ground over the lining's crown, {floored} with ground under its floor; {cutStations} points in a cutting (as deep as {deepestCut:F1} m), {offTrack} with the floor over 0.3 m from the track (worst {worstTrack:F2} m); {bankStations} points on an embankment (as tall as {tallestBank:F1} m), {offBank} with its top over 0.3 m from the track (worst {worstBank:F2} m); {carried} points carried, with nothing under them here yet");
 
 			// The hill behind each portal's wall: on the line, a metre behind the wall's back, it stands at the wall's top
 			int portalsNear = 0, shelved = 0;
