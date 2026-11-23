@@ -328,7 +328,19 @@ namespace DualContour
 			if (contoured)
 			{
 				groundMaterial = new Material(contoured) { name = "Contoured Ground", hideFlags = HideFlags.DontSave };
+				// (the copy puts nought in everything the planet's material hasn't got, the bed's colours and sizes among
+				// them, which drew the beds black: those are put back as the shader has them)
+				Material fresh = new Material(contoured) { hideFlags = HideFlags.DontSave };
 				groundMaterial.CopyPropertiesFromMaterial(generator.TerrainMaterial);
+				foreach (string colour in new[] { "_BedBrown", "_BedGrey" })
+				{
+					groundMaterial.SetColor(colour, fresh.GetColor(colour));
+				}
+				foreach (string number in new[] { "_BedRagged", "_BedEdge", "_BedGloss", "_Dapple", "_DotSize", "_DotShade", "_DotHue", "_DotCover" })
+				{
+					groundMaterial.SetFloat(number, fresh.GetFloat(number));
+				}
+				Destroy(fresh);
 			}
 			else
 			{

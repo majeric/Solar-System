@@ -228,7 +228,8 @@ Shader "Celestial/Earth Contoured"
 					float3 metres = i.vertPos * bodyScale;
 					float3 n = normalize(i.normal);
 					float ragged = (DappleTriplanar(metres, n, 0.9).g * 0.6 + DappleTriplanar(metres, n, 3.1).b * 0.4 - 0.5) * 2 * _BedRagged;
-					float bed = smoothstep(-_BedEdge, _BedEdge, i.bed + ragged);
+					float edge = max(_BedEdge, 0.001);
+					float bed = smoothstep(-edge, edge, i.bed + ragged);
 					if (bed > 0)
 					{
 						albedo = lerp(albedo, BedColour(metres, n), bed);

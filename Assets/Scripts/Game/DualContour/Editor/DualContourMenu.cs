@@ -91,6 +91,32 @@ namespace DualContour
 					colliders += chunk.HasCollider ? 1 : 0;
 					empty += chunk.IndexCount == 0 ? 1 : 0;
 				}
+				// The bed as the vertices carry it, read from the colliders' meshes (the drawn ones never leave the GPU)
+				int bedVertices = 0, bedInside = 0, bedBad = 0;
+				float bedLeast = float.PositiveInfinity, bedMost = float.NegativeInfinity;
+				List<Vector2> beds = new List<Vector2>();
+				foreach (GroundChunk chunk in chunks)
+				{
+					MeshCollider collider = chunk.Holder.GetComponent<MeshCollider>();
+					if (!collider.sharedMesh)
+					{
+						continue;
+					}
+					collider.sharedMesh.GetUVs(0, beds);
+					foreach (Vector2 bed in beds)
+					{
+						bedVertices++;
+						if (float.IsNaN(bed.x) || float.IsInfinity(bed.x))
+						{
+							bedBad++;
+							continue;
+						}
+						bedInside += bed.x > 0 ? 1 : 0;
+						bedLeast = Mathf.Min(bedLeast, bed.x);
+						bedMost = Mathf.Max(bedMost, bed.x);
+					}
+				}
+				report.AppendLine($"beds: {bedInside:N0} of {bedVertices:N0} vertices inside a bed, from {bedLeast:F2} to {bedMost:F2} m, {bedBad} not a number");
 				report.AppendLine($"meshing {watch.ElapsedMilliseconds} ms: {mesher.MeshedChunks} chunks, {mesher.MeshedVertices:N0} vertices, {mesher.MeshedIndices / 3:N0} triangles, {colliders} colliders, {empty} chunks came back empty");
 				foreach (GroundChunk chunk in chunks)
 				{
