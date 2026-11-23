@@ -278,8 +278,12 @@ own numbers, copied once from its material, and where the bed passes nought the 
 broken by noise. Because the number is a distance and nearly straight across a cell, the edge is finer than the 2 m
 cells. Humble Abode's own shader and material are untouched. The same channel is where other looks of the ground would
 go (paths, plots, soil). Dry run at cell 8431 over 300 m: the ground is bed at all 282 stations' middles that lie in a
-cut, and at 1 of 564 points 4 m past the water's edge; 179 boxes' densities in 1.4 s, no slower. Compiled and the
-shader without errors; not yet seen in play.
+cut, and at 1 of 564 points 4 m past the water's edge; 179 boxes' densities in 1.4 s, no slower. Played twice (61 s,
+then 50 s): the first showed the beds and the water over them black, because copying the planet's material put nought
+in the bed's own colours and sizes; with those put back the water is as before and the beds show as a brown and grey
+rim along the rivers and the lake's shore. The dry run also counts the bed as the vertices carry it (11,907 of 177,488
+inside a bed). Not seen: the bed from close by or under the water. The brown patches on steep cut banks are still
+there and look like the planet's own steep rock colour; not checked.
 
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; ways, farms,
 hedges, woods and railways on this ground; the densities on the GPU or in Burst (the 3 s round).

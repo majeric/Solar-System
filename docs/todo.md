@@ -3157,7 +3157,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   the ground itself now (Majeric: 'Can we texture the actual ground?'). The recipe gives how far a point is inside a
   river's or lake's bed, the mesher carries it to each vertex, and the ground's own shader (Celestial/Earth Contoured)
   draws bed there; the overlay strips are gone. Dry run at 8431: bed at all 282 cut stations' middles, 1 of 564 points
-  past the edge. Compiled, shader clean, not yet seen in play; awaiting Majeric's look
+  past the edge. Compiled, shader clean, not yet seen in play; awaiting Majeric's look 2026-11-23: beds on the ground
+  played twice (61 s, 50 s). First showed them black (the material copy zeroed the bed's properties), fixed; second
+  shows water as before and a brown-grey rim along rivers and the lake's shore at cell 8431. Not seen close or under
+  water; awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
