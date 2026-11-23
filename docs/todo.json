@@ -2652,6 +2652,10 @@
                 {
                   "date": "2026-11-23",
                   "text": "2026-11-23: ways: at cell 8431 look south of the lake for the lanes and their three-way junction. Look for: a lane lying level across and following the ground along, its sides easing back into the grass, earth colour with a neat edge; the two brown streaks where it is benched along the steep hillside (wanted, or too harsh?); lanes stopping short each side of a river"
+                },
+                {
+                  "date": "2026-11-23",
+                  "text": "2026-11-23, foundations: F7 to cell 14642 (a town). Look for: buildings sitting on the ground with no stone block under them, none floating or buried; the steps between plots on the hillside (are the dark faces between them acceptable?); the glazed building near the square that sits tilted into the ground."
                 }
               ]
             }
@@ -5027,6 +5031,10 @@
             {
               "date": "2026-11-23",
               "text": "2026-11-23: the ways built (GroundShapes.Ways, GroundRecipe.Seated): every lane, street, path, farm track and junction patch held level across and eased back over 6 m, drawn on the ground in the paths' colour. Dry run at 8431: cross fall 0.58 m to 0.01 m. Played twice (68 s, 69 s). Rough: brown streaks beside a lane benched on a steep hillside; every way a lane's colour. Not built: crossings, verges, kerbs, WaySeats' approaches. Still to do from Majeric's suggestions: smaller foundations on levelled plots, farm buildings' plots. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-23",
+              "text": "2026-11-23: buildings on levelled plots are drawn without their kit's Foundation part (GroundShapes.Levelled asks the finished ground at the foot; kept where a channel or cutting overrules the plot). Dry run at cells 14642 and 15019: all 51 buildings each. Played once (70 s) at 14642. Rough: plots on a hillside step down with dark faces between them; one glazed building near the square sits tilted into the ground; farm buildings still have no plots. Awaiting Majeric's look"
             }
           ]
         }

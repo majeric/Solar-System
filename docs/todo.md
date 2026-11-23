@@ -1854,7 +1854,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     begin, the river going in one side and out the other, nothing dammed 2026-11-23: ways: at cell 8431 look south of
     the lake for the lanes and their three-way junction. Look for: a lane lying level across and following the ground
     along, its sides easing back into the grass, earth colour with a neat edge; the two brown streaks where it is
-    benched along the steep hillside (wanted, or too harsh?); lanes stopping short each side of a river
+    benched along the steep hillside (wanted, or too harsh?); lanes stopping short each side of a river 2026-11-23,
+    foundations: F7 to cell 14642 (a town). Look for: buildings sitting on the ground with no stone block under them,
+    none floating or buried; the steps between plots on the hillside (are the dark faces between them acceptable?);
+    the glazed building near the square that sits tilted into the ground.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3196,6 +3199,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   cross fall 0.58 m to 0.01 m. Played twice (68 s, 69 s). Rough: brown streaks beside a lane benched on a steep
   hillside; every way a lane's colour. Not built: crossings, verges, kerbs, WaySeats' approaches. Still to do from
   Majeric's suggestions: smaller foundations on levelled plots, farm buildings' plots. Awaiting Majeric's look
+  2026-11-23: buildings on levelled plots are drawn without their kit's Foundation part (GroundShapes.Levelled asks
+  the finished ground at the foot; kept where a channel or cutting overrules the plot). Dry run at cells 14642 and
+  15019: all 51 buildings each. Played once (70 s) at 14642. Rough: plots on a hillside step down with dark faces
+  between them; one glazed building near the square sits tilted into the ground; farm buildings still have no plots.
+  Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

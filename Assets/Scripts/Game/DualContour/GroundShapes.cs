@@ -54,6 +54,10 @@ namespace DualContour
 
 		/// Where its foot's middle stands, in the body's metres, and how it is turned
 		public Vector3 at, forward, up;
+
+		/// Whether the ground comes up to its floor all round its foot (GroundShapes.Levelled), so it needs no foundation
+		/// to reach down to it (Majeric, 2026-11-23: "minimize the foundations on buildings by gently flattening their footprint")
+		public bool levelled;
 	}
 
 	/// The shapes of a world's ground, read from what the layout has already planned for it: the rivers' courses and
@@ -481,6 +485,31 @@ namespace DualContour
 				buildings.Add(new PlannedBuilding { cell = plan.cell, feature = feature, village = village, at = plot.centre, forward = forward, up = up });
 			}
 			return buildings;
+		}
+
+		/// How far under a building's floor the ground may lie at its foot and still count as coming up to it (m): the building
+		/// is sunk 0.1 m, and the ground's cells wander by a little more
+		public const float FloorGap = 0.25f;
+
+		/// Whether the ground as the recipe now has it comes up to a building's floor at its foot's middle, corners and sides. A
+		/// plot holds the ground there unless something exact overrules it (a river's channel, a railway's cutting), and where one
+		/// does the building keeps its foundation
+		public static bool Levelled(PlannedBuilding building, GroundRecipe recipe, GroundRecipe.Scratch scratch)
+		{
+			Vector3 right = Vector3.Cross(building.up, building.forward);
+			float level = building.at.magnitude;
+			for (int z = -1; z <= 1; z++)
+			{
+				for (int x = -1; x <= 1; x++)
+				{
+					Vector3 point = building.at + right * (x * building.feature.size.x / 2) + building.forward * (z * building.feature.size.z / 2);
+					if (level - recipe.RadiusAt(point, scratch) > FloorGap)
+					{
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 	}
 }

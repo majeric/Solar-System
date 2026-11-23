@@ -62,6 +62,10 @@ Choosing among them:
   result is the levels weighted by `hold / (1 - hold)`, applied by `1 - product(1 - hold)`. Two stretches of one way,
   or ways at a junction, then meet without a step whichever comes first. Where two full holds overlap and their
   levels differ (joined buildings), the one the point is deeper inside keeps it.
+- **A model's own way of meeting the ground can go where the ground now meets it.** A building's kit carries a
+  foundation sunk 3 m for sloping ground; on a held plot it is asked of the recipe once the round's shapes are in
+  (`GroundShapes.Levelled`) and left out where the ground comes up to the floor all round. Ask the finished ground,
+  never assume the hold held: a channel or a cutting may have overruled it.
 - **Cuts take the greatest `inside`, fills the least top.** Many reaches of one river or one line fold together with
   `Max` and `Min`, so a point between two reaches gets the nearer one's say and no seam.
 - **A fill is capped and edged; a carve is not.** A carve stops by itself where its sides meet the ground. A fill

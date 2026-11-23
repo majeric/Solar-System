@@ -356,9 +356,10 @@ namespace DualContour
 
 			// Buildings on their plots
 			float worstPlot = 0;
-			int offPlot = 0;
+			int offPlot = 0, levelled = 0;
 			foreach (PlannedBuilding building in round.buildings)
 			{
+				levelled += building.levelled ? 1 : 0;
 				Vector3 right = Vector3.Cross(building.up, building.forward);
 				float level = building.at.magnitude;
 				for (int z = -1; z <= 1; z++)
@@ -372,7 +373,7 @@ namespace DualContour
 					}
 				}
 			}
-			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m)");
+			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation");
 
 			// Ways on their seats: the ground at each stretch's middle against its level, and how far the ground falls
 			// across the way there, as it was and as it is now

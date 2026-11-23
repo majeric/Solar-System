@@ -371,5 +371,17 @@ bench's cut and made-up sides are steep enough to draw as bare earth, two brown 
 a lane's colour, a town's paving too. Not built: the ways' crossings (fords, bridges, level crossings, the 32
 underpasses: a way stops each side), verges, kerbs, and the first world's seats at a crossing's approach (`WaySeats`).
 
+**Buildings without foundations on levelled ground** (Majeric, 2026-11-23: "We can also minimize the foundations on
+buildings by gently flattening their footprint"). Once a round's plots and ways are in the recipe, each building's
+ground is asked at its foot's middle, corners and sides (`GroundShapes.Levelled`); where it comes within 0.25 m of
+the floor all round, the building is composed without its kit's Foundation part (`DualContourWorld.Build`). Where
+something exact overrules the plot (a river's channel, a railway's cutting), the foundation stays, as the rule of
+2026-11-06 wants ("all buildings should have a foundation that can be sunk through the terrain"). The shared kits
+and the first world are untouched. Dry run at cells 14642 and 15019: 51 buildings each, the ground at most 0.02 m
+from the plot's level, all 51 built without one. Played once (70 s) at 14642: the town stands on its plots with no
+stone showing, its streets and square drawn on the ground. Rough, seen there: plots on the hillside step down with
+dark faces between them; one glazed building near the square sits tilted into the ground. Not built: plots for
+farm buildings.
+
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; the ways'
 crossings, farms, hedges and woods on this ground; the railways' structures over what is carried, and track in the open; the densities on the GPU or in Burst (the 3 s round).

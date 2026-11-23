@@ -512,11 +512,16 @@ namespace DualContour
 			{
 				standing.Remove(box);
 			}
+			// (every plot and way of these cells is in the recipe now, so a building's ground is what it will be)
+			GroundRecipe.Scratch mine = new GroundRecipe.Scratch();
+			foreach (PlannedBuilding planned in result.buildings)
+			{
+				planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
+			}
 			result.plansMs = watch.Elapsed.TotalMilliseconds;
 			watch.Restart();
 
 			// From the box holding the ground under the view, and its neighbours in case that ground lies in a face
-			GroundRecipe.Scratch mine = new GroundRecipe.Scratch();
 			Vector3 start = up * recipe.RadiusAt(at, mine);
 			HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
 			List<Vector3Int> wave = new List<Vector3Int>();
@@ -981,6 +986,11 @@ namespace DualContour
 				float height = LayoutEdges.Compose(feature, planned.village, pieces);
 				bool skyTower = LayoutEdges.IsSkyTower(feature, planned.village);
 				List<TownPiece> mine = new List<TownPiece>(pieces);
+				if (planned.levelled)
+				{
+					// (the ground comes up to the floor all round, so nothing has to reach down to it)
+					mine.RemoveAll(piece => LayoutEdges.PartGraph(piece.Part, planned.village).EndsWith("Foundation"));
+				}
 				foreach (TownPiece piece in mine)
 				{
 					string kit = LayoutEdges.PartKit(piece.Part, planned.village, skyTower);
