@@ -1861,7 +1861,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     8863 or 9096. Look for: barns, sheds, silos and the greenhouse standing level on their yards, none floating or
     buried; how the yard's levelled ground reads from the lane; the dark notch beside the yard at 8342. *2026-11-23:*
     Crossings: F7 to cell 7459 (bridge over a river), 8520 (ford's bridge), 14930 (level crossing by the tunnel
-    mouth). Look for: decks meeting the ways at both ends, walkable, nothing hanging over the bank
+    mouth). Look for: decks meeting the ways at both ends, walkable, nothing hanging over the bank *2026-11-23:* Farms
+    whole: F7 to cell 8342 (farm with vineyard, orchard, greenhouse, turbines), 8109 (orchard), 8054. Look for: crops
+    and trees standing on the ground, fences and walls following it without gaps, colliders on walls; note anything
+    floating or buried
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3215,7 +3218,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Awaiting Majeric's look 2026-11-23: the ways' crossings built (bridges over water from the kit, bridges over a
   cutting, level crossings); dry runs at 8431, 14642, 7082 with deck ends within 0.27 m of the ground; played 80 s.
   Rough: grass strip between a way and a bridge's end; level crossing panels on bare ballast (no track in the open
-  yet). Next: the farmed cell whole (fields, crops, hedges, walls, yard surface). Awaiting Majeric's look
+  yet). Next: the farmed cell whole (fields, crops, hedges, walls, yard surface). Awaiting Majeric's look 2026-11-23:
+  the farmed cell's planting and borders built, for every cell type: crops, trees, wild plants, signposts, benches,
+  arrays, turbines on the finished ground; hedges, walls and fences swept along their runs. Dry run at 8431: 4,241
+  crop patches, 16,512 wild plants, 303 borders. Played 98 s. Left of the farmed cell: a yard's and a field's ground
+  look, solar flowers; borders and crops running over a river's cut. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

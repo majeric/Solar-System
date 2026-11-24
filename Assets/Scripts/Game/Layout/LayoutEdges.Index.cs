@@ -64,7 +64,7 @@ namespace Layout
 
 		/// A feature's label in the hierarchy, by its number in the plan: its variant and its seeds hang on it (FeatureKey),
 		/// so it never changes with the order things are built in
-		private static string FeatureLabel(CellFeature feature, int f) => $"{FeatureName(feature)} {f + 1}";
+		internal static string FeatureLabel(CellFeature feature, int f) => $"{FeatureName(feature)} {f + 1}";
 
 		/// Whether a feature is one of very many alike, each only a matrix: a field's crop or a wild plant (a greenhouse,
 		/// though a crop's species, is a building of its own)

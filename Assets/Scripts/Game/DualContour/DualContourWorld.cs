@@ -50,7 +50,8 @@ namespace DualContour
 			$"{stage}: {chunks.Count} chunks, {vertices:N0} vertices, {triangles:N0} triangles, {mesher.Waiting} waiting, {recipe?.ChannelCount ?? 0} channel reaches, {recipe?.PlotCount ?? 0} plots, {recipe?.Ways.Count ?? 0} stretches of way, {buildingCount} buildings, {lakesDrawn.Count} lakes, {linings.Count} lengths of bore lined, {portalsStanding.Count} portals, last round {lastRoundMs:F0} ms";
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
-		public bool Settled => stage == Stage.Ready && rounds > 0;
+		/// (with nothing left to stand: a round's buildings, planting and borders are made over the frames after it)
+		public bool Settled => stage == Stage.Ready && rounds > 0 && toBuild.Count == 0 && !building;
 
 		private enum Stage
 		{
@@ -146,6 +147,12 @@ namespace DualContour
 		private readonly Dictionary<string, int> kits = new Dictionary<string, int>();
 		private readonly Dictionary<int, List<PlannedBuilding>> buildingsByCell = new Dictionary<int, List<PlannedBuilding>>();
 		private readonly Dictionary<int, List<GameObject>> solidsByCell = new Dictionary<int, List<GameObject>>();
+
+		/// A cell's hedges, walls and fences as they stand, and the cells whose buildings, planting and borders have been
+		/// asked for (taken away with the cell and asked for again when it comes back within reach)
+		private readonly Dictionary<int, List<GameObject>> bordersByCell = new Dictionary<int, List<GameObject>>();
+		private readonly HashSet<int> standingCells = new HashSet<int>();
+		private GeometryGraph wallGraph, gardenGraph, hedgeGraph;
 		private readonly Queue<PlannedBuilding> toBuild = new Queue<PlannedBuilding>();
 		private readonly List<TownPiece> pieces = new List<TownPiece>();
 		private int buildingCount;
@@ -451,6 +458,9 @@ namespace DualContour
 			bridgeKitGraph = LayoutEdges.FeatureGraph("World/Bridges/Bridge");
 			laneBridgeGraph = LayoutEdges.FeatureGraph("World/Rail/Lane Bridge");
 			levelCrossingGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Level Crossing");
+			wallGraph = LayoutEdges.Graph("Field Wall");
+			gardenGraph = LayoutEdges.Graph("Garden Wall");
+			hedgeGraph = LayoutEdges.Graph("Hedge Line");
 			portalTemplateHolder = Holder("Portal Templates", liningHolder, layer);
 			portalTemplateHolder.gameObject.SetActive(false);
 			Material lining = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Bore Lining.mat");
@@ -547,6 +557,7 @@ namespace DualContour
 			foreach (LayoutEdges.Prepared prepared in newlyPlanned)
 			{
 				result.crossings.AddRange(GroundShapes.Crossings(prepared, recipe, mine, changed));
+				result.buildings.AddRange(GroundShapes.Borders(prepared));
 			}
 			foreach (Vector3Int box in changed)
 			{
@@ -554,7 +565,15 @@ namespace DualContour
 			}
 			foreach (PlannedBuilding planned in result.buildings)
 			{
-				planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
+				// (what is planted, and a hedge, a wall or a fence, on the ground as it now is; a building asked whether it comes up to its floor)
+				if (planned.planted || planned.border != EdgeKind.None)
+				{
+					GroundShapes.Stand(planned, recipe, mine);
+				}
+				else
+				{
+					planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
+				}
 			}
 			result.plansMs = watch.Elapsed.TotalMilliseconds;
 			watch.Restart();
@@ -676,7 +695,17 @@ namespace DualContour
 					buildingsByCell[planned.cell] = list = new List<PlannedBuilding>();
 				}
 				list.Add(planned);
-				toBuild.Enqueue(planned);
+			}
+			// (a cell new to the round, or one that went out of reach and is back: all it holds asked for)
+			foreach (int cell in result.cells)
+			{
+				if (buildingsByCell.TryGetValue(cell, out List<PlannedBuilding> held) && standingCells.Add(cell))
+				{
+					foreach (PlannedBuilding planned in held)
+					{
+						toBuild.Enqueue(planned);
+					}
+				}
 			}
 			if (toBuild.Count > 0 && !building)
 			{
@@ -743,20 +772,36 @@ namespace DualContour
 			List<int> far = new List<int>();
 			foreach (int cell in buildingsByCell.Keys)
 			{
-				if (!applied.cells.Contains(cell) && solidsByCell.ContainsKey(cell))
+				if (!applied.cells.Contains(cell) && standingCells.Contains(cell))
 				{
 					far.Add(cell);
 				}
 			}
 			foreach (int cell in far)
 			{
+				standingCells.Remove(cell);
 				tiles.Remove(cell);
-				foreach (GameObject solid in solidsByCell[cell])
+				if (solidsByCell.TryGetValue(cell, out List<GameObject> stood))
 				{
-					Destroy(solid);
+					foreach (GameObject solid in stood)
+					{
+						Destroy(solid);
+					}
+					solidsByCell.Remove(cell);
 				}
-				solidsByCell.Remove(cell);
-				buildingCount -= buildingsByCell[cell].Count;
+				if (bordersByCell.TryGetValue(cell, out List<GameObject> lines))
+				{
+					foreach (GameObject line in lines)
+					{
+						if (line)
+						{
+							MergedMeshes.DestroyMeshes(line.transform, _ => false);
+							Destroy(line);
+						}
+					}
+					bordersByCell.Remove(cell);
+				}
+				buildingCount = Mathf.Max(0, buildingCount - buildingsByCell[cell].Count);
 			}
 		}
 
@@ -1089,17 +1134,74 @@ namespace DualContour
 		private IEnumerator Build()
 		{
 			building = true;
+			int planted = 0;
 			while (toBuild.Count > 0)
 			{
 				PlannedBuilding planned = toBuild.Dequeue();
 				CellFeature feature = planned.feature;
+				if (!standingCells.Contains(planned.cell))
+				{
+					// (its cell went out of reach while it waited)
+					continue;
+				}
+				if (planned.border != EdgeKind.None)
+				{
+					// A hedge, a wall or a fence: its graph swept along its run on the ground, as LayoutEdges builds a run
+					GeometryGraph lineGraph = planned.border == EdgeKind.Wall ? wallGraph : planned.border == EdgeKind.Hedge ? hedgeGraph : gardenGraph;
+					Vector3 along = Vector3.ProjectOnPlane(planned.run[planned.run.Length - 1] - planned.run[0], planned.up);
+					if (!lineGraph || along.sqrMagnitude < 1e-4f)
+					{
+						continue;
+					}
+					Quaternion frame = Quaternion.LookRotation(along, planned.up);
+					Quaternion inverse = Quaternion.Inverse(frame);
+					List<Vector3> local = new List<Vector3>(planned.run.Length);
+					foreach (Vector3 point in planned.run)
+					{
+						local.Add(inverse * (point - planned.at));
+					}
+					CurveData curve = new CurveData();
+					curve.AddSpline(local, false);
+					Dictionary<string, object> lineInputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(planned.label.GetHashCode()) % 1000 };
+					if (planned.border == EdgeKind.Fence)
+					{
+						// (a timber fence: the garden wall's run, thin and in timber, without piers, as LayoutEdges.Run asks it)
+						lineInputs["Height"] = 1f;
+						lineInputs["Thickness"] = 0.2f;
+						lineInputs["Colour"] = new Color(0.50f, 0.34f, 0.20f);
+					}
+					GraphJob lineJob = GraphJob.Start(lineGraph, lineInputs, Matrix4x4.identity, realise: true);
+					while (!lineJob.IsDone)
+					{
+						yield return null;
+					}
+					if (lineJob.Result == null || lineJob.Failure != null || !solids || !standingCells.Contains(planned.cell))
+					{
+						continue;
+					}
+					GameObject line = new GameObject($"{planned.label}, cell {planned.cell}") { layer = solids.gameObject.layer, hideFlags = HideFlags.DontSave };
+					line.transform.SetParent(solids, false);
+					line.transform.localPosition = planned.at;
+					line.transform.localRotation = frame;
+					GeometryOutput.From(lineJob.Result).Build(line.transform, planned.border == EdgeKind.Fence ? LayoutEdges.FenceMaterials : planned.border == EdgeKind.Wall ? LayoutEdges.WallMaterials : LayoutEdges.HedgeMaterials,
+						colliders: true, layer: line.layer);
+					if (!bordersByCell.TryGetValue(planned.cell, out List<GameObject> lines))
+					{
+						bordersByCell[planned.cell] = lines = new List<GameObject>();
+					}
+					lines.Add(line);
+					continue;
+				}
 				if (planned.whole)
 				{
-					// A farm's building or a greenhouse: one graph, as LayoutEdges builds a feature, its kind made once
-					string key = LayoutEdges.FeatureKey(feature, "", out string graphName, out int variant);
+					// One graph, as LayoutEdges builds a feature, its kind made once: a farm's building or a greenhouse on its
+					// plot, and whatever is planted (a tree, a signpost, a patch of crop, a wild plant) on the ground as it is
+					string label = LayoutEdges.FeatureLabel(feature, planned.index);
+					string key = LayoutEdges.FeatureKey(feature, label, out string graphName, out int variant);
 					if (!kits.ContainsKey(key))
 					{
-						GeometryGraph whole = feature.kind == CellFeatureKind.FarmBuilding ? LayoutEdges.FarmBuildingGraph(feature.species) : LayoutEdges.FeatureGraph(graphName);
+						GeometryGraph whole = feature.kind == CellFeatureKind.FarmBuilding ? LayoutEdges.FarmBuildingGraph(feature.species)
+							: graphName.StartsWith("Trees/") ? LayoutEdges.TreeGraph(graphName) : LayoutEdges.FeatureGraph(graphName);
 						GraphJob wholeJob = whole ? GraphJob.Start(whole, LayoutEdges.FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
 						while (wholeJob != null && !wholeJob.IsDone)
 						{
@@ -1107,31 +1209,39 @@ namespace DualContour
 						}
 						GeometryOutput made = wholeJob != null && wholeJob.Result != null && wholeJob.Failure == null ? GeometryOutput.From(wholeJob.Result) : null;
 						Ada3DBaked.SwapVariant(made, graphName, key);
-						kits[key] = made != null ? tiles.AddKit(key, made, true, LayoutEdges.BuildingMaterials) : -1;
+						kits[key] = made != null ? LayoutEdges.AddFeatureKit(tiles, feature, key, graphName, variant, made) : -1;
 						yield return null;
 					}
-					Vector3 stands = planned.at - planned.up * 0.1f;
+					// (a tree's graph is a metre tall: grown to its species' height, a little more or less for each, as LayoutEdges.Feature grows it)
+					float grown = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : feature.scale > 0 ? feature.scale : 1;
+					Vector3 stands = planned.planted ? planned.at : planned.at - planned.up * 0.1f;
 					Quaternion faces = Quaternion.LookRotation(planned.forward, planned.up);
-					if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> wholes))
+					if (kits[key] >= 0 && standingCells.Contains(planned.cell))
 					{
-						solidsByCell[planned.cell] = wholes = new List<GameObject>();
-					}
-					if (kits[key] >= 0)
-					{
-						tiles.Add(planned.cell, kits[key], Matrix4x4.TRS(stands, faces, Vector3.one * (feature.scale > 0 ? feature.scale : 1))).born = float.NegativeInfinity;
+						tiles.Add(planned.cell, kits[key], Matrix4x4.TRS(stands, faces, Vector3.one * grown)).born = float.NegativeInfinity;
 						GameObject template = tiles.Colliders(kits[key]);
 						if (template)
 						{
+							if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> wholes))
+							{
+								solidsByCell[planned.cell] = wholes = new List<GameObject>();
+							}
 							GameObject walls = Instantiate(template, solids);
-							walls.name = $"{(feature.kind == CellFeatureKind.FarmBuilding ? "Farm Building" : "Greenhouse")}, cell {planned.cell}";
+							walls.name = $"{label}, cell {planned.cell}";
 							walls.hideFlags = HideFlags.DontSave;
 							walls.transform.localPosition = stands;
 							walls.transform.localRotation = faces;
+							walls.transform.localScale = Vector3.one * grown;
 							walls.SetActive(true);
 							wholes.Add(walls);
 						}
 					}
-					buildingCount++;
+					if (planted++ % 200 == 199)
+					{
+						// (a field's patches come many to the cell, and each is only a matrix)
+						yield return null;
+					}
+					buildingCount += planned.planted ? 0 : 1;
 					continue;
 				}
 				pieces.Clear();
@@ -1266,6 +1376,8 @@ namespace DualContour
 			kits.Clear();
 			buildingsByCell.Clear();
 			solidsByCell.Clear();
+			bordersByCell.Clear();
+			standingCells.Clear();
 			toBuild.Clear();
 			plannedCells.Clear();
 			buildingCount = 0;

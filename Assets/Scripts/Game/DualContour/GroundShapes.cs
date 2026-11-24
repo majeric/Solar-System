@@ -61,6 +61,19 @@ namespace DualContour
 		/// Whether the ground comes up to its floor all round its foot (GroundShapes.Levelled), so it needs no foundation
 		/// to reach down to it (Majeric, 2026-11-23: "minimize the foundations on buildings by gently flattening their footprint")
 		public bool levelled;
+
+		/// Its number among its plan's features: its label, its variant and its seeds hang on it (LayoutEdges.FeatureKey)
+		public int index;
+
+		/// Something that stands on the ground as it is, with no plot of its own: a tree, a signpost, a patch of crop, a
+		/// wild plant. Its foot is asked of the finished ground (GroundShapes.Stand)
+		public bool planted;
+
+		/// A run of hedge, wall or fence along a cell's edge or a field's (LayoutEdges.Prepared.pieces), and nothing else:
+		/// its name, and its points on the finished ground, in the body's metres (directions until GroundShapes.Stand)
+		public EdgeKind border;
+		public string label;
+		public Vector3[] run;
 	}
 
 	/// Where a way crosses a river or a railway, as the layout lays it (LayoutEdges.Prepared.crossings): a bridge from bank
@@ -471,18 +484,26 @@ namespace DualContour
 					Plot(recipe, changed, up * (recipe.BaseRadius + level), right, forward, up, glass.halfWidth + GroundRecipe.Apron, glass.halfLength + GroundRecipe.Apron, GlassMargin);
 				}
 			}
-			foreach (CellFeature feature in plan.features)
+			for (int f = 0; f < plan.features.Count; f++)
 			{
+				CellFeature feature = plan.features[f];
 				bool composed = LayoutEdges.IsComposed(feature, out bool village);
 				bool farmBuilding = feature.kind == CellFeatureKind.FarmBuilding;
 				bool glassHouse = feature.kind == CellFeatureKind.CropPatch && feature.species == (byte)FieldCrop.Greenhouse;
-				if (!composed && !farmBuilding && !glassHouse)
-				{
-					continue;
-				}
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Frame(plan, feature.at, facing, out Vector3 up, out Vector3 forward, out Vector3 right);
 				Vector3 foot = plan.ToWorld(feature.at);
+				if (!composed && !farmBuilding && !glassHouse)
+				{
+					// What stands on the ground as it is: a tree, a signpost, a bench, a patch of crop, a wild plant, an array.
+					// (not yet: a hero and an ancient site, which want a ground of their own, and a solar flower, whose head turns)
+					if (feature.kind is CellFeatureKind.Hero or CellFeatureKind.AncientSite or CellFeatureKind.SolarStem or CellFeatureKind.SolarGarden || LayoutEdges.Moves(feature.kind))
+					{
+						continue;
+					}
+					buildings.Add(new PlannedBuilding { cell = plan.cell, feature = feature, index = f, whole = true, planted = true, at = up * recipe.BaseRadius, forward = forward, up = up });
+					continue;
+				}
 
 				// A farm's building on its yard's level, a greenhouse on its bed's
 				float level = float.NaN;
@@ -525,9 +546,50 @@ namespace DualContour
 					Plot(recipe, changed, up * (recipe.BaseRadius + level), right, forward, up, feature.size.x / 2 + GroundRecipe.Apron, feature.size.z / 2 + GroundRecipe.Apron,
 						Mathf.Clamp(Mathf.Max(feature.size.x, feature.size.z) * 0.9f, 6, 14));
 				}
-				buildings.Add(new PlannedBuilding { cell = plan.cell, feature = feature, village = village, whole = !composed, at = up * (recipe.BaseRadius + level), forward = forward, up = up });
+				buildings.Add(new PlannedBuilding { cell = plan.cell, feature = feature, index = f, village = village, whole = !composed, at = up * (recipe.BaseRadius + level), forward = forward, up = up });
 			}
 			return buildings;
+		}
+
+		/// A cell's hedges, walls and fences, as the layout lays them (every piece of LayoutEdges.Prepared that is not a
+		/// way): each a run of directions, stood on the ground by Stand once the recipe is whole
+		public static List<PlannedBuilding> Borders(LayoutEdges.Prepared prepared)
+		{
+			List<PlannedBuilding> borders = new List<PlannedBuilding>();
+			foreach ((string what, EdgeKind kind, int from, int count, float _) in prepared.pieces)
+			{
+				if (kind == EdgeKind.Lane || kind == EdgeKind.None || count < 2)
+				{
+					continue;
+				}
+				Vector3[] run = new Vector3[count];
+				for (int i = 0; i < count; i++)
+				{
+					run[i] = prepared.directions[from + i].normalized;
+				}
+				borders.Add(new PlannedBuilding { cell = prepared.plan.cell, border = kind, label = what, run = run, up = (run[0] + run[count - 1]).normalized });
+			}
+			return borders;
+		}
+
+		/// How far into the ground a planted thing's foot and a border's are set (m), so none shows a gap under it where
+		/// the ground falls away between its points
+		public const float PlantedSink = 0.05f, BorderSink = 0.12f;
+
+		/// Something planted or a border, stood on the ground as the recipe leaves it: a planted thing's foot, and every
+		/// point of a border's run. Asked once every plot, way and crossing of its cell is in the recipe
+		public static void Stand(PlannedBuilding planned, GroundRecipe recipe, GroundRecipe.Scratch scratch)
+		{
+			if (planned.border != EdgeKind.None)
+			{
+				for (int i = 0; i < planned.run.Length; i++)
+				{
+					planned.run[i] *= recipe.RadiusAt(planned.run[i], scratch) - BorderSink;
+				}
+				planned.at = (planned.run[0] + planned.run[planned.run.Length - 1]) / 2;
+				return;
+			}
+			planned.at = planned.up * (recipe.RadiusAt(planned.up, scratch) - PlantedSink);
 		}
 
 		/// How far past a yard's square its ground is held (m), and how far past that it eases back to the ground round it;

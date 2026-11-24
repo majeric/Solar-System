@@ -131,7 +131,7 @@ namespace Layout
 		private static Material[] buildingMaterials;
 
 		/// A Landscape plant kit's one material, its dappled plants (FarmPlanner.Dappled)
-		private static Material[] PlantMaterials => plantMaterials ??= new[] { BuildingMaterials[1] };
+		internal static Material[] PlantMaterials => plantMaterials ??= new[] { BuildingMaterials[1] };
 
 		private static Material[] plantMaterials;
 
@@ -140,11 +140,11 @@ namespace Layout
 
 		/// A wall's, a hedge's and a fence's: each drawn to its own range, where it stands two pixels tall, dissolving out there
 		/// (LayoutTiles.RangeOf, Majeric's distance rules)
-		private static Material[] FenceMaterials => fenceMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(FenceHeight)) };
+		internal static Material[] FenceMaterials => fenceMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(FenceHeight)) };
 
-		private static Material[] WallMaterials => wallMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(WallHeight)) };
+		internal static Material[] WallMaterials => wallMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(WallHeight)) };
 
-		private static Material[] HedgeMaterials => hedgeMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(HedgeHeight)) };
+		internal static Material[] HedgeMaterials => hedgeMaterials ??= new[] { LayoutTiles.NearOnly(GeometryOutput.DefaultMaterial, LayoutTiles.RangeOf(HedgeHeight)) };
 
 		private static Material[] fenceMaterials, wallMaterials, hedgeMaterials;
 
@@ -461,7 +461,7 @@ namespace Layout
 
 		/// A tree's graph with its levels (Trees/Levels, LodGraphs.TreeWithLevels: the tree near, its stand-in far), as a tree stands
 		/// 3 m or more and is drawn out to a kilometre (LayoutTiles.FarReach); its plain graph where it has none
-		private static GeometryGraph TreeGraph(string path)
+		internal static GeometryGraph TreeGraph(string path)
 		{
 			GeometryGraph levels = GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/Trees/Levels/{path.Substring("Trees/".Length)}.asset");
 			return levels ? levels : FeatureGraph(path);
@@ -483,13 +483,24 @@ namespace Layout
 			return levels ? levels : FeatureGraph(FarmPlanner.BuildingGraph(species));
 		}
 
+		/// A feature's kind into the tiles as BuildFeature tells them: whether it casts a shadow, its materials, how far it is
+		/// drawn and the height it is drawn by. For a world that stands the layout's features on a ground of its own
+		/// (DualContour.DualContourWorld), so both ask the tiles the same
+		internal static int AddFeatureKit(LayoutTiles tiles, CellFeature feature, string key, string graphName, int variant, GeometryOutput output)
+		{
+			bool shadows = feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse);
+			Material[] materials = feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials
+				: feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null;
+			return tiles.AddKit(key, output, shadows, materials, KitPart(feature), KitMost(feature), KindHeight(feature, graphName, key, variant));
+		}
+
 		/// A material of the rail kit, as the graphs are got
 		private static Material RailMaterial(string materialName)
 		{
 			return GameAssets.Load<Material>($"Assets/GeometryNodes/World/Rail/{materialName}.mat");
 		}
 
-		private static GeometryGraph Graph(string graphName)
+		internal static GeometryGraph Graph(string graphName)
 		{
 			return GameAssets.Load<GeometryGraph>($"{GraphFolder}/{graphName}.asset");
 		}
@@ -2280,7 +2291,7 @@ namespace Layout
 		}
 
 		/// Whether a feature is part of a sunflower's head, which SolarFlowers sets each frame
-		private static bool Moves(CellFeatureKind kind) => kind == CellFeatureKind.SolarHead || kind == CellFeatureKind.SolarPetal || kind == CellFeatureKind.SolarTruss;
+		internal static bool Moves(CellFeatureKind kind) => kind == CellFeatureKind.SolarHead || kind == CellFeatureKind.SolarPetal || kind == CellFeatureKind.SolarTruss;
 
 		/// A feature graph's inputs: a ground array is a roof array's graph over a wider patch
 		public static Dictionary<string, object> FeatureInputs(CellFeature feature, int variant)

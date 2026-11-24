@@ -413,3 +413,18 @@ at 400 m: cell 8431 a ford in 8520, cell 14642 a level crossing in 14930, cell 7
 strip of grass between a way's colour and a bridge's end, where the channel's look overrules the way's; a level
 crossing's panels lie on bare ballast, since track in the open is not drawn yet; none seen over a cutting. Not built: a
 middle pier under a long bridge over a cutting.
+
+**The farmed cell's planting and borders** (Majeric, 2026-11-23: "Instead of asking me for every individual feature,
+just work on implementing a cell type"). Every feature of a cell's plan that stands on the ground as it is (a tree, a
+signpost, a bench, a patch of crop, a wild plant, a solar array, a wind turbine) is drawn from its own graph as
+`LayoutEdges` draws a feature, its kind into the tiles by the one rule both worlds now ask (`LayoutEdges.AddFeatureKit`),
+its foot on the finished ground (`GroundShapes.Stand`). Every hedge, wall and fence of the plan (each piece of
+`LayoutEdges.Prepared.pieces` that is not a way) is its graph swept along its run on the finished ground, with its
+colliders (`GroundShapes.Borders`, built in `DualContourWorld.Build`). This serves every cell type, not farms alone: a
+village's trees and a lane's signposts come by the same road. A cell that went out of reach has what it held asked for
+again when it comes back (it was not before), and `Settled` waits for the build queue. Dry run at cell 8431, 400 m:
+4,241 patches of crop, 22 trees, 16,512 wild plants, 303 borders (49 hedges, 76 walls, 178 fences); plans 3.0 s of a
+5.1 s round. Played once (98 s) at cells 8342, 8054 and 8109. Rough: a fence or a row of crop runs on over a river's
+cut where the layout's ground had none; fields and yards are plain grass under their crops. Not built: the ground's
+looks for a yard and a field (the ground's one look number carries beds and ways only), a hero, an ancient site, a
+solar garden's flowers.
