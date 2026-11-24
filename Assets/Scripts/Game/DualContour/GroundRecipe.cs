@@ -152,6 +152,12 @@ namespace DualContour
 		private readonly List<BuildingPlot> plots = new List<BuildingPlot>();
 		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
+
+		// Farmed cells' fields, which shape nothing: the ground's vertices carry each field's crop for its look
+		private readonly List<(Layout.CellPlan plan, Layout.FarmPlan farm)> fields = new List<(Layout.CellPlan, Layout.FarmPlan)>();
+		private readonly Dictionary<Vector3Int, List<int>> fieldsByBox = new Dictionary<Vector3Int, List<int>>();
+
+		public int FieldCount => fields.Count;
 		private readonly List<RailReach> rails = new List<RailReach>();
 		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly List<WayReach> ways = new List<WayReach>();
@@ -191,7 +197,7 @@ namespace DualContour
 
 			/// Whether an embankment raised the ground at that point
 			public bool banked;
-			public List<int> channels, plots, rails, portals, ways;
+			public List<int> channels, plots, rails, portals, ways, fields;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
 			public List<int> rowChannels;
@@ -305,6 +311,60 @@ namespace DualContour
 			plots.Add(plot);
 		}
 
+		/// A farmed cell's fields, for the ground's look (Field): every lattice box its parcels can reach, into changed
+		public void AddFields(Layout.CellPlan plan, Layout.FarmPlan farm, HashSet<Vector3Int> changed)
+		{
+			float reach = 0;
+			foreach (Layout.FieldParcel parcel in farm.parcels)
+			{
+				foreach (Vector2 corner in parcel.corners)
+				{
+					reach = Mathf.Max(reach, corner.magnitude);
+				}
+			}
+			Vector3 foot = plan.ToWorld(Vector2.zero);
+			Vector3 centre = foot.normalized * (BaseRadius + Heights.HeightAt(foot));
+			reach += 8;
+			Index(fieldsByBox, fields.Count, centre - Vector3.one * reach, centre + Vector3.one * reach);
+			fields.Add((plan, farm));
+			Vector3Int low = Box(centre - Vector3.one * reach), high = Box(centre + Vector3.one * reach);
+			for (int z = low.z; z <= high.z; z++)
+			{
+				for (int y = low.y; y <= high.y; y++)
+				{
+					for (int x = low.x; x <= high.x; x++)
+					{
+						changed.Add(new Vector3Int(x, y, z));
+					}
+				}
+			}
+		}
+
+		/// How near the ground's surface a lattice point must be to be told its field (m): the corners of the cells the
+		/// surface passes through, and no more, since the field is asked of every one
+		private const float FieldBand = 7;
+
+		/// The field at a point of a box whose farms are in the scratch, as FarmPlan.TintAt gives it: packed (nought for
+		/// none; else one more than the crop times 32 plus how far in from the field's edge, moved up by 16, so the mesher
+		/// can take it apart corner by corner), and the place across the field's rows. Of two farms' fields the one the
+		/// point is further inside
+		private void Field(Vector3 point, Scratch scratch, out float packed, out float rows)
+		{
+			packed = 0;
+			rows = 0;
+			float best = float.NegativeInfinity;
+			foreach (int f in scratch.fields)
+			{
+				Vector4 tint = fields[f].farm.TintAt(fields[f].plan.ToLocal(point));
+				if (tint.z > 0 && tint.y > best)
+				{
+					best = tint.y;
+					packed = 1 + Mathf.Round(tint.x) * 32 + tint.y + 16;
+					rows = tint.w;
+				}
+			}
+		}
+
 		private void Index(Dictionary<Vector3Int, List<int>> byBox, int index, Vector3 min, Vector3 max)
 		{
 			Vector3Int low = Box(min), high = Box(max);
@@ -343,6 +403,7 @@ namespace DualContour
 			railsByBox.TryGetValue(box, out scratch.rails);
 			portalsByBox.TryGetValue(box, out scratch.portals);
 			waysByBox.TryGetValue(box, out scratch.ways);
+			fieldsByBox.TryGetValue(box, out scratch.fields);
 		}
 
 		/// The shaped ground's density at any one point (Density, for a thread that isn't working through a box)
@@ -766,6 +827,13 @@ namespace DualContour
 						float density = Density(point, scratch);
 						into[next++] = density;
 						into[next++] = Look(scratch);
+						float field = 0, rows = 0;
+						if (scratch.fields != null && density > -FieldBand && density < FieldBand)
+						{
+							Field(point, scratch, out field, out rows);
+						}
+						into[next++] = field;
+						into[next++] = rows;
 						if (density < 0)
 						{
 							solid = true;
@@ -830,7 +898,7 @@ namespace DualContour
 						int x = axis == 0 ? layer : u;
 						int y = axis == 1 ? layer : axis == 0 ? u : v;
 						int z = axis == 2 ? layer : v;
-						if (density[((z * side + y) * side + x) * 2] < 0)
+						if (density[((z * side + y) * side + x) * GroundMesher.PointFloats] < 0)
 						{
 							solid = true;
 						}

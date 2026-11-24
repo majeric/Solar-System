@@ -3228,6 +3228,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   heroes and ancient sites built, each on its own pad (clock tower at 14642, temple 8375, standing stones 7888,
   lighthouse 12236); played 83 s. Rough: temple beside a river's cut; dark pit by the lighthouse; clock tower's pad
   overruled at one corner. Left: solar flowers, kerbed town tiles' models, woods. Awaiting Majeric's look
+  *2026-11-23:* 2026-11-24: farms' land texturing built (Majeric: 'Where is the land texturing of the farms?'): fields
+  drawn on the ground in each crop's soil and rows, as the first world's CropRows, carried by the mesher to the
+  vertices. Played 97 s at 8342, 8054, 8321. Left: house yards' lawn and gravel, solar flowers, woods. Awaiting
+  Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

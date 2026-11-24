@@ -161,6 +161,10 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
   composed building, a whole model on a plot, a planted thing (`planted`, its foot from `GroundShapes.Stand`) or a
   border (`border`, a run swept by its graph). Kinds go into the tiles by `LayoutEdges.AddFeatureKit`, the first
   world's rule. The dry run's "planting:" line counts them and names the cells with crops.
+- A look that is a kind, not an amount (a field's crop), must not be blended by the mesher: pack it so the compute
+  takes it apart at each corner, pick one corner's kind, and blend only the amounts of the corners of that kind
+  (`GroundRecipe.Field`, `DualContouring.compute`). Before saying the first world has no such thing, search its
+  shaders too (`CropRows.hlsl` drew the fields; a grep of the C# alone missed it).
 - `sed -i` in Git Bash writes a CRLF file back with LF: patch with a script that keeps the endings.
 - This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
   first world carry anything over 6 m on a viaduct.

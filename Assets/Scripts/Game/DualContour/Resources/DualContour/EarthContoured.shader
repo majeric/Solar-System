@@ -146,12 +146,15 @@ Shader "Celestial/Earth Contoured"
 		#include "Assets/Scripts/Celestial/Shaders/Includes/PolarIce.cginc"
 		#include "Assets/Scripts/Celestial/Shaders/Includes/FarSunShadow.cginc"
 		#include "Assets/Scripts/Celestial/Shaders/Includes/EarthSurface.hlsl"
+		#include "Assets/Rendering/URP/CropRows.hlsl"
 
 		struct Attributes
 		{
 			float4 positionOS : POSITION;
 			float3 normalOS : NORMAL;
 			float bed : TEXCOORD0;
+			// A farmed cell's field at the vertex (FarmPlan.TintAt, by way of GroundRecipe.Field and the mesher); nought off any
+			float4 crop : TEXCOORD1;
 		};
 
 		// A bed's colour at p (metres from the planet's middle, which doesn't move under the ground) facing n: brown
@@ -193,6 +196,7 @@ Shader "Celestial/Earth Contoured"
 				float3 normal : TEXCOORD3;
 				float bed : TEXCOORD4;
 				float fresnel : TEXCOORD5;
+				float4 crop : TEXCOORD6;
 			};
 
 			Varyings vert(Attributes v)
@@ -201,6 +205,7 @@ Shader "Celestial/Earth Contoured"
 				o.vertPos = v.positionOS.xyz;
 				o.normal = v.normalOS;
 				o.bed = v.bed;
+				o.crop = v.crop;
 				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -223,7 +228,8 @@ Shader "Celestial/Earth Contoured"
 				input.terrainData = 0;
 				input.fresnel = i.fresnel;
 				EarthOutput s = EarthSurface(input);
-				float3 albedo = s.albedo;
+				// A field, in its crop's colours and rows as the first world's ground draws one (CropRows); a bed and a way go over it
+				float3 albedo = CropRows(s.albedo, i.crop, s.noise, s.noise2);
 				float smoothness = s.smoothness;
 
 				// The bed, where the vertices say the ground is inside one, its edge moved in and out by the noise

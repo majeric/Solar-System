@@ -545,6 +545,11 @@ namespace DualContour
 					LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, cell);
 					result.buildings.AddRange(GroundShapes.Buildings(prepared.plan, recipe, changed));
 					GroundShapes.Ways(prepared, recipe, changed);
+					// (a farmed cell's fields, drawn on the ground in each crop's colours: the vertices carry them)
+					if (prepared.plan.farm != null && prepared.plan.farm.parcels.Count > 0)
+					{
+						recipe.AddFields(prepared.plan, prepared.plan.farm, changed);
+					}
 					newlyPlanned.Add(prepared);
 				}
 			}

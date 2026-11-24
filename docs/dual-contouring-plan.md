@@ -425,8 +425,7 @@ village's trees and a lane's signposts come by the same road. A cell that went o
 again when it comes back (it was not before), and `Settled` waits for the build queue. Dry run at cell 8431, 400 m:
 4,241 patches of crop, 22 trees, 16,512 wild plants, 303 borders (49 hedges, 76 walls, 178 fences); plans 3.0 s of a
 5.1 s round. Played once (98 s) at cells 8342, 8054 and 8109. Rough: a fence or a row of crop runs on over a river's
-cut where the layout's ground had none; fields and yards are plain grass under their crops. Not built then: a hero, an ancient site, a solar garden's flowers. (A yard and a field are plain grass in the first
-world too: a surface for them would be a new goal, not a gap.)
+cut where the layout's ground had none; fields and yards are plain grass under their crops. Not built then: a hero, an ancient site, a solar garden's flowers. (Wrong, as first written here: the first world draws a field on its ground, see the fields' look below.)
 
 **Heroes and ancient sites** (2026-11-24, the settlements' cell types). A settlement's hero (a clock tower, a market
 hall, a bridge house, a downtown), a summit's shelter, a lighthouse and an ancient site (a ruin, a temple, standing
@@ -439,3 +438,16 @@ junction's patch is seated and drawn on the ground with the ways. Dry run at cel
 Rough: the temple at 8375 stands at a river's mouth with the river's cut beside its steps; a dark pit in the ground by
 the lighthouse; one foot point of the clock tower's footprint is 2.05 m off its pad where a neighbour overrules it.
 Not built: a solar garden's flowers, kerbed town tiles' own models.
+
+**The fields' look on the ground** (Majeric, 2026-11-24: "Where is the land texturing of the farms?"). The first
+world's fine ground carries each field to its vertices (`FarmPlan.TintAt`: the crop, how far in from the field's edge,
+the place across its rows) and `CropRows.hlsl` draws soil and crop rows from it in the crop's colours; this world had
+none of it, and an earlier note here said wrongly that the first world had none either. Now a farmed cell's fields go
+into the recipe (`GroundRecipe.AddFields`), and each lattice point within 7 m of the surface is told its field beside
+its density and bed (`GroundRecipe.Field`, four numbers a point: `GroundMesher.PointFloats`), the crop and the edge
+distance packed in one number so the mesher takes them apart corner by corner. The mesher gives a vertex the crop of
+its cell's corner furthest inside a field, never a blend of two crops, and where its corners hold two crops gives it
+to neither (`DualContouring.compute`; a vertex is 44 bytes now, the field in `TEXCOORD1`). The ground's shader draws
+it with `CropRows`, under the beds and the ways. Dry run at cell 8431: 13 farmed cells' fields, the round's densities
+2.4 s where they were 2.1 s. Played once (97 s) at cells 8342, 8054 and 8321. Not built: a house yard's lawn and
+gravel (`HouseYards`, which the same channel carries in the first world).

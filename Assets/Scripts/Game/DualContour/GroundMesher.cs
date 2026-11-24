@@ -108,8 +108,12 @@ namespace DualContour
 		public static int DensityLength(int cells)
 		{
 			int side = cells + 4;
-			return side * side * side * 2;
+			return side * side * side * PointFloats;
 		}
+
+		/// The numbers a lattice point carries to the mesher: its density, how far it is inside a bed, and a farmed
+		/// cell's field there, packed (GroundRecipe.Fill), with the place across the field's rows
+		public const int PointFloats = 4;
 
 		public GroundMesher(ComputeShader compute, int cells, float voxelSize, float metreScale, int chunksInFlight)
 		{
@@ -132,7 +136,7 @@ namespace DualContour
 			{
 				ScratchSet set = new ScratchSet
 				{
-					Density = new Texture3D(gridSide, gridSide, gridSide, TextureFormat.RGFloat, false)
+					Density = new Texture3D(gridSide, gridSide, gridSide, TextureFormat.RGBAFloat, false)
 					{
 						name = "Ground density",
 						filterMode = FilterMode.Point,
