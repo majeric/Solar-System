@@ -63,6 +63,26 @@ namespace DualContour
 		public bool levelled;
 	}
 
+	/// Where a way crosses a river or a railway, as the layout lays it (LayoutEdges.Prepared.crossings): a bridge from bank
+	/// to bank or from rim to rim of a cutting, or a level crossing's panels over the rails
+	public class PlannedCrossing
+	{
+		/// Its cell and its number there, as one number
+		public long key;
+		public string label;
+		public LaneCrossing kind;
+
+		/// Along the way's middle from one end to the other, at the deck's own heights, in the body's metres
+		public Vector3[] deck;
+		public Vector3 middle;
+
+		/// The way it carries: its whole width and its verge each side (m)
+		public float width, verge;
+
+		/// What its graph is given beyond its curve and its width (a kit bridge's style, water, stone and colours)
+		public Dictionary<string, object> inputs;
+	}
+
 	/// The shapes of a world's ground, read from what the layout has already planned for it: the rivers' courses and
 	/// beds (the ground edits' lines) and the settlements' buildings (the cells' plans, completed as the game
 	/// completes them). Nothing here plans anything anew.
@@ -544,6 +564,82 @@ namespace DualContour
 				}
 			}
 		}
+
+		/// A cell's crossings as the layout lays them: each one's deck worked out as LayoutEdges works it out
+		/// (CrossingProfile), from this world's ground at its two ends, where the ways stop, a bridge humped a little between
+		/// them and a level crossing at the track's bed. A level crossing's way is seated across the line as any way is, its
+		/// level the track's between its ends (the railway's own ground overrules it on the bed). A bridge over water from
+		/// the kit is told how far under its deck the water and the bed lie, asked of the recipe's ground under its middle.
+		/// A way under the line is not here: the layout lays it unbroken, and it is seated with the rest (Ways)
+		public static List<PlannedCrossing> Crossings(LayoutEdges.Prepared prepared, GroundRecipe recipe, GroundRecipe.Scratch scratch, HashSet<Vector3Int> changed)
+		{
+			List<PlannedCrossing> made = new List<PlannedCrossing>();
+			CellPlan plan = prepared.plan;
+			for (int w = 0; w < prepared.crossings.Count; w++)
+			{
+				(string what, LaneCrossing kind, int from, int count, float width, float track) = prepared.crossings[w];
+				if (count < 2)
+				{
+					continue;
+				}
+				bool bridge = kind != LaneCrossing.LevelCrossing;
+				Vector3[] directions = new Vector3[count];
+				float[] tops = new float[count];
+				for (int i = 0; i < count; i++)
+				{
+					directions[i] = prepared.directions[from + i].normalized;
+					// (the ends from the ground as the recipe leaves it: a channel's bank is cut back under where the way stops)
+					bool end = i == 0 || i == count - 1;
+					tops[i] = (end ? recipe.RadiusAt(directions[i], scratch) : recipe.BaseRadius + recipe.Heights.HeightAt(directions[i])) + CrossingLift;
+				}
+				float span = (directions[count - 1] - directions[0]).magnitude * recipe.BaseRadius;
+				float level = float.IsNaN(track) ? float.NaN : recipe.BaseRadius + track;
+				float[] profile = LayoutEdges.CrossingProfile(bridge, tops, 0, count, span, level);
+				Vector3[] deck = new Vector3[count];
+				for (int i = 0; i < count; i++)
+				{
+					deck[i] = directions[i] * profile[i];
+				}
+				float verge = prepared.crossingWays[w].verge;
+				PlannedCrossing crossing = new PlannedCrossing
+				{
+					key = plan.cell * 64L + w, label = $"{what}, cell {plan.cell}", kind = kind, deck = deck, middle = (deck[0] + deck[count - 1]) / 2, width = width, verge = verge,
+					inputs = new Dictionary<string, object>(),
+				};
+				if (kind == LaneCrossing.LaneBridge || kind == LaneCrossing.Ford)
+				{
+					float top = (profile[0] + profile[count - 1]) / 2;
+					float water = WayCrossings.RiverAt(plan, plan.ToLocal(crossing.middle), 2, out float river) ? top - (recipe.BaseRadius + river) : 1.6f;
+					float bed = Mathf.Max(water + 0.6f, top - recipe.RadiusAt(directions[count / 2], scratch));
+					string province = LayoutEdges.ProvinceOf(plan);
+					(float channelFrom, float channelTo) = LayoutEdges.Channel(plan, deck);
+					crossing.inputs["Style"] = LayoutEdges.BridgeStyle(what, span);
+					crossing.inputs["Water"] = Mathf.Max(0.3f, water);
+					crossing.inputs["Bed"] = bed;
+					crossing.inputs["Surface"] = LayoutEdges.StripColour(what, province);
+					crossing.inputs["Edge"] = LayoutEdges.StripColour($"Verge of {what}", province);
+					crossing.inputs["Stone"] = Heliopause.GeometryNodes.PathStyle.Stone(province);
+					crossing.inputs["Channel From"] = channelFrom;
+					crossing.inputs["Channel To"] = channelTo;
+				}
+				if (!bridge)
+				{
+					// (its ends on the ground as it is, where the ways stop; between them the track's bed)
+					for (int i = 1; i < count; i++)
+					{
+						bool first = i == 1, last = i == count - 1;
+						float a = first || float.IsNaN(level) ? tops[i - 1] - CrossingLift : level;
+						float b = last || float.IsNaN(level) ? tops[i] - CrossingLift : level;
+						recipe.Add(new WayReach { a = directions[i - 1] * a, b = directions[i] * b, halfA = width / 2, halfB = width / 2 }, changed);
+					}
+				}
+				made.Add(crossing);
+			}
+			return made;
+		}
+
+		/// How far a crossing's deck's ends stand over the ground (m), so the two never share a surface
+		public const float CrossingLift = 0.04f;
 
 		/// How far under a building's floor the ground may lie at its foot and still count as coming up to it (m): the building
 		/// is sunk 0.1 m, and the ground's cells wander by a little more

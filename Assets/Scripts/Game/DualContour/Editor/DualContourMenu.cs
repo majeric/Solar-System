@@ -382,6 +382,29 @@ namespace DualContour
 			}
 			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them, in cells {string.Join(", ", farmCells)}");
 
+			// Crossings: each deck's two ends against the ground there, and a level crossing's middle against the ground on the bed
+			int[] kinds = new int[6];
+			float worstEnd = 0, worstPanel = 0;
+			int offEnds = 0;
+			SortedSet<long> crossingCells = new SortedSet<long>();
+			foreach (PlannedCrossing crossing in round.crossings)
+			{
+				kinds[(int)crossing.kind]++;
+				crossingCells.Add(crossing.key / 64);
+				foreach (Vector3 end in new[] { crossing.deck[0], crossing.deck[crossing.deck.Length - 1] })
+				{
+					float off = Mathf.Abs(recipe.RadiusAt(end, scratch) - end.magnitude);
+					worstEnd = Mathf.Max(worstEnd, off);
+					offEnds += off > 0.3f ? 1 : 0;
+				}
+				if (crossing.kind == LaneCrossing.LevelCrossing)
+				{
+					Vector3 mid = crossing.deck[crossing.deck.Length / 2];
+					worstPanel = Mathf.Max(worstPanel, Mathf.Abs(recipe.RadiusAt(mid, scratch) - mid.magnitude));
+				}
+			}
+			report.AppendLine($"crossings: {round.crossings.Count} ({kinds[(int)LaneCrossing.LaneBridge]} bridges over water, {kinds[(int)LaneCrossing.Ford]} fords, {kinds[(int)LaneCrossing.OverBridge]} bridges over a cutting, {kinds[(int)LaneCrossing.LevelCrossing]} level crossings); {offEnds} deck ends with the ground over 0.3 m from them (worst {worstEnd:F2} m); a level crossing's middle at most {worstPanel:F2} m from the ground on the bed; in cells {string.Join(", ", crossingCells)}");
+
 			// Ways on their seats: the ground at each stretch's middle against its level, and how far the ground falls
 			// across the way there, as it was and as it is now
 			int wayStretches = 0, offWay = 0, patches = 0;

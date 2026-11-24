@@ -152,8 +152,11 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, the ways'
-  crossings, fields and crops, a yard's surface, heroes, hedges, woods, caves.
+- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, fields and crops, a yard's surface, heroes, hedges, woods, caves.
+- A model that meets the ground where another shape has the say (a bridge's deck at a channel's bank) takes its
+  height from the finished ground (`recipe.RadiusAt`), not the natural ground: decks from the natural ground hung
+  1.16 m over the cut bank. The dry run's "crossings:" line names the cells; `workshop-photos.py deck:<cell>:<back>:<up>`
+  photographs one.
 - `sed -i` in Git Bash writes a CRLF file back with LF: patch with a script that keeps the endings.
 - This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
   first world carry anything over 6 m on a viaduct.

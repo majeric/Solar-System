@@ -1859,7 +1859,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     none floating or buried; the steps between plots on the hillside (are the dark faces between them acceptable?);
     the glazed building near the square that sits tilted into the ground. 2026-11-23, farms: F7 to cells 8342, 8054,
     8863 or 9096. Look for: barns, sheds, silos and the greenhouse standing level on their yards, none floating or
-    buried; how the yard's levelled ground reads from the lane; the dark notch beside the yard at 8342.
+    buried; how the yard's levelled ground reads from the lane; the dark notch beside the yard at 8342. *2026-11-23:*
+    Crossings: F7 to cell 7459 (bridge over a river), 8520 (ford's bridge), 14930 (level crossing by the tunnel
+    mouth). Look for: decks meeting the ways at both ends, walkable, nothing hanging over the bank
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3210,7 +3212,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   bed at FarmPlanner.GlassPad's level; each drawn from its one graph with its colliders. Dry run at 8431: 4 yards, a
   bed, 16 farm buildings, a greenhouse, worst 0.09 m off level. Played once (81 s). Rough: yards are plain grass; a
   dark notch beside one yard. Not built: fields and crops, hedges and walls, the yard's surface and gate, heroes.
-  Awaiting Majeric's look
+  Awaiting Majeric's look 2026-11-23: the ways' crossings built (bridges over water from the kit, bridges over a
+  cutting, level crossings); dry runs at 8431, 14642, 7082 with deck ends within 0.27 m of the ground; played 80 s.
+  Rough: grass strip between a way and a bridge's end; level crossing panels on bare ballast (no track in the open
+  yet). Next: the farmed cell whole (fields, crops, hedges, walls, yard surface). Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

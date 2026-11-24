@@ -14,7 +14,10 @@ Steps: crossing:<cell>:<along>:<up>   beside a cell's railway crossing of water:
        mouth:<railway>:<back>:<up>[:<which>]  a bore's mouth in the dual contouring world (the railway's corridor number,
                                       as DualContourMenu.Tunnels lists them; which: 0 its first mouth, 1 the next), from
                                       this far out along the line (less than nothing: from inside the bore) and this far
-                                      over the track"""
+                                      over the track
+       deck:<cell>:<back>:<up>        a way's crossing in the dual contouring world (a bridge, a ford, a level crossing:
+                                      the cell's first, as the dry run's "crossings:" line names the cells), from this
+                                      far to its side and this far up, a little along the way"""
 import json
 import os
 import subprocess
@@ -80,6 +83,8 @@ TURNOUT = (PLAN +
            "Vector3 toe = up * (radius + turnout.level); Vector3 p = toe + along * %sf; Vector3 eye = toe + up * %sf - along * %sf; ")
 MOUTH = ("Vector3 at, from; if (!DualContour.DualContourWorld.Mouth(%s, %s, %sf, out at, out from)) { return \"no such mouth\"; } "
          "Vector3 p = at + at.normalized * 2.5f; Vector3 eye = from + from.normalized * %sf; ")
+DECK = ("Vector3 p, along; if (!DualContour.DualContourWorld.Crossing(%s, out p, out along)) { return \"no crossing planned in that cell\"; } "
+        "Vector3 eye = p + p.normalized * %sf + Vector3.Cross(p.normalized, along) * %sf + along * (%sf * 0.5f); ")
 GO = PLACE + "workshop.GoTo(planet.TransformDirection(p.normalized)); workshop.ViewAltitude = 140; return \"view moved\";"
 SHOT = (PLACE + "Vector3 eyeWorld = planet.TransformPoint(eye / planet.lossyScale.x), target = planet.TransformPoint(p / planet.lossyScale.x); "
         "return SceneCapture.CaptureFrom(eyeWorld, Quaternion.LookRotation(target - eyeWorld, planet.TransformDirection(p.normalized)), \"%s\", 60);")
@@ -127,6 +132,9 @@ try:
             note(step + " railways", ev("return World.RailNetwork.Instance && World.RailNetwork.Instance.Ready ? \"read\" : \"not read yet\";"))
         note(step + " view", ev(find + GO)[-100:])
         note(step + " builders", settle(30))
+        if parts[0] == "deck":
+            # (the view went to the cell's middle; its crossing is planned by now)
+            find = DECK % (parts[1], parts[3], parts[2], parts[2])
         note(step, ev(find + SHOT % path)[-140:])
         contoured = ev("return DualContour.DualContourWorld.Instance ? DualContour.DualContourWorld.Instance.Report : \"\";")
         if contoured:

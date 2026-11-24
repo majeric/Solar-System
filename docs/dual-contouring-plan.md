@@ -399,3 +399,17 @@ a level yard).
 
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; the ways'
 crossings, farms, hedges and woods on this ground; the railways' structures over what is carried, and track in the open; the densities on the GPU or in Burst (the 3 s round).
+
+**The ways' crossings** (Majeric, 2026-11-23: "Yes, crossings"). Each crossing the layout lays in a cell
+(`LayoutEdges.Prepared.crossings`) is planned by `GroundShapes.Crossings` and stood by `DualContourWorld.Cross` as the
+tunnel linings are: a bridge over water (the layout's lane bridge and its ford both, from the kit `World/Bridges/Bridge`
+in the style its way and span choose), a bridge over a cutting (`World/Rail/Lane Bridge`) and a level crossing
+(`World/Rail/Rail Level Crossing`, its way seated across the line at the track's level). A way under the line needs
+nothing: the layout lays it unbroken and it is seated with the rest. A deck's ends take their height from this world's
+finished ground, not the natural ground: a channel's bank is cut back under where the way stops, and decks from the
+natural ground hung 1.16 m over it. The kit is told how far under the deck the water and this world's bed lie. Dry runs
+at 400 m: cell 8431 a ford in 8520, cell 14642 a level crossing in 14930, cell 7082 a bridge in 7459; deck ends at most
+0.27 m from the ground. Played once (80 s; `workshop-photos.py`'s new `deck:` step aims at a cell's crossing). Rough: a
+strip of grass between a way's colour and a bridge's end, where the channel's look overrules the way's; a level
+crossing's panels lie on bare ballast, since track in the open is not drawn yet; none seen over a cutting. Not built: a
+middle pier under a long bridge over a cutting.

@@ -171,7 +171,7 @@ namespace Layout
 
 		/// The materials for a graph that draws part of a path (a tile's plate, a level crossing's panels): the path's at its slot
 		/// (TileKit.PathSlot), so every piece of a path takes its look from PathMaterial; the default for the rest
-		private static Material[] PathSlots
+		internal static Material[] PathSlots
 		{
 			get
 			{
@@ -241,7 +241,7 @@ namespace Layout
 		private const float NearlyTheSame = 1e-12f;
 
 		/// A lane bridge's planted strip each side of the lane (m)
-		private const float LaneBridgeEdge = 0.4f;
+		internal const float LaneBridgeEdge = 0.4f;
 
 		/// A town crossing on the edge between two cells is built by the one this tiny step off it falls in
 		private static readonly Vector3 OwnerNudge = new Vector3(0.013f, 0.007f, 0.011f);
@@ -1770,7 +1770,7 @@ namespace Layout
 
 		/// A path's colour by what it is, from its type's look (PathStyle): a lane's rolled earth, a street's paving, an edge path's,
 		/// a park path's gravel; a verge planted, a street's its kerb in the province's stone
-		private static Color StripColour(string label, string province)
+		internal static Color StripColour(string label, string province)
 		{
 			if (label.StartsWith("Verge"))
 			{
@@ -1882,7 +1882,7 @@ namespace Layout
 
 		/// The materials of a bridge from the kit: its deck's surface and edges in the paths' material (as the strips'), its
 		/// planting in the plants' (BridgeKit's slots)
-		private static Material[] BridgeSlots
+		internal static Material[] BridgeSlots
 		{
 			get
 			{
@@ -1981,7 +1981,7 @@ namespace Layout
 		}
 
 		/// A cell's province, for its kerbs' stone: none on the ring
-		private static string ProvinceOf(CellPlan plan) => plan.surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : null;
+		internal static string ProvinceOf(CellPlan plan) => plan.surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : null;
 
 		/// A tile's look where it meets ways other than lanes, or lies as a ford: the values its graph is built with, and the
 		/// key its bake is filed under (Ada3DBaked; Ada3DVariants lists the looks the worlds place by it). Null for a plain tile

@@ -69,6 +69,7 @@ namespace DualContour
 			public readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>();
 			public readonly List<(Vector3Int box, float[] density, int faces)> fills = new List<(Vector3Int, float[], int)>();
 			public readonly List<PlannedBuilding> buildings = new List<PlannedBuilding>();
+			public readonly List<PlannedCrossing> crossings = new List<PlannedCrossing>();
 			public readonly HashSet<int> cells = new HashSet<int>();
 
 			/// How long the plans took and the densities took (ms), and how many boxes were worked out
@@ -105,6 +106,13 @@ namespace DualContour
 		private Material[] boreMaterials;
 		private Transform liningHolder;
 		private const float LiningReach = 420, LiningGone = 520;
+
+		/// The ways' crossings: a bridge or a level crossing's panels, the layout's own graphs swept along the deck, made
+		/// as one comes within LiningReach and taken away past LiningGone, as the linings are
+		private readonly List<PlannedCrossing> crossings = new List<PlannedCrossing>();
+		private readonly Dictionary<long, GameObject> crossingsStanding = new Dictionary<long, GameObject>();
+		private readonly HashSet<long> crossingsAsked = new HashSet<long>();
+		private GeometryGraph bridgeKitGraph, laneBridgeGraph, levelCrossingGraph;
 
 		/// The bores' mouths (Majeric, 2026-11-23: "And the tunnel entrance model"): the layout's own Rail Hill Portal,
 		/// made once for each width and copied to each portal within reach, as the linings come and go
@@ -340,6 +348,21 @@ namespace DualContour
 			}
 		}
 
+		/// For a picture: the middle of a cell's first crossing that has been planned (a bridge, a ford, a level crossing),
+		/// and the way along its deck. False until the cell's round has been worked
+		public static bool Crossing(int cell, out Vector3 at, out Vector3 along)
+		{
+			at = along = Vector3.zero;
+			PlannedCrossing found = Instance ? Instance.crossings.Find(c => c.key / 64 == cell) : null;
+			if (found == null)
+			{
+				return false;
+			}
+			at = found.middle;
+			along = Vector3.ProjectOnPlane(found.deck[found.deck.Length - 1] - found.deck[0], at.normalized).normalized;
+			return true;
+		}
+
 		/// A bore's mouth on a railway (a corridor's number; which: 0 the first mouth along the line, 1 the next): where
 		/// its track stands at the face, in the body's metres, and a place on the track to look at it from, so far back
 		/// out along the line, or, less than nothing, so far into the bore along its own course. For looking at.
@@ -425,6 +448,9 @@ namespace DualContour
 			boreRuns = GroundShapes.BoreRuns(railways, recipe.BaseRadius);
 			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
 			portalGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Hill Portal");
+			bridgeKitGraph = LayoutEdges.FeatureGraph("World/Bridges/Bridge");
+			laneBridgeGraph = LayoutEdges.FeatureGraph("World/Rail/Lane Bridge");
+			levelCrossingGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Level Crossing");
 			portalTemplateHolder = Holder("Portal Templates", liningHolder, layer);
 			portalTemplateHolder.gameObject.SetActive(false);
 			Material lining = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Bore Lining.mat");
@@ -500,6 +526,7 @@ namespace DualContour
 					}
 				}
 			}
+			List<LayoutEdges.Prepared> newlyPlanned = new List<LayoutEdges.Prepared>();
 			foreach (int cell in result.cells)
 			{
 				if (plannedCells.Add(cell))
@@ -508,6 +535,7 @@ namespace DualContour
 					LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, cell);
 					result.buildings.AddRange(GroundShapes.Buildings(prepared.plan, recipe, changed));
 					GroundShapes.Ways(prepared, recipe, changed);
+					newlyPlanned.Add(prepared);
 				}
 			}
 			foreach (Vector3Int box in changed)
@@ -516,6 +544,14 @@ namespace DualContour
 			}
 			// (every plot and way of these cells is in the recipe now, so a building's ground is what it will be)
 			GroundRecipe.Scratch mine = new GroundRecipe.Scratch();
+			foreach (LayoutEdges.Prepared prepared in newlyPlanned)
+			{
+				result.crossings.AddRange(GroundShapes.Crossings(prepared, recipe, mine, changed));
+			}
+			foreach (Vector3Int box in changed)
+			{
+				standing.Remove(box);
+			}
 			foreach (PlannedBuilding planned in result.buildings)
 			{
 				planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
@@ -629,6 +665,7 @@ namespace DualContour
 				mesher.Request(chunk, true);
 			}
 
+			crossings.AddRange(result.crossings);
 			Waters(result.centre);
 			Linings(result.centre);
 
@@ -847,6 +884,24 @@ namespace DualContour
 					portalsStanding.Remove(p);
 				}
 			}
+			foreach (PlannedCrossing crossing in crossings)
+			{
+				float away = Vector3.Distance(crossing.middle, at);
+				bool stands = crossingsStanding.TryGetValue(crossing.key, out GameObject standing);
+				if (away <= LiningReach && !stands && crossingsAsked.Add(crossing.key))
+				{
+					StartCoroutine(Cross(crossing));
+				}
+				else if (away > LiningGone && stands)
+				{
+					if (standing)
+					{
+						MergedMeshes.DestroyMeshes(standing.transform, _ => false);
+						Destroy(standing);
+					}
+					crossingsStanding.Remove(crossing.key);
+				}
+			}
 			foreach (BoreRun run in boreRuns)
 			{
 				float away = Vector3.Distance(run.middle, at);
@@ -917,6 +972,60 @@ namespace DualContour
 			go.transform.localRotation = Quaternion.LookRotation(edit.forward, up);
 			boreLamps.Add(go, false);
 			portalsStanding[number] = go;
+		}
+
+		/// A crossing: its graph swept along its deck in a frame standing at its middle, as LayoutEdges lays one. Over water
+		/// a bridge from the kit in the style its way and span choose; over a cutting the lane bridge; a level crossing's
+		/// panels in the paths' material
+		private IEnumerator Cross(PlannedCrossing crossing)
+		{
+			bool level = crossing.kind == LaneCrossing.LevelCrossing;
+			bool kit = bridgeKitGraph && (crossing.kind == LaneCrossing.LaneBridge || crossing.kind == LaneCrossing.Ford);
+			GeometryGraph graph = level ? levelCrossingGraph : kit ? bridgeKitGraph : laneBridgeGraph;
+			if (!graph)
+			{
+				crossingsAsked.Remove(crossing.key);
+				yield break;
+			}
+			Vector3 up = crossing.middle.normalized;
+			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(crossing.deck[crossing.deck.Length - 1] - crossing.deck[0], up), up);
+			Quaternion inverse = Quaternion.Inverse(frame);
+			List<Vector3> local = new List<Vector3>(crossing.deck.Length);
+			foreach (Vector3 point in crossing.deck)
+			{
+				local.Add(inverse * (point - crossing.middle));
+			}
+			CurveData curve = new CurveData();
+			curve.AddSpline(local, false);
+			Dictionary<string, object> inputs = new Dictionary<string, object>(crossing.inputs)
+			{
+				["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(crossing.label.GetHashCode()) % 1000,
+				["Width"] = level ? crossing.width : crossing.width - 2 * crossing.verge,
+			};
+			if (!level)
+			{
+				inputs["Verge"] = Mathf.Max(crossing.verge, LayoutEdges.LaneBridgeEdge);
+			}
+			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return null;
+			}
+			crossingsAsked.Remove(crossing.key);
+			if (job.Result == null || job.Failure != null || !liningHolder)
+			{
+				if (job.Failure != null)
+				{
+					Debug.LogWarning($"Dual contour world: {crossing.label} was not made: {job.Failure.Message}");
+				}
+				yield break;
+			}
+			GameObject go = new GameObject(crossing.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+			go.transform.SetParent(liningHolder, false);
+			go.transform.localPosition = crossing.middle;
+			go.transform.localRotation = frame;
+			GeometryOutput.From(job.Result).Build(go.transform, level ? LayoutEdges.PathSlots : kit ? LayoutEdges.BridgeSlots : null, colliders: true, layer: go.layer);
+			crossingsStanding[crossing.key] = go;
 		}
 
 		/// One length of lining: the Rail Bore graph swept along its points in a frame standing at its middle, as
@@ -1119,6 +1228,16 @@ namespace DualContour
 			}
 			linings.Clear();
 			liningsAsked.Clear();
+			foreach (GameObject standing in crossingsStanding.Values)
+			{
+				if (standing)
+				{
+					MergedMeshes.DestroyMeshes(standing.transform, _ => false);
+				}
+			}
+			crossingsStanding.Clear();
+			crossingsAsked.Clear();
+			crossings.Clear();
 			foreach (GameObject made in portalTemplates.Values)
 			{
 				if (made)
