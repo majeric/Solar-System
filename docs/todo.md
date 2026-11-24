@@ -1857,7 +1857,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     benched along the steep hillside (wanted, or too harsh?); lanes stopping short each side of a river 2026-11-23,
     foundations: F7 to cell 14642 (a town). Look for: buildings sitting on the ground with no stone block under them,
     none floating or buried; the steps between plots on the hillside (are the dark faces between them acceptable?);
-    the glazed building near the square that sits tilted into the ground.
+    the glazed building near the square that sits tilted into the ground. 2026-11-23, farms: F7 to cells 8342, 8054,
+    8863 or 9096. Look for: barns, sheds, silos and the greenhouse standing level on their yards, none floating or
+    buried; how the yard's levelled ground reads from the lane; the dark notch beside the yard at 8342.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3203,6 +3205,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   the finished ground at the foot; kept where a channel or cutting overrules the plot). Dry run at cells 14642 and
   15019: all 51 buildings each. Played once (70 s) at 14642. Rough: plots on a hillside step down with dark faces
   between them; one glazed building near the square sits tilted into the ground; farm buildings still have no plots.
+  Awaiting Majeric's look 2026-11-23: farms. A cell's plan is now the game's completed one (LayoutEdges.Prepare,
+  shared with the ways). Each yard is one plot at FarmYard.level with its buildings on it; a field greenhouse has a
+  bed at FarmPlanner.GlassPad's level; each drawn from its one graph with its colliders. Dry run at 8431: 4 yards, a
+  bed, 16 farm buildings, a greenhouse, worst 0.09 m off level. Played once (81 s). Rough: yards are plain grass; a
+  dark notch beside one yard. Not built: fields and crops, hedges and walls, the yard's surface and gate, heroes.
   Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)

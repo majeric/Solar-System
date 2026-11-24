@@ -504,8 +504,10 @@ namespace DualContour
 			{
 				if (plannedCells.Add(cell))
 				{
-					result.buildings.AddRange(GroundShapes.Buildings(reader.Read(cell), recipe, changed));
-					GroundShapes.Ways(reader, cell, recipe, changed);
+					// (the plan as the game completes it when the cell loads: its farms, hero and town are planned then)
+					LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, cell);
+					result.buildings.AddRange(GroundShapes.Buildings(prepared.plan, recipe, changed));
+					GroundShapes.Ways(prepared, recipe, changed);
 				}
 			}
 			foreach (Vector3Int box in changed)
@@ -982,6 +984,47 @@ namespace DualContour
 			{
 				PlannedBuilding planned = toBuild.Dequeue();
 				CellFeature feature = planned.feature;
+				if (planned.whole)
+				{
+					// A farm's building or a greenhouse: one graph, as LayoutEdges builds a feature, its kind made once
+					string key = LayoutEdges.FeatureKey(feature, "", out string graphName, out int variant);
+					if (!kits.ContainsKey(key))
+					{
+						GeometryGraph whole = feature.kind == CellFeatureKind.FarmBuilding ? LayoutEdges.FarmBuildingGraph(feature.species) : LayoutEdges.FeatureGraph(graphName);
+						GraphJob wholeJob = whole ? GraphJob.Start(whole, LayoutEdges.FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
+						while (wholeJob != null && !wholeJob.IsDone)
+						{
+							yield return null;
+						}
+						GeometryOutput made = wholeJob != null && wholeJob.Result != null && wholeJob.Failure == null ? GeometryOutput.From(wholeJob.Result) : null;
+						Ada3DBaked.SwapVariant(made, graphName, key);
+						kits[key] = made != null ? tiles.AddKit(key, made, true, LayoutEdges.BuildingMaterials) : -1;
+						yield return null;
+					}
+					Vector3 stands = planned.at - planned.up * 0.1f;
+					Quaternion faces = Quaternion.LookRotation(planned.forward, planned.up);
+					if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> wholes))
+					{
+						solidsByCell[planned.cell] = wholes = new List<GameObject>();
+					}
+					if (kits[key] >= 0)
+					{
+						tiles.Add(planned.cell, kits[key], Matrix4x4.TRS(stands, faces, Vector3.one * (feature.scale > 0 ? feature.scale : 1))).born = float.NegativeInfinity;
+						GameObject template = tiles.Colliders(kits[key]);
+						if (template)
+						{
+							GameObject walls = Instantiate(template, solids);
+							walls.name = $"{(feature.kind == CellFeatureKind.FarmBuilding ? "Farm Building" : "Greenhouse")}, cell {planned.cell}";
+							walls.hideFlags = HideFlags.DontSave;
+							walls.transform.localPosition = stands;
+							walls.transform.localRotation = faces;
+							walls.SetActive(true);
+							wholes.Add(walls);
+						}
+					}
+					buildingCount++;
+					continue;
+				}
 				pieces.Clear();
 				float height = LayoutEdges.Compose(feature, planned.village, pieces);
 				bool skyTower = LayoutEdges.IsSkyTower(feature, planned.village);

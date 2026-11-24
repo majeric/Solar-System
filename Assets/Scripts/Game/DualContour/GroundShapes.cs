@@ -52,6 +52,9 @@ namespace DualContour
 		public CellFeature feature;
 		public bool village;
 
+		/// A model of one graph (a farm's building, a greenhouse), not composed of a kit's parts
+		public bool whole;
+
 		/// Where its foot's middle stands, in the body's metres, and how it is turned
 		public Vector3 at, forward, up;
 
@@ -361,9 +364,8 @@ namespace DualContour
 		/// Each is added to the recipe at the natural ground's height along its middle, the bumps smoothed out of it
 		/// and its two ends left where the ground has them, so the next stretch and the junction meet it. Crossings of
 		/// rivers and railways are not ways here: a way stops each side of one. Returns how many stretches were added
-		public static int Ways(CellPack.Reader reader, int cell, GroundRecipe recipe, HashSet<Vector3Int> changed)
+		public static int Ways(LayoutEdges.Prepared prepared, GroundRecipe recipe, HashSet<Vector3Int> changed)
 		{
-			LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, cell);
 			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
 			List<Vector3> directions = prepared.directions;
 			int before = recipe.Ways.Count;
@@ -424,67 +426,123 @@ namespace DualContour
 			return recipe.Ways.Count - before;
 		}
 
-		/// A cell's buildings, each on a plot added to the recipe: the plan completed as the game completes it
-		/// (TownPlanner.Gather), each building's ground held level at the mean height of the natural ground under it,
-		/// so as much is cut as filled. Returns the lattice boxes the new plots reach in changed.
+		/// A cell's buildings, each on a plot added to the recipe, from the plan as the game completes it (LayoutEdges.Prepare).
+		/// A village's, a town's or a city's building has its ground held level at the mean height of the natural ground
+		/// under it, so as much is cut as filled. A farm's yard is one plot at the level the layout gives it (FarmYard.level,
+		/// where its way meets the lane), its buildings standing on that; a greenhouse in the fields has a bed of its own at
+		/// the level the layout's pad has (FarmPlanner.GlassPad). Returns the lattice boxes the new plots reach in changed.
 		public static List<PlannedBuilding> Buildings(CellPlan plan, GroundRecipe recipe, HashSet<Vector3Int> changed)
 		{
 			List<PlannedBuilding> buildings = new List<PlannedBuilding>();
-			TownPlanner.Gather(plan);
+			FarmPlan farm = plan.farm;
+			List<float> glassLevels = new List<float>();
+			if (farm != null)
+			{
+				foreach (FarmYard yard in farm.yards)
+				{
+					Frame(plan, yard.centre, yard.inward, out Vector3 up, out Vector3 forward, out Vector3 right);
+					Plot(recipe, changed, up * (recipe.BaseRadius + yard.level), right, forward, up, yard.half + YardPast, yard.half + YardPast, YardMargin);
+				}
+				foreach ((Vector2 centre, Vector2 along, float halfLength, float halfWidth) glass in farm.greenhouses)
+				{
+					float level = FarmPlanner.GlassPad(plan, recipe.Heights, glass, 0.6f).height;
+					glassLevels.Add(level);
+					Frame(plan, glass.centre, glass.along, out Vector3 up, out Vector3 forward, out Vector3 right);
+					Plot(recipe, changed, up * (recipe.BaseRadius + level), right, forward, up, glass.halfWidth + GroundRecipe.Apron, glass.halfLength + GroundRecipe.Apron, GlassMargin);
+				}
+			}
 			foreach (CellFeature feature in plan.features)
 			{
-				if (!LayoutEdges.IsComposed(feature, out bool village))
+				bool composed = LayoutEdges.IsComposed(feature, out bool village);
+				bool farmBuilding = feature.kind == CellFeatureKind.FarmBuilding;
+				bool glassHouse = feature.kind == CellFeatureKind.CropPatch && feature.species == (byte)FieldCrop.Greenhouse;
+				if (!composed && !farmBuilding && !glassHouse)
 				{
 					continue;
 				}
-				Vector3 foot = plan.ToWorld(feature.at);
-				Vector3 up = foot.normalized;
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
-				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - foot, up).normalized;
-				if (forward.sqrMagnitude < 0.5f)
-				{
-					forward = Vector3.Cross(up, Vector3.up).normalized;
-				}
-				Vector3 right = Vector3.Cross(up, forward);
-				float halfX = feature.size.x / 2 + GroundRecipe.Apron, halfZ = feature.size.z / 2 + GroundRecipe.Apron;
+				Frame(plan, feature.at, facing, out Vector3 up, out Vector3 forward, out Vector3 right);
+				Vector3 foot = plan.ToWorld(feature.at);
 
-				// The mean of the natural ground over the building's foot: its middle, corners and sides
-				float level = 0;
-				for (int z = -1; z <= 1; z++)
+				// A farm's building on its yard's level, a greenhouse on its bed's
+				float level = float.NaN;
+				if (farm != null && farmBuilding)
 				{
-					for (int x = -1; x <= 1; x++)
+					foreach (FarmYard yard in farm.yards)
 					{
-						level += recipe.Heights.HeightAt(foot + right * (x * feature.size.x / 2) + forward * (z * feature.size.z / 2));
-					}
-				}
-				level /= 9;
-
-				BuildingPlot plot = new BuildingPlot
-				{
-					centre = up * (recipe.BaseRadius + level),
-					right = right,
-					forward = forward,
-					up = up,
-					halfX = halfX,
-					halfZ = halfZ,
-					margin = Mathf.Clamp(Mathf.Max(feature.size.x, feature.size.z) * 0.9f, 6, 14),
-				};
-				recipe.Add(plot);
-				float reach = new Vector2(halfX, halfZ).magnitude + plot.margin + 4;
-				Vector3Int low = recipe.Box(plot.centre - Vector3.one * reach), high = recipe.Box(plot.centre + Vector3.one * reach);
-				for (int z = low.z; z <= high.z; z++)
-				{
-					for (int y = low.y; y <= high.y; y++)
-					{
-						for (int x = low.x; x <= high.x; x++)
+						if (yard.Outside(feature.at) <= 0)
 						{
-							changed.Add(new Vector3Int(x, y, z));
+							level = yard.level;
 						}
 					}
 				}
-				buildings.Add(new PlannedBuilding { cell = plan.cell, feature = feature, village = village, at = plot.centre, forward = forward, up = up });
+				if (farm != null && glassHouse)
+				{
+					float nearest = 6 * 6;
+					for (int g = 0; g < farm.greenhouses.Count; g++)
+					{
+						float away = (farm.greenhouses[g].centre - feature.at).sqrMagnitude;
+						if (away < nearest)
+						{
+							nearest = away;
+							level = glassLevels[g];
+						}
+					}
+				}
+
+				// Anything else on a plot of its own: the mean of the natural ground over its foot, its middle, corners and sides
+				if (float.IsNaN(level))
+				{
+					level = 0;
+					for (int z = -1; z <= 1; z++)
+					{
+						for (int x = -1; x <= 1; x++)
+						{
+							level += recipe.Heights.HeightAt(foot + right * (x * feature.size.x / 2) + forward * (z * feature.size.z / 2));
+						}
+					}
+					level /= 9;
+					Plot(recipe, changed, up * (recipe.BaseRadius + level), right, forward, up, feature.size.x / 2 + GroundRecipe.Apron, feature.size.z / 2 + GroundRecipe.Apron,
+						Mathf.Clamp(Mathf.Max(feature.size.x, feature.size.z) * 0.9f, 6, 14));
+				}
+				buildings.Add(new PlannedBuilding { cell = plan.cell, feature = feature, village = village, whole = !composed, at = up * (recipe.BaseRadius + level), forward = forward, up = up });
 			}
 			return buildings;
+		}
+
+		/// How far past a yard's square its ground is held (m), and how far past that it eases back to the ground round it;
+		/// a greenhouse's bed's easing
+		private const float YardPast = 1, YardMargin = 12, GlassMargin = 8;
+
+		/// The frame of something standing at a point of a cell's plan and facing a way in it: up, and forward and right along the ground
+		private static void Frame(CellPlan plan, Vector2 at, Vector2 facing, out Vector3 up, out Vector3 forward, out Vector3 right)
+		{
+			Vector3 foot = plan.ToWorld(at);
+			up = foot.normalized;
+			forward = Vector3.ProjectOnPlane(plan.ToWorld(at + facing) - foot, up).normalized;
+			if (forward.sqrMagnitude < 0.5f)
+			{
+				forward = Vector3.Cross(up, Vector3.up).normalized;
+			}
+			right = Vector3.Cross(up, forward);
+		}
+
+		/// A plot into the recipe, and every lattice box it can change into changed
+		private static void Plot(GroundRecipe recipe, HashSet<Vector3Int> changed, Vector3 centre, Vector3 right, Vector3 forward, Vector3 up, float halfX, float halfZ, float margin)
+		{
+			recipe.Add(new BuildingPlot { centre = centre, right = right, forward = forward, up = up, halfX = halfX, halfZ = halfZ, margin = margin });
+			float reach = new Vector2(halfX, halfZ).magnitude + margin + 4;
+			Vector3Int low = recipe.Box(centre - Vector3.one * reach), high = recipe.Box(centre + Vector3.one * reach);
+			for (int z = low.z; z <= high.z; z++)
+			{
+				for (int y = low.y; y <= high.y; y++)
+				{
+					for (int x = low.x; x <= high.x; x++)
+					{
+						changed.Add(new Vector3Int(x, y, z));
+					}
+				}
+			}
 		}
 
 		/// How far under a building's floor the ground may lie at its foot and still count as coming up to it (m): the building

@@ -477,7 +477,7 @@ namespace Layout
 
 		/// A farm building's graph with its far levels (FarmForm.LevelsPath), for the tiles to draw the level its distance wants; its
 		/// plain graph, or the house style's farm building (species 0), where it has none
-		private static GeometryGraph FarmBuildingGraph(int species)
+		internal static GeometryGraph FarmBuildingGraph(int species)
 		{
 			GeometryGraph levels = species > 0 ? GameAssets.Load<GeometryGraph>(Heliopause.GeometryNodes.FarmForms.All[species - 1].LevelsPath) : null;
 			return levels ? levels : FeatureGraph(FarmPlanner.BuildingGraph(species));

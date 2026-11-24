@@ -356,10 +356,17 @@ namespace DualContour
 
 			// Buildings on their plots
 			float worstPlot = 0;
-			int offPlot = 0, levelled = 0;
+			int offPlot = 0, levelled = 0, farmBuildings = 0, glassHouses = 0;
+			SortedSet<int> farmCells = new SortedSet<int>();
 			foreach (PlannedBuilding building in round.buildings)
 			{
-				levelled += building.levelled ? 1 : 0;
+				levelled += building.levelled && !building.whole ? 1 : 0;
+				farmBuildings += building.feature.kind == CellFeatureKind.FarmBuilding ? 1 : 0;
+				glassHouses += building.whole && building.feature.kind != CellFeatureKind.FarmBuilding ? 1 : 0;
+				if (building.whole)
+				{
+					farmCells.Add(building.cell);
+				}
 				Vector3 right = Vector3.Cross(building.up, building.forward);
 				float level = building.at.magnitude;
 				for (int z = -1; z <= 1; z++)
@@ -373,7 +380,7 @@ namespace DualContour
 					}
 				}
 			}
-			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation");
+			report.AppendLine($"buildings: {round.buildings.Count}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them, in cells {string.Join(", ", farmCells)}");
 
 			// Ways on their seats: the ground at each stretch's middle against its level, and how far the ground falls
 			// across the way there, as it was and as it is now

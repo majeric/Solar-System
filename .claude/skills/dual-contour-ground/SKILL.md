@@ -71,6 +71,9 @@ Choosing among them:
 - **A fill is capped and edged; a carve is not.** A carve stops by itself where its sides meet the ground. A fill
   goes on until told to stop: cap its height (`BankMost`, `GroundShapes.BankUpTo`), say where it ends along the line,
   and reopen whatever it buries.
+- **Several things on one level share one hold.** A farm's yard is one plot at the layout's own level for it, and
+  its buildings stand on that; a plot each would step between them. Take a level the layout already has
+  (`FarmYard.level`, `FarmPlanner.GlassPad`) before working one out.
 - **Read each shape from the layout as the layout reads it:** ground edits' lines for rivers and railways,
   `Corridors.bytes` for track heights, the cell plans for buildings, `LayoutEdges.Prepare` for ways (a strip of
   three lines, the second its middle), portal pads for portals. A shape read per cell (plots, ways) is added in
@@ -136,7 +139,8 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
    the editor lock. It times the densities and meshing and counts what each shape is for (stations on their bed, banks
    over the water, bore points with a train's room, the hill behind a portal's wall, the bed as the vertices carry
    it). Add a count for every new shape; it catches wrong numbers, not wrong pictures.
-2. `DualContourMenu.Tunnels()` lists every bore with its cells, for choosing where to look.
+2. `DualContourMenu.Tunnels()` lists every bore with its cells, for choosing where to look; the dry run's
+   "buildings:" line ends with the cells that hold farms.
 3. **One short play**, with Majeric's permission (the testing rule), in `DualContourPlanetWorkshop`, about 20 s to
    enter: `python tools/workshop-photos.py <folder> cell:<cell>:<back>:<up> mouth:<railway>:<back>:<up>[:<which>]`.
    A mouth's `back` less than nothing walks the camera into the bore along its own course.
@@ -149,7 +153,7 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
 - Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, the ways'
-  crossings, farms, hedges, woods, caves.
+  crossings, fields and crops, a yard's surface, heroes, hedges, woods, caves.
 - `sed -i` in Git Bash writes a CRLF file back with LF: patch with a script that keeps the endings.
 - This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
   first world carry anything over 6 m on a viaduct.

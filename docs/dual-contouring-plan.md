@@ -380,8 +380,22 @@ something exact overrules the plot (a river's channel, a railway's cutting), the
 and the first world are untouched. Dry run at cells 14642 and 15019: 51 buildings each, the ground at most 0.02 m
 from the plot's level, all 51 built without one. Played once (70 s) at 14642: the town stands on its plots with no
 stone showing, its streets and square drawn on the ground. Rough, seen there: plots on the hillside step down with
-dark faces between them; one glazed building near the square sits tilted into the ground. Not built: plots for
-farm buildings.
+dark faces between them; one glazed building near the square sits tilted into the ground.
+
+**Farms: yards, their buildings and the fields' greenhouses** (Majeric, 2026-11-23: "We have to get all there at
+some point so pick one and keep going"). A cell's plan is now the one the game completes when the cell loads
+(`LayoutEdges.Prepare`, once a cell, shared by the buildings and the ways), so its farms and hero are in it, and a
+hero's plots are no longer built on. A farm's yard is one plot at the level the layout gives it (`FarmYard.level`),
+held a metre past its square and eased over 12 m; its buildings stand on that level. A greenhouse in the fields has
+a bed at the level the layout's own pad has (`FarmPlanner.GlassPad`), eased over 8 m. Each is drawn from its one
+graph as `LayoutEdges` builds a feature (`FeatureKey`, `FeatureInputs`, `FarmBuildingGraph`, the Ada3D bake where
+there is one), its kind made once, with the kind's colliders. Dry run at cell 8431 (300 m): 4 yards and a bed, 16
+farm buildings and a greenhouse, no foot point over 0.15 m from its level (worst 0.09 m); plans for 34 cells still
+0.4 s. Played once (81 s) at cells 8342, 8054, 8863 and 9096: barns, sheds, silos and a greenhouse standing level
+with tracks to the lane. Rough: a yard is plain grass, with no yard surface; a short dark notch beside one yard.
+Not built: the fields themselves (parcels, crops, orchards' trees), hedges, walls and fences, the yard's surface
+and gate, heroes (their plots are left empty), a farm building's own foundation (inside its graph, under ground on
+a level yard).
 
 Not there yet, in the order they would come: the far ground's channels and painted water past 500 m; the ways'
 crossings, farms, hedges and woods on this ground; the railways' structures over what is carried, and track in the open; the densities on the GPU or in Burst (the 3 s round).
