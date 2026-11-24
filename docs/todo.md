@@ -3231,7 +3231,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   *2026-11-23:* 2026-11-24: farms' land texturing built (Majeric: 'Where is the land texturing of the farms?'): fields
   drawn on the ground in each crop's soil and rows, as the first world's CropRows, carried by the mesher to the
   vertices. Played 97 s at 8342, 8054, 8321. Left: house yards' lawn and gravel, solar flowers, woods. Awaiting
-  Majeric's look
+  Majeric's look 2026-11-24: woods stand in this world: the first world's LayoutWoods and CellLoader left on in its
+  scene (nothing rewritten), on the planet's planned heights. House yards' lawn, gravel and beds were already drawn
+  with the fields (same FarmPlan). Played 82 s at cells 8287 and 8664. Open seam: trees and woodland paths beside a
+  cut are not seated on the finished ground. Left: solar flowers, kerbed town tiles' models, open track, structures
+  over carried track. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

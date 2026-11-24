@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-23",
+  "updated": "2026-11-24",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -5005,7 +5005,7 @@
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-11-22",
-          "updated": "2026-11-23",
+          "updated": "2026-11-24",
           "body": "Majeric, 2026-11-22: \"Build me a parallel system for building models using Dual Contouring. It should have all the same features as the existing worlds... Build me a new World using this system that uses Humble Abode's height map.\" First piece built (a7db830b; docs/dual-contouring-plan.md, 'What is built'): scene Assets/Scenes/DualContourPlanetWorkshop.unity, code Assets/Scripts/Game/DualContour. Dry run clean at cell 8431 (rivers) and town 14 (plots); played once, 79 s. Not there yet: lakes' water, the river bed's look, the far ground's channels past 500 m, ways, farms, hedges, woods, railways, faster densities (a round is about 3 s). Seen in the one play and not looked into: near cell 8431 two rivers' water ends on a slope (a dry lake hollow, most likely), and the village's buildings there show as small dark shapes that may be part buried; village 64 has 3 foot points off their plots (worst 1.35 m). Awaiting Majeric's look",
           "notes": [
             {
@@ -5071,6 +5071,10 @@
             {
               "date": "2026-11-23",
               "text": "2026-11-24: farms' land texturing built (Majeric: 'Where is the land texturing of the farms?'): fields drawn on the ground in each crop's soil and rows, as the first world's CropRows, carried by the mesher to the vertices. Played 97 s at 8342, 8054, 8321. Left: house yards' lawn and gravel, solar flowers, woods. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-24",
+              "text": "2026-11-24: woods stand in this world: the first world's LayoutWoods and CellLoader left on in its scene (nothing rewritten), on the planet's planned heights. House yards' lawn, gravel and beds were already drawn with the fields (same FarmPlan). Played 82 s at cells 8287 and 8664. Open seam: trees and woodland paths beside a cut are not seated on the finished ground. Left: solar flowers, kerbed town tiles' models, open track, structures over carried track. Awaiting Majeric's look"
             }
           ]
         }

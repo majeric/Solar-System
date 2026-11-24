@@ -176,9 +176,10 @@ namespace DualContour
 			LayoutCellGround.Enabled = !here;
 			LayoutEdges.Enabled = !here;
 			LayoutRivers.Enabled = !here;
-			LayoutWoods.Enabled = !here;
+			// (the woods stand here as in the first world: its own streamer, told when by the cell loader, which serves nothing else here)
+			LayoutWoods.Enabled = true;
 			FarWater.Enabled = !here;
-			CellLoader.Enabled = !here;
+			CellLoader.Enabled = true;
 			World.RailNetwork.Enabled = !here;
 			LayoutGround.Off = here;
 		}

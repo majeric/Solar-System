@@ -449,5 +449,17 @@ distance packed in one number so the mesher takes them apart corner by corner. T
 its cell's corner furthest inside a field, never a blend of two crops, and where its corners hold two crops gives it
 to neither (`DualContouring.compute`; a vertex is 44 bytes now, the field in `TEXCOORD1`). The ground's shader draws
 it with `CropRows`, under the beds and the ways. Dry run at cell 8431: 13 farmed cells' fields, the round's densities
-2.4 s where they were 2.1 s. Played once (97 s) at cells 8342, 8054 and 8321. Not built: a house yard's lawn and
-gravel (`HouseYards`, which the same channel carries in the first world).
+2.4 s where they were 2.1 s. Played once (97 s) at cells 8342, 8054 and 8321. A house yard's lawn, gravel and beds
+come with it: `HouseYards` adds them to the same `FarmPlan` as parcels, and `LayoutEdges.Prepare` has planned the
+village, so they were in the recipe from the start (seen at cell 8321; a note here first said they were not built).
+The same two views of cell 8342 taken in the first world (2026-11-24) match this world's rows.
+
+**The woods** (2026-11-24). The first world's woods are a streamer of their own (`LayoutWoods`: stands planned by
+`WoodStands` and `WoodSeeding`, drawn instanced with stand-ins to 1,650 m, trunks' capsules, woodland paths), told
+when by the body's `CellLoader`. Both were switched off in this scene with the rest of the layout's streamers; they
+are left on now (`DualContourWorld.Switch`), the loader serving the woods alone, and nothing of them is rewritten.
+They stand on the planet's planned heights (`ILayoutHost.AskHeights`; the layout's edits are off here), which is this
+world's ground away from any shape, and the plan's claims keep them off ways, plots and water. Played once (82 s) at
+cells 8287 and 8664: coppice, rainforest and their paths on the ground. The seam left open: a tree beside a cut
+(a channel's bank, a cutting's side) is not seated on the finished ground, and a woodland path's strip lies on the
+natural ground too. None seen floating in those two cells.
