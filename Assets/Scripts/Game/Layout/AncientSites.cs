@@ -43,6 +43,9 @@ namespace Layout
 		/// far over the sea all of it must stand
 		private const float Widest = 26, MostRelief = 40, OverSea = 2;
 
+		/// How far out a form's pad is level (m)
+		public static float Flat(AncientForm form) => Forms[(int)form].flat;
+
 		/// The form's graph, as GameAssets loads it
 		public static string GraphPath(AncientForm form) => Forms[(int)form].graph;
 

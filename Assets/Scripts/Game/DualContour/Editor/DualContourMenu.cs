@@ -359,6 +359,7 @@ namespace DualContour
 			int offPlot = 0, levelled = 0, farmBuildings = 0, glassHouses = 0;
 			SortedSet<int> farmCells = new SortedSet<int>();
 			int stood = 0;
+			List<string> heroes = new List<string>();
 			int[] bordered = new int[5], plantedKinds = new int[System.Enum.GetValues(typeof(CellFeatureKind)).Length];
 			SortedSet<int> cropCells = new SortedSet<int>();
 			foreach (PlannedBuilding building in round.buildings)
@@ -380,8 +381,12 @@ namespace DualContour
 				stood++;
 				levelled += building.levelled && !building.whole ? 1 : 0;
 				farmBuildings += building.feature.kind == CellFeatureKind.FarmBuilding ? 1 : 0;
-				glassHouses += building.whole && building.feature.kind != CellFeatureKind.FarmBuilding ? 1 : 0;
-				if (building.whole)
+				glassHouses += building.feature.kind == CellFeatureKind.CropPatch ? 1 : 0;
+				if (building.feature.kind is CellFeatureKind.Hero or CellFeatureKind.AncientSite)
+				{
+					heroes.Add($"{(building.feature.kind == CellFeatureKind.Hero ? Heroes.Name(building.feature) : AncientSites.Name((AncientForm)building.feature.species))} in {building.cell}");
+				}
+				else if (building.whole)
 				{
 					farmCells.Add(building.cell);
 				}
@@ -399,7 +404,7 @@ namespace DualContour
 				}
 			}
 			report.AppendLine($"planting: {plantedKinds[(int)CellFeatureKind.CropPatch]} patches of crop, {plantedKinds[(int)CellFeatureKind.Tree]} trees, {plantedKinds[(int)CellFeatureKind.WildPlant]} wild plants, {plantedKinds[(int)CellFeatureKind.Signpost]} signposts, {plantedKinds[(int)CellFeatureKind.Bench]} benches, {plantedKinds[(int)CellFeatureKind.SolarArray] + plantedKinds[(int)CellFeatureKind.WindTurbine]} arrays and turbines, each on the ground as the recipe leaves it; borders: {bordered[(int)EdgeKind.Hedge]} hedges, {bordered[(int)EdgeKind.Wall]} walls, {bordered[(int)EdgeKind.Fence]} fences; crops in cells {string.Join(", ", cropCells)}");
-			report.AppendLine($"buildings: {stood}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them, in cells {string.Join(", ", farmCells)}");
+			report.AppendLine($"buildings: {stood}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them; heroes and ancient sites on pads: {(heroes.Count > 0 ? string.Join(", ", heroes) : "none")}; farms, in cells {string.Join(", ", farmCells)}");
 
 			// Crossings: each deck's two ends against the ground there, and a level crossing's middle against the ground on the bed
 			int[] kinds = new int[6];

@@ -425,6 +425,17 @@ village's trees and a lane's signposts come by the same road. A cell that went o
 again when it comes back (it was not before), and `Settled` waits for the build queue. Dry run at cell 8431, 400 m:
 4,241 patches of crop, 22 trees, 16,512 wild plants, 303 borders (49 hedges, 76 walls, 178 fences); plans 3.0 s of a
 5.1 s round. Played once (98 s) at cells 8342, 8054 and 8109. Rough: a fence or a row of crop runs on over a river's
-cut where the layout's ground had none; fields and yards are plain grass under their crops. Not built: the ground's
-looks for a yard and a field (the ground's one look number carries beds and ways only), a hero, an ancient site, a
-solar garden's flowers.
+cut where the layout's ground had none; fields and yards are plain grass under their crops. Not built then: a hero, an ancient site, a solar garden's flowers. (A yard and a field are plain grass in the first
+world too: a surface for them would be a new goal, not a gap.)
+
+**Heroes and ancient sites** (2026-11-24, the settlements' cell types). A settlement's hero (a clock tower, a market
+hall, a bridge house, a downtown), a summit's shelter, a lighthouse and an ancient site (a ruin, a temple, standing
+stones, a gantry) each stand on a pad of their own, levelled as the layout levels it (`Heroes.Pads`,
+`AncientSites.Pads`): the mean of the natural ground at its middle and round its flat's rim, eased back past it
+(`GroundShapes.Buildings`; `AncientSites.Flat` made public for it). Each is drawn from its own graph as the first world
+draws it, a hero on `Heroes.Ground`. A great tree stands on the ground as it is. Junction tiles need no model here: a
+junction's patch is seated and drawn on the ground with the ways. Dry run at cell 14642: the Clock Tower on its pad,
+111 trees, 76 walls. Played once (83 s) at cells 14642, 8375 (temple), 7888 (standing stones) and 12236 (lighthouse).
+Rough: the temple at 8375 stands at a river's mouth with the river's cut beside its steps; a dark pit in the ground by
+the lighthouse; one foot point of the clock tower's footprint is 2.05 m off its pad where a neighbour overrules it.
+Not built: a solar garden's flowers, kerbed town tiles' own models.

@@ -1864,7 +1864,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     mouth). Look for: decks meeting the ways at both ends, walkable, nothing hanging over the bank *2026-11-23:* Farms
     whole: F7 to cell 8342 (farm with vineyard, orchard, greenhouse, turbines), 8109 (orchard), 8054. Look for: crops
     and trees standing on the ground, fences and walls following it without gaps, colliders on walls; note anything
-    floating or buried
+    floating or buried *2026-11-23:* Settlements' heroes and ancient sites: F7 to 14642 (clock tower and square), 8375
+    (temple), 7888 (standing stones), 12236 (lighthouse). Look for: each standing level on its pad, nothing buried or
+    floating, walkable up to it
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3222,7 +3224,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   the farmed cell's planting and borders built, for every cell type: crops, trees, wild plants, signposts, benches,
   arrays, turbines on the finished ground; hedges, walls and fences swept along their runs. Dry run at 8431: 4,241
   crop patches, 16,512 wild plants, 303 borders. Played 98 s. Left of the farmed cell: a yard's and a field's ground
-  look, solar flowers; borders and crops running over a river's cut. Awaiting Majeric's look
+  look, solar flowers; borders and crops running over a river's cut. Awaiting Majeric's look *2026-11-23:* 2026-11-24:
+  heroes and ancient sites built, each on its own pad (clock tower at 14642, temple 8375, standing stones 7888,
+  lighthouse 12236); played 83 s. Rough: temple beside a river's cut; dark pit by the lighthouse; clock tower's pad
+  overruled at one corner. Left: solar flowers, kerbed town tiles' models, woods. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

@@ -493,11 +493,14 @@ namespace DualContour
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Frame(plan, feature.at, facing, out Vector3 up, out Vector3 forward, out Vector3 right);
 				Vector3 foot = plan.ToWorld(feature.at);
-				if (!composed && !farmBuilding && !glassHouse)
+				// (a settlement's hero and an ancient site stand on a pad of their own; a great tree on the ground as it is)
+				bool hero = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species != HeroForm.GreatTree;
+				bool ancient = feature.kind == CellFeatureKind.AncientSite;
+				if (!composed && !farmBuilding && !glassHouse && !hero && !ancient)
 				{
 					// What stands on the ground as it is: a tree, a signpost, a bench, a patch of crop, a wild plant, an array.
-					// (not yet: a hero and an ancient site, which want a ground of their own, and a solar flower, whose head turns)
-					if (feature.kind is CellFeatureKind.Hero or CellFeatureKind.AncientSite or CellFeatureKind.SolarStem or CellFeatureKind.SolarGarden || LayoutEdges.Moves(feature.kind))
+					// (not yet: a solar flower, whose head turns)
+					if (feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarGarden || LayoutEdges.Moves(feature.kind))
 					{
 						continue;
 					}
@@ -529,6 +532,25 @@ namespace DualContour
 							level = glassLevels[g];
 						}
 					}
+				}
+
+				// A hero's pad and an ancient site's, as the layout levels them (Heroes.Pads, AncientSites.Pads): level at the
+				// mean of the natural ground at its middle and round its flat's rim, and eased back past it, the further the
+				// more an ancient site's ground rises and falls across it
+				if (hero || ancient)
+				{
+					float flat = hero ? new Vector2(feature.size.x, feature.size.z).magnitude / 2 + 1 : AncientSites.Flat((AncientForm)feature.species);
+					level = recipe.Heights.HeightAt(foot);
+					float low = level, high = level;
+					for (int k = 0; k < 8; k++)
+					{
+						float there = recipe.Heights.HeightAt(plan.ToWorld(feature.at + new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)) * flat));
+						level += there;
+						low = Mathf.Min(low, there);
+						high = Mathf.Max(high, there);
+					}
+					level /= 9;
+					Plot(recipe, changed, up * (recipe.BaseRadius + level), right, forward, up, flat, flat, hero ? 6 : Mathf.Clamp((high - low) * 0.6f, 10, 30));
 				}
 
 				// Anything else on a plot of its own: the mean of the natural ground over its foot, its middle, corners and sides

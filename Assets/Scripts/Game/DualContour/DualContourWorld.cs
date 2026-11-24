@@ -1200,15 +1200,18 @@ namespace DualContour
 					string key = LayoutEdges.FeatureKey(feature, label, out string graphName, out int variant);
 					if (!kits.ContainsKey(key))
 					{
+						bool special = feature.kind is CellFeatureKind.Hero or CellFeatureKind.AncientSite;
 						GeometryGraph whole = feature.kind == CellFeatureKind.FarmBuilding ? LayoutEdges.FarmBuildingGraph(feature.species)
-							: graphName.StartsWith("Trees/") ? LayoutEdges.TreeGraph(graphName) : LayoutEdges.FeatureGraph(graphName);
-						GraphJob wholeJob = whole ? GraphJob.Start(whole, LayoutEdges.FeatureInputs(feature, variant), Matrix4x4.identity, realise: true) : null;
+							: special ? GameAssets.Load<GeometryGraph>(graphName) : graphName.StartsWith("Trees/") ? LayoutEdges.TreeGraph(graphName) : LayoutEdges.FeatureGraph(graphName);
+						// (a hero's civic building stands on a flat ground of its own, its pad levelled under it: Heroes.Ground)
+						GraphJob wholeJob = whole ? GraphJob.Start(whole, LayoutEdges.FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null) : null;
 						while (wholeJob != null && !wholeJob.IsDone)
 						{
 							yield return null;
 						}
 						GeometryOutput made = wholeJob != null && wholeJob.Result != null && wholeJob.Failure == null ? GeometryOutput.From(wholeJob.Result) : null;
-						Ada3DBaked.SwapVariant(made, graphName, key);
+						bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
+						Ada3DBaked.SwapVariant(made, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
 						kits[key] = made != null ? LayoutEdges.AddFeatureKit(tiles, feature, key, graphName, variant, made) : -1;
 						yield return null;
 					}
