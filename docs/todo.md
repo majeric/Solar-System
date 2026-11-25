@@ -1866,7 +1866,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and trees standing on the ground, fences and walls following it without gaps, colliders on walls; note anything
     floating or buried *2026-11-23:* Settlements' heroes and ancient sites: F7 to 14642 (clock tower and square), 8375
     (temple), 7888 (standing stones), 12236 (lighthouse). Look for: each standing level on its pad, nothing buried or
-    floating, walkable up to it
+    floating, walkable up to it 2026-11-24, to look at in DualContourPlanetWorkshop: solar flowers turning (F7 to cell
+    8404); streets, kerbs and the turning head in the town (14642); track through a cutting into a portal (railway
+    271's mouth, cell 7847); Central Station and its train (10136), and riding it; join tiles close up (9992).
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3243,6 +3245,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   docs/dual-contouring-plan.md. Awaiting Majeric's look 2026-11-24: join tiles, turnouts, stations with the train
   (RailNetwork left on) and the far water (FarWater left on) are in. Still missing: decks, piers and bridges over
   carried track; the skyline past 500 m; the rivers' dressing; culverts' masonry. Awaiting Majeric's look
+  - **dual-contour-world-dual-contouring-world. Dual contouring world: ways stop short of join tiles' arms; plates
+    whiter than ways** [bug] (2026-11-24): Seen close at cells 9992 and 10369 (python tools/workshop-photos.py
+    Temp/tiles tile:9992:18:22): a way drawn in the ground ends a metre or two short of a plate's arm with a brown
+    stub between, and the plate reads whiter than the ground-drawn way beside it. Also a dark bar leaning out of the
+    portal at railway 271's mouth, and a path that goes undrawn where something else overrules the ground under it by
+    more than 1.5 m (Majeric's picture, 2026-11-24).
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

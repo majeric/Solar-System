@@ -2634,7 +2634,7 @@
               "title": "Dual contouring world: rivers in their beds, buildings on eased ground",
               "status": "todo",
               "date": "2026-11-22",
-              "updated": "2026-11-23",
+              "updated": "2026-11-24",
               "body": "Open Assets/Scenes/DualContourPlanetWorkshop.unity and press Play (about 20 s). Go to cell 8431 (the river that climbed over a rise) and to town 14 (cell 3639). Look for: rivers lying in cut channels with sloped banks, never up a wall; a rise crossed as a small valley; buildings standing on gently levelled ground with no terrain through them and no z-fighting; how subtle the flattening reads; the ground's edge about 500 m out where the planet's own ground takes over. F walks on it.",
               "notes": [
                 {
@@ -2672,6 +2672,10 @@
                 {
                   "date": "2026-11-23",
                   "text": "Settlements' heroes and ancient sites: F7 to 14642 (clock tower and square), 8375 (temple), 7888 (standing stones), 12236 (lighthouse). Look for: each standing level on its pad, nothing buried or floating, walkable up to it"
+                },
+                {
+                  "date": "2026-11-24",
+                  "text": "2026-11-24, to look at in DualContourPlanetWorkshop: solar flowers turning (F7 to cell 8404); streets, kerbs and the turning head in the town (14642); track through a cutting into a portal (railway 271's mouth, cell 7847); Central Station and its train (10136), and riding it; join tiles close up (9992)."
                 }
               ]
             }
@@ -5087,6 +5091,15 @@
             {
               "date": "2026-11-24",
               "text": "2026-11-24: join tiles, turnouts, stations with the train (RailNetwork left on) and the far water (FarWater left on) are in. Still missing: decks, piers and bridges over carried track; the skyline past 500 m; the rivers' dressing; culverts' masonry. Awaiting Majeric's look"
+            }
+          ],
+          "children": [
+            {
+              "id": "dual-contour-world-dual-contouring-world",
+              "title": "Dual contouring world: ways stop short of join tiles' arms; plates whiter than ways",
+              "status": "bug",
+              "date": "2026-11-24",
+              "body": "Seen close at cells 9992 and 10369 (python tools/workshop-photos.py Temp/tiles tile:9992:18:22): a way drawn in the ground ends a metre or two short of a plate's arm with a brown stub between, and the plate reads whiter than the ground-drawn way beside it. Also a dark bar leaning out of the portal at railway 271's mouth, and a path that goes undrawn where something else overrules the ground under it by more than 1.5 m (Majeric's picture, 2026-11-24)."
             }
           ]
         }

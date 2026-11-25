@@ -73,6 +73,9 @@ namespace DualContour
 		/// kinds highest, and its province above them; nought, a lane's
 		public int look;
 
+		/// A seat alone: the ground is held level as under a way, and nothing is drawn on it (a join tile's plate lies there)
+		public bool unseen;
+
 		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared
 		public Vector3 middle;
 		public float reach2;
@@ -603,7 +606,7 @@ namespace DualContour
 				float above = radius - level;
 				// (steep in height, so that between lattice points over and under the ground it reads as well inside: a
 				// street's kerb is drawn by how far in from the edge this says)
-				float inside = Mathf.Min(half - aside, (WayThick - Mathf.Abs(above)) * 4);
+				float inside = reach.unseen ? float.NegativeInfinity : Mathf.Min(half - aside, (WayThick - Mathf.Abs(above)) * 4);
 				way = Mathf.Max(way, inside);
 				// (where ways meet, the leading kind's look, as a junction's patch takes it: PathStyle.Rank)
 				if (inside > -BedFar && ((reach.look & 7) > (look & 7) || (reach.look & 7) == (look & 7) && inside > lookInside))

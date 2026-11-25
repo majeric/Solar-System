@@ -500,6 +500,12 @@ draws it (`LayoutEdges.TileLookKey`, the Ada3D bake where its look has one), on 
 a railway's turnout from its graph at the track's level (`GroundShapes.Buildings`, `DualContourWorld.Build`). Dry run
 at cell 14642: 11 join tiles, no turnout. Played once (62 s): the town's kerbed turning head and plates lie on the
 ground. Not seen yet: a turnout, a ford's causeway.
+Majeric, on the first of them: "paths are clipping the surface": a flat plate lay half in ground that was not flat.
+The ground is now held level under each plate as far as the tile keeps clear (`CellTile.clear`; a `WayReach` marked
+`unseen`, which seats the ground and draws nothing), and the plate lies 8 cm over it (`GroundShapes.TileLift`).
+Seen close at cells 10136, 9992 and 10369 (`workshop-photos.py`'s new `tile:` step; the dry run lists the tiles'
+cells). Rough: a way drawn in the ground stops a metre or two short of some plates' arms, with a brown stub between;
+a plate reads whiter than the ways drawn in the ground beside it.
 
 **Stations, the train and the far water, by leaving the first world's own on** (2026-11-24). `RailNetwork` reads the
 layout's lines by itself and builds each station at the track's level, so it is left on here (`DualContourWorld.Switch`):

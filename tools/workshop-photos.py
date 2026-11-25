@@ -6,6 +6,7 @@ Usage: python tools/workshop-photos.py <out folder> <step> [<step> ...]
 About 60 s to enter play (the solar system's scene takes about 150 s), then 10 to 40 s a picture.
 Steps: crossing:<cell>:<along>:<up>   beside a cell's railway crossing of water: metres along the stream, metres up
        cell:<cell>:<back>:<up>        looking at a cell's middle from this far south of it and this far up
+       tile:<cell>:<back>:<up>        looking at the first join tile the cell owns (DualContourMenu's dry run lists their cells)
        turnout:<cell>:<back>:<up>[:<ahead>]  looking at a cell's first turnout, this far ahead of its toe (nothing if left
                                       out; the tracks part ahead, 1.5 to 5 m apart at 25 to 55 m), from this far back
                                       along its line (less than nothing: from ahead of the toe) and this far over its
@@ -81,6 +82,11 @@ TURNOUT = (PLAN +
            "Vector3 onBase = plan.ToWorld(turnout.centre); float radius = onBase.magnitude; Vector3 up = onBase.normalized; "
            "Vector3 along = Vector3.ProjectOnPlane(plan.ToWorld(turnout.centre + turnout.along * 10) - onBase, up).normalized; "
            "Vector3 toe = up * (radius + turnout.level); Vector3 p = toe + along * %sf; Vector3 eye = toe + up * %sf - along * %sf; ")
+TILE = (PLAN +
+        "Layout.CellTile tile = plan.tiles.Find(t => t.own); if (tile == null) { return \"no join tile of its own in that cell\"; } "
+        "Vector3 up = tile.at.normalized; float radius = plan.ToWorld(Vector2.zero).magnitude; Transform body = GameObject.Find(\"Humble Abode\").transform; "
+        "Vector3 high = body.TransformPoint(up * (radius + 3000) / body.lossyScale.x); float ground = Physics.Raycast(high, -body.TransformDirection(up), out RaycastHit hit, 6000) ? 3000 - hit.distance : 250; "
+        "Vector3 p = up * (radius + ground); Vector3 eye = p + up * %sf - Vector3.ProjectOnPlane(tile.forward, up).normalized * %sf; ")
 MOUTH = ("Vector3 at, from; if (!DualContour.DualContourWorld.Mouth(%s, %s, %sf, out at, out from)) { return \"no such mouth\"; } "
          "Vector3 p = at + at.normalized * 2.5f; Vector3 eye = from + from.normalized * %sf; ")
 DECK = ("Vector3 p, along; if (!DualContour.DualContourWorld.Crossing(%s, out p, out along)) { return \"no crossing planned in that cell\"; } "
@@ -125,6 +131,8 @@ try:
         parts = step.split(":")
         path = os.path.join(OUT, "workshop-" + step.replace(":", "-") + ".png").replace("\\", "/")
         find = (CROSSING if parts[0] == "crossing" else CELL) % (parts[1], parts[3], parts[2])
+        if parts[0] == "tile":
+            find = TILE % (parts[1], parts[3], parts[2])
         if parts[0] == "mouth":
             find = MOUTH % (parts[1], parts[4] if len(parts) > 4 else "0", parts[2], parts[3])
         if parts[0] == "turnout":

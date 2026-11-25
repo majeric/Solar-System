@@ -618,6 +618,14 @@ namespace DualContour
 				string asset = Heliopause.GeometryNodes.TileKit.All[tile.kind].Name + Heliopause.GeometryNodes.TileKit.WorldSuffix;
 				string bake = LayoutEdges.TileLookKey(plan, tile, asset, out Dictionary<string, object> inputs);
 				Vector3 up = tile.at.normalized;
+				// The ground is held level under the plate, as far as the tile keeps clear, so the flat plate lies on it and
+				// not half in it (Majeric, 2026-11-24: "paths are clipping the surface"). A ford's causeway lies in its
+				// river's channel, which is the channel's to shape
+				if (tile.depth <= 0 && tile.clear > 0)
+				{
+					Vector3 seat = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
+					recipe.Add(new WayReach { a = seat + up * 0.001f, b = seat + up * 0.001f, halfA = tile.clear, halfB = tile.clear, unseen = true }, changed);
+				}
 				buildings.Add(new PlannedBuilding
 				{
 					cell = plan.cell, tile = tile, whole = true, planted = true, graph = $"World/Tiles/{asset}", kit = bake ?? $"World/Tiles/{asset}", bake = bake, inputs = inputs,
@@ -749,6 +757,9 @@ namespace DualContour
 		/// the ground falls away between its points
 		public const float PlantedSink = 0.05f, BorderSink = 0.12f;
 
+		/// How far over the ground a join tile's plate lies (m): more than the mesh strays from the ground it draws
+		public const float TileLift = 0.08f;
+
 		/// Something planted or a border, stood on the ground as the recipe leaves it: a planted thing's foot, and every
 		/// point of a border's run. Asked once every plot, way and crossing of its cell is in the recipe
 		public static void Stand(PlannedBuilding planned, GroundRecipe recipe, GroundRecipe.Scratch scratch)
@@ -763,7 +774,7 @@ namespace DualContour
 				return;
 			}
 			// (a tile's plate lies on the ground, a little over it so the two are never one surface)
-			planned.at = planned.up * (recipe.RadiusAt(planned.up, scratch) + (planned.tile != null ? 0.02f : -PlantedSink));
+			planned.at = planned.up * (recipe.RadiusAt(planned.up, scratch) + (planned.tile != null ? TileLift : -PlantedSink));
 		}
 
 		/// How far past a yard's square its ground is held (m), and how far past that it eases back to the ground round it;
