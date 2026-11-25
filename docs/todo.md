@@ -3240,7 +3240,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   province's stone). Played at cells 8404 and 14642. Majeric: build on to complete parity. Awaiting Majeric's look
   2026-11-24: track in the open (Rail Track swept along the bed); fixed the cutting's floor standing over the track
   (Majeric: 'The train track is clipping the path'). Audit of what is missing against the first world is in
-  docs/dual-contouring-plan.md. Awaiting Majeric's look
+  docs/dual-contouring-plan.md. Awaiting Majeric's look 2026-11-24: join tiles, turnouts, stations with the train
+  (RailNetwork left on) and the far water (FarWater left on) are in. Still missing: decks, piers and bridges over
+  carried track; the skyline past 500 m; the rivers' dressing; culverts' masonry. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

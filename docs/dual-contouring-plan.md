@@ -501,9 +501,16 @@ a railway's turnout from its graph at the track's level (`GroundShapes.Buildings
 at cell 14642: 11 join tiles, no turnout. Played once (62 s): the town's kerbed turning head and plates lie on the
 ground. Not seen yet: a turnout, a ford's causeway.
 
+**Stations, the train and the far water, by leaving the first world's own on** (2026-11-24). `RailNetwork` reads the
+layout's lines by itself and builds each station at the track's level, so it is left on here (`DualContourWorld.Switch`):
+Central Station, its platforms, pad and train stand (20 lines, 41 stations; cell 10136). `FarWater` paints the rivers
+and lakes on the planet's own ground past this world's reach, and is left on too: seen from 500 m up at cell 10136.
+A turnout is a copy of its model, not a tile: its lamps' materials are not for instanced drawing, and as a tile it
+threw every frame and the view went black. Not checked: a station's ground (the layout benches it; this world has no
+plot for it), riding the train, a raised station's piers.
+
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
 first: viaduct decks, piers, arches and the railway's river bridges (`LayoutEdges.Rail`, `.Piers`,
-`.RailBridges`); the skyline and stand-ins past this world's 500 m (`CitySkyline`); the far water (`FarWater`);
-stations, platforms and trains (`RailNetwork`); the rivers' dressing (reeds,
+`.RailBridges`); the skyline and stand-ins past this world's 500 m (`CitySkyline`); the rivers' dressing (reeds,
 gravel, rocks: `LayoutRivers`); culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
 this world's reach itself, 500 m against the first world's 1,000 m.

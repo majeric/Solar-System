@@ -184,7 +184,8 @@ namespace DualContour
 			LayoutRivers.Enabled = !here;
 			// (the woods stand here as in the first world: its own streamer, told when by the cell loader, which serves nothing else here)
 			LayoutWoods.Enabled = true;
-			FarWater.Enabled = !here;
+			// (the far water is painted on the planet's own ground past this world's reach, as in the first world)
+			FarWater.Enabled = true;
 			CellLoader.Enabled = true;
 			// (the stations, their platforms and the train are the network's own, read from the layout's lines: as in the first world)
 			World.RailNetwork.Enabled = true;
