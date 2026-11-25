@@ -1389,7 +1389,8 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **test-rendering-towers-no-longer. Towers no longer vanish while their cell loads** [look] (Claude's suggestion,
     2026-11-18): Built 2026-11-18 from snapshot QW37. Start by towers (the place of the snapshot is Humble Abode local
     position about -2068, -1239, -5926) or fly in to a city: each tower should stand as a plain stand-in and turn into
-    the full tower once, without going away in between. Awaiting Majeric's look
+    the full tower once, without going away in between. Awaiting Majeric's look 2026-11-25: superseded by
+    test-rendering-towers-one-owner (towers now have no stand-in: one set of tiles at every distance).
   - **test-far-water. Painted lakes and rivers past the fine ground** (2026-11-22): About 4 minutes, Planet Workshop
     (it shows Humble Abode's surface and cells; no ship needed). By day: (1) from high ground look at a lake more than
     1 km off: it should be water, its shore on the hollow's waterline, rivers running into and out of it; walk or jump
@@ -1398,6 +1399,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     out, lakes keep their shape. Faults to look for: pink ground (shader error), water on hillsides below a lake's
     outlet, water offset or mirrored from its channel, a square edge of water along a cube face, water colour changing
     in blocks about 150 m across, a faint grid. Console: 'Far water: Humble Abode: ...' gives the counts.
+  - **test-rendering-towers-one-owner. Towers load once, near and far** (2026-11-25): Fly or walk toward a tower city
+    (cell 7062, F7) from 3 km and away again, and turn round near it. Each tower should come in once, far away, and
+    stay: no popping out and back in, no change of shape at 1 km, only the detail growing as you near it. The same in
+    the dual contouring workshop. Awaiting Majeric's look
 
 - *Humble Abode:* **To test: landscaping** (Majeric, 2026-10-31): Things the landscape session wants Majeric to test.
   Each sub-item says what to do and what to look for.

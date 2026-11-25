@@ -63,6 +63,12 @@ in the `///` comments of `Assets/Scripts/Game/Layout/CellLoader.cs` and `ViewWin
   2026-11-20), and no baked file was written.
 - **Stage 0** was skipped by Majeric's decision, so the size of the gain is not known.
 
+- **Sky towers, 2026-11-25:** one owner at every distance, as the seams' table has it. The two systems competed:
+  the real tower stood only while its cell's fine ground did, and the stand-in, a different mesh, came and went with
+  it. Now the tiles' far level draws past their 1 km reach (a kind with a far level is not cut there), and the loading
+  screen waits for the towers within 1 km (`CitySkyline.NearSettled`). Seen at cell 7062 in both workshops; not yet
+  flown into by Majeric.
+
 ### Not established, still
 
 - Every number (lead, dwell, behind dwell, grace, the guarantee's distance, the colliders' distances, the
@@ -259,7 +265,7 @@ over distance). The streamers keep their building and drawing; they stop decidin
 | An entry and its cell's ground | The scheduler: an entry laid on or fitted to the fine ground waits for that cell's ground. Past the fine ground only stand-ins, on coarse heights |
 | Drawing range and building range | `LayoutTiles.RangeOf`: the index reads it, nothing else holds a range |
 | A cursor moving and the merged walls | `LayoutEdges`: each wall, hedge and fence entry merges by itself, so adding one never re-merges a cell |
-| A stand-in and the real thing | The stand-in's owner: it stays until the real build has finished |
+| A stand-in and the real thing | Sky towers (Majeric, 2026-11-25, chose one owner over a shared fade band, after towers loaded in, popped out and loaded in again): no stand-in. The skyline places a tower's parts as tiles at every distance, in a group the edges never hide (`LayoutEdges.PlaceTower`); a stretched part's kind has a far level at the stand-ins' resolution past 1 km (`LayoutTiles.SetFar`), dissolved into by distance alone on the same instances. The edges build only its box. Heroes, turbines and viaducts: the stand-in's owner, staying until the real build has finished |
 | A cell and a line through it | The cell owns the meetings; the line loader leaves those points out (as `OffBridge` does now) |
 | Painted water and real water | The ground: the same swap as its fine cells |
 | The loading screen | Whoever holds "settled": today `LayoutEdges.Settled` and `LayoutCellGround.Settled`. Proposed: settled when the own cell, its neighbours and everything due by the rule are built |
