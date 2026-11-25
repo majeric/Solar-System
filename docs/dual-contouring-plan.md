@@ -463,3 +463,19 @@ world's ground away from any shape, and the plan's claims keep them off ways, pl
 cells 8287 and 8664: coppice, rainforest and their paths on the ground. The seam left open: a tree beside a cut
 (a channel's bank, a cutting's side) is not seated on the finished ground, and a woodland path's strip lies on the
 natural ground too. None seen floating in those two cells.
+
+**Solar flowers, and each way's own look** (2026-11-24; Majeric: "Just build it until it's in complete parity with
+the original build"). A solar garden's flower is four features at one spot (stem, hub, truss, petals): the stem
+stands as any planted thing, and the head's parts go to the first world's own `SolarFlowers`, which this world now
+holds and asks each frame (`DualContourWorld.LateUpdate`), so the heads open with the day and turn to the sun here
+as there. Every way now carries its look (`WayReach.look`, from `GroundShapes.WayLook` by the name the first
+world's strips take their colour from): its kind, in the order ways lead where they meet (`PathStyle.Rank`), and
+its province. The look rides above the field's number at each lattice point (`GroundRecipe.WayStep`), the mesher
+takes it off and gives a vertex the leading look of its cell's corners (the field's third number), and the
+ground's shader draws the kind's surface (`PathStyle.Surface`) and, for a street, a kerb a verge wide in the
+province's stone (`PathStyle.Edge`), the street's seat widened by that verge. The colours are set once for every
+ground (`GroundShapes.SetWayLooks`). How far inside a way a point is now falls four times as fast with height as
+across, so lattice points over and under sloping paving do not read as its edge (the first try drew a square as
+kerb all over). Played twice (103 s, 81 s) at cells 8404 (a garden of six flowers) and 14642 (the town's square,
+streets and paths). Rough: a junction's patch is a disc, so a street's corner is rounded where the first world's
+is cut to its outline; a verge corner's own patch is not drawn.

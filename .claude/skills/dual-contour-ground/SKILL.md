@@ -152,7 +152,7 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, solar flowers, kerbed town tiles' models, open track, caves.
+- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, open track, caves.
 - The woods are the first world's own (`LayoutWoods`, told when by `CellLoader`, both left on in this scene): they
   stand on the planet's planned heights, which is this ground away from any shape. Nothing seats a tree on the finished
   ground beside a cut, so look there first if one floats.
@@ -171,3 +171,4 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - `sed -i` in Git Bash writes a CRLF file back with LF: patch with a script that keeps the endings.
 - This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
   first world carry anything over 6 m on a viaduct.
+- A way's look is `WayReach.look` (`GroundShapes.WayLook`): kind in the low three bits, province above. It reaches the shader in the field's third number (`crop.z`); the colours are globals set by `GroundShapes.SetWayLooks`. A kerb is drawn by how far inside the way the bed's number says, so keep that number honest across height (the factor 4 in `GroundRecipe.Seated`).

@@ -124,12 +124,16 @@ void CellVertices(int3 id : SV_DispatchThreadID)
 	float fieldAt[8];
 	float rowAt[8];
 	int mask = 0;
+	// The look of a way near the cell (GroundRecipe.WayStep: it rides above the field's number): the leading one's
+	float wayLook = 0;
 	for (int i = 0; i < 8; i++)
 	{
 		float4 ground = sampleGround(cell + cornerOffset(i));
 		d[i] = ground.x;
 		bedAt[i] = ground.y;
-		fieldAt[i] = ground.z;
+		float wayAt = floor(ground.z / 1024);
+		wayLook = max(wayLook, wayAt);
+		fieldAt[i] = ground.z - wayAt * 1024;
 		rowAt[i] = ground.w;
 		if (d[i] < isoLevel)
 		{
@@ -249,11 +253,11 @@ void CellVertices(int3 id : SV_DispatchThreadID)
 			}
 		}
 	}
-	v.crop = 0;
+	v.crop = float4(0, 0, wayLook, 0);
 	if (weight > 1e-4)
 	{
 		float inside = insideSum / weight;
-		v.crop = float4(crop, mixed ? min(inside, 0) : inside, 1, rowSum / weight);
+		v.crop = float4(crop, mixed ? min(inside, 0) : inside, wayLook, rowSum / weight);
 	}
 
 	uint vertexIndex;

@@ -399,6 +399,7 @@ namespace DualContour
 		/// rivers and railways are not ways here: a way stops each side of one. Returns how many stretches were added
 		public static int Ways(LayoutEdges.Prepared prepared, GroundRecipe recipe, HashSet<Vector3Int> changed)
 		{
+			string province = LayoutEdges.ProvinceOf(prepared.plan);
 			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
 			List<Vector3> directions = prepared.directions;
 			int before = recipe.Ways.Count;
@@ -419,7 +420,7 @@ namespace DualContour
 						reach = Mathf.Max(reach, (directions[from + i].normalized - node).magnitude * recipe.BaseRadius);
 					}
 					Vector3 hub = node * (recipe.BaseRadius + recipe.Heights.HeightAt(node));
-					recipe.Add(new WayReach { a = hub, b = hub, halfA = reach, halfB = reach }, changed);
+					recipe.Add(new WayReach { a = hub, b = hub, halfA = reach, halfB = reach, look = WayLook(what, province) }, changed);
 					continue;
 				}
 				if (count < 2 || p + 2 >= pieces.Count || pieces[p + 1].what != "" || pieces[p + 2].what != "" || pieces[p + 1].count != count)
@@ -427,6 +428,9 @@ namespace DualContour
 					continue;
 				}
 				int middle = pieces[p + 1].from;
+				int look = WayLook(what, province);
+				// (a street's kerb lies outside its paving, a verge wide, and is drawn in the ground with it)
+				float kerb = (look & 7) == StreetLook ? LayoutEdges.VergeWidth : 0;
 				float[] heights = new float[count];
 				for (int i = 0; i < count; i++)
 				{
@@ -446,10 +450,10 @@ namespace DualContour
 					level /= 2 * window + 1;
 					Vector3 direction = directions[middle + i].normalized;
 					Vector3 at = direction * (recipe.BaseRadius + level);
-					float half = (directions[from + i].normalized - direction).magnitude * recipe.BaseRadius;
+					float half = (directions[from + i].normalized - direction).magnitude * recipe.BaseRadius + kerb;
 					if (i > 0)
 					{
-						recipe.Add(new WayReach { a = last, b = at, halfA = lastHalf, halfB = half }, changed);
+						recipe.Add(new WayReach { a = last, b = at, halfA = lastHalf, halfB = half, look = look }, changed);
 					}
 					last = at;
 					lastHalf = half;
@@ -457,6 +461,40 @@ namespace DualContour
 				p += 2;
 			}
 			return recipe.Ways.Count - before;
+		}
+
+		/// A street's number among the looks, the highest, as a street leads wherever ways meet
+		public const int StreetLook = 7;
+
+		/// A way's look by its name, as the first world's strips take their colour from it (LayoutEdges.StripColour): its
+		/// kind in the low three bits, in the order ways lead where they meet (PathStyle.Rank: a river walk 1, a terrace
+		/// path 2, a park path 4, an edge path 5, a lane or a farm's track 6, a street 7), and above them one more than
+		/// its province's place in Provinces.Names, for its kerb's stone (nought: none, as on the ring)
+		public static int WayLook(string what, string province)
+		{
+			int kind = what.StartsWith("Street") ? StreetLook : what.StartsWith("Edge") ? 5 : what.StartsWith("Park") ? 4 : what.StartsWith("River walk") ? 1 : what.StartsWith("Terrace") ? 2 : 6;
+			return kind + 8 * (System.Array.IndexOf(Heliopause.GeometryNodes.Provinces.Names, province) + 1);
+		}
+
+		/// The looks' colours for the ground's shader, by kind (a way's surface: PathStyle.Surface) and by province (a
+		/// street's kerb in its stone: PathStyle.Edge), set once for every ground
+		public static void SetWayLooks()
+		{
+			Heliopause.GeometryNodes.SocketKind[] kinds =
+			{
+				Heliopause.GeometryNodes.SocketKind.Lane, Heliopause.GeometryNodes.SocketKind.RiverWalk, Heliopause.GeometryNodes.SocketKind.TownPath, Heliopause.GeometryNodes.SocketKind.WoodlandPath,
+				Heliopause.GeometryNodes.SocketKind.ParkPath, Heliopause.GeometryNodes.SocketKind.EdgePath, Heliopause.GeometryNodes.SocketKind.Lane, Heliopause.GeometryNodes.SocketKind.Street,
+			};
+			string[] provinces = Heliopause.GeometryNodes.Provinces.Names;
+			Vector4[] surfaces = new Vector4[8], kerbs = new Vector4[8];
+			for (int i = 0; i < 8; i++)
+			{
+				surfaces[i] = Heliopause.GeometryNodes.PathStyle.Surface(kinds[i]);
+				kerbs[i] = Heliopause.GeometryNodes.PathStyle.Edge(Heliopause.GeometryNodes.SocketKind.Street, i >= 1 && i <= provinces.Length ? provinces[i - 1] : null);
+			}
+			Shader.SetGlobalVectorArray("_ContourWayColours", surfaces);
+			Shader.SetGlobalVectorArray("_ContourKerbColours", kerbs);
+			Shader.SetGlobalFloat("_ContourKerbWidth", LayoutEdges.VergeWidth);
 		}
 
 		/// A cell's buildings, each on a plot added to the recipe, from the plan as the game completes it (LayoutEdges.Prepare).
@@ -499,8 +537,8 @@ namespace DualContour
 				if (!composed && !farmBuilding && !glassHouse && !hero && !ancient)
 				{
 					// What stands on the ground as it is: a tree, a signpost, a bench, a patch of crop, a wild plant, an array.
-					// (not yet: a solar flower, whose head turns)
-					if (feature.kind is CellFeatureKind.SolarStem or CellFeatureKind.SolarGarden || LayoutEdges.Moves(feature.kind))
+					// A solar flower's stem, hub, truss and petals are a feature each at one spot (a garden's marker is nothing to stand)
+					if (feature.kind == CellFeatureKind.SolarGarden)
 					{
 						continue;
 					}
@@ -714,7 +752,7 @@ namespace DualContour
 						bool first = i == 1, last = i == count - 1;
 						float a = first || float.IsNaN(level) ? tops[i - 1] - CrossingLift : level;
 						float b = last || float.IsNaN(level) ? tops[i] - CrossingLift : level;
-						recipe.Add(new WayReach { a = directions[i - 1] * a, b = directions[i] * b, halfA = width / 2, halfB = width / 2 }, changed);
+						recipe.Add(new WayReach { a = directions[i - 1] * a, b = directions[i] * b, halfA = width / 2, halfB = width / 2, look = WayLook(what, LayoutEdges.ProvinceOf(plan)) }, changed);
 					}
 				}
 				made.Add(crossing);

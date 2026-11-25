@@ -3235,7 +3235,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   scene (nothing rewritten), on the planet's planned heights. House yards' lawn, gravel and beds were already drawn
   with the fields (same FarmPlan). Played 82 s at cells 8287 and 8664. Open seam: trees and woodland paths beside a
   cut are not seated on the finished ground. Left: solar flowers, kerbed town tiles' models, open track, structures
-  over carried track. Awaiting Majeric's look
+  over carried track. Awaiting Majeric's look 2026-11-24: solar flowers stand and turn to the sun (the first world's
+  SolarFlowers); every way has its own look on the ground (street paving, path gravels, a street's kerb in the
+  province's stone). Played at cells 8404 and 14642. Majeric: build on to complete parity. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

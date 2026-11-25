@@ -144,6 +144,9 @@ namespace DualContour
 
 		// Buildings
 		private LayoutTiles tiles;
+
+		/// The solar gardens' heads, turned to the sun each frame
+		private SolarFlowers flowers = new SolarFlowers();
 		private readonly Dictionary<string, int> kits = new Dictionary<string, int>();
 		private readonly Dictionary<int, List<PlannedBuilding>> buildingsByCell = new Dictionary<int, List<PlannedBuilding>>();
 		private readonly Dictionary<int, List<GameObject>> solidsByCell = new Dictionary<int, List<GameObject>>();
@@ -441,6 +444,8 @@ namespace DualContour
 				}
 				// (a way's colour is the paths' own, from the one place every path's look comes from: a lane's rolled earth)
 				groundMaterial.SetColor("_WayColour", PathStyle.Surface(SocketKind.Lane));
+				// (and each kind of way's own, with a street's kerb in its province's stone)
+				GroundShapes.SetWayLooks();
 				Destroy(fresh);
 			}
 			else
@@ -470,6 +475,7 @@ namespace DualContour
 			boreMaterials = new[] { lining, lining, lining, lining, lamp, cyan };
 			portalMaterials = new[] { null, null, null, null, lamp, cyan };
 			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
+			flowers = new SolarFlowers();
 			LakeBounds();
 			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
 		}
@@ -787,6 +793,7 @@ namespace DualContour
 			{
 				standingCells.Remove(cell);
 				tiles.Remove(cell);
+				flowers.Remove(cell);
 				if (solidsByCell.TryGetValue(cell, out List<GameObject> stood))
 				{
 					foreach (GameObject solid in stood)
@@ -1225,7 +1232,12 @@ namespace DualContour
 					float grown = feature.kind == CellFeatureKind.Tree ? LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant) : feature.scale > 0 ? feature.scale : 1;
 					Vector3 stands = planned.planted ? planned.at : planned.at - planned.up * 0.1f;
 					Quaternion faces = Quaternion.LookRotation(planned.forward, planned.up);
-					if (kits[key] >= 0 && standingCells.Contains(planned.cell))
+					if (kits[key] >= 0 && standingCells.Contains(planned.cell) && LayoutEdges.Moves(feature.kind))
+					{
+						// (a solar flower's head, set each frame from where the sun is, as the first world's is: SolarFlowers)
+						flowers.Add(tiles, planned.cell, kits[key], feature, stands, planned.up, faces);
+					}
+					else if (kits[key] >= 0 && standingCells.Contains(planned.cell))
 					{
 						tiles.Add(planned.cell, kits[key], Matrix4x4.TRS(stands, faces, Vector3.one * grown)).born = float.NegativeInfinity;
 						GameObject template = tiles.Colliders(kits[key]);
@@ -1317,6 +1329,7 @@ namespace DualContour
 		{
 			if (tiles != null && body && Camera.main)
 			{
+				flowers.Follow(body.transform);
 				tiles.Draw(body.transform.localToWorldMatrix);
 				boreLamps.Tick(Camera.main, body.transform.position);
 			}

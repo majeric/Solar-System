@@ -69,6 +69,10 @@ namespace DualContour
 		/// Half the way's width at each end (m); a patch's reach
 		public float halfA, halfB;
 
+		/// The way's look, for the ground's shader (GroundShapes.WayLook): its kind in the low three bits, the leading
+		/// kinds highest, and its province above them; nought, a lane's
+		public int look;
+
 		/// A ball holding everything the reach can change, worked out as it is added: its middle and its radius squared
 		public Vector3 middle;
 		public float reach2;
@@ -194,6 +198,9 @@ namespace DualContour
 
 			/// How far inside a way's edge that point is (m, negative outside)
 			public float way;
+
+			/// The look of the leading way within BedFar of that point (WayReach.look); nought, none
+			public int wayLook;
 
 			/// Whether an embankment raised the ground at that point
 			public bool banked;
@@ -343,6 +350,9 @@ namespace DualContour
 		/// How near the ground's surface a lattice point must be to be told its field (m): the corners of the cells the
 		/// surface passes through, and no more, since the field is asked of every one
 		private const float FieldBand = 7;
+
+		/// A way's look is carried in the field's number in steps of this (DualContouring.compute takes it off again)
+		private const float WayStep = 1024;
 
 		/// The field at a point of a box whose farms are in the scratch, as FarmPlan.TintAt gives it: packed (nought for
 		/// none; else one more than the crop times 32 plus how far in from the field's edge, moved up by 16, so the mesher
@@ -498,6 +508,7 @@ namespace DualContour
 			float density = natural;
 			scratch.bed = -BedFar;
 			scratch.way = -BedFar;
+			scratch.wayLook = 0;
 			// Well over the ground or deep under it no shape changes which side a point is on: a bank raises the ground
 			// by BankMost at most, a plot holds near the ground it stands on, and no cut is deeper than its reach
 			if (density > ShapesOver || density < -ChannelReaches)
@@ -571,6 +582,8 @@ namespace DualContour
 		{
 			float radius = point.magnitude;
 			float free = 1, weights = 0, levels = 0, way = scratch.way;
+			int look = 0;
+			float lookInside = float.NegativeInfinity;
 			foreach (int index in reaching)
 			{
 				WayReach reach = ways[index];
@@ -588,7 +601,16 @@ namespace DualContour
 				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
 				float half = Mathf.LerpUnclamped(reach.halfA, reach.halfB, t);
 				float above = radius - level;
-				way = Mathf.Max(way, Mathf.Min(half - aside, WayThick - Mathf.Abs(above)));
+				// (steep in height, so that between lattice points over and under the ground it reads as well inside: a
+				// street's kerb is drawn by how far in from the edge this says)
+				float inside = Mathf.Min(half - aside, (WayThick - Mathf.Abs(above)) * 4);
+				way = Mathf.Max(way, inside);
+				// (where ways meet, the leading kind's look, as a junction's patch takes it: PathStyle.Rank)
+				if (inside > -BedFar && ((reach.look & 7) > (look & 7) || (reach.look & 7) == (look & 7) && inside > lookInside))
+				{
+					look = reach.look;
+					lookInside = inside;
+				}
 				float over = aside - half - WayPast;
 				if (over >= WaySides)
 				{
@@ -601,6 +623,7 @@ namespace DualContour
 				levels += say * above;
 			}
 			scratch.way = Mathf.Clamp(way, -BedFar, BedFar);
+			scratch.wayLook = look;
 			return weights > 0 ? Mathf.Lerp(density, levels / weights, 1 - free) : density;
 		}
 
@@ -831,6 +854,11 @@ namespace DualContour
 						if (scratch.fields != null && density > -FieldBand && density < FieldBand)
 						{
 							Field(point, scratch, out field, out rows);
+						}
+						// (a way's look rides above the field's number, in steps of WayStep, for the mesher to take off)
+						if (scratch.wayLook > 0 && density > -FieldBand && density < FieldBand)
+						{
+							field += scratch.wayLook * WayStep;
 						}
 						into[next++] = field;
 						into[next++] = rows;

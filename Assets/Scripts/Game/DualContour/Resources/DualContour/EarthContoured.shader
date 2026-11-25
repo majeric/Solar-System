@@ -137,6 +137,11 @@ Shader "Celestial/Earth Contoured"
 
 		sampler2D _CoastMap;
 
+		// Each kind of way's surface and each province's kerb stone (GroundShapes.SetWayLooks), the same for every ground
+		float4 _ContourWayColours[8];
+		float4 _ContourKerbColours[8];
+		float _ContourKerbWidth;
+
 		// (the dapple declares the noise texture, which the planet's colour reads too)
 		#define DAPPLE_PROPERTIES_DECLARED
 		#include "Assets/Graphics/Materials/Dapple.cginc"
@@ -254,11 +259,22 @@ Shader "Celestial/Earth Contoured"
 					float3 n = normalize(i.normal);
 					float ragged = (DappleTriplanar(metres, n, 1.3).g - 0.5) * 2 * _WayRagged;
 					float edge = max(_BedEdge, 0.001);
-					float way = smoothstep(-edge, edge, -8 - i.bed + ragged);
+					float inside = -8 - i.bed;
+					float way = smoothstep(-edge, edge, inside + ragged);
 					if (way > 0)
 					{
 						float4 grain = DappleTriplanar(metres, n, 0.45);
-						albedo = lerp(albedo, _WayColour.rgb * (1 + (grain.r - 0.5) * _Dapple), way);
+						// The way's own look (GroundShapes.WayLook, in the field's third number): its kind's surface, and a street's
+						// kerb, the outermost of it, in its province's stone. A kerb's edges are neat, so the noise leaves them alone
+						int look = (int)(i.crop.z + 0.5);
+						float3 colour = look > 0 ? _ContourWayColours[look & 7].rgb : _WayColour.rgb;
+						if ((look & 7) == 7)
+						{
+							float kerbEdge = max(fwidth(inside), 0.02);
+							way = smoothstep(-kerbEdge, kerbEdge, inside);
+							colour = lerp(_ContourKerbColours[(look >> 3) & 7].rgb, colour, smoothstep(-kerbEdge, kerbEdge, inside - _ContourKerbWidth));
+						}
+						albedo = lerp(albedo, colour * (1 + (grain.r - 0.5) * _Dapple), way);
 						smoothness = lerp(smoothness, _BedGloss, way);
 					}
 				}
