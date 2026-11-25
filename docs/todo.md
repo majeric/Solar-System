@@ -3251,6 +3251,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     stub between, and the plate reads whiter than the ground-drawn way beside it. Also a dark bar leaning out of the
     portal at railway 271's mouth, and a path that goes undrawn where something else overrules the ground under it by
     more than 1.5 m (Majeric's picture, 2026-11-24).
+  - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [high priority]
+    (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still
+    missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the
+    railway's river bridges over carried track (LayoutEdges.Rail, .Piers, .RailBridges); the skyline and stand-ins
+    past 500 m (CitySkyline); the rivers' dressing (LayoutRivers: reeds, gravel, rocks); culverts' headwalls, troughs
+    and bridge piers (LayoutEdges.RiverCrossings); the reach itself, 500 m against 1,000 m; woods seated beside cuts.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
