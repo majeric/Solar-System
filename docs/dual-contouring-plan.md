@@ -515,8 +515,23 @@ A turnout is a copy of its model, not a tile: its lamps' materials are not for i
 threw every frame and the view went black. Not checked: a station's ground (the layout benches it; this world has no
 plot for it), riding the train, a raised station's piers.
 
+**What carries the railway, 2026-11-25.** `GroundShapes.Viaducts` plans, a cell at a time, what stands under every
+stretch that is neither in a bore nor laid on the ground: the layout's viaduct deck in the province's stone, without a
+parapet on a side another line shares (`SharedDecks`), in lengths streamed as the crossings are (`PlannedSpan`,
+`DualContourWorld.Span`); stone piers by the layout's own rule, moved off ways and rivers (`RailPiers`,
+`RailPierSpots`), arches between them and shops in a town's arches (`ViaductKit`, drawn as kit tiles), towers and heads
+under the tall ones; and over a river low down the kit's girder, abutments and track (`LayoutEdges.RailBridges`' rule).
+Three things are this world's own. A cell's pieces reach past it, so each cell draws only what stands in it
+(`Owned`); before that every stretch was drawn two or three times. The deck covers the whole carried run, from one
+bank's last point to the next bank's first, its end standing in the bank's end: the layout's plain track up to a deck
+(`LayoutEdges.DeckEnds`) lay in the ground here. And `Railways` banks a viaduct's low ends too (points the layout
+carried under 6 m at the end of a run that rises to a viaduct's height). The dry run's "carried railway" line counts
+all of it and lists each run with how its points stand and the line's height over the ground. Seen at cells 7795,
+7884, 8028 and 8206 (played three times, 98 to 119 s, no errors). Not seen yet: a tower, a shop, a river bridge's
+girder (none in reach there; the dry run counts the layout's river bridge points this world banks up instead, 0
+there). Rough: at a deck's end its edge strips lie over the bank's ballast.
+
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
-first: viaduct decks, piers, arches and the railway's river bridges (`LayoutEdges.Rail`, `.Piers`,
-`.RailBridges`); the skyline and stand-ins past this world's 500 m (`CitySkyline`); the rivers' dressing (reeds,
+first: the skyline and stand-ins past this world's 500 m (`CitySkyline`); the rivers' dressing (reeds,
 gravel, rocks: `LayoutRivers`); culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
 this world's reach itself, 500 m against the first world's 1,000 m.

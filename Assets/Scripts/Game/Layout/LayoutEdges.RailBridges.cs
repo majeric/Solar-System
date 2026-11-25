@@ -18,11 +18,11 @@ namespace Layout
 
 		/// Over the ground higher than this at a bridge's points, the line crosses on the viaduct instead (m): the low bridges stand
 		/// 4 to 11 m up, the viaducts over rivers 16 m and more, so no bridge is split between the two
-		private const float RailBridgeHighest = 15;
+		internal const float RailBridgeHighest = 15;
 
 		/// How far the track's top stands over the girder's deck (m: its ballast and sleepers), and the girder's verge beyond the
 		/// rails' corridor
-		private const float BridgeBallast = 0.35f, BridgeVerge = 0.5f;
+		internal const float BridgeBallast = 0.35f, BridgeVerge = 0.5f;
 
 		/// What a cell gathers of a bridge as its runs go by: its points by number along the line, each the rail's place and the
 		/// ground's, and the corridor's width

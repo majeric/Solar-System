@@ -140,7 +140,10 @@ namespace DualContour
 			ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
 			HashSet<int> planned = new HashSet<int>();
 			watch.Restart();
+			GroundShapes.CarriedRuns = new System.Collections.Concurrent.ConcurrentQueue<string>();
 			DualContourWorld.Round round = DualContourWorld.Work(recipe, cells, reader, planned, densities, at, reach, new Dictionary<Vector3Int, int>());
+			List<string> carriedRuns = new List<string>(GroundShapes.CarriedRuns);
+			GroundShapes.CarriedRuns = null;
 			reader.Dispose();
 			report.AppendLine($"densities {watch.ElapsedMilliseconds} ms: {round.wanted.Count} boxes with ground, {round.cells.Count} cells read, {round.buildings.Count} buildings, {recipe.PlotCount} plots, {recipe.Ways.Count} stretches of way; plans {round.plansMs:F0} ms, {round.worked} boxes' densities {round.fillsMs:F0} ms");
 
@@ -364,11 +367,20 @@ namespace DualContour
 			SortedSet<int> cropCells = new SortedSet<int>();
 			int joinTiles = 0, turnouts = 0;
 			SortedSet<int> tileCells = new SortedSet<int>();
+			int[] pierParts = new int[4];
+			SortedSet<int> pierCells = new SortedSet<int>();
 			foreach (PlannedBuilding building in round.buildings)
 			{
 				if (building.border != EdgeKind.None)
 				{
 					bordered[(int)building.border]++;
+					continue;
+				}
+				if (building.pier != 0)
+				{
+					// (stone piers, arches, shops' parts, towers and their heads)
+					pierParts[building.pier >= GroundShapes.PierTower ? 3 : Mathf.Min(building.pier - 1, 2)]++;
+					pierCells.Add(building.cell);
 					continue;
 				}
 				if (building.tile != null || building.turnout != null)
@@ -418,6 +430,24 @@ namespace DualContour
 			report.AppendLine($"fields: {recipe.FieldCount} farmed cells' fields in the recipe, carried to the ground's vertices for its look");
 			report.AppendLine($"planting: {plantedKinds[(int)CellFeatureKind.CropPatch]} patches of crop, {plantedKinds[(int)CellFeatureKind.Tree]} trees, {plantedKinds[(int)CellFeatureKind.WildPlant]} wild plants, {plantedKinds[(int)CellFeatureKind.Signpost]} signposts, {plantedKinds[(int)CellFeatureKind.Bench]} benches, {plantedKinds[(int)CellFeatureKind.SolarArray] + plantedKinds[(int)CellFeatureKind.WindTurbine]} arrays and turbines, each on the ground as the recipe leaves it; borders: {bordered[(int)EdgeKind.Hedge]} hedges, {bordered[(int)EdgeKind.Wall]} walls, {bordered[(int)EdgeKind.Fence]} fences; crops in cells {string.Join(", ", cropCells)}");
 			report.AppendLine($"join tiles: {joinTiles} in cells {string.Join(", ", tileCells)}; turnouts: {turnouts}");
+			int[] spanKinds = new int[4];
+			List<string> spanLines = new List<string>();
+			foreach (PlannedSpan span in round.spans)
+			{
+				spanKinds[(int)span.kind]++;
+				spanLines.Add($"  {span.label}: {span.kind}, {span.points.Length} points, {(span.points[span.points.Length - 1] - span.points[0]).magnitude:F0} m, key {span.key}");
+			}
+			report.AppendLine($"carried railway: {spanKinds[0]} lengths of deck, {spanKinds[1]} of track up to a deck or over a bridge, {spanKinds[2]} girders, {spanKinds[3]} abutments; {pierParts[0]} stone piers, {pierParts[1]} arches, {pierParts[2]} shops' parts, {pierParts[3]} towers and heads, in cells {string.Join(", ", pierCells)}; {GroundShapes.BridgesBanked} of the layout's river bridge points banked up here instead");
+			carriedRuns.Sort();
+			spanLines.Sort();
+			foreach (string line in carriedRuns)
+			{
+				report.AppendLine("  " + line);
+			}
+			foreach (string line in spanLines)
+			{
+				report.AppendLine(line);
+			}
 			report.AppendLine($"buildings: {stood}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them; heroes and ancient sites on pads: {(heroes.Count > 0 ? string.Join(", ", heroes) : "none")}; farms, in cells {string.Join(", ", farmCells)}");
 
 			// Crossings: each deck's two ends against the ground there, and a level crossing's middle against the ground on the bed

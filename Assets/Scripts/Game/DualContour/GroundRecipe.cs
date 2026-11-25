@@ -260,6 +260,11 @@ namespace DualContour
 		/// The railways' portals (the ground edits' own, two lines side by side sharing one): the hill is shaped to each
 		public IReadOnlyList<PadEdit> Portals => portals;
 
+		/// The railways as this ground has them (GroundShapes.Railways), and who shares a deck with whom, for what carries
+		/// the lines over it (GroundShapes.Viaducts)
+		public List<RailCourse> Courses;
+		public SharedDecks Shared;
+
 		/// A portal: the hill behind its wall is the layout's own shape for it (WorldTunnels.Ground)
 		public void Add(PadEdit portal)
 		{

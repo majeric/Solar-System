@@ -1869,6 +1869,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     floating, walkable up to it 2026-11-24, to look at in DualContourPlanetWorkshop: solar flowers turning (F7 to cell
     8404); streets, kerbs and the turning head in the town (14642); track through a cutting into a portal (railway
     271's mouth, cell 7847); Central Station and its train (10136), and riding it; join tiles close up (9992).
+    2026-11-25: viaducts to look at: cell 8206 (a long tall one over a river), cells 7884 and 7795 (a short one over a
+    lane, the deck's ends standing in the banks), cell 8028. Look for: deck in the province's stone, piers off the
+    ways and the river, arches where they fit, the track carrying on from bank to deck with no gap. Awaiting Majeric's
+    look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3257,6 +3261,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     railway's river bridges over carried track (LayoutEdges.Rail, .Piers, .RailBridges); the skyline and stand-ins
     past 500 m (CitySkyline); the rivers' dressing (LayoutRivers: reeds, gravel, rocks); culverts' headwalls, troughs
     and bridge piers (LayoutEdges.RiverCrossings); the reach itself, 500 m against 1,000 m; woods seated beside cuts.
+    2026-11-25: viaduct decks, piers, arches, towers and river girder bridges built (GroundShapes.Viaducts); seen at
+    cells 7795, 7884, 8028, 8206. Not seen yet: a tower, a shop in an arch, a river girder. Still to build: skyline
+    past 500 m, rivers' dressing, culverts' masonry, reach, woods beside cuts.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -3762,6 +3769,11 @@ The editor tools, the test suites, the to-do window, tidying.
   Reviewer's finding on the cell loading build (2026-11-20): TestCamera.WorldSettled does not include the loader's
   CellLoader.Current, so straight after a jump it can say settled for the place left. F7 on a planet is protected by
   LayoutCellGround.CollisionReady; a path with no collision hold has only the calm wait.
+- **Dual contouring world: viaducts' rough edges** [bug] [low priority] (2026-11-25): At a deck's end its edge strips
+  and rails lie over the bank's ballast and the laid track's rails (cell 7884). Not seen yet in this world: a tower
+  under a tall viaduct, a shop in a town's arch, a river girder bridge with abutments; find a place with each and
+  look. The dry run counts the layout's river bridge points this world banks up instead (0 near 7884): check elsewhere
+  for a bank across a river.
 
 ### Geometry Nodes
 

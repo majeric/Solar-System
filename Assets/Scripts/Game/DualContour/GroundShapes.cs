@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Heliopause.GeometryNodes;
 using Layout;
 using UnityEngine;
 
@@ -85,6 +86,37 @@ namespace DualContour
 		public CellTurnout turnout;
 		public string graph, kit, bake;
 		public Dictionary<string, object> inputs;
+
+		/// A part of what stands under a viaduct, and nothing else: 0 none, a part of the viaduct kit and one more, or a
+		/// tower or its head (GroundShapes.PierTower, PierHead); how it is stretched, and its province's stone
+		public int pier;
+		public Vector3 scale;
+		public Color stone;
+	}
+
+	/// What a length of railway over the ground is: a viaduct's deck, plain track where the deck has not left the
+	/// ground yet, a river bridge's girder, or its abutment
+	public enum SpanKind
+	{
+		Deck,
+		Track,
+		Girder,
+		Abutment,
+	}
+
+	/// A length of what carries a railway over the ground, as the layout lays it (LayoutEdges.BuildStretch,
+	/// LayoutEdges.RailBridges): its graph swept along its points, in the body's metres
+	public class PlannedSpan
+	{
+		public long key;
+		public string label;
+		public SpanKind kind;
+		public Vector3[] points;
+		public Vector3 middle;
+
+		/// A girder's and an abutment's width and verge (m); 0 on the others
+		public float width, verge;
+		public Dictionary<string, object> inputs;
 	}
 
 	/// Where a way crosses a river or a railway, as the layout lays it (LayoutEdges.Prepared.crossings): a bridge from bank
@@ -165,7 +197,7 @@ namespace DualContour
 				}
 				int n = corridor.points.Length;
 				RailCourse course = new RailCourse { corridor = k, directions = new Vector3[n], track = corridor.track, half = line.half, bore = line.bore, open = new bool[n] };
-				bool[] ground = new bool[n];
+				bool[] ground = new bool[n], low = new bool[n], carried = new bool[n], high = new bool[n];
 				for (int i = 0; i < n; i++)
 				{
 					course.directions[i] = corridor.points[i].normalized;
@@ -175,9 +207,45 @@ namespace DualContour
 						// (carried under the layout's own height for a viaduct: a bridge or a deck, which stays)
 						Vector3 at = corridor.points[i];
 						float offset = corridor.track[i] - recipe.Heights.HeightAt(at);
-						float clear = UnderpassReach + offset * GroundRecipe.FillRun;
-						ground[i] = offset >= plannedFrom && offset < BankUpTo && !underpasses.Exists(u => (u - at).sqrMagnitude < clear * clear);
+						float clear = UnderpassReach + Mathf.Max(offset, 0) * GroundRecipe.FillRun;
+						bool underpass = underpasses.Exists(u => (u - at).sqrMagnitude < clear * clear);
+						carried[i] = true;
+						high[i] = offset >= plannedFrom;
+						low[i] = offset < plannedFrom && !underpass;
+						ground[i] = offset >= plannedFrom && offset < BankUpTo && !underpass;
 					}
+				}
+				// A viaduct's low ends are the bank's too: where a carried run rises to a viaduct's height, the points at each
+				// end of it that the layout carried under that height. Left carried, the track up to the deck lay in the end
+				// of the bank beside it. A run that never rises so high is a bridge or a deck, and stays whole
+				for (int s = 0; s < n; s++)
+				{
+					if (!carried[s])
+					{
+						continue;
+					}
+					int e = s;
+					bool viaduct = high[s];
+					while (e + 1 < n && carried[e + 1])
+					{
+						e++;
+						viaduct |= high[e];
+					}
+					if (viaduct)
+					{
+						for (int i = s; i <= e && low[i]; i++)
+						{
+							ground[i] = true;
+						}
+						for (int i = e; i >= s && low[i]; i--)
+						{
+							ground[i] = true;
+						}
+					}
+					s = e;
+				}
+				for (int i = 0; i < n; i++)
+				{
 					// (a bore's point under thin cover has a height too, its cover's: it is still a bore's)
 					course.open[i] = !line.bore[i] && ground[i];
 				}
@@ -204,6 +272,8 @@ namespace DualContour
 				}
 				railways.Add(course);
 			}
+			recipe.Courses = railways;
+			recipe.Shared = new SharedDecks(corridors);
 			return railways;
 		}
 
@@ -321,6 +391,505 @@ namespace DualContour
 		{
 			bool bored = course.bore[i] && course.bore[i + 1];
 			return !bored && (course.open[i] || course.bore[i]) && (course.open[i + 1] || course.bore[i + 1]);
+		}
+
+		/// A tower under a tall viaduct and its head, as PlannedBuilding.pier has them
+		public const int PierTower = 100, PierHead = 101;
+
+		/// Carried points the layout bridged over a river that this world banks up instead, since the world was read (a
+		/// count for the dry run)
+		public static int BridgesBanked;
+
+		/// Each carried run as it was planned, for the dry run, when a list is put here: its cell, railway and points, how
+		/// each point stands (o on the ground, b bored, - carried) and which of them the deck covers
+		public static System.Collections.Concurrent.ConcurrentQueue<string> CarriedRuns;
+
+		/// What carries a cell's railways over the ground, as the layout builds it (LayoutEdges.BuildStretch, .Piers,
+		/// .RailBridges): every stretch that is neither in a bore nor laid on the ground (TrackRuns) is a viaduct's deck in
+		/// the province's stone, drawn from where the ground has dropped clear of it (LayoutEdges.DeckEnds), without its
+		/// parapet where another line shares it (SharedDecks); under it piers where the spacing wants them, moved off ways
+		/// and rivers (RailPierSpots), and arches between them where they fit; and over a river low down, the kit's girder
+		/// bridge with its abutments and track. The ground under a pier is this world's own, finished. Which points are
+		/// carried is this world's to say (it banks up what the layout carried under BankUpTo), so a deck here is shorter
+		/// than the layout's
+		public static void Viaducts(CellPlan plan, GroundRecipe recipe, GroundRecipe.Scratch scratch, List<PlannedSpan> spans, List<PlannedBuilding> piers)
+		{
+			if (recipe.Courses == null)
+			{
+				return;
+			}
+			float radius = recipe.BaseRadius;
+			string province = LayoutEdges.ProvinceOf(plan);
+			Color stone = PathStyle.Stone(province);
+			int bridges = 0;
+			foreach (CellPiece piece in plan.pieces)
+			{
+				if (!WorldCorridors.IsRailway(piece.kind) || piece.track == null || piece.editHeight == null || piece.points.Length < 2)
+				{
+					continue;
+				}
+				int n = piece.points.Length, first = piece.firstPoint;
+				Vector3[] directions = new Vector3[n];
+				for (int k = 0; k < n; k++)
+				{
+					directions[k] = plan.ToWorld(piece.points[k]).normalized;
+				}
+				RailCourse course = CourseOf(recipe.Courses, first, directions);
+				if (course == null)
+				{
+					continue;
+				}
+				Vector3[] rail = new Vector3[n], ground = new Vector3[n];
+				bool[] onBridge = new bool[n];
+				Dictionary<CellSpot, List<int>> bridged = new Dictionary<CellSpot, List<int>>();
+				for (int k = 0; k < n; k++)
+				{
+					rail[k] = directions[k] * (radius + course.track[first + k]);
+					ground[k] = directions[k] * recipe.RadiusAt(directions[k], scratch);
+					// (a river bridge's point, as LayoutEdges.OnRailBridges finds it: carried, in a river bridge's spot, low)
+					if (!float.IsNaN(piece.editHeight[k]) || course.bore[first + k] || course.track[first + k] - recipe.Heights.HeightAt(directions[k]) > LayoutEdges.RailBridgeHighest)
+					{
+						continue;
+					}
+					foreach (CellSpot spot in plan.spots)
+					{
+						if (spot.kind != ClaimKind.Bridge || (spot.centre - piece.points[k]).sqrMagnitude > spot.radius * spot.radius)
+						{
+							continue;
+						}
+						if (course.open[first + k])
+						{
+							System.Threading.Interlocked.Increment(ref BridgesBanked);
+							break;
+						}
+						onBridge[k] = true;
+						if (!bridged.TryGetValue(spot, out List<int> held))
+						{
+							bridged[spot] = held = new List<int>();
+						}
+						held.Add(k);
+						break;
+					}
+				}
+				// (a cell's pieces reach past it, as far as their earthworks, so its neighbours' pieces hold the same points:
+				// each cell draws what stands in it, Owned, and its keys are its own)
+				long keys = plan.cell * (1L << 40) + course.corridor * 100000L + first;
+				for (int a = 0; a < n - 1; a++)
+				{
+					if (!Carried(course, first + a))
+					{
+						continue;
+					}
+					int b = a + 1;
+					while (b < n - 1 && Carried(course, first + b))
+					{
+						b++;
+					}
+					Carry(plan, piece, course, a, b, rail, ground, onBridge, stone, (keys + a) * 64, recipe, scratch, spans, piers);
+					a = b - 1;
+				}
+				foreach (KeyValuePair<CellSpot, List<int>> bridge in bridged)
+				{
+					if (WorldStreets.Inside(plan.corners, bridge.Key.centre))
+					{
+						RiverBridge(plan, piece, bridge.Value, rail, ground, province, stone, $"River Bridge {++bridges}", (keys + bridge.Value[0]) * 64 + 32, recipe, spans, piers);
+					}
+				}
+			}
+		}
+
+		/// Whether the stretch from a point of a railway to the next is carried over the ground: not bored, not laid
+		private static bool Carried(RailCourse course, int i)
+		{
+			return !(course.bore[i] && course.bore[i + 1]) && !Laid(course, i);
+		}
+
+		/// The railway a cell's piece is a part of: the one whose points at the piece's numbers stand where the piece's do
+		private static RailCourse CourseOf(List<RailCourse> courses, int first, Vector3[] directions)
+		{
+			int last = first + directions.Length - 1;
+			foreach (RailCourse course in courses)
+			{
+				if (first >= 0 && last < course.directions.Length && (course.directions[first] - directions[0]).sqrMagnitude < 1e-8f
+				    && (course.directions[last] - directions[directions.Length - 1]).sqrMagnitude < 1e-8f)
+				{
+					return course;
+				}
+			}
+			return null;
+		}
+
+		/// One carried run of a piece, from its point a to its point b: its deck's lengths, the track up to the deck, and
+		/// its piers and arches
+		private static void Carry(CellPlan plan, CellPiece piece, RailCourse course, int a, int b, Vector3[] rail, Vector3[] ground, bool[] onBridge, Color stone, long keys,
+			GroundRecipe recipe, GroundRecipe.Scratch scratch, List<PlannedSpan> spans, List<PlannedBuilding> piers)
+		{
+			int count = b - a + 1, first = piece.firstPoint;
+			Vector3[] line = new Vector3[count];
+			System.Array.Copy(rail, a, line, 0, count);
+			bool bridgedHere = false;
+			int inAir = 0;
+			for (int k = a; k <= b; k++)
+			{
+				bridgedHere |= onBridge[k];
+				inAir += !course.open[first + k] && !course.bore[first + k] ? 1 : 0;
+			}
+			string what = $"Railway {course.corridor} Viaduct from {first + a}";
+			int deckFirst = 0, deckLast = count - 1;
+			List<Vector3[]> decks = new List<Vector3[]>(), approaches = new List<Vector3[]>();
+			if (bridgedHere)
+			{
+				// (the deck only where the run carries on past the bridge, whose own girder and track are over the rest)
+				List<Vector3> off = new List<Vector3>();
+				for (int i = 0; i <= count; i++)
+				{
+					if (i < count && !onBridge[a + i])
+					{
+						off.Add(line[i]);
+						continue;
+					}
+					if (off.Count >= 2)
+					{
+						decks.Add(off.ToArray());
+					}
+					off.Clear();
+				}
+			}
+			else
+			{
+				// (the whole run, from the bank's last point to the next bank's first: the layout's deck starts where the
+				// ground has dropped clear, LayoutEdges.DeckEnds, with plain track up to it over its own level ground; here
+				// each end is a bank's end, which falls away at once, and the deck's end stands in it as in an abutment)
+				decks.Add(line);
+			}
+			approaches = Owned(plan, approaches);
+			decks = Owned(plan, decks);
+			if (CarriedRuns != null)
+			{
+				System.Text.StringBuilder stands = new System.Text.StringBuilder();
+				for (int k = a; k <= b; k++)
+				{
+					stands.Append(course.bore[first + k] ? 'b' : course.open[first + k] ? 'o' : '-');
+				}
+				stands.Append(", the line over the ground");
+				for (int k = Mathf.Max(a - 2, 0); k <= Mathf.Min(b + 2, rail.Length - 1); k++)
+				{
+					stands.Append($" {rail[k].magnitude - ground[k].magnitude:F1}");
+				}
+				CarriedRuns.Enqueue($"cell {plan.cell}, railway {course.corridor}, piece {first} to {first + piece.points.Length - 1}, run {first + a} to {first + b} {stands}, deck {first + a + deckFirst} to {first + a + deckLast}, {approaches.Count} approaches, {(bridgedHere ? "over a river bridge" : "no bridge")}");
+			}
+			int serial = 0;
+			foreach (Vector3[] approach in approaches)
+			{
+				spans.Add(new PlannedSpan { key = keys + serial++, label = $"{what} Approach", kind = SpanKind.Track, points = approach, middle = (approach[0] + approach[approach.Length - 1]) / 2 });
+			}
+			foreach (Vector3[] deck in decks)
+			{
+				foreach ((Vector3[] points, bool left, bool right) in Sides(deck, recipe))
+				{
+					// (in lengths, as the track and the linings are, each ending on the point the next begins on)
+					const int RunPoints = 7;
+					for (int from = 0; from < points.Length - 1; from += RunPoints - 1)
+					{
+						int to = Mathf.Min(from + RunPoints - 1, points.Length - 1);
+						if (points.Length - 1 - to == 1)
+						{
+							to = points.Length - 1;
+						}
+						Vector3[] length = new Vector3[to - from + 1];
+						System.Array.Copy(points, from, length, 0, length.Length);
+						spans.Add(new PlannedSpan
+						{
+							key = keys + serial++, label = $"{what} Deck {serial}", kind = SpanKind.Deck, points = length, middle = (length[0] + length[length.Length - 1]) / 2,
+							inputs = new Dictionary<string, object> { ["Stone"] = stone, ["Left Side"] = left ? 1f : 0f, ["Right Side"] = right ? 1f : 0f },
+						});
+						from = to == points.Length - 1 ? to : from;
+					}
+				}
+			}
+			// The piers: none under a lone raised point (LayoutEdges.ShortSpan), which the deck carries by itself
+			if (inAir <= LayoutEdges.ShortSpan)
+			{
+				return;
+			}
+			List<(int point, RailPier kind)> wanted = new List<(int, RailPier)>();
+			for (int k = a + deckFirst; k <= a + deckLast; k++)
+			{
+				if (course.open[first + k] || course.bore[first + k] || onBridge[k])
+				{
+					continue;
+				}
+				RailPier kind = RailPiers.At(first + k, rail[k].magnitude - ground[k].magnitude);
+				if (kind != RailPier.None)
+				{
+					wanted.Add((k, kind));
+				}
+			}
+			List<Standing> standing = new List<Standing>();
+			foreach ((float at, RailPier kind) in RailPierSpots.Placed(plan, piece, wanted, a + deckFirst, a + deckLast))
+			{
+				// (a pier moved between two points stands on a line of three through it)
+				int p = Mathf.Clamp(Mathf.FloorToInt(at), 0, rail.Length - 1), q = Mathf.Min(p + 1, rail.Length - 1);
+				float f = at - p;
+				Vector3 here = Vector3.Lerp(rail[p], rail[q], f);
+				string label = $"{(kind == RailPier.Tower ? "Tower" : "Pier")} {first + p}{(f > 0 ? " and a half" : "")} of {what}";
+				List<PlannedBuilding> made = new List<PlannedBuilding>();
+				if (Pier(plan.cell, kind == RailPier.Tower, rail[Mathf.Max(f > 0 ? p : p - 1, 0)], here, rail[q], label, stone, recipe, scratch, made, out Standing stood))
+				{
+					stood.point = at;
+					stood.kind = kind;
+					// (a pier is the cell's it stands in, and so is the bay that starts on it)
+					stood.mine = WorldStreets.Inside(plan.corners, plan.ToLocal(here));
+					standing.Add(stood);
+					if (stood.mine)
+					{
+						piers.AddRange(made);
+					}
+				}
+			}
+			Bays(plan, piece, standing, what, stone, piers);
+		}
+
+		/// A pier as it stands, for the bays between piers
+		private struct Standing
+		{
+			public float point;
+			public RailPier kind;
+			public Vector3 top, up;
+			public float ground;
+			public bool mine;
+		}
+
+		/// The parts of some lines that stand in a cell: each stretch from a point inside the cell to the next, joined up.
+		/// The neighbours keep the rest, so nothing is drawn twice where pieces overlap
+		private static List<Vector3[]> Owned(CellPlan plan, List<Vector3[]> lines)
+		{
+			List<Vector3[]> kept = new List<Vector3[]>();
+			foreach (Vector3[] line in lines)
+			{
+				int from = -1;
+				for (int i = 0; i < line.Length; i++)
+				{
+					bool mine = i < line.Length - 1 && WorldStreets.Inside(plan.corners, plan.ToLocal(line[i]));
+					if (mine && from < 0)
+					{
+						from = i;
+					}
+					else if (!mine && from >= 0)
+					{
+						kept.Add(line[from..(i + 1)]);
+						from = -1;
+					}
+				}
+			}
+			return kept;
+		}
+
+		/// A stone pier under the deck at the middle of three points of the line, stretched down to this world's ground and
+		/// into it, or a tower and its head (LayoutEdges.StonePier, StoneTower); false where the deck is too near the ground
+		private static bool Pier(int cell, bool tower, Vector3 before, Vector3 here, Vector3 after, string label, Color stone, GroundRecipe recipe, GroundRecipe.Scratch scratch,
+			List<PlannedBuilding> piers, out Standing stood)
+		{
+			Vector3 up = here.normalized;
+			Vector3 top = here - up * LayoutEdges.DeckDepth;
+			float foot = recipe.RadiusAt(up, scratch);
+			float height = top.magnitude - foot + LayoutEdges.PierSink;
+			stood = new Standing { top = top, up = up, ground = foot };
+			if (height < LayoutEdges.PierSink + 1)
+			{
+				return false;
+			}
+			Vector3 along = Vector3.ProjectOnPlane(after - before, up);
+			along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.Cross(up, Vector3.up).normalized;
+			piers.Add(new PlannedBuilding
+			{
+				cell = cell, whole = true, pier = tower ? PierTower : 1 + (int)ViaductKit.Part.Pier, label = label, at = top, forward = along, up = up, scale = new Vector3(1, height, 1), stone = stone,
+			});
+			if (tower)
+			{
+				piers.Add(new PlannedBuilding { cell = cell, whole = true, pier = PierHead, label = $"{label} Head", at = top, forward = along, up = up, scale = Vector3.one, stone = stone });
+			}
+			return true;
+		}
+
+		/// The bays between neighbouring piers, as LayoutEdges.Bays fills them: an arch where the span is short and the room
+		/// under the deck lets it clear what passes under, and in a town a shop in two arches of three that nothing passes under
+		private static void Bays(CellPlan plan, CellPiece piece, List<Standing> standing, string what, Color stone, List<PlannedBuilding> piers)
+		{
+			int arches = 0;
+			for (int j = 0; j + 1 < standing.Count; j++)
+			{
+				Standing a = standing[j], b = standing[j + 1];
+				if (!a.mine || a.kind == RailPier.Tower || b.kind == RailPier.Tower)
+				{
+					continue;
+				}
+				Vector3 up = (a.up + b.up).normalized;
+				Vector3 along = Vector3.ProjectOnPlane(b.top - a.top, up);
+				float clear = along.magnitude - ViaductKit.PierThick;
+				float level = Mathf.Max(a.top.magnitude, b.top.magnitude);
+				float footing = Mathf.Max(a.ground, b.ground);
+				float upScale = ViaductKit.ArchScale(clear, level - footing);
+				if (upScale <= 0)
+				{
+					continue;
+				}
+				float spring = level - footing - ViaductKit.UnitHeight * upScale;
+				bool water = false, way = false, fits = true;
+				float pitch = along.magnitude;
+				for (int s = 1; s < 10; s++)
+				{
+					float t = s / 10f;
+					Vector2 p = RailPierSpots.PointOf(piece, Mathf.Lerp(a.point, b.point, t));
+					water |= (RailPierSpots.Under(plan, p) & RailPierSpots.Hit.River) != 0;
+					float headroom = RailPierSpots.Headroom(plan, p, out float width);
+					if (headroom > 0)
+					{
+						way = true;
+						fits &= ViaductKit.ClearAt(clear, upScale, spring, Mathf.Abs(t - 0.5f) * pitch + width / 2 + 0.5f) >= headroom;
+					}
+				}
+				if (!fits)
+				{
+					continue;
+				}
+				Vector3 middle = Vector3.Lerp(a.top, b.top, 0.5f);
+				middle += up * (level - middle.magnitude);
+				Vector3 forward = along.normalized;
+				Vector3 scale = new Vector3(1, upScale, clear / ViaductKit.UnitClear);
+				arches++;
+				piers.Add(new PlannedBuilding
+				{
+					cell = plan.cell, whole = true, pier = 1 + (int)ViaductKit.Part.ArchBay, label = $"Arch {arches} of {what}", at = middle, forward = forward, up = up, scale = scale, stone = stone,
+				});
+				if (plan.settlement < 0 || water || way || Mathf.Abs(a.ground - b.ground) > LayoutEdges.ShopLevel || spring < LayoutEdges.ShopLowest || spring > LayoutEdges.ShopHighest
+				    || Mathf.Abs((plan.cell * 7919 + Mathf.RoundToInt(a.point * 2) * 104729) % 3) == 0)
+				{
+					continue;
+				}
+				piers.Add(new PlannedBuilding
+				{
+					cell = plan.cell, whole = true, pier = 1 + (int)ViaductKit.Part.ShopHead, label = $"Shop Head in Arch {arches} of {what}", at = middle, forward = forward, up = up, scale = scale, stone = stone,
+				});
+				float tall = level - ViaductKit.UnitHeight * upScale - (a.ground + b.ground) / 2 + 0.1f;
+				piers.Add(new PlannedBuilding
+				{
+					cell = plan.cell, whole = true, pier = 1 + (int)ViaductKit.Part.Shopfront, label = $"Shopfront in Arch {arches} of {what}", at = middle - up * (ViaductKit.UnitHeight * upScale),
+					forward = forward, up = up, scale = new Vector3(1, tall / ViaductKit.ShopUnitHeight, clear / ViaductKit.UnitClear), stone = stone,
+				});
+			}
+		}
+
+		/// A deck's points cut where a side starts or stops being shared with another railway, each piece with the sides it
+		/// keeps (LayoutEdges.DeckSides)
+		private static List<(Vector3[] points, bool left, bool right)> Sides(Vector3[] points, GroundRecipe recipe)
+		{
+			List<(Vector3[] points, bool left, bool right)> pieces = new List<(Vector3[], bool, bool)>();
+			if (recipe.Shared == null || points.Length < 2)
+			{
+				pieces.Add((points, true, true));
+				return pieces;
+			}
+			const int Steps = 4;
+			int first = 0;
+			bool keptLeft = true, keptRight = true;
+			for (int i = 0; i + 1 < points.Length; i++)
+			{
+				bool left = true, right = true;
+				Vector3 along = points[i + 1] - points[i];
+				for (int step = 0; step <= Steps; step++)
+				{
+					Vector3 place = Vector3.Lerp(points[i], points[i + 1], step / (float)Steps);
+					recipe.Shared.Sides(place.normalized, place.magnitude - recipe.BaseRadius, along, ref left, ref right);
+				}
+				if (i > 0 && (left != keptLeft || right != keptRight))
+				{
+					pieces.Add((points[first..(i + 1)], keptLeft, keptRight));
+					first = i;
+				}
+				keptLeft = left;
+				keptRight = right;
+			}
+			pieces.Add((first == 0 ? points : points[first..], keptLeft, keptRight));
+			return pieces;
+		}
+
+		/// A river bridge this cell owns, as LayoutEdges.RailBridges builds it: from the line's last point before the span
+		/// to its first after, the kit's girder a ballast under the track, an abutment at each end facing the span, the
+		/// track over it, and a stone pier off each side of the channel where the span is longer than a deck may carry
+		private static void RiverBridge(CellPlan plan, CellPiece piece, List<int> points, Vector3[] rail, Vector3[] ground, string province, Color stone, string what, long keys,
+			GroundRecipe recipe, List<PlannedSpan> spans, List<PlannedBuilding> piers)
+		{
+			int from = Mathf.Max(points[0] - 1, 0), to = Mathf.Min(points[points.Count - 1] + 1, rail.Length - 1);
+			int n = to - from + 1;
+			if (n < 2)
+			{
+				return;
+			}
+			Vector3[] track = new Vector3[n], deck = new Vector3[n];
+			float span = 0;
+			for (int i = 0; i < n; i++)
+			{
+				track[i] = rail[from + i];
+				deck[i] = track[i] - track[i].normalized * LayoutEdges.BridgeBallast;
+				span += i > 0 ? Vector3.Distance(deck[i - 1], deck[i]) : 0;
+			}
+			float top = (deck[0].magnitude + deck[n - 1].magnitude) / 2;
+			Vector3 middle = (deck[0] + deck[n - 1]) / 2;
+			float water = WayCrossings.RiverAt(plan, plan.ToLocal(middle), 2, out float river) ? top - (recipe.BaseRadius + river) : 1.6f;
+			float bed = Mathf.Max(water + 0.6f, top - ground[from + n / 2].magnitude);
+			Dictionary<string, object> inputs = new Dictionary<string, object>
+			{
+				["Style"] = 1, ["Longest"] = span, ["Water"] = Mathf.Max(0.3f, water), ["Bed"] = bed, ["Surface"] = LayoutEdges.StripColour(what, province),
+				["Edge"] = LayoutEdges.StripColour($"Verge of {what}", province), ["Stone"] = stone, ["Channel From"] = 0f, ["Channel To"] = 0f,
+			};
+			string label = $"{what}, cell {plan.cell}";
+			float width = piece.widths[points[0]];
+			Vector3 inFrom = (deck[1] - deck[0]).normalized, inTo = (deck[n - 2] - deck[n - 1]).normalized;
+			spans.Add(new PlannedSpan { key = keys, label = label, kind = SpanKind.Girder, points = deck, middle = middle, width = width, verge = LayoutEdges.BridgeVerge, inputs = inputs });
+			spans.Add(new PlannedSpan
+			{
+				key = keys + 1, label = $"{label} Near Abutment", kind = SpanKind.Abutment, points = new[] { deck[0] - inFrom, deck[0] + inFrom }, middle = deck[0], width = width,
+				verge = LayoutEdges.BridgeVerge, inputs = inputs,
+			});
+			spans.Add(new PlannedSpan
+			{
+				key = keys + 2, label = $"{label} Far Abutment", kind = SpanKind.Abutment, points = new[] { deck[n - 1] - inTo, deck[n - 1] + inTo }, middle = deck[n - 1], width = width,
+				verge = LayoutEdges.BridgeVerge, inputs = inputs,
+			});
+			spans.Add(new PlannedSpan { key = keys + 3, label = $"{label} Track", kind = SpanKind.Track, points = track, middle = (track[0] + track[n - 1]) / 2 });
+			if (span <= ViaductKit.LongestDeck)
+			{
+				return;
+			}
+			(float channelFrom, float channelTo) = LayoutEdges.Channel(plan, deck);
+			if (channelTo <= channelFrom)
+			{
+				return;
+			}
+			float keep = ViaductKit.PierThick / 2 + RailPierSpots.Clearance;
+			int made = 0;
+			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			foreach (float z in new[] { channelFrom - keep, channelTo + keep })
+			{
+				float d = z + span / 2;
+				if (d < 4 || d > span - 4)
+				{
+					continue;
+				}
+				float walked = 0;
+				for (int i = 1; i < n; i++)
+				{
+					float step = Vector3.Distance(track[i - 1], track[i]);
+					if (walked + step >= d || i == n - 1)
+					{
+						float f = step > 1e-4f ? Mathf.Clamp01((d - walked) / step) : 0;
+						Pier(plan.cell, false, track[i - 1], Vector3.Lerp(track[i - 1], track[i], f), track[i], $"Pier {++made} of {label}", stone, recipe, scratch, piers, out Standing _);
+						break;
+					}
+					walked += step;
+				}
+			}
 		}
 
 		/// The rivers as channels in the recipe, and their courses for the water

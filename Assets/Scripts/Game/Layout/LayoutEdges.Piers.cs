@@ -275,7 +275,7 @@ namespace Layout
 		}
 
 		/// A shop goes in an arch whose ground falls no more than this between its piers, and whose springing stands between these over it (m)
-		private const float ShopLevel = 0.8f, ShopLowest = 2.4f, ShopHighest = 4.5f;
+		internal const float ShopLevel = 0.8f, ShopLowest = 2.4f, ShopHighest = 4.5f;
 
 		/// The plan's railway piece holding a plan point that lies at a direction from the planet's centre
 		private CellPiece PieceAt(CellPlan plan, int point, Vector3 direction)

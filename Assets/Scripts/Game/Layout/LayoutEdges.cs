@@ -247,7 +247,7 @@ namespace Layout
 		private static readonly Vector3 OwnerNudge = new Vector3(0.013f, 0.007f, 0.011f);
 
 		/// The viaduct's deck under the top of its ballast (RailGraphs.DeckDepth), and how far a pier stands into the ground
-		private const float DeckDepth = 1.3f, PierSink = 1.5f;
+		internal const float DeckDepth = 1.3f, PierSink = 1.5f;
 
 		/// What the last step built, for the report
 		private string lastStep = "";

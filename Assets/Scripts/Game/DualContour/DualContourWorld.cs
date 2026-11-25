@@ -71,6 +71,7 @@ namespace DualContour
 			public readonly List<(Vector3Int box, float[] density, int faces)> fills = new List<(Vector3Int, float[], int)>();
 			public readonly List<PlannedBuilding> buildings = new List<PlannedBuilding>();
 			public readonly List<PlannedCrossing> crossings = new List<PlannedCrossing>();
+			public readonly List<PlannedSpan> spans = new List<PlannedSpan>();
 			public readonly HashSet<int> cells = new HashSet<int>();
 
 			/// How long the plans took and the densities took (ms), and how many boxes were worked out
@@ -117,6 +118,14 @@ namespace DualContour
 		private readonly Dictionary<long, GameObject> crossingsStanding = new Dictionary<long, GameObject>();
 		private readonly HashSet<long> crossingsAsked = new HashSet<long>();
 		private GeometryGraph bridgeKitGraph, laneBridgeGraph, levelCrossingGraph;
+
+		/// What carries the railways over the ground (GroundShapes.Viaducts): a viaduct's deck, the track up to it, a river
+		/// bridge's girder and abutments, each the layout's own graph swept along its points, made and taken away as the
+		/// crossings are. The piers and arches under them are tiles of their cells, with the buildings
+		private readonly List<PlannedSpan> spans = new List<PlannedSpan>();
+		private readonly Dictionary<long, GameObject> spansStanding = new Dictionary<long, GameObject>();
+		private readonly HashSet<long> spansAsked = new HashSet<long>();
+		private GeometryGraph deckGraph, girderGraph, abutmentGraph;
 
 		/// The bores' mouths (Majeric, 2026-11-23: "And the tunnel entrance model"): the layout's own Rail Hill Portal,
 		/// made once for each width and copied to each portal within reach, as the linings come and go
@@ -468,6 +477,9 @@ namespace DualContour
 			boreRuns.AddRange(GroundShapes.TrackRuns(railways, recipe.BaseRadius));
 			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
 			trackGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Track");
+			deckGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Viaduct Deck");
+			girderGraph = LayoutEdges.FeatureGraph("World/Bridges/Bridge Girder Span");
+			abutmentGraph = LayoutEdges.FeatureGraph("World/Bridges/Bridge Abutment");
 			portalGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Hill Portal");
 			bridgeKitGraph = LayoutEdges.FeatureGraph("World/Bridges/Bridge");
 			laneBridgeGraph = LayoutEdges.FeatureGraph("World/Rail/Lane Bridge");
@@ -577,6 +589,8 @@ namespace DualContour
 			foreach (LayoutEdges.Prepared prepared in newlyPlanned)
 			{
 				result.crossings.AddRange(GroundShapes.Crossings(prepared, recipe, mine, changed));
+				// (what carries the railway over the ground here: decks, piers, arches and river bridges)
+				GroundShapes.Viaducts(prepared.plan, recipe, mine, result.spans, result.buildings);
 				result.buildings.AddRange(GroundShapes.Borders(prepared));
 			}
 			foreach (Vector3Int box in changed)
@@ -590,7 +604,7 @@ namespace DualContour
 				{
 					GroundShapes.Stand(planned, recipe, mine);
 				}
-				else if (planned.turnout == null)
+				else if (planned.turnout == null && planned.pier == 0)
 				{
 					planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
 				}
@@ -705,6 +719,7 @@ namespace DualContour
 			}
 
 			crossings.AddRange(result.crossings);
+			spans.AddRange(result.spans);
 			Waters(result.centre);
 			Linings(result.centre);
 
@@ -968,6 +983,24 @@ namespace DualContour
 					crossingsStanding.Remove(crossing.key);
 				}
 			}
+			foreach (PlannedSpan span in spans)
+			{
+				float away = Vector3.Distance(span.middle, at);
+				bool stands = spansStanding.TryGetValue(span.key, out GameObject standing);
+				if (away <= LiningReach && !stands && spansAsked.Add(span.key))
+				{
+					StartCoroutine(Span(span));
+				}
+				else if (away > LiningGone && stands)
+				{
+					if (standing)
+					{
+						MergedMeshes.DestroyMeshes(standing.transform, _ => false);
+						Destroy(standing);
+					}
+					spansStanding.Remove(span.key);
+				}
+			}
 			foreach (BoreRun run in boreRuns)
 			{
 				float away = Vector3.Distance(run.middle, at);
@@ -1092,6 +1125,93 @@ namespace DualContour
 			go.transform.localRotation = frame;
 			GeometryOutput.From(job.Result).Build(go.transform, level ? LayoutEdges.PathSlots : kit ? LayoutEdges.BridgeSlots : null, colliders: true, layer: go.layer);
 			crossingsStanding[crossing.key] = go;
+		}
+
+		/// A length of what carries a railway over the ground: its graph swept along its points in a frame standing at its
+		/// middle, as LayoutEdges lays a run; a girder and an abutment in the bridge kit's materials and given its width
+		private IEnumerator Span(PlannedSpan span)
+		{
+			GeometryGraph graph = span.kind == SpanKind.Deck ? deckGraph : span.kind == SpanKind.Track ? trackGraph : span.kind == SpanKind.Girder ? girderGraph : abutmentGraph;
+			Vector3 up = span.middle.normalized;
+			Vector3 along = Vector3.ProjectOnPlane(span.points[span.points.Length - 1] - span.points[0], up);
+			if (!graph || along.sqrMagnitude < 1e-6f)
+			{
+				spansAsked.Remove(span.key);
+				yield break;
+			}
+			Quaternion frame = Quaternion.LookRotation(along, up);
+			Quaternion inverse = Quaternion.Inverse(frame);
+			List<Vector3> local = new List<Vector3>(span.points.Length);
+			foreach (Vector3 point in span.points)
+			{
+				local.Add(inverse * (point - span.middle));
+			}
+			CurveData curve = new CurveData();
+			curve.AddSpline(local, false);
+			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(span.label.GetHashCode()) % 1000 };
+			if (span.width > 0)
+			{
+				inputs["Width"] = span.width;
+			}
+			if (span.verge > 0)
+			{
+				inputs["Verge"] = span.verge;
+			}
+			foreach (KeyValuePair<string, object> input in span.inputs ?? new Dictionary<string, object>())
+			{
+				inputs[input.Key] = input.Value;
+			}
+			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return null;
+			}
+			spansAsked.Remove(span.key);
+			if (job.Result == null || job.Failure != null || !liningHolder)
+			{
+				if (job.Failure != null)
+				{
+					Debug.LogWarning($"Dual contour world: {span.label} was not made: {job.Failure.Message}");
+				}
+				yield break;
+			}
+			GameObject go = new GameObject(span.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+			go.transform.SetParent(liningHolder, false);
+			go.transform.localPosition = span.middle;
+			go.transform.localRotation = frame;
+			bool kit = span.kind == SpanKind.Girder || span.kind == SpanKind.Abutment;
+			GeometryOutput.From(job.Result).Build(go.transform, kit ? LayoutEdges.BridgeSlots : null, colliders: true, layer: go.layer);
+			spansStanding[span.key] = go;
+		}
+
+		/// A template's meshes copied and their vertex colours set to a colour, keeping their alpha (LayoutEdges.Tinted):
+		/// the province's stone on a tower, with no graph for each province
+		private static void Tint(GameObject made, Color colour)
+		{
+			foreach (MeshFilter filter in made.GetComponentsInChildren<MeshFilter>(true))
+			{
+				if (!filter.sharedMesh)
+				{
+					continue;
+				}
+				Mesh mesh = Instantiate(filter.sharedMesh);
+				mesh.name = made.name;
+				Color[] colours = mesh.colors;
+				if (colours.Length != mesh.vertexCount)
+				{
+					colours = new Color[mesh.vertexCount];
+					for (int i = 0; i < colours.Length; i++)
+					{
+						colours[i] = Color.white;
+					}
+				}
+				for (int i = 0; i < colours.Length; i++)
+				{
+					colours[i] = new Color(colour.r, colour.g, colour.b, colours[i].a);
+				}
+				mesh.colors = colours;
+				filter.sharedMesh = mesh;
+			}
 		}
 
 		/// One length of lining: the Rail Bore graph swept along its points in a frame standing at its middle, as
@@ -1219,6 +1339,82 @@ namespace DualContour
 						bordersByCell[planned.cell] = lines = new List<GameObject>();
 					}
 					lines.Add(line);
+					continue;
+				}
+				if (planned.pier != 0)
+				{
+					Quaternion stands = Quaternion.LookRotation(planned.forward, planned.up);
+					GameObject pierSolid = null;
+					if (planned.pier >= GroundShapes.PierTower)
+					{
+						// A tall viaduct's tower or its head: its model made once for its stone and copied (LayoutEdges.StoneTower)
+						string model = planned.pier == GroundShapes.PierTower ? "Rail Tall Pier" : "Rail Pier Head";
+						string towerKey = $"{model} in {ColorUtility.ToHtmlStringRGB(planned.stone)}";
+						if (!portalTemplates.ContainsKey(towerKey))
+						{
+							GeometryGraph towerGraph = LayoutEdges.FeatureGraph($"World/Rail/{model}");
+							GraphJob towerJob = towerGraph ? GraphJob.Start(towerGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+							while (towerJob != null && !towerJob.IsDone)
+							{
+								yield return null;
+							}
+							if (!portalTemplates.ContainsKey(towerKey) && portalTemplateHolder)
+							{
+								GameObject made = null;
+								if (towerJob != null && towerJob.Result != null && towerJob.Failure == null)
+								{
+									made = new GameObject(towerKey) { layer = portalTemplateHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+									made.transform.SetParent(portalTemplateHolder, false);
+									GeometryOutput output = GeometryOutput.From(towerJob.Result);
+									Ada3DBaked.Swap(output, $"World/Rail/{model}");
+									output.Build(made.transform, null, colliders: true, layer: made.layer);
+									Tint(made, planned.stone);
+								}
+								portalTemplates[towerKey] = made;
+							}
+						}
+						if (solids && portalTemplates.TryGetValue(towerKey, out GameObject towerTemplate) && towerTemplate && standingCells.Contains(planned.cell))
+						{
+							pierSolid = Instantiate(towerTemplate, solids);
+						}
+					}
+					else
+					{
+						// A stone pier, an arch or a shop in one: a part of the viaduct kit in the province's stone, made once and
+						// drawn with the buildings' tiles (LayoutEdges.KitTile); only its box colliders are an object
+						ViaductKit.Part part = (ViaductKit.Part)(planned.pier - 1);
+						string partKey = $"Viaduct {part} in {ColorUtility.ToHtmlStringRGB(planned.stone)}";
+						if (!kits.ContainsKey(partKey))
+						{
+							GraphResult partResult = new GraphResult { Geometry = ViaductKit.Build(part, planned.stone, true) };
+							kits[partKey] = tiles.AddKit(partKey, GeometryOutput.From(partResult, realiseInstances: false), true, null, true);
+							yield return null;
+						}
+						if (kits[partKey] >= 0 && standingCells.Contains(planned.cell))
+						{
+							LayoutTiles.Placed placed = tiles.Add(planned.cell, kits[partKey], Matrix4x4.TRS(planned.at, stands, planned.scale));
+							if (placed != null)
+							{
+								placed.born = float.NegativeInfinity;
+							}
+							GameObject partSolid = tiles.Colliders(kits[partKey]);
+							pierSolid = partSolid && solids ? Instantiate(partSolid, solids) : null;
+						}
+					}
+					if (pierSolid)
+					{
+						if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> carried))
+						{
+							solidsByCell[planned.cell] = carried = new List<GameObject>();
+						}
+						pierSolid.name = $"{planned.label}, cell {planned.cell}";
+						pierSolid.hideFlags = HideFlags.DontSave;
+						pierSolid.transform.localPosition = planned.at;
+						pierSolid.transform.localRotation = stands;
+						pierSolid.transform.localScale = planned.scale;
+						pierSolid.SetActive(true);
+						carried.Add(pierSolid);
+					}
 					continue;
 				}
 				if (planned.turnout != null)
@@ -1473,6 +1669,16 @@ namespace DualContour
 			crossingsStanding.Clear();
 			crossingsAsked.Clear();
 			crossings.Clear();
+			foreach (GameObject standing in spansStanding.Values)
+			{
+				if (standing)
+				{
+					MergedMeshes.DestroyMeshes(standing.transform, _ => false);
+				}
+			}
+			spansStanding.Clear();
+			spansAsked.Clear();
+			spans.Clear();
 			foreach (GameObject made in portalTemplates.Values)
 			{
 				if (made)
