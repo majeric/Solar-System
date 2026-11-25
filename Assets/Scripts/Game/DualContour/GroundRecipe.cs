@@ -815,10 +815,10 @@ namespace DualContour
 					}
 					continue;
 				}
-				if (above > 0)
-				{
-					cut = Mathf.Max(cut, Mathf.Min(above, (half + above * CutRun - aside) * slant));
-				}
+				// (under the floor too: there it is how far under, about a metre a metre. Left as the hill's own depth, tens of
+				// metres, the mesher put the floor well up between its lattice points, over the track: Majeric, 2026-11-24,
+				// "The train track is clipping the path")
+				cut = Mathf.Max(cut, Mathf.Min(above, (half + above * CutRun - aside) * slant));
 				// The embankment: level under the bed, falling away either side of it
 				fill = Mathf.Min(fill, aside <= half ? above : (above + (aside - half) / FillRun) * fillSlant);
 				bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, half - aside));

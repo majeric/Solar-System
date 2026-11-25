@@ -43,6 +43,9 @@ namespace DualContour
 		public string label;
 		public Vector3[] points;
 		public Vector3 middle;
+
+		/// Track in the open (ballast, sleepers, rails and masts: the layout's Rail Track) and not a bore's lining
+		public bool track;
 	}
 
 	/// A building of a village, a town or a city as the cell's plan has it, standing on its plot
@@ -236,6 +239,80 @@ namespace DualContour
 				}
 			}
 			return runs;
+		}
+
+		/// The track in the open, in lengths of at most RunPoints points as the linings are: every stretch between two
+		/// points on the ground (a cutting, an embankment, level ground), a bore's last point among them, so the track
+		/// runs on into the portal where the lining's own takes over. What is carried (a bridge, a deck, a tall
+		/// viaduct) is not here
+		public static List<BoreRun> TrackRuns(List<RailCourse> railways, float radius)
+		{
+			const int RunPoints = 7;
+			List<BoreRun> runs = new List<BoreRun>();
+			foreach (RailCourse course in railways)
+			{
+				int n = course.directions.Length, stretch = 0;
+				for (int i = 0; i < n - 1; i++)
+				{
+					if (!Laid(course, i))
+					{
+						continue;
+					}
+					int last = i + 1;
+					while (last < n - 1 && Laid(course, last))
+					{
+						last++;
+					}
+					stretch++;
+					for (int from = i; from < last; from += RunPoints - 1)
+					{
+						int to = Mathf.Min(from + RunPoints - 1, last);
+						if (last - to == 1)
+						{
+							to = last;
+						}
+						// The track follows the ground's own surface (Majeric, 2026-11-24: "If you look at how paths were originally
+						// created they follow the surface geometry of the world"): the bed is cut and made up straight from each
+						// point of the line to the next (GroundRecipe.Railed), so the track's points lie along those same
+						// straights, a few metres apart, and a curve through them has no room to leave the bed. Through the
+						// line's own points alone it dipped under the ballast between them ("The train track is clipping the path")
+						List<Vector3> laid = new List<Vector3>();
+						for (int p = from; p < to; p++)
+						{
+							Vector3 a = course.directions[p] * (radius + course.track[p] + TrackLift), b = course.directions[p + 1] * (radius + course.track[p + 1] + TrackLift);
+							int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / TrackStep));
+							for (int k = 0; k < steps; k++)
+							{
+								laid.Add(Vector3.Lerp(a, b, k / (float)steps));
+							}
+						}
+						laid.Add(course.directions[to] * (radius + course.track[to] + TrackLift));
+						Vector3[] points = laid.ToArray();
+						runs.Add(new BoreRun
+						{
+							key = TrackKeys + course.corridor * 100000L + from, label = $"Railway {course.corridor} Track {stretch} from {from}", points = points,
+							middle = (points[0] + points[points.Length - 1]) / 2, track = true,
+						});
+						from = to == last ? last : from;
+					}
+					i = last - 1;
+				}
+			}
+			return runs;
+		}
+
+		/// The track's points are this far apart along the bed at most, and stand this far over it, so the ballast's top
+		/// and the ground's are never one surface (m)
+		private const float TrackStep = 4, TrackLift = 0.04f;
+
+		/// A track run's key stands this far over any lining's
+		private const long TrackKeys = 1L << 40;
+
+		/// Whether the stretch from a point of a railway to the next is track laid on the ground in the open
+		private static bool Laid(RailCourse course, int i)
+		{
+			bool bored = course.bore[i] && course.bore[i + 1];
+			return !bored && (course.open[i] || course.bore[i]) && (course.open[i + 1] || course.bore[i + 1]);
 		}
 
 		/// The rivers as channels in the recipe, and their courses for the water

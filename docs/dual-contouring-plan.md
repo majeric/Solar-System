@@ -479,3 +479,24 @@ across, so lattice points over and under sloping paving do not read as its edge 
 kerb all over). Played twice (103 s, 81 s) at cells 8404 (a garden of six flowers) and 14642 (the town's square,
 streets and paths). Rough: a junction's patch is a disc, so a street's corner is rounded where the first world's
 is cut to its outline; a verge corner's own patch is not drawn.
+
+**Track in the open** (2026-11-24). The layout's `World/Rail/Rail Track` (ballast, sleepers, rails, masts and wire)
+is swept along every stretch of a railway that lies on the ground (`GroundShapes.TrackRuns`: between two points in
+the open, a bore's last point among them), in lengths made and taken away with the bores' linings
+(`DualContourWorld.Line`). Majeric, on the first of it: "The train track is clipping the path", and "If you look at
+how paths were originally created they follow the surface geometry of the world". Two causes. The track's curve ran
+through the line's own points alone; it now runs along the same straights the bed is shaped from, a point every 4 m,
+4 cm over it. And the real one: under a cutting's floor the density was still the hill's own depth, tens of metres,
+so the mesher put the floor up to a lattice step too high between its points and it stood over the sleepers. The
+cutting's density now holds under its floor too, about a metre a metre (`GroundRecipe.Railed`). The rule for any new
+shape: a density must stay about a metre a metre on BOTH sides of the surface it makes. Played four times (87 to
+122 s) at railway 271's and 255's mouths and the level crossing in cell 14930. Rough: a dark bar leans out of the
+portal at 271's mouth beside the track. Not built: turnouts, the decks, piers and bridges over what is carried,
+stations and trains (`RailNetwork` is off here).
+
+**What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
+first: turnouts; viaduct decks, piers, arches and the railway's river bridges (`LayoutEdges.Rail`, `.Piers`,
+`.RailBridges`); the skyline and stand-ins past this world's 500 m (`CitySkyline`); the far water (`FarWater`);
+stations, platforms and trains (`RailNetwork`); join tiles' models (`plan.tiles`); the rivers' dressing (reeds,
+gravel, rocks: `LayoutRivers`); culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
+this world's reach itself, 500 m against the first world's 1,000 m.

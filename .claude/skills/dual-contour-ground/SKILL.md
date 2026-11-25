@@ -152,7 +152,7 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, open track, caves.
+- Not built: viaducts, bridges and decks (carried track has nothing under it), culverts' headwalls, turnouts, stations and trains, the skyline past 500 m, caves.
 - The woods are the first world's own (`LayoutWoods`, told when by `CellLoader`, both left on in this scene): they
   stand on the planet's planned heights, which is this ground away from any shape. Nothing seats a tree on the finished
   ground beside a cut, so look there first if one floats.
@@ -172,3 +172,4 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - This world banks track up to 15 m over the ground (`GroundShapes.BankUpTo`, Majeric's choice); the layout and the
   first world carry anything over 6 m on a viaduct.
 - A way's look is `WayReach.look` (`GroundShapes.WayLook`): kind in the low three bits, province above. It reaches the shader in the field's third number (`crop.z`); the colours are globals set by `GroundShapes.SetWayLooks`. A kerb is drawn by how far inside the way the bed's number says, so keep that number honest across height (the factor 4 in `GroundRecipe.Seated`).
+- A shape's density must stay about a metre a metre on both sides of its surface. A cutting that left the hill's own depth (tens of metres) under its floor had its floor meshed up to a lattice step too high, over the track. Check a new cut or fill below its surface as well as above.

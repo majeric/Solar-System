@@ -104,6 +104,9 @@ namespace DualContour
 		private readonly HashSet<long> liningsAsked = new HashSet<long>();
 		private readonly BoreLamps boreLamps = new BoreLamps();
 		private GeometryGraph boreGraph;
+
+		/// The layout's track on its bed, swept along the line in the open as LayoutEdges lays it
+		private GeometryGraph trackGraph;
 		private Material[] boreMaterials;
 		private Transform liningHolder;
 		private const float LiningReach = 420, LiningGone = 520;
@@ -459,7 +462,10 @@ namespace DualContour
 			solids = Holder("Contoured Buildings", body.transform, layer);
 			liningHolder = Holder("Contoured Bores", body.transform, layer);
 			boreRuns = GroundShapes.BoreRuns(railways, recipe.BaseRadius);
+			// (and the track in the open, made and taken away with them)
+			boreRuns.AddRange(GroundShapes.TrackRuns(railways, recipe.BaseRadius));
 			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
+			trackGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Track");
 			portalGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Hill Portal");
 			bridgeKitGraph = LayoutEdges.FeatureGraph("World/Bridges/Bridge");
 			laneBridgeGraph = LayoutEdges.FeatureGraph("World/Rail/Lane Bridge");
@@ -1090,6 +1096,11 @@ namespace DualContour
 		/// LayoutEdges lays a run, worked out on a worker and made here; its lamps are the bores' own (BoreLamps)
 		private IEnumerator Line(BoreRun run)
 		{
+			GeometryGraph graph = run.track ? trackGraph : boreGraph;
+			if (!graph)
+			{
+				yield break;
+			}
 			Vector3 up = run.middle.normalized;
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(run.points[run.points.Length - 1] - run.points[0], up), up);
 			Quaternion inverse = Quaternion.Inverse(frame);
@@ -1101,7 +1112,7 @@ namespace DualContour
 			CurveData curve = new CurveData();
 			curve.AddSpline(local, false);
 			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = (int)(run.key % 1000) };
-			GraphJob job = GraphJob.Start(boreGraph, inputs, Matrix4x4.identity, realise: true);
+			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
 			while (!job.IsDone)
 			{
 				yield return null;
@@ -1119,8 +1130,11 @@ namespace DualContour
 			go.transform.SetParent(liningHolder, false);
 			go.transform.localPosition = run.middle;
 			go.transform.localRotation = frame;
-			GeometryOutput.From(job.Result).Build(go.transform, boreMaterials, colliders: true, layer: go.layer);
-			boreLamps.Add(go, true);
+			GeometryOutput.From(job.Result).Build(go.transform, run.track ? null : boreMaterials, colliders: true, layer: go.layer);
+			if (!run.track)
+			{
+				boreLamps.Add(go, true);
+			}
 			linings[run.key] = go;
 		}
 
