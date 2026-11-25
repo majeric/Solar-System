@@ -188,7 +188,7 @@ namespace Layout
 
 		/// A town tile's materials: its edges too, a kerb or a planted verge, in the paths' material (TileKit.EdgeSlot), as its ways'
 		/// strips draw theirs, so an edge runs from strip to tile in one look
-		private static Material[] TownSlots
+		internal static Material[] TownSlots
 		{
 			get
 			{
@@ -2655,7 +2655,7 @@ namespace Layout
 		}
 
 		/// A turnout's graph (RailGraphs.TurnoutName): by the leg's radius and side
-		private static string TurnoutName(float radius, int side) => $"Rail Turnout {(radius >= 250 ? 300 : 190)} {(side > 0 ? "Right" : "Left")}";
+		internal static string TurnoutName(float radius, int side) => $"Rail Turnout {(radius >= 250 ? 300 : 190)} {(side > 0 ? "Right" : "Left")}";
 
 		/// A turnout's template, evaluated once
 		private IEnumerator TurnoutTemplate(GameObject holder, string turnoutName)

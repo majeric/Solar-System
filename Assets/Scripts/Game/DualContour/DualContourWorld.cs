@@ -588,7 +588,7 @@ namespace DualContour
 				{
 					GroundShapes.Stand(planned, recipe, mine);
 				}
-				else
+				else if (planned.turnout == null)
 				{
 					planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
 				}
@@ -1217,6 +1217,52 @@ namespace DualContour
 						bordersByCell[planned.cell] = lines = new List<GameObject>();
 					}
 					lines.Add(line);
+					continue;
+				}
+				if (planned.tile != null || planned.turnout != null)
+				{
+					// A join tile or a turnout: its graph made once for its look, drawn with the buildings' tiles
+					if (!kits.ContainsKey(planned.kit))
+					{
+						GeometryGraph made = LayoutEdges.FeatureGraph(planned.graph);
+						GraphJob making = made ? GraphJob.Start(made, planned.inputs ?? new Dictionary<string, object>(), Matrix4x4.identity) : null;
+						while (making != null && !making.IsDone)
+						{
+							yield return null;
+						}
+						GeometryOutput output = making != null && making.Result != null && making.Failure == null ? GeometryOutput.From(making.Result, realiseInstances: planned.turnout != null) : null;
+						if (planned.bake != null)
+						{
+							Ada3DBaked.SwapVariant(output, planned.graph, planned.bake);
+						}
+						else
+						{
+							Ada3DBaked.Swap(output, planned.graph);
+						}
+						Material[] slots = planned.turnout != null ? portalMaterials : planned.tile.arms != 0 && planned.tile.depth <= 0 ? LayoutEdges.TownSlots : LayoutEdges.PathSlots;
+						kits[planned.kit] = output != null ? tiles.AddKit(planned.kit, output, planned.turnout != null, slots, true) : -1;
+						yield return null;
+					}
+					if (kits[planned.kit] >= 0 && standingCells.Contains(planned.cell) && planned.forward.sqrMagnitude > 0.5f)
+					{
+						Quaternion lies = Quaternion.LookRotation(planned.forward, planned.up);
+						tiles.Add(planned.cell, kits[planned.kit], Matrix4x4.TRS(planned.at, lies, Vector3.one)).born = float.NegativeInfinity;
+						GameObject template = tiles.Colliders(kits[planned.kit]);
+						if (template)
+						{
+							if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> plates))
+							{
+								solidsByCell[planned.cell] = plates = new List<GameObject>();
+							}
+							GameObject plate = Instantiate(template, solids);
+							plate.name = $"{planned.label}, cell {planned.cell}";
+							plate.hideFlags = HideFlags.DontSave;
+							plate.transform.localPosition = planned.at;
+							plate.transform.localRotation = lies;
+							plate.SetActive(true);
+							plates.Add(plate);
+						}
+					}
 					continue;
 				}
 				if (planned.whole)

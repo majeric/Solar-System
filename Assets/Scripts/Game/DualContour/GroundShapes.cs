@@ -77,6 +77,14 @@ namespace DualContour
 		public EdgeKind border;
 		public string label;
 		public Vector3[] run;
+
+		/// A join tile of the ways (the plan's tiles: a junction's plate, a dead end, a ford's causeway) or a railway's
+		/// turnout, and nothing else: its graph, the name its kind is kept under, the key of its bake where its look has
+		/// one, and what its graph is given
+		public CellTile tile;
+		public CellTurnout turnout;
+		public string graph, kit, bake;
+		public Dictionary<string, object> inputs;
 	}
 
 	/// Where a way crosses a river or a railway, as the layout lays it (LayoutEdges.Prepared.crossings): a bridge from bank
@@ -599,6 +607,34 @@ namespace DualContour
 					Plot(recipe, changed, up * (recipe.BaseRadius + level), right, forward, up, glass.halfWidth + GroundRecipe.Apron, glass.halfLength + GroundRecipe.Apron, GlassMargin);
 				}
 			}
+			// The join tiles this cell stands, each in the look of the ways it meets as the first world draws it
+			// (LayoutEdges.TileLookKey), on the finished ground; and the railway's turnouts, at the track's level
+			foreach (CellTile tile in plan.tiles)
+			{
+				if (!tile.own || tile.kind >= Heliopause.GeometryNodes.TileKit.All.Length)
+				{
+					continue;
+				}
+				string asset = Heliopause.GeometryNodes.TileKit.All[tile.kind].Name + Heliopause.GeometryNodes.TileKit.WorldSuffix;
+				string bake = LayoutEdges.TileLookKey(plan, tile, asset, out Dictionary<string, object> inputs);
+				Vector3 up = tile.at.normalized;
+				buildings.Add(new PlannedBuilding
+				{
+					cell = plan.cell, tile = tile, whole = true, planted = true, graph = $"World/Tiles/{asset}", kit = bake ?? $"World/Tiles/{asset}", bake = bake, inputs = inputs,
+					label = Heliopause.GeometryNodes.TileKit.All[tile.kind].Name, at = up * recipe.BaseRadius, forward = Vector3.ProjectOnPlane(tile.forward, up).normalized, up = up,
+				});
+			}
+			foreach (CellTurnout turnout in plan.turnouts)
+			{
+				Vector3 centre = plan.ToWorld(turnout.centre);
+				Vector3 up = centre.normalized;
+				string graph = $"World/Rail/{LayoutEdges.TurnoutName(turnout.radius, turnout.side)}";
+				buildings.Add(new PlannedBuilding
+				{
+					cell = plan.cell, turnout = turnout, whole = true, graph = graph, kit = graph, label = "Turnout", at = up * (recipe.BaseRadius + turnout.level + 0.04f),
+					forward = Vector3.ProjectOnPlane(plan.ToWorld(turnout.centre + turnout.along * 10) - centre, up).normalized, up = up,
+				});
+			}
 			for (int f = 0; f < plan.features.Count; f++)
 			{
 				CellFeature feature = plan.features[f];
@@ -726,7 +762,8 @@ namespace DualContour
 				planned.at = (planned.run[0] + planned.run[planned.run.Length - 1]) / 2;
 				return;
 			}
-			planned.at = planned.up * (recipe.RadiusAt(planned.up, scratch) - PlantedSink);
+			// (a tile's plate lies on the ground, a little over it so the two are never one surface)
+			planned.at = planned.up * (recipe.RadiusAt(planned.up, scratch) + (planned.tile != null ? 0.02f : -PlantedSink));
 		}
 
 		/// How far past a yard's square its ground is held (m), and how far past that it eases back to the ground round it;

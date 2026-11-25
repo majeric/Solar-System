@@ -494,9 +494,16 @@ shape: a density must stay about a metre a metre on BOTH sides of the surface it
 portal at 271's mouth beside the track. Not built: turnouts, the decks, piers and bridges over what is carried,
 stations and trains (`RailNetwork` is off here).
 
+**Join tiles and turnouts** (2026-11-24). Each join tile a cell owns (`plan.tiles`: a junction's plate, a dead end's
+turning head, a ford's causeway) is drawn from its own graph in the look of the ways it meets, as the first world
+draws it (`LayoutEdges.TileLookKey`, the Ada3D bake where its look has one), on the finished ground, 2 cm over it;
+a railway's turnout from its graph at the track's level (`GroundShapes.Buildings`, `DualContourWorld.Build`). Dry run
+at cell 14642: 11 join tiles, no turnout. Played once (62 s): the town's kerbed turning head and plates lie on the
+ground. Not seen yet: a turnout, a ford's causeway.
+
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
-first: turnouts; viaduct decks, piers, arches and the railway's river bridges (`LayoutEdges.Rail`, `.Piers`,
+first: viaduct decks, piers, arches and the railway's river bridges (`LayoutEdges.Rail`, `.Piers`,
 `.RailBridges`); the skyline and stand-ins past this world's 500 m (`CitySkyline`); the far water (`FarWater`);
-stations, platforms and trains (`RailNetwork`); join tiles' models (`plan.tiles`); the rivers' dressing (reeds,
+stations, platforms and trains (`RailNetwork`); the rivers' dressing (reeds,
 gravel, rocks: `LayoutRivers`); culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
 this world's reach itself, 500 m against the first world's 1,000 m.
