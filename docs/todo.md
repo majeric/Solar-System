@@ -1872,7 +1872,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     2026-11-25: viaducts to look at: cell 8206 (a long tall one over a river), cells 7884 and 7795 (a short one over a
     lane, the deck's ends standing in the banks), cell 8028. Look for: deck in the province's stone, piers off the
     ways and the river, arches where they fit, the track carrying on from bank to deck with no gap. Awaiting Majeric's
-    look
+    look 2026-11-25: skyline: from 1 km or more away (town 14, cell 3639; cell 8206) the sky towers, viaducts and
+    turbines stand as stand-ins, and give way to the real ones as you come within about 500 m with no pop or doubling.
+    Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -3263,7 +3265,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and bridge piers (LayoutEdges.RiverCrossings); the reach itself, 500 m against 1,000 m; woods seated beside cuts.
     2026-11-25: viaduct decks, piers, arches, towers and river girder bridges built (GroundShapes.Viaducts); seen at
     cells 7795, 7884, 8028, 8206. Not seen yet: a tower, a shop in an arch, a river girder. Still to build: skyline
-    past 500 m, rivers' dressing, culverts' masonry, reach, woods beside cuts.
+    past 500 m, rivers' dressing, culverts' masonry, reach, woods beside cuts. 2026-11-25: skyline done (the first
+    world's CitySkyline, stand-ins past this world's reach, giving way where the real things stand). Still to build:
+    rivers' dressing, culverts' masonry, reach, woods beside cuts.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

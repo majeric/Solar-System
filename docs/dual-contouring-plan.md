@@ -531,7 +531,16 @@ all of it and lists each run with how its points stand and the line's height ove
 girder (none in reach there; the dry run counts the layout's river bridge points this world banks up instead, 0
 there). Rough: at a deck's end its edge strips lie over the bank's ballast.
 
+**The skyline, 2026-11-25.** The first world's own `CitySkyline` runs here too (`DualContourWorld.Skyline`): sky
+towers, heroes, turbines and viaducts as stand-ins on the planet's own ground, as far as each stands two pixels tall.
+A stand-in gives way, within the first world's hand-over (990 m), where its cell's real things stand here: its
+buildings, and for a viaduct its piers and every length of deck (a span's key holds its cell). Past this world's
+reach nothing real stands, so the stand-ins are drawn there. Seen from 700 to 1,500 m at town 14 (cell 3639) and
+cell 8206 (played once, 103 s, no errors). Rough: where this world banks the line, a viaduct's stand-in still shows
+past its reach (the planet's own ground there has no bank either); between the decks' streaming (420 m) and the
+buildings' reach a stand-in and the real piers may stand together.
+
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
-first: the skyline and stand-ins past this world's 500 m (`CitySkyline`); the rivers' dressing (reeds,
+first: the rivers' dressing (reeds,
 gravel, rocks: `LayoutRivers`); culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
 this world's reach itself, 500 m against the first world's 1,000 m.

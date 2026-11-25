@@ -152,7 +152,7 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: culverts' headwalls, the rivers' dressing, the skyline past 500 m, caves.
+- Not built: culverts' headwalls, the rivers' dressing, caves. The skyline past 500 m is the first world's `CitySkyline`, told by `DualContourWorld.Skyline` which cells' real things stand.
 - What carries the railway (`GroundShapes.Viaducts`: decks, piers, arches, towers, river girders) is planned a cell at a time from the plan's pieces. Pieces reach past their cell, so anything planned from them must keep only what stands in the cell (`Owned`), or it is drawn two or three times. The dry run's "carried railway" line lists each carried run: how its points stand (o on the ground, b bored, - carried) and the line's height over the finished ground. A model at ground level beside a bank lies in the bank's end: start the deck at the bank's last point instead.
 - The woods are the first world's own (`LayoutWoods`, told when by `CellLoader`, both left on in this scene): they
   stand on the planet's planned heights, which is this ground away from any shape. Nothing seats a tree on the finished

@@ -110,6 +110,10 @@ namespace DualContour
 		private GeometryGraph trackGraph;
 		private Material[] boreMaterials;
 		private Transform liningHolder;
+
+		/// The tall things seen from afar, the first world's own (CitySkyline): sky towers, heroes, turbines and viaducts as
+		/// stand-ins on the planet's own ground past this world's reach, each giving way to its real thing where that stands
+		private CitySkyline skyline;
 		private const float LiningReach = 420, LiningGone = 520;
 
 		/// The ways' crossings: a bridge or a level crossing's panels, the layout's own graphs swept along the deck, made
@@ -237,6 +241,10 @@ namespace DualContour
 				return;
 			}
 			mesher?.Tick();
+			if (solids && reader != null && stage != Stage.Waiting && stage != Stage.Loading)
+			{
+				Skyline();
+			}
 
 			switch (stage)
 			{
@@ -308,6 +316,52 @@ namespace DualContour
 					stage = Stage.Ready;
 					break;
 			}
+		}
+
+		/// The skyline, made once the planet's host is ready, and ticked each frame. A stand-in gives way where its cell's real
+		/// things stand here (its buildings, and its decks once streamed in), within the first world's hand-over distance; past
+		/// this world's reach nothing real stands, so the stand-ins are drawn there as in the first world past its tiles
+		private void Skyline()
+		{
+			if (skyline == null)
+			{
+				ILayoutHost host = null;
+				foreach (ILayoutHost candidate in LayoutHosts.All())
+				{
+					if (candidate.Body == body)
+					{
+						host = candidate;
+					}
+				}
+				if (host == null || !host.Ready || CellLoader.For(body) == null)
+				{
+					return;
+				}
+				skyline = new CitySkyline(reader, host, solids, solids.gameObject.layer, LayoutEdges.BuildingMaterials)
+				{
+					RealBuilt = (cell, _) => standingCells.Contains(cell) && toBuild.Count == 0 && !building,
+					RailBuilt = (cell, _, _, _) => RailStands(cell),
+				};
+			}
+			skyline.Tick(Camera.main);
+		}
+
+		/// Whether what carries a cell's railways stands: its buildings (piers, arches) and every length of its decks and
+		/// bridges (a span's key holds its cell: GroundShapes.Viaducts)
+		private bool RailStands(int cell)
+		{
+			if (!standingCells.Contains(cell) || toBuild.Count > 0 || building)
+			{
+				return false;
+			}
+			foreach (PlannedSpan span in spans)
+			{
+				if (span.key >> 46 == cell && !spansStanding.ContainsKey(span.key))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/// The planet and its generator, once its ground and colliders stand. The workshop builds its generator anew
@@ -1709,6 +1763,8 @@ namespace DualContour
 			solidsByCell.Clear();
 			bordersByCell.Clear();
 			standingCells.Clear();
+			// (its stand-ins hang under the buildings' holder, and went with it)
+			skyline = null;
 			toBuild.Clear();
 			plannedCells.Clear();
 			buildingCount = 0;
