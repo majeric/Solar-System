@@ -186,7 +186,8 @@ namespace DualContour
 			LayoutWoods.Enabled = true;
 			FarWater.Enabled = !here;
 			CellLoader.Enabled = true;
-			World.RailNetwork.Enabled = !here;
+			// (the stations, their platforms and the train are the network's own, read from the layout's lines: as in the first world)
+			World.RailNetwork.Enabled = true;
 			LayoutGround.Off = here;
 		}
 
@@ -1219,9 +1220,50 @@ namespace DualContour
 					lines.Add(line);
 					continue;
 				}
-				if (planned.tile != null || planned.turnout != null)
+				if (planned.turnout != null)
 				{
-					// A join tile or a turnout: its graph made once for its look, drawn with the buildings' tiles
+					// A turnout: its model made once and copied, as LayoutEdges copies it (its lamps' and strips' materials are
+					// not for instanced drawing, so it is not one of the tiles)
+					if (!portalTemplates.ContainsKey(planned.kit))
+					{
+						GeometryGraph switchGraph = LayoutEdges.FeatureGraph(planned.graph);
+						GraphJob switchJob = switchGraph ? GraphJob.Start(switchGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+						while (switchJob != null && !switchJob.IsDone)
+						{
+							yield return null;
+						}
+						if (!portalTemplates.ContainsKey(planned.kit) && portalTemplateHolder)
+						{
+							GameObject made = null;
+							if (switchJob != null && switchJob.Result != null && switchJob.Failure == null)
+							{
+								made = new GameObject(planned.kit) { layer = portalTemplateHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+								made.transform.SetParent(portalTemplateHolder, false);
+								GeometryOutput output = GeometryOutput.From(switchJob.Result);
+								Ada3DBaked.Swap(output, planned.graph);
+								output.Build(made.transform, portalMaterials, colliders: false, layer: made.layer);
+							}
+							portalTemplates[planned.kit] = made;
+						}
+					}
+					if (solids && portalTemplates.TryGetValue(planned.kit, out GameObject switchTemplate) && switchTemplate && standingCells.Contains(planned.cell) && planned.forward.sqrMagnitude > 0.5f)
+					{
+						if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> switches))
+						{
+							solidsByCell[planned.cell] = switches = new List<GameObject>();
+						}
+						GameObject turnout = Instantiate(switchTemplate, solids);
+						turnout.name = $"Turnout, cell {planned.cell}";
+						turnout.hideFlags = HideFlags.DontSave;
+						turnout.transform.localPosition = planned.at;
+						turnout.transform.localRotation = Quaternion.LookRotation(planned.forward, planned.up);
+						switches.Add(turnout);
+					}
+					continue;
+				}
+				if (planned.tile != null)
+				{
+					// A join tile: its graph made once for its look, drawn with the buildings' tiles
 					if (!kits.ContainsKey(planned.kit))
 					{
 						GeometryGraph made = LayoutEdges.FeatureGraph(planned.graph);
@@ -1230,7 +1272,7 @@ namespace DualContour
 						{
 							yield return null;
 						}
-						GeometryOutput output = making != null && making.Result != null && making.Failure == null ? GeometryOutput.From(making.Result, realiseInstances: planned.turnout != null) : null;
+						GeometryOutput output = making != null && making.Result != null && making.Failure == null ? GeometryOutput.From(making.Result, realiseInstances: false) : null;
 						if (planned.bake != null)
 						{
 							Ada3DBaked.SwapVariant(output, planned.graph, planned.bake);
@@ -1239,8 +1281,8 @@ namespace DualContour
 						{
 							Ada3DBaked.Swap(output, planned.graph);
 						}
-						Material[] slots = planned.turnout != null ? portalMaterials : planned.tile.arms != 0 && planned.tile.depth <= 0 ? LayoutEdges.TownSlots : LayoutEdges.PathSlots;
-						kits[planned.kit] = output != null ? tiles.AddKit(planned.kit, output, planned.turnout != null, slots, true) : -1;
+						Material[] slots = planned.tile.arms != 0 && planned.tile.depth <= 0 ? LayoutEdges.TownSlots : LayoutEdges.PathSlots;
+						kits[planned.kit] = output != null ? tiles.AddKit(planned.kit, output, false, slots, true) : -1;
 						yield return null;
 					}
 					if (kits[planned.kit] >= 0 && standingCells.Contains(planned.cell) && planned.forward.sqrMagnitude > 0.5f)
