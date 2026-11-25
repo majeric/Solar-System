@@ -69,6 +69,38 @@ namespace Layout
 		/// Whether a cell's real things standing at least so high (m) are all built and showing: LayoutEdges.BuiltDownTo
 		public System.Func<int, float, bool> RealBuilt;
 
+		/// The tiles and their kinds a sky tower's parts are drawn by, near and far (the edges' own, or the dual contouring
+		/// world's): set by whoever made this, before its first tick. Without them no tower is drawn
+		public LayoutTiles Tiles;
+		public Dictionary<string, int> Kits;
+
+		/// Whether every catalogued cell within the tiles' reach of the camera that has been asked for has had its tall things
+		/// made: what the loading screen waits for with the edges, since the sky towers there are drawn only by this. A cell the
+		/// window has not asked for (out of view) is not waited for
+		public bool NearSettled
+		{
+			get
+			{
+				if (loader == null || destroyed)
+				{
+					return true;
+				}
+				if (sites == null)
+				{
+					return cataloguing == null;
+				}
+				Vector3 camera = loader.WindowNow.Camera;
+				foreach (Site site in sites)
+				{
+					if (site.state == State.Asked && (site.middle - camera).magnitude - site.extent < LayoutTiles.FarReach)
+					{
+						return false;
+					}
+				}
+				return true;
+			}
+		}
+
 		/// Whether the real viaduct over a cell's stretch of a line is built and showing: the cell, the line (its corridor's number
 		/// in WorldCorridors, -1 unknown) and the stretch's first and last points along it. LayoutEdges.ViaductBuilt
 		public System.Func<int, int, int, int, bool> RailBuilt;
@@ -106,9 +138,6 @@ namespace Layout
 			public Vector3 foot, ahead;
 			public float height;
 			public string name, graph, key;
-
-			/// A sky tower's mesh, kept once made
-			public Mesh made;
 		}
 
 		/// A cell's stretch of a viaduct: the line and its first point's number along it, each point's foot and track height
@@ -138,6 +167,10 @@ namespace Layout
 			/// Whether it is within the hand-over's band, its stand-ins each an object of their own
 			public bool inBand;
 			public readonly List<Stand> stands = new List<Stand>();
+
+			/// Its sky towers' parts in the tiles, near and far: one set of tiles for each tower at every distance, never handed
+			/// over (LayoutEdges.PlaceTower)
+			public readonly List<LayoutTiles.Placed> tower = new List<LayoutTiles.Placed>();
 		}
 
 		/// One stand-in: its own object, hidden while it is part of its area's merged mesh
@@ -330,7 +363,9 @@ namespace Layout
 			window.Sees(site.middle, site.extent, reach, out float enters, out float _);
 			enters = Mathf.Max(enters, 0.001f);
 			float size = Height(site.tallest) / Mathf.Max(1, window.Distance(site.middle)) * window.Weight(site.middle);
-			if (loader.Reorder(FrameBudget.Builder.StandIns, site.cell, LoadClass.View, enters, size))
+			// (within the tiles' reach a cell's towers are drawn by nothing else: guaranteed, and waited for by the loading screen)
+			LoadClass rank = window.InViewRange(site.middle, site.extent) < LayoutTiles.FarReach ? LoadClass.Guarantee : LoadClass.View;
+			if (loader.Reorder(FrameBudget.Builder.StandIns, site.cell, rank, enters, size))
 			{
 				site.state = State.Asked;
 				return;
@@ -342,7 +377,7 @@ namespace Layout
 				return;
 			}
 			site.state = State.Asked;
-			loader.Ask(FrameBudget.Builder.StandIns, site.cell, LoadClass.View, enters, size, () => Make(site), () => TakeDown(site));
+			loader.Ask(FrameBudget.Builder.StandIns, site.cell, rank, enters, size, () => Make(site), () => TakeDown(site));
 		}
 
 		/// A cell built again as its tuning changed (LiveTuning): its stand-ins come down, and the round that follows asks again
@@ -423,11 +458,16 @@ namespace Layout
 				Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
 				if (thing.kind == Kind.SkyTower)
 				{
-					if (!thing.made)
+					// The tower itself, near and far, in the tiles: never a stand-in handed over to it
+					if (Tiles == null || Kits == null)
 					{
-						thing.made = StandIn(thing.feature);
+						continue;
 					}
-					Place(site, thing.kind, thing.name, thing.made, null, drawn, at, turned, Vector3.one, thing.height);
+					IEnumerator placing = LayoutEdges.PlaceTower(Tiles, Kits, TowerGroup(site.cell), thing.feature, Matrix4x4.TRS(at - up * LayoutEdges.TowerSink, turned, Vector3.one), site.tower);
+					while (placing.MoveNext())
+					{
+						yield return placing.Current;
+					}
 				}
 				else
 				{
@@ -479,7 +519,7 @@ namespace Layout
 				}
 				from += count;
 			}
-			if (site.stands.Count == 0)
+			if (site.stands.Count == 0 && site.tower.Count == 0)
 			{
 				site.state = State.Empty;
 				yield break;
@@ -523,6 +563,10 @@ namespace Layout
 			site.stands.Add(made);
 			return made;
 		}
+
+		/// A cell's sky towers' group in the tiles: past every cell's own number and the groups the edges number after them (a
+		/// solar flower's), so the edges' hiding and taking down of their cell never reaches its towers
+		private int TowerGroup(int cell) => loader.Cells.Count * 4 + cell;
 
 		/// Stand-ins > Sky Towers, Heroes, Turbines, Viaducts, Far Areas
 		private Transform Group(int group)
@@ -574,6 +618,11 @@ namespace Layout
 				}
 			}
 			site.stands.Clear();
+			foreach (LayoutTiles.Placed tile in site.tower)
+			{
+				Tiles?.Remove(tile);
+			}
+			site.tower.Clear();
 			if (site.state != State.Empty)
 			{
 				site.state = State.Idle;
@@ -935,13 +984,6 @@ namespace Layout
 				foreach (Site site in sites)
 				{
 					TakeDown(site);
-					foreach (Tall thing in site.things)
-					{
-						if (thing.made)
-						{
-							Object.Destroy(thing.made);
-						}
-					}
 				}
 				sites = null;
 			}

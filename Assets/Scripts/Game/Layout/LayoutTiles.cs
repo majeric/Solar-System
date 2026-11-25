@@ -50,7 +50,7 @@ namespace Layout
 
 		/// A kit is drawn in passes: its near, middle and far levels (a graph's Level of Detail node, as LodGraphs makes them),
 		/// then what has no levels, drawn at every distance
-		private const int Passes = 4, Whole = 3;
+		private const int Passes = 4, Far = 2, Whole = 3;
 
 		/// How tall a kind must stand from its root (m) to be drawn through the middle range and out to FarReach: a tree or a
 		/// single-storey shed (4 m) is, a fingerpost (2.5 m), a bench, a crop or a roof's solar array isn't
@@ -110,6 +110,10 @@ namespace Layout
 
 			/// How far it is drawn (m): FarReach for a large one, its own range for another (RangeOf), at most most where that is set
 			public float reach = PaintedReach, most;
+
+			/// Where its far level takes over (m; SetFar), 0 for none: from there out, with no end, the far pass is drawn, and its
+			/// near model ends there
+			public float farFrom;
 
 			/// Where its levels change (Has false for a kit without), and for each pass whether it draws anything, from how
 			/// far to how far (m), and the shaders' fade for it (a block only for the levels)
@@ -370,9 +374,14 @@ namespace Layout
 		{
 			start = 0;
 			end = float.PositiveInfinity;
+			if (kit.farFrom > 0 && pass == Far)
+			{
+				start = kit.farFrom;
+				return true;
+			}
 			if (pass == Whole)
 			{
-				end = kit.reach;
+				end = kit.farFrom > 0 ? Mathf.Min(kit.reach, kit.farFrom) : kit.reach;
 				return true;
 			}
 			if (!kit.lod.Has)
@@ -417,6 +426,26 @@ namespace Layout
 		}
 
 		private static float First(float a, float b, float c) => a > 0 ? a : b > 0 ? b : c > 0 ? c : float.PositiveInfinity;
+
+		/// A far level for a kind: drawn from from (m) outward with no end, its near model (and what it has without levels) ending
+		/// there, the two dissolving into each other over the band by each tile's own distance, on the same tiles (_LevelFade).
+		/// A sky tower's stretched parts at the stand-ins' resolution (LayoutEdges.PlaceTower), so one set of tiles draws the
+		/// tower near and far and nothing has to hand over from one thing to another
+		public void SetFar(int kind, List<GeometryOutput.MeshPart> parts, Material[] slots, float from)
+		{
+			if (kind < 0 || kind >= kits.Count || parts == null || parts.Count == 0)
+			{
+				return;
+			}
+			Kit kit = kits[kind];
+			kit.farFrom = from;
+			kit.meshes[Far].Clear();
+			foreach (GeometryOutput.MeshPart part in parts)
+			{
+				kit.meshes[Far].Add((part.Mesh, slots != null && part.Material >= 0 && part.Material < slots.Length ? slots[part.Material] : null));
+			}
+			Ready(kit);
+		}
 
 		/// A kind's collider template, or null
 		public GameObject Colliders(int kind) => kind < kits.Count ? kits[kind].colliders : null;
@@ -654,6 +683,8 @@ namespace Layout
 		private void DrawPass(Kit kit, int pass, Vector3 eye, RenderParams solid, RenderParams unshadowed)
 		{
 			float from = kit.starts[pass] - LevelBand, to = kit.ends[pass] + LevelBand;
+			// (a kind with a far level is drawn past the tiles' reach: its far level has no end, SetFar)
+			float reach = kit.farFrom > 0 ? float.PositiveInfinity : DrawReach;
 			int casts = 0, others = 0;
 			Bounds castBounds = default, plainBounds = default;
 			foreach (Group group in kit.groups)
@@ -664,7 +695,7 @@ namespace Layout
 				}
 				Vector3 centre = bodyToWorld.MultiplyPoint3x4(group.centre);
 				float distance = Vector3.Distance(centre, eye), near = distance - group.radius;
-				if (near > DrawReach || near > to || distance + group.radius < from)
+				if (near > reach || near > to || distance + group.radius < from)
 				{
 					continue;
 				}
@@ -679,13 +710,13 @@ namespace Layout
 					}
 					castBounds = casts == 0 ? bounds : Union(castBounds, bounds);
 					solid.worldBounds = castBounds;
-					casts = Legacy ? GatherLegacy(kit, pass, group, eye, solid, casting, castingLeft, casts) : Gather(kit, pass, group, eye, distance + group.radius <= DrawReach, solid, casting, castingLeft, casts);
+					casts = Legacy ? GatherLegacy(kit, pass, group, eye, solid, casting, castingLeft, casts) : Gather(kit, pass, group, eye, distance + group.radius <= reach, solid, casting, castingLeft, casts);
 				}
 				else if (InView(centre, group.radius))
 				{
 					plainBounds = others == 0 ? bounds : Union(plainBounds, bounds);
 					unshadowed.worldBounds = plainBounds;
-					others = Legacy ? GatherLegacy(kit, pass, group, eye, unshadowed, plain, plainLeft, others) : Gather(kit, pass, group, eye, distance + group.radius <= DrawReach, unshadowed, plain, plainLeft, others);
+					others = Legacy ? GatherLegacy(kit, pass, group, eye, unshadowed, plain, plainLeft, others) : Gather(kit, pass, group, eye, distance + group.radius <= reach, unshadowed, plain, plainLeft, others);
 				}
 			}
 			Flush(kit, pass, solid, casting, castingLeft, casts);

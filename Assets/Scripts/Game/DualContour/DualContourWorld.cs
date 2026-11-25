@@ -339,6 +339,8 @@ namespace DualContour
 				}
 				skyline = new CitySkyline(reader, host, solids, solids.gameObject.layer, LayoutEdges.BuildingMaterials)
 				{
+					// (a sky tower's parts, near and far, in this world's own tiles and kinds)
+					Tiles = tiles, Kits = kits,
 					RealBuilt = (cell, _) => standingCells.Contains(cell) && toBuild.Count == 0 && !building,
 					RailBuilt = (cell, _, _, _) => RailStands(cell),
 				};
@@ -1626,6 +1628,12 @@ namespace DualContour
 				{
 					// (the ground comes up to the floor all round, so nothing has to reach down to it)
 					mine.RemoveAll(piece => LayoutEdges.PartGraph(piece.Part, planned.village).EndsWith("Foundation"));
+				}
+				if (skyTower)
+				{
+					// (a sky tower's parts are the skyline's, near and far, as in the first world: LayoutEdges.PlaceTower; only
+					// its box to walk into is made here)
+					mine.Clear();
 				}
 				foreach (TownPiece piece in mine)
 				{

@@ -515,7 +515,11 @@ namespace Layout
 			// (a tower's stand-in stays until the tower itself stands, not merely its cell's ways: towersStand)
 			if (skyline == null)
 			{
-				skyline = new CitySkyline(reader, host, transform, gameObject.layer, BuildingMaterials);
+				skyline = new CitySkyline(reader, host, transform, gameObject.layer, BuildingMaterials)
+				{
+					// (a sky tower's parts, near and far, in the edges' own tiles and kinds: PlaceTower)
+					Tiles = tiles, Kits = featureKits,
+				};
 				// (a viaduct's stand-in stays until the cell's real decks and piers stand: the stretches are the cell's own)
 				skyline.RailBuilt = (cell, _, _, _) => ViaductBuilt(cell);
 			}
@@ -1501,7 +1505,8 @@ namespace Layout
 				foreach (Heliopause.GeometryNodes.TownPiece piece in townPieces)
 				{
 					string kitGraph = PartKit(piece.Part, village, skyTower);
-					if (featureKits.ContainsKey(kitGraph))
+					// (a sky tower's parts are the skyline's to make and place, near and far: PlaceTower)
+					if (skyTower || featureKits.ContainsKey(kitGraph))
 					{
 						continue;
 					}
@@ -1528,7 +1533,7 @@ namespace Layout
 				// set on the fine ground under itself, read on a worker as the plan's own points were. The building is one point's
 				// height; without this they float or bury as the ground falls or rises across its plot
 				townDrops.Clear();
-				if (village && ground)
+				if (village && ground && !skyTower)
 				{
 					Matrix4x4 standsAt = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one);
 					List<int> standing = new List<int>();
@@ -2411,7 +2416,8 @@ namespace Layout
 			Quaternion turned = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up);
 			Matrix4x4 root = Matrix4x4.TRS(at, turned, Vector3.one);
 			bool skyTower = IsSkyTower(feature, village);
-			for (int i = 0; i < townPieces.Count; i++)
+			// (a sky tower's parts are the skyline's, near and far: PlaceTower; only its box to walk into is the edges')
+			for (int i = 0; i < townPieces.Count && !skyTower; i++)
 			{
 				Heliopause.GeometryNodes.TownPiece piece = townPieces[i];
 				if (featureKits.TryGetValue(PartKit(piece.Part, village, skyTower), out int kit) && kit >= 0)

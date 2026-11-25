@@ -106,7 +106,7 @@ namespace Layout
 		/// Whether every cell due is built: the loader has made a round, the edges have sorted it out, and nothing of
 		/// theirs that is guaranteed or in view is waiting or under way. What only enters view later doesn't count
 		public bool Settled => !enabled || loader == null || !LayoutCellGround.Enabled || loader.Round > 0 && sortedRound == loader.Round && !fineChanged
-			&& loader.DueIn(FrameBudget.Builder.Edges) == 0 && loader.DueIn(FrameBudget.Builder.Rail) == 0;
+			&& loader.DueIn(FrameBudget.Builder.Edges) == 0 && loader.DueIn(FrameBudget.Builder.Rail) == 0 && (skyline == null || skyline.NearSettled);
 
 		/// For the debug readout (DebugOverlay): the cells being built (0 or 1) and those waiting on the loader, and the
 		/// builds taken back before they finished, on every body since the game loaded

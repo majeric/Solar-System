@@ -18,44 +18,11 @@ namespace Layout
 		/// A plot building's baked model is fitted a metre in from its plot's edges, to three quarters at the least (Ada3DBaked)
 		private const float PlotRoom = 1, LeastFit = 0.75f;
 
-		/// A tower's stand-in: its pieces as the composer lays them, the tower parts among them at low resolution, one mesh with a
-		/// submesh a material slot
-		public static Mesh StandIn(CellFeature tower)
-		{
-			List<Heliopause.GeometryNodes.TownPiece> pieces = new List<Heliopause.GeometryNodes.TownPiece>();
-			Heliopause.GeometryNodes.CityComposer.Compose(Heliopause.GeometryNodes.Provinces.Names[tower.species], Heliopause.GeometryNodes.CityComposer.Form.SkyTower,
-				tower.size.x, tower.size.z, tower.seed, tower.warmth, tower.wetness, pieces, tower.scale);
-			List<CombineInstance>[] slots = { new List<CombineInstance>(), new List<CombineInstance>(), new List<CombineInstance>() };
-			foreach (Heliopause.GeometryNodes.TownPiece piece in pieces)
-			{
-				foreach (GeometryNodes.GeometryOutput.MeshPart part in LowPart(piece.Part))
-				{
-					slots[Mathf.Clamp(part.Material, 0, 2)].Add(new CombineInstance { mesh = part.Mesh, transform = piece.Local });
-				}
-			}
-			CombineInstance[] merged = new CombineInstance[3];
-			for (int s = 0; s < 3; s++)
-			{
-				Mesh slot = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-				slot.CombineMeshes(slots[s].ToArray(), true, true);
-				merged[s] = new CombineInstance { mesh = slot, transform = Matrix4x4.identity };
-			}
-			Mesh mesh = new Mesh { name = "Sky Tower Far", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-			mesh.CombineMeshes(merged, false, false);
-			mesh.RecalculateBounds();
-			// (the slots' own meshes are in the one now)
-			foreach (CombineInstance slot in merged)
-			{
-				Object.Destroy(slot.mesh);
-			}
-			return mesh;
-		}
-
-		/// A kit part at the stand-ins' resolution: a tower part made again with few points and no windows, a terrace part (Carrowmoor's
+		/// A kit part at the stand-ins' resolution, a sky tower's far level (LayoutEdges.PlaceTower, LayoutTiles.SetFar): a tower part made again with few points and no windows, a terrace part (Carrowmoor's
 		/// fins, storeys and vaults, Appleforth's glazed storeys, eaves and hipped roofs, a dome) made as the kit makes it at the same
 		/// resolution; nothing for the rest (trees, the entrance, the sunk foundation), which make no skyline. Made again if its meshes
 		/// were destroyed (leaving play keeps the cache but not the meshes)
-		private static List<GeometryNodes.GeometryOutput.MeshPart> LowPart(int part)
+		internal static List<GeometryNodes.GeometryOutput.MeshPart> LowPart(int part)
 		{
 			lock (Low)
 			{
