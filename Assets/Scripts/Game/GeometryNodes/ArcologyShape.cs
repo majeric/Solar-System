@@ -7,7 +7,7 @@ namespace Heliopause.GeometryNodes
 	/// the generated building is unique to the cell"). Shared by its graph (LandmarkGraphs.Arcology, which draws the solids) and the
 	/// layout (Layout.Heroes, which hands it a cell's outline): the plinth follows the cell's outline a little in from its edges, the
 	/// great spire and its dome stand at the middle sized to the room there, a lesser spire stands in each corner with room for one,
-	/// sized to it, and the arches between neighbouring lesser spires, the skybridges from each to the great one and the buttresses
+	/// sized to it, and the skybridges from each to the great one and the buttresses
 	/// from the great spire down to the plinth between them are laid as whiplash curves. Metres, in the arcology's own frame: x
 	/// across, y up, z its front, the origin at its middle on the ground
 	public static class ArcologyShape
@@ -34,7 +34,7 @@ namespace Heliopause.GeometryNodes
 		/// The whiplash curves' points each, and the joining pieces' heights on a lesser spire (fractions of its height)
 		private const int CurvePoints = 24;
 
-		private const float ArchAt = 0.39f, BridgeAt = 0.6f;
+		private const float BridgeAt = 0.6f;
 
 		/// Where the needle begins (a fraction of a spire's height) and the terraces stand
 		public const float NeedleFrom = 0.9f;
@@ -124,28 +124,6 @@ namespace Heliopause.GeometryNodes
 				plan.spires.Add(new Spire { at = new Vector3(spires[i].at.x, Deck, spires[i].at.y), scale = spires[i].scale, yaw = Hash(seed, 100 + i) * 360 });
 			}
 
-			// The arches between neighbouring lesser spires, looping up and out
-			for (int i = 0; i < spires.Count && spires.Count > 1; i++)
-			{
-				int j = (i + 1) % spires.Count;
-				if (spires.Count == 2 && i == 1)
-				{
-					break;
-				}
-				(Vector2 a, float sa) = spires[i];
-				(Vector2 c, float sc) = spires[j];
-				if ((a - c).magnitude > 220)
-				{
-					continue;
-				}
-				Vector2 between = (a + c) / 2;
-				Vector3 out1 = Flat(between.sqrMagnitude > 1 ? between.normalized : Vector2.up);
-				float ya = Deck + LesserTip * sa * ArchAt, yc = Deck + LesserTip * sc * ArchAt;
-				Vector3 from = OnLesser(a, sa, ya, c - a), to = OnLesser(c, sc, yc, a - c);
-				float lift = 95 * Mathf.Min(sa, sc) / 0.9f, out2 = 28 * Mathf.Min(sa, sc) / 0.9f;
-				plan.curves.Add(Whip(from, from + out1 * out2 + Vector3.up * lift, to + out1 * out2 + Vector3.up * lift, to));
-			}
-
 			// A skybridge from each lesser spire to the great one, rising a little to its middle
 			foreach ((Vector2 at, float scale) in spires)
 			{
@@ -154,7 +132,7 @@ namespace Heliopause.GeometryNodes
 				plan.curves.Add(Whip(start, Vector3.Lerp(start, end, 0.33f) + Vector3.up * 16, Vector3.Lerp(start, end, 0.66f) - Vector3.up * 6, end));
 			}
 
-			// A buttress from high on the great spire down to the plinth between each two neighbouring lesser spires (or four, round, if
+			// A low buttress from the great spire's foot out to the plinth between each two neighbouring lesser spires (or four, round, if
 			// there are too few spires to go between)
 			List<float> ways = new List<float>();
 			if (spires.Count >= 3)
@@ -182,8 +160,8 @@ namespace Heliopause.GeometryNodes
 					continue;
 				}
 				Vector3 out1 = Flat(dir);
-				plan.curves.Add(Whip(OnGreat(85, dir, plan.dome), out1 * Mathf.Max(dome * 0.9f, reach * 0.5f) + Vector3.up * 112, out1 * reach * 1.02f + Vector3.up * 50,
-					out1 * reach + Vector3.up * (Deck + 1.6f)));
+				plan.curves.Add(Whip(OnGreat(42, dir, plan.dome), out1 * Mathf.Max(dome * 0.9f, reach * 0.45f) + Vector3.up * 50, out1 * reach * 0.9f + Vector3.up * 18,
+					out1 * reach * 0.85f + Vector3.up * (Deck + 1.6f)));
 			}
 			return plan;
 		}
