@@ -115,6 +115,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef Podium(GraphBuilder b) => Join(b,
 			CityGraphs.Part(b, "Plinth and Dome", PlinthAndDome),
 			CityGraphs.Part(b, "Dome Ribs", DomeRibs),
+			CityGraphs.Part(b, "Glass Halls", GlassHalls),
 			CityGraphs.Part(b, "Gateways", Gateways),
 			CityGraphs.Part(b, "Garden Ring", GardenRing));
 
@@ -161,7 +162,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return Sweep(b, Join(b, ribs.ToArray()), 0.7f, 6, Verdigris);
 		}
 
-		/// Four arched gateways at the dome's foot, one each way, the front's (+Z) the tallest
+		/// Four arched gateways framing the glass halls' mouths, one each way, the front's (+Z) the tallest
 		private static GraphBuilder.NodeRef Gateways(GraphBuilder b)
 		{
 			List<GraphBuilder.NodeRef> arches = new List<GraphBuilder.NodeRef>();
@@ -169,16 +170,58 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				float angle = 90 * k * Mathf.Deg2Rad;
 				Vector3 out1 = new(Mathf.Cos(angle), 0, Mathf.Sin(angle)), side = new(-out1.z, 0, out1.x);
-				float rise = k == 1 ? 16 : 12, half = k == 1 ? 13 : 10;
+				float rise = HallRise(k) + 2.5f, half = HallHalf(k) + 1.2f;
 				List<Vector3> along = new List<Vector3>();
 				for (int i = 0; i <= 12; i++)
 				{
 					float t = Mathf.PI * i / 12;
-					along.Add(out1 * 65 + side * (Mathf.Cos(t) * half) + Vector3.up * (ArcologyFloor + 1.1f + Mathf.Pow(Mathf.Max(0, Mathf.Sin(t)), 0.6f) * rise));
+					along.Add(out1 * (HallTo + 1.2f) + side * (Mathf.Cos(t) * half) + Vector3.up * (ArcologyFloor + 1.1f + Mathf.Pow(Mathf.Max(0, Mathf.Sin(t)), 0.6f) * rise));
 				}
 				arches.Add(Points(b, along));
 			}
 			return Sweep(b, Join(b, arches.ToArray()), Quad(b, 2.2f, 2.2f), White);
+		}
+
+		/// Where the glass halls run out from the dome's foot, and each hall's half width and height (the front's, +Z, the largest)
+		private const float HallFrom = 62.5f, HallTo = 82;
+
+		private static float HallHalf(int k) => k == 1 ? 13 : 10;
+
+		private static float HallRise(int k) => k == 1 ? 17 : 13;
+
+		/// A half ellipse, half wide and rise tall, round an arch's foot: along it, a point a given way up
+		private static List<Vector3> HalfEllipse(Vector3 middle, Vector3 side, float half, float rise, int steps)
+		{
+			List<Vector3> along = new List<Vector3>();
+			for (int i = 0; i <= steps; i++)
+			{
+				float t = Mathf.PI * i / steps;
+				along.Add(middle + side * (Mathf.Cos(t) * half) + Vector3.up * (Mathf.Max(0, Mathf.Sin(t)) * rise));
+			}
+			return along;
+		}
+
+		/// Four vaulted glass halls running out from the dome's foot to the gateways, each a closed vault of glass with white ribs over
+		/// it, as the target's arched glass halls at its foot
+		private static GraphBuilder.NodeRef GlassHalls(GraphBuilder b)
+		{
+			List<GraphBuilder.NodeRef> vaults = new List<GraphBuilder.NodeRef>(), ribs = new List<GraphBuilder.NodeRef>();
+			for (int k = 0; k < 4; k++)
+			{
+				float angle = 90 * k * Mathf.Deg2Rad;
+				Vector3 out1 = new(Mathf.Cos(angle), 0, Mathf.Sin(angle)), side = new(-out1.z, 0, out1.x), floor = Vector3.up * (ArcologyFloor + Hair);
+				// (the vault as rings of its section along the hall, joined into one closed solid by Curve to Mesh along a straight line)
+				List<Vector3> section = HalfEllipse(Vector3.zero, Vector3.right, HallHalf(k), HallRise(k), 12);
+				GraphBuilder.NodeRef profile = Points(b, section);
+				profile.Setting("Cyclic", true);
+				GraphBuilder.NodeRef line = Points(b, new[] { out1 * HallFrom + floor, out1 * HallTo + floor });
+				vaults.Add(Sweep(b, line, profile, LightGlass));
+				for (float r = HallFrom + 3; r < HallTo; r += 4)
+				{
+					ribs.Add(Points(b, HalfEllipse(out1 * r + floor + Vector3.up * 0.6f, side, HallHalf(k) + 0.7f, HallRise(k) + 0.7f, 12)));
+				}
+			}
+			return Join(b, Join(b, vaults.ToArray()), Sweep(b, Join(b, ribs.ToArray()), Quad(b, 1.2f, 1.2f), White));
 		}
 
 		/// A ring of planting on the plinth round the dome's foot, with shrubs along it
@@ -210,8 +253,8 @@ namespace Heliopause.GeometryNodes.Editor
 			return Join(b, parts.ToArray());
 		}
 
-		/// The shaft: glass between the terraces, each stretch three frustums so its curve reads, and over the last a white bud and
-		/// a needle
+		/// The shaft: white from its foot to the first terrace, glass between the terraces above, each stretch three frustums so its
+		/// curve reads, and over the last a white bud and a needle
 		private static GraphBuilder.NodeRef Shaft(GraphBuilder b, SpireShape spire)
 		{
 			List<GraphBuilder.NodeRef> pieces = new List<GraphBuilder.NodeRef>();
@@ -220,7 +263,8 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				float to = i < TerraceAt.Length ? spire.At(TerraceAt[i]) - Hair : spire.At(NeedleFrom);
 				float low = from, high = to;
-				pieces.Add(CityGraphs.Part(b, $"Glass {i + 1}", inner => Glass(inner, spire, low, high)));
+				Color colour = i == 0 ? White : LightGlass;
+				pieces.Add(CityGraphs.Part(b, i == 0 ? "White Foot" : $"Glass {i + 1}", inner => Glass(inner, spire, low, high, colour)));
 				from = to + TerraceThick + 2 * Hair;
 			}
 			pieces.Add(CityGraphs.Part(b, "Bud and Needle", inner => Bud(inner, spire)));
@@ -229,15 +273,15 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static int Sides(SpireShape spire) => spire.radius > 25 ? 32 : 24;
 
-		/// A stretch of the shaft's glass from y0 to y1, as three frustums a hair apart
-		private static GraphBuilder.NodeRef Glass(GraphBuilder b, SpireShape spire, float y0, float y1)
+		/// A stretch of the shaft from y0 to y1 in a colour (glass, or white at its foot), as three frustums a hair apart
+		private static GraphBuilder.NodeRef Glass(GraphBuilder b, SpireShape spire, float y0, float y1, Color colour)
 		{
 			const int count = 3;
 			GraphBuilder.NodeRef[] pieces = new GraphBuilder.NodeRef[count];
 			for (int k = 0; k < count; k++)
 			{
 				float a = Mathf.Lerp(y0, y1, k / (float)count) + (k > 0 ? Hair / 2 : 0), c = Mathf.Lerp(y0, y1, (k + 1) / (float)count) - (k + 1 < count ? Hair / 2 : 0);
-				pieces[k] = Prim(b, Cone(b, Sides(spire), spire.RadiusAt(c), spire.RadiusAt(a), c - a), new Vector3(0, (a + c) / 2, 0), LightGlass);
+				pieces[k] = Prim(b, Cone(b, Sides(spire), spire.RadiusAt(c), spire.RadiusAt(a), c - a), new Vector3(0, (a + c) / 2, 0), colour);
 			}
 			return Join(b, pieces);
 		}
