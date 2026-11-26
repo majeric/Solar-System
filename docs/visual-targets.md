@@ -247,6 +247,12 @@ Tower graphs.
   on every side, plugged onto a core that reads as the whole. Of four concepts Majeric chose "A,B,C" (floor bands,
   twisting terraces, planted platforms), mixed across the city; not D, the capsule tower (2026-11-04). Live; being built.
 
+- **An arcology in place of the sky towers.** "I think I want to replace the towers with an arcology. Build one"
+  (2026-11-25). Target: `docs/visual-targets/arcology.png`, a tall tapered glass spire in white ribbed blades with four
+  lesser spires round it, sweeping white arches and skybridges between them, planted terraces at every level, all on a
+  low glass-domed podium with grand arched entrances, a railway running in on a viaduct. The model is
+  `LandmarkGraphs.Arcology` (`Assets/GeometryNodes/Landmarks/Arcology.asset`). Live; the first model built, not placed.
+
 **Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
 
 ## Woods
