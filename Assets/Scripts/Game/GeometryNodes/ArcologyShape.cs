@@ -7,8 +7,8 @@ namespace Heliopause.GeometryNodes
 	/// the generated building is unique to the cell"). Shared by its graph (LandmarkGraphs.Arcology, which draws the solids) and the
 	/// layout (Layout.Heroes, which hands it a cell's outline): the plinth follows the cell's outline a little in from its edges, the
 	/// great spire and its dome stand at the middle sized to the room there, a lesser spire stands in each corner with room for one,
-	/// sized to it, and the skybridges from each to the great one and the buttresses
-	/// from the great spire down to the plinth between them are laid as whiplash curves. Metres, in the arcology's own frame: x
+	/// sized to it, and the broad skybridges from each to the great one and the low buttresses from the great spire
+	/// down to the plinth between them are laid as curves. Metres, in the arcology's own frame: x
 	/// across, y up, z its front, the origin at its middle on the ground
 	public static class ArcologyShape
 	{
@@ -18,39 +18,33 @@ namespace Heliopause.GeometryNodes
 		public const float Deck = Floor + Planting + Hair;
 
 		/// The great spire's tip, and its foot's radius at full size; the dome's radius at its foot and its crown's height over the deck
-		public const float GreatTip = 250, GreatRadius = 34, DomeRadius = 62, DomeCrown = 30.5f;
+		public const float GreatTip = 180, GreatRadius = 44, DomeRadius = 70, DomeCrown = 20;
 
 		/// A lesser spire at full size: its tip over its foot and its foot's radius; how far its blades' roots reach from its middle
-		public const float LesserTip = 177, LesserRadius = 19, LesserReach = 36;
+		public const float LesserTip = 150, LesserRadius = 28, LesserReach = 38;
 
 		/// How far in from the cell's edges the plinth stands
 		public const float Margin = 6;
 
 		/// The least and most a lesser spire is scaled by, the dome's least, and the most lesser spires
-		private const float LeastSpire = 0.45f, MostSpire = 0.9f, LeastDome = 0.45f;
+		private const float LeastSpire = 0.5f, MostSpire = 0.95f, LeastDome = 0.45f;
 
-		private const int MostSpires = 7;
+		private const int MostSpires = 4;
 
 		/// The whiplash curves' points each, and the joining pieces' heights on a lesser spire (fractions of its height)
 		private const int CurvePoints = 24;
 
-		private const float BridgeAt = 0.6f;
+		private const float BridgeAt = 0.45f;
 
-		/// Where the needle begins (a fraction of a spire's height) and the terraces stand
-		public const float NeedleFrom = 0.9f;
+		/// Where the planted terraces stand (fractions of a spire's height)
+		public static readonly float[] TerraceAt = { 0.3f, 0.55f };
 
-		public static readonly float[] TerraceAt = { 0.18f, 0.36f, 0.54f, 0.72f };
+		/// A spire's radius over its foot's at a fraction of its height: the target's tent, broad at its foot and drawn in fast to a
+		/// slender top (Majeric, 2026-11-26: "This is really not the source image at all")
+		public static float Taper(float u) => 0.12f + 0.88f * Mathf.Pow(1 - u, 2.2f);
 
-		/// A spire's radius over its foot's at a fraction of its height: flared at the foot like a trumpet's bell, slender, then
-		/// swelling a little into a bud under the needle (Majeric, 2026-11-25: "More organic. Art nouveau?")
-		public static float Taper(float u) => 0.2f + 0.8f * Mathf.Pow(1 - u, 2.6f) + 0.1f * Mathf.Exp(-Mathf.Pow((u - 0.7f) / 0.12f, 2));
-
-		/// A spire's radius at a fraction of its height, the needle's taper over the top
-		public static float RadiusAt(float radius, float u)
-		{
-			u = Mathf.Clamp01(u);
-			return u >= NeedleFrom ? radius * Taper(NeedleFrom) * (1 - u) / (1 - NeedleFrom) : radius * Taper(u);
-		}
+		/// A spire's radius at a fraction of its height
+		public static float RadiusAt(float radius, float u) => radius * Taper(Mathf.Clamp01(u));
 
 		/// A lesser spire placed: where it stands (on the deck), how much it is scaled by and its turn about up (degrees)
 		public struct Spire
@@ -93,7 +87,7 @@ namespace Heliopause.GeometryNodes
 					for (float t = 0.95f; t >= 0.3f; t -= 0.02f)
 					{
 						Vector2 at = outline[i] * t;
-						if (EdgeDistance(outline, at) >= reach && at.magnitude >= dome + reach && !spires.Exists(s => (s.at - at).magnitude < (LesserReach * s.scale + reach) * 0.85f))
+						if (EdgeDistance(outline, at) >= reach && at.magnitude >= dome * 0.6f + LesserRadius * scale && !spires.Exists(s => (s.at - at).magnitude < (LesserReach * s.scale + reach) * 0.85f))
 						{
 							spires.Add((at, scale));
 							placed = true;
@@ -124,12 +118,12 @@ namespace Heliopause.GeometryNodes
 				plan.spires.Add(new Spire { at = new Vector3(spires[i].at.x, Deck, spires[i].at.y), scale = spires[i].scale, yaw = Hash(seed, 100 + i) * 360 });
 			}
 
-			// A skybridge from each lesser spire to the great one, rising a little to its middle
+			// A broad skybridge from each lesser spire to the great one, arching up to its middle
 			foreach ((Vector2 at, float scale) in spires)
 			{
 				float y = Deck + LesserTip * scale * BridgeAt;
 				Vector3 start = OnLesser(at, scale, y, -at), end = OnGreat(y + 8, at, plan.dome);
-				plan.curves.Add(Whip(start, Vector3.Lerp(start, end, 0.33f) + Vector3.up * 16, Vector3.Lerp(start, end, 0.66f) - Vector3.up * 6, end));
+				plan.curves.Add(Whip(start, Vector3.Lerp(start, end, 0.33f) + Vector3.up * 14, Vector3.Lerp(start, end, 0.66f) + Vector3.up * 14, end));
 			}
 
 			// A low buttress from the great spire's foot out to the plinth between each two neighbouring lesser spires (or four, round, if
@@ -160,7 +154,7 @@ namespace Heliopause.GeometryNodes
 					continue;
 				}
 				Vector3 out1 = Flat(dir);
-				plan.curves.Add(Whip(OnGreat(42, dir, plan.dome), out1 * Mathf.Max(dome * 0.9f, reach * 0.45f) + Vector3.up * 50, out1 * reach * 0.9f + Vector3.up * 18,
+				plan.curves.Add(Whip(OnGreat(Deck + DomeCrown + 22, dir, plan.dome), out1 * Mathf.Max(dome * 0.9f, reach * 0.5f) + Vector3.up * 44, out1 * reach * 0.95f + Vector3.up * 14,
 					out1 * reach * 0.85f + Vector3.up * (Deck + 1.6f)));
 			}
 			return plan;
