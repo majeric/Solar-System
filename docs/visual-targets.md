@@ -256,6 +256,14 @@ Tower graphs.
   the cell size and shape, and so the generated building is unique to the cell" (2026-11-25): its plinth is the cell's
   outline and `ArcologyShape.Lay` puts a lesser spire in each corner with room. Live; standing in the capital's cell
   10013 (the towers' own cell has a river, the main line and the elevator's site through it), the capital's towers gone.
+  "The arches are way too much" (2026-11-26): the loops between spires removed, buttresses lowered. "This is really not
+  the source image at all" (2026-11-26), then Majeric's detailed brief, `docs/visual-targets/arcology-brief.md`, which
+  now leads: five towers (a central one ending in two narrow fins, two flanking at about 80%, two smaller behind) grown
+  from one habitable, undulating podium (levels, sloping green roofs, arched entrances, glass atriums, solar arrays, roof
+  terraces, ribs); a white exoskeleton of broad sweeping ribbons over blue glass, branching like limbs, with arches of
+  rounded triangular openings and planted skybridges; generous space between towers; its palette of seven colours;
+  low poly with clean surfaces. The brief's scale (central tower 800-1,000 m, foundation 800-1,200 m across) is its
+  own "proposed" figure and is open against the one-cell fit (a cell is about 240 m).
 
 **Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
 

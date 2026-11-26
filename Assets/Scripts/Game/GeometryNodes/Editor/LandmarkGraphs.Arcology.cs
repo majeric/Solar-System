@@ -6,18 +6,19 @@ using UnityEngine;
 
 namespace Heliopause.GeometryNodes.Editor
 {
-	/// The arcology: a city's tall heart in one building, to take the sky towers' place (Majeric, 2026-11-25: "I think I want to
-	/// replace the towers with an arcology"; the target docs/visual-targets/arcology.png), in Art Nouveau's organic lines ("More
-	/// organic. Art nouveau?"), and fitted to its cell ("I like the idea of it fitting the cell size and shape, and so the generated
-	/// building is unique to the cell"). The layout is ArcologyShape's, handed in: the plinth's outline (Region), the lesser spires
-	/// (Spires: points carrying "scale" and "yaw") and the curves joining them (Sweeps), and the dome's scale in plan (Dome). This
-	/// graph draws the solids, after the target's forms (Majeric, 2026-11-26: "This is really not the source image at all"): a white
-	/// plinth on the outline with planting over its top, a broad low glass hall at the middle under white ribs with the great spire
-	/// rising from it, a lesser spire on each point, each a tent of glass broad at its foot with two planted terraces and broad white
-	/// fins up its edges that splay onto the deck below and rise past its top as a forked crown, the curves swept as broad white
-	/// bands. With no layout given (a picture, the
-	/// bake) it is drawn on a hexagon. Standing on y = 0 at the origin, its front towards +Z. Each piece is a closed solid of its own,
-	/// stacked a hair apart, so the whole is manifold piece by piece
+	/// The arcology: a city's heart in one building, in place of the sky towers (Majeric, 2026-11-25: "I think I want to replace the
+	/// towers with an arcology"; the target docs/visual-targets/arcology.png), drawn to Majeric's brief
+	/// (docs/visual-targets/arcology-brief.md, 2026-11-26, after "This is really not the source image at all") and fitted to its cell
+	/// ("I like the idea of it fitting the cell size and shape, and so the generated building is unique to the cell"). The layout is
+	/// ArcologyShape's, handed in: the plinth's outline (Region), the podium's (Podium), the towers (Towers: points carrying "radius"),
+	/// the white limbs (Ribbons), the skybridges (Bridges) and their planting (Gardens), the podium's ribs (Ribs), its arched
+	/// entrances (Entrances) and the trees (Trees). This graph draws the solids in the brief's palette: a white plinth with a park over
+	/// it; the podium, a habitable building of glazed ground floor, white slab, sloping roof of solar panels and then planting,
+	/// clerestory and a roof garden; each tower a faceted tent of blue glass drawn in across its front, broad at its foot, with two
+	/// planted terraces and two broad white fins up its sides that splay onto the roof at its foot and rise past its top as two narrow
+	/// points; the ribbons broad and white, planted along the skybridges; white ribs over the podium; glass barrel vaults for its
+	/// entrances; faceted trees. With no layout given (a picture, the bake) it is drawn on a hexagon. Standing on y = 0 at the origin,
+	/// its front towards +Z
 	public static partial class LandmarkGraphs
 	{
 		private const float Hair = ArcologyShape.Hair;
@@ -25,43 +26,34 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The radius of the hexagon the graph is drawn on with no layout given (m)
 		private const float DefaultCell = 112;
 
-		/// The hall's profile: radius over height, from the deck to its crown, which the great spire stands on
-		private static readonly Vector2[] DomeProfile =
-		{
-			new(70, ArcologyShape.Deck), new(67, ArcologyShape.Deck + 7), new(60, ArcologyShape.Deck + 13), new(52, ArcologyShape.Deck + 17), new(46, ArcologyShape.Deck + ArcologyShape.DomeCrown - 1),
-		};
+		/// The brief's palette: ivory white for the exoskeleton, sky blue glazing, deep blue solar panels, leaf green and yellow-green
+		/// planting (glass colours carry alpha 0, the glass material's mark)
+		private static readonly Color Ivory = new(0.949f, 0.933f, 0.898f);
 
-		private const float DomeTop = ArcologyShape.Deck + ArcologyShape.DomeCrown;
+		private static readonly Color SkyGlass = new(0.294f, 0.624f, 0.780f, 0);
 
-		/// A spire: its foot's height and radius, its tip's height, how many blades it wears, and whether its blades root out across the
-		/// deck
-		private readonly struct SpireShape
-		{
-			public readonly float foot, radius, tip;
-			public readonly int blades;
-			public readonly bool rooted;
+		private static readonly Color Solar = new(0.149f, 0.369f, 0.545f);
 
-			public SpireShape(float foot, float radius, float tip, int blades, bool rooted)
-			{
-				this.foot = foot;
-				this.radius = radius;
-				this.tip = tip;
-				this.blades = blades;
-				this.rooted = rooted;
-			}
+		private static readonly Color Leaf = new(0.549f, 0.659f, 0.235f);
 
-			public float RadiusAt(float y) => ArcologyShape.RadiusAt(radius, (y - foot) / (tip - foot));
-
-			public float At(float u) => foot + (tip - foot) * u;
-		}
+		private static readonly Color Lime = new(0.827f, 0.851f, 0.353f);
 
 		/// A terrace's white disc: how far it stands out from the glass, and how thick; the planting's band on it
 		private const float TerraceOut = 3.5f, TerraceThick = 1.6f, PlantingHeight = ArcologyShape.Planting;
 
-		/// The great spire at the middle, and a lesser spire at full size at its own origin (scaled and turned onto each point)
-		private static readonly SpireShape Great = new(DomeTop + Hair, ArcologyShape.GreatRadius, ArcologyShape.GreatTip, 3, false);
+		/// A tower's sides (its facets), how deep its fins stand out and how broad they are at the foot
+		private const int TowerSides = 12;
 
-		private static readonly SpireShape Lesser = new(0, ArcologyShape.LesserRadius, ArcologyShape.LesserTip, 2, true);
+		private const float FinDepth = 1.8f, FinBreadth = 7;
+
+		/// How far past the glass's top the fins run (a share of the tower's height), and the height clear of the terraces above which
+		/// they draw in onto the glass
+		private const float FinOver = 1.12f;
+
+		private static float Clear => ArcologyShape.TerraceAt[ArcologyShape.TerraceAt.Length - 1] + 0.03f;
+
+		/// An entrance's barrel vault: across, out from the wall and up
+		private const float VaultWidth = 22, VaultLength = 9, VaultRise = 15;
 
 		/// Makes (or remakes, keeping its asset id) the arcology's graph
 		public static GeometryGraph CreateArcology()
@@ -73,208 +65,247 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static void Arcology(GraphBuilder b)
 		{
-			b.Parameter("Seed", ValueKind.Int, 0)
-				.Parameter("Region", ValueKind.Geometry, null, tooltip: "The plinth's outline: the cell's, a little in from its edges (ArcologyShape.Lay)")
-				.Parameter("Spires", ValueKind.Geometry, null, tooltip: "The lesser spires: points on the deck carrying scale and yaw (degrees)")
-				.Parameter("Sweeps", ValueKind.Geometry, null, tooltip: "The skybridges and buttresses, as curves")
-				.Parameter("Dome", ValueKind.Float, 1f, tooltip: "The dome's and great spire's scale in plan");
+			CityGraphs.Param(b, "Seed", ValueKind.Int, 0, "");
+			CityGraphs.Param(b, "Region", ValueKind.Geometry, null, "The plinth's outline: the cell's, a little in from its edges (ArcologyShape.Lay)");
+			CityGraphs.Param(b, "Podium", ValueKind.Geometry, null, "The podium's outline, a park's width in from the plinth's");
+			CityGraphs.Param(b, "Towers", ValueKind.Geometry, null, "The towers' feet on the roof garden, each carrying its foot's radius");
+			CityGraphs.Param(b, "Ribbons", ValueKind.Geometry, null, "The white limbs sweeping down to the deck, as curves");
+			CityGraphs.Param(b, "Bridges", ValueKind.Geometry, null, "The skybridges, as curves");
+			CityGraphs.Param(b, "Gardens", ValueKind.Geometry, null, "The planting along the skybridges' tops, as curves");
+			CityGraphs.Param(b, "Ribs", ValueKind.Geometry, null, "The ribs up the podium's glass and over its slope, as curves");
+			CityGraphs.Param(b, "Entrances", ValueKind.Geometry, null, "The arched entrances at the podium's wall, as points");
+			CityGraphs.Param(b, "Trees", ValueKind.Geometry, null, "The trees, as points");
 			ArcologyShape.Plan fallback = ArcologyShape.Lay(ArcologyShape.Hexagon(DefaultCell), 1);
 			GraphBuilder.NodeRef region = OrDefault(b, "Region", Points(b, fallback.outline).Setting("Cyclic", true), "Spline Count").Label("The outline, or a hexagon's");
-			GraphBuilder.NodeRef spires = OrDefault(b, "Spires", b.Node("Curve/Curve to Points").Setting("Mode", "Evaluated")
-				.From(Points(b, fallback.spires.ConvertAll(s => s.at)), "Curve", "Curve"), "Point Count").Label("The spires, or the hexagon's");
-			List<GraphBuilder.NodeRef> sweeps = new List<GraphBuilder.NodeRef>();
-			foreach (Vector3[] curve in fallback.curves)
-			{
-				sweeps.Add(Points(b, curve));
-			}
-			GraphBuilder.NodeRef curves = OrDefault(b, "Sweeps", Join(b, sweeps.ToArray()), "Spline Count").Label("The sweeps, or the hexagon's");
-			GraphBuilder.NodeRef middle = b.Node("Geometry/Transform").From(Vec(b, "Dome", 1f, "Dome"), "Vector", "Scale")
-				.From(Join(b, CityGraphs.Part(b, "Dome", Dome), CityGraphs.Part(b, "Great Spire", inner => Spire(inner, Great))), "Geometry", "Geometry").Label("Dome and great spire, sized to the room");
-			GraphBuilder.NodeRef lesser = LesserSpires(b, spires);
-			b.Output(Join(b, Plinth(b, region), middle, lesser, Sweep(b, curves, Quad(b, 2.5f, 12f), White).Label("Skybridges and buttresses")));
+			b.Output(Join(b,
+				Plinth(b, region),
+				CityGraphs.Part(b, "Podium", inner => Podium(inner, OrDefault(inner, "Podium", Points(inner, fallback.podium).Setting("Cyclic", true), "Spline Count"))),
+				CityGraphs.Part(b, "Towers", inner => Towers(inner, fallback)),
+				CityGraphs.Part(b, "Exoskeleton", inner => Exoskeleton(inner, OrDefault(inner, "Ribbons", Curves(inner, fallback.ribbons), "Spline Count"),
+					OrDefault(inner, "Bridges", Curves(inner, fallback.bridges), "Spline Count"),
+					OrDefault(inner, "Gardens", Curves(inner, fallback.gardens), "Spline Count"), OrDefault(inner, "Ribs", Curves(inner, fallback.ribs), "Spline Count"))),
+				CityGraphs.Part(b, "Entrances", inner => Entrances(inner, OrDefault(inner, "Entrances", PointsOf(inner, fallback.entrances), "Point Count"))),
+				CityGraphs.Part(b, "Trees", inner => Trees(inner, OrDefault(inner, "Trees", PointsOf(inner, fallback.trees), "Point Count")))));
 		}
 
 		/// A geometry input, or a fallback where it holds none (sizePort: what to count, Domain Size's)
 		private static GraphBuilder.NodeRef OrDefault(GraphBuilder b, string input, GraphBuilder.NodeRef fallback, string sizePort)
 		{
-			GraphBuilder.NodeRef size = b.Node("Input/Domain Size").FromInput(input, "Geometry");
-			GraphBuilder.NodeRef has = b.Node("Utility/Compare").Setting("Operation", "Greater Than").From(size, sizePort, "A").Set("B", 0f);
+			GraphBuilder.NodeRef has = Has(b, input, sizePort);
 			return b.Node("Utility/Switch").Setting("Type", "Geometry").From(has, "Result", "Switch").FromInput(input, "True").From(fallback, GeometryPort(fallback), "False");
 		}
 
-		// ---- the podium
+		/// Whether a geometry input holds anything
+		private static GraphBuilder.NodeRef Has(GraphBuilder b, string input, string sizePort)
+		{
+			GraphBuilder.NodeRef size = b.Node("Input/Domain Size").FromInput(input, "Geometry");
+			return b.Node("Utility/Compare").Setting("Operation", "Greater Than").From(size, sizePort, "A").Set("B", 0f);
+		}
 
-		/// The white plinth on the outline, running on 6 m below the floor so it meets falling ground, planting over its top a little in
-		/// from its edge; the plinth the collider
+		/// Curves through each list of points, joined
+		private static GraphBuilder.NodeRef Curves(GraphBuilder b, List<Vector3[]> curves)
+		{
+			List<GraphBuilder.NodeRef> each = new List<GraphBuilder.NodeRef>();
+			foreach (Vector3[] curve in curves)
+			{
+				each.Add(Points(b, curve));
+			}
+			return Join(b, each.ToArray());
+		}
+
+		/// Points at places (a curve through them, its points taken)
+		private static GraphBuilder.NodeRef PointsOf(GraphBuilder b, List<Vector3> places) =>
+			b.Node("Curve/Curve to Points").Setting("Mode", "Evaluated").From(Points(b, places), "Curve", "Curve");
+
+		/// Each point's bearing from the middle in degrees (about up, from +z towards +x)
+		private static GraphBuilder.NodeRef Bearing(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef at = b.Node("Utility/Separate XYZ").From(b.Node("Input/Position"), "Position", "Vector");
+			return M(b, "To Degrees", M(b, "Arctan2", V.Of(at, "X"), V.Of(at, "Z")), 0f);
+		}
+
+		/// Something instanced on points, turned about up by a number of degrees and scaled, then made real
+		private static GraphBuilder.NodeRef OnPoints(GraphBuilder b, GraphBuilder.NodeRef points, GraphBuilder.NodeRef thing, V yaw, V scale)
+		{
+			GraphBuilder.NodeRef placed = b.Node("Point/Instance on Points").From(points, GeometryPort(points), "Points").From(thing, GeometryPort(thing), "Instance")
+				.From(Vec(b, 0f, yaw, 0f), "Vector", "Rotation").From(Vec(b, scale, scale, scale), "Vector", "Scale");
+			return b.Node("Point/Realize Instances").From(placed, "Instances", "Geometry");
+		}
+
+		// ---- the plinth and the podium
+
+		/// The white plinth on the outline, running on 6 m below the floor so it meets falling ground, the park's planting over its top a
+		/// little in from its edge; the plinth the collider
 		private static GraphBuilder.NodeRef Plinth(GraphBuilder b, GraphBuilder.NodeRef outline)
 		{
 			const float below = 6;
 			GraphBuilder.NodeRef plinth = b.Node("Building/Prism").From(outline, GeometryPort(outline), "Outline").Set("Bottom", -below).Set("Height", ArcologyShape.Floor + below)
-				.Set("Wall Color", White).Set("Top Color", White).Set("Bottom Color", White).Label("Plinth");
+				.Set("Wall Color", Ivory).Set("Top Color", Ivory).Set("Bottom Color", Ivory).Label("Plinth");
 			GraphBuilder.NodeRef planting = b.Node("Building/Prism").From(outline, GeometryPort(outline), "Outline").Set("Bottom", ArcologyShape.Floor + Hair)
-				.Set("Height", PlantingHeight).Set("Inset", 1.2f).Set("Wall Color", Garden).Set("Top Color", Garden).Set("Bottom Color", Garden);
-			GraphBuilder.NodeRef garden = b.Node("Mesh/Set Material").Set("Material Index", Plants).From(planting, "Mesh", "Geometry").Label("Planting over the plinth");
-			return Join(b, b.Node("Geometry/Box Collider").From(plinth, "Mesh", "Geometry").Set("Name", "Arcology Plinth"), garden);
+				.Set("Height", PlantingHeight).Set("Inset", 1.2f).Set("Wall Color", Leaf).Set("Top Color", Leaf).Set("Bottom Color", Leaf);
+			GraphBuilder.NodeRef park = b.Node("Mesh/Set Material").Set("Material Index", Plants).From(planting, "Mesh", "Geometry").Label("The park over the plinth");
+			return Join(b, b.Node("Geometry/Box Collider").From(plinth, "Mesh", "Geometry").Set("Name", "Arcology Plinth"), park);
 		}
 
-		/// The low glass hall as stacked frustums, faceted as the game's low poly is, its white crown, and its white ribs
-		private static GraphBuilder.NodeRef Dome(GraphBuilder b)
+		/// The podium, a habitable building on its outline, its section swept round it in bands that meet ring on ring: the glazed
+		/// ground floor, the white slab, the sloping roof (solar panels, then planting), the clerestory, the white rim, and the roof
+		/// garden filling its top; closed underneath on the deck
+		private static GraphBuilder.NodeRef Podium(GraphBuilder b, GraphBuilder.NodeRef outline)
 		{
-			List<GraphBuilder.NodeRef> dome = new List<GraphBuilder.NodeRef>();
-			for (int i = 0; i + 1 < DomeProfile.Length; i++)
+			const float deck = ArcologyShape.Deck, wall = deck + ArcologyShape.Wall, slab = wall + ArcologyShape.Slab;
+			const float slope = slab + ArcologyShape.SlopeUp, clerestory = slope + ArcologyShape.Clerestory, @in = ArcologyShape.SlopeIn;
+			GraphBuilder.NodeRef Band(string name, Color colour, int material, params Vector3[] profile)
 			{
-				Vector2 low = DomeProfile[i], high = DomeProfile[i + 1];
-				float y0 = low.y + Hair, y1 = high.y;
-				dome.Add(Prim(b, Cone(b, 32, high.x, low.x, y1 - y0), new Vector3(0, (y0 + y1) / 2, 0), i % 2 == 0 ? LightGlass : DarkGlass));
+				GraphBuilder.NodeRef swept = b.Node("Building/Inset Sweep").From(outline, GeometryPort(outline), "Footprint").From(Points(b, profile), "Curve", "Profile");
+				GraphBuilder.NodeRef painted = b.Node("Mesh/Set Color").Set("Color", colour).From(swept, "Mesh", "Geometry");
+				return (material < 0 ? painted : b.Node("Mesh/Set Material").Set("Material Index", material).From(painted, "Geometry", "Geometry")).Label(name);
 			}
-			Vector2 top = DomeProfile[DomeProfile.Length - 1];
-			GraphBuilder.NodeRef crown = Prim(b, Cyl(b, 32, top.x + 1, DomeTop - top.y - Hair), new Vector3(0, (top.y + Hair + DomeTop) / 2, 0), White).Label("Crown");
-			return Join(b, Join(b, dome.ToArray()).Label("Glass hall"), crown, DomeRibs(b));
+			GraphBuilder.NodeRef rim = b.Node("Building/Inset Sweep").From(outline, GeometryPort(outline), "Footprint")
+				.From(Points(b, new[] { new Vector3(@in, clerestory, 0), new Vector3(@in + ArcologyShape.Rim, clerestory, 0) }), "Curve", "Profile");
+			GraphBuilder.NodeRef roof = b.Node("Mesh/Set Material").Set("Material Index", Plants)
+				.From(Prim(b, b.Node("Curve/Fill Curve").From(rim, "Inner", "Curve"), Vector3.zero, Leaf), "Geometry", "Geometry").Label("Roof garden");
+			GraphBuilder.NodeRef floor = b.Node("Mesh/Flip Faces").From(Prim(b, b.Node("Curve/Fill Curve").From(outline, GeometryPort(outline), "Curve"), Vector3.up * deck, Ivory), "Geometry", "Mesh")
+				.Label("Underside");
+			return Join(b,
+				Band("Glazed ground floor", SkyGlass, -1, new Vector3(0, deck, 0), new Vector3(0, wall, 0)),
+				Band("Slab", Ivory, -1, new Vector3(0, wall, 0), new Vector3(0, slab, 0)),
+				Band("Solar panels", Solar, -1, new Vector3(0, slab, 0), new Vector3(@in / 2, slab + ArcologyShape.SlopeUp / 2, 0)),
+				Band("Green roof", Leaf, Plants, new Vector3(@in / 2, slab + ArcologyShape.SlopeUp / 2, 0), new Vector3(@in, slope, 0)),
+				Band("Clerestory", SkyGlass, -1, new Vector3(@in, slope, 0), new Vector3(@in, clerestory, 0)),
+				b.Node("Mesh/Set Color").Set("Color", Ivory).From(rim, "Mesh", "Geometry").Label("Rim"),
+				roof, floor);
 		}
 
-		/// White ribs over the hall, standing a little off its glass, from its foot to its crown: eight
-		private static GraphBuilder.NodeRef DomeRibs(GraphBuilder b)
+		// ---- the towers
+
+		/// The towers on their points, each the one tower scaled to its radius and turned a little in towards the middle (the hexagon's
+		/// where none are given)
+		private static GraphBuilder.NodeRef Towers(GraphBuilder b, ArcologyShape.Plan fallback)
 		{
-			List<GraphBuilder.NodeRef> ribs = new List<GraphBuilder.NodeRef>();
-			for (int k = 0; k < 8; k++)
+			GraphBuilder.NodeRef tower = CityGraphs.Part(b, "Tower", Tower);
+			GraphBuilder.NodeRef drawn = b.Node("Geometry/Transform").Set("Scale", new Vector3(1, 1, ArcologyShape.Elongate)).From(tower, "Geometry", "Geometry").Label("Drawn in across its front");
+			GraphBuilder.NodeRef scale = M(b, "Divide", V.Of(b.Node("Input/Radius"), "Radius"), ArcologyShape.TowerRadius);
+			GraphBuilder.NodeRef given = OnPoints(b, b.Node("Geometry/Join Geometry").FromInput("Towers", "Geometry 1"), drawn, M(b, "Multiply", Bearing(b), ArcologyShape.TurnIn), scale);
+			List<GraphBuilder.NodeRef> laid = new List<GraphBuilder.NodeRef>();
+			foreach (ArcologyShape.Tower t in fallback.towers)
 			{
-				float angle = (22.5f + 45 * k) * Mathf.Deg2Rad;
-				List<Vector3> along = new List<Vector3>();
-				const int steps = 4;
-				for (int i = 0; i + 1 < DomeProfile.Length; i++)
-				{
-					for (int s = 0; s < steps || (i + 2 == DomeProfile.Length && s == steps); s++)
-					{
-						Vector2 p = Vector2.Lerp(DomeProfile[i], DomeProfile[i + 1], s / (float)steps);
-						along.Add(new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (p.x + 1.4f) + Vector3.up * (p.y + 1.2f));
-					}
-				}
-				ribs.Add(Points(b, along));
+				float s = t.radius / ArcologyShape.TowerRadius;
+				laid.Add(b.Node("Geometry/Transform").Set("Translation", t.at).Set("Rotation", new Vector3(0, t.Yaw, 0)).Set("Scale", Vector3.one * s).From(drawn, "Geometry", "Geometry"));
 			}
-			return Sweep(b, Join(b, ribs.ToArray()), Quad(b, 1.2f, 2.4f), White).Label("Ribs");
+			return b.Node("Utility/Switch").Setting("Type", "Geometry").From(Has(b, "Towers", "Point Count"), "Result", "Switch").From(given, "Geometry", "True")
+				.From(Join(b, laid.ToArray()), "Geometry", "False");
 		}
 
-		/// A planting band from rIn to rOut on the plants' material, standing on y
-		private static GraphBuilder.NodeRef Planting(GraphBuilder b, float rIn, float rOut, float y) =>
-			Prim(b, b.Node("Mesh/Set Material").Set("Material Index", Plants).From(LightRing(b, rIn, rOut, PlantingHeight), "Mesh", "Geometry"), new Vector3(0, y, 0), Garden);
-
-		// ---- the spires
-
-		/// A lesser spire on each point, scaled and turned by its own numbers (a point with none, the hexagon's, at three quarters and
-		/// turned by its number)
-		private static GraphBuilder.NodeRef LesserSpires(GraphBuilder b, GraphBuilder.NodeRef points)
+		/// A tower at full size at its own origin: its glass, its planted terraces and its white fins
+		private static GraphBuilder.NodeRef Tower(GraphBuilder b)
 		{
-			GraphBuilder.NodeRef scale = b.Node("Input/Named Attribute").Setting("Type", "Float").Set("Name", "scale");
-			GraphBuilder.NodeRef yaw = b.Node("Input/Named Attribute").Setting("Type", "Float").Set("Name", "yaw");
-			GraphBuilder.NodeRef none = M(b, "Less Than", V.Of(scale, "Attribute"), 0.01f);
-			GraphBuilder.NodeRef size = M(b, "Add", V.Of(scale, "Attribute"), M(b, "Multiply", none, 0.75f));
-			GraphBuilder.NodeRef turn = M(b, "Add", V.Of(yaw, "Attribute"), M(b, "Multiply", none, M(b, "Multiply", V.Of(b.Node("Input/Index"), "Index"), 77f)));
-			GraphBuilder.NodeRef spire = CityGraphs.Part(b, "Lesser Spire", inner => Spire(inner, Lesser));
-			GraphBuilder.NodeRef placed = b.Node("Point/Instance on Points").From(points, GeometryPort(points), "Points").From(spire, "Geometry", "Instance")
-				.From(Vec(b, size, size, size), "Vector", "Scale").From(Vec(b, 0f, turn, 0f), "Vector", "Rotation");
-			return b.Node("Point/Realize Instances").From(placed, "Instances", "Geometry").Label("Lesser spires");
-		}
-
-		/// A spire at its own origin: its glass, its planted terraces and its white fins
-		private static GraphBuilder.NodeRef Spire(GraphBuilder b, SpireShape spire)
-		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { CityGraphs.Part(b, "Shaft", inner => Shaft(inner, spire)) };
+			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { CityGraphs.Part(b, "Glass", Glass) };
 			for (int i = 0; i < ArcologyShape.TerraceAt.Length; i++)
 			{
-				float y = spire.At(ArcologyShape.TerraceAt[i]);
+				float y = ArcologyShape.TowerTip * ArcologyShape.TerraceAt[i];
 				int number = i;
-				parts.Add(CityGraphs.Part(b, $"Terrace {number + 1}", inner => Terrace(inner, spire, y, number)));
+				parts.Add(CityGraphs.Part(b, $"Terrace {number + 1}", inner => Terrace(inner, y, number)));
 			}
-			parts.Add(CityGraphs.Part(b, "Fins", inner => Fins(inner, spire)));
-			return Join(b, parts.ToArray());
+			parts.Add(CityGraphs.Part(b, "Fins", Fins));
+			return (Join(b, parts.ToArray()));
 		}
 
-		/// The shaft: glass from its foot to its top between the terraces, each stretch three frustums so its curve reads, and a white
-		/// cap on its top
-		private static GraphBuilder.NodeRef Shaft(GraphBuilder b, SpireShape spire)
+		private static float TowerRadiusAt(float y) => ArcologyShape.RadiusAt(ArcologyShape.TowerRadius, y / ArcologyShape.TowerTip);
+
+		/// The glass from the foot to the top between the terraces, each stretch three faceted frustums a hair apart, and a white cap
+		private static GraphBuilder.NodeRef Glass(GraphBuilder b)
 		{
 			List<GraphBuilder.NodeRef> pieces = new List<GraphBuilder.NodeRef>();
-			float from = spire.foot;
+			float from = 0;
 			for (int i = 0; i <= ArcologyShape.TerraceAt.Length; i++)
 			{
-				float to = i < ArcologyShape.TerraceAt.Length ? spire.At(ArcologyShape.TerraceAt[i]) - Hair : spire.tip;
-				float low = from, high = to;
-				pieces.Add(CityGraphs.Part(b, $"Glass {i + 1}", inner => Glass(inner, spire, low, high, LightGlass)));
+				float to = i < ArcologyShape.TerraceAt.Length ? ArcologyShape.TowerTip * ArcologyShape.TerraceAt[i] - Hair : ArcologyShape.TowerTip;
+				const int count = 3;
+				for (int k = 0; k < count; k++)
+				{
+					float a = Mathf.Lerp(from, to, k / (float)count) + (k > 0 ? Hair / 2 : 0), c = Mathf.Lerp(from, to, (k + 1) / (float)count) - (k + 1 < count ? Hair / 2 : 0);
+					pieces.Add(Prim(b, Cone(b, TowerSides, TowerRadiusAt(c), TowerRadiusAt(a), c - a), new Vector3(0, (a + c) / 2, 0), SkyGlass));
+				}
 				from = to + TerraceThick + 2 * Hair;
 			}
-			float top = spire.RadiusAt(spire.tip);
-			pieces.Add(Prim(b, Cyl(b, Sides(spire), top + 0.6f, 1.5f), new Vector3(0, spire.tip + Hair + 0.75f, 0), White).Label("Cap"));
-			return Join(b, pieces.ToArray());
+			float top = TowerRadiusAt(ArcologyShape.TowerTip);
+			pieces.Add(Prim(b, Cyl(b, TowerSides, top + 0.4f, 1.2f), new Vector3(0, ArcologyShape.TowerTip + Hair + 0.6f, 0), Ivory).Label("Cap"));
+			return (Join(b, pieces.ToArray()));
 		}
 
-		private static int Sides(SpireShape spire) => spire.radius > 25 ? 32 : 24;
-
-		/// A stretch of the shaft from y0 to y1 in a colour, as three frustums a hair apart
-		private static GraphBuilder.NodeRef Glass(GraphBuilder b, SpireShape spire, float y0, float y1, Color colour)
+		/// A terrace at y: a white disc standing out from the glass, a band of planting on it round the glass, shrubs along the band
+		private static GraphBuilder.NodeRef Terrace(GraphBuilder b, float y, int number)
 		{
-			const int count = 3;
-			GraphBuilder.NodeRef[] pieces = new GraphBuilder.NodeRef[count];
-			for (int k = 0; k < count; k++)
-			{
-				float a = Mathf.Lerp(y0, y1, k / (float)count) + (k > 0 ? Hair / 2 : 0), c = Mathf.Lerp(y0, y1, (k + 1) / (float)count) - (k + 1 < count ? Hair / 2 : 0);
-				pieces[k] = Prim(b, Cone(b, Sides(spire), spire.RadiusAt(c), spire.RadiusAt(a), c - a), new Vector3(0, (a + c) / 2, 0), colour);
-			}
-			return Join(b, pieces);
-		}
-
-		/// A terrace at y: a white disc standing out from the glass, a band of planting on it round the shaft, shrubs along the band
-		private static GraphBuilder.NodeRef Terrace(GraphBuilder b, SpireShape spire, float y, int number)
-		{
-			float under = spire.RadiusAt(y), over = spire.RadiusAt(y + TerraceThick + 2 * Hair);
+			float under = TowerRadiusAt(y), over = TowerRadiusAt(y + TerraceThick + 2 * Hair);
 			float rIn = over + 0.4f, rOut = under + TerraceOut - 0.4f, middle = (rIn + rOut) / 2;
-			GraphBuilder.NodeRef disc = Prim(b, Cyl(b, 32, under + TerraceOut, TerraceThick), new Vector3(0, y + TerraceThick / 2, 0), White).Label("Disc");
+			GraphBuilder.NodeRef disc = Prim(b, Cyl(b, TowerSides * 2, under + TerraceOut, TerraceThick), new Vector3(0, y + TerraceThick / 2, 0), Ivory).Label("Disc");
 			float top = y + TerraceThick + Hair;
-			GraphBuilder.NodeRef band = Planting(b, rIn, rOut, top);
+			GraphBuilder.NodeRef band = Prim(b, b.Node("Mesh/Set Material").Set("Material Index", Plants).From(LightRing(b, rIn, rOut, PlantingHeight), "Mesh", "Geometry"), new Vector3(0, top, 0), Leaf);
 			int count = Mathf.Max(6, Mathf.RoundToInt(2 * Mathf.PI * middle / 4.5f));
 			GraphBuilder.NodeRef shrubs = Bushes(b, RingPoints(b, count, middle, number * 0.37f, top + PlantingHeight), Mathf.Min(2.2f, (rOut - rIn) * 0.55f), Hedge, 20 + number);
-			return Join(b, disc, band, shrubs);
+			return (Join(b, disc, band, shrubs));
 		}
 
-		/// Broad white fins up the spire's edges, standing off its terraces and drawn in onto the glass above them: at a lesser spire's
-		/// foot they splay out onto the deck, and over its top they run on past the glass to meet in a point, as the target's do
-		private static GraphBuilder.NodeRef Fins(GraphBuilder b, SpireShape spire)
+		/// Two broad white fins up the tower's sides (+x and -x), standing off its terraces and drawn in onto the glass above them,
+		/// splayed out onto the roof at its foot, running on past the glass's top as two narrow points; broad at the foot, narrowing
+		private static GraphBuilder.NodeRef Fins(GraphBuilder b)
 		{
 			List<GraphBuilder.NodeRef> fins = new List<GraphBuilder.NodeRef>();
-			float depth = FinDepth(spire);
-			for (int k = 0; k < spire.blades; k++)
+			const float radius = ArcologyShape.TowerRadius, tip = ArcologyShape.TowerTip;
+			foreach (float side in new[] { 1f, -1f })
 			{
-				float angle = (90 + 360f * k / spire.blades) * Mathf.Deg2Rad;
 				List<Vector3> along = new List<Vector3>();
-				const int steps = 36;
+				const int steps = 40;
 				for (int i = 0; i <= steps; i++)
 				{
-					float u = FinOver * i / steps, y = spire.foot + (spire.tip - spire.foot) * u;
-					float turn = angle + FinTwist * Mathf.Deg2Rad * u;
-					float splay = spire.rooted && u < 0.3f ? spire.radius * 0.9f * Mathf.Pow(1 - u / 0.3f, 2) : 0;
+					float u = FinOver * i / steps, y = tip * u;
+					float splay = u < 0.22f ? radius * 0.45f * Mathf.Pow(1 - u / 0.22f, 2) : 0;
 					float off = TerraceOut * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Clear, Clear + 0.15f, u)));
-					float r = spire.RadiusAt(y) + off + depth / 2 + 0.3f + splay;
-					if (u > 1)
-					{
-						r *= 1 - (u - 1) / (FinOver - 1);
-						r = Mathf.Max(r, depth / 2 + 0.2f);
-					}
-					along.Add(new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * r + Vector3.up * (y + (i == 0 ? depth : 0)));
+					float r = TowerRadiusAt(Mathf.Min(y, tip)) + off + FinDepth / 2 + 0.3f + splay + (u > 1 ? radius * 0.08f * (u - 1) / (FinOver - 1) : 0);
+					along.Add(new Vector3(side * r, y + (i == 0 ? FinDepth : 0), 0));
 				}
 				fins.Add(Points(b, along));
 			}
-			// broad at the foot, narrowing to the point
 			GraphBuilder.NodeRef taper = M(b, "Multiply Add", V.Of(b.Node("Input/Spline Parameter"), "Factor"), -1.05f).Set("C", 1.3f);
 			GraphBuilder.NodeRef tapered = b.Node("Curve/Set Curve Radius").From(Join(b, fins.ToArray()), "Geometry", "Curve").From(taper, "Value", "Radius");
-			return Sweep(b, tapered, Quad(b, spire.radius * 0.34f, depth), White);
+			return (Sweep(b, tapered, Quad(b, FinBreadth, FinDepth), Ivory));
 		}
 
-		/// A fin's depth out from the spire (m): its broad side faces out
-		private static float FinDepth(SpireShape spire) => spire.radius * 0.09f;
+		// ---- the exoskeleton, the entrances and the trees
 
-		/// How far past the glass's top the fins run (a fraction of the spire's height), how far they turn round it (degrees), and the
-		/// height clear of the terraces above which they draw in onto the glass
-		private const float FinOver = 1.07f, FinTwist = 12;
+		/// The broad white ribbons (limbs and skybridges), the planting and shrubs along the skybridges, and the ribs over the podium
+		private static GraphBuilder.NodeRef Exoskeleton(GraphBuilder b, GraphBuilder.NodeRef ribbons, GraphBuilder.NodeRef bridges, GraphBuilder.NodeRef gardens, GraphBuilder.NodeRef ribs)
+		{
+			// a limb's breadth lies in its own sweep, as the target's ribbons face out; a skybridge's lies flat, a deck to walk and plant
+			GraphBuilder.NodeRef white = Sweep(b, ribbons, Quad(b, ArcologyShape.RibbonDepth, ArcologyShape.RibbonBreadth), Ivory).Label("Limbs");
+			GraphBuilder.NodeRef decks = Sweep(b, bridges, Quad(b, ArcologyShape.RibbonBreadth, ArcologyShape.RibbonDepth), Ivory).Label("Skybridges");
+			GraphBuilder.NodeRef planted = b.Node("Mesh/Set Material").Set("Material Index", Plants)
+				.From(Sweep(b, gardens, Quad(b, ArcologyShape.RibbonBreadth - 2, 0.9f), Leaf), "Geometry", "Geometry").Label("Skybridge planting");
+			GraphBuilder.NodeRef along = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 4.5f).From(gardens, GeometryPort(gardens), "Curve");
+			GraphBuilder.NodeRef shrubs = Bushes(b, along, 1.5f, Hedge, 31).Label("Skybridge shrubs");
+			GraphBuilder.NodeRef ribbed = Sweep(b, ribs, Quad(b, 1.4f, 1.4f), Ivory).Label("Podium ribs");
+			return (Join(b, white, decks, planted, shrubs, ribbed));
+		}
 
-		private static float Clear => ArcologyShape.TerraceAt[ArcologyShape.TerraceAt.Length - 1] + 0.03f;
+		/// A glass barrel vault at each entrance, white-ribbed and open at its end, running out from the wall, facing away from the middle
+		private static GraphBuilder.NodeRef Entrances(GraphBuilder b, GraphBuilder.NodeRef points)
+		{
+			GraphBuilder.NodeRef vault = b.Node("Building/Barrel Vault").Set("Width", VaultWidth).Set("Length", VaultLength).Set("Rise", VaultRise).Set("Segments", 12)
+				.Set("Shell Color", SkyGlass).Set("Ends", false).Set("Ribs", true).Set("Rib Color", Ivory).Set("Rib Spacing", 3f);
+			GraphBuilder.NodeRef outward = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, 0, VaultLength / 2 - 0.5f)).From(vault, "Mesh", "Geometry").Label("Out from the wall");
+			return (OnPoints(b, points, outward, Bearing(b), 1f));
+		}
+
+		/// A small faceted deciduous tree on each point, turned and sized its own way
+		private static GraphBuilder.NodeRef Trees(GraphBuilder b, GraphBuilder.NodeRef points)
+		{
+			GraphBuilder.NodeRef trunk = Prim(b, Cyl(b, 6, 0.3f, 3.2f), new Vector3(0, 1.6f, 0), new Color(0.45f, 0.36f, 0.27f)).Label("Trunk");
+			GraphBuilder.NodeRef crown = Blob(b, new Vector3(0, 4.6f, 0), new Vector3(4.6f, 3.8f, 4.6f), Leaf, Plants).Label("Crown");
+			GraphBuilder.NodeRef sunlit = Blob(b, new Vector3(0.6f, 5.7f, 0.3f), new Vector3(3f, 2.4f, 3f), Lime, Plants).Label("Sunlit crown");
+			GraphBuilder.NodeRef tree = Join(b, trunk, crown, sunlit);
+			GraphBuilder.NodeRef turn = b.Node("Input/Random Value").Set("Min", 0f).Set("Max", 360f).Set("Seed", 41);
+			GraphBuilder.NodeRef size = b.Node("Input/Random Value").Set("Min", 0.8f).Set("Max", 1.25f).Set("Seed", 42);
+			return (OnPoints(b, points, tree, turn, size));
+		}
 	}
 }

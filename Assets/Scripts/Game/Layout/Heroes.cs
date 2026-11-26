@@ -486,7 +486,7 @@ namespace Layout
 				return false;
 			}
 			Vector2 at = Widest(plan.corners, out float _);
-			const float facing = 0;
+			float facing = ArcologyFacing(plan.corners);
 			float reach = 0;
 			foreach (Vector2 corner in plan.corners)
 			{
@@ -520,32 +520,71 @@ namespace Layout
 				corners.Add(new Vector2(local.x, local.z));
 			}
 			Heliopause.GeometryNodes.ArcologyShape.Plan laid = Heliopause.GeometryNodes.ArcologyShape.Lay(corners, plan.cell);
-			CurveData outline = new CurveData();
+			CurveData outline = new CurveData(), podium = new CurveData();
 			outline.AddSpline(laid.outline, true);
-			PointCloud spires = new PointCloud();
-			float[] scales = new float[laid.spires.Count], yaws = new float[laid.spires.Count];
-			for (int i = 0; i < laid.spires.Count; i++)
+			podium.AddSpline(laid.podium, true);
+			PointCloud towers = new PointCloud();
+			float[] radii = new float[laid.towers.Count];
+			for (int i = 0; i < laid.towers.Count; i++)
 			{
-				spires.Add(laid.spires[i].at);
-				scales[i] = laid.spires[i].scale;
-				yaws[i] = laid.spires[i].yaw;
+				towers.Add(laid.towers[i].at);
+				radii[i] = laid.towers[i].radius;
 			}
-			spires.Attrs.Set("scale", scales);
-			spires.Attrs.Set("yaw", yaws);
-			CurveData sweeps = new CurveData();
-			foreach (Vector3[] curve in laid.curves)
-			{
-				sweeps.AddSpline(curve, false);
-			}
+			towers.Attrs.Set("radius", radii);
 			return new Dictionary<string, object>
 			{
-				["Seed"] = seed, ["Region"] = new Geometry { Curves = outline }, ["Spires"] = new Geometry { Points = spires }, ["Sweeps"] = new Geometry { Curves = sweeps },
-				["Dome"] = laid.dome,
+				["Seed"] = seed, ["Region"] = new Geometry { Curves = outline }, ["Podium"] = new Geometry { Curves = podium }, ["Towers"] = new Geometry { Points = towers },
+				["Ribbons"] = Splines(laid.ribbons), ["Bridges"] = Splines(laid.bridges), ["Gardens"] = Splines(laid.gardens), ["Ribs"] = Splines(laid.ribs), ["Entrances"] = Cloud(laid.entrances),
+				["Trees"] = Cloud(laid.trees),
 			};
 		}
 
+		/// Open curves through each list of points, as a graph's geometry input
+		private static Geometry Splines(List<Vector3[]> curves)
+		{
+			CurveData data = new CurveData();
+			foreach (Vector3[] curve in curves)
+			{
+				data.AddSpline(curve, false);
+			}
+			return new Geometry { Curves = data };
+		}
+
+		/// Points, as a graph's geometry input
+		private static Geometry Cloud(List<Vector3> places)
+		{
+			PointCloud cloud = new PointCloud();
+			foreach (Vector3 place in places)
+			{
+				cloud.Add(place);
+			}
+			return new Geometry { Points = cloud };
+		}
+
 		/// The arcology's graph inputs laid on any cell, as it would stand there (for a look at it on other cells' shapes)
-		public static Dictionary<string, object> ArcologyLayoutOf(CellPlan plan) => ArcologyInputsFor(plan, Widest(plan.corners, out float _), 0, plan.cell % 7 + 1);
+		public static Dictionary<string, object> ArcologyLayoutOf(CellPlan plan) =>
+			ArcologyInputsFor(plan, Widest(plan.corners, out float _), ArcologyFacing(plan.corners), plan.cell % 7 + 1);
+
+		/// Which way the arcology faces on its cell (radians in the plan): across the cell's long axis, so its towers spread along it
+		/// (the central one with a flanking tower to each side has the room)
+		private static float ArcologyFacing(Vector2[] corners)
+		{
+			Vector2 centre = Vector2.zero;
+			foreach (Vector2 corner in corners)
+			{
+				centre += corner / corners.Length;
+			}
+			float xx = 0, xy = 0, yy = 0;
+			foreach (Vector2 corner in corners)
+			{
+				Vector2 d = corner - centre;
+				xx += d.x * d.x;
+				xy += d.x * d.y;
+				yy += d.y * d.y;
+			}
+			float along = 0.5f * Mathf.Atan2(2 * xy, xx - yy);
+			return along + Mathf.PI / 2;
+		}
 
 		/// The point of an outline farthest from its edges, and how far that is
 		private static Vector2 Widest(Vector2[] corners, out float room)
