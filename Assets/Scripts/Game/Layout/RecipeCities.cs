@@ -57,6 +57,11 @@ namespace Layout
 
 		private static void Lay(CellPlan plan, RecipeBook book, CellRole role)
 		{
+			// (the capital's arcology fills its cell: nothing else of the city's is built there)
+			if (Heroes.Arcology(plan))
+			{
+				return;
+			}
 			int index = RecipeTowns.Province(plan, out string province);
 			if (index < 0)
 			{
@@ -121,6 +126,11 @@ namespace Layout
 		/// The towers: the tallest nearest the cell's middle, each clear of the paths, the river and the others, facing the nearest path
 		private static void Towers(Work work)
 		{
+			// (the capital's arcology in place of its towers: Heroes.Arcology)
+			if (Heroes.TowersGiveWay(work.plan))
+			{
+				return;
+			}
 			CellPlan plan = work.plan;
 			TowerRecipe towers = work.city.towers;
 			Vector2 size = CityComposer.Least(CityComposer.Form.SkyTower);

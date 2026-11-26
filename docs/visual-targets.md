@@ -252,8 +252,10 @@ Tower graphs.
   lesser spires round it, sweeping white arches and skybridges between them, planted terraces at every level, all on a
   low glass-domed podium with grand arched entrances, a railway running in on a viaduct. The model is
   `LandmarkGraphs.Arcology` (`Assets/GeometryNodes/Landmarks/Arcology.asset`). On the first model: "More organic. Art
-  neuveau?" (2026-11-25): whiplash curves, twisting blades rooted across the plinth, budded spires, green ironwork. Live;
-  built, not placed.
+  neuveau?" (2026-11-25): whiplash curves, twisting blades rooted across the plinth, budded spires, green ironwork. "I like the idea of it fitting
+  the cell size and shape, and so the generated building is unique to the cell" (2026-11-25): its plinth is the cell's
+  outline and `ArcologyShape.Lay` puts a lesser spire in each corner with room. Live; standing in the capital's cell
+  10013 (the towers' own cell has a river, the main line and the elevator's site through it), the capital's towers gone.
 
 **Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
 

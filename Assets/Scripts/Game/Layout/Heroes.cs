@@ -22,6 +22,9 @@ namespace Layout
 
 		/// A small plain building beside a landmark or a relic: a lighthouse keeper's hut, a gantry's shed
 		Hut,
+
+		/// The capital's arcology, standing in its towers' cell in place of the sky towers (Arcology below)
+		Arcology,
 	}
 
 	/// Each settlement's hero (WorldSpecialPlaces: "one thing that answers 'why am I here?'"), built in the cell at the settlement's
@@ -48,6 +51,7 @@ namespace Layout
 			("Buildings/Civic/Observatory", new Vector2(14, 16), 1),
 			("Buildings/Civic/Shelter", new Vector2(10, 8), 1),
 			("World/Crops/Keeper Hut", new Vector2(7, 5), 1),
+			("Landmarks/Arcology", new Vector2(236, 236), 1),
 		};
 
 		/// The great tree's height and the ancient tree's (m): an oak by a lane is 13
@@ -87,7 +91,7 @@ namespace Layout
 				: GraphPath((HeroForm)feature.species);
 
 		/// What a hero is called in the hierarchy, by the place it is
-		public static string Name(CellFeature feature) => (HeroForm)feature.species == HeroForm.Hut
+		public static string Name(CellFeature feature) => (HeroForm)feature.species == HeroForm.Arcology ? "Arcology" : (HeroForm)feature.species == HeroForm.Hut
 			? (SpecialKind)(int)feature.warmth == SpecialKind.Lighthouse ? "Keeper's Hut" : "Shed"
 			: Name((SpecialKind)(int)feature.warmth);
 
@@ -380,11 +384,225 @@ namespace Layout
 				inputs["Depth"] = feature.size.z;
 				inputs["Height"] = 3.2f;
 			}
+			if (form == HeroForm.Arcology)
+			{
+				lock (ArcologyInputs)
+				{
+					return ArcologyInputs.TryGetValue(feature.at, out Dictionary<string, object> laid) ? laid : inputs;
+				}
+			}
 			if (form == HeroForm.HarbourLight)
 			{
 				inputs["Height"] = (SpecialKind)(int)feature.warmth == SpecialKind.Lighthouse ? LighthouseHeight : HarbourLightHeight;
 			}
 			return inputs;
+		}
+
+		/// The capital's arcology (Majeric, 2026-11-25: "Try replacing capital's city center", then "I like the idea of it fitting the
+		/// cell size and shape, and so the generated building is unique to the cell"): one cell of the capital wholly the arcology, its
+		/// plinth on the cell's outline (ArcologyShape lays the rest on it), in place of the capital's sky towers. The cell is the
+		/// capital's nearest its towers' cell that no river, railway, bridge, portal or the elevator's site crosses, of the roles a
+		/// building or a park takes (the towers' own where it is clear)
+		private static readonly CellRole[] ArcologyRoles = { CellRole.Towers, CellRole.Park, CellRole.Square, CellRole.Quarter, CellRole.Civic, CellRole.Gardens };
+
+		private static int arcologyCell = -2;
+
+		private static readonly object ArcologyLock = new object();
+
+		/// The capital's arcology's cell on the planet, -1 for none: worked out once from the cells' plans
+		public static int ArcologyCell
+		{
+			get
+			{
+				lock (ArcologyLock)
+				{
+					if (arcologyCell == -2)
+					{
+						arcologyCell = FindArcologyCell();
+					}
+					return arcologyCell;
+				}
+			}
+		}
+
+		private static int FindArcologyCell()
+		{
+			string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Cells Plan.pack");
+			if (!System.IO.File.Exists(path))
+			{
+				return -1;
+			}
+			using CellPack.Reader reader = new CellPack.Reader(path, SphereSurface.Instance);
+			List<(int cell, Vector3 seed)> candidates = new List<(int, Vector3)>();
+			Vector3 towers = Vector3.zero;
+			bool found = false;
+			for (int cell = 0; cell < reader.Count; cell++)
+			{
+				CellRole role = CityRoles.Of(SphereSurface.Instance, cell);
+				if (System.Array.IndexOf(ArcologyRoles, role) < 0)
+				{
+					continue;
+				}
+				CellPlan plan = reader.Read(cell);
+				if (TownPlanner.KindOf(plan.settlement) != SettlementKind.Capital)
+				{
+					continue;
+				}
+				if (role == CellRole.Towers)
+				{
+					towers = plan.seed;
+					found = true;
+				}
+				bool clear = !plan.pieces.Exists(piece => piece.kind is ClaimKind.River or ClaimKind.MainLine or ClaimKind.BranchLine or ClaimKind.Bridge)
+				             && !plan.spots.Exists(spot => spot.kind is ClaimKind.ElevatorSite or ClaimKind.RailPortal or ClaimKind.Bridge);
+				if (clear)
+				{
+					candidates.Add((cell, plan.seed));
+				}
+			}
+			if (!found || candidates.Count == 0)
+			{
+				return -1;
+			}
+			candidates.Sort((a, b) => (a.seed - towers).sqrMagnitude.CompareTo((b.seed - towers).sqrMagnitude));
+			return candidates[0].cell;
+		}
+
+		/// Whether this cell is the capital's arcology's
+		public static bool IsArcologyCell(CellPlan plan) => plan.surface == SphereSurface.Instance && plan.cell == ArcologyCell;
+
+		/// Whether this is a cell of the capital and the capital has its arcology (its towers are then not built)
+		public static bool TowersGiveWay(CellPlan plan) =>
+			plan.surface == SphereSurface.Instance && TownPlanner.KindOf(plan.settlement) == SettlementKind.Capital && ArcologyCell >= 0;
+
+		/// The arcology's graph inputs by where it stands in its cell (Inputs reads them)
+		private static readonly Dictionary<Vector2, Dictionary<string, object>> ArcologyInputs = new Dictionary<Vector2, Dictionary<string, object>>();
+
+		/// Puts the arcology in its cell's plan, filling the cell: true if this is its cell (nothing else of the city's is built there)
+		public static bool Arcology(CellPlan plan)
+		{
+			if (!IsArcologyCell(plan))
+			{
+				return false;
+			}
+			Vector2 at = Widest(plan.corners, out float _);
+			const float facing = 0;
+			float reach = 0;
+			foreach (Vector2 corner in plan.corners)
+			{
+				reach = Mathf.Max(reach, (corner - at).magnitude);
+			}
+			CellFeature feature = new CellFeature
+			{
+				kind = CellFeatureKind.Hero, at = at, facing = facing, species = (byte)HeroForm.Arcology, size = new Vector3(2 * reach, 0, 2 * reach),
+				seed = (byte)(plan.cell % 7), warmth = (float)SpecialKind.Downtown, scale = 1,
+			};
+			Dictionary<string, object> inputs = ArcologyInputsFor(plan, at, facing, feature.seed + 1);
+			lock (ArcologyInputs)
+			{
+				ArcologyInputs[at] = inputs;
+			}
+			plan.features.Add(feature);
+			return true;
+		}
+
+		/// The arcology's graph inputs on a cell: its corners turned into the arcology's own frame (as the edges place it: forward along
+		/// its facing, up the surface's), laid out by ArcologyShape, as the graph takes them
+		public static Dictionary<string, object> ArcologyInputsFor(CellPlan plan, Vector2 at, float facing, int seed)
+		{
+			Vector3 middle = plan.ToWorld(at), up = plan.surface.Up(middle);
+			Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(at + new Vector2(Mathf.Cos(facing), Mathf.Sin(facing))) - middle, up);
+			Quaternion back = Quaternion.Inverse(Quaternion.LookRotation(forward, up));
+			List<Vector2> corners = new List<Vector2>();
+			foreach (Vector2 corner in plan.corners)
+			{
+				Vector3 local = back * (plan.ToWorld(corner) - middle);
+				corners.Add(new Vector2(local.x, local.z));
+			}
+			Heliopause.GeometryNodes.ArcologyShape.Plan laid = Heliopause.GeometryNodes.ArcologyShape.Lay(corners, plan.cell);
+			CurveData outline = new CurveData();
+			outline.AddSpline(laid.outline, true);
+			PointCloud spires = new PointCloud();
+			float[] scales = new float[laid.spires.Count], yaws = new float[laid.spires.Count];
+			for (int i = 0; i < laid.spires.Count; i++)
+			{
+				spires.Add(laid.spires[i].at);
+				scales[i] = laid.spires[i].scale;
+				yaws[i] = laid.spires[i].yaw;
+			}
+			spires.Attrs.Set("scale", scales);
+			spires.Attrs.Set("yaw", yaws);
+			CurveData sweeps = new CurveData();
+			foreach (Vector3[] curve in laid.curves)
+			{
+				sweeps.AddSpline(curve, false);
+			}
+			return new Dictionary<string, object>
+			{
+				["Seed"] = seed, ["Region"] = new Geometry { Curves = outline }, ["Spires"] = new Geometry { Points = spires }, ["Sweeps"] = new Geometry { Curves = sweeps },
+				["Dome"] = laid.dome,
+			};
+		}
+
+		/// The arcology's graph inputs laid on any cell, as it would stand there (for a look at it on other cells' shapes)
+		public static Dictionary<string, object> ArcologyLayoutOf(CellPlan plan) => ArcologyInputsFor(plan, Widest(plan.corners, out float _), 0, plan.cell % 7 + 1);
+
+		/// The point of an outline farthest from its edges, and how far that is
+		private static Vector2 Widest(Vector2[] corners, out float room)
+		{
+			Vector2 low = corners[0], high = corners[0];
+			foreach (Vector2 corner in corners)
+			{
+				low = Vector2.Min(low, corner);
+				high = Vector2.Max(high, corner);
+			}
+			Vector2 best = Centre(corners);
+			room = 0;
+			for (float x = low.x; x <= high.x; x += 4)
+			{
+				for (float y = low.y; y <= high.y; y += 4)
+				{
+					Vector2 p = new Vector2(x, y);
+					if (!WorldStreets.Inside(corners, p))
+					{
+						continue;
+					}
+					float d = float.PositiveInfinity;
+					for (int i = 0; i < corners.Length; i++)
+					{
+						d = Mathf.Min(d, ClaimRules.Distance(p, corners[i], corners[(i + 1) % corners.Length], out float _));
+					}
+					if (d > room)
+					{
+						room = d;
+						best = p;
+					}
+				}
+			}
+			return best;
+		}
+
+		/// The arcology's pad, levelled as a hero's is over its whole cell
+		private static void ArcologyPad(CellPack.Reader reader, ISurface surface, WorldHeights heights, List<PadEdit> pads)
+		{
+			int cell = surface == SphereSurface.Instance ? ArcologyCell : -1;
+			if (cell < 0 || cell >= reader.Count)
+			{
+				return;
+			}
+			CellPlan plan = reader.Read(cell);
+			Vector2 at = Widest(plan.corners, out float _);
+			float flat = 0;
+			foreach (Vector2 corner in plan.corners)
+			{
+				flat = Mathf.Max(flat, (corner - at).magnitude);
+			}
+			float level = heights.HeightAt(plan.ToWorld(at));
+			foreach (Vector2 corner in plan.corners)
+			{
+				level += heights.HeightAt(plan.ToWorld(corner));
+			}
+			pads.Add(new PadEdit { centre = plan.ToWorld(at), radius = flat + Bank, flat = flat, height = level / (plan.corners.Length + 1) });
 		}
 
 		/// The flat ground a hero's graph stands its building on (the Foundation's ground): the pad is levelled under it in the world
@@ -436,6 +654,7 @@ namespace Layout
 				}
 				pads.Add(new PadEdit { centre = plan.ToWorld(hero.at), radius = flat + Bank, flat = flat, height = level / 9 });
 			}
+			ArcologyPad(reader, surface, heights, pads);
 			return pads;
 		}
 

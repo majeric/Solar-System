@@ -61,6 +61,11 @@ namespace Layout
 
 		private static void Work(CellPlan plan, CellRole role)
 		{
+			// (the capital's arcology fills its cell: nothing else of the city's is built there)
+			if (Heroes.Arcology(plan))
+			{
+				return;
+			}
 			string province = Provinces.Of(plan.region, plan.seed.normalized);
 			int index = System.Array.IndexOf(Provinces.Names, province);
 			if (index < 0)
@@ -115,6 +120,11 @@ namespace Layout
 		/// The towers: the tallest nearest the cell's middle, each clear of the paths, the river and the others, facing the nearest path
 		private static void Towers(CellPlan plan, ClaimRules rules, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken)
 		{
+			// (the capital's arcology in place of its towers: Heroes.Arcology)
+			if (Heroes.TowersGiveWay(plan))
+			{
+				return;
+			}
 			Vector2 size = CityComposer.Least(CityComposer.Form.SkyTower);
 			float radius = size.magnitude / 2 + 2;
 			Vector2 middle = Vector2.zero;
