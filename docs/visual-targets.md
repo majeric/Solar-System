@@ -251,7 +251,9 @@ Tower graphs.
   (2026-11-25). Target: `docs/visual-targets/arcology.png`, a tall tapered glass spire in white ribbed blades with four
   lesser spires round it, sweeping white arches and skybridges between them, planted terraces at every level, all on a
   low glass-domed podium with grand arched entrances, a railway running in on a viaduct. The model is
-  `LandmarkGraphs.Arcology` (`Assets/GeometryNodes/Landmarks/Arcology.asset`). Live; the first model built, not placed.
+  `LandmarkGraphs.Arcology` (`Assets/GeometryNodes/Landmarks/Arcology.asset`). On the first model: "More organic. Art
+  neuveau?" (2026-11-25): whiplash curves, twisting blades rooted across the plinth, budded spires, green ironwork. Live;
+  built, not placed.
 
 **Detail:** `world-plan.md` "Settlements", `docs/city-generation.html`, `docs/world-builder.html`.
 

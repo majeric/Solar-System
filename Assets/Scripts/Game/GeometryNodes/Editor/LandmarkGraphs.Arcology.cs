@@ -15,7 +15,7 @@ namespace Heliopause.GeometryNodes.Editor
 	public static partial class LandmarkGraphs
 	{
 		/// The great spire's tip, the plinth's radius and its top (m)
-		public const float ArcologyHeight = 250, ArcologyRadius = 108, ArcologyFloor = 3;
+		public const float ArcologyHeight = 250, ArcologyRadius = 118, ArcologyFloor = 3;
 
 		/// The gap left between stacked solids (m), so none shares a face with the next
 		private const float Hair = 0.01f;
@@ -55,8 +55,9 @@ namespace Heliopause.GeometryNodes.Editor
 
 			public float At(float u) => foot + (tip - foot) * u;
 
-			/// The shaft's radius over its foot's at a fraction of its height: flared at the foot like a trumpet's bell, then slender
-			public static float Taper(float u) => 0.22f + 0.78f * Mathf.Pow(1 - u, 2.4f);
+			/// The shaft's radius over its foot's at a fraction of its height: flared at the foot like a trumpet's bell, slender, then
+			/// swelling a little into a bud under the needle (Majeric, 2026-11-25: "More organic. Art nouveau?")
+			public static float Taper(float u) => 0.2f + 0.8f * Mathf.Pow(1 - u, 2.6f) + 0.1f * Mathf.Exp(-Mathf.Pow((u - 0.7f) / 0.12f, 2));
 		}
 
 		/// Where the terraces stand up a spire, and where its needle begins (fractions of its height over its foot), and the needle's
@@ -69,6 +70,9 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// A terrace's white disc: how far it stands out from the glass, and how thick; the planting's band on it
 		private const float TerraceOut = 3.5f, TerraceThick = 1.6f, PlantingHeight = 0.9f;
+
+		/// The green of weathered copper, for the Art Nouveau ironwork: the dome's ribs and the tendrils climbing the spires
+		private static readonly Color Verdigris = new(0.30f, 0.55f, 0.47f);
 
 		private static readonly SpireShape Great = new("Great Spire", 90, 0, DomeCrown + Hair, 34, ArcologyHeight, 4);
 
@@ -133,22 +137,28 @@ namespace Heliopause.GeometryNodes.Editor
 			return b.Node("Geometry/Box Collider").From(Join(b, plinth, glass, crown), "Geometry", "Geometry").Set("Name", "Arcology Podium");
 		}
 
-		/// White ribs over the dome, standing a little off its glass: eight, between the gateways
+		/// Ribs of green ironwork over the dome, standing a little off its glass, curling round it as they rise: eight, between the gateways
 		private static GraphBuilder.NodeRef DomeRibs(GraphBuilder b)
 		{
 			List<GraphBuilder.NodeRef> ribs = new List<GraphBuilder.NodeRef>();
 			for (int k = 0; k < 8; k++)
 			{
 				float angle = (22.5f + 45 * k) * Mathf.Deg2Rad;
-				Vector3 out1 = new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
 				List<Vector3> along = new List<Vector3>();
-				foreach (Vector2 p in DomeProfile)
+				const int steps = 4;
+				for (int i = 0; i + 1 < DomeProfile.Length; i++)
 				{
-					along.Add(out1 * (p.x + 1.2f) + Vector3.up * (p.y + 0.9f));
+					for (int s = 0; s < steps || (i + 2 == DomeProfile.Length && s == steps); s++)
+					{
+						float f = (i + s / (float)steps) / (DomeProfile.Length - 1);
+						Vector2 p = Vector2.Lerp(DomeProfile[i], DomeProfile[i + 1], s / (float)steps);
+						float turn = angle + 40 * Mathf.Deg2Rad * f * f;
+						along.Add(new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * (p.x + 1.1f) + Vector3.up * (p.y + 0.8f));
+					}
 				}
 				ribs.Add(Points(b, along));
 			}
-			return Sweep(b, Join(b, ribs.ToArray()), 0.9f, 6, White);
+			return Sweep(b, Join(b, ribs.ToArray()), 0.7f, 6, Verdigris);
 		}
 
 		/// Four arched gateways at the dome's foot, one each way, the front's (+Z) the tallest
@@ -164,7 +174,7 @@ namespace Heliopause.GeometryNodes.Editor
 				for (int i = 0; i <= 12; i++)
 				{
 					float t = Mathf.PI * i / 12;
-					along.Add(out1 * 65 + side * (Mathf.Cos(t) * half) + Vector3.up * (ArcologyFloor + 1.1f + Mathf.Sin(t) * rise));
+					along.Add(out1 * 65 + side * (Mathf.Cos(t) * half) + Vector3.up * (ArcologyFloor + 1.1f + Mathf.Pow(Mathf.Max(0, Mathf.Sin(t)), 0.6f) * rise));
 				}
 				arches.Add(Points(b, along));
 			}
@@ -196,24 +206,51 @@ namespace Heliopause.GeometryNodes.Editor
 				parts.Add(CityGraphs.Part(b, $"Terrace {number + 1}", inner => Terrace(inner, spire, y, number)));
 			}
 			parts.Add(CityGraphs.Part(b, "Blades", inner => Blades(inner, spire)));
+			parts.Add(CityGraphs.Part(b, "Tendrils", inner => Tendrils(inner, spire)));
 			return Join(b, parts.ToArray());
 		}
 
-		/// The shaft as glass frustums between the terraces, banded light and dark, and a white needle over the last
+		/// The shaft: glass between the terraces, each stretch three frustums so its curve reads, and over the last a white bud and
+		/// a needle
 		private static GraphBuilder.NodeRef Shaft(GraphBuilder b, SpireShape spire)
 		{
 			List<GraphBuilder.NodeRef> pieces = new List<GraphBuilder.NodeRef>();
 			float from = spire.foot;
-			int sides = spire.radius > 15 ? 24 : 16;
 			for (int i = 0; i <= TerraceAt.Length; i++)
 			{
 				float to = i < TerraceAt.Length ? spire.At(TerraceAt[i]) - Hair : spire.At(NeedleFrom);
-				pieces.Add(Prim(b, Cone(b, sides, spire.RadiusAt(to), spire.RadiusAt(from), to - from), new Vector3(0, (from + to) / 2, 0), LightGlass));
+				float low = from, high = to;
+				pieces.Add(CityGraphs.Part(b, $"Glass {i + 1}", inner => Glass(inner, spire, low, high)));
 				from = to + TerraceThick + 2 * Hair;
 			}
-			float needle = spire.At(NeedleFrom) + Hair;
-			pieces.Add(Prim(b, Cone(b, sides, 0, spire.RadiusAt(needle), spire.tip - needle), new Vector3(0, (needle + spire.tip) / 2, 0), White).Label("Needle"));
+			pieces.Add(CityGraphs.Part(b, "Bud and Needle", inner => Bud(inner, spire)));
 			return Join(b, pieces.ToArray());
+		}
+
+		private static int Sides(SpireShape spire) => spire.radius > 25 ? 32 : 24;
+
+		/// A stretch of the shaft's glass from y0 to y1, as three frustums a hair apart
+		private static GraphBuilder.NodeRef Glass(GraphBuilder b, SpireShape spire, float y0, float y1)
+		{
+			const int count = 3;
+			GraphBuilder.NodeRef[] pieces = new GraphBuilder.NodeRef[count];
+			for (int k = 0; k < count; k++)
+			{
+				float a = Mathf.Lerp(y0, y1, k / (float)count) + (k > 0 ? Hair / 2 : 0), c = Mathf.Lerp(y0, y1, (k + 1) / (float)count) - (k + 1 < count ? Hair / 2 : 0);
+				pieces[k] = Prim(b, Cone(b, Sides(spire), spire.RadiusAt(c), spire.RadiusAt(a), c - a), new Vector3(0, (a + c) / 2, 0), LightGlass);
+			}
+			return Join(b, pieces);
+		}
+
+		/// Over the shaft, a white bud (a sphere) and the needle rising from it
+		private static GraphBuilder.NodeRef Bud(GraphBuilder b, SpireShape spire)
+		{
+			float foot = spire.At(NeedleFrom) + Hair, neck = spire.RadiusAt(foot), bud = neck * 1.5f;
+			GraphBuilder.NodeRef ball = Prim(b, b.Node("Mesh/UV Sphere").Set("Segments", Sides(spire)).Set("Rings", 10).Set("Radius", bud),
+				new Vector3(0, foot + bud * 0.8f, 0), White, new Vector3(1, 0.8f, 1)).Label("Bud");
+			float needle = foot + bud * 1.6f + Hair;
+			GraphBuilder.NodeRef spike = Prim(b, Cone(b, Sides(spire) / 2, 0, neck * 0.45f, spire.tip - needle), new Vector3(0, (needle + spire.tip) / 2, 0), White).Label("Needle");
+			return Join(b, ball, spike);
 		}
 
 		/// A terrace at y: a white disc standing out from the glass, a band of planting on it round the shaft, shrubs along the band
@@ -229,20 +266,24 @@ namespace Heliopause.GeometryNodes.Editor
 			return Join(b, disc, band, shrubs);
 		}
 
-		/// White blades standing off the spire, following its taper from its foot nearly to its tip
+		/// White blades standing off the spire, following its taper from its foot nearly to its tip, turning round it and swaying out
+		/// as they rise, and at a lesser spire's foot spreading out across the plinth like roots
 		private static GraphBuilder.NodeRef Blades(GraphBuilder b, SpireShape spire)
 		{
 			List<GraphBuilder.NodeRef> blades = new List<GraphBuilder.NodeRef>();
 			for (int k = 0; k < spire.blades; k++)
 			{
 				float angle = (spire.angle + 90 + 360f * k / spire.blades) * Mathf.Deg2Rad;
-				Vector3 out1 = new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
 				List<Vector3> along = new List<Vector3>();
 				float width = BladeWidth(spire);
-				for (int i = 0; i <= 19; i++)
+				bool rooted = spire.foot < ArcologyFloor + 1;
+				for (int i = 0; i <= 31; i++)
 				{
-					float y = spire.At(0.95f * i / 19);
-					along.Add(out1 * (spire.RadiusAt(y) + TerraceOut + width / 2 + 0.3f) + Vector3.up * y);
+					float u = 0.95f * i / 31, y = spire.At(u);
+					float turn = angle + BladeTwist * Mathf.Deg2Rad * u;
+					float sway = spire.radius * 0.12f * Mathf.Pow(Mathf.Sin(u * Mathf.PI * 1.5f), 2);
+					float root = rooted && u < 0.2f ? spire.radius * 0.55f * Mathf.Pow(1 - u / 0.2f, 2) : 0;
+					along.Add(new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * (spire.RadiusAt(y) + TerraceOut + width / 2 + 0.3f + sway + root) + Vector3.up * (y + (i == 0 ? width : 0)));
 				}
 				blades.Add(Points(b, along));
 			}
@@ -251,6 +292,29 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// A blade's depth out from the spire (m): its broad side faces out
 		private static float BladeWidth(SpireShape spire) => spire.radius * 0.12f;
+
+		/// How far a blade turns round its spire from foot to tip (degrees)
+		private const float BladeTwist = 70;
+
+		/// Two tendrils of green ironwork climbing each spire in slow spirals outside its blades, from over its roots to near its bud
+		private static GraphBuilder.NodeRef Tendrils(GraphBuilder b, SpireShape spire)
+		{
+			List<GraphBuilder.NodeRef> tendrils = new List<GraphBuilder.NodeRef>();
+			for (int k = 0; k < 2; k++)
+			{
+				float start = (spire.angle + 180 * k) * Mathf.Deg2Rad;
+				List<Vector3> along = new List<Vector3>();
+				for (int i = 0; i <= 48; i++)
+				{
+					float u = Mathf.Lerp(0.22f, 0.86f, i / 48f), y = spire.At(u);
+					float turn = start - 1.25f * 2 * Mathf.PI * (i / 48f);
+					float r = spire.RadiusAt(y) + TerraceOut + BladeWidth(spire) + spire.radius * 0.12f + 1.2f;
+					along.Add(new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * r + Vector3.up * y);
+				}
+				tendrils.Add(Points(b, along));
+			}
+			return Sweep(b, Join(b, tendrils.ToArray()), Mathf.Max(0.4f, spire.radius * 0.025f), 6, Verdigris);
+		}
 
 		// ---- what joins them
 
@@ -261,11 +325,20 @@ namespace Heliopause.GeometryNodes.Editor
 			return spire.Centre + flat * (spire.RadiusAt(y) * 0.96f) + Vector3.up * y;
 		}
 
-		/// A curve from start to end bowed through middle
-		private static GraphBuilder.NodeRef Bow(GraphBuilder b, Vector3 start, Vector3 middle, Vector3 end) =>
-			b.Node("Curve/Quadratic Bezier").Set("Resolution", 16).Set("Start", start).Set("Middle", middle).Set("End", end);
+		/// A cubic curve from p0 to p3 pulled towards p1 and p2, as points: the whiplash line Art Nouveau draws its sweeps in
+		private static GraphBuilder.NodeRef Whip(GraphBuilder b, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3)
+		{
+			List<Vector3> along = new List<Vector3>();
+			for (int i = 0; i <= 24; i++)
+			{
+				float t = i / 24f, s = 1 - t;
+				along.Add(s * s * s * p0 + 3 * s * s * t * p1 + 3 * s * t * t * p2 + t * t * t * p3);
+			}
+			return Points(b, along);
+		}
 
-		/// Four white buttresses sweeping from high on the great spire over the dome to the plinth, between the lesser spires
+		/// Four white buttresses whipping from high on the great spire, up and out over the dome and down to the plinth, between the
+		/// lesser spires
 		private static GraphBuilder.NodeRef Buttresses(GraphBuilder b)
 		{
 			List<GraphBuilder.NodeRef> legs = new List<GraphBuilder.NodeRef>();
@@ -273,7 +346,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				float angle = 90 * k * Mathf.Deg2Rad;
 				Vector3 out1 = new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-				legs.Add(Bow(b, OnSpire(Great, 85, out1), out1 * 86 + Vector3.up * 70, out1 * 100 + Vector3.up * (ArcologyFloor + 1.6f)));
+				legs.Add(Whip(b, OnSpire(Great, 85, out1), out1 * 55 + Vector3.up * 112, out1 * 110 + Vector3.up * 50, out1 * 100 + Vector3.up * (ArcologyFloor + 1.6f)));
 			}
 			return Sweep(b, Join(b, legs.ToArray()), Quad(b, 7f, 3.2f), White);
 		}
@@ -287,7 +360,8 @@ namespace Heliopause.GeometryNodes.Editor
 				SpireShape a = Lesser[k], c = Lesser[(k + 1) % Lesser.Length];
 				Vector3 between = (a.Centre + c.Centre) / 2, out1 = between.normalized;
 				const float y = 70;
-				arches.Add(Bow(b, OnSpire(a, y, c.Centre - a.Centre), out1 * between.magnitude * 1.15f + Vector3.up * 150, OnSpire(c, y, a.Centre - c.Centre)));
+				Vector3 from = OnSpire(a, y, c.Centre - a.Centre), to = OnSpire(c, y, a.Centre - c.Centre);
+				arches.Add(Whip(b, from, from + out1 * 28 + Vector3.up * 95, to + out1 * 28 + Vector3.up * 95, to));
 			}
 			return Sweep(b, Join(b, arches.ToArray()), Quad(b, 7f, 3f), White);
 		}
@@ -300,7 +374,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				float y = spire.At(0.6f);
 				Vector3 start = OnSpire(spire, y, -spire.Centre), end = OnSpire(Great, y + 8, spire.Centre);
-				bridges.Add(Bow(b, start, (start + end) / 2 + Vector3.up * 10, end));
+				bridges.Add(Whip(b, start, Vector3.Lerp(start, end, 0.33f) + Vector3.up * 16, Vector3.Lerp(start, end, 0.66f) - Vector3.up * 6, end));
 			}
 			return Sweep(b, Join(b, bridges.ToArray()), Quad(b, 7f, 3.5f), White);
 		}
