@@ -3261,7 +3261,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Temp/tiles tile:9992:18:22): a way drawn in the ground ends a metre or two short of a plate's arm with a brown
     stub between, and the plate reads whiter than the ground-drawn way beside it. Also a dark bar leaning out of the
     portal at railway 271's mouth, and a path that goes undrawn where something else overrules the ground under it by
-    more than 1.5 m (Majeric's picture, 2026-11-24).
+    more than 1.5 m (Majeric's picture, 2026-11-24). 2026-11-26, seen again in the workshop (tile:10369:18:22): the
+    northern arm's way stops about 10 m short of the Y junction's plate, with plain grass between; at 9992 brown stubs
+    and grey edges where the ways meet the plate, and the plate still far whiter than the ways. 2026-11-27: built, not
+    yet seen (the editor was closed): ways are drawn by outline alone on whatever ground lies inside
+    (GroundRecipe.Seated, as the first world's ConformTriangles lays them on the ground's own triangles; Majeric:
+    'They took their direction from the underlying geometry so there was never any clipping'); a way ending at a
+    junction tile is carried on to its middle with a round there (GroundShapes.Paved), and the junction's plate and
+    edges are left out of its model, the planters kept (DualContourWorld). Dead ends, landings and fords keep their
+    plates. Type-checks; needs a look at tile:9992 and tile:10369.
   - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [high priority]
     (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still
     missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the

@@ -1534,6 +1534,21 @@ namespace DualContour
 						{
 							Ada3DBaked.Swap(output, planned.graph);
 						}
+						// (a junction's paving is drawn in the ground with its ways, GroundShapes.Paved: its plate and edges are
+						// left out, and its planters stand)
+						if (output != null && GroundShapes.PavedInGround(planned.tile))
+						{
+							static bool Paving(GeometryOutput.MeshPart part) => part.Material == TileKit.PathSlot || part.Material == TileKit.EdgeSlot;
+							output.Meshes.RemoveAll(Paving);
+							foreach ((string Name, List<GeometryOutput.MeshPart> Meshes) part in output.Parts)
+							{
+								part.Meshes.RemoveAll(Paving);
+							}
+							foreach ((string Name, List<GeometryOutput.MeshPart> Meshes, GeometryGraph Source) thing in output.Objects)
+							{
+								thing.Meshes.RemoveAll(Paving);
+							}
+						}
 						Material[] slots = planned.tile.arms != 0 && planned.tile.depth <= 0 ? LayoutEdges.TownSlots : LayoutEdges.PathSlots;
 						kits[planned.kit] = output != null ? tiles.AddKit(planned.kit, output, false, slots, true) : -1;
 						yield return null;

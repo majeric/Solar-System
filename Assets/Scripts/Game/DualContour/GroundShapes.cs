@@ -1090,8 +1090,8 @@ namespace DualContour
 				{
 					heights[i] = recipe.Heights.HeightAt(directions[middle + i]);
 				}
-				Vector3 last = Vector3.zero;
-				float lastHalf = 0;
+				Vector3 last = Vector3.zero, first = Vector3.zero;
+				float lastHalf = 0, firstHalf = 0;
 				for (int i = 0; i < count; i = i == count - 1 ? count : Mathf.Min(i + WayEvery, count - 1))
 				{
 					// (the window shrinks to nothing at the ends, which stay on the ground as it is)
@@ -1109,13 +1109,55 @@ namespace DualContour
 					{
 						recipe.Add(new WayReach { a = last, b = at, halfA = lastHalf, halfB = half, look = look }, changed);
 					}
+					else
+					{
+						first = at;
+						firstHalf = half;
+					}
 					last = at;
 					lastHalf = half;
 				}
+				Paved(prepared.plan, recipe, changed, first, firstHalf, look);
+				Paved(prepared.plan, recipe, changed, last, lastHalf, look);
 				p += 2;
 			}
 			return recipe.Ways.Count - before;
 		}
+
+		/// How far past a junction tile's socket a way's end may lie and still be carried on to the tile's middle (m)
+		private const float PavedPast = 8;
+
+		/// A junction's paving, drawn in the ground as the ways are: a way that ends at a junction tile (a T, a Y, a
+		/// crossroads) is carried on at its own width to the tile's middle, with a round of it there, so the ways run
+		/// unbroken into one another in one look and the tile's own plate isn't drawn (DualContourWorld draws its planters)
+		private static void Paved(CellPlan plan, GroundRecipe recipe, HashSet<Vector3Int> changed, Vector3 end, float half, int look)
+		{
+			if (half <= 0)
+			{
+				return;
+			}
+			Vector3 from = end.normalized;
+			foreach (CellTile tile in plan.tiles)
+			{
+				if (!PavedInGround(tile))
+				{
+					continue;
+				}
+				Vector3 up = tile.at.normalized;
+				float away = (up - from).magnitude * recipe.BaseRadius;
+				if (away > TileKit.All[tile.kind].Size / 2 + PavedPast)
+				{
+					continue;
+				}
+				Vector3 middle = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
+				recipe.Add(new WayReach { a = end, b = middle, halfA = half, halfB = half, look = look }, changed);
+				recipe.Add(new WayReach { a = middle, b = middle, halfA = half * 1.4f, halfB = half * 1.4f, look = look }, changed);
+				return;
+			}
+		}
+
+		/// Whether a tile's paving is drawn in the ground (a junction of ways), not as its plate
+		public static bool PavedInGround(CellTile tile) => tile.depth <= 0 && tile.kind < TileKit.All.Length && TileKit.IsJunction(TileKit.All[tile.kind]);
 
 		/// A street's number among the looks, the highest, as a street leads wherever ways meet
 		public const int StreetLook = 7;

@@ -141,8 +141,11 @@ namespace DualContour
 		public const float BedFar = 4;
 
 		/// A way's ground is held level this far past its edges, and eased back to the ground round it over WaySides
-		/// more (m). It is drawn as a way no further than WayThick over or under its level, so not on a bank beside it
-		public const float WayPast = 0.5f, WaySides = 6, WayThick = 1.5f;
+		/// more (m). It is drawn by its outline alone, on whatever ground lies inside it, as the first world lays a way on the
+		/// ground's own triangles (Majeric, 2026-11-27: "They took their direction from the underlying geometry so there was
+		/// never any clipping"): WayThick over or under its level is only how far that reaches, so a way isn't drawn on a
+		/// bore's floor far under it
+		public const float WayPast = 0.5f, WaySides = 6, WayThick = 8;
 
 		/// The held ground past a building's walls (m)
 		public const float Apron = 1.5f;
@@ -611,7 +614,7 @@ namespace DualContour
 				float above = radius - level;
 				// (steep in height, so that between lattice points over and under the ground it reads as well inside: a
 				// street's kerb is drawn by how far in from the edge this says)
-				float inside = reach.unseen ? float.NegativeInfinity : Mathf.Min(half - aside, (WayThick - Mathf.Abs(above)) * 4);
+				float inside = reach.unseen ? float.NegativeInfinity : Mathf.Abs(above) < WayThick ? half - aside : float.NegativeInfinity;
 				way = Mathf.Max(way, inside);
 				// (where ways meet, the leading kind's look, as a junction's patch takes it: PathStyle.Rank)
 				if (inside > -BedFar && ((reach.look & 7) > (look & 7) || (reach.look & 7) == (look & 7) && inside > lookInside))
