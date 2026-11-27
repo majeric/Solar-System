@@ -41,14 +41,18 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A terrace's white disc: how far it stands out from the glass, and how thick; the planting's band on it
 		private const float TerraceOut = 3.5f, TerraceThick = 1.6f, PlantingHeight = ArcologyShape.Planting;
 
-		/// A tower's sides (its facets), how deep its fins stand out and how broad they are at the foot
+		/// A tower's sides (its facets)
 		private const int TowerSides = 12;
 
-		private const float FinDepth = 1.8f, FinBreadth = 7;
+		/// The white walls: how far round the tower each reaches either side of its middle (degrees), how thick each is (a share of
+		/// its radius), and how many facets its curve has
+		private const float WallReach = 62, WallThick = 0.08f;
 
-		/// How far past the glass's top the fins run (a share of the tower's height), and the height clear of the terraces above which
+		private const int WallFacets = 8;
+
+		/// How far past the glass's top the walls run (a share of the tower's height), and the height clear of the terraces above which
 		/// they draw in onto the glass
-		private const float FinOver = 1.12f;
+		private const float FinOver = 1.14f;
 
 		private static float Clear => ArcologyShape.TerraceAt[ArcologyShape.TerraceAt.Length - 1] + 0.03f;
 
@@ -196,7 +200,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(Join(b, laid.ToArray()), "Geometry", "False");
 		}
 
-		/// A tower at full size at its own origin: its glass, its planted terraces and its white fins
+		/// A tower at full size at its own origin: its glass, its planted terraces and its two white walls
 		private static GraphBuilder.NodeRef Tower(GraphBuilder b)
 		{
 			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { CityGraphs.Part(b, "Glass", Glass) };
@@ -206,7 +210,7 @@ namespace Heliopause.GeometryNodes.Editor
 				int number = i;
 				parts.Add(CityGraphs.Part(b, $"Terrace {number + 1}", inner => Terrace(inner, y, number)));
 			}
-			parts.Add(CityGraphs.Part(b, "Fins", Fins));
+			parts.Add(CityGraphs.Part(b, "Walls", Walls));
 			return (Join(b, parts.ToArray()));
 		}
 
@@ -246,29 +250,51 @@ namespace Heliopause.GeometryNodes.Editor
 			return (Join(b, disc, band, shrubs));
 		}
 
-		/// Two broad white fins up the tower's sides (+x and -x), standing off its terraces and drawn in onto the glass above them,
-		/// splayed out onto the roof at its foot, running on past the glass's top as two narrow points; broad at the foot, narrowing
-		private static GraphBuilder.NodeRef Fins(GraphBuilder b)
+		/// Two broad white walls wrapping the tower's sides (+x and -x), the glass showing between them front and back: each a curved
+		/// shell round the glass, standing off its terraces and drawn in onto the glass above them, flared out onto the roof at its
+		/// foot, and running on past the glass's top, closing to a narrow point
+		private static GraphBuilder.NodeRef Walls(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> fins = new List<GraphBuilder.NodeRef>();
+			GraphBuilder.NodeRef wall = Sweep(b, Points(b, WallLine()), WallSection(b), Ivory).Label("Wall");
+			GraphBuilder.NodeRef other = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 180, 0)).From(wall, "Geometry", "Geometry").Label("The other wall");
+			return Join(b, wall, other);
+		}
+
+		/// The wall's line up the tower's +x side, each point carrying its distance from the tower's axis as its radius, so the section
+		/// (drawn for a radius of 1) wraps the glass round the axis; past the top the radius falls away and the section closes to a point
+		private static List<Vector4> WallLine()
+		{
 			const float radius = ArcologyShape.TowerRadius, tip = ArcologyShape.TowerTip;
-			foreach (float side in new[] { 1f, -1f })
+			List<Vector4> along = new List<Vector4>();
+			const int steps = 44;
+			for (int i = 0; i <= steps; i++)
 			{
-				List<Vector3> along = new List<Vector3>();
-				const int steps = 40;
-				for (int i = 0; i <= steps; i++)
-				{
-					float u = FinOver * i / steps, y = tip * u;
-					float splay = u < 0.22f ? radius * 0.45f * Mathf.Pow(1 - u / 0.22f, 2) : 0;
-					float off = TerraceOut * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Clear, Clear + 0.15f, u)));
-					float r = TowerRadiusAt(Mathf.Min(y, tip)) + off + FinDepth / 2 + 0.3f + splay + (u > 1 ? radius * 0.08f * (u - 1) / (FinOver - 1) : 0);
-					along.Add(new Vector3(side * r, y + (i == 0 ? FinDepth : 0), 0));
-				}
-				fins.Add(Points(b, along));
+				float u = FinOver * i / steps, y = Mathf.Max(tip * u, Hair);
+				float flare = u < 0.25f ? radius * 0.5f * Mathf.Pow(1 - u / 0.25f, 2) : 0;
+				float off = TerraceOut * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Clear, Clear + 0.15f, u)));
+				float r = (TowerRadiusAt(Mathf.Min(y, tip)) + off + 0.3f + flare) / (1 - WallThick);
+				float size = u > 1 ? Mathf.Max(r * (1 - (u - 1) / (FinOver - 1)), 0.6f) : r;
+				along.Add(new Vector4(r, y, 0, size));
 			}
-			GraphBuilder.NodeRef taper = M(b, "Multiply Add", V.Of(b.Node("Input/Spline Parameter"), "Factor"), -1.05f).Set("C", 1.3f);
-			GraphBuilder.NodeRef tapered = b.Node("Curve/Set Curve Radius").From(Join(b, fins.ToArray()), "Geometry", "Curve").From(taper, "Value", "Radius");
-			return (Sweep(b, tapered, Quad(b, FinBreadth, FinDepth), Ivory));
+			return along;
+		}
+
+		/// The wall's section for a radius of 1: an arc of a shell, WallReach either side of the line, its outer face on the line and its
+		/// inner face WallThick in, both curving in towards the axis
+		private static GraphBuilder.NodeRef WallSection(GraphBuilder b)
+		{
+			List<Vector3> section = new List<Vector3>();
+			for (int k = 0; k <= WallFacets; k++)
+			{
+				float a = Mathf.Lerp(-WallReach, WallReach, k / (float)WallFacets) * Mathf.Deg2Rad;
+				section.Add(new Vector3(Mathf.Sin(a), Mathf.Cos(a) - 1, 0));
+			}
+			for (int k = WallFacets; k >= 0; k--)
+			{
+				float a = Mathf.Lerp(-WallReach, WallReach, k / (float)WallFacets) * Mathf.Deg2Rad;
+				section.Add(new Vector3((1 - WallThick) * Mathf.Sin(a), (1 - WallThick) * Mathf.Cos(a) - 1, 0));
+			}
+			return Points(b, section).Setting("Cyclic", true);
 		}
 
 		// ---- the exoskeleton, the entrances and the trees
