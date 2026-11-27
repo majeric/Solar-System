@@ -3257,7 +3257,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (RailNetwork left on) and the far water (FarWater left on) are in. Still missing: decks, piers and bridges over
   carried track; the skyline past 500 m; the rivers' dressing; culverts' masonry. Awaiting Majeric's look
   - **dual-contour-world-dual-contouring-world. Dual contouring world: ways stop short of join tiles' arms; plates
-    whiter than ways** [bug] (2026-11-24): Seen close at cells 9992 and 10369 (python tools/workshop-photos.py
+    whiter than ways** [fixed] (2026-11-24): Seen close at cells 9992 and 10369 (python tools/workshop-photos.py
     Temp/tiles tile:9992:18:22): a way drawn in the ground ends a metre or two short of a plate's arm with a brown
     stub between, and the plate reads whiter than the ground-drawn way beside it. Also a dark bar leaning out of the
     portal at railway 271's mouth, and a path that goes undrawn where something else overrules the ground under it by
@@ -3269,7 +3269,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     'They took their direction from the underlying geometry so there was never any clipping'); a way ending at a
     junction tile is carried on to its middle with a round there (GroundShapes.Paved), and the junction's plate and
     edges are left out of its model, the planters kept (DualContourWorld). Dead ends, landings and fords keep their
-    plates. Type-checks; needs a look at tile:9992 and tile:10369.
+    plates. Type-checks; needs a look at tile:9992 and tile:10369. 2026-11-27, seen in the workshop at tile:9992 and
+    tile:10369 (four plays, 63 to 93 s): the ways run unbroken into both junctions in one colour, no gaps, stubs or
+    white plates. Also fixed: a bar of a third way's colour where two looks met (the look's number was blended between
+    vertices; now nointerpolation in EarthContoured), a street's kerb drawn over lanes beside it (a look leads only
+    inside its own way), and kerbs across a junction (GroundShapes.NoKerb). Still rough: a street's surface is a shade
+    off a lane's, so the middle of a mixed junction shows faint blocks, and a street's kerb ends in a step a few
+    metres before the junction. Dead ends, landings and fords keep their plates. Awaiting Majeric's look
   - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [high priority]
     (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still
     missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the

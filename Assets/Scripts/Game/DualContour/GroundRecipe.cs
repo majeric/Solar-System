@@ -616,8 +616,13 @@ namespace DualContour
 				// street's kerb is drawn by how far in from the edge this says)
 				float inside = reach.unseen ? float.NegativeInfinity : Mathf.Abs(above) < WayThick ? half - aside : float.NegativeInfinity;
 				way = Mathf.Max(way, inside);
-				// (where ways meet, the leading kind's look, as a junction's patch takes it: PathStyle.Rank)
-				if (inside > -BedFar && ((reach.look & 7) > (look & 7) || (reach.look & 7) == (look & 7) && inside > lookInside))
+				// (where ways meet, the leading kind's look, as a junction's patch takes it: PathStyle.Rank; but only where
+				// the point lies in that way itself, so a street's kerb isn't drawn over the lane that runs up to it. Outside
+				// every way, the nearest's)
+				bool within = inside > 0, led = lookInside > 0;
+				// (and of one kind, a junction's paving over the way's own strip, so a street's kerb stops at the junction)
+				int rank = (reach.look & 7) * 2 + (reach.look >= GroundShapes.NoKerb ? 1 : 0), leading = (look & 7) * 2 + (look >= GroundShapes.NoKerb ? 1 : 0);
+				if (inside > -BedFar && (within && !led || within == led && (rank > leading && within || (rank == leading || !within) && inside > lookInside)))
 				{
 					look = reach.look;
 					lookInside = inside;

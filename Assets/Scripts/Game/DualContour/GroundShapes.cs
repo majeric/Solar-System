@@ -1150,11 +1150,16 @@ namespace DualContour
 					continue;
 				}
 				Vector3 middle = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
-				recipe.Add(new WayReach { a = end, b = middle, halfA = half, halfB = half, look = look }, changed);
-				recipe.Add(new WayReach { a = middle, b = middle, halfA = half * 1.4f, halfB = half * 1.4f, look = look }, changed);
+				// (no kerb across a junction: the ways' surfaces run into one another there, and a street's kerbs stop at it)
+				recipe.Add(new WayReach { a = end, b = middle, halfA = half, halfB = half, look = look | NoKerb }, changed);
+				recipe.Add(new WayReach { a = middle, b = middle, halfA = half * 1.4f, halfB = half * 1.4f, look = look | NoKerb }, changed);
 				return;
 			}
 		}
+
+		/// A look's mark for a street's surface drawn without its kerb (a junction's paving), above the kind and the province;
+		/// the ground's shader reads it (EarthContoured)
+		public const int NoKerb = 64;
 
 		/// Whether a tile's paving is drawn in the ground (a junction of ways), not as its plate
 		public static bool PavedInGround(CellTile tile) => tile.depth <= 0 && tile.kind < TileKit.All.Length && TileKit.IsJunction(TileKit.All[tile.kind]);

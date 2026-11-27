@@ -202,6 +202,9 @@ Shader "Celestial/Earth Contoured"
 				float bed : TEXCOORD4;
 				float fresnel : TEXCOORD5;
 				float4 crop : TEXCOORD6;
+				// (a way's look is a number, not a measure: between two vertices of different looks it must not pass through the
+				// looks between them, which drew a bar of a third way's colour where two met)
+				nointerpolation float wayLook : TEXCOORD7;
 			};
 
 			Varyings vert(Attributes v)
@@ -211,6 +214,7 @@ Shader "Celestial/Earth Contoured"
 				o.normal = v.normalOS;
 				o.bed = v.bed;
 				o.crop = v.crop;
+				o.wayLook = v.crop.z;
 				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -266,9 +270,10 @@ Shader "Celestial/Earth Contoured"
 						float4 grain = DappleTriplanar(metres, n, 0.45);
 						// The way's own look (GroundShapes.WayLook, in the field's third number): its kind's surface, and a street's
 						// kerb, the outermost of it, in its province's stone. A kerb's edges are neat, so the noise leaves them alone
-						int look = (int)(i.crop.z + 0.5);
+						int look = (int)(i.wayLook + 0.5);
 						float3 colour = look > 0 ? _ContourWayColours[look & 7].rgb : _WayColour.rgb;
-						if ((look & 7) == 7)
+						// (64: a junction's paving, a street's surface without its kerb, GroundShapes.NoKerb)
+						if ((look & 7) == 7 && look < 64)
 						{
 							float kerbEdge = max(fwidth(inside), 0.02);
 							way = smoothstep(-kerbEdge, kerbEdge, inside);
