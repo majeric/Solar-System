@@ -147,6 +147,13 @@ namespace DualContour
 		/// bore's floor far under it
 		public const float WayPast = 0.5f, WaySides = 6, WayThick = 8;
 
+		/// The tiles whose paving is drawn in the ground, and the ways' ends no such tile has met yet (where it ends, half
+		/// its width, its look): a way and the tile it ends at are often two cells', read at different times, so whichever
+		/// comes second finds the other here (GroundShapes.Paved)
+		public readonly List<Layout.CellTile> PavedTiles = new List<Layout.CellTile>();
+
+		public readonly List<(Vector3 end, float half, int look)> WayEnds = new List<(Vector3 end, float half, int look)>();
+
 		/// The held ground past a building's walls (m)
 		public const float Apron = 1.5f;
 
@@ -172,7 +179,7 @@ namespace DualContour
 		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly List<WayReach> ways = new List<WayReach>();
 		private readonly Dictionary<Vector3Int, List<int>> waysByBox = new Dictionary<Vector3Int, List<int>>();
-		private readonly HashSet<Vector3Int> waysSeen = new HashSet<Vector3Int>();
+		private readonly HashSet<(Vector3Int, int)> waysSeen = new HashSet<(Vector3Int, int)>();
 		private readonly List<PadEdit> portals = new List<PadEdit>();
 		private readonly Dictionary<Vector3Int, List<int>> portalsByBox = new Dictionary<Vector3Int, List<int>>();
 
@@ -232,12 +239,13 @@ namespace DualContour
 
 		public IReadOnlyList<WayReach> Ways => ways;
 
-		/// A stretch of way, once: a way two cells' plans both hold is the same stretch from each. The boxes it reaches
+		/// A stretch of way, once: a way two cells' plans both hold is the same stretch from each (the same place and the
+		/// same look; a tile's seat and the round of paving on it share a place and are two things). The boxes it reaches
 		/// are added to changed
 		public void Add(WayReach reach, HashSet<Vector3Int> changed)
 		{
 			reach.middle = (reach.a + reach.b) / 2;
-			if (!waysSeen.Add(Vector3Int.RoundToInt(reach.middle * 2)))
+			if (!waysSeen.Add((Vector3Int.RoundToInt(reach.middle * 2), reach.unseen ? -1 : reach.look)))
 			{
 				return;
 			}

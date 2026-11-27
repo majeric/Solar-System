@@ -1117,8 +1117,8 @@ namespace DualContour
 					last = at;
 					lastHalf = half;
 				}
-				Paved(prepared.plan, recipe, changed, first, firstHalf, look);
-				Paved(prepared.plan, recipe, changed, last, lastHalf, look);
+				Paved(recipe, changed, first, firstHalf, look);
+				Paved(recipe, changed, last, lastHalf, look);
 				p += 2;
 			}
 			return recipe.Ways.Count - before;
@@ -1129,40 +1129,69 @@ namespace DualContour
 
 		/// A junction's paving, drawn in the ground as the ways are: a way that ends at a junction tile (a T, a Y, a
 		/// crossroads) is carried on at its own width to the tile's middle, with a round of it there, so the ways run
-		/// unbroken into one another in one look and the tile's own plate isn't drawn (DualContourWorld draws its planters)
-		private static void Paved(CellPlan plan, GroundRecipe recipe, HashSet<Vector3Int> changed, Vector3 end, float half, int look)
+		/// unbroken into one another in one look and the tile's own plate isn't drawn (DualContourWorld draws its planters).
+		/// An end's the same (Majeric, 2026-11-27: "Yes, do those"): the way runs on to its middle and opens into the
+		/// head's round, or a landing's, as its plate had it, a street's kerb running on round it; its walls, rails, gate
+		/// and planters stand as they did
+		private static void Paved(GroundRecipe recipe, HashSet<Vector3Int> changed, Vector3 end, float half, int look)
 		{
 			if (half <= 0)
 			{
 				return;
 			}
-			Vector3 from = end.normalized;
-			foreach (CellTile tile in plan.tiles)
+			foreach (CellTile tile in recipe.PavedTiles)
 			{
-				if (!PavedInGround(tile))
+				if (Paved(recipe, changed, tile, end, half, look))
 				{
-					continue;
+					return;
 				}
-				Vector3 up = tile.at.normalized;
-				float away = (up - from).magnitude * recipe.BaseRadius;
-				if (away > TileKit.All[tile.kind].Size / 2 + PavedPast)
-				{
-					continue;
-				}
-				Vector3 middle = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
-				// (no kerb across a junction: the ways' surfaces run into one another there, and a street's kerbs stop at it)
-				recipe.Add(new WayReach { a = end, b = middle, halfA = half, halfB = half, look = look | NoKerb }, changed);
-				recipe.Add(new WayReach { a = middle, b = middle, halfA = half * 1.4f, halfB = half * 1.4f, look = look | NoKerb }, changed);
-				return;
 			}
+			recipe.WayEnds.Add((end, half, look));
+		}
+
+		/// A tile whose paving is drawn in the ground, as its cell is read: kept for the ways read after it, and met with
+		/// the ends of those read before
+		private static void Paved(GroundRecipe recipe, HashSet<Vector3Int> changed, CellTile tile)
+		{
+			recipe.PavedTiles.Add(tile);
+			recipe.WayEnds.RemoveAll(way => Paved(recipe, changed, tile, way.end, way.half, way.look));
+		}
+
+		/// A way's end carried on to a tile's middle, if it ends at that tile; whether it did
+		private static bool Paved(GroundRecipe recipe, HashSet<Vector3Int> changed, CellTile tile, Vector3 end, float half, int look)
+		{
+			Vector3 up = tile.at.normalized;
+			float away = (up - end.normalized).magnitude * recipe.BaseRadius;
+			if (away > TileKit.All[tile.kind].Size / 2 + PavedPast)
+			{
+				return false;
+			}
+			Vector3 middle = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
+			TileDefinition kind = TileKit.All[tile.kind];
+			if (TileKit.IsEnd(kind))
+			{
+				// (the plate's own round: a head's as Tile/Dead End Plate has it unset, a landing's octagon as a round)
+				float round = Mathf.Max(TileKit.IsLanding(kind) ? TileKit.LandingPaved + 0.2f : HeadRound, half);
+				recipe.Add(new WayReach { a = end, b = middle, halfA = half, halfB = half, look = look }, changed);
+				recipe.Add(new WayReach { a = middle, b = middle, halfA = round, halfB = round, look = look }, changed);
+				return true;
+			}
+			// (no kerb across a junction: the ways' surfaces run into one another there, and a street's kerbs stop at it)
+			recipe.Add(new WayReach { a = end, b = middle, halfA = half, halfB = half, look = look | NoKerb }, changed);
+			recipe.Add(new WayReach { a = middle, b = middle, halfA = half * 1.4f, halfB = half * 1.4f, look = look | NoKerb }, changed);
+			return true;
 		}
 
 		/// A look's mark for a street's surface drawn without its kerb (a junction's paving), above the kind and the province;
 		/// the ground's shader reads it (EarthContoured)
 		public const int NoKerb = 64;
 
-		/// Whether a tile's paving is drawn in the ground (a junction of ways), not as its plate
-		public static bool PavedInGround(CellTile tile) => tile.depth <= 0 && tile.kind < TileKit.All.Length && TileKit.IsJunction(TileKit.All[tile.kind]);
+		/// A turning head's round of paving (m), as Tile/Dead End Plate's Head Radius has it
+		private const float HeadRound = 5.5f;
+
+		/// Whether a tile's paving is drawn in the ground (a junction of ways, or a way's end), not as its plate
+		public static bool PavedInGround(CellTile tile) =>
+			tile.depth <= 0 && tile.kind < TileKit.All.Length && (TileKit.IsJunction(TileKit.All[tile.kind]) || TileKit.IsEnd(TileKit.All[tile.kind]));
 
 		/// A street's number among the looks, the highest, as a street leads wherever ways meet
 		public const int StreetLook = 7;
@@ -1234,6 +1263,10 @@ namespace DualContour
 				string asset = Heliopause.GeometryNodes.TileKit.All[tile.kind].Name + Heliopause.GeometryNodes.TileKit.WorldSuffix;
 				string bake = LayoutEdges.TileLookKey(plan, tile, asset, out Dictionary<string, object> inputs);
 				Vector3 up = tile.at.normalized;
+				if (PavedInGround(tile))
+				{
+					Paved(recipe, changed, tile);
+				}
 				// The ground is held level under the plate, as far as the tile keeps clear, so the flat plate lies on it and
 				// not half in it (Majeric, 2026-11-24: "paths are clipping the surface"). A ford's causeway lies in its
 				// river's channel, which is the channel's to shape

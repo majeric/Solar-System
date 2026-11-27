@@ -3275,7 +3275,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     vertices; now nointerpolation in EarthContoured), a street's kerb drawn over lanes beside it (a look leads only
     inside its own way), and kerbs across a junction (GroundShapes.NoKerb). Still rough: a street's surface is a shade
     off a lane's, so the middle of a mixed junction shows faint blocks, and a street's kerb ends in a step a few
-    metres before the junction. Dead ends, landings and fords keep their plates. Awaiting Majeric's look
+    metres before the junction. Dead ends, landings and fords keep their plates. Awaiting Majeric's look 2026-11-27,
+    later: ends done too (Majeric: 'Yes, do those'). A dead end, a turning head and a path landing have their paving
+    drawn in the ground: the way runs on to the tile's middle and opens into the head's round (5.5 m; a landing's 5.2
+    m), a street's kerb running on round it; the walls, gate and planters stand, the plate isn't drawn. A way and its
+    tile are matched across cells (GroundRecipe.PavedTiles, WayEnds). Fixed on the way: the recipe took a tile's seat
+    and the round of paving on it for one stretch and kept whichever came first, so a head lost its round or its
+    levelling by the order its cells were read (now told apart by look). Seen in the workshop at tile:3495, 3694,
+    9903, 10136, 9992 and 10369 (three plays, 98 to 131 s). Fords keep their causeways. Awaiting Majeric's look
   - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [high priority]
     (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still
     missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the

@@ -1534,8 +1534,8 @@ namespace DualContour
 						{
 							Ada3DBaked.Swap(output, planned.graph);
 						}
-						// (a junction's paving is drawn in the ground with its ways, GroundShapes.Paved: its plate and edges are
-						// left out, and its planters stand)
+						// (a junction's paving, and an end's, is drawn in the ground with its ways, GroundShapes.Paved: its plate
+						// and edges are left out, and its planters, walls and gate stand)
 						if (output != null && GroundShapes.PavedInGround(planned.tile))
 						{
 							static bool Paving(GeometryOutput.MeshPart part) => part.Material == TileKit.PathSlot || part.Material == TileKit.EdgeSlot;
