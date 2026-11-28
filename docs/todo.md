@@ -3256,33 +3256,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
   docs/dual-contouring-plan.md. Awaiting Majeric's look 2026-11-24: join tiles, turnouts, stations with the train
   (RailNetwork left on) and the far water (FarWater left on) are in. Still missing: decks, piers and bridges over
   carried track; the skyline past 500 m; the rivers' dressing; culverts' masonry. Awaiting Majeric's look
-  - **dual-contour-world-dual-contouring-world. Dual contouring world: ways stop short of join tiles' arms; plates
-    whiter than ways** [fixed] (2026-11-24): Seen close at cells 9992 and 10369 (python tools/workshop-photos.py
-    Temp/tiles tile:9992:18:22): a way drawn in the ground ends a metre or two short of a plate's arm with a brown
-    stub between, and the plate reads whiter than the ground-drawn way beside it. Also a dark bar leaning out of the
-    portal at railway 271's mouth, and a path that goes undrawn where something else overrules the ground under it by
-    more than 1.5 m (Majeric's picture, 2026-11-24). 2026-11-26, seen again in the workshop (tile:10369:18:22): the
-    northern arm's way stops about 10 m short of the Y junction's plate, with plain grass between; at 9992 brown stubs
-    and grey edges where the ways meet the plate, and the plate still far whiter than the ways. 2026-11-27: built, not
-    yet seen (the editor was closed): ways are drawn by outline alone on whatever ground lies inside
-    (GroundRecipe.Seated, as the first world's ConformTriangles lays them on the ground's own triangles; Majeric:
-    'They took their direction from the underlying geometry so there was never any clipping'); a way ending at a
-    junction tile is carried on to its middle with a round there (GroundShapes.Paved), and the junction's plate and
-    edges are left out of its model, the planters kept (DualContourWorld). Dead ends, landings and fords keep their
-    plates. Type-checks; needs a look at tile:9992 and tile:10369. 2026-11-27, seen in the workshop at tile:9992 and
-    tile:10369 (four plays, 63 to 93 s): the ways run unbroken into both junctions in one colour, no gaps, stubs or
-    white plates. Also fixed: a bar of a third way's colour where two looks met (the look's number was blended between
-    vertices; now nointerpolation in EarthContoured), a street's kerb drawn over lanes beside it (a look leads only
-    inside its own way), and kerbs across a junction (GroundShapes.NoKerb). Still rough: a street's surface is a shade
-    off a lane's, so the middle of a mixed junction shows faint blocks, and a street's kerb ends in a step a few
-    metres before the junction. Dead ends, landings and fords keep their plates. Awaiting Majeric's look 2026-11-27,
-    later: ends done too (Majeric: 'Yes, do those'). A dead end, a turning head and a path landing have their paving
-    drawn in the ground: the way runs on to the tile's middle and opens into the head's round (5.5 m; a landing's 5.2
-    m), a street's kerb running on round it; the walls, gate and planters stand, the plate isn't drawn. A way and its
-    tile are matched across cells (GroundRecipe.PavedTiles, WayEnds). Fixed on the way: the recipe took a tile's seat
-    and the round of paving on it for one stretch and kept whichever came first, so a head lost its round or its
-    levelling by the order its cells were read (now told apart by look). Seen in the workshop at tile:3495, 3694,
-    9903, 10136, 9992 and 10369 (three plays, 98 to 131 s). Fords keep their causeways. Awaiting Majeric's look
   - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [high priority]
     (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still
     missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the
@@ -5405,6 +5378,33 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ## Done
 
+- 2026-11-27: **Dual contouring world: ways stop short of join tiles' arms; plates whiter than ways** (2026-11-24):
+  Seen close at cells 9992 and 10369 (python tools/workshop-photos.py Temp/tiles tile:9992:18:22): a way drawn in the
+  ground ends a metre or two short of a plate's arm with a brown stub between, and the plate reads whiter than the
+  ground-drawn way beside it. Also a dark bar leaning out of the portal at railway 271's mouth, and a path that goes
+  undrawn where something else overrules the ground under it by more than 1.5 m (Majeric's picture, 2026-11-24).
+  2026-11-26, seen again in the workshop (tile:10369:18:22): the northern arm's way stops about 10 m short of the Y
+  junction's plate, with plain grass between; at 9992 brown stubs and grey edges where the ways meet the plate, and
+  the plate still far whiter than the ways. 2026-11-27: built, not yet seen (the editor was closed): ways are drawn by
+  outline alone on whatever ground lies inside (GroundRecipe.Seated, as the first world's ConformTriangles lays them
+  on the ground's own triangles; Majeric: 'They took their direction from the underlying geometry so there was never
+  any clipping'); a way ending at a junction tile is carried on to its middle with a round there (GroundShapes.Paved),
+  and the junction's plate and edges are left out of its model, the planters kept (DualContourWorld). Dead ends,
+  landings and fords keep their plates. Type-checks; needs a look at tile:9992 and tile:10369. 2026-11-27, seen in the
+  workshop at tile:9992 and tile:10369 (four plays, 63 to 93 s): the ways run unbroken into both junctions in one
+  colour, no gaps, stubs or white plates. Also fixed: a bar of a third way's colour where two looks met (the look's
+  number was blended between vertices; now nointerpolation in EarthContoured), a street's kerb drawn over lanes beside
+  it (a look leads only inside its own way), and kerbs across a junction (GroundShapes.NoKerb). Still rough: a
+  street's surface is a shade off a lane's, so the middle of a mixed junction shows faint blocks, and a street's kerb
+  ends in a step a few metres before the junction. Dead ends, landings and fords keep their plates. Awaiting Majeric's
+  look 2026-11-27, later: ends done too (Majeric: 'Yes, do those'). A dead end, a turning head and a path landing have
+  their paving drawn in the ground: the way runs on to the tile's middle and opens into the head's round (5.5 m; a
+  landing's 5.2 m), a street's kerb running on round it; the walls, gate and planters stand, the plate isn't drawn. A
+  way and its tile are matched across cells (GroundRecipe.PavedTiles, WayEnds). Fixed on the way: the recipe took a
+  tile's seat and the round of paving on it for one stretch and kept whichever came first, so a head lost its round or
+  its levelling by the order its cells were read (now told apart by look). Seen in the workshop at tile:3495, 3694,
+  9903, 10136, 9992 and 10369 (three plays, 98 to 131 s). Fords keep their causeways. Awaiting Majeric's look Done
+  2026-11-27. Majeric, 2026-11-27: 'Those look fine.'
 - 2026-11-21: **No gap above a tunnel portal** (Majeric, 2026-11-21): Ride the flatbed through any tunnel (F7 to cell
   3712, a tunnel lies a few hundred metres along Line 1) and look at the top of the portal from in front and from
   above: behind the stone roof slab the hill should come up out of the slab with no dark slot into the hill
