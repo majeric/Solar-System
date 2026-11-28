@@ -2648,7 +2648,7 @@
               "title": "Dual contouring world: rivers in their beds, buildings on eased ground",
               "status": "todo",
               "date": "2026-11-22",
-              "updated": "2026-11-25",
+              "updated": "2026-11-28",
               "body": "Open Assets/Scenes/DualContourPlanetWorkshop.unity and press Play (about 20 s). Go to cell 8431 (the river that climbed over a rise) and to town 14 (cell 3639). Look for: rivers lying in cut channels with sloped banks, never up a wall; a rise crossed as a small valley; buildings standing on gently levelled ground with no terrain through them and no z-fighting; how subtle the flattening reads; the ground's edge about 500 m out where the planet's own ground takes over. F walks on it.",
               "notes": [
                 {
@@ -2698,6 +2698,10 @@
                 {
                   "date": "2026-11-25",
                   "text": "2026-11-25: skyline: from 1 km or more away (town 14, cell 3639; cell 8206) the sky towers, viaducts and turbines stand as stand-ins, and give way to the real ones as you come within about 500 m with no pop or doubling. Awaiting Majeric's look"
+                },
+                {
+                  "date": "2026-11-28",
+                  "text": "2026-11-28, a tour of what was built this week, by cell (F7): paths into junctions 9992 (crossroads) and 10369 (Y); ends 3495 (dead end), 3694 (gated turning head), 9903 (path landing); river dressing and boulders 8143, lake shore 8431; culverts 6513, 8457, 10136 and 8418 (tall bank; its upstream side stands in a lake); viaducts 7842 looking east (railway 278 climbing over its towers) and from high over 7533; woods by the river 8143; town 14 at 3639."
                 }
               ]
             }

@@ -1879,7 +1879,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     ways and the river, arches where they fit, the track carrying on from bank to deck with no gap. Awaiting Majeric's
     look 2026-11-25: skyline: from 1 km or more away (town 14, cell 3639; cell 8206) the sky towers, viaducts and
     turbines stand as stand-ins, and give way to the real ones as you come within about 500 m with no pop or doubling.
-    Awaiting Majeric's look
+    Awaiting Majeric's look 2026-11-28, a tour of what was built this week, by cell (F7): paths into junctions 9992
+    (crossroads) and 10369 (Y); ends 3495 (dead end), 3694 (gated turning head), 9903 (path landing); river dressing
+    and boulders 8143, lake shore 8431; culverts 6513, 8457, 10136 and 8418 (tall bank; its upstream side stands in a
+    lake); viaducts 7842 looking east (railway 278 climbing over its towers) and from high over 7533; woods by the
+    river 8143; town 14 at 3639.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
