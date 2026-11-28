@@ -3281,7 +3281,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     BankKept; GroundRecipe.WaterEdge), in this world only. Seen at cell 8143. Awaiting Majeric's look Majeric,
     2026-11-28: 'Leave reach for now.' The reach (500 m against the first world's 1,000 m) is set aside until Majeric
     takes it up again; a coarser outer ring was the cheaper route offered. Left of parity to do: culverts' headwalls,
-    troughs and bridge piers; woods seated beside cuts.
+    troughs and bridge piers; woods seated beside cuts. 2026-11-28 (Majeric: 'Yes, culverts now'): culverts' stone
+    faces built (GroundShapes.RiverCrossings: the layout's Bank Face by the first world's own rule, the ground stopped
+    square behind each headwall, GroundRecipe.FaceCut). About twenty on the planet; seen at cells 6513, 8457, 8418,
+    10136 (three plays, 118 to 143 s); the dry run counts them. Troughs are planned the same way but no stream crosses
+    an open cutting on Humble Abode. Not yet: a riverside walk's Passage; the face at 8418 whose upstream side stands
+    in a lake; small hollows at the wall's foot at 8457. Left of parity: woods seated beside cuts (the reach is set
+    aside). Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

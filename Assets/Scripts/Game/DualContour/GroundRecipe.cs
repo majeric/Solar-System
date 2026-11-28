@@ -43,6 +43,17 @@ namespace DualContour
 		public float reach2;
 	}
 
+	/// Where a culvert's stone face stands (the layout's Bank Face): the crossing on the river's bed, square across the
+	/// line and square across the stream there, how far from the line the bank stops (inside the headwall's
+	/// thickness), how far from the stream the face reaches, and how far from the line the bank's sides can run. Past
+	/// where the bank stops, over the face's reach, the ground is the river's own, with no bank made up over it; before
+	/// it the bank is whole, with no way through it but the face's own barrel
+	public struct FaceCut
+	{
+		public Vector3 centre, side, across;
+		public float inner, reach, far;
+	}
+
 	/// The ground eased level for one building: held at the plot's level under the building and a little round it,
 	/// then let go over the margin, so nothing looks levelled
 	public struct BuildingPlot
@@ -181,6 +192,11 @@ namespace DualContour
 		private readonly Dictionary<Vector3Int, List<int>> waysByBox = new Dictionary<Vector3Int, List<int>>();
 		private readonly HashSet<(Vector3Int, int)> waysSeen = new HashSet<(Vector3Int, int)>();
 		private readonly List<PadEdit> portals = new List<PadEdit>();
+		private readonly List<FaceCut> faceCuts = new List<FaceCut>();
+		private readonly Dictionary<Vector3Int, List<int>> faceCutsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly HashSet<Vector3Int> faceCutsSeen = new HashSet<Vector3Int>();
+
+		public int FaceCutCount => faceCuts.Count;
 		private readonly Dictionary<Vector3Int, List<int>> portalsByBox = new Dictionary<Vector3Int, List<int>>();
 
 		/// The height grid's triangles under a lake, by their three corners in order, and the lake's surface there (m)
@@ -217,7 +233,7 @@ namespace DualContour
 
 			/// Whether an embankment raised the ground at that point
 			public bool banked;
-			public List<int> channels, plots, rails, portals, ways, fields;
+			public List<int> channels, plots, rails, portals, ways, fields, faceCuts;
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
 			public List<int> rowChannels;
@@ -337,6 +353,30 @@ namespace DualContour
 			plots.Add(plot);
 		}
 
+		/// A culvert's face, once; the boxes it reaches are added to changed
+		public void Add(FaceCut cut, HashSet<Vector3Int> changed)
+		{
+			if (!faceCutsSeen.Add(Vector3Int.RoundToInt(cut.centre)))
+			{
+				return;
+			}
+			float reaching = Mathf.Sqrt((cut.reach + FaceEase) * (cut.reach + FaceEase) + cut.far * cut.far) + 4;
+			Vector3 min = cut.centre - Vector3.one * reaching, max = cut.centre + Vector3.one * reaching;
+			Index(faceCutsByBox, faceCuts.Count, min, max);
+			faceCuts.Add(cut);
+			Vector3Int low = Box(min), high = Box(max);
+			for (int z = low.z; z <= high.z; z++)
+			{
+				for (int y = low.y; y <= high.y; y++)
+				{
+					for (int x = low.x; x <= high.x; x++)
+					{
+						changed.Add(new Vector3Int(x, y, z));
+					}
+				}
+			}
+		}
+
 		/// A farmed cell's fields, for the ground's look (Field): every lattice box its parcels can reach, into changed
 		public void AddFields(Layout.CellPlan plan, Layout.FarmPlan farm, HashSet<Vector3Int> changed)
 		{
@@ -433,6 +473,7 @@ namespace DualContour
 			portalsByBox.TryGetValue(box, out scratch.portals);
 			waysByBox.TryGetValue(box, out scratch.ways);
 			fieldsByBox.TryGetValue(box, out scratch.fields);
+			faceCutsByBox.TryGetValue(box, out scratch.faceCuts);
 		}
 
 		/// The shaped ground's density at any one point (Density, for a thread that isn't working through a box)
@@ -562,14 +603,21 @@ namespace DualContour
 		private float Railways(Vector3 point, float natural, float density, Scratch scratch)
 		{
 			scratch.banked = false;
+			float before = density;
 			if (scratch.rails != null)
 			{
 				density = Railed(point, density, scratch.rails, scratch, false);
 			}
+			float banked = density;
 			// (a river an embankment has filled goes through it again, in its culvert or its open channel)
 			if (scratch.banked && scratch.rowChannels != null && scratch.rowChannels.Count > 0)
 			{
 				density = Culverted(point, density, scratch.rowChannels);
+			}
+			// (but where a culvert's stone face stands the bank stops square behind its headwalls, and is whole between them)
+			if (scratch.banked && scratch.faceCuts != null)
+			{
+				density = Faced(point, density, before, banked, scratch.faceCuts);
 			}
 			if (scratch.portals != null)
 			{
@@ -752,6 +800,31 @@ namespace DualContour
 			density = Mathf.Min(density, Mathf.Max(bank, density - BankMost));
 			return Mathf.Max(density, cut);
 		}
+
+		/// The ground at a culvert's stone face: past where the bank stops, over the face's reach from the stream, as it
+		/// was before the bank was made up (the river's channel and its banks, and any cutting's cut); before it, the
+		/// bank whole, with no barrel of the ground's own, since the face brings its own. The step between the two stands
+		/// inside the headwall's thickness, where the wall is what is seen
+		private float Faced(Vector3 point, float density, float before, float banked, List<int> reaching)
+		{
+			foreach (int index in reaching)
+			{
+				FaceCut cut = faceCuts[index];
+				Vector3 from = point - cut.centre;
+				float fromStream = Mathf.Abs(Vector3.Dot(from, cut.across)), fromLine = Mathf.Abs(Vector3.Dot(from, cut.side));
+				if (fromStream > cut.reach + FaceEase || fromLine > cut.far)
+				{
+					continue;
+				}
+				float open = fromLine > cut.inner ? Mathf.Max(density, before) : banked;
+				// (past the face's ends the bank comes back over FaceEase, a slope the wing walls stand in, not a cliff)
+				return fromStream <= cut.reach ? open : Mathf.Lerp(open, density, Mathf.SmoothStep(0, 1, (fromStream - cut.reach) / FaceEase));
+			}
+			return density;
+		}
+
+		/// How far past a culvert face's ends the bank comes back to its own shape (m)
+		public const float FaceEase = 5;
 
 		/// The river nearest a point, of those that reach its box: the nearest point of its middle line, and how far from
 		/// that line its water's edge lies (the channel's half width and the bank's run up to the water). False with none

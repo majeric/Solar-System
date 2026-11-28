@@ -1465,6 +1465,122 @@ namespace DualContour
 			};
 		}
 
+		/// How far inside a headwall's thickness the ground's bank stops (m: the wall is 2 m thick, and the ground's cells
+		/// wander by most of a metre), and how near the track's height the ground must stand at a crossing for the line to
+		/// be on the ground there, on its bank or in its cutting, not carried over or bored under (m)
+		private const float FaceIn = 0.9f, OnTheLine = 2;
+
+		/// The graphs of the layout's culvert face and of its metre block
+		public const string BankFaceGraph = "World/Rail/Rail Bank Face", BlockGraph = "World/Rail/Rail Block";
+
+		/// Where a railway crosses a river in a cell, the stonework the first world stands there (LayoutEdges.RiverCrossings,
+		/// by its own rules and sizes): on a bank over a stream, the kit's Bank Face, a headwall at each toe of the bank
+		/// with the stream's arch in it, a barrel between, an apron and wing walls; in a cutting under a stream, a trough
+		/// carrying the stream over the line. Whether the line is on the ground there is asked of this world's ground,
+		/// which banks track the layout carries (BankUpTo). The ground is stopped square behind each headwall (FaceCut).
+		/// No Passage for a riverside walk yet
+		public static List<PlannedBuilding> RiverCrossings(CellPlan plan, GroundRecipe recipe, HashSet<Vector3Int> changed)
+		{
+			List<PlannedBuilding> made = new List<PlannedBuilding>();
+			if (plan.corners == null)
+			{
+				return made;
+			}
+			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			int faces = 0, troughs = 0;
+			string province = LayoutEdges.ProvinceOf(plan);
+			Color stone = PathStyle.Stone(province);
+			Vector3 Point(Vector2 local, float height) => plan.ToWorld(local).normalized * (recipe.BaseRadius + height);
+			foreach (CellPiece rail in plan.pieces)
+			{
+				if (!WorldCorridors.IsRailway(rail.kind) || rail.track == null)
+				{
+					continue;
+				}
+				foreach (CellPiece river in plan.pieces)
+				{
+					if (river.kind != ClaimKind.River || river.editHeight == null)
+					{
+						continue;
+					}
+					for (int a = 0; a + 1 < rail.points.Length; a++)
+					{
+						for (int b = 0; b + 1 < river.points.Length; b++)
+						{
+							if (!LayoutEdges.Meet(rail.points[a], rail.points[a + 1], river.points[b], river.points[b + 1], out float s, out float u))
+							{
+								continue;
+							}
+							Vector2 at = Vector2.Lerp(rail.points[a], rail.points[a + 1], s);
+							if (!LayoutEdges.Inside(plan.corners, at) || rail.bore != null && rail.bore[a] && rail.bore[a + 1])
+							{
+								continue;
+							}
+							float track = Mathf.Lerp(rail.track[a], rail.track[a + 1], s);
+							float bed = Mathf.Lerp(river.editHeight[b], river.editHeight[b + 1], u);
+							if (float.IsNaN(track) || float.IsNaN(bed))
+							{
+								continue;
+							}
+							Vector3 centre = Point(at, bed);
+							Vector3 up = centre.normalized;
+							// (the line on the ground here: this world's bank's top, or its cutting's floor)
+							if (Mathf.Abs(recipe.RadiusAt(up, scratch) - recipe.BaseRadius - track) > OnTheLine)
+							{
+								continue;
+							}
+							bool bank = track - bed >= LayoutEdges.CulvertOver;
+							if (!bank && track > bed - LayoutEdges.TroughUnder)
+							{
+								continue;
+							}
+							Vector3 along = Vector3.ProjectOnPlane(Point(rail.points[a + 1], track) - Point(rail.points[a], track), up).normalized;
+							Vector3 flow = Vector3.ProjectOnPlane(Point(river.points[b + 1], bed) - Point(river.points[b], bed), up).normalized;
+							float width = Mathf.Lerp(river.widths[b], river.widths[b + 1], u);
+							float half = rail.editHalf != null ? Mathf.Lerp(rail.editHalf[a], rail.editHalf[a + 1], s) : float.NaN;
+							half = float.IsNaN(half) ? GroundRecipe.BoreHalf : Mathf.Max(half, GroundRecipe.BoreHalf);
+							if (!bank)
+							{
+								troughs++;
+								Quaternion looks = Quaternion.LookRotation(flow, up);
+								Matrix4x4 frame = Matrix4x4.TRS(centre, looks, Vector3.one);
+								foreach ((string label, Vector3 least, Vector3 size) in LayoutEdges.TroughBlocks(up, along, flow, width, half, bed - track))
+								{
+									made.Add(new PlannedBuilding
+									{
+										cell = plan.cell, whole = true, dressing = true, shadows = true, graph = BlockGraph, stone = stone * LayoutEdges.WallShade,
+										kit = $"Rail Block in {ColorUtility.ToHtmlStringRGB(stone * LayoutEdges.WallShade)}", label = $"Trough {troughs}, {label}",
+										at = frame.MultiplyPoint3x4(least), up = up, forward = flow, scale = size,
+									});
+								}
+								continue;
+							}
+							Vector3 side = Vector3.Cross(up, along);
+							Quaternion rotation = Quaternion.LookRotation(side, up);
+							Vector3 right = rotation * Vector3.right;
+							// (the stream's way through, turned to run out along +z; its skew off square to the line, up to the kit's steepest)
+							if (Vector3.Dot(flow, side) < 0)
+							{
+								flow = -flow;
+							}
+							float skew = Mathf.Clamp(Mathf.Atan2(Vector3.Dot(flow, right), Vector3.Dot(flow, side)) * Mathf.Rad2Deg, -LayoutEdges.SteepestSkew, LayoutEdges.SteepestSkew);
+							Vector3 across = right * Mathf.Cos(skew * Mathf.Deg2Rad) - side * Mathf.Sin(skew * Mathf.Deg2Rad);
+							float over = track - bed;
+							Dictionary<string, object> inputs = LayoutEdges.BankFaceInputs(plan, width, half, over, skew, stone, province, out float inner, out float reach);
+							recipe.Add(new FaceCut { centre = centre, side = side, across = across, inner = inner + FaceIn, reach = reach, far = half + GroundRecipe.FillRun * over + 6 }, changed);
+							faces++;
+							made.Add(new PlannedBuilding
+							{
+								cell = plan.cell, whole = true, dressing = true, shadows = true, graph = BankFaceGraph, kit = $"Bank Face {faces}, cell {plan.cell}", inputs = inputs,
+								label = $"Bank Face {faces}{(over < BankFace.StandardOver ? ", Low Arch" : "")}", at = centre, up = up, forward = side, scale = Vector3.one,
+							});
+						}
+					}
+				}
+			}
+			return made;
+		}
+
 		/// A first look over a cell for a lake is this coarse (m): the height grid's triangles under a lake are wider
 		private const float ShoreLook = 12;
 

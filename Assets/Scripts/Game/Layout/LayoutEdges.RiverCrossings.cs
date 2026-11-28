@@ -20,7 +20,7 @@ namespace Layout
 
 		/// How far over the river's bed the track must stand for a Bank Face under it (a low arch, at the least), and under the bed
 		/// for a trough over it (m): what RailAlignment fits the line to, less a little
-		private const float CulvertOver = RailAlignment.LowCulvert - 0.2f, TroughUnder = 4;
+		internal const float CulvertOver = RailAlignment.LowCulvert - 0.2f, TroughUnder = 4;
 
 		/// The bank's slope as the ground edits make it (GroundEditSettings.SideSlope, 2 on Humble Abode): the Bank Face's
 		/// headwalls stand where the ground stops the bank, so the two must agree
@@ -40,7 +40,7 @@ namespace Layout
 		private const float WalkArrives = 6;
 
 		/// How much darker than the province's stone a trough is
-		private const float WallShade = 0.9f;
+		internal const float WallShade = 0.9f;
 
 		/// A trough's walls' height over the bed and thickness, its floor's depth, and how far it rests on the ground past the
 		/// top of the cutting's faces (m)
@@ -52,7 +52,7 @@ namespace Layout
 
 		/// The steepest skew a Bank Face is built to (degrees, the kit's 0 to 45): a stream crossing more steeply has its arch
 		/// turned to 45
-		private const float SteepestSkew = 45;
+		internal const float SteepestSkew = 45;
 
 		private void LoadCrossingGraphs()
 		{
@@ -118,7 +118,7 @@ namespace Layout
 		}
 
 		/// The materials of a Bank Face: its stone on the default, its lamps' glass, a Passage's floor in the paths' material
-		private static Material[] BankFaceSlots
+		internal static Material[] BankFaceSlots
 		{
 			get
 			{
@@ -243,18 +243,7 @@ namespace Layout
 			float skew = Mathf.Clamp(Mathf.Atan2(Vector3.Dot(flow, right), Vector3.Dot(flow, side)) * Mathf.Rad2Deg, -SteepestSkew, SteepestSkew);
 			// (square across the stream in the frame, towards the face's +x: a walk's side and its distance from the water)
 			Vector3 across = right * Mathf.Cos(skew * Mathf.Deg2Rad) - side * Mathf.Sin(skew * Mathf.Deg2Rad);
-			bool town = plan.settlement >= 0;
-			float span = BankFace.Span(width, town);
-			float coping = BankFace.FaceCoping(width, over);
-			float inner = half + BankFace.CutPast(width, over, BankSlope, WorldGroundEdits.CulvertFace);
-			// (the ground cuts the bank over the channel and its banks, the river's margin as the claims and ground edits have it, and
-			// over the walks' band beyond where a Passage could stand)
-			float reach = width / 2 + RiverMargin(plan) + (BankFace.CutsWalkBand(over) ? BankFace.WalkBand : 0);
-			Dictionary<string, object> inputs = new Dictionary<string, object>
-			{
-				["Span"] = span, ["Springing"] = BankFace.StreamSpringing(over, BankFace.Span(width, false)), ["Inner"] = inner, ["Left End"] = reach, ["Right End"] = reach,
-				["Skew"] = skew, ["Least Coping"] = coping, ["Stone"] = stone, ["Surface"] = StripColour("River walk", province), ["Lamps"] = town, ["Colliders"] = true,
-			};
+			Dictionary<string, object> inputs = BankFaceInputs(plan, width, half, over, skew, stone, province, out float inner, out float reach);
 			float banks = width / 2 + RiverMargin(plan);
 			string passages = Passages(plan, at, end => Vector3.Dot(onBed(end) - centre, across), end => Mathf.Abs(Vector3.Dot(onBed(end) - centre, side)), over, banks, reach,
 				inner + BankFace.Thick, inputs);
@@ -276,6 +265,26 @@ namespace Layout
 			GeometryOutput.From(job.Result).Build(go.transform, BankFaceSlots, colliders: true, layer: go.layer);
 			HumbleAbode.Appear.On(go);
 			Spent(3);
+		}
+
+		/// What a Bank Face's graph is given for a stream this wide under track this far over its bed, with no Passage asked: and
+		/// where its headwalls' inner faces stand from the line, and how far the face reaches from the stream (m). One rule for
+		/// every world that stands one
+		internal static Dictionary<string, object> BankFaceInputs(CellPlan plan, float width, float half, float over, float skew, Color stone, string province, out float inner,
+			out float reach)
+		{
+			bool town = plan.settlement >= 0;
+			float span = BankFace.Span(width, town);
+			float coping = BankFace.FaceCoping(width, over);
+			inner = half + BankFace.CutPast(width, over, BankSlope, WorldGroundEdits.CulvertFace);
+			// (the ground cuts the bank over the channel and its banks, the river's margin as the claims and ground edits have it, and
+			// over the walks' band beyond where a Passage could stand)
+			reach = width / 2 + RiverMargin(plan) + (BankFace.CutsWalkBand(over) ? BankFace.WalkBand : 0);
+			return new Dictionary<string, object>
+			{
+				["Span"] = span, ["Springing"] = BankFace.StreamSpringing(over, BankFace.Span(width, false)), ["Inner"] = inner, ["Left End"] = reach, ["Right End"] = reach,
+				["Skew"] = skew, ["Least Coping"] = coping, ["Stone"] = stone, ["Surface"] = StripColour("River walk", province), ["Lamps"] = town, ["Colliders"] = true,
+			};
 		}
 
 		/// Where a Bank Face stands, in a cell plan's frame, for the ground opened round it (LayoutCellGround) and the riverbed kept
@@ -424,22 +433,36 @@ namespace Layout
 		/// bed's level: `depth` is how far under the bed the track is, so how far out the cutting's faces have reached there
 		private void Trough(Transform made, GameObject block, Vector3 centre, Vector3 up, Vector3 along, Vector3 flow, float width, float half, float depth)
 		{
+			Matrix4x4 frame = Matrix4x4.TRS(centre, Quaternion.LookRotation(flow, up), Vector3.one);
+			foreach ((string label, Vector3 least, Vector3 size) in TroughBlocks(up, along, flow, width, half, depth))
+			{
+				Block(made, block, frame, least, size, label);
+			}
+		}
+
+		/// A trough's blocks, each from its least corner and so big, in the frame that looks along the stream from the crossing on
+		/// its bed: the floor, the walls, the edge beams, and an abutment under each end. One rule for every world that stands one
+		internal static List<(string label, Vector3 least, Vector3 size)> TroughBlocks(Vector3 up, Vector3 along, Vector3 flow, float width, float half, float depth)
+		{
 			Vector3 side = Vector3.Cross(up, along);
 			float skew = Mathf.Max(LeastSkew, Mathf.Abs(Vector3.Dot(flow, side)));
 			float reach = (half + depth / WorldGroundEdits.RailFace + TroughBearing) / skew;
 			float inner = width + 0.4f;
-			Matrix4x4 frame = Matrix4x4.TRS(centre, Quaternion.LookRotation(flow, up), Vector3.one);
-			Block(made, block, frame, new Vector3(-inner / 2 - TroughSide, -TroughFloor, -reach), new Vector3(inner + 2 * TroughSide, TroughFloor, 2 * reach), "Floor");
-			Block(made, block, frame, new Vector3(-inner / 2 - TroughSide, 0, -reach), new Vector3(TroughSide, TroughWall, 2 * reach), "Left Wall");
-			Block(made, block, frame, new Vector3(inner / 2, 0, -reach), new Vector3(TroughSide, TroughWall, 2 * reach), "Right Wall");
-			// Its edge beams, deeper than the floor, and an abutment under each end on the ground past the cutting's top
-			Block(made, block, frame, new Vector3(-inner / 2 - TroughSide, -TroughFloor - 0.7f, -reach), new Vector3(TroughSide + 0.2f, 0.7f, 2 * reach), "Left Beam");
-			Block(made, block, frame, new Vector3(inner / 2 - 0.2f, -TroughFloor - 0.7f, -reach), new Vector3(TroughSide + 0.2f, 0.7f, 2 * reach), "Right Beam");
+			List<(string label, Vector3 least, Vector3 size)> blocks = new List<(string label, Vector3 least, Vector3 size)>
+			{
+				("Floor", new Vector3(-inner / 2 - TroughSide, -TroughFloor, -reach), new Vector3(inner + 2 * TroughSide, TroughFloor, 2 * reach)),
+				("Left Wall", new Vector3(-inner / 2 - TroughSide, 0, -reach), new Vector3(TroughSide, TroughWall, 2 * reach)),
+				("Right Wall", new Vector3(inner / 2, 0, -reach), new Vector3(TroughSide, TroughWall, 2 * reach)),
+				// Its edge beams, deeper than the floor, and an abutment under each end on the ground past the cutting's top
+				("Left Beam", new Vector3(-inner / 2 - TroughSide, -TroughFloor - 0.7f, -reach), new Vector3(TroughSide + 0.2f, 0.7f, 2 * reach)),
+				("Right Beam", new Vector3(inner / 2 - 0.2f, -TroughFloor - 0.7f, -reach), new Vector3(TroughSide + 0.2f, 0.7f, 2 * reach)),
+			};
 			foreach (int end in new[] { -1, 1 })
 			{
 				float from = end < 0 ? -reach : reach - TroughBearing;
-				Block(made, block, frame, new Vector3(-inner / 2 - 0.8f, -TroughFloor - 4, from), new Vector3(inner + 1.6f, 4, TroughBearing), end < 0 ? "Upstream Abutment" : "Downstream Abutment");
+				blocks.Add((end < 0 ? "Upstream Abutment" : "Downstream Abutment", new Vector3(-inner / 2 - 0.8f, -TroughFloor - 4, from), new Vector3(inner + 1.6f, 4, TroughBearing)));
 			}
+			return blocks;
 		}
 
 		/// A block's copy stretched to a box in a frame: from its least corner, so big
@@ -455,7 +478,7 @@ namespace Layout
 		}
 
 		/// Whether two segments in a cell's frame cross, and how far along each
-		private static bool Meet(Vector2 a0, Vector2 a1, Vector2 b0, Vector2 b1, out float s, out float u)
+		internal static bool Meet(Vector2 a0, Vector2 a1, Vector2 b0, Vector2 b1, out float s, out float u)
 		{
 			s = u = 0;
 			Vector2 r = a1 - a0, q = b1 - b0;
@@ -471,7 +494,7 @@ namespace Layout
 		}
 
 		/// Whether a point in a cell's frame lies inside its corners, so a crossing reaching two cells is built once
-		private static bool Inside(Vector2[] corners, Vector2 point)
+		internal static bool Inside(Vector2[] corners, Vector2 point)
 		{
 			bool inside = false;
 			for (int i = 0, j = corners.Length - 1; i < corners.Length; j = i++)

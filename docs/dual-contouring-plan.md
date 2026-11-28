@@ -541,7 +541,7 @@ past its reach (the planet's own ground there has no bank either); between the d
 buildings' reach a stand-in and the real piers may stand together.
 
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
-first: culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
+first: woods seated beside cuts; and
 this world's reach itself, 500 m against the first world's 1,000 m.
 
 **The rivers' dressing** (built 2026-11-27): river grass and reeds seeded in clumps along the banks, gravel inside the
@@ -552,3 +552,14 @@ cell 8431). A lake's shore is dressed too (`GroundShapes.Shores`: this world fin
 where the ground lies from 0.3 m under a lake's surface to 2 m over it, and the first world's seeding grows them,
 `LayoutRivers.ShoreDressing`), and a boulder in the stream is stood up to break the water where the bed is deeper
 than it shows.
+
+**Culverts' stonework** (built 2026-11-28): where this world's bank crosses a stream, the layout's own Bank Face stands
+(`GroundShapes.RiverCrossings`, by `LayoutEdges.BankFaceInputs`, the first world's rule): a headwall at each toe with the
+stream's arch, a barrel between, an apron and wing walls, in the province's stone. Whether the line is on the ground at
+a crossing is asked of this world's ground (it banks to 15 m what the layout carries from 6 m). The ground stops square
+behind each headwall (`GroundRecipe.FaceCut`, `Faced`): past it, over the face's reach, it is the river's own ground
+with no bank made up; before it the bank is whole, with no barrel of the ground's own; past the face's ends the bank
+comes back over 5 m. A trough over a cutting is planned the same way (`LayoutEdges.TroughBlocks`), but no stream
+crosses an open cutting anywhere on Humble Abode, so none stands. About twenty faces on the planet; seen at cells 6513,
+8457, 8418 and 10136. Not yet: a riverside walk's Passage through a face; a face whose upstream side stands in a lake
+(8418).

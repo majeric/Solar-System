@@ -655,6 +655,8 @@ namespace DualContour
 					// (the rivers' dressing: river grass, reeds, gravel and rocks, as the first world seeds them)
 					result.buildings.AddRange(GroundShapes.Dressing(reader, cells, cell, recipe));
 					result.buildings.AddRange(GroundShapes.Shores(prepared.plan, recipe));
+					// (a culvert's stone face where the line's bank crosses a stream, a trough where a stream crosses its cutting)
+					result.buildings.AddRange(GroundShapes.RiverCrossings(prepared.plan, recipe, changed));
 					GroundShapes.Ways(prepared, recipe, changed);
 					// (a farmed cell's fields, drawn on the ground in each crop's colours: the vertices carry them)
 					if (prepared.plan.farm != null && prepared.plan.farm.parcels.Count > 0)
@@ -718,7 +720,7 @@ namespace DualContour
 				{
 					GroundShapes.Stand(planned, recipe, mine);
 				}
-				else if (planned.turnout == null && planned.pier == 0)
+				else if (planned.turnout == null && planned.pier == 0 && !planned.dressing)
 				{
 					planned.levelled = GroundShapes.Levelled(planned, recipe, mine);
 				}
@@ -1357,6 +1359,44 @@ namespace DualContour
 
 		/// A template's meshes copied and their vertex colours set to a colour, keeping their alpha (LayoutEdges.Tinted):
 		/// the province's stone on a tower, with no graph for each province
+		/// A graph's output put in a stone's colour (its vertices' colours, keeping their alpha), before it becomes a kind
+		private static void Stone(GeometryOutput output, Color colour)
+		{
+			void Paint(List<GeometryOutput.MeshPart> parts)
+			{
+				foreach (GeometryOutput.MeshPart part in parts)
+				{
+					if (!part.Mesh)
+					{
+						continue;
+					}
+					Color[] colours = part.Mesh.colors;
+					if (colours.Length != part.Mesh.vertexCount)
+					{
+						colours = new Color[part.Mesh.vertexCount];
+						for (int i = 0; i < colours.Length; i++)
+						{
+							colours[i].a = 1;
+						}
+					}
+					for (int i = 0; i < colours.Length; i++)
+					{
+						colours[i] = new Color(colour.r, colour.g, colour.b, colours[i].a);
+					}
+					part.Mesh.colors = colours;
+				}
+			}
+			Paint(output.Meshes);
+			foreach ((string Name, List<GeometryOutput.MeshPart> Meshes) part in output.Parts)
+			{
+				Paint(part.Meshes);
+			}
+			foreach ((string Name, List<GeometryOutput.MeshPart> Meshes, GeometryGraph Source) thing in output.Objects)
+			{
+				Paint(thing.Meshes);
+			}
+		}
+
 		private static void Tint(GameObject made, Color colour)
 		{
 			foreach (MeshFilter filter in made.GetComponentsInChildren<MeshFilter>(true))
@@ -1632,23 +1672,53 @@ namespace DualContour
 				if (planned.dressing)
 				{
 					// One thing of a river's dressing: its kind's seed made once (from its bake where it has one), drawn with the
-					// buildings' tiles, only the bigger rocks casting shadows
+					// buildings' tiles, only the bigger rocks casting shadows. Or a piece of a river crossing's stonework, the
+					// same way: a culvert's face made for its own crossing, a trough's block in its province's stone
 					if (!kits.ContainsKey(planned.kit))
 					{
-						GeometryGraph wild = GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{planned.graph}.asset");
-						GraphJob growing = wild ? GraphJob.Start(wild, planned.inputs, Matrix4x4.identity, realise: true) : null;
+						bool stonework = planned.graph.StartsWith("World/");
+						GeometryGraph wild = stonework ? LayoutEdges.FeatureGraph(planned.graph) : GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{planned.graph}.asset");
+						GraphJob growing = wild ? GraphJob.Start(wild, planned.inputs ?? new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
 						while (growing != null && !growing.IsDone)
 						{
 							yield return null;
 						}
 						GeometryOutput grown = growing != null && growing.Result != null && growing.Failure == null ? GeometryOutput.From(growing.Result) : null;
-						Ada3DBaked.SwapVariant(grown, planned.graph, planned.bake);
-						kits[planned.kit] = grown != null ? tiles.AddKit(planned.kit, grown, planned.shadows) : -1;
+						if (planned.bake != null)
+						{
+							Ada3DBaked.SwapVariant(grown, planned.graph, planned.bake);
+						}
+						else if (planned.inputs == null)
+						{
+							Ada3DBaked.Swap(grown, planned.graph);
+						}
+						if (grown != null && planned.stone.a > 0)
+						{
+							Stone(grown, planned.stone);
+						}
+						kits[planned.kit] = grown != null ? tiles.AddKit(planned.kit, grown, planned.shadows, planned.graph == GroundShapes.BankFaceGraph ? LayoutEdges.BankFaceSlots : null, stonework) : -1;
 						yield return null;
 					}
 					if (kits[planned.kit] >= 0 && standingCells.Contains(planned.cell))
 					{
-						tiles.Add(planned.cell, kits[planned.kit], Matrix4x4.TRS(planned.at, Quaternion.LookRotation(planned.forward, planned.up), planned.scale)).born = float.NegativeInfinity;
+						Quaternion lies = Quaternion.LookRotation(planned.forward, planned.up);
+						tiles.Add(planned.cell, kits[planned.kit], Matrix4x4.TRS(planned.at, lies, planned.scale)).born = float.NegativeInfinity;
+						GameObject walls = tiles.Colliders(kits[planned.kit]);
+						if (walls && solids)
+						{
+							if (!solidsByCell.TryGetValue(planned.cell, out List<GameObject> stones))
+							{
+								solidsByCell[planned.cell] = stones = new List<GameObject>();
+							}
+							GameObject stoneSolid = Instantiate(walls, solids);
+							stoneSolid.name = $"{planned.label}, cell {planned.cell}";
+							stoneSolid.hideFlags = HideFlags.DontSave;
+							stoneSolid.transform.localPosition = planned.at;
+							stoneSolid.transform.localRotation = lies;
+							stoneSolid.transform.localScale = planned.scale;
+							stoneSolid.SetActive(true);
+							stones.Add(stoneSolid);
+						}
 					}
 					if (planted++ % 200 == 199)
 					{

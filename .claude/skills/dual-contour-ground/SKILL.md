@@ -152,7 +152,14 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A round's search follows the surface from box to box, so a bore is found only through a mouth within reach.
 - Past 500 m the ground is the planet's own, with no channels, water or cuts.
 - A round takes 3 to 5 s (the densities, on worker threads without Burst).
-- Not built: culverts' headwalls, the rivers' dressing, caves. The skyline past 500 m is the first world's `CitySkyline`, told by `DualContourWorld.Skyline` which cells' real things stand.
+- Not built: caves, a riverside walk's Passage through a culvert's face.
+- A model that must hide a square step in the ground (a culvert's headwall): add a shape that switches the ground between
+  two densities you already have (before the fill, after it) and put the switch inside the model's thickness
+  (`GroundRecipe.Faced`, `FaceCut`); ease it back past the model's ends, or a cliff shows beside it. Find where to look
+  with a scan of the plans first (a railway's piece crossing a river's in a cell), then `workshop-photos.py
+  crossing:<cell>:<along>:<up>`; `up` is from the track, so less than nothing looks from down by the stream under a tall bank.
+- A join tile's paving (a junction, a dead end, a landing) is drawn in the ground with its ways (`GroundShapes.Paved`);
+  only its planters, walls and gate are models. The skyline past 500 m is the first world's `CitySkyline`, told by `DualContourWorld.Skyline` which cells' real things stand.
 - What carries the railway (`GroundShapes.Viaducts`: decks, piers, arches, towers, river girders) is planned a cell at a time from the plan's pieces. Pieces reach past their cell, so anything planned from them must keep only what stands in the cell (`Owned`), or it is drawn two or three times. The dry run's "carried railway" line lists each carried run: how its points stand (o on the ground, b bored, - carried) and the line's height over the finished ground. A model at ground level beside a bank lies in the bank's end: start the deck at the bank's last point instead.
 - The woods are the first world's own (`LayoutWoods`, told when by `CellLoader`, both left on in this scene): they
   stand on the planet's planned heights, which is this ground away from any shape. Nothing seats a tree on the finished
