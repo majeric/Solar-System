@@ -150,9 +150,12 @@ try:
             # (the view went to the cell's middle; its crossing is planned by now)
             find = DECK % (parts[1], parts[3], parts[2], parts[2])
         note(step, ev(find + SHOT % path)[-140:])
-        contoured = ev("return DualContour.DualContourWorld.Instance ? DualContour.DualContourWorld.Instance.Report : \"\";")
+        contoured = ev("return DualContour.DualContourWorld.Instance ? DualContour.DualContourWorld.Instance.Report + \"; \" + DualContour.DualContourWorld.Instance.Carried : \"\";")
         if contoured:
             note(step + " contoured", contoured)
+        # (anything else to ask of the running game at each place: a file of C# in WORKSHOP_EVAL, its answer noted)
+        if os.environ.get("WORKSHOP_EVAL"):
+            note(step + " asked", ev(open(os.environ["WORKSHOP_EVAL"], encoding="utf-8").read())[-6000:])
         # (how many models so far were drawn from their Ada3D bakes, and a few of their names)
         told = ev("return Ada3DBaked.Swapped + \" drawn from bakes so far; new: \" + string.Join(\", \", System.Linq.Enumerable.Skip(Ada3DBaked.Names, %d));" % BAKED[0])
         BAKED[0] = int(told.split(" ")[0]) if told.split(" ")[0].isdigit() else BAKED[0]

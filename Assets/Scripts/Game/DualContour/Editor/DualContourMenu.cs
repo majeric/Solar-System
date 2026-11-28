@@ -141,7 +141,7 @@ namespace DualContour
 			HashSet<int> planned = new HashSet<int>();
 			watch.Restart();
 			GroundShapes.CarriedRuns = new System.Collections.Concurrent.ConcurrentQueue<string>();
-			DualContourWorld.Round round = DualContourWorld.Work(recipe, cells, reader, planned, densities, at, reach, new Dictionary<Vector3Int, int>());
+			DualContourWorld.Round round = DualContourWorld.Work(recipe, cells, reader, planned, densities, at, reach, new Dictionary<Vector3Int, int>(), new HashSet<int>(), reach);
 			List<string> carriedRuns = new List<string>(GroundShapes.CarriedRuns);
 			GroundShapes.CarriedRuns = null;
 			reader.Dispose();
@@ -370,7 +370,9 @@ namespace DualContour
 			SortedSet<int> tileCells = new SortedSet<int>();
 			int[] pierParts = new int[4];
 			SortedSet<int> pierCells = new SortedSet<int>();
-			foreach (PlannedBuilding building in round.buildings)
+			List<PlannedBuilding> everything = new List<PlannedBuilding>(round.buildings);
+			everything.AddRange(round.carriedBuildings);
+			foreach (PlannedBuilding building in everything)
 			{
 				if (building.border != EdgeKind.None)
 				{

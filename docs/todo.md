@@ -4495,15 +4495,6 @@ The home planet: the wild, the towns, the space elevator.
 - **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
-- **Dual contouring world: viaducts break up past 420 m (snapshots XQLL, 9MJJ)** [bug] [high priority] (2026-11-28):
-  Majeric, 2026-11-28: 'the train tressels... aren't smoothly integrated... worked perfectly in the old world' and
-  'very broken'. Found: the line and its heights are the plan's in both worlds (checked point by point, cells 7554 and
-  7643). The first world draws real decks and piers to 1 km. Here a deck's lengths are streamed in only within 420 m
-  of the view (DualContourWorld.LiningReach), a cell's stand-in gives way only when every length of it stands
-  (RailStands), and the piers' tiles are drawn further than the decks: so from 500 m up real lengths and the skyline's
-  coarse stand-in slabs overlap (cell 7533), and from the ground the far towers stand with no deck over them (cell
-  7842, looking at railway 278). Both views taken again in both worlds: tools/workshop-photos.py view:<camera>:<look>.
-  Offered: decks and piers out to 1 km as models, whatever the ground's reach.
 
 ### Fair Weather
 
@@ -8741,6 +8732,23 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-28: [awaiting your look] **Dual contouring world: viaducts break up past 420 m (snapshots XQLL, 9MJJ)**
+  (2026-11-28): Majeric, 2026-11-28: 'the train tressels... aren't smoothly integrated... worked perfectly in the old
+  world' and 'very broken'. Found: the line and its heights are the plan's in both worlds (checked point by point,
+  cells 7554 and 7643). The first world draws real decks and piers to 1 km. Here a deck's lengths are streamed in only
+  within 420 m of the view (DualContourWorld.LiningReach), a cell's stand-in gives way only when every length of it
+  stands (RailStands), and the piers' tiles are drawn further than the decks: so from 500 m up real lengths and the
+  skyline's coarse stand-in slabs overlap (cell 7533), and from the ground the far towers stand with no deck over them
+  (cell 7842, looking at railway 278). Both views taken again in both worlds: tools/workshop-photos.py
+  view:<camera>:<look>. Offered: decks and piers out to 1 km as models, whatever the ground's reach. 2026-11-28, the
+  cause found and fixed: on a climbing viaduct (railway 278 rises 3.5 m in 10) each tall tower's head, the long girder
+  under the deck, was laid level, where the first world turns it up the line's grade (LayoutEdges.Tower): so a plank
+  stood across the deck at every tower, which from above read as slabs out of line and from the ground as towers with
+  no deck. GroundShapes.Pier now turns it up the grade. My first reading (far stand-ins overlapping real lengths) was
+  wrong. Also done, as Majeric chose ('Yes, to 1 km'): what carries the railways is planned and drawn to 1 km whatever
+  the ground's reach (DualContourWorld.CarriedReach, its own pass in Work; the piers' cells kept apart from the near
+  cells'). Both snapshot views taken again in both worlds and matching (tools/workshop-photos.py view:...). Awaiting
+  Majeric's look
 - 2026-11-22: [awaiting your look] **Four towns have no square (24, 31, 37, 40)** (2026-11-22): Towns laid out by
   role, 2026-11-22: in cells 4562, 6857, 7450 and 12809 the two streets cross but the square's paving isn't laid, most
   likely a river or railway through the cell's middle refusing the square's way (WorldStreets.Planned asks the claims;

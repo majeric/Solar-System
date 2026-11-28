@@ -40,6 +40,15 @@ namespace DualContour
 		/// Buildings and plots are read this far past Reach (m), so a plot's easing never arrives under ground already made
 		private const float PlanPast = 120;
 
+		/// What carries the railways over the ground (decks, piers, arches, towers, river bridges) is drawn this far from
+		/// the view (m), as the first world draws it (Majeric, 2026-11-12: "Full model to 1 km"; 2026-11-28, of the
+		/// viaducts breaking up past the ground's reach: "Yes, to 1 km"). They are models, and stand on the recipe's
+		/// ground, which any place can be asked of: the ground's own reach has no part in it. A deck's length comes in
+		/// within the reach and goes past CarriedGone
+		public static float CarriedReach = 1000;
+
+		private const float CarriedGone = 1100;
+
 		private const string Folder = "Assets/Generated/Layout";
 		public const string Body = "Humble Abode";
 
@@ -51,7 +60,11 @@ namespace DualContour
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		/// (with nothing left to stand: a round's buildings, planting and borders are made over the frames after it)
-		public bool Settled => stage == Stage.Ready && rounds > 0 && toBuild.Count == 0 && !building;
+		public bool Settled => stage == Stage.Ready && rounds > 0 && toBuild.Count == 0 && !building && spansAsked.Count == 0;
+
+		/// How many lengths of what carries the railways are planned, stand, and are being made: for a check that looks
+		/// before all of them are in
+		public string Carried => $"{spans.Count} lengths of deck and track planned, {spansStanding.Count} standing, {spansAsked.Count} being made; piers standing in {carriedStanding.Count} cells of {carriedPlanned.Count} planned";
 
 		private enum Stage
 		{
@@ -73,6 +86,11 @@ namespace DualContour
 			public readonly List<PlannedCrossing> crossings = new List<PlannedCrossing>();
 			public readonly List<PlannedSpan> spans = new List<PlannedSpan>();
 			public readonly HashSet<int> cells = new HashSet<int>();
+
+			/// What carries the railways, further than the ground reaches: the cells within that reach, and their piers,
+			/// arches and towers (their decks are among the spans)
+			public readonly HashSet<int> carried = new HashSet<int>();
+			public readonly List<PlannedBuilding> carriedBuildings = new List<PlannedBuilding>();
 
 			/// How long the plans took and the densities took (ms), and how many boxes were worked out
 			public double plansMs, fillsMs;
@@ -149,6 +167,11 @@ namespace DualContour
 		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
 		private readonly ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
 		private readonly HashSet<int> plannedCells = new HashSet<int>();
+
+		/// The cells whose railways' carrying has been planned, those whose piers stand now, and each one's piers
+		private readonly HashSet<int> carriedPlanned = new HashSet<int>();
+		private readonly HashSet<int> carriedStanding = new HashSet<int>();
+		private readonly Dictionary<int, List<PlannedBuilding>> carriedByCell = new Dictionary<int, List<PlannedBuilding>>();
 		private long vertices, triangles;
 
 		private Vector3 centre;
@@ -353,7 +376,7 @@ namespace DualContour
 		/// bridges (a span's key holds its cell: GroundShapes.Viaducts)
 		private bool RailStands(int cell)
 		{
-			if (!standingCells.Contains(cell) || toBuild.Count > 0 || building)
+			if (!carriedStanding.Contains(cell) && !carriedPlanned.Contains(cell) || toBuild.Count > 0 || building)
 			{
 				return false;
 			}
@@ -593,13 +616,14 @@ namespace DualContour
 			{
 				standing[pair.Key] = pair.Value.Faces;
 			}
-			round = Task.Run(() => Work(recipe, cells, reader, plannedCells, densities, at, reach, standing));
+			float carriedReach = CarriedReach;
+			round = Task.Run(() => Work(recipe, cells, reader, plannedCells, densities, at, reach, standing, carriedPlanned, carriedReach));
 		}
 
 		/// A round's work, off the main thread: the plots of cells newly within reach, then the boxes the ground passes
 		/// through, found by following the surface out from under the view through the faces it leaves each box by
 		public static Round Work(GroundRecipe recipe, WorldCells cells, CellPack.Reader reader, HashSet<int> plannedCells, ConcurrentBag<float[]> densities, Vector3 at,
-			float reach, Dictionary<Vector3Int, int> standing)
+			float reach, Dictionary<Vector3Int, int> standing, HashSet<int> carriedPlanned, float carriedReach)
 		{
 			Round result = new Round { centre = at };
 			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
@@ -649,9 +673,39 @@ namespace DualContour
 			foreach (LayoutEdges.Prepared prepared in newlyPlanned)
 			{
 				result.crossings.AddRange(GroundShapes.Crossings(prepared, recipe, mine, changed));
-				// (what carries the railway over the ground here: decks, piers, arches and river bridges)
-				GroundShapes.Viaducts(prepared.plan, recipe, mine, result.spans, result.buildings);
 				result.buildings.AddRange(GroundShapes.Borders(prepared));
+			}
+			// What carries the railways over the ground, to its own reach: decks, piers, arches and river bridges, of every
+			// cell that far off with a railway in it, each planned once. After the near cells' shapes, so a pier by a
+			// plot or a way stands on the ground as it will be
+			float carriedPlan = Mathf.Max(carriedReach, reach) + PlanPast;
+			for (float y = -carriedPlan; y <= carriedPlan; y += 48)
+			{
+				for (float x = -carriedPlan; x <= carriedPlan; x += 48)
+				{
+					if (x * x + y * y <= carriedPlan * carriedPlan)
+					{
+						result.carried.Add(cells.CellAt(at + east * x + north * y));
+					}
+				}
+			}
+			result.carried.UnionWith(result.cells);
+			foreach (int cell in result.carried)
+			{
+				if (!carriedPlanned.Add(cell))
+				{
+					continue;
+				}
+				bool railway = false;
+				foreach (CellPiece piece in reader.Read(cell).pieces)
+				{
+					railway |= WorldCorridors.IsRailway(piece.kind);
+				}
+				if (railway)
+				{
+					// (the plan as the game completes it, as the near cells' are read)
+					GroundShapes.Viaducts(LayoutEdges.Prepare(reader, cell).plan, recipe, mine, result.spans, result.carriedBuildings);
+				}
 			}
 			foreach (Vector3Int box in changed)
 			{
@@ -791,10 +845,29 @@ namespace DualContour
 				}
 				list.Add(planned);
 			}
+			foreach (PlannedBuilding planned in result.carriedBuildings)
+			{
+				if (!carriedByCell.TryGetValue(planned.cell, out List<PlannedBuilding> list))
+				{
+					carriedByCell[planned.cell] = list = new List<PlannedBuilding>();
+				}
+				list.Add(planned);
+			}
 			// (a cell new to the round, or one that went out of reach and is back: all it holds asked for)
 			foreach (int cell in result.cells)
 			{
 				if (buildingsByCell.TryGetValue(cell, out List<PlannedBuilding> held) && standingCells.Add(cell))
+				{
+					foreach (PlannedBuilding planned in held)
+					{
+						toBuild.Enqueue(planned);
+					}
+				}
+			}
+			// (and what carries its railways, of a cell new to that further reach)
+			foreach (int cell in result.carried)
+			{
+				if (carriedByCell.TryGetValue(cell, out List<PlannedBuilding> held) && carriedStanding.Add(cell))
 				{
 					foreach (PlannedBuilding planned in held)
 					{
@@ -898,6 +971,44 @@ namespace DualContour
 					bordersByCell.Remove(cell);
 				}
 				buildingCount = Mathf.Max(0, buildingCount - buildingsByCell[cell].Count);
+				// (its piers went with its tiles, and are still within their own reach: stood again)
+				if (carriedStanding.Contains(cell) && carriedByCell.TryGetValue(cell, out List<PlannedBuilding> piers))
+				{
+					foreach (PlannedBuilding planned in piers)
+					{
+						toBuild.Enqueue(planned);
+					}
+				}
+			}
+			// What carried the railways in cells past that further reach (none of them near: the near cells are all within it)
+			far.Clear();
+			foreach (int cell in carriedStanding)
+			{
+				if (!applied.carried.Contains(cell))
+				{
+					far.Add(cell);
+				}
+			}
+			foreach (int cell in far)
+			{
+				carriedStanding.Remove(cell);
+				if (standingCells.Contains(cell))
+				{
+					continue;
+				}
+				tiles.Remove(cell);
+				if (solidsByCell.TryGetValue(cell, out List<GameObject> stood))
+				{
+					foreach (GameObject solid in stood)
+					{
+						Destroy(solid);
+					}
+					solidsByCell.Remove(cell);
+				}
+			}
+			if (toBuild.Count > 0 && !building)
+			{
+				StartCoroutine(Build());
 			}
 		}
 
@@ -1047,11 +1158,11 @@ namespace DualContour
 			{
 				float away = Vector3.Distance(span.middle, at);
 				bool stands = spansStanding.TryGetValue(span.key, out GameObject standing);
-				if (away <= LiningReach && !stands && spansAsked.Add(span.key))
+				if (away <= CarriedReach && !stands && spansAsked.Add(span.key))
 				{
 					StartCoroutine(Span(span));
 				}
-				else if (away > LiningGone && stands)
+				else if (away > CarriedGone && stands)
 				{
 					if (standing)
 					{
@@ -1348,7 +1459,7 @@ namespace DualContour
 			{
 				PlannedBuilding planned = toBuild.Dequeue();
 				CellFeature feature = planned.feature;
-				if (!standingCells.Contains(planned.cell))
+				if (!(planned.pier != 0 ? carriedStanding : standingCells).Contains(planned.cell))
 				{
 					// (its cell went out of reach while it waited)
 					continue;
@@ -1433,7 +1544,7 @@ namespace DualContour
 								portalTemplates[towerKey] = made;
 							}
 						}
-						if (solids && portalTemplates.TryGetValue(towerKey, out GameObject towerTemplate) && towerTemplate && standingCells.Contains(planned.cell))
+						if (solids && portalTemplates.TryGetValue(towerKey, out GameObject towerTemplate) && towerTemplate && carriedStanding.Contains(planned.cell))
 						{
 							pierSolid = Instantiate(towerTemplate, solids);
 						}
@@ -1450,7 +1561,7 @@ namespace DualContour
 							kits[partKey] = tiles.AddKit(partKey, GeometryOutput.From(partResult, realiseInstances: false), true, null, true);
 							yield return null;
 						}
-						if (kits[partKey] >= 0 && standingCells.Contains(planned.cell))
+						if (kits[partKey] >= 0 && carriedStanding.Contains(planned.cell))
 						{
 							LayoutTiles.Placed placed = tiles.Add(planned.cell, kits[partKey], Matrix4x4.TRS(planned.at, stands, planned.scale));
 							if (placed != null)
@@ -1817,6 +1928,9 @@ namespace DualContour
 			solidsByCell.Clear();
 			bordersByCell.Clear();
 			standingCells.Clear();
+			carriedStanding.Clear();
+			carriedByCell.Clear();
+			carriedPlanned.Clear();
 			// (its stand-ins hang under the buildings' holder, and went with it)
 			skyline = null;
 			toBuild.Clear();

@@ -711,7 +711,13 @@ namespace DualContour
 			});
 			if (tower)
 			{
-				piers.Add(new PlannedBuilding { cell = cell, whole = true, pier = PierHead, label = $"{label} Head", at = top, forward = along, up = up, scale = Vector3.one, stone = stone });
+				// (its head is the long girder under the deck from tower to tower: along the line and up its grade, as
+				// LayoutEdges.Tower turns it. Level on a climbing line, each stood across the deck like a plank)
+				Vector3 grade = after - before;
+				piers.Add(new PlannedBuilding
+				{
+					cell = cell, whole = true, pier = PierHead, label = $"{label} Head", at = top, forward = grade.sqrMagnitude > 1e-6f ? grade.normalized : along, up = up, scale = Vector3.one, stone = stone,
+				});
 			}
 			return true;
 		}

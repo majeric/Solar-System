@@ -74,3 +74,9 @@ editor at once.
 - 2026-11-21, HJY9, cell 10488: a lane z-fighting with a town's edge path laid along part of the same cell edge; the
   plan showed it (a `Lane` edge with open ends and an `Edge` path on the same line). Fixed in the bake (`CellPackBaker`,
   `LaneCovers`).
+- 2026-11-28, XQLL and 9MJJ, cells 7533 and 7842: "the train tressels... aren't smoothly integrated". Planks across the
+  deck on a climbing viaduct: a tall tower's head is the long girder under the deck, and the dual contouring world laid
+  it level where the first world turns it up the line's grade (`GroundShapes.Pier`). Found by taking the snapshot's own
+  view again in both worlds (`python tools/workshop-photos.py <folder> view:<x>:<y>:<z>:<dx>:<dy>:<dz>:<far>`, the
+  numbers from the line "Camera in Humble Abode's frame") and laying the pairs side by side; then a closer view of the
+  same thing. A first guess from the pictures alone (far stand-ins overlapping) was wrong: compare before explaining.
