@@ -630,6 +630,7 @@ namespace DualContour
 					result.buildings.AddRange(GroundShapes.Buildings(prepared.plan, recipe, changed));
 					// (the rivers' dressing: river grass, reeds, gravel and rocks, as the first world seeds them)
 					result.buildings.AddRange(GroundShapes.Dressing(reader, cells, cell, recipe));
+					result.buildings.AddRange(GroundShapes.Shores(prepared.plan, recipe));
 					GroundShapes.Ways(prepared, recipe, changed);
 					// (a farmed cell's fields, drawn on the ground in each crop's colours: the vertices carry them)
 					if (prepared.plan.farm != null && prepared.plan.farm.parcels.Count > 0)

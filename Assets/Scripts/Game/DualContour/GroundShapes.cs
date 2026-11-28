@@ -1419,22 +1419,119 @@ namespace DualContour
 			List<PlannedBuilding> planted = new List<PlannedBuilding>();
 			foreach (LayoutRivers.Dressed thing in LayoutRivers.DressingOf(reader, cells, cell, Rules))
 			{
-				Vector3 up = thing.at.normalized;
-				Vector3 forward = Vector3.ProjectOnPlane(Quaternion.AngleAxis(thing.turn * Mathf.Rad2Deg, up) * Vector3.Cross(up, Vector3.right), up);
-				planted.Add(new PlannedBuilding
-				{
-					cell = cell, whole = true, planted = true, dressing = true, shadows = thing.shadows, graph = thing.graph, bake = thing.key,
-					kit = thing.shadows ? thing.key + ", shadowed" : thing.key, inputs = new Dictionary<string, object> { ["Seed"] = thing.seed }, label = thing.graph,
-					at = up * recipe.BaseRadius, up = up, forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.Cross(up, Vector3.forward).normalized,
-					scale = Vector3.one * thing.scale,
-				});
+				planted.Add(Dressed(thing, cell, recipe));
 			}
 			return planted;
+		}
+
+		private static PlannedBuilding Dressed(LayoutRivers.Dressed thing, int cell, GroundRecipe recipe)
+		{
+			Vector3 up = thing.at.normalized;
+			Vector3 forward = Vector3.ProjectOnPlane(Quaternion.AngleAxis(thing.turn * Mathf.Rad2Deg, up) * Vector3.Cross(up, Vector3.right), up);
+			return new PlannedBuilding
+			{
+				cell = cell, whole = true, planted = true, dressing = true, shadows = thing.shadows, graph = thing.graph, bake = thing.key,
+				kit = thing.shadows ? thing.key + ", shadowed" : thing.key, inputs = new Dictionary<string, object> { ["Seed"] = thing.seed }, label = thing.graph,
+				at = up * recipe.BaseRadius, up = up, forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.Cross(up, Vector3.forward).normalized,
+				scale = Vector3.one * thing.scale,
+			};
+		}
+
+		/// A first look over a cell for a lake is this coarse (m): the height grid's triangles under a lake are wider
+		private const float ShoreLook = 12;
+
+		/// The grass and stones round the shores of a cell's lakes, as the first world seeds them (LayoutRivers.ShoreDressing):
+		/// the spots are this world's own to find, a grid over the cell's ground kept where the ground lies from a little
+		/// under a lake's surface to a little over it. Nothing for a cell with no lake
+		public static List<PlannedBuilding> Shores(CellPlan plan, GroundRecipe recipe)
+		{
+			List<PlannedBuilding> planted = new List<PlannedBuilding>();
+			if (plan.corners == null || plan.corners.Length < 3)
+			{
+				return planted;
+			}
+			Rules ??= ClaimRules.Load(DualContourWorld.Body);
+			Vector2 low = plan.corners[0], high = plan.corners[0];
+			foreach (Vector2 corner in plan.corners)
+			{
+				low = Vector2.Min(low, corner);
+				high = Vector2.Max(high, corner);
+			}
+			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			// (whether any lake lies over the cell at all, before the fine grid)
+			bool any = false;
+			for (float y = low.y; y <= high.y && !any; y += ShoreLook)
+			{
+				for (float x = low.x; x <= high.x && !any; x += ShoreLook)
+				{
+					any = !float.IsNaN(LakeOver(plan, recipe, scratch, new Vector2(x, y), out Vector3 _));
+				}
+			}
+			if (!any)
+			{
+				return planted;
+			}
+			List<Vector3> spots = new List<Vector3>();
+			List<float> above = new List<float>();
+			for (float y = low.y; y <= high.y; y += LayoutRivers.ShoreSpots)
+			{
+				// (a thread's facets are kept for a box of the ground: let go each row, so the list stays short)
+				scratch.met.Clear();
+				scratch.facets.Clear();
+				scratch.any = false;
+				for (float x = low.x; x <= high.x; x += LayoutRivers.ShoreSpots)
+				{
+					Vector2 local = new Vector2(x, y);
+					if (!Within(plan.corners, local))
+					{
+						continue;
+					}
+					float surface = LakeOver(plan, recipe, scratch, local, out Vector3 at);
+					float rise = at.magnitude - recipe.BaseRadius - surface;
+					if (float.IsNaN(surface) || rise < -LayoutRivers.ShoreUnder || rise > LayoutRivers.ShoreOver)
+					{
+						continue;
+					}
+					spots.Add(at);
+					above.Add(rise);
+				}
+			}
+			foreach (LayoutRivers.Dressed thing in LayoutRivers.ShoreDressing(spots, above, plan.cell, (at, who) => Rules.Allows(plan, at, who)))
+			{
+				planted.Add(Dressed(thing, plan.cell, recipe));
+			}
+			return planted;
+		}
+
+		/// The surface of the lake over a point of a cell's plan (m; NaN with none), and the natural ground there
+		private static float LakeOver(CellPlan plan, GroundRecipe recipe, GroundRecipe.Scratch scratch, Vector2 local, out Vector3 at)
+		{
+			Vector3 up = plan.ToWorld(local).normalized;
+			at = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
+			recipe.Natural(at, scratch);
+			return scratch.last.lake;
+		}
+
+		/// Whether a point lies inside a cell's outline, both in the cell's own frame
+		private static bool Within(Vector2[] corners, Vector2 point)
+		{
+			bool inside = false;
+			for (int i = 0, j = corners.Length - 1; i < corners.Length; j = i++)
+			{
+				if (corners[i].y > point.y != corners[j].y > point.y && point.x < (corners[j].x - corners[i].x) * (point.y - corners[i].y) / (corners[j].y - corners[i].y) + corners[i].x)
+				{
+					inside = !inside;
+				}
+			}
+			return inside;
 		}
 
 		/// How far into the ground a planted thing's foot and a border's are set (m), so none shows a gap under it where
 		/// the ground falls away between its points
 		public const float PlantedSink = 0.05f, BorderSink = 0.12f;
+
+		/// How much of a boulder's size stands over the water where the stream is deeper than it (its foot that far under)
+		private const float BoulderShows = 0.35f;
 
 		/// How far over the ground a join tile's plate lies (m): more than the mesh strays from the ground it draws
 		public const float TileLift = 0.08f;
@@ -1453,7 +1550,15 @@ namespace DualContour
 				return;
 			}
 			// (a tile's plate lies on the ground, a little over it so the two are never one surface)
-			planned.at = planned.up * (recipe.RadiusAt(planned.up, scratch) + (planned.tile != null ? TileLift : -PlantedSink));
+			float ground = recipe.RadiusAt(planned.up, scratch);
+			if (planned.dressing && planned.shadows)
+			{
+				// A boulder in the stream breaks the water (Majeric, 2026-11-27: "finish rivers"): where the bed lies deeper
+				// under the water than it would show over, it is stood up to show BoulderShows of its size
+				float deep = scratch.bed - GroundRecipe.BedOver;
+				ground += Mathf.Max(0, deep - BoulderShows * planned.scale.x);
+			}
+			planned.at = planned.up * (ground + (planned.tile != null ? TileLift : -PlantedSink));
 		}
 
 		/// How far past a yard's square its ground is held (m), and how far past that it eases back to the ground round it;

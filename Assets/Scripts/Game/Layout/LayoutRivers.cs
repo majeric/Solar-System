@@ -1627,11 +1627,7 @@ namespace Layout
 			List<Dressed> found = new List<Dressed>();
 			foreach (Thing thing in PrepareWithNeighbours(source, cell, new int[0], neighbours, null, null, null, null, rules).things)
 			{
-				found.Add(new Dressed
-				{
-					graph = $"Wild/{Kinds[thing.kind]}", key = BakeKey(thing.kind, thing.variant), seed = thing.variant + 1, at = thing.at, turn = thing.turn, scale = thing.scale,
-					shadows = (thing.kind == Rock || thing.kind == MossyRock) && thing.scale >= ShadowFrom,
-				});
+				found.Add(AsDressed(thing));
 			}
 			return found;
 		}
@@ -2471,9 +2467,18 @@ namespace Layout
 					}
 				}
 			}
+			shore.AddRange(ShoreThings(spots, above, scale, cell, (at, who) => prepared.Allows(rules, at, who)));
+		}
+
+		/// A shore's spots seeded (each where it lies and how far over the lake's surface, m): moved a little by chance,
+		/// grown in clumps by Kerr's seeding where the claims allow a bank plant, reeds low and tussocks above, and a
+		/// little gravel at the water's edge. One routine for every world that dresses a shore
+		private static List<(Thing thing, Vector3 at)> ShoreThings(List<Vector3> spots, List<float> above, float scale, int cell, System.Func<Vector3, Occupant, bool> allows)
+		{
+			List<(Thing thing, Vector3 at)> shore = new List<(Thing thing, Vector3 at)>();
 			if (spots.Count == 0)
 			{
-				return;
+				return shore;
 			}
 			System.Random random = new System.Random(cell * 41 + 9);
 			// The ground's own points lie in rows: each moved up to a step by chance first, so the clumps don't show them
@@ -2485,7 +2490,7 @@ namespace Layout
 			bool[] canGrow = new bool[spots.Count];
 			for (int i = 0; i < canGrow.Length; i++)
 			{
-				canGrow[i] = prepared.Allows(rules, spots[i], Occupant.BankPlant);
+				canGrow[i] = allows(spots[i], Occupant.BankPlant);
 			}
 			int starts = Mathf.Max(1, spots.Count / 60);
 			int[] planted = Heliopause.GeometryNodes.KerrSeedingNode.Grow(spots.ToArray(), canGrow, starts, 3f * scale, ClumpSeed, ClumpDecay, ClumpCover, 80, cell + 7, out int _, out float _);
@@ -2500,12 +2505,37 @@ namespace Layout
 						scale = reeds ? Range(random, 1.1f, 1.8f) : Range(random, 0.8f, 1.4f),
 					}, spots[i]));
 				}
-				else if (Mathf.Abs(above[i]) < 0.3f && random.NextDouble() < 0.06 && prepared.Allows(rules, spots[i], Occupant.Rock))
+				else if (Mathf.Abs(above[i]) < 0.3f && random.NextDouble() < 0.06 && allows(spots[i], Occupant.Rock))
 				{
 					shore.Add((Stone(random, Rock, Vector3.zero, 0.15f, 0.4f), spots[i]));
 				}
 			}
+			return shore;
 		}
+
+		/// How far apart a shore's spots are asked for (m), and the band of ground they are taken from: from this far
+		/// under a lake's surface to this far over it
+		public const float ShoreSpots = ShoreStep, ShoreUnder = 0.3f, ShoreOver = ShoreGrass;
+
+		/// A lake's shore dressed for a world that finds the shore's spots itself (the dual contouring world): each spot
+		/// in the body's metres with how far it lies over the lake's surface, seeded as this builder seeds its own
+		public static List<Dressed> ShoreDressing(List<Vector3> spots, List<float> above, int cell, System.Func<Vector3, Occupant, bool> allows)
+		{
+			List<Dressed> found = new List<Dressed>();
+			foreach ((Thing thing, Vector3 at) in ShoreThings(spots, above, 1, cell, allows))
+			{
+				Thing placed = thing;
+				placed.at = at;
+				found.Add(AsDressed(placed));
+			}
+			return found;
+		}
+
+		private static Dressed AsDressed(Thing thing) => new Dressed
+		{
+			graph = $"Wild/{Kinds[thing.kind]}", key = BakeKey(thing.kind, thing.variant), seed = thing.variant + 1, at = thing.at, turn = thing.turn, scale = thing.scale,
+			shadows = (thing.kind == Rock || thing.kind == MossyRock) && thing.scale >= ShadowFrom,
+		};
 
 		/// A run's water cut where it meets a lake (MeetLakes): each piece at its own level, deeper and less clear in the
 		/// middle as the ribbon is

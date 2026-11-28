@@ -548,5 +548,7 @@ this world's reach itself, 500 m against the first world's 1,000 m.
 bends, rocks at the cut banks and in the rapids, by the first world's own seeding and claims' rules
 (`LayoutRivers.DressingOf`), each thing planted on this world's ground (`GroundShapes.Dressing`) and drawn in batches
 with the buildings' tiles; only the bigger rocks cast shadows. The dry run counts them (3,879 things in 21 cells round
-cell 8431). Not yet: the grass and stones round a lake's shore (the first world places those on its fine ground), and
-boulders in the stream stand under the water where this world's channel is deeper than the first's bed.
+cell 8431). A lake's shore is dressed too (`GroundShapes.Shores`: this world finds the shore's spots, a 1.5 m grid kept
+where the ground lies from 0.3 m under a lake's surface to 2 m over it, and the first world's seeding grows them,
+`LayoutRivers.ShoreDressing`), and a boulder in the stream is stood up to break the water where the bed is deeper
+than it shows.

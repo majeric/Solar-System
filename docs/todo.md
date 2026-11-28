@@ -3272,7 +3272,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     batches. Seen in the workshop at cell 8143 (one play, 86 s); the dry run counts them (3,879 in 21 cells round
     8431). Not yet: a lake's shore grass and stones; boulders in the stream stand under the water. Left of parity:
     culverts' headwalls, troughs and bridge piers; the reach, 500 m against 1,000 m; woods seated beside cuts. Decks,
-    piers, arches and the skyline were done on 2026-11-25.
+    piers, arches and the skyline were done on 2026-11-25. 2026-11-27, later (Majeric: 'Yes, finish rivers'): a lake's
+    shore dressed (GroundShapes.Shores, LayoutRivers.ShoreDressing: the first world's seeding on spots this world
+    finds) and boulders in the stream stood up to break the water. Seen at cells 8143 and 8431 (one play, 137 s); the
+    dry run counts 4,229 things round 8431. Left of parity: culverts' headwalls, troughs and bridge piers; the reach;
+    woods beside cuts.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
