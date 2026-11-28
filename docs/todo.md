@@ -4483,6 +4483,9 @@ The home planet: the wild, the towns, the space elevator.
   (2256), 67 (9556); great trees of villages 42 (4225), 45 (6149), 56 (6465), 68 (15779), 73 (17221); the well of
   village 64 (8386). 61 of 72 town and village heroes place. Also to decide: no settlement has a cell beside the sea,
   so the harbour light never appears; whether settlements should be sited on the coast is Majeric's call
+- **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
+  hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
+  woods' trees still fading in when the picture was taken.
 
 ### Fair Weather
 

@@ -7365,6 +7365,15 @@
           "priority": "low",
           "date": "2026-11-25",
           "body": "At a deck's end its edge strips and rails lie over the bank's ballast and the laid track's rails (cell 7884). Not seen yet in this world: a tower under a tall viaduct, a shop in a town's arch, a river girder bridge with abutments; find a place with each and look. The dry run counts the layout's river bridge points this world banks up instead (0 near 7884): check elsewhere for a bank across a river."
+        },
+        {
+          "id": "bug-dual-contouring-world-tree-shadows",
+          "title": "Dual contouring world: tree shadows on the ground where no tree is drawn",
+          "status": "bug",
+          "priority": "low",
+          "project": "humble-abode",
+          "date": "2026-11-27",
+          "body": "Dark hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the woods' trees still fading in when the picture was taken."
         }
       ]
     },
