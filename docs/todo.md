@@ -3278,7 +3278,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     dry run counts 4,229 things round 8431. Left of parity: culverts' headwalls, troughs and bridge piers; the reach;
     woods beside cuts. 2026-11-27 (Majeric: 'make the plants closer to the river's edge'): a bank's reeds and river
     grass keep their place along the river and 0.3 of their distance from the water's edge (GroundShapes.Dressing,
-    BankKept; GroundRecipe.WaterEdge), in this world only. Seen at cell 8143. Awaiting Majeric's look
+    BankKept; GroundRecipe.WaterEdge), in this world only. Seen at cell 8143. Awaiting Majeric's look Majeric,
+    2026-11-28: 'Leave reach for now.' The reach (500 m against the first world's 1,000 m) is set aside until Majeric
+    takes it up again; a coarser outer ring was the cheaper route offered. Left of parity to do: culverts' headwalls,
+    troughs and bridge piers; woods seated beside cuts.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

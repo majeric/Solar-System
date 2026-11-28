@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-27",
+  "updated": "2026-11-28",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -5122,7 +5122,7 @@
               "status": "todo",
               "priority": "high",
               "date": "2026-11-24",
-              "updated": "2026-11-27",
+              "updated": "2026-11-28",
               "body": "Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the railway's river bridges over carried track (LayoutEdges.Rail, .Piers, .RailBridges); the skyline and stand-ins past 500 m (CitySkyline); the rivers' dressing (LayoutRivers: reeds, gravel, rocks); culverts' headwalls, troughs and bridge piers (LayoutEdges.RiverCrossings); the reach itself, 500 m against 1,000 m; woods seated beside cuts.",
               "notes": [
                 {
@@ -5144,6 +5144,10 @@
                 {
                   "date": "2026-11-27",
                   "text": "2026-11-27 (Majeric: 'make the plants closer to the river's edge'): a bank's reeds and river grass keep their place along the river and 0.3 of their distance from the water's edge (GroundShapes.Dressing, BankKept; GroundRecipe.WaterEdge), in this world only. Seen at cell 8143. Awaiting Majeric's look"
+                },
+                {
+                  "date": "2026-11-28",
+                  "text": "Majeric, 2026-11-28: 'Leave reach for now.' The reach (500 m against the first world's 1,000 m) is set aside until Majeric takes it up again; a coarser outer ring was the cheaper route offered. Left of parity to do: culverts' headwalls, troughs and bridge piers; woods seated beside cuts."
                 }
               ]
             }
