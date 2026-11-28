@@ -4495,6 +4495,15 @@ The home planet: the wild, the towns, the space elevator.
 - **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
+- **Dual contouring world: viaducts break up past 420 m (snapshots XQLL, 9MJJ)** [bug] [high priority] (2026-11-28):
+  Majeric, 2026-11-28: 'the train tressels... aren't smoothly integrated... worked perfectly in the old world' and
+  'very broken'. Found: the line and its heights are the plan's in both worlds (checked point by point, cells 7554 and
+  7643). The first world draws real decks and piers to 1 km. Here a deck's lengths are streamed in only within 420 m
+  of the view (DualContourWorld.LiningReach), a cell's stand-in gives way only when every length of it stands
+  (RailStands), and the piers' tiles are drawn further than the decks: so from 500 m up real lengths and the skyline's
+  coarse stand-in slabs overlap (cell 7533), and from the ground the far towers stand with no deck over them (cell
+  7842, looking at railway 278). Both views taken again in both worlds: tools/workshop-photos.py view:<camera>:<look>.
+  Offered: decks and piers out to 1 km as models, whatever the ground's reach.
 
 ### Fair Weather
 

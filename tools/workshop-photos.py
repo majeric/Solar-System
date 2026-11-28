@@ -16,6 +16,9 @@ Steps: crossing:<cell>:<along>:<up>   beside a cell's railway crossing of water:
                                       as DualContourMenu.Tunnels lists them; which: 0 its first mouth, 1 the next), from
                                       this far out along the line (less than nothing: from inside the bore) and this far
                                       over the track
+       view:<x>:<y>:<z>:<dx>:<dy>:<dz>[:<far>]  one of Majeric's F8 snapshots taken again: the camera's place and the way it
+                                      looks, both from the snapshot's line "Camera in Humble Abode's frame"; far: how
+                                      far along that look the thing looked at lies (m, 300 unless given)
        deck:<cell>:<back>:<up>        a way's crossing in the dual contouring world (a bridge, a ford, a level crossing:
                                       the cell's first, as the dry run's "crossings:" line names the cells), from this
                                       far to its side and this far up, a little along the way"""
@@ -91,6 +94,7 @@ MOUTH = ("Vector3 at, from; if (!DualContour.DualContourWorld.Mouth(%s, %s, %sf,
          "Vector3 p = at + at.normalized * 2.5f; Vector3 eye = from + from.normalized * %sf; ")
 DECK = ("Vector3 p, along; if (!DualContour.DualContourWorld.Crossing(%s, out p, out along)) { return \"no crossing planned in that cell\"; } "
         "Vector3 eye = p + p.normalized * %sf + Vector3.Cross(p.normalized, along) * %sf + along * (%sf * 0.5f); ")
+VIEW = "Vector3 eye = new Vector3(%sf, %sf, %sf); Vector3 p = eye + new Vector3(%sf, %sf, %sf).normalized * %sf; "
 GO = PLACE + "workshop.GoTo(planet.TransformDirection(p.normalized)); workshop.ViewAltitude = 140; return \"view moved\";"
 SHOT = (PLACE + "Vector3 eyeWorld = planet.TransformPoint(eye / planet.lossyScale.x), target = planet.TransformPoint(p / planet.lossyScale.x); "
         "return SceneCapture.CaptureFrom(eyeWorld, Quaternion.LookRotation(target - eyeWorld, planet.TransformDirection(p.normalized)), \"%s\", 60);")
@@ -133,6 +137,8 @@ try:
         find = (CROSSING if parts[0] == "crossing" else CELL) % (parts[1], parts[3], parts[2])
         if parts[0] == "tile":
             find = TILE % (parts[1], parts[3], parts[2])
+        if parts[0] == "view":
+            find = VIEW % (parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7] if len(parts) > 7 else "300")
         if parts[0] == "mouth":
             find = MOUTH % (parts[1], parts[4] if len(parts) > 4 else "0", parts[2], parts[3])
         if parts[0] == "turnout":
