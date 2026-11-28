@@ -753,6 +753,38 @@ namespace DualContour
 			return Mathf.Max(density, cut);
 		}
 
+		/// The river nearest a point, of those that reach its box: the nearest point of its middle line, and how far from
+		/// that line its water's edge lies (the channel's half width and the bank's run up to the water). False with none
+		public bool WaterEdge(Vector3 point, Scratch scratch, out Vector3 middle, out float edge)
+		{
+			Begin(scratch, Box(point));
+			middle = Vector3.zero;
+			edge = 0;
+			if (scratch.channels == null)
+			{
+				return false;
+			}
+			Vector3 up = point.normalized;
+			float best = float.PositiveInfinity;
+			foreach (int index in scratch.channels)
+			{
+				ChannelReach reach = channels[index];
+				Vector3 along = reach.b - reach.a;
+				float t = Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f));
+				Vector3 nearest = reach.a + along * t;
+				Vector3 from = point - nearest;
+				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
+				float water = Mathf.Lerp(reach.halfA, reach.halfB, t) + LayoutRivers.WaterDepth * BankRun;
+				if (aside - water < best)
+				{
+					best = aside - water;
+					middle = nearest;
+					edge = water;
+				}
+			}
+			return best < float.PositiveInfinity;
+		}
+
 		/// A river's way through an embankment that has been made over it: a narrow one's barrel, a wide one's channel
 		private float Culverted(Vector3 point, float density, List<int> reaching)
 		{

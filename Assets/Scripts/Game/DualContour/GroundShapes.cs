@@ -1417,12 +1417,34 @@ namespace DualContour
 		{
 			Rules ??= ClaimRules.Load(DualContourWorld.Body);
 			List<PlannedBuilding> planted = new List<PlannedBuilding>();
+			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
 			foreach (LayoutRivers.Dressed thing in LayoutRivers.DressingOf(reader, cells, cell, Rules))
 			{
-				planted.Add(Dressed(thing, cell, recipe));
+				LayoutRivers.Dressed stands = thing;
+				if (!thing.graph.Contains("Rock"))
+				{
+					// The bank's plants drawn in to the water's edge (Majeric, 2026-11-27: "make the plants closer to the
+					// river's edge"): the first world's band starts up its own bank, wider than this world's cut one, so each
+					// plant keeps its place along the river and BankKept of its distance from the water
+					Vector3 up = thing.at.normalized;
+					Vector3 at = up * (recipe.BaseRadius + recipe.Heights.HeightAt(up));
+					if (recipe.WaterEdge(at, scratch, out Vector3 middle, out float edge))
+					{
+						Vector3 aside = Vector3.ProjectOnPlane(at - middle, up);
+						float away = aside.magnitude - edge;
+						if (away > 0 && aside.sqrMagnitude > 1e-6f)
+						{
+							stands.at = middle + aside.normalized * (edge + away * BankKept);
+						}
+					}
+				}
+				planted.Add(Dressed(stands, cell, recipe));
 			}
 			return planted;
 		}
+
+		/// How much of its distance from the water's edge a bank's plant keeps
+		private const float BankKept = 0.3f;
 
 		private static PlannedBuilding Dressed(LayoutRivers.Dressed thing, int cell, GroundRecipe recipe)
 		{

@@ -3276,7 +3276,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     shore dressed (GroundShapes.Shores, LayoutRivers.ShoreDressing: the first world's seeding on spots this world
     finds) and boulders in the stream stood up to break the water. Seen at cells 8143 and 8431 (one play, 137 s); the
     dry run counts 4,229 things round 8431. Left of parity: culverts' headwalls, troughs and bridge piers; the reach;
-    woods beside cuts.
+    woods beside cuts. 2026-11-27 (Majeric: 'make the plants closer to the river's edge'): a bank's reeds and river
+    grass keep their place along the river and 0.3 of their distance from the water's edge (GroundShapes.Dressing,
+    BankKept; GroundRecipe.WaterEdge), in this world only. Seen at cell 8143. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
