@@ -220,6 +220,8 @@ namespace DualContour
 			LayoutRivers.Enabled = !here;
 			// (the woods stand here as in the first world: its own streamer, told when by the cell loader, which serves nothing else here)
 			LayoutWoods.Enabled = true;
+			// (and its trees stand on this world's ground, not the planet's heights: beside a cut, in it, off a bank)
+			LayoutWoods.Seat = here ? SeatWoods : null;
 			// (the far water is painted on the planet's own ground past this world's reach, as in the first world)
 			FarWater.Enabled = true;
 			CellLoader.Enabled = true;
@@ -623,6 +625,42 @@ namespace DualContour
 		/// A round's work, off the main thread: the plots of cells newly within reach, then the boxes the ground passes
 		/// through, found by following the surface out from under the view through the faces it leaves each box by
 		public static Round Work(GroundRecipe recipe, WorldCells cells, CellPack.Reader reader, HashSet<int> plannedCells, ConcurrentBag<float[]> densities, Vector3 at,
+			float reach, Dictionary<Vector3Int, int> standing, HashSet<int> carriedPlanned, float carriedReach)
+		{
+			// (shapes are added in a round: nobody else asks the ground meanwhile, GroundRecipe.Gate)
+			lock (recipe.Gate)
+			{
+				return Working(recipe, cells, reader, plannedCells, densities, at, reach, standing, carriedPlanned, carriedReach);
+			}
+		}
+
+		/// How far over the natural ground this world's ground must stand for nothing of the woods to be planted there (m):
+		/// a railway's embankment, which the layout's claims keep clear only as wide as its own lower banks
+		private const float WoodsOffBank = 0.75f;
+
+		/// The woods' ground (LayoutWoods.Seat): each point's height as this world's ground has it, so a tree beside a
+		/// river's channel or a cutting stands on the cut ground, not over it; none on a made-up bank
+		private static void SeatWoods(Vector3[] directions, float[] heights, float scale)
+		{
+			GroundRecipe ground = Instance ? Instance.recipe : null;
+			if (ground == null)
+			{
+				return;
+			}
+			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			lock (ground.Gate)
+			{
+				for (int i = 0; i < directions.Length; i++)
+				{
+					Vector3 up = directions[i].normalized;
+					// (the host's heights are the ground's whole radius, in its own units: ILayoutHost.AskHeights)
+					float shaped = ground.RadiusAt(up, scratch);
+					heights[i] = shaped - ground.BaseRadius > ground.Heights.HeightAt(up) + WoodsOffBank ? float.NaN : shaped / scale;
+				}
+			}
+		}
+
+		private static Round Working(GroundRecipe recipe, WorldCells cells, CellPack.Reader reader, HashSet<int> plannedCells, ConcurrentBag<float[]> densities, Vector3 at,
 			float reach, Dictionary<Vector3Int, int> standing, HashSet<int> carriedPlanned, float carriedReach)
 		{
 			Round result = new Round { centre = at };

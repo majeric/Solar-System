@@ -541,7 +541,7 @@ past its reach (the planet's own ground there has no bank either); between the d
 buildings' reach a stand-in and the real piers may stand together.
 
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
-first: woods seated beside cuts; and
+first:
 this world's reach itself, 500 m against the first world's 1,000 m.
 
 **The rivers' dressing** (built 2026-11-27): river grass and reeds seeded in clumps along the banks, gravel inside the
@@ -563,3 +563,11 @@ comes back over 5 m. A trough over a cutting is planned the same way (`LayoutEdg
 crosses an open cutting anywhere on Humble Abode, so none stands. About twenty faces on the planet; seen at cells 6513,
 8457, 8418 and 10136. Not yet: a riverside walk's Passage through a face; a face whose upstream side stands in a lake
 (8418).
+
+**The woods on this ground** (built 2026-11-28): the first world's woods ask their heights of the planet; here
+`LayoutWoods.Seat` hands each point to this world's ground (`DualContourWorld.SeatWoods`, `recipe.RadiusAt`), so a tree
+beside a channel or a cutting stands on the cut ground, and none is planted where the ground is made up more than
+0.75 m over the natural ground (a railway's bank, wider here than the layout's claims allow for). The recipe is asked
+under `GroundRecipe.Gate`, which a round's work holds while it adds shapes. Past the ground's reach the planet's own
+ground is drawn uncut, so a far tree by a cut stands a little low until the ground under it is made. The woodland
+paths' strip still lies on the planet's heights.

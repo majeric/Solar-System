@@ -5119,7 +5119,7 @@
             {
               "id": "dual-contour-parity-rest",
               "title": "Dual contouring world: the rest of parity with the first world",
-              "status": "todo",
+              "status": "look",
               "priority": "high",
               "date": "2026-11-24",
               "updated": "2026-11-28",
@@ -5152,6 +5152,10 @@
                 {
                   "date": "2026-11-28",
                   "text": "2026-11-28 (Majeric: 'Yes, culverts now'): culverts' stone faces built (GroundShapes.RiverCrossings: the layout's Bank Face by the first world's own rule, the ground stopped square behind each headwall, GroundRecipe.FaceCut). About twenty on the planet; seen at cells 6513, 8457, 8418, 10136 (three plays, 118 to 143 s); the dry run counts them. Troughs are planned the same way but no stream crosses an open cutting on Humble Abode. Not yet: a riverside walk's Passage; the face at 8418 whose upstream side stands in a lake; small hollows at the wall's foot at 8457. Left of parity: woods seated beside cuts (the reach is set aside). Awaiting Majeric's look"
+                },
+                {
+                  "date": "2026-11-28",
+                  "text": "2026-11-28 (Majeric: 'Yes, woods next'): the woods are seated on this world's ground (LayoutWoods.Seat, DualContourWorld.SeatWoods): a tree by a channel or a cutting stands on the cut ground, none on a made-up bank. Seen: the woods and a town's trees stand as before (cells 8143, 3639; two plays, 139 and 103 s); a tree at a cut's very edge was not picked out before and after. With this, everything on the parity list is built except the reach, which Majeric set aside. Small things left: a riverside walk's Passage through a culvert's face, the woodland paths' strip on the planet's heights, the face at 8418 in a lake. Awaiting Majeric's look"
                 }
               ]
             }
@@ -8487,6 +8491,34 @@
           "project": "performance",
           "date": "2026-11-21",
           "body": "docs/gc-recycling-study.md lists options C to G, not built; D was the third recommended after A and B (done, 33fc28c8 and 193562a8: 778 KB a frame on the flatbed ride, from about 2 MB). They wait for Majeric's word."
+        },
+        {
+          "id": "claude-md-under-200-lines",
+          "title": "Shorten CLAUDE.md towards 200 lines",
+          "status": "idea",
+          "project": "tools",
+          "requestedBy": "Majeric (from Claude's research into skills and rules for Unity, 2026-11-28)",
+          "date": "2026-11-28",
+          "body": "CLAUDE.md is 341 lines; Anthropic's guidance is under 200, since longer files are followed less well. Move detail (Code, Look and art, Testing) into separate files or skills, each named from CLAUDE.md in one line saying when to read it. No rule is dropped or reworded in meaning; Majeric approves the split before it lands. Source: code.claude.com/docs/en/memory."
+        },
+        {
+          "id": "path-scoped-rules",
+          "title": "Path-scoped rules in .claude/rules/",
+          "status": "idea",
+          "project": "tools",
+          "requestedBy": "Majeric (from Claude's research into skills and rules for Unity, 2026-11-28)",
+          "date": "2026-11-28",
+          "body": "There is no .claude/rules/ folder. A rule file with a paths: glob loads only when a matching file is touched. Candidates: the URP shader rules for **/*.shader and **/*.hlsl; the Rider code style (tabs, Allman, braces, explicit types, CRLF, .meta for new files) for **/*.cs; the Geometry Nodes graph rules for the graphs' folders. Goes with claude-md-under-200-lines: these are the sections that move out. Source: code.claude.com/docs/en/memory."
+        },
+        {
+          "id": "hook-no-saves-while-playing",
+          "title": "A hook that stops saves under Assets/ while the editor plays",
+          "status": "idea",
+          "priority": "high",
+          "project": "tools",
+          "requestedBy": "Majeric (from Claude's research into skills and rules for Unity, 2026-11-28)",
+          "date": "2026-11-28",
+          "body": "The rule against saving a script or shader under Assets/ during play is prose only, and has been broken several times. A PreToolUse hook on Edit and Write for paths under Assets/ would run the playing check (tools/unity.py playing) and refuse the save when it says True or doesn't answer, so the rule holds whatever an agent decides. Needs .claude/settings.json, which doesn't exist yet; the 5-minute idle exception stays as unity.py has it. Source: code.claude.com/docs/en/memory (must-happen steps belong in hooks)."
         }
       ]
     },

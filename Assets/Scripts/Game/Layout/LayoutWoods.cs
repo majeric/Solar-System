@@ -33,6 +33,11 @@ namespace Layout
 	{
 		public static bool Enabled = true;
 
+		/// A world whose ground is not the planet's heights with the layout's edits seats the woods on its own (the dual
+		/// contouring world): given each point's direction and its height as the planet has it (the ground's whole radius there, in the host's units: ILayoutHost.AskHeights), it puts the height its ground has there, or not a number where
+		/// nothing should stand. Called on a worker, after the layout's own edits
+		public static System.Action<Vector3[], float[], float> Seat;
+
 		/// The woods on a body, or null where there are none
 		public static LayoutWoods For(CelestialBody body) => live.Find(woods => woods.body == body);
 
@@ -983,6 +988,7 @@ namespace Layout
 			{
 				System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
 				host.Edit(read.directions, heights);
+				Seat?.Invoke(read.directions, heights, scale);
 				float[] metres = new float[heights.Length];
 				for (int i = 0; i < metres.Length; i++)
 				{
@@ -1218,6 +1224,7 @@ namespace Layout
 			Task settling = Task.Run(() =>
 			{
 				host.Edit(field.directions, heights);
+				Seat?.Invoke(field.directions, heights, scale);
 				float[] metres = new float[heights.Length];
 				for (int i = 0; i < metres.Length; i++)
 				{

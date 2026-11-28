@@ -176,6 +176,11 @@ namespace DualContour
 		/// The lattice's box (m): shapes are listed by the boxes they reach
 		public readonly float BoxSize;
 
+		/// Held by whoever adds shapes while the world runs (a round's work) and by anyone asking the ground from another
+		/// thread meanwhile (the woods' seating), so the lists are never read half changed. A round's own threads ask
+		/// freely: nothing is added while they fill
+		public readonly object Gate = new object();
+
 		private readonly List<ChannelReach> channels = new List<ChannelReach>();
 		private readonly List<BuildingPlot> plots = new List<BuildingPlot>();
 		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new Dictionary<Vector3Int, List<int>>();

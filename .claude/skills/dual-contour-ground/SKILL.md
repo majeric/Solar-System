@@ -161,9 +161,10 @@ Use the layout's own graphs (`LayoutEdges.FeatureGraph`) and lay them as `Layout
 - A join tile's paving (a junction, a dead end, a landing) is drawn in the ground with its ways (`GroundShapes.Paved`);
   only its planters, walls and gate are models. The skyline past 500 m is the first world's `CitySkyline`, told by `DualContourWorld.Skyline` which cells' real things stand.
 - What carries the railway (`GroundShapes.Viaducts`: decks, piers, arches, towers, river girders) is planned a cell at a time from the plan's pieces. Pieces reach past their cell, so anything planned from them must keep only what stands in the cell (`Owned`), or it is drawn two or three times. The dry run's "carried railway" line lists each carried run: how its points stand (o on the ground, b bored, - carried) and the line's height over the finished ground. A model at ground level beside a bank lies in the bank's end: start the deck at the bank's last point instead.
-- The woods are the first world's own (`LayoutWoods`, told when by `CellLoader`, both left on in this scene): they
-  stand on the planet's planned heights, which is this ground away from any shape. Nothing seats a tree on the finished
-  ground beside a cut, so look there first if one floats.
+- The woods are the first world's own (`LayoutWoods`, told when by `CellLoader`, both left on in this scene), seated on
+  this ground through `LayoutWoods.Seat` (`DualContourWorld.SeatWoods`): heights there are the ground's whole radius in
+  the host's units, not metres over the datum (a first try put every tree at the planet's middle). Anything asking the
+  recipe from a thread of its own while the world runs takes `GroundRecipe.Gate`.
 - A model that meets the ground where another shape has the say (a bridge's deck at a channel's bank) takes its
   height from the finished ground (`recipe.RadiusAt`), not the natural ground: decks from the natural ground hung
   1.16 m over the cut bank. The dry run's "crossings:" line names the cells; `workshop-photos.py deck:<cell>:<back>:<up>`

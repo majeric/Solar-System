@@ -3256,38 +3256,44 @@ top. Order is by priority (the user can move anything up). Done items move to th
   docs/dual-contouring-plan.md. Awaiting Majeric's look 2026-11-24: join tiles, turnouts, stations with the train
   (RailNetwork left on) and the far water (FarWater left on) are in. Still missing: decks, piers and bridges over
   carried track; the skyline past 500 m; the rivers' dressing; culverts' masonry. Awaiting Majeric's look
-  - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [high priority]
-    (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original build.' Still
-    missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers, arches and the
-    railway's river bridges over carried track (LayoutEdges.Rail, .Piers, .RailBridges); the skyline and stand-ins
-    past 500 m (CitySkyline); the rivers' dressing (LayoutRivers: reeds, gravel, rocks); culverts' headwalls, troughs
-    and bridge piers (LayoutEdges.RiverCrossings); the reach itself, 500 m against 1,000 m; woods seated beside cuts.
-    2026-11-25: viaduct decks, piers, arches, towers and river girder bridges built (GroundShapes.Viaducts); seen at
-    cells 7795, 7884, 8028, 8206. Not seen yet: a tower, a shop in an arch, a river girder. Still to build: skyline
-    past 500 m, rivers' dressing, culverts' masonry, reach, woods beside cuts. 2026-11-25: skyline done (the first
-    world's CitySkyline, stand-ins past this world's reach, giving way where the real things stand). Still to build:
-    rivers' dressing, culverts' masonry, reach, woods beside cuts. 2026-11-27: the rivers' dressing built (Majeric:
-    'Start on rivers'): river grass and reeds along the banks, gravel inside the bends, rocks at the cut banks and in
-    the rapids, by the first world's own seeding and rules (LayoutRivers.DressingOf, GroundShapes.Dressing), drawn in
-    batches. Seen in the workshop at cell 8143 (one play, 86 s); the dry run counts them (3,879 in 21 cells round
-    8431). Not yet: a lake's shore grass and stones; boulders in the stream stand under the water. Left of parity:
-    culverts' headwalls, troughs and bridge piers; the reach, 500 m against 1,000 m; woods seated beside cuts. Decks,
-    piers, arches and the skyline were done on 2026-11-25. 2026-11-27, later (Majeric: 'Yes, finish rivers'): a lake's
-    shore dressed (GroundShapes.Shores, LayoutRivers.ShoreDressing: the first world's seeding on spots this world
-    finds) and boulders in the stream stood up to break the water. Seen at cells 8143 and 8431 (one play, 137 s); the
-    dry run counts 4,229 things round 8431. Left of parity: culverts' headwalls, troughs and bridge piers; the reach;
-    woods beside cuts. 2026-11-27 (Majeric: 'make the plants closer to the river's edge'): a bank's reeds and river
-    grass keep their place along the river and 0.3 of their distance from the water's edge (GroundShapes.Dressing,
-    BankKept; GroundRecipe.WaterEdge), in this world only. Seen at cell 8143. Awaiting Majeric's look Majeric,
-    2026-11-28: 'Leave reach for now.' The reach (500 m against the first world's 1,000 m) is set aside until Majeric
-    takes it up again; a coarser outer ring was the cheaper route offered. Left of parity to do: culverts' headwalls,
-    troughs and bridge piers; woods seated beside cuts. 2026-11-28 (Majeric: 'Yes, culverts now'): culverts' stone
-    faces built (GroundShapes.RiverCrossings: the layout's Bank Face by the first world's own rule, the ground stopped
-    square behind each headwall, GroundRecipe.FaceCut). About twenty on the planet; seen at cells 6513, 8457, 8418,
-    10136 (three plays, 118 to 143 s); the dry run counts them. Troughs are planned the same way but no stream crosses
-    an open cutting on Humble Abode. Not yet: a riverside walk's Passage; the face at 8418 whose upstream side stands
-    in a lake; small hollows at the wall's foot at 8457. Left of parity: woods seated beside cuts (the reach is set
-    aside). Awaiting Majeric's look
+  - **dual-contour-parity-rest. Dual contouring world: the rest of parity with the first world** [look] [high
+    priority] (2026-11-24): Majeric, 2026-11-24: 'Just build it until it's in complete parity with the original
+    build.' Still missing, most seen first (docs/dual-contouring-plan.md, 'What is still missing'): decks, piers,
+    arches and the railway's river bridges over carried track (LayoutEdges.Rail, .Piers, .RailBridges); the skyline
+    and stand-ins past 500 m (CitySkyline); the rivers' dressing (LayoutRivers: reeds, gravel, rocks); culverts'
+    headwalls, troughs and bridge piers (LayoutEdges.RiverCrossings); the reach itself, 500 m against 1,000 m; woods
+    seated beside cuts. 2026-11-25: viaduct decks, piers, arches, towers and river girder bridges built
+    (GroundShapes.Viaducts); seen at cells 7795, 7884, 8028, 8206. Not seen yet: a tower, a shop in an arch, a river
+    girder. Still to build: skyline past 500 m, rivers' dressing, culverts' masonry, reach, woods beside cuts.
+    2026-11-25: skyline done (the first world's CitySkyline, stand-ins past this world's reach, giving way where the
+    real things stand). Still to build: rivers' dressing, culverts' masonry, reach, woods beside cuts. 2026-11-27: the
+    rivers' dressing built (Majeric: 'Start on rivers'): river grass and reeds along the banks, gravel inside the
+    bends, rocks at the cut banks and in the rapids, by the first world's own seeding and rules
+    (LayoutRivers.DressingOf, GroundShapes.Dressing), drawn in batches. Seen in the workshop at cell 8143 (one play,
+    86 s); the dry run counts them (3,879 in 21 cells round 8431). Not yet: a lake's shore grass and stones; boulders
+    in the stream stand under the water. Left of parity: culverts' headwalls, troughs and bridge piers; the reach, 500
+    m against 1,000 m; woods seated beside cuts. Decks, piers, arches and the skyline were done on 2026-11-25.
+    2026-11-27, later (Majeric: 'Yes, finish rivers'): a lake's shore dressed (GroundShapes.Shores,
+    LayoutRivers.ShoreDressing: the first world's seeding on spots this world finds) and boulders in the stream stood
+    up to break the water. Seen at cells 8143 and 8431 (one play, 137 s); the dry run counts 4,229 things round 8431.
+    Left of parity: culverts' headwalls, troughs and bridge piers; the reach; woods beside cuts. 2026-11-27 (Majeric:
+    'make the plants closer to the river's edge'): a bank's reeds and river grass keep their place along the river and
+    0.3 of their distance from the water's edge (GroundShapes.Dressing, BankKept; GroundRecipe.WaterEdge), in this
+    world only. Seen at cell 8143. Awaiting Majeric's look Majeric, 2026-11-28: 'Leave reach for now.' The reach (500
+    m against the first world's 1,000 m) is set aside until Majeric takes it up again; a coarser outer ring was the
+    cheaper route offered. Left of parity to do: culverts' headwalls, troughs and bridge piers; woods seated beside
+    cuts. 2026-11-28 (Majeric: 'Yes, culverts now'): culverts' stone faces built (GroundShapes.RiverCrossings: the
+    layout's Bank Face by the first world's own rule, the ground stopped square behind each headwall,
+    GroundRecipe.FaceCut). About twenty on the planet; seen at cells 6513, 8457, 8418, 10136 (three plays, 118 to 143
+    s); the dry run counts them. Troughs are planned the same way but no stream crosses an open cutting on Humble
+    Abode. Not yet: a riverside walk's Passage; the face at 8418 whose upstream side stands in a lake; small hollows
+    at the wall's foot at 8457. Left of parity: woods seated beside cuts (the reach is set aside). Awaiting Majeric's
+    look 2026-11-28 (Majeric: 'Yes, woods next'): the woods are seated on this world's ground (LayoutWoods.Seat,
+    DualContourWorld.SeatWoods): a tree by a channel or a cutting stands on the cut ground, none on a made-up bank.
+    Seen: the woods and a town's trees stand as before (cells 8143, 3639; two plays, 139 and 103 s); a tree at a cut's
+    very edge was not picked out before and after. With this, everything on the parity list is built except the reach,
+    which Majeric set aside. Small things left: a riverside walk's Passage through a culvert's face, the woodland
+    paths' strip on the planet's heights, the face at 8418 in a lake. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -5339,6 +5345,24 @@ The editor tools, the test suites, the to-do window, tidying.
   (RiversAndRailwaysAreClaimed etc.) and RailAlignmentTests need the editor and the lock for 0.2-5 s of real work plus
   25-40 s of reload. Following tools/geonodes-harness.py, compile the pure maths with Roslyn and run it in seconds
   with no lock. Biggest win for agent time and for not blocking Majeric.
+- **Shorten CLAUDE.md towards 200 lines** (Majeric (from Claude's research into skills and rules for Unity,
+  2026-11-28), 2026-11-28): CLAUDE.md is 341 lines; Anthropic's guidance is under 200, since longer files are followed
+  less well. Move detail (Code, Look and art, Testing) into separate files or skills, each named from CLAUDE.md in one
+  line saying when to read it. No rule is dropped or reworded in meaning; Majeric approves the split before it lands.
+  Source: code.claude.com/docs/en/memory.
+- **Path-scoped rules in .claude/rules/** (Majeric (from Claude's research into skills and rules for Unity,
+  2026-11-28), 2026-11-28): There is no .claude/rules/ folder. A rule file with a paths: glob loads only when a
+  matching file is touched. Candidates: the URP shader rules for **/*.shader and **/*.hlsl; the Rider code style
+  (tabs, Allman, braces, explicit types, CRLF, .meta for new files) for **/*.cs; the Geometry Nodes graph rules for
+  the graphs' folders. Goes with claude-md-under-200-lines: these are the sections that move out. Source:
+  code.claude.com/docs/en/memory.
+- **A hook that stops saves under Assets/ while the editor plays** [high priority] (Majeric (from Claude's research
+  into skills and rules for Unity, 2026-11-28), 2026-11-28): The rule against saving a script or shader under Assets/
+  during play is prose only, and has been broken several times. A PreToolUse hook on Edit and Write for paths under
+  Assets/ would run the playing check (tools/unity.py playing) and refuse the save when it says True or doesn't
+  answer, so the rule holds whatever an agent decides. Needs .claude/settings.json, which doesn't exist yet; the
+  5-minute idle exception stays as unity.py has it. Source: code.claude.com/docs/en/memory (must-happen steps belong
+  in hooks).
 
 ### Performance
 
